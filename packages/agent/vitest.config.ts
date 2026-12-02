@@ -1,7 +1,8 @@
 import { defineConfig } from "vitest/config";
+import { sharedVitestTestConfig } from "../../vitest.shared.ts";
 
 export default defineConfig({
   test: {
-    testTimeout: 120_000,
+    ...sharedVitestTestConfig(),
   },
 });

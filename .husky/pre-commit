@@ -15,12 +15,18 @@ fi
 
 # Run the tests the change can reach via `bun run affected --run` on all branches
 # when a reach map exists (locally or in the shared git common dir), unless LION_FULL_TESTS=1.
-# Full suite runs in CI and before merge.
+# Pass LION_SEED_REACH_MAP=1 to seed the shared reach map via `bun run affected --map` on commit.
 SHARED_REACH_MAP="$(git rev-parse --git-common-dir 2>/dev/null)/lion-reach-map.json"
-if [ -z "$LION_FULL_TESTS" ] && { [ -f out/reach/map.json ] || [ -f "$SHARED_REACH_MAP" ]; }; then
+if [ -n "$LION_FULL_TESTS" ]; then
+  bunx turbo test --concurrency=1 || exit 1
+elif [ -f out/reach/map.json ] || [ -f "$SHARED_REACH_MAP" ]; then
   bunx turbo build || exit 1
   bun run affected --run || exit 1
+elif [ -n "$LION_SEED_REACH_MAP" ]; then
+  bunx turbo build --concurrency=1 || exit 1
+  bun run affected --map || exit 1
 else
+  echo "Tip: run 'bun run affected --map' (or commit with LION_SEED_REACH_MAP=1) once to seed $SHARED_REACH_MAP for faster pre-commit runs."
   bunx turbo test --concurrency=1 || exit 1
 fi
 

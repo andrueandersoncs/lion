@@ -65,4 +65,4 @@ jobs:
       - name: Run tests
         # One package at a time: each suite already uses every core, and all
         # of them at once made tests that take half a second time out.
-        run: bun run test --concurrency=1
+        run: bunx turbo test --concurrency=1

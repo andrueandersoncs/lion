@@ -4508,6 +4508,23 @@
         "Relation \"…\" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation."
       ],
       "aggregate-mixed-relation"
+    ],
+    [
+      "stated",
+      "group-by-function-key",
+      "lists",
+      [
+        "quote",
+        "array/group-by needs its key function to return a valid record key string"
+      ]
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "array/group-by needs its function to give a record key, but for … it gives …."
+      ],
+      "group-by-function-key"
     ]
   ]
 ]

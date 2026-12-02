@@ -1,9 +1,9 @@
 import { defineConfig } from "vitest/config";
+import { sharedVitestTestConfig } from "../../vitest.shared.ts";
 
 export default defineConfig({
   test: {
+    ...sharedVitestTestConfig(),
     include: ["src/**/*.test.ts"],
-    // The properties build git repositories and run whole Lion programs.
-    testTimeout: 120_000,
   },
 });

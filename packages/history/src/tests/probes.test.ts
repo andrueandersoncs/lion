@@ -21,6 +21,7 @@ import {
   observe,
   type Probe,
   probeEnvironment,
+  readProbes,
   runId,
   writeObservations,
 } from "../probes.ts";
@@ -510,5 +511,45 @@ describe("the observations of a build", () => {
         })
       ),
     { arbitrary: { runs: 60 }, timeout: 300_000 }
+  );
+
+  it.prop(
+    "readProbes loads per-area probes/*.json files in sorted order identically to a monolithic probes.json",
+    {
+      counts: Schema.Array(
+        Schema.Int.check(Schema.isBetween({ maximum: 4, minimum: 1 }))
+      ).check(Schema.isBetweenLength(1, 4)),
+    },
+    ({ counts }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-probes-split-"));
+      try {
+        const areas = ["alpha", "beta", "delta", "gamma"].slice(
+          0,
+          counts.length
+        );
+        const expected: Probe[] = [];
+        const splitDir = join(root, "split", "probes");
+        mkdirSync(splitDir, { recursive: true });
+        for (let i = 0; i < areas.length; i += 1) {
+          const area = areas[i] as string;
+          const count = counts[i] as number;
+          const group: Probe[] = Array.from({ length: count }, (_, j) => ({
+            area,
+            case: `${area}-${j}`,
+            program: ["quote", `${area}-${j}`],
+          }));
+          writeFileSync(join(splitDir, `${area}.json`), JSON.stringify(group));
+          expected.push(...group);
+        }
+        const singleDir = join(root, "single");
+        mkdirSync(singleDir, { recursive: true });
+        writeFileSync(join(singleDir, "probes.json"), JSON.stringify(expected));
+        expect(readProbes(root, "split")).toEqual(expected);
+        expect(readProbes(root, "single")).toEqual(expected);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

@@ -639,4 +639,96 @@ describe("array/at, array/indexOf, and array/find", () => {
         expect(calls).toBe(firstIdx < 0 ? list.length : firstIdx + 1);
       })
   );
+
+  it.effect.prop(
+    "array/group-by groups items in order matching a Map model, handles prototype keys, rejects non-string/__proto__ keys, and works in find/assuming",
+    {
+      pairs: Schema.Array(
+        Schema.Tuple([
+          Schema.Literals(["a", "b", "toString", "constructor", ""]),
+          Schema.Int.check(Schema.isBetween({ maximum: 20, minimum: -20 })),
+        ])
+      ).check(Schema.isBetweenLength(0, 10)),
+    },
+    ({ pairs }) =>
+      Effect.gen(function* () {
+        const expected: Record<string, [string, number][]> = {};
+        for (const pair of pairs) {
+          const k = pair[0];
+          if (!Object.hasOwn(expected, k)) {
+            expected[k] = [];
+          }
+          expected[k]?.push([pair[0], pair[1]]);
+        }
+        const keyFn = ["lambda", ["p"], ["array/head", "p"]];
+        const grouped = yield* run(
+          ["array/group-by", ["quote", pairs], keyFn],
+          stdlib
+        );
+        expect(grouped).toEqual(expected);
+
+        // Works inside find and assuming.
+        if (pairs.length > 0) {
+          const inLogic = yield* run(
+            [
+              "begin",
+              ["relation", "item", ["k", "v"]],
+              [
+                "assuming",
+                ...pairs.map(([k, v]) => ["fact", ["item", ["quote", k], v]]),
+                [
+                  "array/group-by",
+                  ["find", ["array/make", "?k", "?v"], ["item", "?k", "?v"]],
+                  keyFn,
+                ],
+              ],
+            ],
+            stdlib
+          );
+          const sortedPairs = [...pairs].sort((a, b) => {
+            if (a[0] === b[0]) {
+              return a[1] - b[1];
+            }
+            return a[0] < b[0] ? -1 : 1;
+          });
+          const uniqueSorted = sortedPairs.filter(
+            (p, i) =>
+              i === 0 ||
+              p[0] !== sortedPairs[i - 1]?.[0] ||
+              p[1] !== sortedPairs[i - 1]?.[1]
+          );
+          const expectedLogic: Record<string, [string, number][]> = {};
+          for (const pair of uniqueSorted) {
+            const k = pair[0];
+            if (!Object.hasOwn(expectedLogic, k)) {
+              expectedLogic[k] = [];
+            }
+            expectedLogic[k]?.push([pair[0], pair[1]]);
+          }
+          expect(inLogic).toEqual(expectedLogic);
+        }
+
+        // Rejects non-string and __proto__ keys when non-empty.
+        if (pairs.length > 0) {
+          const badNum = yield* Effect.exit(
+            run(
+              ["array/group-by", ["quote", pairs], ["lambda", ["_"], 42]],
+              stdlib
+            )
+          );
+          expect(badNum._tag).toBe("Failure");
+          const badProto = yield* Effect.exit(
+            run(
+              [
+                "array/group-by",
+                ["quote", pairs],
+                ["lambda", ["_"], ["quote", "__proto__"]],
+              ],
+              stdlib
+            )
+          );
+          expect(badProto._tag).toBe("Failure");
+        }
+      })
+  );
 });

@@ -1,0 +1,50 @@
+[
+  {
+    "case": "effect-package-version",
+    "area": "packages",
+    "program": [
+      "string/concat",
+      "effect-",
+      [
+        "string/join",
+        [
+          "string/split",
+          [
+            "object/get-path",
+            [
+              "repo/json",
+              "package.json"
+            ],
+            "catalog.effect"
+          ],
+          "."
+        ],
+        "-"
+      ]
+    ]
+  },
+  {
+    "case": "effect-package-major-version",
+    "area": "packages",
+    "program": [
+      "number/toString",
+      [
+        "number/floor",
+        [
+          "array/head",
+          [
+            "string/numbers",
+            [
+              "object/get-path",
+              [
+                "repo/json",
+                "package.json"
+              ],
+              "catalog.effect"
+            ]
+          ]
+        ]
+      ]
+    ]
+  }
+]

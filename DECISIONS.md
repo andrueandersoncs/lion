@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 289 questions have been decided, 148 records explain them, and of what the records assert, 734 hold when Lion is run, 0 are broken, 460 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 293 questions have been decided, 149 records explain them, and of what the records assert, 744 hold when Lion is run, 0 are broken, 464 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -295,6 +295,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-01 | [`extract-spec-call-arity-validation`](#extract-spec-call-arity-validation) | `validate-local-and-imported-spec-call-arities-before-emit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`linear-history-outputs-and-shared-pre-commit-hook`](#linear-history-outputs-and-shared-pre-commit-hook) | `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shared-reach-pre-commit` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
 | 2026-12-01 | [`resilient-behavioral-and-structural-probes`](#resilient-behavioral-and-structural-probes) | `regex-and-structural-probes-documented-in-guidelines` | [Spec call-arity extraction guard, linear history page indexing, shared pre-commit reach map, and resilient behavioral probes](#extract-arity-history-perf-and-behavioral-probes) |
+| 2026-12-01 | [`array-group-by-stdlib-primitive`](#array-group-by-stdlib-primitive) | `add-linear-array-group-by-to-core-stdlib` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
+| 2026-12-01 | [`biome-excludes-json-files`](#biome-excludes-json-files) | `exclude-json-files-from-biome` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
+| 2026-12-01 | [`per-area-research-probes-directory`](#per-area-research-probes-directory) | `split-probes-into-per-area-files-with-fallback` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
+| 2026-12-01 | [`vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`](#vitest-fs-cache-load-aware-workers-and-lazy-reach-seed) | `shared-vitest-cache-and-lazy-pre-commit-reach-seeding` | [Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding](#probes-split-group-by-vitest-cache-and-reach-seed) |
 
 <a id="program-representation"></a>
 
@@ -6789,3 +6793,69 @@ Now: `from-entries-sort-partition-and-pre-indexed-topic-tables-in-lion-plus-shar
 Now: `regex-and-structural-probes-documented-in-guidelines`.
 
 - 2026-12-01 `resilient-behavioral-and-structural-probes`: `regex-and-structural-probes-documented-in-guidelines` over `verbatim-multiline-ts-snippet-probes`: "Upgrade brittle verbatim multi-line TypeScript snippet probes in `history/research/probes.json` to whitespace- and rename-resilient `string/matches?` or structural checks, and document this probe-authoring guideline in `docs-model/repo/guidelines.json` (regenerating `guidelines/recording-changes.md`)." (`extract-arity-history-perf-and-behavioral-probes.json`)
+
+<a id="array-group-by-stdlib-primitive"></a>
+
+## array-group-by-stdlib-primitive
+
+Now: `add-linear-array-group-by-to-core-stdlib`.
+
+- 2026-12-01 `array-group-by-stdlib-primitive`: `add-linear-array-group-by-to-core-stdlib` over `hand-rolled-recursive-partition-in-user-code`: "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)
+
+<a id="probes-split-group-by-vitest-cache-and-reach-seed"></a>
+
+### Biome JSON exclusion, per-area probes directory, array/group-by stdlib primitive, Vitest caching with load-aware workers, and automatic pre-commit reach-map seeding
+
+Recorded 2026-12-01 in `history/notes/probes-split-group-by-vitest-cache-and-reach-seed.json`.
+
+**Context.** Four concrete sources of friction remained across Lion's codebase and tooling: (1) `biome.jsonc` explicitly included JSON data files (`history/**/*.json`, `research/**/*.json`, `packages/agent/**/*.json`, `*.json`), causing Biome to check and warn on 1.1 MiB JSON data files like `history/research/probes.json`, while keeping all 752 probes in one monolithic file caused merge conflicts across parallel branches; (2) Lion's standard library lacked a linear `array/group-by` primitive (forcing `history/outputs.json` to implement a 120-line $O(N \log N)$ recursive sort-and-partition workaround); (3) all 8 workspace `vitest.config.ts` files lacked `fsModuleCache: true` (re-transforming modules on every run — ~35% of tracked test time) and spawned full-core worker pools even under heavy host CPU contention; and (4) fresh clones and worktrees had no reach map until someone ran `bun run affected --map` manually (while `.github/workflows/ci.yml` still invoked `bun run test --concurrency=1` where Bun swallowed `--concurrency=1`).
+
+**Decision.** Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files). Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`. Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`. Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`.
+
+**Consequences.** Biome no longer scans or warns on JSON files, and splitting probes by area under `history/research/probes/` eliminates cross-branch merge conflicts on a single monolithic probe array. `array/group-by` provides an $O(N)$ order-preserving grouping primitive across plain code and the logic layer, simplifying `history/outputs.json` while keeping generated pages byte-for-byte identical. Vitest persists module transforms across runs and caps workers cleanly under host load, CI truly runs package tests sequentially, and the first commit on any clone automatically seeds the shared cross-worktree reach map.
+
+**Alternatives considered.**
+
+- Raise Biome's `files.maxSize` above 1.0 MiB instead of excluding JSON files. JSON data files (notes, probes, research models, configs) do not belong in Biome's lint/format scope at all; excluding JSON files from `biome.jsonc` removes both the warning and unnecessary formatting churn.
+- Run `bun run affected --map` inside `bun run prepare`. `bun install` invokes `prepare`, so running the entire test suite inside `prepare` would slow down every dependency install; seeding lazily on the first pre-commit when no reach map exists costs zero extra work compared to the full-suite fallback.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `biome-excludes-json-files`: `exclude-json-files-from-biome`. "Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files)."
+- Holds when Lion is run: `probes-split-by-area-directory` is `split`. "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`."
+- Holds when Lion is run: `array-group-by-stdlib` is `grouped`. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
+- Holds when Lion is run: `array/group-by` exists. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
+- Holds when Lion is run: `vitest-fs-cache-and-load-aware-workers` is `configured`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Holds when Lion is run: `pre-commit-auto-seeds-shared-reach-map` is `auto-seeded`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Stated, not checked by running Lion: decided `per-area-research-probes-directory`: `split-probes-into-per-area-files-with-fallback`. "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`."
+- Stated, not checked by running Lion: decided `array-group-by-stdlib-primitive`: `add-linear-array-group-by-to-core-stdlib`. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
+- Stated, not checked by running Lion: decided `vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding`. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Holds when Lion is run: rule `biome-does-not-check-json-files` holds. "Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files)."
+- Holds when Lion is run: rule `research-probes-stored-per-area` holds. "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`."
+- Holds when Lion is run: rule `array-group-by-works-everywhere` holds. "Add `array/group-by` (`["array/group-by", list, fn]`) to `@lionlang/core` in `specs/mod-array.lion.json`, integrate it with the interop grid (`packages/metrics/src/grid-cases.ts`), document it with a runnable example in `docs-model/pages/reference/standard-library.json`, and use it in `history/outputs.json`."
+- Holds when Lion is run: rule `vitest-cached-and-reach-map-auto-seeded` holds. "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`."
+- Holds when Lion is run: `biome-excludes-json-data-files` is `excluded`. "Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files)."
+
+<a id="biome-excludes-json-files"></a>
+
+## biome-excludes-json-files
+
+Now: `exclude-json-files-from-biome`.
+
+- 2026-12-01 `biome-excludes-json-files`: `exclude-json-files-from-biome` over `raise-biome-max-file-size`: "Remove JSON files from `biome.jsonc` so Biome checks only TypeScript, JavaScript, CSS, HTML, Markdown, and `biome.jsonc` (not JSON data/config files)." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)
+
+<a id="per-area-research-probes-directory"></a>
+
+## per-area-research-probes-directory
+
+Now: `split-probes-into-per-area-files-with-fallback`.
+
+- 2026-12-01 `per-area-research-probes-directory`: `split-probes-into-per-area-files-with-fallback` over `monolithic-probes-json-file`: "Split `history/research/probes.json` into per-area files under `history/research/probes/<area>.json` and update `packages/history/src/probes.ts`, `packages/history/src/plan.ts`, `packages/metrics/src/at-risk.ts`, `packages/metrics/src/variants.ts`, and `packages/metrics/loop.ts` to read `probes/*.json` with backward-compatible fallback to `probes.json`." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)
+
+<a id="vitest-fs-cache-load-aware-workers-and-lazy-reach-seed"></a>
+
+## vitest-fs-cache-load-aware-workers-and-lazy-reach-seed
+
+Now: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding`.
+
+- 2026-12-01 `vitest-fs-cache-load-aware-workers-and-lazy-reach-seed`: `shared-vitest-cache-and-lazy-pre-commit-reach-seeding` over `seed-reach-map-inside-bun-prepare`: "Create a shared `vitest.shared.ts` enabling `fsModuleCache: true` and load-aware `maxWorkers` across all 8 workspace `vitest.config.ts` files. Update `.husky/pre-commit` to support seeding `<git-common-dir>/lion-reach-map.json` via `bun run affected --map` (`LION_SEED_REACH_MAP=1`) while guiding contributors when no reach map is seeded yet, raise the V8-traced test timeout in `packages/metrics/src/reach.ts` (`testTimeout: 600_000`) and fail map creation when any non-vitest test command fails, and update `.github/workflows/ci.yml` to run `bunx turbo test --concurrency=1`." (`probes-split-group-by-vitest-cache-and-reach-seed.json`)

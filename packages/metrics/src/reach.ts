@@ -165,7 +165,7 @@ const wrapperConfig = (packageRoot: string) => {
   return [
     'import { mergeConfig } from "vitest/config";',
     base,
-    `export default mergeConfig(base, { test: { setupFiles: [${JSON.stringify(TRACER)}] } });`,
+    `export default mergeConfig(base, { test: { setupFiles: [${JSON.stringify(TRACER)}], testTimeout: 600_000 } });`,
     "",
   ].join("\n");
 };
@@ -256,23 +256,27 @@ const timeCommand = (
   folder: string,
   command: string,
   log: (line: string) => void
-): Reached => {
+): { readonly passed: boolean; readonly reached: Reached } => {
   const started = Date.now();
   const ran = spawnSync("sh", ["-c", command], {
     cwd: join(root, folder),
     encoding: "utf8",
   });
   const seconds = (Date.now() - started) / 1000;
+  const passed = ran.status === 0;
   log(
-    `${folder}: ${command} ${ran.status === 0 ? "passed" : "failed"} in ${Math.round(seconds)} s`
+    `${folder}: ${command} ${passed ? "passed" : "failed"} in ${Math.round(seconds)} s`
   );
   return {
-    package: folder,
-    packages: [],
-    reaches: [],
-    repository: true,
-    seconds,
-    test: `${folder}: ${command}`,
+    passed,
+    reached: {
+      package: folder,
+      packages: [],
+      reaches: [],
+      repository: true,
+      seconds,
+      test: `${folder}: ${command}`,
+    },
   };
 };
 
@@ -308,7 +312,9 @@ export const mapReach = (
       tests.push(...traced.reached);
     }
     for (const command of commands) {
-      tests.push(timeCommand(root, folder, command, log));
+      const checked = timeCommand(root, folder, command, log);
+      runs.push({ folder: `${folder} (${command})`, passed: checked.passed });
+      tests.push(checked.reached);
     }
   }
   const refused = refusedMap(runs);

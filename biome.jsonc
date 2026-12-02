@@ -8,15 +8,13 @@
   "files": {
     "includes": [
       "README.md",
-      "package.json",
-      "tsconfig.json",
-      "turbo.json",
       "biome.jsonc",
+      "vitest.shared.ts",
+      // Never lint or format JSON data/program files with Biome.
+      "!**/*.json",
       "docs/**/*.css",
       "docs/**/*.html",
       "docs/**/*.js",
-      "packages/*/package.json",
-      "packages/*/tsconfig.json",
       // Exclude compiler-generated TypeScript output (from specs/*.lion.json).
       "!specs",
       "!packages/core/src/analysis/*.ts",
@@ -41,22 +39,11 @@
       "!packages/repl/src/routeTree.gen.ts",
       "!packages/repl/src/components/ui",
       "packages/agent/**/*.ts",
-      "packages/agent/**/*.json",
       "packages/examples/**/*.ts",
       "packages/metrics/**/*.ts",
       "!packages/metrics/src/lion-compiler.ts",
       "packages/history/**/*.ts",
-      "history/**/*.json",
-      // Written by bun run history write and check from the notes and the record.
-      "!history/research/steps",
-      "!history/research/model.json",
-      "!history/research/notes/20-runs.json",
-      "research/**/*.json",
       "research/**/*.mjs",
-      // Written by the lion-research skill's record and replay from the notes, and by its page builder.
-      "!research/steps",
-      "!research/model.json",
-      "!research/runs/*/page-check.json",
       // Programs a research run modelled a proposed rule with, kept as they ran: their output is quoted as a source.
       "!research/probes/**/*.ts",
       "packages/site-runtime/**/*.ts",

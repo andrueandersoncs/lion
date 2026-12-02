@@ -15,7 +15,7 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { observe, type Probe, probeEnvironment } from "./probes.ts";
+import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
 import { type Notes, notesText } from "./record.ts";
 import { RESEARCH } from "./research.ts";
 
@@ -272,7 +272,7 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
   }
   for (const item of report.unprobed) {
     lines.push(
-      `[UNPROBED] ${item.kind} ${item.subject}: add a probe to history/research/probes.json`
+      `[UNPROBED] ${item.kind} ${item.subject}: add a probe to history/research/probes/<area>.json`
     );
   }
   for (const quote of report.quoteErrors) {
@@ -303,9 +303,7 @@ export const checkPlan = (
       };
     }
     const notes = JSON.parse(readFileSync(filePath, "utf8")) as Notes;
-    const probes = JSON.parse(
-      readFileSync(join(repository, RESEARCH, "probes.json"), "utf8")
-    ) as Probe[];
+    const probes = readProbes(repository, RESEARCH);
     const env = probeEnvironment(repository);
     const report = yield* evaluatePlan(notes, probes, env);
     return {

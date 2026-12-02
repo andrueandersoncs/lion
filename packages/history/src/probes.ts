@@ -18,7 +18,7 @@
  * that fails, or gives anything else, has answered nothing, and the build
  * reports it.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -159,6 +159,41 @@ export const runId = (probe: Probe) =>
     : `run-${probe.case}`;
 
 /**
+ * Reads all probes from `probes/*.json` under `folder` (in sorted filename
+ * order), plus a legacy monolithic `probes.json` when present.
+ */
+export const readProbes = (
+  repository: string,
+  folder: string = RESEARCH
+): Probe[] => {
+  const probes: Probe[] = [];
+  const dir = join(repository, folder, "probes");
+  if (existsSync(dir)) {
+    const files = readdirSync(dir)
+      .filter((name) => name.endsWith(".json"))
+      .sort();
+    for (const name of files) {
+      const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as
+        | Probe[]
+        | undefined;
+      if (Array.isArray(parsed)) {
+        probes.push(...parsed);
+      }
+    }
+  }
+  const single = join(repository, folder, "probes.json");
+  if (existsSync(single)) {
+    const parsed = JSON.parse(readFileSync(single, "utf8")) as
+      | Probe[]
+      | undefined;
+    if (Array.isArray(parsed)) {
+      probes.push(...parsed);
+    }
+  }
+  return probes;
+};
+
+/**
  * Runs every probe, writes `sources/run-<case>.txt` for each, and writes
  * `notes/20-runs.json`. `published` dates the observations, as the research
  * sources date by. Gives the observations, and what is wrong with the
@@ -171,9 +206,7 @@ export const writeObservations = (
   folder: string = RESEARCH
 ) =>
   Effect.gen(function* () {
-    const listed = JSON.parse(
-      readFileSync(join(repository, folder, "probes.json"), "utf8")
-    ) as Probe[];
+    const listed = readProbes(repository, folder);
     const problems: string[] = [];
     const ids = new Set<string>();
     const probes = listed.filter((probe) => {

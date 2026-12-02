@@ -8,7 +8,7 @@
  * probe that names none checks what Lion does, so it protects the core.
  * A change to a path a rule protects puts the rule at risk.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const READS = new Set(["repo/read", "repo/json", "repo/files", "repo/run"]);
@@ -60,9 +60,26 @@ export const pathsOf = (
 
 /** Each probe's case and the paths it reads. */
 export const probeReads = (root: string): (readonly [string, string])[] => {
-  const probes = JSON.parse(
-    readFileSync(join(root, "history/research/probes.json"), "utf8")
-  ) as { case?: string; program: unknown }[];
+  const probes: { case?: string; program: unknown }[] = [];
+  const probesDir = join(root, "history/research/probes");
+  if (existsSync(probesDir)) {
+    for (const file of readdirSync(probesDir)
+      .filter((f) => f.endsWith(".json"))
+      .sort()) {
+      const entries = JSON.parse(
+        readFileSync(join(probesDir, file), "utf8")
+      ) as { case?: string; program: unknown }[];
+      probes.push(...entries);
+    }
+  }
+  const single = join(root, "history/research/probes.json");
+  if (existsSync(single)) {
+    const entries = JSON.parse(readFileSync(single, "utf8")) as {
+      case?: string;
+      program: unknown;
+    }[];
+    probes.push(...entries);
+  }
   const commands = JSON.parse(
     readFileSync(join(root, "history/research/commands.json"), "utf8")
   ) as Record<string, { cwd: string }>;

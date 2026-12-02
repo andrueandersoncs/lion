@@ -1,9 +1,9 @@
 import { defineConfig } from "vitest/config";
+import { sharedVitestTestConfig } from "../../vitest.shared.ts";
 
 export default defineConfig({
   test: {
+    ...sharedVitestTestConfig(),
     include: ["src/**/*.test.ts"],
-    // A property's time depends on the machine: CI's is several times slower.
-    testTimeout: 120_000,
   },
 });
