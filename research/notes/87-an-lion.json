@@ -1,0 +1,186 @@
+{
+  "sources": [
+    {
+      "id": "lion-probes-an-2026-12-02",
+      "url": "research/probes/an-kb-unlearning.json",
+      "title": "Lion probes for AlexNot mechanisms (KB temporal backtesting, CoinRun OOD witness synthesis, Bongard induction, exp/log math, metered eval, and agent codelets)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261202
+    }
+  ],
+  "claims": [
+    {
+      "id": "an-l1",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-kb-unlearning.json output",
+      "quote": "\"as_of_pre_1900\": [\n    \"newton-1687\"\n  ],\n  \"current_discoveries\": [\n    \"einstein-1915\",\n    \"newton-1687\"\n  ]",
+      "says": {
+        "lion": "self-referential provenance-tracked symbolic knowledge trees with zero-solver proof verification",
+        "has": true
+      }
+    },
+    {
+      "id": "an-l2",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-kb-unlearning.json output",
+      "quote": "\"proof_proved\": true,\n  \"proof_kernel_valid\": true",
+      "says": {
+        "covers": "self-referential provenance-tracked symbolic knowledge trees with zero-solver proof verification",
+        "by": "self-referential symbolic knowledge trees with temporal backtesting and selective unlearning",
+        "is": true
+      }
+    },
+    {
+      "id": "an-l3",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-coinrun-ood.json output",
+      "quote": "\"train_agreement_proved\": true,\n  \"train_agreement_valid\": true,\n  \"deploy_agreement_proved\": false,\n  \"ood_distinguishing_experiment\": {\n    \"?w\": 2,\n    \"?c\": 1\n  }",
+      "says": {
+        "lion": "symbolic OOD divergence witness synthesis proving training agreement and synthesizing distinguishing test inputs",
+        "has": true
+      }
+    },
+    {
+      "id": "an-l4",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-coinrun-ood.json output",
+      "quote": "\"train_agreement_proved\": true,\n  \"train_agreement_valid\": true,\n  \"deploy_agreement_proved\": false,\n  \"ood_distinguishing_experiment\": {\n    \"?w\": 2,\n    \"?c\": 1\n  }",
+      "says": {
+        "covers": "symbolic OOD divergence witness synthesis proving training agreement and synthesizing distinguishing test inputs",
+        "by": "symbolic OOD hypothesis-divergence witness synthesis via SMT proving",
+        "is": true
+      }
+    },
+    {
+      "id": "an-l5",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-bongard-manual.json output",
+      "quote": "\"builtin_induce\": {\n    \"failure\": \"InvalidFunctionCallError\",\n    \"message\": \"[\\\"induce\\\",\\\"shape\\\",\\\"moved_up\\\"] is not a call: its first element must be a special form or evaluate to a function.\"\n  }",
+      "says": {
+        "lion": "inductive relational separator synthesis (conjunctions, numeric ranges, and negation) from positive and negative examples",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l6",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-bongard-manual.json output",
+      "quote": "\"builtin_abduce\": {\n    \"failure\": \"InvalidFunctionCallError\",\n    \"message\": \"[\\\"abduce\\\",\\\"shape\\\",\\\"moved_up\\\"] is not a call: its first element must be a special form or evaluate to a function.\"\n  }",
+      "says": {
+        "lion": "failure-driven hypothesis-space pruning eliminating specializations of too-specific rules and generalizations of too-general rules",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l7",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-bongard-manual.json output",
+      "quote": "\"manual_datalog_single_separator\": [\n    {\n      \"prop\": \"shadow_twins\",\n      \"val\": 1\n    }\n  ]",
+      "says": {
+        "lion": "synthesizing candidate Lion rule ASTs directly verifiable by proof/rules and proof/prove",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l8",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-math-bayes-gap.json output",
+      "quote": "\"number_exp\": {\n    \"failure\": \"UnboundNameError\",\n    \"message\": \"Nothing is bound to \\\"number/exp\\\". Other names begin with \\\"number/\\\", so it reads as a misspelled name. To mean the string itself, write [\\\"quote\\\", \\\"number/exp\\\"].\"\n  },\n  \"number_log\": {\n    \"failure\": \"UnboundNameError\",\n    \"message\": \"Nothing is bound to \\\"number/log\\\". Did you mean \\\"console/log\\\"? To mean the string itself, write [\\\"quote\\\", \\\"number/log\\\"].\"\n  }",
+      "says": {
+        "lion": "transcendental exp and log functions with explicit precision for log-likelihood, MDL bit-length, and softmax scoring",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l9",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-math-bayes-gap.json output",
+      "quote": "\"exact_rational_normalized_posterior\": [\n    0.4,\n    0.1,\n    0.5\n  ]",
+      "says": {
+        "lion": "approximate Bayesian posterior with Dirichlet-style out-of-model dummy mass quantifying unknown-unknown uncertainty",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l10",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-math-bayes-gap.json output",
+      "quote": "\"exp_via_power_neg\": 0.22313016014842985",
+      "says": {
+        "lion": "output-pooled multi-hypothesis divergence detection triggering safe abstention on out-of-distribution inputs",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l11",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-eval-metering-gap.json output",
+      "quote": "\"budgeted_eval_attempt\": {\n    \"failure\": \"MalformedFormError\",\n    \"message\": \"[\\\"eval\\\",[\\\"quote\\\",[\\\"number/add\\\",2,3]],{\\\"maxSteps\\\":100}] is not a well-formed eval form: eval takes one expression, whose value it evaluates, as in [\\\"eval\\\", [\\\"quote\\\", [\\\"number/add\\\", 1, 2]]].\"\n  }",
+      "says": {
+        "lion": "in-language metered and step-budgeted eval returning execution step counts and timeout outcomes as data for Levin complexity scoring",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l12",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-eval-metering-gap.json output",
+      "quote": "\"homoiconic_eval_result\": 10",
+      "says": {
+        "lion": "execution-guided island-model evolutionary program search maintaining per-example and overall elites over JSON ASTs",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l13",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-eval-metering-gap.json output",
+      "quote": "\"static_ast_node_count\": 5,\n  \"static_ast_unique_ops\": [\n    \"number/add\",\n    \"number/multiply\"\n  ]",
+      "says": {
+        "lion": "corpus-guided top-down AST abstraction learning factoring recurring Lion sub-expressions into reusable parameterized definitions",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l14",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-eval-metering-gap.json output",
+      "quote": "\"static_ast_node_count\": 5",
+      "says": {
+        "lion": "condensation and MDL complexity scoring over Lion ASTs (token count, unique concept reuse, and free-parameter penalties)",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l15",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-agent-codelet-gap.json output",
+      "quote": "\"current_harness_want_acts\": [\n    {\n      \"id\": \"infer:1\",\n      \"kind\": \"infer\",\n      \"payload\": {\n        \"turn_seq\": 1\n      }\n    }\n  ]",
+      "says": {
+        "lion": "context-triggered symbolic and System-1 (Jev) codelets firing automatically before LLM inference in the agent harness",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l16",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-agent-codelet-gap.json output",
+      "quote": "\"prototype_codelet_fires_on_context\": [\n    {\n      \"codelet\": \"linear-eq-solver\",\n      \"seq\": 1,\n      \"priority\": 95,\n      \"derived\": {\n        \"x\": 8\n      }\n    }\n  ]",
+      "says": {
+        "lion": "exact on/off counterfactual credit assignment measuring each codelet's accuracy and token-reduction lift",
+        "has": false
+      }
+    },
+    {
+      "id": "an-l17",
+      "source": "lion-probes-an-2026-12-02",
+      "where": "an-agent-codelet-gap.json output",
+      "quote": "\"kind\": \"infer\"",
+      "says": {
+        "lion": "inductive-plus-transductive neuro-symbolic ensembling pairing fast symbolic codelets with neural LLM fallback",
+        "has": false
+      }
+    }
+  ]
+}

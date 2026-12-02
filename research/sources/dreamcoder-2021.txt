@@ -1,0 +1,49 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/EQ8+PLH3KmjKtT2wtK0/hnhnE7A</id>
+  <title>arXiv Query: search_query=&amp;id_list=2006.08381&amp;start=0&amp;max_results=10</title>
+  <updated>2026-12-02T15:22:47Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2006.08381" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2006.08381v1</id>
+    <title>DreamCoder: Growing generalizable, interpretable knowledge with wake-sleep Bayesian program learning</title>
+    <updated>2020-06-15T13:06:29Z</updated>
+    <link href="https://arxiv.org/abs/2006.08381v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2006.08381v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Expert problem-solving is driven by powerful languages for thinking about problems and their solutions. Acquiring expertise means learning these languages -- systems of concepts, alongside the skills to use them. We present DreamCoder, a system that learns to solve problems by writing programs. It builds expertise by creating programming languages for expressing domain concepts, together with neural networks to guide the search for programs within these languages. A ``wake-sleep'' learning algorithm alternately extends the language with new symbolic abstractions and trains the neural network on imagined and replayed problems. DreamCoder solves both classic inductive programming tasks and creative tasks such as drawing pictures and building scenes. It rediscovers the basics of modern functional programming, vector algebra and classical physics, including Newton's and Coulomb's laws. Concepts are built compositionally from those learned earlier, yielding multi-layered symbolic representations that are interpretable and transferrable to new tasks, while still growing scalably and flexibly with experience.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-06-15T13:06:29Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Kevin Ellis</name>
+    </author>
+    <author>
+      <name>Catherine Wong</name>
+    </author>
+    <author>
+      <name>Maxwell Nye</name>
+    </author>
+    <author>
+      <name>Mathias Sable-Meyer</name>
+    </author>
+    <author>
+      <name>Luc Cary</name>
+    </author>
+    <author>
+      <name>Lucas Morales</name>
+    </author>
+    <author>
+      <name>Luke Hewitt</name>
+    </author>
+    <author>
+      <name>Armando Solar-Lezama</name>
+    </author>
+    <author>
+      <name>Joshua B. Tenenbaum</name>
+    </author>
+  </entry>
+</feed>
