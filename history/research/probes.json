@@ -66582,13 +66582,36 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "css", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
       [
         "and",
-        ["string/includes", "css", "auto-fit"],
-        ["string/includes", "css", "container-type: inline-size"],
-        ["string/includes", "css", "clamp(0.95rem, 11cqi, 1.35rem)"],
-        ["string/includes", "css", ".lion-ui-metric-value"]
+        [
+          "string/includes",
+          "css",
+          "auto-fit"
+        ],
+        [
+          "string/includes",
+          "css",
+          "container-type: inline-size"
+        ],
+        [
+          "string/includes",
+          "css",
+          "clamp(0.95rem, 11cqi, 1.35rem)"
+        ],
+        [
+          "string/includes",
+          "css",
+          ".lion-ui-metric-value"
+        ]
       ]
     ]
   },
@@ -66597,20 +66620,52 @@
     "area": "packages",
     "program": [
       "begin",
-      ["define", "css", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "css", "auto-fit"],
-            ["string/includes", "css", "container-type: inline-size"],
-            ["string/includes", "css", "11cqi"],
-            ["string/includes", "css", "--ui-gap"]
+            [
+              "string/includes",
+              "css",
+              "auto-fit"
+            ],
+            [
+              "string/includes",
+              "css",
+              "container-type: inline-size"
+            ],
+            [
+              "string/includes",
+              "css",
+              "11cqi"
+            ],
+            [
+              "string/includes",
+              "css",
+              "--ui-gap"
+            ]
           ],
-          ["quote", "contained"]
+          [
+            "quote",
+            "contained"
+          ]
         ],
-        ["else", ["quote", "uncontained"]]
+        [
+          "else",
+          [
+            "quote",
+            "uncontained"
+          ]
+        ]
       ]
     ]
   },
@@ -66619,12 +66674,31 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "v", ["repo/read", "packages/ui/src/verify.ts"]],
+      [
+        "define",
+        "v",
+        [
+          "repo/read",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
       [
         "and",
-        ["string/includes", "v", "layout/grid-cell-text-overflow"],
-        ["string/includes", "v", "export const verifyGridCellFitSmt"],
-        ["string/includes", "v", "ui_grid_cell_fit"]
+        [
+          "string/includes",
+          "v",
+          "layout/grid-cell-text-overflow"
+        ],
+        [
+          "string/includes",
+          "v",
+          "export const verifyGridCellFitSmt"
+        ],
+        [
+          "string/includes",
+          "v",
+          "ui_grid_cell_fit"
+        ]
       ]
     ]
   },
@@ -66633,19 +66707,47 @@
     "area": "packages",
     "program": [
       "begin",
-      ["define", "v", ["repo/read", "packages/ui/src/verify.ts"]],
+      [
+        "define",
+        "v",
+        [
+          "repo/read",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "v", "layout/grid-cell-text-overflow"],
-            ["string/includes", "v", "verifyGridCellFitSmt"],
-            ["string/includes", "v", "ui_grid_cell_fit"]
+            [
+              "string/includes",
+              "v",
+              "layout/grid-cell-text-overflow"
+            ],
+            [
+              "string/includes",
+              "v",
+              "verifyGridCellFitSmt"
+            ],
+            [
+              "string/includes",
+              "v",
+              "ui_grid_cell_fit"
+            ]
           ],
-          ["quote", "detected"]
+          [
+            "quote",
+            "detected"
+          ]
         ],
-        ["else", ["quote", "missed"]]
+        [
+          "else",
+          [
+            "quote",
+            "missed"
+          ]
+        ]
       ]
     ]
   },
@@ -66654,13 +66756,36 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "o", ["repo/read", "packages/ui/src/oracle.ts"]],
+      [
+        "define",
+        "o",
+        [
+          "repo/read",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
       [
         "and",
-        ["string/includes", "o", "browser/element-overflows-container"],
-        ["string/includes", "o", "dom_container_overflow"],
-        ["string/includes", "o", "scrollWidth"],
-        ["string/includes", "o", "parentRight"]
+        [
+          "string/includes",
+          "o",
+          "browser/element-overflows-container"
+        ],
+        [
+          "string/includes",
+          "o",
+          "dom_container_overflow"
+        ],
+        [
+          "string/includes",
+          "o",
+          "scrollWidth"
+        ],
+        [
+          "string/includes",
+          "o",
+          "parentRight"
+        ]
       ]
     ]
   },
@@ -66669,20 +66794,52 @@
     "area": "packages",
     "program": [
       "begin",
-      ["define", "o", ["repo/read", "packages/ui/src/oracle.ts"]],
+      [
+        "define",
+        "o",
+        [
+          "repo/read",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "o", "browser/element-overflows-container"],
-            ["string/includes", "o", "dom_container_overflow"],
-            ["string/includes", "o", "clientWidth"],
-            ["string/includes", "o", "parentRight"]
+            [
+              "string/includes",
+              "o",
+              "browser/element-overflows-container"
+            ],
+            [
+              "string/includes",
+              "o",
+              "dom_container_overflow"
+            ],
+            [
+              "string/includes",
+              "o",
+              "clientWidth"
+            ],
+            [
+              "string/includes",
+              "o",
+              "parentRight"
+            ]
           ],
-          ["quote", "detected"]
+          [
+            "quote",
+            "detected"
+          ]
         ],
-        ["else", ["quote", "missed"]]
+        [
+          "else",
+          [
+            "quote",
+            "missed"
+          ]
+        ]
       ]
     ]
   },
@@ -66691,22 +66848,62 @@
     "area": "docs",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "packages/site-runtime/build-docs.ts"]],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/site-runtime/build-docs.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "boolean/and",
-            ["string/matches?", "src", ["quote", "HARD_WALL_EXAMPLE_MS"]],
+            [
+              "string/matches?",
+              "src",
+              [
+                "quote",
+                "HARD_WALL_EXAMPLE_MS"
+              ]
+            ],
             [
               "boolean/and",
-              ["string/matches?", "src", ["quote", "effectiveExampleMs"]],
-              ["boolean/not", ["string/matches?", "src", ["quote", "loadavg"]]]
+              [
+                "string/matches?",
+                "src",
+                [
+                  "quote",
+                  "effectiveExampleMs"
+                ]
+              ],
+              [
+                "boolean/not",
+                [
+                  "string/matches?",
+                  "src",
+                  [
+                    "quote",
+                    "loadavg"
+                  ]
+                ]
+              ]
             ]
           ],
-          ["quote", "cpu-gated"]
+          [
+            "quote",
+            "cpu-gated"
+          ]
         ],
-        ["else", ["quote", "wall-or-heuristic"]]
+        [
+          "else",
+          [
+            "quote",
+            "wall-or-heuristic"
+          ]
+        ]
       ]
     ]
   },
@@ -66715,36 +66912,97 @@
     "area": "build",
     "program": [
       "begin",
-      ["define", "pkg", ["repo/json", "package.json"]],
-      ["define", "regenFiles", ["repo/files", "packages/metrics/regen.ts"]],
-      ["define", "helperFiles", ["repo/files", "packages/metrics/src/regen.ts"]],
+      [
+        "define",
+        "pkg",
+        [
+          "repo/json",
+          "package.json"
+        ]
+      ],
+      [
+        "define",
+        "regenFiles",
+        [
+          "repo/files",
+          "packages/metrics/regen.ts"
+        ]
+      ],
+      [
+        "define",
+        "helperFiles",
+        [
+          "repo/files",
+          "packages/metrics/src/regen.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "boolean/and",
-            ["=", ["array/length", "regenFiles"], 1],
+            [
+              "=",
+              [
+                "array/length",
+                "regenFiles"
+              ],
+              1
+            ],
             [
               "boolean/and",
-              ["=", ["array/length", "helperFiles"], 1],
+              [
+                "=",
+                [
+                  "array/length",
+                  "helperFiles"
+                ],
+                1
+              ],
               [
                 "boolean/and",
                 [
                   "string/matches?",
-                  ["object/get", ["object/get", "pkg", "scripts"], "regen"],
-                  ["quote", "packages/metrics/regen\\.ts"]
+                  [
+                    "object/get",
+                    [
+                      "object/get",
+                      "pkg",
+                      "scripts"
+                    ],
+                    "regen"
+                  ],
+                  [
+                    "quote",
+                    "packages/metrics/regen\\.ts"
+                  ]
                 ],
                 [
                   "string/matches?",
-                  ["repo/read", "packages/metrics/src/regen.ts"],
-                  ["quote", "classifyConflicts"]
+                  [
+                    "repo/read",
+                    "packages/metrics/src/regen.ts"
+                  ],
+                  [
+                    "quote",
+                    "classifyConflicts"
+                  ]
                 ]
               ]
             ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -66753,18 +67011,48 @@
     "area": "record",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "packages/history/src/git.ts"]],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/history/src/git.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "boolean/and",
-            ["string/matches?", "src", ["quote", "MERGE_HEAD"]],
-            ["string/matches?", "src", ["quote", "rev-parse"]]
+            [
+              "string/matches?",
+              "src",
+              [
+                "quote",
+                "MERGE_HEAD"
+              ]
+            ],
+            [
+              "string/matches?",
+              "src",
+              [
+                "quote",
+                "rev-parse"
+              ]
+            ]
           ],
-          ["quote", "merge-aware"]
+          [
+            "quote",
+            "merge-aware"
+          ]
         ],
-        ["else", ["quote", "head-only"]]
+        [
+          "else",
+          [
+            "quote",
+            "head-only"
+          ]
+        ]
       ]
     ]
   },
@@ -66773,18 +67061,48 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/metrics/src/extract-ts.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "boolean/and",
-            ["string/matches?", "src", ["quote", "BARE_GLOBAL_HINTS"]],
-            ["string/matches?", "src", ["quote", "bare JS global"]]
+            [
+              "string/matches?",
+              "src",
+              [
+                "quote",
+                "BARE_GLOBAL_HINTS"
+              ]
+            ],
+            [
+              "string/matches?",
+              "src",
+              [
+                "quote",
+                "bare JS global"
+              ]
+            ]
           ],
-          ["quote", "checked"]
+          [
+            "quote",
+            "checked"
+          ]
         ],
-        ["else", ["quote", "unchecked"]]
+        [
+          "else",
+          [
+            "quote",
+            "unchecked"
+          ]
+        ]
       ]
     ]
   },
@@ -66793,19 +67111,448 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "reachSrc", ["repo/read", "packages/metrics/src/reach.ts"]],
-      ["define", "affectedSrc", ["repo/read", "packages/metrics/affected.ts"]],
+      [
+        "define",
+        "reachSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/reach.ts"
+        ]
+      ],
+      [
+        "define",
+        "affectedSrc",
+        [
+          "repo/read",
+          "packages/metrics/affected.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "boolean/and",
-            ["string/matches?", "reachSrc", ["quote", "selectNewestMapPath"]],
-            ["string/matches?", "affectedSrc", ["quote", "\"status\""]]
+            [
+              "string/matches?",
+              "reachSrc",
+              [
+                "quote",
+                "selectNewestMapPath"
+              ]
+            ],
+            [
+              "string/matches?",
+              "affectedSrc",
+              [
+                "quote",
+                "\"status\""
+              ]
+            ]
           ],
-          ["quote", "synced"]
+          [
+            "quote",
+            "synced"
+          ]
         ],
-        ["else", ["quote", "unsynced"]]
+        [
+          "else",
+          [
+            "quote",
+            "unsynced"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-universal-css-containment",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "css",
+          ":where([class*=\"lion-ui-\"])"
+        ],
+        [
+          "string/includes",
+          "css",
+          "overflow-wrap: anywhere"
+        ],
+        [
+          "not",
+          [
+            "string/includes",
+            "css",
+            "repeat(var(--ui-kv-cols, 2), minmax(0, 1fr))"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "ui-universal-containment-rules",
+    "area": "packages",
+    "program": [
+      "begin",
+      [
+        "define",
+        "css",
+        [
+          "repo/read",
+          "packages/ui/src/styles.css"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "css",
+              ":where([class*=\"lion-ui-\"])"
+            ],
+            [
+              "string/includes",
+              "css",
+              "overflow-wrap: anywhere"
+            ],
+            [
+              "not",
+              [
+                "string/includes",
+                "css",
+                "repeat(var(--ui-kv-cols, 2), minmax(0, 1fr))"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "contained"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "uncontained"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-static-stylesheet-containment-proof",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "v",
+        [
+          "repo/read",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "v",
+          "export const verifyUiStylesheet"
+        ],
+        [
+          "string/includes",
+          "v",
+          "css/missing-universal-text-containment"
+        ],
+        [
+          "string/includes",
+          "v",
+          "css/rigid-multi-column-grid"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "ui-stylesheet-containment-proof",
+    "area": "packages",
+    "program": [
+      "begin",
+      [
+        "define",
+        "v",
+        [
+          "repo/read",
+          "packages/ui/src/verify.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "v",
+              "export const verifyUiStylesheet"
+            ],
+            [
+              "string/includes",
+              "v",
+              "css/missing-universal-text-containment"
+            ],
+            [
+              "string/includes",
+              "v",
+              "css/rigid-multi-column-grid"
+            ],
+            [
+              "string/includes",
+              "v",
+              "css/non-wrapping-flex-header"
+            ]
+          ],
+          [
+            "quote",
+            "verified"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "unverified"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "ui-universal-browser-glyph-oracle",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "o",
+        [
+          "repo/read",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
+      [
+        "and",
+        [
+          "string/includes",
+          "o",
+          "createTreeWalker"
+        ],
+        [
+          "string/includes",
+          "o",
+          "getClientRects"
+        ],
+        [
+          "string/includes",
+          "o",
+          "browser/element-overflows-container"
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "ui-oracle-universal-sweep",
+    "area": "packages",
+    "program": [
+      "begin",
+      [
+        "define",
+        "o",
+        [
+          "repo/read",
+          "packages/ui/src/oracle.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "o",
+              "createTreeWalker"
+            ],
+            [
+              "string/includes",
+              "o",
+              "getClientRects"
+            ],
+            [
+              "string/includes",
+              "o",
+              "querySelectorAll('*')"
+            ]
+          ],
+          [
+            "quote",
+            "enforced"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "partial"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "feature": "site-all-apps-browser-overflow-gate",
+    "kind": "capability",
+    "program": [
+      "begin",
+      [
+        "define",
+        "has",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "packages/site-runtime/src/tests"
+          ],
+          "packages/site-runtime/src/tests/browser-overflow.test.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          "has",
+          [
+            "begin",
+            [
+              "define",
+              "t",
+              [
+                "repo/read",
+                "packages/site-runtime/src/tests/browser-overflow.test.ts"
+              ]
+            ],
+            [
+              "and",
+              [
+                "string/includes",
+                "t",
+                "BROWSER_SNAPSHOT_SCRIPT"
+              ],
+              [
+                "string/includes",
+                "t",
+                "verifyBrowserSnapshots"
+              ],
+              [
+                "string/includes",
+                "t",
+                "browser/element-overflows-container"
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          false
+        ]
+      ]
+    ]
+  },
+  {
+    "case": "site-browser-overflow-gate",
+    "area": "packages",
+    "program": [
+      "begin",
+      [
+        "define",
+        "has",
+        [
+          "array/includes?",
+          [
+            "repo/files",
+            "packages/site-runtime/src/tests"
+          ],
+          "packages/site-runtime/src/tests/browser-overflow.test.ts"
+        ]
+      ],
+      [
+        "cond",
+        [
+          "has",
+          [
+            "begin",
+            [
+              "define",
+              "t",
+              [
+                "repo/read",
+                "packages/site-runtime/src/tests/browser-overflow.test.ts"
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "string/includes",
+                    "t",
+                    "BROWSER_SNAPSHOT_SCRIPT"
+                  ],
+                  [
+                    "string/includes",
+                    "t",
+                    "verifyBrowserSnapshots"
+                  ],
+                  [
+                    "string/includes",
+                    "t",
+                    "pg-toggle-code"
+                  ]
+                ],
+                [
+                  "quote",
+                  "gated"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  "ungated"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "ungated"
+          ]
+        ]
       ]
     ]
   }

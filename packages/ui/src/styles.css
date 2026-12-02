@@ -72,6 +72,24 @@
     0 8px 24px -16px rgba(28, 25, 23, 0.16);
 }
 
+/*
+ * Universal containment law: every Lion UI element shrinks cleanly inside
+ * flex/grid tracks (`min-width: 0`), stays within its parent (`max-width: 100%`),
+ * and wraps unbreakable strings/JSON traces (`overflow-wrap: anywhere`) instead
+ * of painting past card borders. Zero-specificity `:where(...)` lets scrollable
+ * wrappers (tables, code blocks) and fixed controls opt into explicit sizes.
+ */
+:where([class*="lion-ui-"]),
+:where([class*="lion-ui-"] *) {
+  box-sizing: border-box;
+}
+
+:where([class*="lion-ui-"]) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .lion-ui-stack {
   display: flex;
   flex-direction: column;
@@ -300,6 +318,8 @@
 
 .lion-ui-field-head {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
   align-items: center;
   justify-content: space-between;
   font-size: 0.84rem;
@@ -533,6 +553,7 @@
 
 .lion-ui-table {
   width: 100%;
+  max-width: none;
   font-size: 0.82rem;
   border-collapse: collapse;
 }
@@ -719,6 +740,7 @@
 
 .lion-ui-proof-kv {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   align-items: baseline;
   padding: 0.18rem 0.5rem;
@@ -984,7 +1006,7 @@
 
 .lion-ui-split {
   display: grid;
-  grid-template-columns: var(--ui-split, 1fr 1fr);
+  grid-template-columns: var(--ui-split, minmax(0, 1fr) minmax(0, 1fr));
   align-items: start;
 }
 @media (max-width: 820px) {
@@ -1051,6 +1073,7 @@
 }
 .lion-ui-accordion-summary {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
   align-items: center;
   justify-content: space-between;
@@ -1086,7 +1109,22 @@
 }
 .lion-ui-kv-grid {
   display: grid;
-  grid-template-columns: repeat(var(--ui-kv-cols, 2), minmax(0, 1fr));
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(
+        min(
+          100%,
+          max(
+            135px,
+            calc(
+              (100% - (var(--ui-kv-cols, 2) - 1) * 0.6rem) /
+              var(--ui-kv-cols, 2)
+            )
+          )
+        ),
+        1fr
+      )
+    );
   gap: 0.6rem;
   margin: 0;
 }
@@ -1126,6 +1164,7 @@
 }
 .lion-ui-list-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
   justify-content: space-between;
@@ -1164,6 +1203,7 @@ button.lion-ui-list-row:hover {
 }
 .lion-ui-list-side {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
@@ -1369,6 +1409,7 @@ button.lion-ui-list-row:hover {
 }
 .lion-ui-section-title-group {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.55rem;
   align-items: center;
 }
@@ -1461,6 +1502,7 @@ button.lion-ui-list-row:hover {
 }
 .lion-ui-progress-head {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   align-items: baseline;
   justify-content: space-between;
@@ -1500,25 +1542,7 @@ button.lion-ui-list-row:hover {
   background: var(--lion-ui-error-border);
 }
 
-/* Defensive layout, touch-target, z-index, dialog, nav, form & island contracts */
-.lion-ui-stack,
-.lion-ui-row,
-.lion-ui-grid,
-.lion-ui-card,
-.lion-ui-metric,
-.lion-ui-form,
-.lion-ui-nav {
-  min-width: 0;
-}
-
-.lion-ui-text,
-.lion-ui-heading,
-.lion-ui-card-title,
-.lion-ui-metric-value,
-.lion-ui-button {
-  overflow-wrap: anywhere;
-}
-
+/* Defensive touch-target, z-index, dialog, nav, form & island contracts */
 .lion-ui-nav {
   z-index: var(--lion-ui-z-sticky);
   display: flex;
@@ -1562,6 +1586,7 @@ button.lion-ui-list-row:hover {
 
 .lion-ui-dialog-head {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
   justify-content: space-between;

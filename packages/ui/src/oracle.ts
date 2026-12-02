@@ -279,7 +279,7 @@ export const generateOracleCases = (
  * Self-contained browser evaluation snippet runnable via Playwright/Puppeteer/CDP
  * `page.evaluate(BROWSER_SNAPSHOT_SCRIPT, snapshotId)` — zero custom test code.
  */
-export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
+export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId, rootSelector) {
   var vw = window.innerWidth || document.documentElement.clientWidth || 0;
   var vh = window.innerHeight || document.documentElement.clientHeight || 0;
   var scrollW = Math.max(
@@ -299,6 +299,32 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
     }
     return existing;
   };
+  var isScrollableX = function (el, st) {
+    var cs = st || window.getComputedStyle(el);
+    return (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && (el.scrollWidth || 0) > (el.clientWidth || 0) + 1;
+  };
+  var isClippedX = function (st) {
+    return st.overflowX === 'hidden' || st.overflowX === 'clip';
+  };
+  var isInsideScrollableOrClipped = function (el, stopAt) {
+    var cur = el.parentElement;
+    while (cur && cur !== document.documentElement) {
+      var cs = window.getComputedStyle(cur);
+      if (isScrollableX(cur, cs) || isClippedX(cs)) return true;
+      if (cur === stopAt) break;
+      cur = cur.parentElement;
+    }
+    return false;
+  };
+  var describeEl = function (el, fallbackIdx) {
+    if (el.id) return el.id;
+    var uiKey = el.getAttribute && el.getAttribute('data-ui-key');
+    if (uiKey) return uiKey;
+    var cls = typeof el.className === 'string'
+      ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.')
+      : '';
+    return el.tagName.toLowerCase() + (cls ? '.' + cls : '') + '-' + fallbackIdx;
+  };
   var interactiveSelector = 'button, a[href], input, select, textarea, [tabindex], [role="button"], [role="link"], [role="dialog"]';
   var openDialogs = Array.prototype.slice.call(
     document.querySelectorAll('[role="dialog"], dialog[open]')
@@ -312,9 +338,10 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
   var active = document.activeElement;
   var activeId = active && active !== document.body ? (active.id || active.getAttribute('data-ui-key') || active.tagName.toLowerCase()) : null;
 
-  var containerSelector = '.lion-ui-metric, .lion-ui-metric-value, .lion-ui-card, .lion-ui-alert, .lion-ui-badge';
+  var containerSelector = '.lion-ui-metric, .lion-ui-metric-value, .lion-ui-card, .lion-ui-alert, .lion-ui-badge, .lion-ui-proof, .lion-ui-proof-note';
   var all = document.querySelectorAll('h1,h2,h3,h4,h5,h6,nav,form,[role="dialog"],dialog,' + containerSelector + ',' + interactiveSelector);
   var nodes = [];
+  var emittedOverflowEls = new WeakSet();
   for (var i = 0; i < all.length; i++) {
     var el = all[i];
     var rect = el.getBoundingClientRect();
@@ -344,18 +371,21 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
     var scrollableX = style.overflowX === 'auto' || style.overflowX === 'scroll';
     var elScrollW = Math.round(el.scrollWidth || 0);
     var elClientW = Math.round(el.clientWidth || 0);
-    var parentCard = el.parentElement && el.parentElement.closest ? el.parentElement.closest('.lion-ui-metric, .lion-ui-card, .lion-ui-alert') : null;
+    var parentCard = el.parentElement && el.parentElement.closest ? el.parentElement.closest('.lion-ui-metric, .lion-ui-card, .lion-ui-alert, .lion-ui-proof, .lion-ui-accordion, .lion-ui-kv-item') : null;
     var parentRight = 0;
     if (parentCard && parentCard !== el) {
       var pStyle = window.getComputedStyle(parentCard);
-      if (pStyle.overflowX !== 'auto' && pStyle.overflowX !== 'scroll') {
+      if (pStyle.overflowX !== 'auto' && pStyle.overflowX !== 'scroll' && pStyle.overflowX !== 'hidden' && pStyle.overflowX !== 'clip') {
         parentRight = parentCard.getBoundingClientRect().right;
       }
     }
-    var overflowsContainer = visible && !scrollableX && (
-      (elClientW > 0 && elScrollW > elClientW + 1) ||
-      (parentRight > 0 && rect.right > parentRight + 1)
+    var overflowsContainer = visible && !scrollableX && !isClippedX(style) && !isInsideScrollableOrClipped(el, document.body) && (
+      (elClientW > 0 && elScrollW > elClientW + 2) ||
+      (parentRight > 0 && rect.right > parentRight + 2)
     );
+    if (overflowsContainer) {
+      emittedOverflowEls.add(el);
+    }
     nodes.push({
       id: el.id || el.getAttribute('data-ui-key') || (el.tagName.toLowerCase() + '-' + i),
       domInstanceId: getInstanceId(el),
@@ -375,6 +405,102 @@ export const BROWSER_SNAPSHOT_SCRIPT = `(function (snapshotId) {
       zIndex: parseInt(style.zIndex || '0', 10) || 0,
       box: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }
     });
+  }
+
+  // Universal element & painted text-glyph overflow sweep across the entire DOM tree
+  var scanRoot = (rootSelector && document.querySelector(rootSelector)) ||
+    document.querySelector('#pg-preview, #lion-artifact-root, main, .lion-ui-stack') ||
+    document.body;
+  var extraIdx = 0;
+  var pushOverflowNode = function (el, elScrollW, elClientW, ancRight, label) {
+    if (emittedOverflowEls.has(el)) return;
+    emittedOverflowEls.add(el);
+    extraIdx += 1;
+    var r = el.getBoundingClientRect();
+    var st = window.getComputedStyle(el);
+    nodes.push({
+      id: 'overflow:' + describeEl(el, extraIdx),
+      domInstanceId: getInstanceId(el),
+      tag: el.tagName.toLowerCase(),
+      role: el.getAttribute('role') || el.tagName.toLowerCase(),
+      name: (label || el.textContent || '').trim().slice(0, 120),
+      interactive: false,
+      visible: true,
+      disabled: false,
+      occluded: false,
+      inOpenDialog: openDialogs.some(function (dlg) { return dlg === el || dlg.contains(el); }),
+      scrollWidth: Math.round(elScrollW),
+      clientWidth: Math.round(elClientW),
+      parentRight: Math.round(ancRight),
+      overflowsContainer: true,
+      fontSize: parseFloat(st.fontSize || '16') || 16,
+      zIndex: parseInt(st.zIndex || '0', 10) || 0,
+      box: { x: r.left, y: r.top, width: r.width, height: r.height }
+    });
+  };
+  if (scanRoot && scanRoot.querySelectorAll) {
+    var everyEl = scanRoot.querySelectorAll('*');
+    for (var j = 0; j < everyEl.length; j++) {
+      var uEl = everyEl[j];
+      if (typeof SVGElement !== 'undefined' && uEl instanceof SVGElement) continue;
+      var uCs = window.getComputedStyle(uEl);
+      if (uCs.display === 'none' || uCs.visibility === 'hidden' || uCs.opacity === '0') continue;
+      var uRect = uEl.getBoundingClientRect();
+      if (uRect.width === 0 || uRect.height === 0) continue;
+      if (isInsideScrollableOrClipped(uEl, scanRoot)) continue;
+      if (!isScrollableX(uEl, uCs) && !isClippedX(uCs) && uEl.clientWidth > 0 && uEl.scrollWidth > uEl.clientWidth + 2) {
+        pushOverflowNode(uEl, uEl.scrollWidth, uEl.clientWidth, 0, uEl.textContent);
+        continue;
+      }
+      var anc = uEl.parentElement;
+      while (anc && anc !== document.documentElement) {
+        var acs = window.getComputedStyle(anc);
+        if (isScrollableX(anc, acs) || isClippedX(acs)) break;
+        var ar = anc.getBoundingClientRect();
+        if (ar.width > 0 && uRect.right > ar.right + 2) {
+          pushOverflowNode(uEl, uEl.scrollWidth || uRect.width, uEl.clientWidth || uRect.width, ar.right, uEl.textContent);
+          break;
+        }
+        if (anc === scanRoot) break;
+        anc = anc.parentElement;
+      }
+    }
+    if (document.createTreeWalker && document.createRange) {
+      var walker = document.createTreeWalker(scanRoot, NodeFilter.SHOW_TEXT);
+      var tNode;
+      while ((tNode = walker.nextNode())) {
+        var txt = (tNode.nodeValue || '').trim();
+        if (!txt) continue;
+        var tParent = tNode.parentElement;
+        if (!tParent || (typeof SVGElement !== 'undefined' && tParent instanceof SVGElement)) continue;
+        var tpCs = window.getComputedStyle(tParent);
+        if (tpCs.display === 'none' || tpCs.visibility === 'hidden' || tpCs.opacity === '0') continue;
+        if (isScrollableX(tParent, tpCs) || isClippedX(tpCs) || isInsideScrollableOrClipped(tParent, scanRoot)) continue;
+        var range = document.createRange();
+        range.selectNodeContents(tNode);
+        var rects = range.getClientRects();
+        var maxGlyphRight = 0;
+        for (var k = 0; k < rects.length; k++) {
+          if (rects[k].width > 0 && rects[k].height > 0 && rects[k].right > maxGlyphRight) {
+            maxGlyphRight = rects[k].right;
+          }
+        }
+        if (maxGlyphRight === 0) continue;
+        var tAnc = tParent;
+        while (tAnc && tAnc !== document.documentElement) {
+          var tAcs = window.getComputedStyle(tAnc);
+          if (isScrollableX(tAnc, tAcs) || isClippedX(tAcs)) break;
+          var tAr = tAnc.getBoundingClientRect();
+          if (tAr.width > 0 && maxGlyphRight > tAr.right + 2) {
+            var pr = tParent.getBoundingClientRect();
+            pushOverflowNode(tParent, Math.max(tParent.scrollWidth || 0, maxGlyphRight - pr.left), tParent.clientWidth || pr.width, tAr.right, txt);
+            break;
+          }
+          if (tAnc === scanRoot) break;
+          tAnc = tAnc.parentElement;
+        }
+      }
+    }
   }
   return {
     id: snapshotId || ('snap-' + vw + 'x' + vh),

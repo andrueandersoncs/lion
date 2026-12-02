@@ -133,16 +133,18 @@ export const lowerHero: RichLowerer = (node, ctx) => {
 };
 
 const SPLIT_RATIOS: Readonly<Record<string, string>> = {
-  "1:1": "1fr 1fr",
-  "1:2": "1fr 2fr",
-  "1:3": "1fr 3fr",
-  "2:1": "2fr 1fr",
-  "3:1": "3fr 1fr",
+  "1:1": "minmax(0, 1fr) minmax(0, 1fr)",
+  "1:2": "minmax(0, 1fr) minmax(0, 2fr)",
+  "1:3": "minmax(0, 1fr) minmax(0, 3fr)",
+  "2:1": "minmax(0, 2fr) minmax(0, 1fr)",
+  "3:1": "minmax(0, 3fr) minmax(0, 1fr)",
 };
 
 export const lowerSplit: RichLowerer = (node, ctx) => {
   const key = keyOf(node);
-  const ratio = SPLIT_RATIOS[str(node.props.ratio, "1:1")] ?? "1fr 1fr";
+  const ratio =
+    SPLIT_RATIOS[str(node.props.ratio, "1:1")] ??
+    "minmax(0, 1fr) minmax(0, 1fr)";
   const gap = str(node.props.gap, "md");
   return h(
     "div",

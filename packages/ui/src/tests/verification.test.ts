@@ -2,6 +2,8 @@
  * Property-based tests for Lion's Formal UI/UX Verification, Skills,
  * Proof-Gated Compilers, and Generic Browser Oracle (`@lionlang/ui`).
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { verifyProofEnvelope } from "@lionlang/core/logic/envelope";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -34,6 +36,7 @@ import {
   synthesizeResponsiveLayout,
   type UiUxSpec,
   verifyGridCellFitSmt,
+  verifyUiStylesheet,
   verifyUiTree,
   verifyUiUx,
 } from "../verify.ts";
@@ -1097,6 +1100,78 @@ describe("@lionlang/ui/verify formal properties", () => {
         }
       }),
     RUNS_SOLVER
+  );
+
+  it.effect.prop(
+    "verifyUiStylesheet proves universal containment and catches CSS overflow defects with why provenance",
+    {
+      missingUniversalMinW: pick([false, true] as const),
+      missingUniversalWrap: pick([false, true] as const),
+      nonWrappingHeader: pick([false, true] as const),
+      rigidGrid: pick([false, true] as const),
+      uncontainedNowrap: pick([false, true] as const),
+    },
+    ({
+      missingUniversalMinW,
+      missingUniversalWrap,
+      nonWrappingHeader,
+      rigidGrid,
+      uncontainedNowrap,
+    }) =>
+      Effect.gen(function* () {
+        const css = `
+          :where([class*="lion-ui-"]) {
+            ${missingUniversalMinW ? "" : "min-width: 0;"}
+            ${missingUniversalWrap ? "" : "overflow-wrap: anywhere;"}
+          }
+          .lion-ui-kv-grid {
+            display: grid;
+            grid-template-columns: ${
+              rigidGrid
+                ? "repeat(var(--ui-kv-cols, 2), minmax(0, 1fr))"
+                : "repeat(auto-fit, minmax(min(100%, 135px), 1fr))"
+            };
+          }
+          .lion-ui-proof-note {
+            white-space: ${uncontainedNowrap ? "nowrap" : "normal"};
+          }
+          .lion-ui-accordion-summary {
+            display: flex;
+            ${nonWrappingHeader ? "" : "flex-wrap: wrap;"}
+          }
+        `;
+        const res = yield* verifyUiStylesheet(css);
+        const rules = new Set(res.violations.map((v) => v.rule));
+        expect(rules.has("css/missing-universal-text-containment")).toBe(
+          missingUniversalWrap
+        );
+        expect(rules.has("css/missing-universal-min-width-zero")).toBe(
+          missingUniversalMinW
+        );
+        expect(rules.has("css/rigid-multi-column-grid")).toBe(rigidGrid);
+        expect(rules.has("css/uncontained-nowrap-text")).toBe(
+          uncontainedNowrap
+        );
+        expect(rules.has("css/non-wrapping-flex-header")).toBe(
+          nonWrappingHeader
+        );
+        for (const v of res.violations) {
+          expect(v.why).toBeDefined();
+        }
+      }),
+    RUNS_FAST
+  );
+
+  it.effect(
+    "built-in @lionlang/ui styles.css passes formal Lion Datalog containment verification",
+    () =>
+      Effect.gen(function* () {
+        const cssPath = join(import.meta.dirname, "../styles.css");
+        const css = readFileSync(cssPath, "utf8");
+        const res = yield* verifyUiStylesheet(css);
+        expect(res.violations).toEqual([]);
+        expect(res.passed).toBe(true);
+      })
   );
 });
 
