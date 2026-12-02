@@ -17,7 +17,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { Session } from "node:inspector/promises";
 import { syncBuiltinESMExports } from "node:module";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, expect } from "vitest";
 
 const folder = process.env.LION_REACH_DIR;
@@ -34,11 +35,94 @@ const COMMANDS = [
   "spawnSync",
 ] as const;
 
+/** The environment variables that redirect `git` to a specific repository. */
+const GIT_ENV_KEYS = [
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+  "GIT_DIR",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_WORK_TREE",
+] as const;
+
+interface RecordedInvocation {
+  readonly args?: readonly string[];
+  readonly command: string;
+  readonly cwd: string;
+  readonly gitEnv?: Readonly<Record<string, string>>;
+  readonly shell?: boolean;
+}
+
 const started = new Set<string>();
+const invocations = new Map<string, RecordedInvocation>();
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" &&
+  value !== null &&
+  !Array.isArray(value) &&
+  !(value instanceof URL);
+
+const resolveCwd = (raw: unknown): string => {
+  if (raw instanceof URL) {
+    return fileURLToPath(raw);
+  }
+  if (typeof raw === "string" && raw.length > 0) {
+    return resolve(raw);
+  }
+  return process.cwd();
+};
+
+const extractGitEnv = (rawEnv: unknown): Record<string, string> => {
+  const source = isRecord(rawEnv)
+    ? rawEnv
+    : (process.env as Record<string, unknown>);
+  const out: Record<string, string> = {};
+  for (const key of GIT_ENV_KEYS) {
+    const value = source[key];
+    if (typeof value === "string" && value.length > 0) {
+      out[key] = value;
+    }
+  }
+  return out;
+};
+
+const recordInvocation = (
+  fnName: (typeof COMMANDS)[number],
+  command: unknown,
+  rest: readonly unknown[]
+): void => {
+  const commandText = String(command);
+  started.add(commandText.split(" ")[0] ?? "");
+  const isShellFn = fnName === "exec" || fnName === "execSync";
+  let args: string[] | undefined;
+  let options: Record<string, unknown> | undefined;
+  if (isShellFn) {
+    options = isRecord(rest[0]) ? rest[0] : undefined;
+  } else if (Array.isArray(rest[0])) {
+    args = rest[0].map(String);
+    options = isRecord(rest[1]) ? rest[1] : undefined;
+  } else {
+    args = [];
+    options = isRecord(rest[0]) ? rest[0] : undefined;
+  }
+  const shell =
+    isShellFn || options?.shell === true || typeof options?.shell === "string";
+  const gitEnv = extractGitEnv(options?.env);
+  const invocation: RecordedInvocation = {
+    command: commandText,
+    cwd: resolveCwd(options?.cwd),
+    ...(args === undefined ? {} : { args }),
+    ...(Object.keys(gitEnv).length === 0 ? {} : { gitEnv }),
+    ...(shell ? { shell: true } : {}),
+  };
+  invocations.set(JSON.stringify(invocation), invocation);
+};
 
 /**
- * Records the path of every file a test reads, and the name of every
- * command it runs, such as `git`, which reads files this cannot see.
+ * Records the path of every file a test reads, and every command it starts
+ * (including its working directory, arguments, and `GIT_*` environment) so
+ * `reach.ts` can tell whether `git` targeted the repository or an isolated
+ * temp folder.
  */
 const watch = () => {
   const original = fs.readFileSync;
@@ -52,7 +136,7 @@ const watch = () => {
   for (const name of COMMANDS) {
     const run = processes[name] as (...args: unknown[]) => unknown;
     processes[name] = (command: unknown, ...rest: unknown[]) => {
-      started.add(String(command).split(" ")[0] ?? "");
+      recordInvocation(name, command, rest);
       return run(command, ...rest);
     };
   }
@@ -134,8 +218,9 @@ if (folder !== undefined) {
     fs.writeFileSync(
       join(folder, `${name}.json`),
       JSON.stringify({
-        commands: [...started],
         atLoad,
+        commands: [...started],
+        invocations: [...invocations.values()],
         loaded,
         ran: named(covered),
         read: [...read],

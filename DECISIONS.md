@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 313 questions have been decided, 161 records explain them, and of what the records assert, 815 hold when Lion is run, 0 are broken, 484 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 315 questions have been decided, 162 records explain them, and of what the records assert, 820 hold when Lion is run, 0 are broken, 486 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -319,6 +319,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`grid-sharding-and-slow-test-headroom`](#grid-sharding-and-slow-test-headroom) | `shard-grid-property-and-use-trace-scaled-timeouts` | [Exclude non-runtime root files from affected blast radius and shard interop grid tests](#affected-root-and-grid-sharding) |
 | 2026-12-02 | [`research-single-process-replay-and-ontology`](#research-single-process-replay-and-ontology) | `single-cli-batch-replay-and-decision-coupled-ontology` | [Single-process batch replay in lion-research and decision-coupled research ontology](#research-single-process-replay-and-ontology) |
 | 2026-12-02 | [`why-suspended-lambda-affected-only-and-docs-build`](#why-suspended-lambda-affected-only-and-docs-build) | `treat-suspended-lambdas-like-functions-in-has-unbound-plus-affected-only-and-turbo-docs` | [Fix why with suspended lambdas (db/as-of), add affected --map --only, scale grid.test.ts timeout under load, and auto-build dependencies in bun run docs](#why-suspended-lambda-affected-only-and-docs-build) |
+| 2026-12-02 | [`metrics-git-reach-scoping`](#metrics-git-reach-scoping) | `target-scoped-git-invocations` | [Repository-scoped git reach tracing and preloaded LogicDatabase cloning for skill tests](#metrics-reach-and-skill-preload) |
+| 2026-12-02 | [`metrics-skill-database-preload`](#metrics-skill-database-preload) | `preloaded-core-database-clone` | [Repository-scoped git reach tracing and preloaded LogicDatabase cloning for skill tests](#metrics-reach-and-skill-preload) |
 
 <a id="program-representation"></a>
 
@@ -7367,3 +7369,46 @@ Recorded 2026-12-02 in `history/notes/why-suspended-lambda-affected-only-and-doc
 - Holds when Lion is run: rule `grid-test-scales-timeout-under-cpu-load` holds. "and scale grid.test.ts's 300s timeout under high host CPU load via loadScaledTimeout."
 - Holds when Lion is run: `turbo-docs-depends-on-build` exists. "Third, declare a docs task with dependsOn ["^build"] in turbo.json (removing stale ../../docs/lion-ui.js) and route root package.json's docs script through turbo run docs --filter=@lionlang/site-runtime so @lionlang/core is always fresh before generating docs."
 - Holds when Lion is run: rule `docs-script-builds-dependencies-via-turbo` holds. "Third, declare a docs task with dependsOn ["^build"] in turbo.json (removing stale ../../docs/lion-ui.js) and route root package.json's docs script through turbo run docs --filter=@lionlang/site-runtime so @lionlang/core is always fresh before generating docs."
+
+<a id="metrics-git-reach-scoping"></a>
+
+## metrics-git-reach-scoping
+
+Now: `target-scoped-git-invocations`.
+
+- 2026-12-02 `metrics-git-reach-scoping`: `target-scoped-git-invocations` over `research-folder-exemption-in-affected-rules`: "Record structured child-process invocations (`command`, `args`, `cwd`, `gitEnv`, `shell`) in `packages/metrics/src/reach-trace.ts` and evaluate repository reach in `packages/metrics/src/reach.ts` via `touchesRepository` so `git` invocations are only treated as reading the repository when their `cwd`, path/flag arguments (`-C`, `--git-dir`, `--work-tree`, or paths resolving inside the repo), or `GIT_*` environment target the repository or its git common directory (falling back to `commands.includes("git")` for legacy traces without `invocations`)." (`metrics-reach-and-skill-preload.json`)
+
+<a id="metrics-reach-and-skill-preload"></a>
+
+### Repository-scoped git reach tracing and preloaded LogicDatabase cloning for skill tests
+
+Recorded 2026-12-02 in `history/notes/metrics-reach-and-skill-preload.json`.
+
+**Context.** Two friction bottlenecks slowed every commit across the repository: (1) `packages/metrics/src/reach-trace.ts` and `reach.ts` marked any test that spawned `git` anywhere as `repository: true` (`reads_repository`), so tests that only create throwaway `git` repositories in temporary directories (`reasoning-skill.test.ts`, `reasoning-eval.test.ts`, and `packages/history/src/tests/git.test.ts`, totaling 234 s of traced runtime) were pulled into every commit including `research/`-only changes; and (2) `packages/metrics/src/tests/reasoning-skill.test.ts` (and `research-skill.test.ts`) re-evaluated static `assets/core.json` (70 relations, 62 rules, 18 invariants) from scratch on every single property run (~264 ms/run), causing 200-run properties to breach their 60 s timeout even on an idle machine.
+
+**Decision.** Record structured child-process invocations (`command`, `args`, `cwd`, `gitEnv`, `shell`) in `packages/metrics/src/reach-trace.ts` and evaluate repository reach in `packages/metrics/src/reach.ts` via `touchesRepository` so `git` invocations are only treated as reading the repository when their `cwd`, path/flag arguments (`-C`, `--git-dir`, `--work-tree`, or paths resolving inside the repo), or `GIT_*` environment target the repository or its git common directory (falling back to `commands.includes("git")` for legacy traces without `invocations`). In `packages/metrics/src/lion.ts`, expose `preloadDatabase` and `cloneDatabase` (backed by `@lionlang/core`'s `copyOf(..., [], true)`), and use them in `packages/metrics/src/tests/reasoning-skill.test.ts` (alongside `LION_TRACE_TIMEOUT_SCALE`) and `packages/metrics/src/tests/research-skill.test.ts` to evaluate static `core.json` once and clone an isolated `LogicDatabase` per property run, backed by a property test proving cloned evaluation matches fresh evaluation.
+
+**Consequences.** Tests that only run `git` in external temp directories no longer falsely claim `reads_repository`, dropping 3 unrelated tests (234 s traced runtime) from `research/`-only and unrelated commits while keeping sound tracking for tests that actually target the repository (`repository.test.ts` and package command checks). Cloning a preloaded `core.json` database cuts per-run skill evaluation by ~15–20x, eliminating the 60 s timeout flake in `reasoning-skill.test.ts` without reducing the 200-run property coverage.
+
+**Alternatives considered.**
+
+- Exempt `research/` paths from `reads_repository` in `packages/metrics/src/affected.json`. Adds a path-specific special case to `affected.json` while leaving the root cause intact: non-`research/` commits would still needlessly run 234 s of temp-dir `git` tests.
+- Lower `arbitrary.runs` or raise `timeout` in `packages/metrics/src/tests/reasoning-skill.test.ts`. Either weakens property-based test coverage or masks ~250 ms/run of redundant static-rule recompilation.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `metrics-git-reach-scoping`: `target-scoped-git-invocations`. "Record structured child-process invocations (`command`, `args`, `cwd`, `gitEnv`, `shell`) in `packages/metrics/src/reach-trace.ts` and evaluate repository reach in `packages/metrics/src/reach.ts` via `touchesRepository` so `git` invocations are only treated as reading the repository when their `cwd`, path/flag arguments (`-C`, `--git-dir`, `--work-tree`, or paths resolving inside the repo), or `GIT_*` environment target the repository or its git common directory (falling back to `commands.includes("git")` for legacy traces without `invocations`)."
+- Stated, not checked by running Lion: decided `metrics-skill-database-preload`: `preloaded-core-database-clone`. "In `packages/metrics/src/lion.ts`, expose `preloadDatabase` and `cloneDatabase` (backed by `@lionlang/core`'s `copyOf(..., [], true)`), and use them in `packages/metrics/src/tests/reasoning-skill.test.ts` (alongside `LION_TRACE_TIMEOUT_SCALE`) and `packages/metrics/src/tests/research-skill.test.ts` to evaluate static `core.json` once and clone an isolated `LogicDatabase` per property run, backed by a property test proving cloned evaluation matches fresh evaluation."
+- Holds when Lion is run: rule `git-reach-requires-repository-target` holds. "Record structured child-process invocations (`command`, `args`, `cwd`, `gitEnv`, `shell`) in `packages/metrics/src/reach-trace.ts` and evaluate repository reach in `packages/metrics/src/reach.ts` via `touchesRepository` so `git` invocations are only treated as reading the repository when their `cwd`, path/flag arguments (`-C`, `--git-dir`, `--work-tree`, or paths resolving inside the repo), or `GIT_*` environment target the repository or its git common directory (falling back to `commands.includes("git")` for legacy traces without `invocations`)."
+- Holds when Lion is run: rule `skill-tests-clone-preloaded-core-database` holds. "In `packages/metrics/src/lion.ts`, expose `preloadDatabase` and `cloneDatabase` (backed by `@lionlang/core`'s `copyOf(..., [], true)`), and use them in `packages/metrics/src/tests/reasoning-skill.test.ts` (alongside `LION_TRACE_TIMEOUT_SCALE`) and `packages/metrics/src/tests/research-skill.test.ts` to evaluate static `core.json` once and clone an isolated `LogicDatabase` per property run, backed by a property test proving cloned evaluation matches fresh evaluation."
+- Holds when Lion is run: `metrics-git-reach-scoping` is `repository-scoped`. "Record structured child-process invocations (`command`, `args`, `cwd`, `gitEnv`, `shell`) in `packages/metrics/src/reach-trace.ts` and evaluate repository reach in `packages/metrics/src/reach.ts` via `touchesRepository` so `git` invocations are only treated as reading the repository when their `cwd`, path/flag arguments (`-C`, `--git-dir`, `--work-tree`, or paths resolving inside the repo), or `GIT_*` environment target the repository or its git common directory (falling back to `commands.includes("git")` for legacy traces without `invocations`)."
+- Holds when Lion is run: `reasoning-skill-core-preload` is `preloaded-clone`. "In `packages/metrics/src/lion.ts`, expose `preloadDatabase` and `cloneDatabase` (backed by `@lionlang/core`'s `copyOf(..., [], true)`), and use them in `packages/metrics/src/tests/reasoning-skill.test.ts` (alongside `LION_TRACE_TIMEOUT_SCALE`) and `packages/metrics/src/tests/research-skill.test.ts` to evaluate static `core.json` once and clone an isolated `LogicDatabase` per property run, backed by a property test proving cloned evaluation matches fresh evaluation."
+- Holds when Lion is run: `research-skill-core-preload` is `preloaded-clone`. "In `packages/metrics/src/lion.ts`, expose `preloadDatabase` and `cloneDatabase` (backed by `@lionlang/core`'s `copyOf(..., [], true)`), and use them in `packages/metrics/src/tests/reasoning-skill.test.ts` (alongside `LION_TRACE_TIMEOUT_SCALE`) and `packages/metrics/src/tests/research-skill.test.ts` to evaluate static `core.json` once and clone an isolated `LogicDatabase` per property run, backed by a property test proving cloned evaluation matches fresh evaluation."
+
+<a id="metrics-skill-database-preload"></a>
+
+## metrics-skill-database-preload
+
+Now: `preloaded-core-database-clone`.
+
+- 2026-12-02 `metrics-skill-database-preload`: `preloaded-core-database-clone` over `lower-property-runs-or-raise-timeout`: "In `packages/metrics/src/lion.ts`, expose `preloadDatabase` and `cloneDatabase` (backed by `@lionlang/core`'s `copyOf(..., [], true)`), and use them in `packages/metrics/src/tests/reasoning-skill.test.ts` (alongside `LION_TRACE_TIMEOUT_SCALE`) and `packages/metrics/src/tests/research-skill.test.ts` to evaluate static `core.json` once and clone an isolated `LogicDatabase` per property run, backed by a property test proving cloned evaluation matches fresh evaluation." (`metrics-reach-and-skill-preload.json`)

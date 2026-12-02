@@ -15,14 +15,17 @@ import {
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
+  type CommandInvocation,
   loadScaledTimeout,
   mergeReachMap,
   parseOnlyTargets,
+  reachedOf,
   refusedMap,
   repositoryPath,
   sourceOf,
   testFiles,
   testScript,
+  touchesRepository,
   withTestFiles,
 } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
@@ -790,6 +793,201 @@ describe("the reach map", () => {
       if (high >= cpuCount * maxScale) {
         expect(tHigh).toBe(upper);
       }
+    }
+  );
+
+  it.prop(
+    "marks repository true only when a git invocation targets the repository or its git common dir, never for isolated temp-folder git calls",
+    {
+      commonSub: word,
+      gitCommand: element(["git", "/usr/bin/git", "node", "bun"]),
+      mode: element([
+        "cwd-outside",
+        "cwd-inside",
+        "cwd-common",
+        "flag-C-inside",
+        "flag-C-outside",
+        "flag-git-dir-inside",
+        "flag-work-tree-common",
+        "positional-inside",
+        "env-inside",
+        "env-common",
+        "env-decoy",
+        "shell-outside",
+        "shell-redirect",
+        "shell-inside",
+        "legacy-no-invocations",
+      ]),
+      repoSub: word,
+      tempName: word,
+    },
+    ({ commonSub, gitCommand, mode, repoSub, tempName }) => {
+      const root = `/workspace/repo-${repoSub}`;
+      const commonDir = `/shared-git/${commonSub}.git`;
+      const tempDir = `/tmp/isolated-${tempName}`;
+      const decoyDir = `/tmp/decoy-${tempName}/.git`;
+      const isGit = gitCommand === "git" || gitCommand === "/usr/bin/git";
+
+      if (mode === "legacy-no-invocations") {
+        const traced = {
+          commands: [gitCommand],
+          read: [],
+          scripts: [],
+          test: `${root}/packages/a/src/tests/t.test.ts`,
+        };
+        const expected = gitCommand === "git";
+        expect(touchesRepository(root, traced, commonDir)).toBe(expected);
+        expect(
+          reachedOf(root, "packages/a", traced, 1, () => false, commonDir)
+            .repository
+        ).toBe(expected);
+        return;
+      }
+
+      const cases: Record<
+        Exclude<typeof mode, "legacy-no-invocations">,
+        {
+          readonly expected: boolean;
+          readonly invocation: CommandInvocation;
+        }
+      > = {
+        "cwd-common": {
+          expected: isGit,
+          invocation: {
+            args: ["rev-parse", "--git-dir"],
+            command: gitCommand,
+            cwd: commonDir,
+          },
+        },
+        "cwd-inside": {
+          expected: isGit,
+          invocation: {
+            args: ["rev-parse", "HEAD"],
+            command: gitCommand,
+            cwd: `${root}/packages/history`,
+          },
+        },
+        "cwd-outside": {
+          expected: false,
+          invocation: {
+            args: ["init", "-q"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "env-common": {
+          expected: isGit,
+          invocation: {
+            args: ["status"],
+            command: gitCommand,
+            cwd: tempDir,
+            gitEnv: { GIT_COMMON_DIR: commonDir },
+          },
+        },
+        "env-decoy": {
+          expected: false,
+          invocation: {
+            args: ["status"],
+            command: gitCommand,
+            cwd: tempDir,
+            gitEnv: {
+              GIT_DIR: decoyDir,
+              GIT_INDEX_FILE: `${decoyDir}/index`,
+            },
+          },
+        },
+        "env-inside": {
+          expected: isGit,
+          invocation: {
+            args: ["status"],
+            command: gitCommand,
+            cwd: tempDir,
+            gitEnv: { GIT_DIR: `${root}/.git` },
+          },
+        },
+        "flag-C-inside": {
+          expected: isGit,
+          invocation: {
+            args: ["-C", root, "status"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "flag-C-outside": {
+          expected: false,
+          invocation: {
+            args: ["-C", decoyDir, "status"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "flag-git-dir-inside": {
+          expected: isGit,
+          invocation: {
+            args: [`--git-dir=${root}/.git`, "status"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "flag-work-tree-common": {
+          expected: isGit,
+          invocation: {
+            args: ["--work-tree", commonDir, "status"],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "positional-inside": {
+          expected: isGit,
+          invocation: {
+            args: ["clone", root, `${tempDir}/clone`],
+            command: gitCommand,
+            cwd: tempDir,
+          },
+        },
+        "shell-inside": {
+          expected: isGit,
+          invocation: {
+            command: `${gitCommand} status`,
+            cwd: root,
+            shell: true,
+          },
+        },
+        "shell-outside": {
+          expected: false,
+          invocation: {
+            command: `${gitCommand} init -q`,
+            cwd: tempDir,
+            shell: true,
+          },
+        },
+        "shell-redirect": {
+          expected: isGit,
+          invocation: {
+            command: `${gitCommand} -C ${decoyDir} status`,
+            cwd: tempDir,
+            shell: true,
+          },
+        },
+      };
+
+      const entry = cases[mode];
+      if (entry === undefined) {
+        throw new Error(`Unexpected mode: ${mode}`);
+      }
+      const { expected, invocation } = entry;
+      const traced = {
+        commands: [gitCommand],
+        invocations: [invocation],
+        read: [],
+        scripts: [],
+        test: `${root}/packages/a/src/tests/t.test.ts`,
+      };
+      expect(touchesRepository(root, traced, commonDir)).toBe(expected);
+      expect(
+        reachedOf(root, "packages/a", traced, 1, () => false, commonDir)
+          .repository
+      ).toBe(expected);
     }
   );
 });
