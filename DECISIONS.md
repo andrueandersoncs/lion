@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 378 questions have been decided, 192 records explain them, and of what the records assert, 1020 hold when Lion is run, 0 are broken, 549 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 381 questions have been decided, 194 records explain them, and of what the records assert, 1029 hold when Lion is run, 0 are broken, 552 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -382,8 +382,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`semantic-union-merge-driver-for-friction-json`](#semantic-union-merge-driver-for-friction-json) | `three-way-union-merge-by-friction-lesson-id-in-lion-generated-driver` | [Probe unquoted-binding lint, semantic union merge driver for policy/friction.json, and fast history unclaimed commit check](#probe-binding-lint-friction-union-merge-and-history-unclaimed) |
 | 2026-12-02 | [`history-plan-surfaces-probe-errors-and-substring-hints`](#history-plan-surfaces-probe-errors-and-substring-hints) | `surface-probe-error-line-and-includes-hint` | [Probe failure hints and error surfacing in history plan, literal-substring probe guidance, and history-source triggers in merge-main](#plan-probe-hints-and-merge-main-history-trigger) |
 | 2026-12-02 | [`extract-rejects-array-spread-and-nested-begin-control-flow`](#extract-rejects-array-spread-and-nested-begin-control-flow) | `static-spec-guards-for-array-spread-and-begin-iife` | [Pre-emit array/spread and nested begin control-flow lints, special-form-safe wordings generator, bounded root test concurrency, and stale REBASE_HEAD fix in merge-main](#spec-begin-lint-wordings-filter-test-concurrency-and-rebase-head) |
+| 2026-12-02 | [`git-env-guard-precommit-docs-cache-and-mutate-suggest`](#git-env-guard-precommit-docs-cache-and-mutate-suggest) | `external-cwd-git-env-sanitization-docs-tree-handoff-and-mutate-suggest-sub-100` | [Sanitize external-cwd git env against pre-commit GIT_DIR leakage, deduplicate pre-commit docs --check via tree-keyed env handoff, and add mutate --reanchor --suggest with sub-100 stale ceiling](#git-env-guard-precommit-docs-cache-and-mutate-suggest) |
 | 2026-12-02 | [`deduplicate-friction-json-merge-driver`](#deduplicate-friction-json-merge-driver) | `delegate-merge-friction-json-texts-to-canonical-merge-friction-lessons-json` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
 | 2026-12-02 | [`preflight-unclaimed-commits-in-merge-main`](#preflight-unclaimed-commits-in-merge-main) | `block-merge-main-preflight-on-unclaimed-main-to-head-commits` | [Pre-flight unclaimed commit guard in merge-main and deduplication of friction.json merge driver](#merge-main-unclaimed-preflight-and-friction-driver-dedup) |
+| 2026-12-02 | [`grid-meta-parallel-split`](#grid-meta-parallel-split) | `split-grid-known-worker-file` | [Parallelize grid-meta test workers and validate topic friction ledgers in history plan](#grid-meta-split-and-plan-friction-validation) |
+| 2026-12-02 | [`plan-topic-friction-validation`](#plan-topic-friction-validation) | `validate-topic-friction-in-plan` | [Parallelize grid-meta test workers and validate topic friction ledgers in history plan](#grid-meta-split-and-plan-friction-validation) |
 
 <a id="program-representation"></a>
 
@@ -8785,6 +8788,39 @@ Recorded 2026-12-02 in `history/notes/spec-begin-lint-wordings-filter-test-concu
 - Holds when Lion is run: rule `root-test-script-bounds-turbo-concurrency` holds. "Cap root package.json "test" to "turbo test --concurrency=2"."
 - Holds when Lion is run: rule `merge-main-ignores-stale-rebase-head` holds. "Remove the stale REBASE_HEAD check from detectInProgressOp in packages/metrics/src/merge-main.ts so active rebases match git status (rebase-merge or rebase-apply only)."
 
+<a id="git-env-guard-precommit-docs-cache-and-mutate-suggest"></a>
+
+## git-env-guard-precommit-docs-cache-and-mutate-suggest
+
+Now: `external-cwd-git-env-sanitization-docs-tree-handoff-and-mutate-suggest-sub-100`.
+
+- 2026-12-02 `git-env-guard-precommit-docs-cache-and-mutate-suggest`: `external-cwd-git-env-sanitization-docs-tree-handoff-and-mutate-suggest-sub-100` over `remove-early-precommit-docs-check`, `manual-clean-env-in-every-test`: "Resolve all three cleanly. First, export REPO_GIT_ENV_KEYS, cleanGitEnv(), and gitEnvForCwd(cwd, repoRoot, env) in packages/metrics/src/merge-driver.ts and wire gitEnvForCwd into resolveGitDir, installMergeDriver, resolveFrictionConflictInRepo, and inspectWorktreeGitState so external temp repos and secondary worktrees automatically strip outer GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE variables. Second, export preVerifiedChecksForTree(tree, env) in packages/metrics/src/affected-cli.ts and have .husky/pre-commit export LION_DOCS_CHECKED_TREE=$(git write-tree) immediately after docs --check passes so affected --run skips the duplicate packages/site-runtime: bun run build-docs.ts --check on the exact same tree (unless --no-cache is set). Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99). Record the promoted friction lessons in policy/friction/git-env-and-precommit-docs-cache.json." (`git-env-guard-precommit-docs-cache-and-mutate-suggest.json`)
+
+<a id="git-env-guard-precommit-docs-cache-and-mutate-suggest"></a>
+
+### Sanitize external-cwd git env against pre-commit GIT_DIR leakage, deduplicate pre-commit docs --check via tree-keyed env handoff, and add mutate --reanchor --suggest with sub-100 stale ceiling
+
+Recorded 2026-12-02 in `history/notes/git-env-guard-precommit-docs-cache-and-mutate-suggest.json`.
+
+**Context.** Three concrete workflow friction sources remained after landing 7d4dc8d: (1) production git helpers (resolveGitDir, installMergeDriver, resolveFrictionConflictInRepo, inspectWorktreeGitState) inherited the outer hook's GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE when invoked on external temp repos or secondary worktrees inside .husky/pre-commit, causing temp-repo tests that passed directly in vitest to fail only during pre-commit; (2) .husky/pre-commit ran bun run --cwd packages/site-runtime docs --check explicitly and then bun run affected --run ran packages/site-runtime: bun run build-docs.ts --check a second time on the exact same staged tree; and (3) bun run mutate --reanchor listed 111 manual stale mutations without surfacing candidate target lines, slowing manual burn-down of structurally refactored anchors.
+
+**Decision.** Resolve all three cleanly. First, export REPO_GIT_ENV_KEYS, cleanGitEnv(), and gitEnvForCwd(cwd, repoRoot, env) in packages/metrics/src/merge-driver.ts and wire gitEnvForCwd into resolveGitDir, installMergeDriver, resolveFrictionConflictInRepo, and inspectWorktreeGitState so external temp repos and secondary worktrees automatically strip outer GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE variables. Second, export preVerifiedChecksForTree(tree, env) in packages/metrics/src/affected-cli.ts and have .husky/pre-commit export LION_DOCS_CHECKED_TREE=$(git write-tree) immediately after docs --check passes so affected --run skips the duplicate packages/site-runtime: bun run build-docs.ts --check on the exact same tree (unless --no-cache is set). Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99). Record the promoted friction lessons in policy/friction/git-env-and-precommit-docs-cache.json.
+
+**Consequences.** Temp-repo git tests behave identically inside and outside .husky/pre-commit without manual env plumbing; docs --check still fails fast before slow tests without running twice on the same commit tree; and bun run mutate --reanchor --suggest accelerates manual anchor recovery while locking mutation_stale_ceiling below 100.
+
+**Alternatives considered.**
+
+- Remove the early docs --check from .husky/pre-commit. Delays stale-docs failure until after slow test suites finish and breaks fast feedback when LION_FULL_TESTS=1 is set.
+- Require every temp-repo test to remember to pass cleanGitEnv(). Fragile and already caused a pre-commit-only test failure in regen.test.ts; sanitizing automatically whenever cwd !== repoRoot fixes the entire class of bugs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `git-env-guard-precommit-docs-cache-and-mutate-suggest`: `external-cwd-git-env-sanitization-docs-tree-handoff-and-mutate-suggest-sub-100`. "Resolve all three cleanly. First, export REPO_GIT_ENV_KEYS, cleanGitEnv(), and gitEnvForCwd(cwd, repoRoot, env) in packages/metrics/src/merge-driver.ts and wire gitEnvForCwd into resolveGitDir, installMergeDriver, resolveFrictionConflictInRepo, and inspectWorktreeGitState so external temp repos and secondary worktrees automatically strip outer GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE variables. Second, export preVerifiedChecksForTree(tree, env) in packages/metrics/src/affected-cli.ts and have .husky/pre-commit export LION_DOCS_CHECKED_TREE=$(git write-tree) immediately after docs --check passes so affected --run skips the duplicate packages/site-runtime: bun run build-docs.ts --check on the exact same tree (unless --no-cache is set). Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99). Record the promoted friction lessons in policy/friction/git-env-and-precommit-docs-cache.json."
+- Holds when Lion is run: rule `git-helpers-sanitize-external-cwd-env` holds. "First, export REPO_GIT_ENV_KEYS, cleanGitEnv(), and gitEnvForCwd(cwd, repoRoot, env) in packages/metrics/src/merge-driver.ts and wire gitEnvForCwd into resolveGitDir, installMergeDriver, resolveFrictionConflictInRepo, and inspectWorktreeGitState so external temp repos and secondary worktrees automatically strip outer GIT_DIR/GIT_INDEX_FILE/GIT_WORK_TREE variables."
+- Holds when Lion is run: rule `precommit-deduplicates-docs-check-via-tree-handoff` holds. "Second, export preVerifiedChecksForTree(tree, env) in packages/metrics/src/affected-cli.ts and have .husky/pre-commit export LION_DOCS_CHECKED_TREE=$(git write-tree) immediately after docs --check passes so affected --run skips the duplicate packages/site-runtime: bun run build-docs.ts --check on the exact same tree (unless --no-cache is set)."
+- Holds when Lion is run: `mutate-reanchor-suggest-flag` exists. "Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99)."
+- Holds when Lion is run: rule `mutate-suggest-and-sub-100-stale-ceiling` holds. "Third, export suggestMutationCandidates() in packages/metrics/src/mutation.ts and wire --suggest into packages/metrics/mutate.ts (bun run mutate --reanchor --suggest), use it to re-anchor at least 12 manual stale mutations (verified caught), and ratchet mutation_stale_ceiling in policy/repo-invariants.json from 111 down below 100 (<= 99)."
+
 <a id="deduplicate-friction-json-merge-driver"></a>
 
 ## deduplicate-friction-json-merge-driver
@@ -8826,3 +8862,46 @@ Recorded 2026-12-02 in `history/notes/merge-main-unclaimed-preflight-and-frictio
 Now: `block-merge-main-preflight-on-unclaimed-main-to-head-commits`.
 
 - 2026-12-02 `preflight-unclaimed-commits-in-merge-main`: `block-merge-main-preflight-on-unclaimed-main-to-head-commits` over `block-every-local-commit-in-precommit-or-discover-late-in-history-write`: "Add `unclaimed-commits` as a non-transient `MergeBlockerCode` in `evaluateMergeReadiness` (`packages/metrics/src/merge-main.ts`) and run `bun run history unclaimed <mainBranch>` as a fast pre-flight check in `packages/metrics/merge-main.ts` before merging into `main`, verified with property tests in `packages/metrics/src/tests/merge-main.test.ts`." (`merge-main-unclaimed-preflight-and-friction-driver-dedup.json`)
+
+<a id="grid-meta-parallel-split"></a>
+
+## grid-meta-parallel-split
+
+Now: `split-grid-known-worker-file`.
+
+- 2026-12-02 `grid-meta-parallel-split`: `split-grid-known-worker-file` over `serial-grid-meta-file`, `reducing-meta-property-runs`: "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact." (`grid-meta-split-and-plan-friction-validation.json`)
+
+<a id="grid-meta-split-and-plan-friction-validation"></a>
+
+### Parallelize grid-meta test workers and validate topic friction ledgers in history plan
+
+Recorded 2026-12-02 in `history/notes/grid-meta-split-and-plan-friction-validation.json`.
+
+**Context.** Running @lionlang/metrics tests takes ~151s largely because packages/metrics/src/tests/grid-meta.test.ts executes two independent full-grid property tests serially in one Vitest worker (99s + 52s), exceeding even the 100-run shard files (~127s). Separately, authoring a per-topic friction ledger under policy/friction/<topic>.json currently gives no feedback during bun run history plan <topic>, forcing authors to wait for a full bun run policy scan to catch invalid JSON, invalid source/status fields, duplicate IDs, or unbacked promoted gates.
+
+**Decision.** Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact. In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>.
+
+**Consequences.** The two full-grid meta properties now execute concurrently across Vitest workers instead of serially inside grid-meta.test.ts, reducing the meta critical path without dropping any property runs, and bun run history plan <topic> catches malformed or unbacked policy/friction/<topic>.json entries immediately before a full bun run policy scan.
+
+**Alternatives considered.**
+
+- Reduce FULL_OPTIONS runs in grid-meta.test.ts. Would weaken property-based test coverage instead of eliminating serial execution.
+- Leave policy/friction/<topic>.json validation solely to bun run policy. Delays feedback on typos, duplicate IDs, and unbacked gate references until after a full 4,874-fact monorepo policy run.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `grid-meta-parallel-split`: `split-grid-known-worker-file`. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
+- Stated, not checked by running Lion: decided `plan-topic-friction-validation`: `validate-topic-friction-in-plan`. "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>."
+- Holds when Lion is run: rule `grid-meta-properties-run-in-parallel-worker-files` holds. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
+- Holds when Lion is run: rule `history-plan-validates-matching-topic-friction-ledger` holds. "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>."
+- Holds when Lion is run: `grid-meta-parallel-split-workers` is `split`. "Extract the second independent full-grid property from packages/metrics/src/tests/grid-meta.test.ts into packages/metrics/src/tests/grid-known.test.ts so both meta properties run concurrently in separate Vitest workers while keeping grid-meta.test.ts intact."
+- Holds when Lion is run: `plan-topic-friction-ledger-validation` is `validated`. "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>."
+- Holds when Lion is run: `plan-topic-friction-validation` exists. "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>."
+
+<a id="plan-topic-friction-validation"></a>
+
+## plan-topic-friction-validation
+
+Now: `validate-topic-friction-in-plan`.
+
+- 2026-12-02 `plan-topic-friction-validation`: `validate-topic-friction-in-plan` over `defer-all-friction-checks-to-policy`: "In packages/history/src/plan.ts, export validateTopicFrictionLedger and call it from checkPlan whenever policy/friction/<topic>.json exists, checking JSON syntax, friction_lesson atom shape, source/status validity, cross-file duplicate IDs, and promoted gate existence (probe:, policy:, or repo path) immediately during bun run history plan <topic>." (`grid-meta-split-and-plan-friction-validation.json`)

@@ -17,6 +17,8 @@
 //   bun run mutate --list            the names, and whether each still applies
 //   bun run mutate --reanchor        classify stale mutations into auto-recoverable
 //                                    formatting drift vs structurally refactored anchors
+//   bun run mutate --reanchor --suggest
+//                                    include ranked line suggestions for manual anchors
 //   bun run mutate --reanchor --write
 //                                    rewrite auto-recoverable anchors in mutations.ts
 //   bun run mutate --file packages/core/src/logic/model.ts \
@@ -39,9 +41,11 @@ import {
   checkAll,
   DEFAULT_TESTS,
   type Mutation,
+  type MutationCandidateSuggestion,
   type MutationReanchorPlan,
   mutated,
   planMutationReanchors,
+  suggestMutationCandidates,
   summarizeMutationVerdicts,
   type Verdict,
 } from "./src/mutation.ts";
@@ -62,6 +66,7 @@ export interface MutateCliOptions {
   readonly reanchor: boolean;
   readonly replace: string | undefined;
   readonly rest: readonly string[];
+  readonly suggest: boolean;
   readonly tests: string | undefined;
   readonly write: boolean;
 }
@@ -89,13 +94,60 @@ export const parseMutateArgs = (argv: readonly string[]): MutateCliOptions => {
     reanchor: parsed.flag("reanchor"),
     replace: parsed.option("replace"),
     rest: parsed.rest,
+    suggest: parsed.flag("suggest"),
     tests: parsed.option("tests"),
     write: parsed.flag("write"),
   };
 };
 
+const formatManualReanchorLines = (
+  manual: MutationReanchorPlan["manual"],
+  suggestions?: ReadonlyMap<string, readonly MutationCandidateSuggestion[]>
+): string[] => {
+  const byFile = new Map<
+    string,
+    {
+      readonly items: MutationReanchorPlan["manual"][number][];
+      readonly spec?: string;
+    }
+  >();
+  for (const item of manual) {
+    const existing = byFile.get(item.file);
+    if (existing === undefined) {
+      byFile.set(item.file, {
+        items: [item],
+        ...(item.spec === undefined ? {} : { spec: item.spec }),
+      });
+    } else {
+      existing.items.push(item);
+    }
+  }
+  const lines: string[] = [
+    "\nStructurally refactored (manual re-anchor needed):",
+  ];
+  for (const [file, group] of [...byFile.entries()].sort(
+    (a, b) => b[1].items.length - a[1].items.length
+  )) {
+    const specNote = group.spec === undefined ? "" : ` (from ${group.spec})`;
+    lines.push(`  ${file}${specNote} [${group.items.length} stale]:`);
+    for (const item of group.items) {
+      const preview = item.find.replace(/\s+/g, " ").trim().slice(0, 72);
+      lines.push(`    - ${item.name} :: ${JSON.stringify(preview)}`);
+      for (const cand of suggestions?.get(item.name) ?? []) {
+        lines.push(
+          `        L${cand.line} (${Math.round(cand.score * 100)}%): ${cand.text.slice(0, 96)}`
+        );
+      }
+    }
+  }
+  return lines;
+};
+
 /** Formats a human-readable summary of a `MutationReanchorPlan`, grouped by file. */
-export const formatReanchorReport = (plan: MutationReanchorPlan): string[] => {
+export const formatReanchorReport = (
+  plan: MutationReanchorPlan,
+  suggestions?: ReadonlyMap<string, readonly MutationCandidateSuggestion[]>
+): string[] => {
   const lines: string[] = [
     `Stale mutation re-anchor audit: ${plan.recoverable.length} auto-recoverable, ${plan.manual.length} manual.`,
   ];
@@ -106,35 +158,7 @@ export const formatReanchorReport = (plan: MutationReanchorPlan): string[] => {
     }
   }
   if (plan.manual.length > 0) {
-    const byFile = new Map<
-      string,
-      {
-        readonly items: MutationReanchorPlan["manual"][number][];
-        readonly spec?: string;
-      }
-    >();
-    for (const item of plan.manual) {
-      const existing = byFile.get(item.file);
-      if (existing === undefined) {
-        byFile.set(item.file, {
-          items: [item],
-          ...(item.spec === undefined ? {} : { spec: item.spec }),
-        });
-      } else {
-        existing.items.push(item);
-      }
-    }
-    lines.push("\nStructurally refactored (manual re-anchor needed):");
-    for (const [file, group] of [...byFile.entries()].sort(
-      (a, b) => b[1].items.length - a[1].items.length
-    )) {
-      const specNote = group.spec === undefined ? "" : ` (from ${group.spec})`;
-      lines.push(`  ${file}${specNote} [${group.items.length} stale]:`);
-      for (const item of group.items) {
-        const preview = item.find.replace(/\s+/g, " ").trim().slice(0, 72);
-        lines.push(`    - ${item.name} :: ${JSON.stringify(preview)}`);
-      }
-    }
+    lines.push(...formatManualReanchorLines(plan.manual, suggestions));
   }
   return lines;
 };
@@ -254,7 +278,22 @@ const runReanchor = (
   options: MutateCliOptions
 ) => {
   const plan = planMutationReanchors(chosen, REPOSITORY);
-  for (const line of formatReanchorReport(plan)) {
+  let suggestions:
+    | Map<string, readonly MutationCandidateSuggestion[]>
+    | undefined;
+  if (options.suggest && plan.manual.length > 0) {
+    suggestions = new Map();
+    const cache = new Map<string, string>();
+    for (const item of plan.manual) {
+      let text = cache.get(item.file);
+      if (text === undefined) {
+        text = readFileSync(join(REPOSITORY, item.file), "utf8");
+        cache.set(item.file, text);
+      }
+      suggestions.set(item.name, suggestMutationCandidates(text, item, 2));
+    }
+  }
+  for (const line of formatReanchorReport(plan, suggestions)) {
     console.log(line);
   }
   if (options.write && plan.recoverable.length > 0) {

@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gitEnvForCwd } from "./merge-driver.ts";
 
 /** Append-only Lion friction ledger auto-merged by `friction_lesson` id. */
 export const FRICTION_LEDGER_FILE = "policy/friction.json";
@@ -282,7 +283,7 @@ const readGitStage = (
   const res = spawnSync("git", ["show", spec], {
     cwd: repoRoot,
     encoding: "utf8",
-    ...(env === undefined ? {} : { env }),
+    env: env === undefined ? gitEnvForCwd(repoRoot) : env,
   });
   return res.status === 0 ? res.stdout : undefined;
 };
@@ -297,9 +298,22 @@ export const resolveFrictionConflictInRepo = (
   mergeFn: typeof mergeFrictionJson = mergeFrictionJson,
   env?: NodeJS.ProcessEnv
 ): { readonly error?: string; readonly resolved: boolean } => {
-  const base = readGitStage(repoRoot, `:1:${FRICTION_LEDGER_FILE}`, env);
-  const ours = readGitStage(repoRoot, `:2:${FRICTION_LEDGER_FILE}`, env);
-  const theirs = readGitStage(repoRoot, `:3:${FRICTION_LEDGER_FILE}`, env);
+  const effectiveEnv = env === undefined ? gitEnvForCwd(repoRoot) : env;
+  const base = readGitStage(
+    repoRoot,
+    `:1:${FRICTION_LEDGER_FILE}`,
+    effectiveEnv
+  );
+  const ours = readGitStage(
+    repoRoot,
+    `:2:${FRICTION_LEDGER_FILE}`,
+    effectiveEnv
+  );
+  const theirs = readGitStage(
+    repoRoot,
+    `:3:${FRICTION_LEDGER_FILE}`,
+    effectiveEnv
+  );
   if (ours === undefined || theirs === undefined) {
     return {
       error: `Missing :2: or :3: git stage for ${FRICTION_LEDGER_FILE}.`,
@@ -313,7 +327,7 @@ export const resolveFrictionConflictInRepo = (
   writeFileSync(join(repoRoot, FRICTION_LEDGER_FILE), result.merged, "utf8");
   const staged = spawnSync("git", ["add", FRICTION_LEDGER_FILE], {
     cwd: repoRoot,
-    ...(env === undefined ? {} : { env }),
+    env: effectiveEnv,
     stdio: "inherit",
   });
   return staged.status === 0
