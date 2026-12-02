@@ -16,6 +16,7 @@ import {
   mutated,
   planMutationReanchors,
   reanchorMutation,
+  suggestMutationCandidates,
   summarizeMutationVerdicts,
   type Verdict,
 } from "../mutation.ts";
@@ -313,17 +314,19 @@ describe("summarizeMutationVerdicts and parseMutateArgs", () => {
   );
 
   it.prop(
-    "parseMutateArgs preserves --ignore-stale, --in, --reanchor, --write, and positional filters",
+    "parseMutateArgs preserves --ignore-stale, --in, --reanchor, --suggest, --write, and positional filters",
     {
       ignoreStale: boolArb,
       inFile: ident,
       reanchor: boolArb,
+      suggest: boolArb,
       word: ident,
     },
-    ({ ignoreStale, inFile, reanchor, word }) => {
+    ({ ignoreStale, inFile, reanchor, suggest, word }) => {
       const argv = [
         ...(ignoreStale ? ["--ignore-stale"] : []),
         ...(reanchor ? ["--reanchor", "--write"] : []),
+        ...(suggest ? ["--suggest"] : []),
         "--in",
         inFile,
         word,
@@ -331,9 +334,42 @@ describe("summarizeMutationVerdicts and parseMutateArgs", () => {
       const parsed = parseMutateArgs(argv);
       expect(parsed.ignoreStale).toBe(ignoreStale);
       expect(parsed.reanchor).toBe(reanchor);
+      expect(parsed.suggest).toBe(suggest);
       expect(parsed.write).toBe(reanchor);
       expect(parsed.inFiles).toBe(inFile);
       expect(parsed.rest).toStrictEqual([word]);
+    }
+  );
+
+  it.prop(
+    "suggestMutationCandidates ranks refactored lines by identifier overlap and skips comment lines",
+    {
+      fnName: ident,
+      limit: between(1, 3),
+      param: ident,
+    },
+    ({ fnName, limit, param }) => {
+      const targetLine = `  return check_${fnName}(ctx.${param}, true);`;
+      const source = [
+        `// check_${fnName}(${param}) comment should be skipped`,
+        "const unrelated = 123;",
+        targetLine,
+        `const partial = check_${fnName}(0);`,
+      ].join("\n");
+      const suggestions = suggestMutationCandidates(
+        source,
+        { find: `check_${fnName}(${param})` },
+        limit
+      );
+      expect(suggestions.length).toBeGreaterThanOrEqual(1);
+      expect(suggestions.length).toBeLessThanOrEqual(limit);
+      expect(suggestions[0]?.line).toBe(3);
+      expect(suggestions[0]?.score).toBe(1);
+      for (let i = 1; i < suggestions.length; i += 1) {
+        expect(suggestions[i - 1]?.score).toBeGreaterThanOrEqual(
+          suggestions[i]?.score ?? 0
+        );
+      }
     }
   );
 });
