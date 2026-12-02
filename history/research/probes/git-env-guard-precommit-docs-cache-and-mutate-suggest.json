@@ -1,0 +1,119 @@
+[
+  {
+    "case": "external-cwd-git-env-sanitized",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "md", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "rg", ["repo/read", "packages/metrics/src/regen.ts"]],
+      ["define", "mm", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      ["define", "fric", ["repo/read", "policy/friction/git-env-and-precommit-docs-cache.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "md", "export const gitEnvForCwd"],
+            ["string/includes", "rg", "gitEnvForCwd"],
+            ["string/includes", "mm", "gitEnvForCwd"],
+            ["string/includes", "fric", "precommit-git-dir-leak-in-temp-repo-helpers"]
+          ],
+          ["quote", "sanitized"]
+        ],
+        ["else", ["quote", "unsanitized"]]
+      ]
+    ]
+  },
+  {
+    "case": "precommit-docs-check-deduplicated",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "hook", ["repo/read", ".husky/pre-commit"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      ["define", "fric", ["repo/read", "policy/friction/git-env-and-precommit-docs-cache.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "hook", "LION_DOCS_CHECKED_TREE"],
+            ["string/includes", "cli", "export const preVerifiedChecksForTree"],
+            ["string/includes", "cli", "LION_DOCS_CHECKED_TREE"],
+            ["string/includes", "fric", "duplicate-precommit-docs-check"]
+          ],
+          ["quote", "deduplicated"]
+        ],
+        ["else", ["quote", "duplicated"]]
+      ]
+    ]
+  },
+  {
+    "feature": "mutate-reanchor-suggest-flag",
+    "kind": "option",
+    "program": [
+      "begin",
+      ["define", "lib", ["repo/read", "packages/metrics/src/mutation.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/mutate.ts"]],
+      [
+        "and",
+        ["string/includes", "lib", "export const suggestMutationCandidates"],
+        ["string/includes", "cli", "suggest"]
+      ]
+    ]
+  },
+  {
+    "case": "mutate-suggest-and-ceiling-sub-100",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "lib", ["repo/read", "packages/metrics/src/mutation.ts"]],
+      ["define", "pol", ["repo/json", "policy/repo-invariants.json"]],
+      [
+        "define",
+        "ceiling_ok",
+        [
+          "array/some?",
+          "pol",
+          [
+            "lambda",
+            ["form"],
+            [
+              "and",
+              ["value/array?", "form"],
+              ["number/greaterThan", ["array/length", "form"], 1],
+              ["=", ["array/head", "form"], ["quote", "fact"]],
+              [
+                "array/some?",
+                ["array/tail", "form"],
+                [
+                  "lambda",
+                  ["row"],
+                  [
+                    "and",
+                    ["value/array?", "row"],
+                    ["number/greaterThan", ["array/length", "row"], 1],
+                    ["=", ["array/head", "row"], ["quote", "mutation_stale_ceiling"]],
+                    ["boolean/not", ["number/greaterThan", ["array/head", ["array/tail", "row"]], 99]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "lib", "export const suggestMutationCandidates"],
+            "ceiling_ok"
+          ],
+          ["quote", "ratcheted-sub-100"]
+        ],
+        ["else", ["quote", "unratcheted"]]
+      ]
+    ]
+  }
+]

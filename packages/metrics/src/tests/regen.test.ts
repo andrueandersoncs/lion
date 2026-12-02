@@ -11,8 +11,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
+  cleanGitEnv as cleanSharedGitEnv,
   consumeMergedGeneratedPaths,
+  gitEnvForCwd,
   installMergeDriver,
+  mergeFrictionJsonTexts,
   mergeFrictionLessonsJson,
   parseHeadParentCount,
   regenActionsFor,
@@ -394,6 +397,77 @@ describe("lion-generated git merge driver", () => {
     },
     { arbitrary: { runs: 60 } }
   );
+
+  it.prop(
+    "mergeFrictionJsonTexts performs deterministic 3-way union merge by friction_lesson id across concurrent appends and single-sided updates",
+    {
+      oursIds: Arbitrary.schema(
+        Schema.Array(Schema.Literals(["ours-a", "ours-b", "shared-new"]))
+      ),
+      theirsIds: Arbitrary.schema(
+        Schema.Array(Schema.Literals(["theirs-a", "theirs-b", "shared-new"]))
+      ),
+      updateBaseInTheirs: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ oursIds, theirsIds, updateBaseInTheirs }) => {
+      const lesson = (id: string, gate: string) => [
+        "friction_lesson",
+        id,
+        "agent",
+        "metrics",
+        "promoted",
+        "packages/metrics/src/merge-driver.ts",
+        gate,
+      ];
+      const baseDoc = ["begin", ["fact", lesson("base-1", "probe:base-v1")]];
+      const uniqueOurs = [...new Set(oursIds)];
+      const uniqueTheirs = [...new Set(theirsIds)];
+      const oursDoc = [
+        "begin",
+        [
+          "fact",
+          lesson("base-1", "probe:base-v1"),
+          ...uniqueOurs.map((id) => lesson(id, `probe:ours-${id}`)),
+        ],
+      ];
+      const theirsDoc = [
+        "begin",
+        [
+          "fact",
+          lesson(
+            "base-1",
+            updateBaseInTheirs ? "probe:base-v2" : "probe:base-v1"
+          ),
+          ...uniqueTheirs.map((id) => lesson(id, `probe:theirs-${id}`)),
+        ],
+      ];
+      const mergedText = mergeFrictionJsonTexts(
+        JSON.stringify(baseDoc, null, 2),
+        JSON.stringify(oursDoc, null, 2),
+        JSON.stringify(theirsDoc, null, 2)
+      );
+      const parsed = JSON.parse(mergedText) as [
+        string,
+        [string, ...unknown[][]],
+      ];
+      const rows = parsed[1].slice(1) as unknown[][];
+      const byId = new Map(rows.map((r) => [String(r[1]), r]));
+
+      const expectedIds = new Set(["base-1", ...uniqueOurs, ...uniqueTheirs]);
+      expect(byId.size).toBe(expectedIds.size);
+      for (const id of expectedIds) {
+        expect(byId.has(id)).toBe(true);
+      }
+      expect(byId.get("base-1")?.[6]).toBe(
+        updateBaseInTheirs ? "probe:base-v2" : "probe:base-v1"
+      );
+      // Idempotent when re-merged against itself
+      expect(mergeFrictionJsonTexts(mergedText, mergedText, mergedText)).toBe(
+        mergedText
+      );
+    },
+    { arbitrary: { runs: 40 } }
+  );
 });
 
 const SUFFIX_RE = /^[a-z]{2,8}$/;
@@ -515,11 +589,7 @@ describe("policy/friction.json 3-way union merge", () => {
         const mergeRes = git("merge", "--no-commit", "--no-ff", "main");
         expect(mergeRes.status).not.toBe(0);
 
-        const resolved = resolveFrictionConflictInRepo(
-          root,
-          mergeFrictionJson,
-          env
-        );
+        const resolved = resolveFrictionConflictInRepo(root, mergeFrictionJson);
         expect(resolved.resolved).toBe(true);
         const content = readFileSync(fullPath, "utf8");
         expect(content).not.toContain("<<<<<<<");
@@ -530,5 +600,38 @@ describe("policy/friction.json 3-way union merge", () => {
       }
     },
     { arbitrary: { runs: 5 } }
+  );
+
+  it.prop(
+    "gitEnvForCwd strips REPO_GIT_ENV_KEYS iff cwd differs from repoRoot while preserving unrelated env vars",
+    {
+      customVal: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(LESSON_ID_RE))
+      ),
+      sameDir: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ customVal, sameDir }) => {
+      const repoRoot = "/tmp/lion-repo";
+      const cwd = sameDir ? "/tmp/lion-repo" : "/tmp/other-temp-repo";
+      const inputEnv: NodeJS.ProcessEnv = {
+        CUSTOM_FLAG: customVal,
+        GIT_DIR: "/tmp/lion-repo/.git",
+        GIT_INDEX_FILE: "/tmp/lion-repo/.git/index",
+        GIT_WORK_TREE: "/tmp/lion-repo",
+      };
+      const result = gitEnvForCwd(cwd, repoRoot, inputEnv);
+      expect(result.CUSTOM_FLAG).toBe(customVal);
+      for (const key of REPO_GIT_ENV_KEYS) {
+        if (sameDir && key in inputEnv) {
+          expect(result[key]).toBe(inputEnv[key]);
+        } else {
+          expect(result[key]).toBeUndefined();
+        }
+      }
+      const cleaned = cleanSharedGitEnv(inputEnv);
+      expect(cleaned.CUSTOM_FLAG).toBe(customVal);
+      expect(cleaned.GIT_DIR).toBeUndefined();
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

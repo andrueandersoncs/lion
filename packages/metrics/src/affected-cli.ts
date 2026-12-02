@@ -398,8 +398,13 @@ export interface PackageRunPlan {
 
 /** Purely groups picked tests/checks by package into ordered runnable command invocations. */
 export const planPackageRuns = (
-  tests: readonly Reached[]
+  tests: readonly Reached[],
+  options?: { readonly maxWorkers?: number }
 ): PackageRunPlan[] => {
+  const workerArgs =
+    options?.maxWorkers !== undefined && options.maxWorkers >= 1
+      ? [`--maxWorkers=${Math.floor(options.maxWorkers)}`]
+      : [];
   const folders = [...new Set(tests.map((t) => t.package))].sort();
   return folders.flatMap((folder) => {
     const mine = tests.filter((t) => t.package === folder);
@@ -412,7 +417,7 @@ export const planPackageRuns = (
     const commands: (readonly [string, ...string[]])[] = [
       ...(files.length === 0
         ? []
-        : ([["bunx", "vitest", "run", ...files]] as const)),
+        : ([["bunx", "vitest", "run", ...workerArgs, ...files]] as const)),
       ...shellCommands.map((command) => ["sh", "-c", command] as const),
     ];
     return commands.length === 0 ? [] : [{ commands, folder }];
@@ -480,11 +485,13 @@ const spawnAsync = (
   program: string,
   words: readonly string[],
   cwd: string,
-  buffered: boolean
+  buffered: boolean,
+  extraEnv?: Readonly<Record<string, string>>
 ): Promise<{ readonly output: string; readonly status: number }> =>
   new Promise((resolve) => {
     const child = spawn(program, [...words], {
       cwd,
+      env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
       stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
@@ -561,6 +568,48 @@ export const selectAffectedConcurrency = (
   return Math.min(3, Math.max(1, Math.floor(safeCpus / 4)));
 };
 
+/**
+ * Selects a per-package vitest `--maxWorkers` budget for `affected --run`:
+ * - Honors an explicit positive integer `envValue` (`LION_VITEST_MAX_WORKERS`).
+ * - Returns `undefined` when `packageConcurrency <= 1` and no env override is set,
+ *   letting single-package runs keep vitest's default worker pool.
+ * - Otherwise divides `cpuCount` across `packageConcurrency` (`max(1, floor(cpuCount / packageConcurrency))`)
+ *   so concurrent packages do not oversubscribe host cores.
+ */
+export const selectVitestMaxWorkers = (
+  cpuCount: number,
+  packageConcurrency: number,
+  envValue?: string
+): number | undefined => {
+  if (envValue !== undefined && envValue !== "") {
+    const parsed = Number(envValue);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      return Math.floor(parsed);
+    }
+  }
+  const safePackages = Math.max(1, Math.floor(packageConcurrency));
+  if (safePackages <= 1) {
+    return undefined;
+  }
+  const safeCpus = Math.max(1, Math.floor(cpuCount));
+  return Math.max(1, Math.floor(safeCpus / safePackages));
+};
+
+/**
+ * Selects `LION_TRACE_TIMEOUT_SCALE` for child test processes under multi-package
+ * concurrency so CPU/I/O contention does not trigger spurious timeout failures.
+ */
+export const selectContentionTimeoutScale = (
+  packageConcurrency: number,
+  envValue?: string
+): string | undefined => {
+  if (envValue !== undefined && envValue !== "") {
+    return envValue;
+  }
+  const safePackages = Math.max(1, Math.floor(packageConcurrency));
+  return safePackages > 1 ? String(safePackages) : undefined;
+};
+
 const defaultAffectedConcurrency = (): number =>
   selectAffectedConcurrency(
     cpus().length,
@@ -628,6 +677,7 @@ const runPickedCommand = async (input: {
   readonly buffered: boolean;
   readonly cachedPasses: ReadonlySet<string>;
   readonly cmdIndex: number;
+  readonly extraEnv?: Readonly<Record<string, string>>;
   readonly folder: string;
   readonly program: string;
   readonly totalCommands: number;
@@ -638,6 +688,7 @@ const runPickedCommand = async (input: {
     buffered,
     cachedPasses,
     cmdIndex,
+    extraEnv,
     folder,
     program,
     totalCommands,
@@ -672,7 +723,8 @@ const runPickedCommand = async (input: {
     program,
     words,
     join(REPOSITORY, folder),
-    buffered
+    buffered,
+    extraEnv
   );
   const elapsed = Math.round((performance.now() - started) / 100) / 10;
   const passed = ran.status === 0;
@@ -701,23 +753,73 @@ const runPickedCommand = async (input: {
     : { check, ...extractFailureHighlights(ran.output) };
 };
 
+/** Exact `affected --run` check identifier for `packages/site-runtime` docs verification. */
+export const PRECOMMIT_DOCS_CHECK =
+  "packages/site-runtime: sh -c bun run build-docs.ts --check";
+
+/**
+ * Returns checks already verified on the exact same staged `tree` earlier in
+ * `.husky/pre-commit` (e.g. `docs --check` via `LION_DOCS_CHECKED_TREE`) so
+ * `affected --run` does not execute the identical check twice.
+ */
+export const preVerifiedChecksForTree = (
+  tree: string,
+  env: Readonly<Record<string, string | undefined>> = process.env
+): ReadonlySet<string> => {
+  const passed = new Set<string>();
+  if (
+    tree.length > 0 &&
+    tree !== "unknown" &&
+    env.LION_DOCS_CHECKED_TREE === tree
+  ) {
+    passed.add(PRECOMMIT_DOCS_CHECK);
+  }
+  return passed;
+};
+
 /** Runs picked packages concurrently (bounded), reusing clean-tree passing telemetry unless `noCache`. */
 const runPicked = async (tests: readonly Reached[], noCache = false) => {
   const tree = git("write-tree")[0] ?? "unknown";
-  const cachedPasses =
-    !noCache && tree !== "unknown" && isCleanAgainstIndex()
-      ? readPassedChecksForTree(tree)
-      : new Set<string>();
-  const plans = planPackageRuns(tests);
+  const cachedPasses = new Set<string>();
+  if (!noCache && tree !== "unknown") {
+    if (isCleanAgainstIndex()) {
+      for (const check of readPassedChecksForTree(tree)) {
+        cachedPasses.add(check);
+      }
+    }
+    for (const check of preVerifiedChecksForTree(tree)) {
+      cachedPasses.add(check);
+    }
+  }
+  const packageCount = new Set(tests.map((t) => t.package)).size || 1;
+  const concurrency = Math.min(defaultAffectedConcurrency(), packageCount);
+  const maxWorkers = selectVitestMaxWorkers(
+    cpus().length,
+    concurrency,
+    process.env.LION_VITEST_MAX_WORKERS
+  );
+  const timeoutScale = selectContentionTimeoutScale(
+    concurrency,
+    process.env.LION_TRACE_TIMEOUT_SCALE
+  );
+  const extraEnv =
+    timeoutScale === undefined
+      ? undefined
+      : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
+  const plans = planPackageRuns(
+    tests,
+    maxWorkers === undefined ? undefined : { maxWorkers }
+  );
   const totalCommands = plans.reduce(
     (sum, plan) => sum + plan.commands.length,
     0
   );
-  const concurrency = Math.min(defaultAffectedConcurrency(), plans.length || 1);
   const buffered = concurrency > 1;
   if (buffered) {
+    const workerNote =
+      maxWorkers === undefined ? "" : ` (--maxWorkers=${maxWorkers})`;
     console.log(
-      `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}...`
+      `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}${workerNote}...`
     );
   }
   let commandCursor = 0;
@@ -732,6 +834,7 @@ const runPicked = async (tests: readonly Reached[], noCache = false) => {
           buffered,
           cachedPasses,
           cmdIndex: commandCursor,
+          ...(extraEnv === undefined ? {} : { extraEnv }),
           folder: plan.folder,
           program,
           totalCommands,

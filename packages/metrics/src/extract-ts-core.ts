@@ -1095,14 +1095,29 @@ const compileInteropCall = (
         .join(", ")})`;
     case "regex":
       return `/${String(args[0])}/${args.length >= 2 ? String(args[1]) : ""}`;
+    case "!=":
+      throw new Error(
+        'Operator "!=" is not supported in Pure Lion Core; use ["not", ["=", a, b]] instead.'
+      );
     case ".": {
+      if (args.length !== 2) {
+        throw new Error(
+          `"." takes exactly 2 arguments (object, property), got ${args.length}`
+        );
+      }
       const objTs = compileExpr(args[0], env);
       return objTs === "super"
         ? `super.${String(args[1])}`
         : `${wrapRecv(objTs)}.${String(args[1])}`;
     }
-    case "?.":
+    case "?.": {
+      if (args.length !== 2) {
+        throw new Error(
+          `"?." takes exactly 2 arguments (object, property), got ${args.length}`
+        );
+      }
       return `${wrapRecv(compileExpr(args[0], env))}?.${String(args[1])}`;
+    }
     case ".call": {
       const objTs = compileExpr(args[0], env);
       const recv =

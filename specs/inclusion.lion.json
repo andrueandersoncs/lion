@@ -72,9 +72,16 @@
       "names": [
         "buildOf",
         "getOrSet",
+        "isPlainObject",
+        "lambdaInfo",
+        "logicKey",
         "nameOf",
         "schemaOf",
-        "show"
+        "show",
+        "valueKey"
+      ],
+      "typeNames": [
+        "LambdaInfo"
       ]
     }
   ],
@@ -196,101 +203,6 @@
       ]
     },
     {
-      "name": "tryShow",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "value",
-          "unknown"
-        ]
-      ],
-      "returns": "string | undefined",
-      "body": [
-        "begin",
-        [
-          "try",
-          [
-            "return",
-            [
-              "show",
-              "value"
-            ]
-          ],
-          "",
-          [
-            "return",
-            [
-              "undefined"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "sameSchema",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "inner",
-          "unknown"
-        ],
-        [
-          "outer",
-          "unknown"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            "inner",
-            "outer"
-          ],
-          [
-            "return",
-            true
-          ]
-        ],
-        [
-          "define",
-          "a",
-          [
-            "tryShow",
-            "inner"
-          ]
-        ],
-        [
-          "return",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "a",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "=",
-              "a",
-              [
-                "tryShow",
-                "outer"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "assignId",
       "export": false,
       "runtimeOnly": true,
@@ -320,7 +232,129 @@
       ]
     },
     {
+      "name": "lambdaKey",
+      "doc": "Environment-aware structural key for a lambda schema so identical lambdas in the same closure scope match while distinct closures stay separate.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "info",
+          "LambdaInfo"
+        ],
+        [
+          "ids",
+          "Map<unknown, number>"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "envId",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "info",
+                  "environment"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              "top"
+            ],
+            [
+              "else",
+              [
+                "assignId",
+                "ids",
+                [
+                  ".",
+                  "info",
+                  "environment"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ret",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "info",
+                  "returnCheck"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              ""
+            ],
+            [
+              "else",
+              [
+                "schemaKey",
+                [
+                  ".",
+                  "info",
+                  "returnCheck"
+                ],
+                "ids"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            "l:",
+            "envId",
+            ":",
+            "ret",
+            ":",
+            [
+              "valueKey",
+              [
+                "array/make",
+                [
+                  "??",
+                  [
+                    ".",
+                    "info",
+                    "written"
+                  ],
+                  [
+                    ".",
+                    "info",
+                    "parameters"
+                  ]
+                ],
+                [
+                  ".",
+                  "info",
+                  "body"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "schemaKey",
+      "doc": "Kind-tagged structural key for a schema so named schemas, built schemas, records, arrays, closures, and quoted literals never alias.",
       "export": false,
       "runtimeOnly": true,
       "params": [
@@ -394,10 +428,197 @@
           ]
         ],
         [
+          "if",
+          [
+            "value/array?",
+            "schema"
+          ],
+          [
+            "return",
+            [
+              "template",
+              "a:",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                [
+                  "array/map",
+                  "schema",
+                  [
+                    "lambda",
+                    [
+                      "item"
+                    ],
+                    [
+                      "schemaKey",
+                      "item",
+                      "ids"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            "schema"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "built",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "template",
+              "b:",
+              [
+                "assignId",
+                "ids",
+                [
+                  ".",
+                  "built",
+                  "by"
+                ]
+              ],
+              ":",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                [
+                  "array/map",
+                  [
+                    ".",
+                    "built",
+                    "args"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "arg"
+                    ],
+                    [
+                      "schemaKey",
+                      "arg",
+                      "ids"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isPlainObject",
+            "schema"
+          ],
+          [
+            "return",
+            [
+              "template",
+              "r:",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                [
+                  "array/map",
+                  [
+                    "array/sort",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Object"
+                      ],
+                      "keys",
+                      "schema"
+                    ]
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "key"
+                    ],
+                    [
+                      "array/make",
+                      "key",
+                      [
+                        "schemaKey",
+                        [
+                          "index",
+                          "schema",
+                          "key"
+                        ],
+                        "ids"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fnInfo",
+          [
+            "lambdaInfo",
+            "schema"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "fnInfo",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "lambdaKey",
+              "fnInfo",
+              "ids"
+            ]
+          ]
+        ],
+        [
           "define",
           "text",
           [
-            "tryShow",
+            "logicKey",
             "schema"
           ]
         ],
@@ -480,7 +701,7 @@
               "ANY_REST_SCHEMA"
             ],
             [
-              "sameSchema",
+              "=",
               "inner",
               "outer"
             ]
@@ -495,20 +716,45 @@
         ],
         [
           "define",
+          "innerKey",
+          [
+            "schemaKey",
+            "inner",
+            "ids"
+          ]
+        ],
+        [
+          "define",
+          "outerKey",
+          [
+            "schemaKey",
+            "outer",
+            "ids"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "innerKey",
+            "outerKey"
+          ],
+          [
+            "return",
+            [
+              "effect/succeed",
+              true
+            ]
+          ]
+        ],
+        [
+          "define",
           "key",
           [
             "template",
-            [
-              "schemaKey",
-              "inner",
-              "ids"
-            ],
+            "innerKey",
             "<=",
-            [
-              "schemaKey",
-              "outer",
-              "ids"
-            ]
+            "outerKey"
           ]
         ],
         [

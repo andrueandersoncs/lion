@@ -1,0 +1,145 @@
+{
+  "title": "DevEx hardening: vitest worker budgeting, schema/includes? soundness, atomic Stage-0-checked extraction, and policy stdlib-docs coverage",
+  "context": "During the Strata adoption and merge cycle, four concrete DevEx and soundness gaps surfaced: (1) `bun run affected --run` ran up to 3 packages concurrently without passing `--maxWorkers` to `vitest run`, causing ~30 workers on a 10-core machine to push 60–70s property suites into spurious timeouts; (2) `schema/includes?` used `tryShow(inner) === tryShow(outer)` in `sameSchema`, making `schema/includes?(Loop, [\"quote\", \"Loop\"])` return `true` even though `schema/fits?(1, [\"quote\", \"Loop\"])` is `false`; (3) `bun run extract` wrote early spec targets before a later spec failed, did not verify Stage-0/Stage-1 parity during `extract`, and lacked explicit errors for `!=` and 3-argument member access (`.`, `?.`); and (4) `bun run policy` checked `arity.test.ts` and `message-rules.json` for stdlib functions, leaving `docs-model/pages/reference/standard-library.json` coverage as a separate late failure.",
+  "decision": "Implement all four hardening fixes in one coherent pass: (1) add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset; (2) replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias; (3) make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`; and (4) collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`.",
+  "consequences": "Parallel pre-commit test runs stay within host CPU capacity without false timeout failures, `schema/includes?` preserves soundness against `schema/fits?` even when schema names collide with literal strings, `bun run extract` never leaves half-written core trees or hidden Stage-0 divergence, and `bun run policy` verifies stdlib arity, message rules, and reference-doc entries in a single sub-second preflight check.",
+  "alternatives": [
+    {
+      "option": "Force `bun run affected --run` back to concurrency 1",
+      "rejected": "Throws away legitimate multi-package parallelism when budgeting `--maxWorkers` across concurrent packages eliminates CPU oversubscription while keeping parallel speedup."
+    },
+    {
+      "option": "Exclude colliding names from `inclusion.test.ts` instead of fixing `sameSchema`",
+      "rejected": "Masks a genuine soundness violation where `schema/includes?` claims `Loop` is included in the literal string `\"Loop\"`."
+    },
+    {
+      "option": "Keep Stage-0 parity checking only in `extract-ts.test.ts`",
+      "rejected": "Leaves Pure Lion Core / Stage-0 incompatibilities invisible until the full test suite runs instead of failing fast during `bun run extract --changed`."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset",
+      "says": {
+        "decision": "affected-vitest-worker-budget",
+        "chose": "per-package-vitest-max-workers-and-contention-timeout-scale",
+        "over": ["force-concurrency-1", "uncapped-vitest-workers"],
+        "area": "tests",
+        "because": "dividing CPU workers across concurrent vitest processes eliminates 3x CPU thrashing and spurious property-test timeouts while preserving multi-package parallelism"
+      }
+    },
+    {
+      "quote": "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias",
+      "says": {
+        "decision": "inclusion-structural-same-schema",
+        "chose": "kind-tagged-structural-schema-equality",
+        "over": ["tryShow-string-equality", "exclude-colliding-names-in-tests"],
+        "area": "schemas",
+        "because": "show(Loop) and show(\"Loop\") both render as \"Loop\"; structural kind-aware comparison prevents cross-kind aliasing while keeping schema/includes? sound with schema/fits?"
+      }
+    },
+    {
+      "quote": "make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`",
+      "says": {
+        "decision": "atomic-extract-and-stage0-guard",
+        "chose": "two-phase-atomic-extract-with-stage0-parity-and-operator-guards",
+        "over": ["write-per-spec-incrementally", "defer-stage0-parity-to-tests"],
+        "area": "build",
+        "because": "compiling and verifying all specs in memory before writing prevents broken partial trees, catches Stage-0 divergence immediately, and gives clear errors for unsupported spec operators"
+      }
+    },
+    {
+      "quote": "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`",
+      "says": {
+        "decision": "policy-stdlib-docs-gate",
+        "chose": "unified-policy-check-for-stdlib-docs-arity-and-messages",
+        "over": ["separate-docs-check-only"],
+        "area": "metrics",
+        "because": "checking docs-model standard-library coverage alongside arity and message rules inside bun run policy catches new-stdlib-function omissions in one sub-second preflight check"
+      }
+    },
+    {
+      "quote": "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`, appending `--maxWorkers=<n>` to `vitest run` commands in `planPackageRuns` and scaling `LION_TRACE_TIMEOUT_SCALE` automatically when `concurrency > 1` and unset",
+      "says": {
+        "rule": "affected-caps-vitest-workers",
+        "holds": true,
+        "statement": "bun run affected --run budgets per-package vitest --maxWorkers via selectVitestMaxWorkers and scales timeout headroom under multi-package concurrency",
+        "area": "tests",
+        "predicts": [
+          { "behavior": "devex-vitest-worker-cap", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey` (removing `tryShow` and `sameSchema` altogether) so named schemas, built schemas, closures, and quoted literal strings never alias",
+      "says": {
+        "rule": "inclusion-distinguishes-named-schema-from-literal-string",
+        "holds": true,
+        "statement": "schema/includes? never aliases a named schema (such as Loop) with a quoted literal string of the same name, preserving soundness with schema/fits?",
+        "area": "schemas",
+        "predicts": [
+          { "behavior": "devex-inclusion-same-schema", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "make `runAllExtractions` in `packages/metrics/src/extract-ts.ts` verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file, and reject `!=` and non-2-arg `.`/`?.` in `validateSpecExpressions` and `packages/metrics/src/extract-ts-core.ts`",
+      "says": {
+        "rule": "extract-is-atomic-and-stage0-verified",
+        "holds": true,
+        "statement": "bun run extract verifies all selected specs including Stage-0 parity and explicit != / member-access arity errors before writing any generated file",
+        "area": "build",
+        "predicts": [
+          { "behavior": "devex-atomic-extract-and-stage0-parity", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "collect `docStdlibEntries` (`doc_stdlib_entry`) from `docs-model/pages/reference/standard-library.json` in `packages/metrics/src/policy.ts` and derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`",
+      "says": {
+        "rule": "policy-checks-stdlib-docs-coverage",
+        "holds": true,
+        "statement": "bun run policy checks every stdlib function against docs-model/pages/reference/standard-library.json alongside arity and message rules",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "devex-policy-stdlib-docs-coverage", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "add `selectVitestMaxWorkers` and `selectContentionTimeoutScale` in `packages/metrics/src/affected-cli.ts`",
+      "says": {
+        "behavior": "devex-vitest-worker-cap",
+        "is": "supported",
+        "area": "tests",
+        "fixes": true
+      }
+    },
+    {
+      "quote": "replace `tryShow`-based `sameSchema` in `specs/inclusion.lion.json` with kind-tagged recursive `schemaKey` backed by `logicKey`",
+      "says": {
+        "behavior": "devex-inclusion-same-schema",
+        "is": "supported",
+        "area": "schemas",
+        "fixes": true
+      }
+    },
+    {
+      "quote": "verify and Stage-0-parity-check every selected spec in memory before writing any generated `.ts` file",
+      "says": {
+        "behavior": "devex-atomic-extract-and-stage0-parity",
+        "is": "supported",
+        "area": "build",
+        "fixes": true
+      }
+    },
+    {
+      "quote": "derive `undocumented-stdlib-fn` policy violations in `policy/repo-invariants.json`",
+      "says": {
+        "behavior": "devex-policy-stdlib-docs-coverage",
+        "is": "supported",
+        "area": "metrics"
+      }
+    }
+  ]
+}

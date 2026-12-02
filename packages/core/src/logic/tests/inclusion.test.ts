@@ -486,4 +486,90 @@ describe("schema/includes?", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "never aliases named schemas, builtin predicates, or closures with quoted literal strings of the same name",
+    {
+      builtin: Arbitrary.schema(
+        Schema.Literals([
+          "value/number?",
+          "value/string?",
+          "value/integer?",
+          "value/boolean?",
+        ])
+      ),
+      name: Arbitrary.schema(Schema.Literals(["Loop", "Node", "Item", "Tag"])),
+      val: int(0, 5),
+      wrapped: Arbitrary.schema(
+        Schema.Literals(["bare", "array", "record", "anyOf"])
+      ),
+    },
+    ({ builtin, name, val, wrapped }) =>
+      Effect.gen(function* () {
+        const wrap = (schemaExpr: unknown): unknown => {
+          switch (wrapped) {
+            case "bare":
+              return schemaExpr;
+            case "array":
+              return ["array/make", schemaExpr];
+            case "record":
+              return { k: schemaExpr };
+            default:
+              return ["schema/anyOf", schemaExpr, 999];
+          }
+        };
+        const quotedName = ["quote", name];
+        const quotedBuiltin = ["quote", builtin];
+        const outcome = yield* attempt(
+          [
+            "begin",
+            ["schema", name, ["schema/anyOf", name, val]],
+            [
+              "define",
+              "makeChecker",
+              ["lambda", ["k"], ["lambda", ["x"], ["value/equals?", "x", "k"]]],
+            ],
+            ["define", "checkA", ["makeChecker", val]],
+            ["define", "checkB", ["makeChecker", ["number/add", val, 1]]],
+            {
+              builtinNotLiteral: [
+                "schema/includes?",
+                wrap(builtin),
+                wrap(quotedBuiltin),
+              ],
+              builtinSelf: ["schema/includes?", wrap(builtin), wrap(builtin)],
+              closuresDistinct: [
+                "schema/includes?",
+                ["schema/allOf", "value/integer?", "checkA"],
+                ["schema/allOf", "value/integer?", "checkB"],
+              ],
+              literalSelf: [
+                "schema/includes?",
+                wrap(quotedName),
+                wrap(quotedName),
+              ],
+              namedNotLiteral: [
+                "schema/includes?",
+                wrap(name),
+                wrap(quotedName),
+              ],
+              namedSelf: ["schema/includes?", wrap(name), wrap(name)],
+            },
+          ],
+          new LogicDatabase()
+        );
+        expect(outcome).toEqual({
+          ok: true,
+          value: {
+            builtinNotLiteral: false,
+            builtinSelf: true,
+            closuresDistinct: false,
+            literalSelf: true,
+            namedNotLiteral: false,
+            namedSelf: true,
+          },
+        });
+      }),
+    OPTIONS
+  );
 });
