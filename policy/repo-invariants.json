@@ -515,6 +515,26 @@
   ],
   [
     "relation",
+    "policy_hint",
+    ["kind", "template"],
+    {
+      "certified": true,
+      "description": "Declarative copy-paste remediation template for a policy_violation kind (supports {subject}, {detail}, {subject_json})",
+      "key": ["kind"]
+    }
+  ],
+  [
+    "relation",
+    "policy_violation_kind",
+    ["kind"],
+    {
+      "certified": true,
+      "description": "Violation kind declared by a policy_violation rule in policy/repo-invariants.json",
+      "key": ["kind"]
+    }
+  ],
+  [
+    "relation",
     "workspace_test_config",
     ["pkg", "dir", "has_tests", "has_vitest_config", "test_script"],
     {
@@ -1168,5 +1188,194 @@
     "rule",
     ["policy_violation", "turbo-build-hashes-tests", "?task", "turbo.json"],
     ["turbo_build_task", "?task", false]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-policy-hint",
+      "?kind",
+      "add a declarative policy_hint fact for this violation kind in policy/repo-invariants.json"
+    ],
+    ["policy_violation_kind", "?kind"],
+    ["not", ["policy_hint", "?kind", "?_"]]
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "auto-recoverable-mutations",
+      "run `bun run mutate --reanchor --write` to apply auto-recoverable formatting-drift anchors"
+    ],
+    [
+      "policy_hint",
+      "chained-vitest-test-script",
+      "keep scripts.test ending with \"vitest run\" (move post-test checks into a separate script) so CLI file filters forward to Vitest"
+    ],
+    [
+      "policy_hint",
+      "core-complexity-ceiling",
+      "simplify {subject} ({detail}) below complexity_ceiling in specs/*.lion.json and run `bun run extract --changed`"
+    ],
+    [
+      "policy_hint",
+      "core-workspace-import",
+      "remove workspace import {detail} from {subject}; @lionlang/core must remain dependency-free from outer packages"
+    ],
+    [
+      "policy_hint",
+      "duplicate-friction-lesson",
+      "deduplicate friction_lesson id \"{subject}\" across policy/friction.json and policy/friction/*.json"
+    ],
+    [
+      "policy_hint",
+      "forbidden-io",
+      "remove host I/O import {detail} from {subject}; @lionlang/core must stay pure in-memory"
+    ],
+    [
+      "policy_hint",
+      "guarantee-error-drift",
+      "update docs-model/pages/reference/guarantees.json to match runtime error {subject} ({detail}) and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "guarantee-limit-drift",
+      "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "invalid-friction-lesson",
+      "fix friction_lesson \"{subject}\" ({detail}) to use source in [human, agent] and status in [open, promoted, wontfix]"
+    ],
+    [
+      "policy_hint",
+      "invalid-spec-tier",
+      "set tier in {subject} ({detail}) to one of verified-kernel, pure-spec, or effectful-shell"
+    ],
+    [
+      "policy_hint",
+      "layer-violation",
+      "remove forbidden upward import {detail} from {subject} to preserve @lionlang/core layer boundaries"
+    ],
+    [
+      "policy_hint",
+      "lockfile-workspace-drift",
+      "run `bun install` (or align {subject} package.json with bun.lock: {detail})"
+    ],
+    [
+      "policy_hint",
+      "missing-core-export",
+      "export {subject} in packages/core/package.json exports map"
+    ],
+    [
+      "policy_hint",
+      "missing-policy-hint",
+      "add [\"policy_hint\", \"{subject}\", \"<actionable remediation template>\"] to policy/repo-invariants.json"
+    ],
+    [
+      "policy_hint",
+      "missing-stdlib-arity",
+      "declare arity entry for {subject} in packages/core/src/analysis/arity-specs"
+    ],
+    [
+      "policy_hint",
+      "missing-vitest-project-config",
+      "add {detail} importing sharedVitestTestConfig from ../../vitest.shared.ts"
+    ],
+    [
+      "policy_hint",
+      "package-dep-cycle",
+      "break the workspace dependency cycle involving {subject} in packages/*/package.json"
+    ],
+    [
+      "policy_hint",
+      "pure-kernel-boundary",
+      "remove forbidden Effect/host import {detail} from pure kernel {subject}"
+    ],
+    [
+      "policy_hint",
+      "spec-coverage-ratchet",
+      "restore {subject} ({detail}) at or above spec_coverage_floor by adding verified theorems/functions in specs/*.lion.json"
+    ],
+    [
+      "policy_hint",
+      "stale-core-export",
+      "remove stale export {subject} from packages/core/package.json or restore its target module"
+    ],
+    [
+      "policy_hint",
+      "stale-guarantee-error",
+      "remove stale error {subject} from docs-model/pages/reference/guarantees.json and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "stale-guarantee-limit",
+      "remove stale limit {subject} from docs-model/pages/reference/guarantees.json and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "stale-mutation-ratchet",
+      "re-anchor or update stale mutations in packages/metrics/src/mutations.ts ({detail}) via `bun run mutate --reanchor --write` or `--suggest`"
+    ],
+    [
+      "policy_hint",
+      "turbo-build-hashes-tests",
+      "exclude test files (!src/**/tests/**, !**/*.test.*) from {subject} inputs in turbo.json"
+    ],
+    [
+      "policy_hint",
+      "turbo-duplicate-key",
+      "remove duplicate JSON key \"{subject}\" from turbo.json"
+    ],
+    [
+      "policy_hint",
+      "unbacked-friction-gate",
+      "ensure gate \"{detail}\" exists as a file path, \"policy:<kind>\" invariant, or \"probe:<case>\" probe (or set status to \"open\")"
+    ],
+    [
+      "policy_hint",
+      "undocumented-cli-subcommand",
+      "document CLI subcommand \"{subject}\" in docs-model/ and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "undocumented-http-route",
+      "document HTTP route \"{subject}\" in docs-model/ and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "undocumented-mcp-tool",
+      "document MCP tool \"{subject}\" in docs-model/ and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "undocumented-release",
+      "document release {detail} for {subject} in docs-model/ and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "undocumented-stdlib-fn",
+      "document stdlib function \"{subject}\" in docs-model/pages/reference/standard-library.json and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "unread-message-rule",
+      "add [\"reads\", [\"quote\", {subject_json}], [\"quote\", \"<rule-name>\"]] to packages/metrics/src/message-rules.json"
+    ],
+    [
+      "policy_hint",
+      "vacuous-spec-theorem",
+      "replace trivial/vacuous theorem {detail} in {subject} with a grounded property over its function"
+    ],
+    [
+      "policy_hint",
+      "verified-kernel-runtime-only",
+      "remove runtimeOnly functions from verified-kernel spec {subject} ({detail}) or move them to an effectful shell"
+    ],
+    [
+      "policy_hint",
+      "version-drift",
+      "align {subject} version declarations ({detail}) to a single consistent version"
+    ]
   ]
 ]

@@ -1,6 +1,8 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -9,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { parseAffectedArgs } from "../../affected.ts";
 import {
   type Change,
   type Checked,
@@ -26,8 +29,10 @@ import {
   readWorkingTreeEntry,
 } from "../affected.ts";
 import {
+  type AffectedCheckTiming,
   extractFailureHighlights,
   findRuntimeFilesMissingDocs,
+  formatAffectedTimingSummary,
   formatParallelProgress,
   formatReachMapStatus,
   PRECOMMIT_DOCS_CHECK,
@@ -43,6 +48,7 @@ import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
   type CommandInvocation,
+  findUntracedTests,
   knownFilesForMap,
   loadScaledTimeout,
   mergeReachMap,
@@ -50,6 +56,7 @@ import {
   type PackageTestSpec,
   parseOnlyTargets,
   partitionPackageTasks,
+  partitionPickedForAutoTrace,
   reachedOf,
   refusedMap,
   repositoryPath,
@@ -60,6 +67,7 @@ import {
   testScript,
   touchesRepository,
   withTestFiles,
+  writeFileAtomic,
 } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { between, element, word } from "./generators.ts";
@@ -2095,5 +2103,139 @@ describe("knownFilesForMap preserves incremental --map --only scope", () => {
           : [];
       expect([...checks]).toStrictEqual(expected);
     }
+  );
+
+  it.prop(
+    "findUntracedTests, partitionPickedForAutoTrace, and writeFileAtomic identify and cleanly separate untraced vitest files without leaving temp files",
+    {
+      enabled: Arbitrary.schema(Schema.Boolean),
+      mappedFlags: Arbitrary.array(Arbitrary.schema(Schema.Boolean), {
+        maxLength: 5,
+        minLength: 2,
+      }),
+      payload: word,
+    },
+    ({ enabled, mappedFlags, payload }) => {
+      const names = mappedFlags.map(
+        (_, idx) => `packages/a/src/tests/t${idx}.test.ts`
+      );
+      const commandCheck = "packages/history: bun run history.ts check";
+      const mapped = names.filter((_, idx) => mappedFlags[idx] === true);
+      const rawMap: Pick<ReachMap, "tests"> = {
+        tests: [
+          ...mapped.map((test) => ({
+            package: "packages/a",
+            packages: [],
+            reaches: [test],
+            repository: false,
+            seconds: 1,
+            test,
+          })),
+          {
+            package: "packages/history",
+            packages: [],
+            reaches: [],
+            repository: true,
+            seconds: 5,
+            test: commandCheck,
+          },
+        ],
+      };
+
+      const expectedUntraced = names
+        .filter((_, idx) => mappedFlags[idx] !== true)
+        .sort();
+      expect(findUntracedTests(rawMap, [...names, commandCheck])).toStrictEqual(
+        expectedUntraced
+      );
+
+      const picked: Reached[] = [
+        ...names.map((test) => ({
+          package: "packages/a",
+          packages: [],
+          reaches: [],
+          repository: !mapped.includes(test),
+          seconds: 2,
+          test,
+        })),
+        {
+          package: "packages/history",
+          packages: [],
+          reaches: [],
+          repository: true,
+          seconds: 5,
+          test: commandCheck,
+        },
+      ];
+      const part = partitionPickedForAutoTrace(
+        picked,
+        new Set(rawMap.tests.map((t) => t.test)),
+        new Set(names),
+        enabled
+      );
+      expect(part.normal.length + part.toAutoTrace.length).toBe(picked.length);
+      expect(part.toAutoTrace.map((t) => t.test).sort()).toStrictEqual(
+        enabled ? expectedUntraced : []
+      );
+      expect(part.normal.some((t) => t.test === commandCheck)).toBe(true);
+      expect(parseAffectedArgs(["--map", "--untraced"]).untraced).toBe(true);
+
+      const dir = mkdtempSync(join(tmpdir(), "lion-atomic-map-"));
+      try {
+        const target = join(dir, "map.json");
+        writeFileAtomic(target, JSON.stringify({ payload }));
+        expect(readFileSync(target, "utf8")).toBe(JSON.stringify({ payload }));
+        expect(readdirSync(dir)).toStrictEqual(["map.json"]);
+      } finally {
+        rmSync(dir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "formatAffectedTimingSummary sorts slowest executed checks descending, excludes cached checks from slowest list, and reflects pass/fail counts",
+    {
+      durations: Arbitrary.array(between(1, 90), {
+        maxLength: 6,
+        minLength: 1,
+      }),
+      failFirst: Arbitrary.schema(Schema.Boolean),
+      hasCached: Arbitrary.schema(Schema.Boolean),
+      limit: between(1, 4),
+    },
+    ({ durations, failFirst, hasCached, limit }) => {
+      const timings: AffectedCheckTiming[] = durations.map((sec, idx) => ({
+        cached: false,
+        check: `pkg-${idx}: test`,
+        passed: !(failFirst && idx === 0),
+        seconds: sec,
+      }));
+      if (hasCached) {
+        timings.push({
+          cached: true,
+          check: "pkg-cached: test",
+          passed: true,
+          seconds: 0,
+        });
+      }
+      const total = durations.reduce((a, b) => a + b, 0);
+      const summary = formatAffectedTimingSummary(timings, total, limit);
+      expect(summary).toContain(`${timings.length} check(s)`);
+      expect(summary).toContain(failFirst ? "failed (1 failed)" : "passed");
+      if (hasCached) {
+        expect(summary).toContain("1 cached");
+        expect(summary).not.toContain("pkg-cached: test");
+      }
+      const slowestName = [...timings]
+        .filter((t) => !t.cached)
+        .sort(
+          (a, b) => b.seconds - a.seconds || a.check.localeCompare(b.check)
+        )[0]?.check;
+      if (slowestName !== undefined) {
+        expect(summary).toContain(slowestName);
+      }
+    },
+    { arbitrary: { runs: 40 } }
   );
 });
