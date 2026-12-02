@@ -249,4 +249,45 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
     },
     { arbitrary: { runs: 40 } }
   );
+
+  it.prop(
+    "validateEmittedTypeScript rejects strict-mode yield* or await inside non-generator/non-async closures while accepting valid generators",
+    { fnName: identArb },
+    ({ fnName }) => {
+      const badYieldInIife = `
+        import { Effect } from "effect";
+        export const ${fnName} = () => Effect.gen(function* () {
+          (() => {
+            const x = yield* Effect.succeed(1);
+            return x;
+          })();
+          return 0;
+        });
+      `;
+      const badYieldDiags = validateEmittedTypeScript(
+        badYieldInIife,
+        `${fnName}.ts`
+      );
+      expect(badYieldDiags.length).toBeGreaterThan(0);
+
+      const badAwaitInSync = `
+        export const ${fnName} = (p: Promise<number>) => {
+          return await p;
+        };
+      `;
+      expect(
+        validateEmittedTypeScript(badAwaitInSync, `${fnName}.ts`).length
+      ).toBeGreaterThan(0);
+
+      const validGen = `
+        import { Effect } from "effect";
+        export const ${fnName} = () => Effect.gen(function* () {
+          const x = yield* Effect.succeed(1);
+          return x;
+        });
+      `;
+      expect(validateEmittedTypeScript(validGen, `${fnName}.ts`)).toEqual([]);
+    },
+    { arbitrary: { runs: 15 } }
+  );
 });

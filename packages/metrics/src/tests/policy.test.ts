@@ -347,4 +347,41 @@ describe("declarative Lion repo policy gate", () => {
       }),
     { arbitrary: { runs: 10 } }
   );
+
+  it.effect.prop(
+    "enforces the monotonic stale-mutation ceiling with kernel-verified why proofs",
+    {
+      stale: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
+      ),
+      extraLive: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
+      ),
+    },
+    ({ stale, extraLive }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          mutationCatalog: {
+            stale,
+            total: stale + extraLive,
+          },
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) => v.kind === "stale-mutation-ratchet"
+        );
+        if (stale > 353) {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          expect(hit?.subject).toBe("packages/metrics/src/mutations.ts");
+          expect(hit?.proofValid).toBe(true);
+        } else {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
 });

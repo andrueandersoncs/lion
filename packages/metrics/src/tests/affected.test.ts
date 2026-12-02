@@ -13,6 +13,7 @@ import {
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
+  mergeReachMap,
   refusedMap,
   repositoryPath,
   sourceOf,
@@ -633,6 +634,81 @@ describe("the reach map", () => {
         commands: others,
         vitest: vitest || commands.includes("vitest run"),
       });
+    }
+  );
+
+  it.prop(
+    "merges refreshed test records while preserving untouched present tests and command checks and pruning deleted tests",
+    {
+      commit: word,
+      existing: map,
+      keepCmd: boolean,
+      present: someOf(NOW),
+      retraceA: reached(TESTS[0] as string),
+      retraceNew: reached(NOW[3] as string),
+      updateA: boolean,
+      updateNew: boolean,
+    },
+    ({
+      commit,
+      existing,
+      keepCmd,
+      present,
+      retraceA,
+      retraceNew,
+      updateA,
+      updateNew,
+    }) => {
+      const cmdEntry: Reached = {
+        package: "packages/history",
+        packages: [],
+        reaches: [],
+        repository: true,
+        seconds: 2,
+        test: "packages/history: bun run check",
+      };
+      const base: ReachMap = {
+        commit: existing.commit,
+        tests: keepCmd ? [...existing.tests, cmdEntry] : existing.tests,
+      };
+      const updated: Reached[] = [
+        ...(updateA ? [{ ...retraceA, seconds: retraceA.seconds + 1 }] : []),
+        ...(updateNew ? [retraceNew] : []),
+      ];
+      const presentSet = new Set(present);
+      const merged = mergeReachMap(base, updated, presentSet, commit);
+
+      expect(merged.commit).toBe(commit);
+      // Sorted by test name ascending
+      const names = merged.tests.map((t) => t.test);
+      expect(names).toStrictEqual([...names].sort());
+      // Non-file command checks are always preserved
+      expect(merged.tests.some((t) => t.test === cmdEntry.test)).toBe(keepCmd);
+      // Deleted test files are pruned
+      for (const entry of merged.tests) {
+        if (!entry.test.includes(": ")) {
+          expect(presentSet.has(entry.test)).toBe(true);
+        }
+      }
+      // Updated present entries overwrite prior entries; untouched present entries remain intact
+      const updatedByTest = new Map(updated.map((u) => [u.test, u]));
+      for (const entry of base.tests) {
+        if (!(entry.test.includes(": ") || presentSet.has(entry.test))) {
+          expect(
+            merged.tests.find((t) => t.test === entry.test)
+          ).toBeUndefined();
+          continue;
+        }
+        const expected = updatedByTest.get(entry.test) ?? entry;
+        expect(merged.tests.find((t) => t.test === entry.test)).toEqual(
+          expected
+        );
+      }
+      if (updateNew && presentSet.has(retraceNew.test)) {
+        expect(merged.tests.find((t) => t.test === retraceNew.test)).toEqual(
+          retraceNew
+        );
+      }
     }
   );
 });

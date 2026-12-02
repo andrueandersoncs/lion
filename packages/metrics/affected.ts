@@ -3,6 +3,9 @@
 //
 //   bun run affected --map           run every package's tests once, traced,
 //                                    and write out/reach/map.json
+//   bun run affected --map --changed incrementally re-trace only test files
+//                                    affected by changes since the map's commit
+//                                    (or --against <ref>) and merge into the map
 //   bun run affected                 the test files and mutations the working
 //                                    tree's changes since HEAD can reach, and
 //                                    the rules of the project record they
@@ -43,7 +46,14 @@ import { hunksOf, touchedBy } from "./src/functions.ts";
 import { load } from "./src/lion.ts";
 import { checkAll, DEFAULT_TESTS, type Mutation } from "./src/mutation.ts";
 import { MUTATIONS } from "./src/mutations.ts";
-import { mapReach, readMap } from "./src/reach.ts";
+import {
+  filesAt,
+  mapReach,
+  mapReachChanged,
+  readMap,
+  readRawMap,
+  testFiles,
+} from "./src/reach.ts";
 import { readArguments } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import {
@@ -435,8 +445,73 @@ const now = async ({ ask, byTest, checked, map }: Context) => {
   }
 };
 
+const refreshMapChanged = async () => {
+  const raw = readRawMap();
+  if (raw === undefined) {
+    console.log("No existing reach map found; running full map.");
+    const full = mapReach();
+    if ("refused" in full) {
+      console.error(`\n${full.refused}`);
+      process.exitCode = 1;
+      return;
+    }
+    await Effect.runPromise(saveSpilledReachIndex(full, SPINE_DIR));
+    console.log(
+      `\nMapped ${full.tests.length} test files and checks at ${full.commit.slice(0, 7)}: ${Math.round(seconds(full.tests))} s in all (persisted LsmSpine index in out/reach/spine/).`
+    );
+    return;
+  }
+  const present = testFiles();
+  const presentSet = new Set(present);
+  const mappedSet = new Set(raw.tests.map((t) => t.test));
+  const untraced = present.filter((t) => !mappedSet.has(t));
+  const requestedRef = args.option("against");
+  const baseRef =
+    requestedRef ??
+    (raw.commit && filesAt(raw.commit) !== undefined ? raw.commit : "HEAD");
+  const changed = changedSince(baseRef);
+  const toRetrace = new Set<string>(untraced);
+  for (const file of changed) {
+    if (presentSet.has(file)) {
+      toRetrace.add(file);
+    }
+  }
+  if (changed.length > 0) {
+    const fullMap = readMap() ?? raw;
+    const useFunctions = fullMap.tests.some((t) => t.functions !== undefined);
+    const change = useFunctions
+      ? byFunction("refresh", changed, baseRef)
+      : { files: changed, id: "refresh" };
+    const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
+    const picked = await Effect.runPromise(pick(lion, fullMap, [change], []));
+    for (const test of picked.tests.refresh ?? []) {
+      if (presentSet.has(test)) {
+        toRetrace.add(test);
+      }
+    }
+  }
+  const targets = [...toRetrace].sort();
+  console.log(
+    `Incremental reach map refresh since ${baseRef.slice(0, 7)}: ${changed.length} changed files, ${targets.length} test files to re-trace (${untraced.length} new).`
+  );
+  const merged = mapReachChanged(REPOSITORY, raw, targets);
+  if ("refused" in merged) {
+    console.error(`\n${merged.refused}`);
+    process.exitCode = 1;
+    return;
+  }
+  await Effect.runPromise(saveSpilledReachIndex(merged, SPINE_DIR));
+  console.log(
+    `\nIncrementally refreshed ${targets.length} of ${merged.tests.length} test files and checks at ${merged.commit.slice(0, 7)}: ${Math.round(seconds(merged.tests))} s in all (persisted LsmSpine index in out/reach/spine/).`
+  );
+};
+
 const main = async () => {
   if (args.flag("map")) {
+    if (args.flag("changed")) {
+      await refreshMapChanged();
+      return;
+    }
     const map = mapReach();
     if ("refused" in map) {
       console.error(`\n${map.refused}`);

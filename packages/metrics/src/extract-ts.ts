@@ -444,7 +444,93 @@ export const validateSpecExpressions = (
   return errors;
 };
 
-/** Parses emitted TypeScript and returns syntax diagnostics so broken code is never written. */
+const isPropertyOrMemberName = (node: ts.Identifier): boolean => {
+  const parent = node.parent;
+  if (parent === undefined) {
+    return false;
+  }
+  return (
+    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+    (ts.isPropertyAssignment(parent) && parent.name === node) ||
+    (ts.isPropertySignature(parent) && parent.name === node) ||
+    (ts.isPropertyDeclaration(parent) && parent.name === node) ||
+    (ts.isMethodDeclaration(parent) && parent.name === node) ||
+    (ts.isMethodSignature(parent) && parent.name === node) ||
+    (ts.isGetAccessorDeclaration(parent) && parent.name === node) ||
+    (ts.isSetAccessorDeclaration(parent) && parent.name === node) ||
+    (ts.isQualifiedName(parent) && parent.right === node)
+  );
+};
+
+const findStrictModeAsyncYieldErrors = (
+  sf: ts.SourceFile,
+  target: string
+): readonly string[] => {
+  const errors: string[] = [];
+  const visit = (node: ts.Node, inGenerator: boolean, inAsync: boolean) => {
+    if (ts.isFunctionLike(node)) {
+      const nextGen =
+        "asteriskToken" in node && node.asteriskToken !== undefined;
+      const nextAsync =
+        ts
+          .getModifiers(node as ts.HasModifiers)
+          ?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword) ?? false;
+      ts.forEachChild(node, (child) => visit(child, nextGen, nextAsync));
+      return;
+    }
+    if (
+      !inGenerator &&
+      (ts.isYieldExpression(node) ||
+        (ts.isIdentifier(node) &&
+          node.text === "yield" &&
+          !isPropertyOrMemberName(node)))
+    ) {
+      const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+      errors.push(
+        `${target}:${line}: strict-mode error: "yield" cannot be used outside a generator function`
+      );
+    } else if (!inAsync && ts.isAwaitExpression(node)) {
+      const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+      errors.push(
+        `${target}:${line}: strict-mode error: "await" cannot be used outside an async function`
+      );
+    }
+    ts.forEachChild(node, (child) => visit(child, inGenerator, inAsync));
+  };
+  visit(sf, false, false);
+  return errors;
+};
+
+interface BunTranspilerCtor {
+  new (options: {
+    readonly loader: "ts";
+  }): {
+    readonly transformSync: (source: string) => string;
+  };
+}
+
+/** Runs `Bun.Transpiler.transformSync` when executing under Bun to catch strict-mode transpile errors. */
+const transpileCheckBun = (code: string, target: string): readonly string[] => {
+  const bunRuntime = (
+    globalThis as {
+      readonly Bun?: { readonly Transpiler?: BunTranspilerCtor };
+    }
+  ).Bun;
+  const Transpiler = bunRuntime?.Transpiler;
+  if (typeof Transpiler !== "function") {
+    return [];
+  }
+  try {
+    const transpiler = new Transpiler({ loader: "ts" });
+    transpiler.transformSync(code);
+    return [];
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return [`${target}: transpile error: ${message}`];
+  }
+};
+
+/** Parses and transpiles emitted TypeScript, returning syntax/strict-mode diagnostics so broken code is never written. */
 export const validateEmittedTypeScript = (
   code: string,
   target: string
@@ -456,8 +542,7 @@ export const validateEmittedTypeScript = (
     true,
     ts.ScriptKind.TS
   ) as ts.SourceFile & { readonly parseDiagnostics?: readonly ts.Diagnostic[] };
-  const parseDiags = sf.parseDiagnostics ?? [];
-  return parseDiags.map((d) => {
+  const parseDiags = (sf.parseDiagnostics ?? []).map((d) => {
     const pos =
       d.start === undefined
         ? ""
@@ -465,6 +550,14 @@ export const validateEmittedTypeScript = (
     const msg = ts.flattenDiagnosticMessageText(d.messageText, " ");
     return `${target}${pos}: syntax error: ${msg}`;
   });
+  if (parseDiags.length > 0) {
+    return parseDiags;
+  }
+  const strictDiags = findStrictModeAsyncYieldErrors(sf, target);
+  if (strictDiags.length > 0) {
+    return strictDiags;
+  }
+  return transpileCheckBun(code, target);
 };
 
 const checkCoreComplexityCeiling = (
