@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 403 questions have been decided, 206 records explain them, and of what the records assert, 1093 hold when Lion is run, 0 are broken, 574 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 407 questions have been decided, 207 records explain them, and of what the records assert, 1101 hold when Lion is run, 0 are broken, 578 are stated but not checked by running Lion, and 37 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -409,6 +409,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`precommit-runs-ultracite-before-affected-tests`](#precommit-runs-ultracite-before-affected-tests) | `fail-fast-ultracite-before-typecheck-and-affected` | [Fail-fast pre-commit Ultracite lint, merge-main lockfile install sync, keyword-safe mutation.test.ts generator, and shared cleanGitEnv test reuse](#precommit-failfast-lint-lockfile-install-and-test-hygiene) |
 | 2026-12-02 | [`merge-resilience-anti-recurrence`](#merge-resilience-anti-recurrence) | `mechanical-merge-main-install-reanchor-conflict-target-and-message-rules-union-merge` | [Eliminate four recurring merge-resilience friction classes: automatic lockfile install and mutation re-anchoring in merge-main, conflict-resilient spec target discovery in regen, and 3-way semantic union merge for message-rules.json](#merge-resilience-anti-recurrence) |
 | 2026-12-02 | [`precommit-worktree-manifest-dups-and-weights-timeout`](#precommit-worktree-manifest-dups-and-weights-timeout) | `worktree-safe-precommit-manifest-dup-policy-and-load-scaled-weights` | [Harden pre-commit staging against transient core.bare flips, enforce duplicate-key policy across workspace package.json manifests, and load-scale weights.test.ts timeout](#precommit-worktree-manifest-dups-and-weights-timeout) |
+| 2026-12-02 | [`monorepo-wide-runtime-import-cycle-discovery`](#monorepo-wide-runtime-import-cycle-discovery) | `dynamic-workspace-runtime-import-cycle-scan` | [Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops](#monorepo-cycle-dist-freshness-and-precommit-at-risk) |
+| 2026-12-02 | [`precommit-staged-at-risk-probe-gate`](#precommit-staged-at-risk-probe-gate) | `staged-at-risk-preflight-in-precommit-after-ultracite` | [Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops](#monorepo-cycle-dist-freshness-and-precommit-at-risk) |
+| 2026-12-02 | [`single-source-repo-path-ops-and-glob-base-dir`](#single-source-repo-path-ops-and-glob-base-dir) | `shared-repo-path-ops-and-glob-base-dir-in-repo-ts` | [Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops](#monorepo-cycle-dist-freshness-and-precommit-at-risk) |
+| 2026-12-02 | [`stale-dist-failfast-and-early-precommit-build`](#stale-dist-failfast-and-early-precommit-build) | `freshness-guard-in-history-plus-early-precommit-build` | [Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops](#monorepo-cycle-dist-freshness-and-precommit-at-risk) |
 
 <a id="program-representation"></a>
 
@@ -9413,3 +9417,67 @@ Recorded 2026-12-02 in `history/notes/precommit-worktree-manifest-dups-and-weigh
 - Holds when Lion is run: `precommit-stages-with-worktree-and-retry` is `resilient`. "Update `.husky/pre-commit` to stage formatted files via a bounded `stage_with_retry` helper invoking `GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add --` so transient `core.bare=true` flips or index locks do not abort a passing commit."
 - Holds when Lion is run: `policy-enforces-workspace-manifest-unique-keys` is `enforced`. "Extend `packages/metrics/src/policy.ts` and `policy/repo-invariants.json` with `manifest_duplicate_key` and `manifest-duplicate-key` using `findDuplicateJsonKeys` across root `package.json` and every `packages/*/package.json`, with property-based tests in `packages/metrics/src/tests/policy.test.ts`."
 - Holds when Lion is run: `weights-test-uses-load-scaled-timeout` is `scaled`. "Update `packages/core/src/logic/tests/weights.test.ts` to compute `OPTIONS.timeout` through `computeSharedVitestConfig` from `vitest.shared.ts` (keeping 100s on idle hosts and scaling up to `MAX_LOAD_SCALE` under saturation or tracing)."
+
+<a id="monorepo-wide-runtime-import-cycle-discovery"></a>
+
+## monorepo-wide-runtime-import-cycle-discovery
+
+Now: `dynamic-workspace-runtime-import-cycle-scan`.
+
+- 2026-12-02 `monorepo-wide-runtime-import-cycle-discovery`: `dynamic-workspace-runtime-import-cycle-scan` over `hardcoded-three-package-src-list`: "replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*` (both top-level `*.ts(x)` CLI entrypoints and `src/**/*.ts(x)`, skipping tests, `.d.ts`, and `.gen.ts`, resolving `.ts`, `.tsx`, `.js`, extensionless, and `/index.ts(x)` plus side-effect relative imports)" (`monorepo-cycle-dist-freshness-and-precommit-at-risk.json`)
+
+<a id="monorepo-cycle-dist-freshness-and-precommit-at-risk"></a>
+
+### Monorepo-wide cycle detection, stale dist fail-fast guard, pre-commit at-risk probe gate, and single-source repo path ops
+
+Recorded 2026-12-02 in `history/notes/monorepo-cycle-dist-freshness-and-precommit-at-risk.json`.
+
+**Context.** Four recurring failure modes reappeared in new disguises during recent multi-worktree merges: (1) `collectToolingRuntimeImports` only scanned three hardcoded `src/` directories (`metrics`, `history`, `cli`) and explicit `.ts` specifiers, leaving top-level CLI scripts and every other workspace package (`site-runtime`, `agent`, `typesafe-ai`, `examples`, `ui`, `repl`) unguarded against runtime circular-import TDZ bugs; (2) running `bun run history write` or pre-commit `policy` / `docs --check` after merging `@lionlang/core` changes without rebuilding `packages/core/dist` silently evaluated stale `dist/` and emitted 20 spurious findings; (3) `ultracite fix` stripping an unused import or refactoring a shared helper broke existing `repo/read` probes that were not caught until 45s into `history write` because `.husky/pre-commit` did not run `history at-risk --staged` after formatting; and (4) `packages/history/src/cache.ts` still duplicated its own `READ_OPS` set and `globBaseDir` helper instead of sharing the canonical definitions from `packages/history/src/repo.ts`.
+
+**Decision.** Close all four classes at their root so they cannot recur anywhere in the monorepo: (1) replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*` (both top-level `*.ts(x)` CLI entrypoints and `src/**/*.ts(x)`, skipping tests, `.d.ts`, and `.gen.ts`, resolving `.ts`, `.tsx`, `.js`, extensionless, and `/index.ts(x)` plus side-effect relative imports) under the existing `module-import-cycle` Datalog rule; (2) add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged before `policy`, `history at-risk --staged`, and `docs --check`; (3) add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy` (post-`ultracite fix`, pre-tests); and (4) export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`.
+
+**Consequences.** Every non-core workspace package and CLI entrypoint is automatically checked for runtime circular imports by `bun run policy` with zero manual directory lists; stale `packages/core/dist` or `packages/cli/dist` can never cause spurious history or pre-commit failures after a merge; refactor- or formatter-broken `repo/*` probes fail fast in seconds during pre-commit before tests run; and `cache.ts` and `plan.ts` stay permanently synchronized on one canonical `REPO_PATH_OPS` and `globBaseDir` implementation.
+
+**Alternatives considered.**
+
+- Add more directories to hardcoded `TOOLING_SRC_DIRS` in `policy.ts`. Still misses new workspace packages and top-level CLI scripts whenever a package is added.
+- Rely on developers remembering to run `bun run build` before `bun run history write` and `bun run history at-risk` after `bun run fix`. Human/agent memory fails repeatedly under concurrent merges; deterministic <5ms freshness guards and pre-commit `at-risk --staged` eliminate the failure class.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `monorepo-wide-runtime-import-cycle-discovery`: `dynamic-workspace-runtime-import-cycle-scan`. "replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*` (both top-level `*.ts(x)` CLI entrypoints and `src/**/*.ts(x)`, skipping tests, `.d.ts`, and `.gen.ts`, resolving `.ts`, `.tsx`, `.js`, extensionless, and `/index.ts(x)` plus side-effect relative imports)"
+- Holds when Lion is run: `stale-dist-failfast-guard` is `supported`. "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts`"
+- Holds when Lion is run: `precommit-staged-at-risk-probe-gate` is `supported`. "wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`"
+- Holds when Lion is run: `single-source-repo-path-ops` is `supported`. "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`"
+- Stated, not checked by running Lion: decided `stale-dist-failfast-and-early-precommit-build`: `freshness-guard-in-history-plus-early-precommit-build`. "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged"
+- Stated, not checked by running Lion: decided `precommit-staged-at-risk-probe-gate`: `staged-at-risk-preflight-in-precommit-after-ultracite`. "add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`"
+- Stated, not checked by running Lion: decided `single-source-repo-path-ops-and-glob-base-dir`: `shared-repo-path-ops-and-glob-base-dir-in-repo-ts`. "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`"
+- Holds when Lion is run: rule `policy-scans-all-workspace-packages-for-runtime-cycles` holds. "replace hardcoded `TOOLING_SRC_DIRS` in `packages/metrics/src/policy.ts` with dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*`"
+- Holds when Lion is run: rule `history-and-precommit-guard-stale-built-dist` holds. "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged"
+- Holds when Lion is run: rule `precommit-runs-staged-at-risk-probe-preflight` holds. "add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`"
+- Holds when Lion is run: rule `history-cache-and-plan-share-repo-path-ops` holds. "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`"
+- Holds when Lion is run: `monorepo-runtime-import-cycle-coverage` is `supported`. "dynamic `collectWorkspaceRuntimeImports` scanning every non-core workspace package under `packages/*`"
+
+<a id="precommit-staged-at-risk-probe-gate"></a>
+
+## precommit-staged-at-risk-probe-gate
+
+Now: `staged-at-risk-preflight-in-precommit-after-ultracite`.
+
+- 2026-12-02 `precommit-staged-at-risk-probe-gate`: `staged-at-risk-preflight-in-precommit-after-ultracite` over `manual-at-risk-before-formatting`: "add `--staged` mode and `parseAtRiskArgs` to `packages/history/src/plan.ts` + `packages/history/history.ts`, and wire `bun run history at-risk --staged || exit 1` into `.husky/pre-commit` right after `bun run policy`" (`monorepo-cycle-dist-freshness-and-precommit-at-risk.json`)
+
+<a id="single-source-repo-path-ops-and-glob-base-dir"></a>
+
+## single-source-repo-path-ops-and-glob-base-dir
+
+Now: `shared-repo-path-ops-and-glob-base-dir-in-repo-ts`.
+
+- 2026-12-02 `single-source-repo-path-ops-and-glob-base-dir`: `shared-repo-path-ops-and-glob-base-dir-in-repo-ts` over `duplicate-read-ops-in-cache-ts`: "export `globBaseDir` from `packages/history/src/repo.ts` and reuse canonical `REPO_PATH_OPS` and `globBaseDir` in both `packages/history/src/cache.ts` and `packages/history/src/plan.ts`" (`monorepo-cycle-dist-freshness-and-precommit-at-risk.json`)
+
+<a id="stale-dist-failfast-and-early-precommit-build"></a>
+
+## stale-dist-failfast-and-early-precommit-build
+
+Now: `freshness-guard-in-history-plus-early-precommit-build`.
+
+- 2026-12-02 `stale-dist-failfast-and-early-precommit-build`: `freshness-guard-in-history-plus-early-precommit-build` over `manual-remember-to-rebuild-before-history`: "add a pure leaf `packages/history/src/dist-freshness.ts` (`evaluateDistFreshness`, `checkBuiltDistFreshness`) wired into `packages/history/history.ts` (`write`, `check`, `plan`, `at-risk`) so stale or missing `packages/core/dist` / `packages/cli/dist` fails fast in under 5ms with `Run: bun run build`, and trigger early `bunx turbo build` in `.husky/pre-commit` whenever `packages/(core|cli)/src/` or `specs/` are staged" (`monorepo-cycle-dist-freshness-and-precommit-at-risk.json`)
