@@ -113,8 +113,15 @@ export interface NoteClaim {
 }
 
 export interface NotesFile {
+  readonly alternatives?: readonly {
+    readonly option: string;
+    readonly rejected: string;
+  }[];
   readonly claims: readonly NoteClaim[];
-  /** A decision record has a title and its prose. */
+  readonly consequences?: string;
+  readonly context?: string;
+  readonly decision?: string;
+  /** A decision record has a title and optional prose sections. */
   readonly title?: string;
 }
 
@@ -302,8 +309,19 @@ export const world = (options: Options = { clean: false }) =>
           options.clean ? Arbitrary.Constant(true) : boolean,
           pick(["t0", "t1", "t2"]),
           pick(["a", "b"]),
+          boolean,
+          boolean,
+          boolean,
         ]),
-        ([claims, decides, topic, chose]): NotesFile => ({
+        ([
+          claims,
+          decides,
+          topic,
+          chose,
+          hasContext,
+          hasDecision,
+          hasConsequences,
+        ]): NotesFile => ({
           claims: decides
             ? [
                 {
@@ -318,6 +336,7 @@ export const world = (options: Options = { clean: false }) =>
                 ...claims,
               ]
             : claims,
+          ...recordProseFields(hasContext, hasDecision, hasConsequences),
           title: `Decision ${id}`,
         })
       );
@@ -425,16 +444,27 @@ export const committed = (w: World): World => {
 const refData = (r: Ref) =>
   r.quote === undefined ? r.commit : { commit: r.commit, quote: r.quote };
 
+const recordProseFields = (
+  hasContext: boolean,
+  hasDecision: boolean,
+  hasConsequences: boolean
+): Pick<NotesFile, "consequences" | "context" | "decision"> => ({
+  ...(hasConsequences ? { consequences: "What follows." } : {}),
+  ...(hasContext ? { context: "Why it came up." } : {}),
+  ...(hasDecision ? { decision: "What it decides." } : {}),
+});
+
 /** A notes file as its JSON holds it. */
 export const notesData = (file: NotesFile): Notes => ({
-  ...(file.title === undefined
+  ...(file.alternatives === undefined
     ? {}
-    : {
-        consequences: "What follows.",
-        context: "Why it came up.",
-        decision: "What it decides.",
-        title: file.title,
-      }),
+    : { alternatives: file.alternatives }),
+  ...(file.consequences === undefined
+    ? {}
+    : { consequences: file.consequences }),
+  ...(file.context === undefined ? {} : { context: file.context }),
+  ...(file.decision === undefined ? {} : { decision: file.decision }),
+  ...(file.title === undefined ? {} : { title: file.title }),
   claims: file.claims.map((c) => ({
     quote: c.quote,
     says: c.says,
@@ -485,6 +515,45 @@ const RESEARCH_RULES = {
   findings: stepForms("history/research/steps/06-findings.src.json"),
   frame: stepForms("history/research/steps/01-frame.src.json"),
   links: stepForms("history/research/steps/05-links.src.json"),
+};
+
+/**
+ * The static rule/schema/relation steps shared across every generated world
+ * (preloaded once into a base `LogicDatabase` and cloned per world with
+ * `copyOf(baseDb, [], true)`).
+ */
+export const staticModelSteps = (): readonly unknown[] => [
+  ["begin", ...RESEARCH_RULES.core],
+  ["begin", ...RESEARCH_RULES.frame],
+  ["begin", ...RULES],
+  ["begin", ...RESEARCH_RULES.links],
+  ["begin", ...RESEARCH_RULES.findings],
+];
+
+/**
+ * Only the dynamic per-world `fact` statements (sources, commits, notes,
+ * releases, claims, tags, etc.) without repeating static rules.
+ */
+export const worldFactStepsOf = (w: World): readonly unknown[] => {
+  const recordFacts = (
+    programOf({ ...sourcesOf(w), rules: [] }, null) as unknown[]
+  ).slice(1, -1);
+  const quoted = (value: unknown) => ["quote", value];
+  const sources = w.commits.map((c) => [
+    "source",
+    ...[
+      c.hash,
+      `https://example.com/commit/${c.hash}`,
+      c.message.split("\n")[0] ?? "",
+      "Lion repository",
+      "primary",
+      publishedOf(c),
+    ].map(quoted),
+  ]);
+  return [
+    ...(sources.length === 0 ? [] : [["fact", ...sources]]),
+    ...(recordFacts.length === 0 ? [] : [["begin", ...recordFacts]]),
+  ];
 };
 
 /**

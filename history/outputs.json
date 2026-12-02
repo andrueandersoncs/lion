@@ -3744,6 +3744,29 @@
   ],
   [
     "define",
+    "optionalField",
+    [
+      "lambda",
+      ["data", "key", "label"],
+      [
+        "cond",
+        [
+          ["value/string?", ["object/get", "data", "key", null]],
+          [
+            "array/make",
+            [
+              "string/concat",
+              "label",
+              ["object/get", "data", "key", null]
+            ]
+          ]
+        ],
+        ["else", ["array/make"]]
+      ]
+    ]
+  ],
+  [
+    "define",
     "recordBlocks",
     [
       "lambda",
@@ -3825,22 +3848,25 @@
                     ["quote", " in `"],
                     "path",
                     ["quote", "`."]
-                  ],
-                  [
-                    "string/concat",
-                    ["quote", "**Context.** "],
-                    ["object/get", "data", ["quote", "context"], null]
-                  ],
-                  [
-                    "string/concat",
-                    ["quote", "**Decision.** "],
-                    ["object/get", "data", ["quote", "decision"], null]
-                  ],
-                  [
-                    "string/concat",
-                    ["quote", "**Consequences.** "],
-                    ["object/get", "data", ["quote", "consequences"], null]
                   ]
+                ],
+                [
+                  "optionalField",
+                  "data",
+                  ["quote", "context"],
+                  ["quote", "**Context.** "]
+                ],
+                [
+                  "optionalField",
+                  "data",
+                  ["quote", "decision"],
+                  ["quote", "**Decision.** "]
+                ],
+                [
+                  "optionalField",
+                  "data",
+                  ["quote", "consequences"],
+                  ["quote", "**Consequences.** "]
                 ],
                 [
                   "cond",
