@@ -588,6 +588,41 @@ describe("declarative Lion repo policy gate", () => {
     { arbitrary: { runs: 25 } }
   );
 
+  it.effect.prop(
+    "flags undocumented-stdlib-fn iff a stdlib_fn is missing from doc_stdlib_entry with a kernel-checked why proof",
+    {
+      documented: Schema.Boolean,
+      fnName: identArb,
+    },
+    ({ documented, fnName }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const fullName = `custom/${fnName}`;
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          arityEntries: [fullName],
+          docStdlibEntries: documented ? [fullName] : [],
+          stdlibFns: [fullName],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) => v.kind === "undocumented-stdlib-fn" && v.subject === fullName
+        );
+        if (documented) {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        } else {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          expect(hit?.detail).toBe(
+            "docs-model/pages/reference/standard-library.json"
+          );
+          expect(hit?.proofValid).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
   it.prop(
     "formatPolicyHint emits actionable copy-paste snippets for unread-message-rule, unbacked-friction-gate, and guarantee-limit-drift",
     {

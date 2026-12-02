@@ -35,7 +35,9 @@ import {
   preVerifiedChecksForTree,
   runWithConcurrency,
   selectAffectedConcurrency,
+  selectContentionTimeoutScale,
   selectRefreshTargets,
+  selectVitestMaxWorkers,
 } from "../affected-cli.ts";
 import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
@@ -1795,6 +1797,103 @@ describe("load-aware affected concurrency and early pre-commit docs guard", () =
       expect(findRuntimeFilesMissingDocs(staged)).toStrictEqual(
         hasDocs ? [] : runtime
       );
+    }
+  );
+
+  it.prop(
+    "selectVitestMaxWorkers budgets CPU cores across concurrent packages and honors positive env overrides",
+    {
+      cpuCount: between(1, 32),
+      envOverride: element([undefined, "", "0", "-1", "bad", "1", "2", "6"]),
+      packageConcurrency: between(1, 6),
+    },
+    ({ cpuCount, envOverride, packageConcurrency }) => {
+      const actual = selectVitestMaxWorkers(
+        cpuCount,
+        packageConcurrency,
+        envOverride
+      );
+      const parsedEnv =
+        envOverride !== undefined && envOverride !== ""
+          ? Number(envOverride)
+          : Number.NaN;
+      if (Number.isFinite(parsedEnv) && parsedEnv >= 1) {
+        expect(actual).toBe(Math.floor(parsedEnv));
+      } else if (packageConcurrency <= 1) {
+        expect(actual).toBeUndefined();
+      } else {
+        const expected = Math.max(1, Math.floor(cpuCount / packageConcurrency));
+        expect(actual).toBe(expected);
+        expect((actual as number) * packageConcurrency).toBeLessThanOrEqual(
+          Math.max(cpuCount, packageConcurrency)
+        );
+      }
+    }
+  );
+
+  it.prop(
+    "selectContentionTimeoutScale scales child timeouts iff concurrency > 1 unless explicitly overridden",
+    {
+      envOverride: element([undefined, "", "1", "2.5"]),
+      packageConcurrency: between(1, 6),
+    },
+    ({ envOverride, packageConcurrency }) => {
+      const actual = selectContentionTimeoutScale(
+        packageConcurrency,
+        envOverride
+      );
+      if (envOverride !== undefined && envOverride !== "") {
+        expect(actual).toBe(envOverride);
+      } else if (packageConcurrency > 1) {
+        expect(actual).toBe(String(packageConcurrency));
+      } else {
+        expect(actual).toBeUndefined();
+      }
+    }
+  );
+
+  it.prop(
+    "planPackageRuns injects --maxWorkers only into vitest invocations when maxWorkers is set",
+    {
+      maxWorkers: element([undefined, 1, 2, 4]),
+    },
+    ({ maxWorkers }) => {
+      const tests: Reached[] = [
+        {
+          package: "packages/core",
+          packages: [],
+          reaches: [],
+          repository: false,
+          seconds: 2,
+          test: "packages/core/src/a.test.ts",
+        },
+        {
+          package: "packages/core",
+          packages: [],
+          reaches: [],
+          repository: false,
+          seconds: 1,
+          test: "packages/core: bun run typecheck",
+        },
+      ];
+      const plans = planPackageRuns(
+        tests,
+        maxWorkers === undefined ? undefined : { maxWorkers }
+      );
+      expect(plans).toHaveLength(1);
+      const [vitestCmd, shellCmd] = plans[0]?.commands ?? [];
+      expect(vitestCmd).toStrictEqual(
+        maxWorkers === undefined
+          ? ["bunx", "vitest", "run", "src/a.test.ts"]
+          : [
+              "bunx",
+              "vitest",
+              "run",
+              `--maxWorkers=${maxWorkers}`,
+              "src/a.test.ts",
+            ]
+      );
+      expect(shellCmd).toStrictEqual(["sh", "-c", "bun run typecheck"]);
     }
   );
 
