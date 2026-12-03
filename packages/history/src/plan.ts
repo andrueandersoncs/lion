@@ -51,6 +51,14 @@ export interface PendingAssertion {
   readonly subject: string;
 }
 
+export interface StandingConstraint {
+  readonly file: string;
+  readonly probeKey: string;
+  readonly rule?: string | undefined;
+  readonly statement?: string | undefined;
+  readonly targetPaths: readonly string[];
+}
+
 export interface PlanReport {
   readonly atRiskErrors?: readonly string[] | undefined;
   readonly complete: boolean;
@@ -58,6 +66,7 @@ export interface PlanReport {
   readonly quoteErrors: readonly string[];
   readonly satisfied: readonly PlanAssertion[];
   readonly schemaErrors: readonly string[];
+  readonly standingConstraints?: readonly StandingConstraint[] | undefined;
   readonly unprobed: readonly {
     readonly kind: "behavior" | "feature";
     readonly subject: string;
@@ -1032,6 +1041,29 @@ export const resolvePlanPath = (
   return join(repository, "history", "notes", stem);
 };
 
+const formatStandingConstraintLines = (
+  report: PlanReport
+): readonly string[] => {
+  const standingConstraints = report.standingConstraints ?? [];
+  if (standingConstraints.length === 0) {
+    return [];
+  }
+  if (report.complete) {
+    return [
+      `[CONSTRAINT] ${standingConstraints.length} standing rule(s) protect this plan's target files (0 regressions).`,
+    ];
+  }
+  return standingConstraints.map((item) => {
+    const label =
+      item.rule === undefined
+        ? item.probeKey
+        : `${item.rule} (${item.probeKey})`;
+    const detail =
+      item.statement === undefined ? "" : `: ${item.statement.slice(0, 140)}`;
+    return `[CONSTRAINT] ${label}${detail} [${item.targetPaths.join(", ")}]`;
+  });
+};
+
 /** Formats a plan evaluation report for CLI output. */
 export const formatPlanReport = (topic: string, report: PlanReport): string => {
   const lines: string[] = [];
@@ -1065,6 +1097,7 @@ export const formatPlanReport = (topic: string, report: PlanReport): string => {
   for (const err of atRiskErrors) {
     lines.push(`[AT-RISK] ${err}`);
   }
+  lines.push(...formatStandingConstraintLines(report));
   const total =
     report.satisfied.length + report.pending.length + report.unprobed.length;
   const status = report.complete ? "COMPLETE" : "INCOMPLETE";
@@ -1373,18 +1406,30 @@ export const checkPlan = (
     const planProbeKeys = new Set(
       extractAssertions(notes).map((a) => `${a.kind}:${a.subject}`)
     );
+    const standingConstraints = findPlanStandingConstraints(
+      repository,
+      notes,
+      probes,
+      planProbeKeys
+    );
     const atRiskErrors = yield* evaluateDirectAtRiskProbes(
       repository,
       planProbeKeys,
       env
     );
     const report: PlanReport =
-      frictionErrors.length === 0 && atRiskErrors.length === 0
+      frictionErrors.length === 0 &&
+      atRiskErrors.length === 0 &&
+      standingConstraints.length === 0
         ? rawReport
         : {
             ...rawReport,
             ...(atRiskErrors.length > 0 ? { atRiskErrors } : {}),
-            complete: false,
+            ...(standingConstraints.length > 0 ? { standingConstraints } : {}),
+            complete:
+              rawReport.complete &&
+              frictionErrors.length === 0 &&
+              atRiskErrors.length === 0,
             schemaErrors: [...rawReport.schemaErrors, ...frictionErrors],
           };
     return {
@@ -1771,6 +1816,141 @@ const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
     }
   }
   return out;
+};
+
+/**
+ * Extracts sorted unique direct repository file paths targeted by the probes
+ * corresponding to `notes`'s assertions (excluding repo-wide `"."` globs).
+ */
+export const planTargetPathsOf = (
+  notes: Notes,
+  probes: readonly Probe[]
+): readonly string[] => {
+  const wanted = new Set(
+    extractAssertions(notes).map((a) => `${a.kind}:${a.subject}`)
+  );
+  const paths = new Set<string>();
+  for (const probe of probes) {
+    if (!wanted.has(probeKey(probe))) {
+      continue;
+    }
+    for (const p of probePathsOf(probe.program)) {
+      if (p !== ".") {
+        paths.add(p);
+      }
+    }
+  }
+  return [...paths].sort();
+};
+
+const predictionProbeKey = (pred: unknown): string | undefined => {
+  if (typeof pred !== "object" || pred === null) {
+    return undefined;
+  }
+  const p = pred as Record<string, unknown>;
+  if (typeof p.behavior === "string") {
+    return `behavior:${p.behavior}`;
+  }
+  if (typeof p.feature === "string") {
+    return `feature:${p.feature}`;
+  }
+  return undefined;
+};
+
+const indexStandingRulesFromNote = (
+  notes: Notes,
+  byKey: Map<string, { readonly rule: string; readonly statement?: string }>
+): void => {
+  for (const claim of notes.claims ?? []) {
+    if (typeof claim.says !== "object" || claim.says === null) {
+      continue;
+    }
+    const record = claim.says as Record<string, unknown>;
+    if (
+      typeof record.rule !== "string" ||
+      record.holds !== true ||
+      !Array.isArray(record.predicts)
+    ) {
+      continue;
+    }
+    const statement =
+      typeof record.statement === "string" ? record.statement : undefined;
+    for (const pred of record.predicts) {
+      const key = predictionProbeKey(pred);
+      if (key !== undefined) {
+        byKey.set(key, {
+          rule: record.rule,
+          ...(statement === undefined ? {} : { statement }),
+        });
+      }
+    }
+  }
+};
+
+/**
+ * Maps each `probeKey` (`behavior:<case>` / `feature:<name>`) to its standing
+ * rule name and statement from `history/notes/*.json`, enabling pre-edit
+ * constraint discovery in `bun run history plan <topic>`.
+ */
+export const collectStandingConstraintsByProbeKey = (
+  repository: string
+): ReadonlyMap<
+  string,
+  { readonly rule: string; readonly statement?: string }
+> => {
+  const notesDir = join(repository, "history", "notes");
+  const byKey = new Map<
+    string,
+    { readonly rule: string; readonly statement?: string }
+  >();
+  if (!existsSync(notesDir)) {
+    return byKey;
+  }
+  for (const name of readdirSync(notesDir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()) {
+    const notes = JSON.parse(
+      readFileSync(join(notesDir, name), "utf8")
+    ) as Notes;
+    indexStandingRulesFromNote(notes, byKey);
+  }
+  return byKey;
+};
+
+const findPlanStandingConstraints = (
+  repository: string,
+  notes: Notes,
+  probes: readonly Probe[],
+  planProbeKeys: ReadonlySet<string>
+): readonly StandingConstraint[] => {
+  const targets = planTargetPathsOf(notes, probes);
+  if (targets.length === 0) {
+    return [];
+  }
+  const targetSet = new Set(targets);
+  const direct = findDirectAtRiskProbes(
+    readLocatedProbes(repository),
+    targets,
+    planProbeKeys
+  );
+  if (direct.length === 0) {
+    return [];
+  }
+  const rulesByKey = collectStandingConstraintsByProbeKey(repository);
+  return direct.map(({ file, probe }) => {
+    const key = probeKey(probe);
+    const meta = rulesByKey.get(key);
+    const matchingPaths = probePathsOf(probe.program).filter((p) =>
+      targetSet.has(p)
+    );
+    return {
+      file,
+      probeKey: key,
+      ...(meta === undefined ? {} : { rule: meta.rule }),
+      ...(meta?.statement === undefined ? {} : { statement: meta.statement }),
+      targetPaths: matchingPaths,
+    };
+  });
 };
 
 const collectExpectedByProbeKey = (

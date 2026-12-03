@@ -21,6 +21,7 @@ import { isAbsolute, join, relative, resolve } from "node:path";
 import { logicError } from "@lionlang/core/errors/evaluation";
 import { overEffect } from "@lionlang/core/modules/lib/shared";
 import { Effect, Schema } from "effect";
+import ts from "typescript";
 
 /** The file that declares the commands a probe may run, in the research folder. */
 export const COMMANDS = "commands.json";
@@ -108,51 +109,85 @@ export const normalizeProbeSource = (text: string): string =>
     .replace(SPACE_AFTER_PUNCT_RE, "$1")
     .trim();
 
-const TS_EXPORT_DECL_RE =
-  /^\s*export\s+(?:declare\s+)?(?:async\s+)?(?:const|let|var|function|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/gm;
-const TS_EXPORT_BRACE_RE =
-  /^\s*export\s+(?:type\s+)?\{([^}]+)\}(?:\s+from\s+["'][^"']+["'])?/gm;
-const TS_EXPORT_AS_RE = /\bas\s+([A-Za-z_$][\w$]*)$/;
-const TS_IDENT_RE = /^([A-Za-z_$][\w$]*)$/;
-const LINE_COMMENT_RE = /\/\/[^\n]*/g;
-const BLOCK_COMMENT_RE = /\/\*[\s\S]*?\*\//g;
-const LEADING_TYPE_KW_RE = /^\s*type\s+/;
+const hasExportKeyword = (node: ts.Node): boolean =>
+  ts.canHaveModifiers(node) &&
+  (ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ??
+    false);
+
+const collectBindingNames = (name: ts.BindingName, out: Set<string>): void => {
+  if (ts.isIdentifier(name)) {
+    out.add(name.text);
+    return;
+  }
+  for (const el of name.elements) {
+    if (ts.isBindingElement(el)) {
+      collectBindingNames(el.name, out);
+    }
+  }
+};
+
+const collectExportDeclarationNames = (
+  stmt: ts.ExportDeclaration,
+  names: Set<string>
+): void => {
+  const clause = stmt.exportClause;
+  if (clause === undefined) {
+    return;
+  }
+  if (ts.isNamedExports(clause)) {
+    for (const spec of clause.elements) {
+      names.add(spec.name.text);
+    }
+  } else if (ts.isNamespaceExport(clause)) {
+    names.add(clause.name.text);
+  }
+};
+
+const collectExportedStatementNames = (
+  stmt: ts.Statement,
+  names: Set<string>
+): void => {
+  if (ts.isExportDeclaration(stmt)) {
+    collectExportDeclarationNames(stmt, names);
+    return;
+  }
+  if (!hasExportKeyword(stmt)) {
+    return;
+  }
+  if (ts.isVariableStatement(stmt)) {
+    for (const decl of stmt.declarationList.declarations) {
+      collectBindingNames(decl.name, names);
+    }
+    return;
+  }
+  if (
+    (ts.isFunctionDeclaration(stmt) ||
+      ts.isClassDeclaration(stmt) ||
+      ts.isInterfaceDeclaration(stmt) ||
+      ts.isTypeAliasDeclaration(stmt) ||
+      ts.isEnumDeclaration(stmt)) &&
+    stmt.name !== undefined
+  ) {
+    names.add(stmt.name.text);
+  }
+};
 
 /**
  * Extracts sorted unique public export names from TypeScript source text
- * (`export const|let|var|function|class|interface|type|enum` and `export { ... }`),
- * allowing probes to check public module contracts without brittle substring
- * matching on internal call sites or formatting.
+ * via the TypeScript compiler AST (`ts.createSourceFile`), handling exported
+ * declarations, destructuring bindings, named re-exports, and namespace
+ * re-exports while ignoring comments, string literals, and private bindings.
  */
 export const extractTsExports = (source: string): readonly string[] => {
+  const sf = ts.createSourceFile(
+    "module.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true
+  );
   const names = new Set<string>();
-  for (const match of source.matchAll(TS_EXPORT_DECL_RE)) {
-    const name = match[1];
-    if (name !== undefined) {
-      names.add(name);
-    }
-  }
-  for (const match of source.matchAll(TS_EXPORT_BRACE_RE)) {
-    const body = match[1] ?? "";
-    for (const rawItem of body.split(",")) {
-      const cleaned = rawItem
-        .replace(LINE_COMMENT_RE, "")
-        .replace(BLOCK_COMMENT_RE, "")
-        .replace(LEADING_TYPE_KW_RE, "")
-        .trim();
-      if (cleaned.length === 0) {
-        continue;
-      }
-      const asMatch = TS_EXPORT_AS_RE.exec(cleaned);
-      if (asMatch?.[1] !== undefined) {
-        names.add(asMatch[1]);
-        continue;
-      }
-      const idMatch = TS_IDENT_RE.exec(cleaned);
-      if (idMatch?.[1] !== undefined) {
-        names.add(idMatch[1]);
-      }
-    }
+  for (const stmt of sf.statements) {
+    collectExportedStatementNames(stmt, names);
   }
   return [...names].sort();
 };

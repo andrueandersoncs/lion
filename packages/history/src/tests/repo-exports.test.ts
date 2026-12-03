@@ -34,9 +34,12 @@ describe("export-aware repo/exports probe builtin", () => {
       const priv = `priv_${localName}`;
 
       const source = [
-        `const ${priv} = 1;`,
-        `export const ${pubConst} = ${priv};`,
-        `export async function ${pubFn}() { return ${priv}; }`,
+        "// export const fakeCommented = 1;",
+        "/* export function fakeBlock() {} */",
+        'const fakeStr = "export const fakeInString = 1;";',
+        `const ${priv} = { ${pubConst}: 1 };`,
+        `export const { ${pubConst} } = ${priv};`,
+        `export async function ${pubFn}() { return fakeStr; }`,
         `export interface ${pubType} { readonly ok: boolean; }`,
         "export {",
         `  ${priv} as ${pubAlias}, // comment`,
@@ -48,6 +51,9 @@ describe("export-aware repo/exports probe builtin", () => {
       const expected = [pubConst, pubFn, pubType, pubAlias].sort();
       expect(exportsList).toEqual(expected);
       expect(exportsList).not.toContain(priv);
+      expect(exportsList).not.toContain("fakeCommented");
+      expect(exportsList).not.toContain("fakeBlock");
+      expect(exportsList).not.toContain("fakeInString");
     },
     { arbitrary: { runs: 40 } }
   );

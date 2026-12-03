@@ -67,7 +67,11 @@
           [
             "and",
             ["array/includes?", "files", "policy/invariants/repo-probe-ops-parity.json"],
-            ["string/includes", "exts", "repoProbeOpsParityExtension"]
+            [
+              "or",
+              ["string/includes", "exts", "repoProbeOpsParityExtension"],
+              ["string/includes", "exts", "discoverPolicyExtensions"]
+            ]
           ],
           ["quote", "enforced"]
         ],
