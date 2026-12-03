@@ -1,0 +1,191 @@
+{
+  "module": "ui-oracle-physics-kernel",
+  "target": "packages/ui/src/oracle-physics-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified 2D browser-physics geometry predicates (axis-aligned overlap, viewport overflow, container overflow, touch-target violation) for @lionlang/ui/oracle.",
+  "functions": [
+    {
+      "name": "boxesOverlap",
+      "doc": "Returns true iff two axis-aligned rectangles strictly overlap with positive area (touching edges do not overlap).",
+      "params": [
+        ["ax", "number"],
+        ["ay", "number"],
+        ["aw", "number"],
+        ["ah", "number"],
+        ["bx", "number"],
+        ["by", "number"],
+        ["bw", "number"],
+        ["bh", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "aw", 0],
+        ["number/greaterThan", "ah", 0],
+        ["number/greaterThan", "bw", 0],
+        ["number/greaterThan", "bh", 0],
+        ["number/lessThan", "ax", ["number/add", "bx", "bw"]],
+        ["number/lessThan", "bx", ["number/add", "ax", "aw"]],
+        ["number/lessThan", "ay", ["number/add", "by", "bh"]],
+        ["number/lessThan", "by", ["number/add", "ay", "ah"]]
+      ]
+    },
+    {
+      "name": "boxOverflowsViewportX",
+      "doc": "Returns true iff a visible box extends past [0, viewportWidth] beyond tolerancePx.",
+      "params": [
+        ["x", "number"],
+        ["width", "number"],
+        ["viewportWidth", "number"],
+        ["tolerancePx", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThan", "x", ["number/subtract", 0, "tolerancePx"]],
+        [
+          "number/greaterThan",
+          ["number/add", "x", "width"],
+          ["number/add", "viewportWidth", "tolerancePx"]
+        ]
+      ]
+    },
+    {
+      "name": "elementOverflowsContainerX",
+      "doc": "Returns true iff horizontal scrollWidth exceeds clientWidth by more than tolerancePx.",
+      "params": [
+        ["scrollWidth", "number"],
+        ["clientWidth", "number"],
+        ["tolerancePx", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "clientWidth", 0],
+        [
+          "number/greaterThan",
+          "scrollWidth",
+          ["number/add", "clientWidth", "tolerancePx"]
+        ]
+      ]
+    },
+    {
+      "name": "isUndersizedInteractive",
+      "doc": "Returns true iff a visible enabled interactive element is smaller than minTarget in width or height.",
+      "params": [
+        ["visible", "boolean"],
+        ["interactive", "boolean"],
+        ["disabled", "boolean"],
+        ["width", "number"],
+        ["height", "number"],
+        ["minTarget", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "visible",
+        "interactive",
+        ["not", "disabled"],
+        [
+          "or",
+          ["number/lessThan", "width", "minTarget"],
+          ["number/lessThan", "height", "minTarget"]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "boxesOverlap is symmetric",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ax", "?ay", "?aw", "?ah", "?bx", "?by", "?bw", "?bh"],
+          [
+            "and",
+            ["schema/fits?", "?ax", "value/integer?"],
+            ["schema/fits?", "?ay", "value/integer?"],
+            ["schema/fits?", "?aw", "value/integer?"],
+            ["schema/fits?", "?ah", "value/integer?"],
+            ["schema/fits?", "?bx", "value/integer?"],
+            ["schema/fits?", "?by", "value/integer?"],
+            ["schema/fits?", "?bw", "value/integer?"],
+            ["schema/fits?", "?bh", "value/integer?"],
+            [
+              "not",
+              [
+                "=",
+                ["boxesOverlap", "?ax", "?ay", "?aw", "?ah", "?bx", "?by", "?bw", "?bh"],
+                ["boxesOverlap", "?bx", "?by", "?bw", "?bh", "?ax", "?ay", "?aw", "?ah"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "adjacent non-intersecting boxes never overlap",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x", "?y", "?w", "?h"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?y", "value/integer?"],
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?h", "value/integer?"],
+            ["number/greaterThan", "?w", 0],
+            ["number/greaterThan", "?h", 0],
+            ["=", ["boxesOverlap", "?x", "?y", "?w", "?h", ["number/add", "?x", "?w"], "?y", "?w", "?h"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "box contained inside [0, viewportWidth] never overflows with non-negative tolerance",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x", "?w", "?vw", "?tol"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?vw", "value/integer?"],
+            ["schema/fits?", "?tol", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?x", 0],
+            ["number/greaterThanOrEqualTo", "?w", 0],
+            ["number/greaterThanOrEqualTo", "?tol", 0],
+            ["number/lessThanOrEqualTo", ["number/add", "?x", "?w"], "?vw"],
+            ["=", ["boxOverflowsViewportX", "?x", "?w", "?vw", "?tol"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "disabled or hidden elements are never flagged as undersized interactive targets",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?w", "?h", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?h", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              ["=", ["isUndersizedInteractive", false, true, false, "?w", "?h", "?m"], true],
+              ["=", ["isUndersizedInteractive", true, true, true, "?w", "?h", "?m"], true]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

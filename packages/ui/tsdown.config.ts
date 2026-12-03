@@ -15,6 +15,11 @@ export default defineConfig({
     "src/compile.ts",
     "src/oracle.ts",
   ],
-  exports: true,
+  exports: {
+    customExports(pkg) {
+      pkg["./styles.css"] = "./src/styles.css";
+      return pkg;
+    },
+  },
   dts: true,
 });

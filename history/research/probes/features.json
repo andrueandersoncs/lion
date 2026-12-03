@@ -1049,7 +1049,7 @@
         "array/length",
         [
           "repo/files",
-          "packages/repl/src/routes/index.tsx"
+          "packages/repl/src/main.ts"
         ]
       ],
       1
@@ -2109,7 +2109,7 @@
       "string/includes",
       [
         "repo/read",
-        "packages/repl/src/editor/semantic-graph.tsx"
+        "packages/repl/src/editor/semantic-graph-element.ts"
       ],
       "graph-literal-meaning"
     ]

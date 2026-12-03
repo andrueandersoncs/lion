@@ -1,0 +1,125 @@
+{
+  "module": "site-runtime-evaluate-kernel",
+  "target": "packages/site-runtime/src/evaluate-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified output truncation, inline pretty-print width decision, and log-line budget kernel for @lionlang/site-runtime.",
+  "functions": [
+    {
+      "name": "shouldRenderInline",
+      "doc": "Returns true iff a formatted JSON fragment fits within maxWidth at the current indentation depth.",
+      "params": [
+        ["indentLength", "number"],
+        ["compactLength", "number"],
+        ["maxWidth", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/lessThanOrEqualTo",
+        ["number/add", "indentLength", "compactLength"],
+        "maxWidth"
+      ]
+    },
+    {
+      "name": "shouldTruncateOutput",
+      "doc": "Returns true iff rendered output length strictly exceeds maxLength.",
+      "params": [
+        ["textLength", "number"],
+        ["maxLength", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/greaterThan", "textLength", "maxLength"]
+    },
+    {
+      "name": "overflowCharCount",
+      "doc": "Returns how many characters exceed maxLength (clamped at 0 when within budget).",
+      "params": [
+        ["textLength", "number"],
+        ["maxLength", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThan", "textLength", "maxLength"], ["number/subtract", "textLength", "maxLength"]],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "canAppendLogLine",
+      "doc": "Returns true iff appending another console log line stays within the maxLogLines budget.",
+      "params": [
+        ["currentCount", "number"],
+        ["maxLogLines", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/lessThan", "currentCount", "maxLogLines"]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "overflowCharCount is always non-negative and positive iff shouldTruncateOutput holds",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?len", "?max"],
+          [
+            "and",
+            ["schema/fits?", "?len", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?len", 0],
+            ["number/greaterThanOrEqualTo", "?max", 0],
+            [
+              "or",
+              ["number/lessThan", ["overflowCharCount", "?len", "?max"], 0],
+              [
+                "not",
+                [
+                  "=",
+                  ["number/greaterThan", ["overflowCharCount", "?len", "?max"], 0],
+                  ["shouldTruncateOutput", "?len", "?max"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRenderInline is monotonic with respect to compactLength",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ind", "?a", "?b", "?w"],
+          [
+            "and",
+            ["schema/fits?", "?ind", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?w", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?a", "?b"],
+            ["=", ["shouldRenderInline", "?ind", "?b", "?w"], true],
+            ["=", ["shouldRenderInline", "?ind", "?a", "?w"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canAppendLogLine stops once currentCount reaches maxLogLines",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", "?m"],
+            ["=", ["canAppendLogLine", "?c", "?m"], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

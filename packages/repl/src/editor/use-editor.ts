@@ -1,7 +1,6 @@
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { readJson } from "@lionlang/core/evaluation/reading";
 import { Effect } from "effect";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CanonicalDocument,
   InvalidEditError,
@@ -143,20 +142,32 @@ export interface JevState {
   readonly configured: boolean;
 }
 
-export interface EditorController {
-  readonly applyIntent: (intent: EditIntent) => void;
-  readonly download: () => void;
+export interface EditorStateSnapshot {
   readonly evaluation: EvaluationState;
   readonly fileIdentity: FileIdentity;
   readonly graphProjection: DocumentProjection | null;
   readonly graphStale: boolean;
   readonly jev: JevState;
+  readonly live: boolean;
+  readonly projection: DocumentProjection;
+  readonly selectedId: string | null;
+  readonly selectedNode: IndexedSemanticNode | null;
+  readonly selectionHistory: readonly string[];
+  readonly selectionIndex: number;
+  readonly snapshot: DocumentSnapshot;
+  readonly workerError: string | null;
+}
+
+export interface EditorController extends EditorStateSnapshot {
+  readonly applyIntent: (intent: EditIntent) => void;
+  readonly dispose: () => void;
+  readonly download: () => void;
+  readonly getState: () => EditorStateSnapshot;
   readonly layout: (
     nodes: readonly GraphLayoutNode[]
   ) => Promise<
     Readonly<Record<string, { readonly x: number; readonly y: number }>>
   >;
-  readonly live: boolean;
   readonly loadFile: (
     file: File,
     handle?: LionFileHandle | null
@@ -165,7 +176,6 @@ export interface EditorController {
   readonly navigateSelection: (direction: -1 | 1) => void;
   readonly newDocument: () => void;
   readonly openFile: () => Promise<boolean>;
-  readonly projection: DocumentProjection;
   readonly redo: () => void;
   readonly reloadFile: () => Promise<void>;
   readonly replaceSource: (sourceText: string) => void;
@@ -174,27 +184,23 @@ export interface EditorController {
   readonly runExpression: (node: IndexedSemanticNode) => Promise<void>;
   readonly save: (overwrite?: boolean) => Promise<"download" | "saved">;
   readonly saveAs: () => Promise<"download" | "saved">;
-  readonly selectedId: string | null;
-  readonly selectedNode: IndexedSemanticNode | null;
-  readonly selectionHistory: readonly string[];
-  readonly selectionIndex: number;
+  readonly setExtraBindings: (bindings: readonly string[]) => void;
   readonly setJevApiKey: (apiKey: string | null) => void;
   readonly setLive: (next: boolean) => void;
   readonly setSelectedId: (id: string | null, recordHistory?: boolean) => void;
-  readonly snapshot: DocumentSnapshot;
+  readonly subscribe: (listener: () => void) => () => void;
   readonly undo: () => void;
-  readonly workerError: string | null;
 }
 
 const INITIAL_EVALUATION: EvaluationState = {
-  status: "idle",
-  revision: null,
-  result: null,
-  rendered: "",
   error: null,
-  transcript: [],
+  rendered: "",
+  result: null,
+  revision: null,
   stale: false,
+  status: "idle",
   target: null,
+  transcript: [],
 };
 
 const assertRunnableProjection = (
@@ -219,401 +225,396 @@ const shouldSkipEvaluation = (
   return source === "live" && (usesJev || lastEvaluationRevision === revision);
 };
 
-const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message || error.name : String(error);
+const errorMessage = (error: unknown) => {
+  if (error instanceof Error) {
+    const tagged = error as Error & { _tag?: unknown };
+    const tag = typeof tagged._tag === "string" ? tagged._tag : error.name;
+    if (error.message) {
+      return tag && tag !== "Error" && !error.message.includes(tag)
+        ? `${tag}: ${error.message}`
+        : error.message;
+    }
+    return tag || "Error";
+  }
+  return String(error);
+};
 
 const initialLivePreference = () =>
   typeof localStorage === "undefined"
     ? false
     : localStorage.getItem("lion-editor-live") === "true";
 
-const EMPTY_EXTRA_BINDINGS: readonly string[] = [];
-
-export function useEditor(
-  extraBindings: readonly string[] = EMPTY_EXTRA_BINDINGS
-) {
-  const documentRef = useRef<CanonicalDocument | null>(null);
-  if (!documentRef.current) {
-    documentRef.current = new CanonicalDocument(STARTER_SOURCE);
-  }
-  const editorDocument = documentRef.current;
-  const [snapshot, setSnapshot] = useState<DocumentSnapshot>(
-    editorDocument.snapshot
+/**
+ * Framework-agnostic observable editor controller managing CanonicalDocument,
+ * Web Worker analysis/layout, evaluation, File System Access API, and tab-only
+ * TypeSafe Jev API keys.
+ */
+export function createEditorController(
+  initialExtraBindings: readonly string[] = []
+): EditorController {
+  const editorDocument = new CanonicalDocument(STARTER_SOURCE);
+  const listeners = new Set<() => void>();
+  let extraBindings: readonly string[] = initialExtraBindings;
+  let snapshot: DocumentSnapshot = editorDocument.snapshot;
+  let projection: DocumentProjection = analyzeSource(
+    snapshot.sourceText,
+    snapshot.revision,
+    extraBindings
   );
-  const [projection, setProjection] = useState<DocumentProjection>(() =>
-    analyzeSource(snapshot.sourceText, snapshot.revision, extraBindings)
-  );
-  const [lastValidProjection, setLastValidProjection] =
-    useState<DocumentProjection | null>(() =>
-      projection.status === "valid" ? projection : null
-    );
-  const [workerError, setWorkerError] = useState<string | null>(null);
-  const [selectedId, setSelectedIdState] = useState<string | null>("$");
-  const [selectionHistory, setSelectionHistory] = useState<readonly string[]>([
-    "$",
-  ]);
-  const [selectionIndex, setSelectionIndex] = useState(0);
-  const [evaluation, setEvaluation] =
-    useState<EvaluationState>(INITIAL_EVALUATION);
-  const [live, setLiveState] = useState(initialLivePreference);
-  const [fileIdentity, setFileIdentity] = useState<FileIdentity>({
-    name: "untitled.lion.json",
+  let lastValidProjection: DocumentProjection | null =
+    projection.status === "valid" ? projection : null;
+  let workerError: string | null = null;
+  let selectedId: string | null = "$";
+  let selectionHistory: readonly string[] = ["$"];
+  let selectionIndex = 0;
+  let evaluation: EvaluationState = INITIAL_EVALUATION;
+  let live = initialLivePreference();
+  let fileIdentity: FileIdentity = {
     direct: false,
     lastModified: null,
-  });
-  const fileHandleRef = useRef<LionFileHandle | null>(null);
-  const requestIdRef = useRef(0);
-  const workerRef = useRef<EditorWorkerClient | null>(null);
-  const evaluationIdRef = useRef(0);
-  const lastEvaluationRevisionRef = useRef<number | null>(null);
-  const [jevApiKey, setJevApiKeyState] = useState<string | null>(null);
-  const usesJev = useMemo(
-    () => sourceUsesTypeSafeBindings(snapshot.sourceText),
-    [snapshot.sourceText]
-  );
+    name: "untitled.lion.json",
+  };
+  let fileHandle: LionFileHandle | null = null;
+  let requestIdSeq = 0;
+  let worker: EditorWorkerClient | null = createEditorWorkerClient();
+  let evaluationIdSeq = 0;
+  let lastEvaluationRevision: number | null = null;
+  let jevApiKey: string | null = null;
+  let liveTimer: number | null = null;
+  let disposed = false;
 
-  if (!workerRef.current) {
-    workerRef.current = createEditorWorkerClient();
-  }
+  const notify = () => {
+    for (const listener of listeners) {
+      listener();
+    }
+  };
 
-  useEffect(() => {
-    const worker = workerRef.current ?? createEditorWorkerClient();
-    workerRef.current = worker;
-    const requestId = ++requestIdRef.current;
-    let active = true;
+  const cancelLiveTimer = () => {
+    if (liveTimer !== null && typeof window !== "undefined") {
+      window.clearTimeout(liveTimer);
+      liveTimer = null;
+    }
+  };
+
+  const scheduleLiveIfEnabled = () => {
+    cancelLiveTimer();
+    const usesJev = sourceUsesTypeSafeBindings(snapshot.sourceText);
+    if (
+      !live ||
+      usesJev ||
+      projection.status !== "valid" ||
+      (typeof document !== "undefined" && document.hidden)
+    ) {
+      return;
+    }
+    evaluation = { ...evaluation, status: "scheduled", target: null };
+    notify();
+    if (typeof window !== "undefined") {
+      liveTimer = window.setTimeout(() => {
+        liveTimer = null;
+        runEvaluation("live").catch(() => undefined);
+      }, 450);
+    }
+  };
+
+  const requestAnalysis = () => {
+    if (disposed) {
+      return;
+    }
+    if (!worker) {
+      worker = createEditorWorkerClient();
+    }
+    const requestId = ++requestIdSeq;
+    const rev = snapshot.revision;
+    const src = snapshot.sourceText;
     worker
       .request({
         ...(extraBindings.length === 0 ? {} : { extraBindings }),
-        type: "analyze",
         requestId,
-        revision: snapshot.revision,
-        sourceText: snapshot.sourceText,
+        revision: rev,
+        sourceText: src,
+        type: "analyze",
       })
       .then((response: WorkerResponse) => {
-        if (!active) {
-          return;
-        }
         if (
+          disposed ||
           response.type !== "analysis" ||
           response.requestId !== requestId ||
           response.projection.revision !== editorDocument.snapshot.revision
         ) {
           return;
         }
-        setWorkerError(null);
-        setProjection(response.projection);
+        workerError = null;
+        projection = response.projection;
         if (response.projection.status === "valid") {
-          setLastValidProjection(response.projection);
+          lastValidProjection = response.projection;
         }
+        notify();
+        scheduleLiveIfEnabled();
       })
       .catch((error: unknown) => {
-        if (active) {
-          setWorkerError(
-            error instanceof Error ? error.message : "Analysis worker failed."
-          );
+        if (!disposed) {
+          workerError =
+            error instanceof Error ? error.message : "Analysis worker failed.";
+          notify();
         }
       });
-    return () => {
-      active = false;
-    };
-  }, [editorDocument, extraBindings, snapshot.revision, snapshot.sourceText]);
+  };
 
-  useEffect(
-    () => () => {
-      workerRef.current?.dispose();
-      workerRef.current = null;
-    },
-    []
-  );
+  const commitSnapshot = (next: DocumentSnapshot) => {
+    snapshot = next;
+    if (evaluation.revision !== null && evaluation.revision !== next.revision) {
+      evaluation = { ...evaluation, stale: true };
+    }
+    notify();
+    requestAnalysis();
+  };
 
-  useEffect(() => {
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!editorDocument.snapshot.dirty) {
-        return;
-      }
-      event.preventDefault();
-    };
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (!editorDocument.snapshot.dirty) {
+      return;
+    }
+    event.preventDefault();
+  };
+  if (typeof window !== "undefined") {
     window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [editorDocument]);
+  }
 
-  useEffect(() => {
-    setEvaluation((current) =>
-      current.revision !== null && current.revision !== snapshot.revision
-        ? { ...current, stale: true }
-        : current
-    );
-  }, [snapshot.revision]);
+  const replaceSource = (sourceText: string) => {
+    commitSnapshot(editorDocument.replaceSource(sourceText));
+  };
 
-  const commitSnapshot = useCallback((next: DocumentSnapshot) => {
-    setSnapshot(next);
-  }, []);
-
-  const replaceSource = useCallback(
-    (sourceText: string) =>
-      commitSnapshot(editorDocument.replaceSource(sourceText)),
-    [commitSnapshot, editorDocument]
-  );
-
-  const applyIntent = useCallback(
-    (intent: EditIntent) => {
-      if (
-        projection.status !== "valid" ||
-        projection.revision !== snapshot.revision
-      ) {
-        throw new StaleEditError(
-          "Graph editing is paused until source is valid and current."
-        );
-      }
-      commitSnapshot(editorDocument.applyIntent(intent, snapshot.revision));
-    },
-    [commitSnapshot, editorDocument, projection, snapshot.revision]
-  );
-
-  const undo = useCallback(
-    () => commitSnapshot(editorDocument.undo()),
-    [commitSnapshot, editorDocument]
-  );
-  const redo = useCallback(
-    () => commitSnapshot(editorDocument.redo()),
-    [commitSnapshot, editorDocument]
-  );
-
-  const setSelectedId = useCallback(
-    (id: string | null, recordHistory = true) => {
-      setSelectedIdState(id);
-      if (!(id && recordHistory)) {
-        return;
-      }
-      setSelectionHistory((current) => {
-        const next = [...current.slice(0, selectionIndex + 1), id].slice(-80);
-        setSelectionIndex(next.length - 1);
-        return next;
-      });
-    },
-    [selectionIndex]
-  );
-
-  const navigateSelection = useCallback(
-    (direction: -1 | 1) => {
-      const nextIndex = Math.max(
-        0,
-        Math.min(selectionHistory.length - 1, selectionIndex + direction)
-      );
-      const nextId = selectionHistory[nextIndex];
-      if (nextId) {
-        setSelectionIndex(nextIndex);
-        setSelectedIdState(nextId);
-      }
-    },
-    [selectionHistory, selectionIndex]
-  );
-
-  const performEvaluation = useCallback(
-    async (
-      source: "explicit" | "live",
-      target?: IndexedSemanticNode
-    ): Promise<void> => {
-      assertRunnableProjection(projection, snapshot.revision);
-      const revision = snapshot.revision;
-      const value = target
-        ? valueAtPath(snapshot.sourceText, target.path)
-        : Effect.runSync(readJson(snapshot.sourceText));
-      const evaluationUsesJev = usesTypeSafeBindings(value);
-      if (
-        shouldSkipEvaluation(
-          source,
-          evaluationUsesJev,
-          jevApiKey,
-          revision,
-          lastEvaluationRevisionRef.current
-        )
-      ) {
-        return;
-      }
-      lastEvaluationRevisionRef.current = revision;
-      const evaluationId = ++evaluationIdRef.current;
-      const transcript: string[] = [];
-      const evaluationTarget = target
-        ? { label: target.label, pointer: target.pointer }
-        : null;
-      setEvaluation({
-        status: "running",
-        revision,
-        result: null,
-        rendered: "",
-        error: null,
-        transcript,
-        stale: false,
-        target: evaluationTarget,
-      });
-      try {
-        const environment = makeEvaluationEnvironment(
-          evaluationUsesJev,
-          jevApiKey,
-          transcript
-        );
-        const result = await Effect.runPromise(run(value, environment));
-        if (evaluationId !== evaluationIdRef.current) {
-          return;
-        }
-        setEvaluation({
-          status: "succeeded",
-          revision,
-          result,
-          rendered: renderResult(result),
-          error: null,
-          transcript: [...transcript],
-          stale: editorDocument.snapshot.revision !== revision,
-          target: evaluationTarget,
-        });
-      } catch (error) {
-        if (evaluationId !== evaluationIdRef.current) {
-          return;
-        }
-        setEvaluation({
-          status: "failed",
-          revision,
-          result: null,
-          rendered: "",
-          error: errorMessage(error),
-          transcript: [...transcript],
-          stale: editorDocument.snapshot.revision !== revision,
-          target: evaluationTarget,
-        });
-      }
-    },
-    [
-      editorDocument,
-      jevApiKey,
-      projection,
-      snapshot.revision,
-      snapshot.sourceText,
-    ]
-  );
-  const runEvaluation = useCallback(
-    (source: "explicit" | "live" = "explicit") => performEvaluation(source),
-    [performEvaluation]
-  );
-  const runExpression = useCallback(
-    (node: IndexedSemanticNode) => performEvaluation("explicit", node),
-    [performEvaluation]
-  );
-
-  useEffect(() => {
+  const applyIntent = (intent: EditIntent) => {
     if (
-      !live ||
-      usesJev ||
       projection.status !== "valid" ||
-      window.document.hidden
+      projection.revision !== snapshot.revision
+    ) {
+      throw new StaleEditError(
+        "Graph editing is paused until source is valid and current."
+      );
+    }
+    commitSnapshot(editorDocument.applyIntent(intent, snapshot.revision));
+  };
+
+  const undo = () => {
+    commitSnapshot(editorDocument.undo());
+  };
+
+  const redo = () => {
+    commitSnapshot(editorDocument.redo());
+  };
+
+  const setSelectedId = (id: string | null, recordHistory = true) => {
+    selectedId = id;
+    if (id && recordHistory) {
+      const next = [...selectionHistory.slice(0, selectionIndex + 1), id].slice(
+        -80
+      );
+      selectionHistory = next;
+      selectionIndex = next.length - 1;
+    }
+    notify();
+  };
+
+  const navigateSelection = (direction: -1 | 1) => {
+    const nextIndex = Math.max(
+      0,
+      Math.min(selectionHistory.length - 1, selectionIndex + direction)
+    );
+    const nextId = selectionHistory[nextIndex];
+    if (nextId) {
+      selectionIndex = nextIndex;
+      selectedId = nextId;
+      notify();
+    }
+  };
+
+  const performEvaluation = async (
+    source: "explicit" | "live",
+    target?: IndexedSemanticNode
+  ): Promise<void> => {
+    assertRunnableProjection(projection, snapshot.revision);
+    const revision = snapshot.revision;
+    const value = target
+      ? valueAtPath(snapshot.sourceText, target.path)
+      : Effect.runSync(readJson(snapshot.sourceText));
+    const evaluationUsesJev = usesTypeSafeBindings(value);
+    if (
+      shouldSkipEvaluation(
+        source,
+        evaluationUsesJev,
+        jevApiKey,
+        revision,
+        lastEvaluationRevision
+      )
     ) {
       return;
     }
-    setEvaluation((current) => ({
-      ...current,
-      status: "scheduled",
-      target: null,
-    }));
-    const timer = window.setTimeout(() => {
-      runEvaluation("live").catch(() => undefined);
-    }, 450);
-    return () => window.clearTimeout(timer);
-  }, [live, projection.status, runEvaluation, usesJev]);
+    lastEvaluationRevision = revision;
+    const evaluationId = ++evaluationIdSeq;
+    const transcript: string[] = [];
+    const evaluationTarget = target
+      ? { label: target.label, pointer: target.pointer }
+      : null;
+    evaluation = {
+      error: null,
+      rendered: "",
+      result: null,
+      revision,
+      stale: false,
+      status: "running",
+      target: evaluationTarget,
+      transcript,
+    };
+    notify();
+    try {
+      const environment = makeEvaluationEnvironment(
+        evaluationUsesJev,
+        jevApiKey,
+        transcript
+      );
+      const result = await Effect.runPromise(run(value, environment));
+      if (evaluationId !== evaluationIdSeq) {
+        return;
+      }
+      evaluation = {
+        error: null,
+        rendered: renderResult(result),
+        result,
+        revision,
+        stale: editorDocument.snapshot.revision !== revision,
+        status: "succeeded",
+        target: evaluationTarget,
+        transcript: [...transcript],
+      };
+      notify();
+    } catch (error) {
+      if (evaluationId !== evaluationIdSeq) {
+        return;
+      }
+      evaluation = {
+        error: errorMessage(error),
+        rendered: "",
+        result: null,
+        revision,
+        stale: editorDocument.snapshot.revision !== revision,
+        status: "failed",
+        target: evaluationTarget,
+        transcript: [...transcript],
+      };
+      notify();
+    }
+  };
 
-  const setLive = useCallback((next: boolean) => {
-    setLiveState(next);
-    localStorage.setItem("lion-editor-live", String(next));
+  const runEvaluation = (source: "explicit" | "live" = "explicit") =>
+    performEvaluation(source);
+
+  const runExpression = (node: IndexedSemanticNode) =>
+    performEvaluation("explicit", node);
+
+  const setLive = (next: boolean) => {
+    live = next;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("lion-editor-live", String(next));
+    }
     if (!next) {
-      evaluationIdRef.current += 1;
-      setEvaluation((current) =>
-        current.status === "scheduled" || current.status === "running"
-          ? { ...current, status: "canceled" }
-          : current
+      cancelLiveTimer();
+      evaluationIdSeq += 1;
+      if (
+        evaluation.status === "scheduled" ||
+        evaluation.status === "running"
+      ) {
+        evaluation = { ...evaluation, status: "canceled" };
+      }
+      notify();
+      return;
+    }
+    notify();
+    scheduleLiveIfEnabled();
+  };
+
+  const setJevApiKey = (apiKey: string | null) => {
+    const normalized = apiKey?.trim() ?? "";
+    jevApiKey = normalized || null;
+    notify();
+  };
+
+  const loadFile = async (
+    file: File,
+    handle: LionFileHandle | null = null
+  ): Promise<void> => {
+    if (file.size > 10 * 1024 * 1024) {
+      throw new Error("This file exceeds the 10 MB local editor limit.");
+    }
+    const sourceText = await file.text();
+    if (sourceText.includes("\uFFFD")) {
+      throw new Error(
+        "The file contains invalid UTF-8 bytes. Re-export it as UTF-8 before editing."
       );
     }
-  }, []);
+    fileHandle = handle;
+    fileIdentity = {
+      direct: handle !== null,
+      lastModified: file.lastModified || null,
+      name: file.name || handle?.name || "untitled.lion.json",
+    };
+    selectedId = "$";
+    commitSnapshot(editorDocument.reset(sourceText, true));
+  };
 
-  const setJevApiKey = useCallback((apiKey: string | null) => {
-    const normalized = apiKey?.trim() ?? "";
-    setJevApiKeyState(normalized || null);
-  }, []);
-
-  const loadFile = useCallback(
-    async (file: File, handle: LionFileHandle | null = null) => {
-      if (file.size > 10 * 1024 * 1024) {
-        throw new Error("This file exceeds the 10 MB local editor limit.");
-      }
-      const sourceText = await file.text();
-      if (sourceText.includes("\uFFFD")) {
-        throw new Error(
-          "The file contains invalid UTF-8 bytes. Re-export it as UTF-8 before editing."
-        );
-      }
-      commitSnapshot(editorDocument.reset(sourceText, true));
-      fileHandleRef.current = handle;
-      setFileIdentity({
-        name: file.name || handle?.name || "untitled.lion.json",
-        direct: handle !== null,
-        lastModified: file.lastModified || null,
-      });
-      setSelectedId("$", false);
-    },
-    [commitSnapshot, editorDocument, setSelectedId]
-  );
-
-  const newDocument = useCallback(() => {
-    commitSnapshot(editorDocument.reset(STARTER_SOURCE, true));
-    fileHandleRef.current = null;
-    setFileIdentity({
+  const newDocument = () => {
+    fileHandle = null;
+    fileIdentity = {
+      direct: false,
+      lastModified: null,
       name: "untitled.lion.json",
+    };
+    selectedId = "$";
+    commitSnapshot(editorDocument.reset(STARTER_SOURCE, true));
+  };
+
+  const loadJevExample = () => {
+    fileHandle = null;
+    fileIdentity = {
       direct: false,
       lastModified: null,
-    });
-    setSelectedId("$", false);
-  }, [commitSnapshot, editorDocument, setSelectedId]);
-
-  const loadJevExample = useCallback(() => {
-    commitSnapshot(editorDocument.reset(JEV_STARTER_SOURCE, true));
-    fileHandleRef.current = null;
-    setFileIdentity({
       name: "jev-playground.lion.json",
-      direct: false,
-      lastModified: null,
-    });
-    setSelectedId("$", false);
-  }, [commitSnapshot, editorDocument, setSelectedId]);
+    };
+    selectedId = "$";
+    commitSnapshot(editorDocument.reset(JEV_STARTER_SOURCE, true));
+  };
 
-  const openFile = useCallback(async () => {
+  const openFile = async (): Promise<boolean> => {
     const picker = (window as LionWindow).showOpenFilePicker;
     if (!picker) {
       return false;
     }
     const [handle] = await picker({
+      multiple: false,
       types: [
         {
-          description: "Lion JSON",
           accept: { "application/json": [".json"] },
+          description: "Lion JSON",
         },
       ],
-      multiple: false,
     });
     if (!handle) {
       return true;
     }
     await loadFile(await handle.getFile(), handle);
     return true;
-  }, [loadFile]);
-  const reloadFile = useCallback(async () => {
-    const handle = fileHandleRef.current;
-    if (!handle) {
+  };
+
+  const reloadFile = async (): Promise<void> => {
+    if (!fileHandle) {
       throw new Error(
         "This imported document has no direct backing file to reload."
       );
     }
-    await loadFile(await handle.getFile(), handle);
-  }, [loadFile]);
+    await loadFile(await fileHandle.getFile(), fileHandle);
+  };
 
-  const download = useCallback(() => {
+  const download = () => {
     const blob = new Blob([editorDocument.snapshot.sourceText], {
       type: "application/json;charset=utf-8",
     });
@@ -623,152 +624,230 @@ export function useEditor(
     anchor.download = fileIdentity.name;
     anchor.click();
     URL.revokeObjectURL(url);
-    commitSnapshot(editorDocument.markSaved());
-  }, [commitSnapshot, editorDocument, fileIdentity.name]);
+    snapshot = editorDocument.markSaved();
+    notify();
+  };
 
-  const writeHandle = useCallback(
-    async (handle: LionFileHandle, overwrite = false) => {
-      const permission = await handle.queryPermission?.({ mode: "readwrite" });
-      if (permission === "denied") {
-        const requested = await handle.requestPermission?.({
-          mode: "readwrite",
-        });
-        if (requested !== "granted") {
-          throw new Error(
-            "Write permission was denied; the document remains unsaved."
-          );
-        }
+  const writeHandle = async (
+    handle: LionFileHandle,
+    overwrite = false
+  ): Promise<void> => {
+    const permission = await handle.queryPermission?.({ mode: "readwrite" });
+    if (permission === "denied") {
+      const requested = await handle.requestPermission?.({ mode: "readwrite" });
+      if (requested !== "granted") {
+        throw new Error(
+          "Write permission was denied; the document remains unsaved."
+        );
       }
-      const backingFile = await handle.getFile();
-      if (
-        !overwrite &&
-        fileIdentity.lastModified !== null &&
-        backingFile.lastModified !== fileIdentity.lastModified
-      ) {
-        throw new Error("EXTERNAL_CHANGE");
-      }
-      const writable = await handle.createWritable();
-      await writable.write(editorDocument.snapshot.sourceText);
-      await writable.close();
-      const updated = await handle.getFile();
-      fileHandleRef.current = handle;
-      setFileIdentity({
-        name: handle.name,
-        direct: true,
-        lastModified: updated.lastModified,
-      });
-      commitSnapshot(editorDocument.markSaved());
-    },
-    [commitSnapshot, editorDocument, fileIdentity.lastModified]
-  );
+    }
+    const backingFile = await handle.getFile();
+    if (
+      !overwrite &&
+      fileIdentity.lastModified !== null &&
+      backingFile.lastModified !== fileIdentity.lastModified
+    ) {
+      throw new Error("EXTERNAL_CHANGE");
+    }
+    const writable = await handle.createWritable();
+    await writable.write(editorDocument.snapshot.sourceText);
+    await writable.close();
+    const updated = await handle.getFile();
+    fileHandle = handle;
+    fileIdentity = {
+      direct: true,
+      lastModified: updated.lastModified,
+      name: handle.name,
+    };
+    snapshot = editorDocument.markSaved();
+    notify();
+  };
 
-  const saveAs = useCallback(async () => {
+  const saveAs = async (): Promise<"download" | "saved"> => {
     const picker = (window as LionWindow).showSaveFilePicker;
     if (!picker) {
       download();
-      return "download" as const;
+      return "download";
     }
     const handle = await picker({
       suggestedName: fileIdentity.name,
       types: [
         {
-          description: "Lion JSON",
           accept: { "application/json": [".json"] },
+          description: "Lion JSON",
         },
       ],
     });
     await writeHandle(handle, true);
-    return "saved" as const;
-  }, [download, fileIdentity.name, writeHandle]);
+    return "saved";
+  };
 
-  const save = useCallback(
-    async (overwrite = false) => {
-      const handle = fileHandleRef.current;
-      if (!handle) {
-        return saveAs();
-      }
-      await writeHandle(handle, overwrite);
-      return "saved" as const;
-    },
-    [saveAs, writeHandle]
-  );
+  const save = async (overwrite = false): Promise<"download" | "saved"> => {
+    if (!fileHandle) {
+      return saveAs();
+    }
+    await writeHandle(fileHandle, overwrite);
+    return "saved";
+  };
 
-  const layout = useCallback(
-    async (nodes: readonly GraphLayoutNode[]) => {
-      const worker = workerRef.current;
-      if (!worker) {
-        return {};
-      }
-      const requestId = ++requestIdRef.current;
-      const revision = editorDocument.snapshot.revision;
-      const response = await worker.request({
-        type: "layout",
-        requestId,
-        revision,
-        nodes,
-      });
-      if (
-        response.type !== "layout" ||
-        response.revision !== editorDocument.snapshot.revision
-      ) {
-        return {};
-      }
-      return response.positions;
-    },
-    [editorDocument]
-  );
+  const layout = async (nodes: readonly GraphLayoutNode[]) => {
+    if (!worker) {
+      return {};
+    }
+    const requestId = ++requestIdSeq;
+    const revision = editorDocument.snapshot.revision;
+    const response = await worker.request({
+      nodes,
+      requestId,
+      revision,
+      type: "layout",
+    });
+    if (
+      response.type !== "layout" ||
+      response.revision !== editorDocument.snapshot.revision
+    ) {
+      return {};
+    }
+    return response.positions;
+  };
 
-  const restartWorker = useCallback(() => {
-    workerRef.current?.restart();
-    setWorkerError(null);
-    setSnapshot({ ...editorDocument.snapshot });
-  }, [editorDocument]);
+  const restartWorker = () => {
+    worker?.restart();
+    workerError = null;
+    notify();
+    requestAnalysis();
+  };
 
-  const graphProjection =
-    projection.status === "valid" ? projection : lastValidProjection;
-  const selectedNode = useMemo<IndexedSemanticNode | null>(
-    () => graphProjection?.nodes.find(({ id }) => id === selectedId) ?? null,
-    [graphProjection, selectedId]
-  );
+  const setExtraBindings = (next: readonly string[]) => {
+    if (
+      next.length === extraBindings.length &&
+      next.every((v, i) => v === extraBindings[i])
+    ) {
+      return;
+    }
+    extraBindings = next;
+    requestAnalysis();
+  };
+
+  const getState = (): EditorStateSnapshot => {
+    const graphProjection =
+      projection.status === "valid" ? projection : lastValidProjection;
+    const selectedNode =
+      graphProjection?.nodes.find(({ id }) => id === selectedId) ?? null;
+    return {
+      evaluation,
+      fileIdentity,
+      graphProjection,
+      graphStale:
+        projection.status !== "valid" ||
+        projection.revision !== snapshot.revision,
+      jev: {
+        active: sourceUsesTypeSafeBindings(snapshot.sourceText),
+        configured: jevApiKey !== null,
+      },
+      live,
+      projection,
+      selectedId,
+      selectedNode,
+      selectionHistory,
+      selectionIndex,
+      snapshot,
+      workerError,
+    };
+  };
+
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+
+  const dispose = () => {
+    disposed = true;
+    cancelLiveTimer();
+    worker?.dispose();
+    worker = null;
+    if (typeof window !== "undefined") {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    }
+    listeners.clear();
+  };
+
+  // Initial background worker verification
+  requestAnalysis();
 
   return {
-    snapshot,
-    projection,
-    graphProjection,
-    graphStale:
-      projection.status !== "valid" ||
-      projection.revision !== snapshot.revision,
-    workerError,
-    restartWorker,
-    layout,
-    selectedId,
-    selectedNode,
-    setSelectedId,
-    selectionHistory,
-    selectionIndex,
-    navigateSelection,
-    replaceSource,
     applyIntent,
-    undo,
-    redo,
-    evaluation,
-    runEvaluation,
-    runExpression,
-    jev: {
-      active: usesJev,
-      configured: jevApiKey !== null,
+    dispose,
+    download,
+    get evaluation() {
+      return evaluation;
     },
-    setJevApiKey,
-    loadJevExample,
-    live,
-    setLive,
-    fileIdentity,
+    get fileIdentity() {
+      return fileIdentity;
+    },
+    getState,
+    get graphProjection() {
+      return projection.status === "valid" ? projection : lastValidProjection;
+    },
+    get graphStale() {
+      return (
+        projection.status !== "valid" ||
+        projection.revision !== snapshot.revision
+      );
+    },
+    get jev() {
+      return {
+        active: sourceUsesTypeSafeBindings(snapshot.sourceText),
+        configured: jevApiKey !== null,
+      };
+    },
+    layout,
+    get live() {
+      return live;
+    },
     loadFile,
+    loadJevExample,
+    navigateSelection,
     newDocument,
     openFile,
+    get projection() {
+      return projection;
+    },
+    redo,
     reloadFile,
+    replaceSource,
+    restartWorker,
+    runEvaluation,
+    runExpression,
     save,
     saveAs,
-    download,
+    get selectedId() {
+      return selectedId;
+    },
+    get selectedNode() {
+      const gp =
+        projection.status === "valid" ? projection : lastValidProjection;
+      return gp?.nodes.find(({ id }) => id === selectedId) ?? null;
+    },
+    get selectionHistory() {
+      return selectionHistory;
+    },
+    get selectionIndex() {
+      return selectionIndex;
+    },
+    setExtraBindings,
+    setJevApiKey,
+    setLive,
+    setSelectedId,
+    get snapshot() {
+      return snapshot;
+    },
+    subscribe,
+    undo,
+    get workerError() {
+      return workerError;
+    },
   };
 }

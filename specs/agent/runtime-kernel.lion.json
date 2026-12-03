@@ -1,0 +1,123 @@
+{
+  "module": "agent-runtime-kernel",
+  "target": "packages/agent/src/runtime-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified token-budget estimation, tool output middle-truncation bounds, and shell-execution safety guard for @lionlang/agent.",
+  "functions": [
+    {
+      "name": "estimateTokenCountFromLength",
+      "doc": "Deterministic conservative token estimator from character length (ceil(len / 4), minimum 1).",
+      "params": [["charLength", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "charLength", 4], 1],
+        ["else", ["number/floor", ["number/divide", ["number/add", "charLength", 3], 4]]]
+      ]
+    },
+    {
+      "name": "needsMiddleTruncation",
+      "doc": "Returns true iff tool output length exceeds maxToolOutputChars for a positive cap.",
+      "params": [
+        ["outputLength", "number"],
+        ["maxChars", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "maxChars", 0],
+        ["number/greaterThan", "outputLength", "maxChars"]
+      ]
+    },
+    {
+      "name": "canRunShellTool",
+      "doc": "Returns true iff shell-exec is permitted: requires explicit enableShell opt-in and non-empty command.",
+      "params": [
+        ["enableShell", "boolean"],
+        ["commandLength", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "enableShell",
+        ["number/greaterThan", "commandLength", 0]
+      ]
+    },
+    {
+      "name": "shouldTriggerCompaction",
+      "doc": "Returns true iff estimated context tokens exceed the compaction threshold.",
+      "params": [
+        ["contextTokens", "number"],
+        ["thresholdTokens", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "thresholdTokens", 0],
+        ["number/greaterThanOrEqualTo", "contextTokens", "thresholdTokens"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "estimateTokenCountFromLength is always >= 1 for any non-negative length",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            ["number/lessThan", ["estimateTokenCountFromLength", "?n"], 1]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "estimateTokenCountFromLength matches exact ceil(n/4) boundary values",
+      "goal": [
+        "and",
+        ["=", ["estimateTokenCountFromLength", 0], 1],
+        ["=", ["estimateTokenCountFromLength", 1], 1],
+        ["=", ["estimateTokenCountFromLength", 4], 1],
+        ["=", ["estimateTokenCountFromLength", 5], 2],
+        ["=", ["estimateTokenCountFromLength", 8], 2],
+        ["=", ["estimateTokenCountFromLength", 9], 3]
+      ]
+    },
+    {
+      "name": "canRunShellTool is always false when enableShell is false",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?len"],
+          [
+            "and",
+            ["schema/fits?", "?len", "value/integer?"],
+            ["=", ["canRunShellTool", false, "?len"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "needsMiddleTruncation never triggers when outputLength <= maxChars",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?out", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?out", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?out", "?cap"],
+            ["=", ["needsMiddleTruncation", "?out", "?cap"], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

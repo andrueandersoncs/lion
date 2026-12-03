@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 462 questions have been decided, 242 records explain them, and of what the records assert, 1269 hold when Lion is run, 0 are broken, 634 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 464 questions have been decided, 244 records explain them, and of what the records assert, 1283 hold when Lion is run, 0 are broken, 636 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -467,7 +467,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`freehand-stage1-agent-harness`](#freehand-stage1-agent-harness) | `declarative-freehand-stage1-harness` | [Implement Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics](#freehand-stage1-agent-harness) |
 | 2026-12-03 | [`ui-upgrades-and-repl-prune-design`](#ui-upgrades-and-repl-prune-design) | `ui-upgrades-and-repl-prune` | [Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps](#ui-upgrades-and-repl-prune) |
 | 2026-12-03 | [`leanncd-stage1-adoptions`](#leanncd-stage1-adoptions) | `gated-stage1-leanncd-adoptions` | [Adopt Stage-1 LeanNCD Mechanisms Across Core, Metrics, Examples, and REPL](#leanncd-stage1) |
+| 2026-12-03 | [`repl-on-lion-ui-migration`](#repl-on-lion-ui-migration) | `repl-on-lion-ui` | [Migrate @lionlang/repl onto @lionlang/ui with <lion-semantic-graph> Custom Element and plain Vite](#repl-on-lion-ui) |
 | 2026-12-03 | [`turbo-docs-cache-policy`](#turbo-docs-cache-policy) | `turbo-docs-cache-invariant` | [DevEx and anti-recurrence improvements from leanncd Stage-1](#leanncd-devex-improvements) |
+| 2026-12-03 | [`functional-core-imperative-shell-split-design`](#functional-core-imperative-shell-split-design) | `functional-core-imperative-shell-split` | [Split pure functional cores out of mixed outer host-io modules into verified Lion specs](#functional-core-imperative-shell-split) |
 
 <a id="program-representation"></a>
 
@@ -10845,6 +10847,43 @@ Recorded 2026-12-03 in `history/notes/leanncd-stage1.json`.
 - Holds when Lion is run: rule `outer-hypergraph-schedule-library` holds. "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence."
 - Holds when Lion is run: `hypergraph-schedule-library` is `supported`. "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence."
 
+<a id="repl-on-lion-ui-migration"></a>
+
+## repl-on-lion-ui-migration
+
+Now: `repl-on-lion-ui`.
+
+- 2026-12-03 `repl-on-lion-ui-migration`: `repl-on-lion-ui` over `keep-react-tanstack-repl`, `pure-json-pan-zoom-canvas`: "replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island" (`repl-on-lion-ui.json`)
+
+<a id="repl-on-lion-ui"></a>
+
+### Migrate @lionlang/repl onto @lionlang/ui with <lion-semantic-graph> Custom Element and plain Vite
+
+Recorded 2026-12-03 in `history/notes/repl-on-lion-ui.json`.
+
+**Context.** Stage 2 of repl-on-lion-ui: @lionlang/ui now provides verified opaque ui/island child preservation, native <dialog>.showModal() with focus restoration, Popover API primitives, and typed async browser host ports + shortcuts, enabling @lionlang/repl to drop its React/TanStack/shadcn/ReactFlow stack.
+
+**Decision.** We will replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island, keeping all 11 Playwright + @axe-core/playwright e2e tests and all unit tests passing.
+
+**Consequences.** This migration eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui, replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry, encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island, and ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12.
+
+**Alternatives considered.**
+
+- Keep React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react in @lionlang/repl. Maintains 61 .tsx files, routeTree.gen.ts, and 49 React-ecosystem dependencies for a single-route editor while capping monorepo spec-extraction at 81.59%.
+- Rewrite the 60fps pan/zoom/drag ELK canvas in pure JSON ui/graph re-evaluated on every pointer move. Adds unmitigated complexity and pointer-frame overhead; mounting a framework-agnostic <lion-semantic-graph> Custom Element inside a verified opaque ui/island keeps the graph crisp while @lionlang/ui owns all chrome, dialogs, proof inspector, ontology tab, and live server panel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `repl-on-lion-ui-migration`: `repl-on-lion-ui`. "replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island"
+- Holds when Lion is run: rule `repl-zero-tsx-and-react-deps-invariant` holds. "eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui"
+- Holds when Lion is run: rule `repl-lion-ui-views-verified-invariant` holds. "replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry"
+- Holds when Lion is run: rule `repl-semantic-graph-custom-element-invariant` holds. "encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island"
+- Holds when Lion is run: rule `repl-host-ceiling-ratcheted-invariant` holds. "ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12"
+- Holds when Lion is run: `repl-zero-tsx-and-react-deps` is `supported`. "eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui"
+- Holds when Lion is run: `repl-lion-ui-views-verified` is `supported`. "replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry"
+- Holds when Lion is run: `repl-semantic-graph-custom-element` is `supported`. "encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island"
+- Holds when Lion is run: `repl-host-ceiling-ratcheted` is `supported`. "ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12"
+
 <a id="turbo-docs-cache-policy"></a>
 
 ## turbo-docs-cache-policy
@@ -10877,3 +10916,38 @@ Recorded 2026-12-03 in `history/notes/leanncd-devex-improvements.json`.
 - Holds when Lion is run: `extract-complexity-lookup-hint` is `supported`. "add an actionable lookup-table hint to extract-ts complexity-ceiling diagnostics"
 - Holds when Lion is run: `metrics-lion-run-optional-options` is `supported`. "make lion.run options optional in packages/metrics/src/lion.ts and document REPL vitest Arbitrary.checkEffect in guidelines/testing.md"
 - Holds when Lion is run: `repl-portals-swimlanes-e2e-gate` is `supported`. "guard REPL portals, glued wires, active-state axe-core contrast, and swimlane aspect ratio in packages/repl/e2e/editor.spec.ts"
+
+<a id="functional-core-imperative-shell-split-design"></a>
+
+## functional-core-imperative-shell-split-design
+
+Now: `functional-core-imperative-shell-split`.
+
+- 2026-12-03 `functional-core-imperative-shell-split-design`: `functional-core-imperative-shell-split` over `wrap-host-ffi-in-runtime-only`, `monolithic-host-io-modules`: "split pure functional cores out of mixed outer host-io modules into verified Lion specs across all 10 workspace packages without wrapping raw host FFI in runtimeOnly blobs" (`functional-core-imperative-shell-split.json`)
+
+<a id="functional-core-imperative-shell-split"></a>
+
+### Split pure functional cores out of mixed outer host-io modules into verified Lion specs
+
+Recorded 2026-12-03 in `history/notes/functional-core-imperative-shell-split.json`.
+
+**Context.** After Milestones 1-4 extracted all 38 pure outer modules and migrated `@lionlang/repl` onto `@lionlang/ui`, 3 workspace packages (`agent`, `examples`, `typesafe-ai`) still had 0% spec coverage and key mixed host-I/O modules across `@lionlang/ui`, `@lionlang/cli`, `@lionlang/repl`, `@lionlang/site-runtime`, `@lionlang/history`, and `@lionlang/metrics` still embedded pure decision logic (HTTP error/retry safety, WCAG contrast, browser physics geometry, keyboard shortcut matching, Durable Object routing, plan completion, and host-role classification) inline alongside host I/O.
+
+**Decision.** We will split pure functional cores out of mixed outer host-io modules into verified Lion specs across all 10 workspace packages without wrapping raw host FFI in runtimeOnly blobs: every one of the 10 workspace packages has at least one spec-extracted module in policy/spec-targets.json, at least 21 outer verified-kernel specs carry grounded theorems with zero runtimeOnly escape hatches, outer imperative host shells delegate pure decision logic directly to their extracted verified kernels, and policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings.
+
+**Consequences.** Every workspace package (10/10) now has formally verified Lion specs checked by `bun run extract --bootstrap`, `kernel-differential.test.ts`, `policy/invariants/spec-proof-trust.json`, and `policy/invariants/outer-host-boundary.json` (now enforcing per-package `package_generated_floor` and `package_host_loc_ceiling` ratchets).
+
+**Alternatives considered.**
+
+- Wrap raw host FFI (node:fs, node:http, DOM, Effect, Worker) inside opaque runtimeOnly JSON blobs. Provides zero formal verification gain, violates spec-proof-trust hygiene, degrades TypeScript diagnostics, and was explicitly deferred in research/runs/full-repo-spec-extraction/report.md.
+- Leave mixed outer host-io files monolithic without separating pure decision logic. Leaves agent, examples, and typesafe-ai with 0% spec coverage and leaves critical HTTP admission, WCAG contrast, browser physics, keyboard shortcuts, and policy classification logic unverified by Lion's proof kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `functional-core-imperative-shell-split-design`: `functional-core-imperative-shell-split`. "split pure functional cores out of mixed outer host-io modules into verified Lion specs across all 10 workspace packages without wrapping raw host FFI in runtimeOnly blobs"
+- Holds when Lion is run: rule `all-10-packages-spec-coverage-invariant` holds. "every one of the 10 workspace packages has at least one spec-extracted module in policy/spec-targets.json"
+- Holds when Lion is run: `all-10-packages-have-specs` is `supported`. "every one of the 10 workspace packages has at least one spec-extracted module in policy/spec-targets.json"
+- Holds when Lion is run: `outer-verified-kernels-expanded` is `supported`. "at least 21 outer verified-kernel specs carry grounded theorems with zero runtimeOnly escape hatches"
+- Holds when Lion is run: rule `outer-host-loc-and-generated-floor-invariant` holds. "policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings"
+- Holds when Lion is run: `outer-policy-ratchet-enforced` is `supported`. "policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings"
+- Holds when Lion is run: `functional-core-shell-splits-wired` is `supported`. "outer imperative host shells delegate pure decision logic directly to their extracted verified kernels"

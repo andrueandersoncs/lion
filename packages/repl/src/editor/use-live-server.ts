@@ -9,7 +9,6 @@ import type {
   OntologySearchHit,
 } from "@lionlang/core/logic/ontology";
 import type { ProllyRoot } from "@lionlang/core/logic/prolly";
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LionClient,
   LionClientError,
@@ -267,640 +266,558 @@ const readStoredConfig = (): LiveServerConfig => {
   }
 };
 
-export const useLiveServer = () => {
-  const [config, setConfig] = useState<LiveServerConfig>(readStoredConfig);
-  const [status, setStatus] = useState<LiveConnectionStatus>("disconnected");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [branch, setBranch] = useState("main");
-  const [snapshot, setSnapshot] = useState<LiveServerSnapshot | null>(null);
-  const [lastResult, setLastResult] = useState<LiveExecutionResult | null>(
-    null
-  );
+export interface LiveJoinPathResult {
+  readonly found: boolean;
+  readonly from: string;
+  readonly path: readonly JoinHop[];
+  readonly to: string;
+}
 
-  const [watchQueryText, setWatchQueryText] = useState(DEFAULT_WATCH_QUERY);
-  const [watching, setWatching] = useState(false);
-  const [watchError, setWatchError] = useState<string | null>(null);
-  const [watchEvents, setWatchEvents] = useState<readonly LiveWatchEntry[]>([]);
-  const [prollyDiff, setProllyDiff] = useState<LionProllyDiffResult | null>(
-    null
-  );
-  const [prollyDiffLabel, setProllyDiffLabel] = useState<string | null>(null);
-  const [prollySyncSummary, setProllySyncSummary] =
-    useState<LiveProllySyncSummary | null>(null);
-  const [schemaText, setSchemaText] = useState<string | null>(null);
-  const [schemaMode, setSchemaMode] = useState<ProgramSchemaMode>("query");
-  const [ontologyHits, setOntologyHits] = useState<
-    readonly OntologySearchHit[]
-  >([]);
-  const [answerability, setAnswerability] =
-    useState<AnswerabilityReport | null>(null);
-  const [joinPathResult, setJoinPathResult] = useState<{
-    readonly found: boolean;
-    readonly from: string;
-    readonly path: readonly JoinHop[];
-    readonly to: string;
-  } | null>(null);
-  const [ossieBundle, setOssieBundle] = useState<OssieBundle | null>(null);
+export interface LiveServerStateSnapshot {
+  readonly answerability: AnswerabilityReport | null;
+  readonly branch: string;
+  readonly busy: boolean;
+  readonly config: LiveServerConfig;
+  readonly error: string | null;
+  readonly joinPathResult: LiveJoinPathResult | null;
+  readonly lastResult: LiveExecutionResult | null;
+  readonly ontologyHits: readonly OntologySearchHit[];
+  readonly prollyDiff: LionProllyDiffResult | null;
+  readonly prollyDiffLabel: string | null;
+  readonly prollySyncSummary: LiveProllySyncSummary | null;
+  readonly schemaMode: ProgramSchemaMode;
+  readonly schemaText: string | null;
+  readonly snapshot: LiveServerSnapshot | null;
+  readonly status: LiveConnectionStatus;
+  readonly watchError: string | null;
+  readonly watchEvents: readonly LiveWatchEntry[];
+  readonly watching: boolean;
+  readonly watchQueryText: string;
+}
 
-  const clientRef = useRef<LionClient | null>(null);
-  const watchAbortRef = useRef<AbortController | null>(null);
-  const watchSeqRef = useRef(0);
-
-  const stopWatch = useCallback(() => {
-    watchAbortRef.current?.abort();
-    watchAbortRef.current = null;
-    setWatching(false);
-  }, []);
-
-  useEffect(() => () => stopWatch(), [stopWatch]);
-
-  const updateConfig = useCallback((patch: Partial<LiveServerConfig>) => {
-    setConfig((prev) => {
-      const next = { ...prev, ...patch };
-      if (typeof window !== "undefined") {
-        try {
-          window.localStorage.setItem(STORAGE_URL_KEY, next.baseUrl);
-          window.localStorage.setItem(STORAGE_TENANT_KEY, next.tenantId);
-        } catch {
-          // Ignore storage quota / privacy mode errors.
+export interface LiveServerController extends LiveServerStateSnapshot {
+  readonly branchAction: (
+    action: "delete" | "fork" | "merge",
+    name: string
+  ) => Promise<void>;
+  readonly checkAnswerableOnServer: (
+    question: string
+  ) => Promise<AnswerabilityReport>;
+  readonly checkOnServer: (sourceText: string) => Promise<LiveExecutionResult>;
+  readonly clearWatchEvents: () => void;
+  readonly commitOnServer: (sourceText: string) => Promise<LiveExecutionResult>;
+  readonly connect: (override?: Partial<LiveServerConfig>) => Promise<void>;
+  readonly diffAgainstBranch: (
+    targetBranch: string
+  ) => Promise<LionProllyDiffResult>;
+  readonly diffAgainstPeer: (peerUrl: string) => Promise<LionProllyDiffResult>;
+  readonly disconnect: () => void;
+  readonly dispose: () => void;
+  readonly evalOnServer: (sourceText: string) => Promise<LiveExecutionResult>;
+  readonly exportOssieOnServer: () => Promise<OssieBundle>;
+  readonly fetchSchemaOnServer: (mode: ProgramSchemaMode) => Promise<string>;
+  readonly findJoinPathOnServer: (
+    from: string,
+    to: string
+  ) => Promise<LiveJoinPathResult>;
+  readonly getState: () => LiveServerStateSnapshot;
+  readonly importOssieOnServer: (
+    bundle:
+      | Partial<OssieBundle>
+      | {
+          readonly mappingYaml?: string;
+          readonly ontologyYaml?: string;
+          readonly semanticModelYaml: string;
         }
-      }
-      return next;
-    });
-  }, []);
+  ) => Promise<void>;
+  readonly refresh: (targetBranch?: string) => Promise<void>;
+  readonly searchOntologyOnServer: (
+    query: string
+  ) => Promise<readonly OntologySearchHit[]>;
+  readonly setBranch: (nextBranch: string) => Promise<void>;
+  readonly setConfig: (patch: Partial<LiveServerConfig>) => void;
+  readonly setWatchQueryText: (text: string) => void;
+  readonly startWatch: () => void;
+  readonly stopWatch: () => void;
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly syncFromPeer: (peerUrl: string) => Promise<LiveProllySyncSummary>;
+}
 
-  const refresh = useCallback(
-    async (targetBranch?: string) => {
-      const client = clientRef.current;
-      if (!client) {
-        return;
-      }
-      const resolvedBranch = targetBranch ?? branch;
-      const next = await fetchServerSnapshot(client, resolvedBranch);
-      setSnapshot(next);
-      setBranch(resolvedBranch);
-      setError(null);
-    },
-    [branch]
-  );
+/**
+ * Framework-agnostic observable controller for connecting the REPL to a live
+ * `lion serve` instance (commit/eval/check, branches, Prolly Merkle diff/sync,
+ * SSE watch streams, JSON schema, and governed ontology operations).
+ */
+export const createLiveServerController = (): LiveServerController => {
+  const listeners = new Set<() => void>();
+  let config: LiveServerConfig = readStoredConfig();
+  let status: LiveConnectionStatus = "disconnected";
+  let error: string | null = null;
+  let busy = false;
+  let branch = "main";
+  let snapshot: LiveServerSnapshot | null = null;
+  let lastResult: LiveExecutionResult | null = null;
+  let watchQueryText = DEFAULT_WATCH_QUERY;
+  let watching = false;
+  let watchError: string | null = null;
+  let watchEvents: readonly LiveWatchEntry[] = [];
+  let prollyDiff: LionProllyDiffResult | null = null;
+  let prollyDiffLabel: string | null = null;
+  let prollySyncSummary: LiveProllySyncSummary | null = null;
+  let schemaText: string | null = null;
+  let schemaMode: ProgramSchemaMode = "query";
+  let ontologyHits: readonly OntologySearchHit[] = [];
+  let answerability: AnswerabilityReport | null = null;
+  let joinPathResult: LiveJoinPathResult | null = null;
 
-  const connect = useCallback(
-    async (overrideConfig?: LiveServerConfig) => {
-      const activeConfig = overrideConfig ?? config;
-      stopWatch();
-      setStatus("connecting");
-      setError(null);
+  let watchAbort: AbortController | null = null;
+  let watchSeq = 0;
+
+  const notify = () => {
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+
+  const stopWatch = () => {
+    watchAbort?.abort();
+    watchAbort = null;
+    watching = false;
+    notify();
+  };
+
+  const setConfig = (patch: Partial<LiveServerConfig>) => {
+    config = { ...config, ...patch };
+    if (typeof window !== "undefined") {
       try {
-        const client = createLiveServerClient(activeConfig);
-        await client.health();
-        const nextSnapshot = await fetchServerSnapshot(client, "main");
-        clientRef.current = client;
-        setBranch("main");
-        setSnapshot(nextSnapshot);
-        setStatus("connected");
-      } catch (err) {
-        clientRef.current = null;
-        setSnapshot(null);
-        setStatus("error");
-        setError(formatErrorMessage(err));
+        window.localStorage.setItem(STORAGE_URL_KEY, config.baseUrl);
+        window.localStorage.setItem(STORAGE_TENANT_KEY, config.tenantId);
+      } catch {
+        // Ignore storage quota / private mode failures.
       }
-    },
-    [config, stopWatch]
-  );
+    }
+    notify();
+  };
 
-  const disconnect = useCallback(() => {
+  const getClient = () => createLiveServerClient(config);
+
+  const refresh = async (targetBranch = branch): Promise<void> => {
+    busy = true;
+    error = null;
+    notify();
+    try {
+      const next = await fetchServerSnapshot(getClient(), targetBranch);
+      snapshot = next;
+      status = "connected";
+    } catch (err) {
+      error = formatErrorMessage(err);
+      status = "error";
+      throw err;
+    } finally {
+      busy = false;
+      notify();
+    }
+  };
+
+  const connect = async (
+    override?: Partial<LiveServerConfig>
+  ): Promise<void> => {
+    if (override) {
+      setConfig(override);
+    }
     stopWatch();
-    clientRef.current = null;
-    setSnapshot(null);
-    setStatus("disconnected");
-    setError(null);
-    setWatchError(null);
-    setWatchEvents([]);
-    setProllyDiff(null);
-    setProllyDiffLabel(null);
-    setProllySyncSummary(null);
-    setSchemaText(null);
-  }, [stopWatch]);
+    status = "connecting";
+    error = null;
+    notify();
+    await refresh(branch);
+  };
 
-  const runOnServer = useCallback(
-    async (kind: "commit" | "eval", sourceText: string) => {
-      const client = clientRef.current;
-      if (!client) {
-        throw new Error("Connect to a lion serve instance first.");
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        const program = parseLionJson(sourceText);
-        const targetBranch = branch === "main" ? undefined : branch;
-        if (kind === "eval") {
-          const result = await client.eval(program, targetBranch);
-          const entry: LiveExecutionResult = {
-            branch,
-            ...(result.diagnostics === undefined
-              ? {}
-              : { diagnostics: result.diagnostics }),
-            kind: "eval",
-            metrics: result.metrics,
-            revision: result.revision,
-            timestamp: Date.now(),
-            value: result.value,
-          };
-          setLastResult(entry);
-          return entry;
-        }
-        const result = await client.commit(program, {
-          ...(targetBranch === undefined ? {} : { branch: targetBranch }),
-        });
-        const entry: LiveExecutionResult = {
-          branch,
-          changed: result.changed,
-          kind: "commit",
-          metrics: result.metrics,
-          revision: result.revision,
-          timestamp: Date.now(),
-          value: result.value,
-        };
-        setLastResult(entry);
-        await refresh(branch);
-        return entry;
-      } catch (err) {
-        const message = formatErrorMessage(err);
-        setError(message);
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch, refresh]
-  );
+  const disconnect = () => {
+    stopWatch();
+    status = "disconnected";
+    snapshot = null;
+    error = null;
+    notify();
+  };
 
-  const selectBranch = useCallback(
-    async (nextBranch: string) => {
-      if (!clientRef.current) {
-        return;
-      }
-      setBusy(true);
-      try {
-        await refresh(nextBranch);
-      } catch (err) {
-        setError(formatErrorMessage(err));
-      } finally {
-        setBusy(false);
-      }
-    },
-    [refresh]
-  );
+  const withBusy = async <T>(fn: () => Promise<T>): Promise<T> => {
+    busy = true;
+    error = null;
+    notify();
+    try {
+      return await fn();
+    } catch (err) {
+      error = formatErrorMessage(err);
+      throw err;
+    } finally {
+      busy = false;
+      notify();
+    }
+  };
 
-  const forkBranch = useCallback(
-    async (name: string) => {
-      const client = clientRef.current;
-      const trimmed = name.trim();
-      if (!(client && trimmed)) {
-        return;
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        await client.branch({ action: "fork", name: trimmed });
-        await refresh(trimmed);
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [refresh]
-  );
-
-  const mergeBranch = useCallback(
-    async (name: string) => {
-      const client = clientRef.current;
-      if (!client || name === "main") {
-        return;
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        await client.branch({ action: "merge", name });
-        await refresh("main");
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [refresh]
-  );
-
-  const deleteBranch = useCallback(
-    async (name: string) => {
-      const client = clientRef.current;
-      if (!client || name === "main") {
-        return;
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        await client.branch({ action: "delete", name });
-        await refresh(branch === name ? "main" : branch);
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch, refresh]
-  );
-
-  const startWatch = useCallback(
-    (overrideQuery?: string) => {
-      const client = clientRef.current;
-      if (!client) {
-        setWatchError("Connect to a lion serve instance first.");
-        return;
-      }
-      const querySource = overrideQuery ?? watchQueryText;
-      let parsedQuery: unknown;
-      try {
-        parsedQuery = parseLionJson(querySource);
-      } catch (err) {
-        setWatchError(formatErrorMessage(err));
-        return;
-      }
-
-      stopWatch();
-      const controller = new AbortController();
-      watchAbortRef.current = controller;
-      setWatching(true);
-      setWatchError(null);
-      setWatchEvents([]);
-
+  const commitOnServer = (sourceText: string) =>
+    withBusy(async () => {
+      const program = parseLionJson(sourceText);
+      const client = getClient();
       const targetBranch = branch === "main" ? undefined : branch;
-      (async () => {
-        try {
-          for await (const event of client.watch(parsedQuery, {
-            ...(targetBranch === undefined ? {} : { branch: targetBranch }),
-            signal: controller.signal,
-          })) {
-            const entry: LiveWatchEntry = {
-              event,
-              id: ++watchSeqRef.current,
-              receivedAt: Date.now(),
-            };
-            setWatchEvents((prev) =>
-              [entry, ...prev].slice(0, MAX_WATCH_EVENTS)
-            );
-          }
-        } catch (err) {
-          if (!controller.signal.aborted) {
-            setWatchError(formatErrorMessage(err));
-          }
-        } finally {
-          if (watchAbortRef.current === controller) {
-            watchAbortRef.current = null;
-            setWatching(false);
-          }
+      const res = await client.commit(program, {
+        ...(targetBranch ? { branch: targetBranch } : {}),
+      });
+      const result: LiveExecutionResult = {
+        branch,
+        changed: res.changed,
+        kind: "commit",
+        metrics: (res.metrics ?? {}) as Record<string, unknown>,
+        revision: res.revision,
+        timestamp: Date.now(),
+        value: res.value,
+      };
+      lastResult = result;
+      snapshot = await fetchServerSnapshot(client, branch);
+      status = "connected";
+      return result;
+    });
+
+  const evalOnServer = (sourceText: string) =>
+    withBusy(async () => {
+      const program = parseLionJson(sourceText);
+      const client = getClient();
+      const targetBranch = branch === "main" ? undefined : branch;
+      const res = await client.eval(program, targetBranch);
+      const result: LiveExecutionResult = {
+        branch,
+        kind: "eval",
+        metrics: (res.metrics ?? {}) as Record<string, unknown>,
+        revision: res.revision,
+        timestamp: Date.now(),
+        value: res.value,
+      };
+      lastResult = result;
+      return result;
+    });
+
+  const checkOnServer = (sourceText: string) =>
+    withBusy(async () => {
+      const program = parseLionJson(sourceText);
+      const client = getClient();
+      const res = await client.check(program);
+      const result: LiveExecutionResult = {
+        branch,
+        ...(Array.isArray(res.diagnostics)
+          ? { diagnostics: res.diagnostics as readonly EmptyFilterDiagnostic[] }
+          : {}),
+        kind: "check",
+        ...(Array.isArray(res.lints)
+          ? { lints: res.lints as readonly LiveLintWarning[] }
+          : {}),
+        metrics: {},
+        revision: snapshot?.revision ?? 0,
+        timestamp: Date.now(),
+        value: res,
+      };
+      lastResult = result;
+      return result;
+    });
+
+  const setBranch = async (nextBranch: string): Promise<void> => {
+    branch = nextBranch;
+    notify();
+    if (status === "connected") {
+      await refresh(nextBranch);
+    }
+  };
+
+  const branchAction = (action: "delete" | "fork" | "merge", name: string) =>
+    withBusy(async () => {
+      const client = getClient();
+      await client.branch({ action, name });
+      let nextBranch = branch;
+      if (action === "fork") {
+        nextBranch = name;
+      } else if (action === "delete" && branch === name) {
+        nextBranch = "main";
+      }
+      branch = nextBranch;
+      snapshot = await fetchServerSnapshot(client, nextBranch);
+    });
+
+  const diffAgainstBranch = (targetBranch: string) =>
+    withBusy(async () => {
+      const diff = await getClient().diffProlly({ targetBranch });
+      prollyDiff = diff;
+      prollyDiffLabel = `Branch ${targetBranch}`;
+      return diff;
+    });
+
+  const diffAgainstPeer = (peerUrl: string) =>
+    withBusy(async () => {
+      const diff = await getClient().diffProlly({ peerUrl });
+      prollyDiff = diff;
+      prollyDiffLabel = `Peer ${peerUrl}`;
+      return diff;
+    });
+
+  const syncFromPeer = (peerUrl: string) =>
+    withBusy(async () => {
+      const client = getClient();
+      const res = await client.syncProlly(peerUrl);
+      const summary: LiveProllySyncSummary = {
+        fetchedBlocks: Number(res.fetchedBlocks ?? 0),
+        mergedFacts: Number(res.mergedFacts ?? 0),
+        peerUrl,
+        revision: Number(res.revision ?? 0),
+        roundTrips: Number(res.roundTrips ?? 0),
+        skippedRelations: Array.isArray(res.skippedRelations)
+          ? (res.skippedRelations as readonly string[])
+          : [],
+        timestamp: Date.now(),
+      };
+      prollySyncSummary = summary;
+      snapshot = await fetchServerSnapshot(client, branch);
+      return summary;
+    });
+
+  const fetchSchemaOnServer = (mode: ProgramSchemaMode) =>
+    withBusy(async () => {
+      schemaMode = mode;
+      const res = await getClient().schema({ mode });
+      const text = JSON.stringify(res, null, 2);
+      schemaText = text;
+      return text;
+    });
+
+  const searchOntologyOnServer = (query: string) =>
+    withBusy(async () => {
+      const targetBranch = branch === "main" ? undefined : branch;
+      const res = await getClient().searchOntology(
+        query,
+        targetBranch ? { branch: targetBranch } : {}
+      );
+      ontologyHits = res.hits;
+      return res.hits;
+    });
+
+  const checkAnswerableOnServer = (question: string) =>
+    withBusy(async () => {
+      const targetBranch = branch === "main" ? undefined : branch;
+      const report = await getClient().checkAnswerable(question, targetBranch);
+      answerability = report;
+      return report;
+    });
+
+  const findJoinPathOnServer = (from: string, to: string) =>
+    withBusy(async () => {
+      const targetBranch = branch === "main" ? undefined : branch;
+      const res = await getClient().findJoinPath(from, to, targetBranch);
+      joinPathResult = res;
+      return res;
+    });
+
+  const exportOssieOnServer = () =>
+    withBusy(async () => {
+      const targetBranch = branch === "main" ? undefined : branch;
+      const res = await getClient().exportOssie(
+        targetBranch ? { branch: targetBranch } : {}
+      );
+      return res.files;
+    });
+
+  const importOssieOnServer = (
+    bundle:
+      | Partial<OssieBundle>
+      | {
+          readonly mappingYaml?: string;
+          readonly ontologyYaml?: string;
+          readonly semanticModelYaml: string;
         }
-      })();
-    },
-    [branch, stopWatch, watchQueryText]
-  );
+  ) =>
+    withBusy(async () => {
+      const client = getClient();
+      const targetBranch = branch === "main" ? undefined : branch;
+      await client.importOssie(bundle, targetBranch);
+      snapshot = await fetchServerSnapshot(client, branch);
+    });
 
-  const diffProlly = useCallback(
-    async (options: {
-      readonly peerUrl?: string;
-      readonly targetBranch?: string;
-    }) => {
-      const client = clientRef.current;
-      if (!client) {
-        return;
+  const runWatchLoop = async (
+    client: LionClient,
+    parsedQuery: unknown,
+    ac: AbortController,
+    targetBranch: string | undefined
+  ) => {
+    try {
+      for await (const event of client.watch(parsedQuery, {
+        ...(targetBranch ? { branch: targetBranch } : {}),
+        signal: ac.signal,
+      })) {
+        if (ac.signal.aborted) {
+          break;
+        }
+        watchEvents = [
+          { event, id: ++watchSeq, receivedAt: Date.now() },
+          ...watchEvents,
+        ].slice(0, MAX_WATCH_EVENTS);
+        notify();
       }
-      setBusy(true);
-      setError(null);
-      try {
-        const currentBranch = branch === "main" ? undefined : branch;
-        const result = await client.diffProlly({
-          ...(currentBranch === undefined ? {} : { branch: currentBranch }),
-          ...(options.peerUrl === undefined
-            ? {}
-            : { peerUrl: options.peerUrl.trim() }),
-          ...(options.targetBranch === undefined
-            ? {}
-            : { targetBranch: options.targetBranch }),
-        });
-        setProllyDiff(result);
-        setProllyDiffLabel(
-          options.targetBranch === undefined
-            ? (options.peerUrl?.trim() ?? null)
-            : `branch:${options.targetBranch}`
-        );
-        return result;
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
+    } catch (err) {
+      if (!ac.signal.aborted) {
+        watchError = formatErrorMessage(err);
       }
-    },
-    [branch]
-  );
+    } finally {
+      if (watchAbort === ac) {
+        watchAbort = null;
+        watching = false;
+        notify();
+      }
+    }
+  };
 
-  const syncFromPeer = useCallback(
-    async (peerUrl: string) => {
-      const client = clientRef.current;
-      const trimmed = peerUrl.trim();
-      if (!(client && trimmed)) {
-        return;
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        const currentBranch = branch === "main" ? undefined : branch;
-        const synced = await client.syncProlly(trimmed, currentBranch);
-        const summary: LiveProllySyncSummary = {
-          fetchedBlocks: Number(synced.fetchedBlocks ?? 0),
-          mergedFacts: Number(synced.mergedFacts ?? 0),
-          peerUrl: trimmed,
-          revision: Number(synced.revision ?? 0),
-          roundTrips: Number(synced.roundTrips ?? 0),
-          skippedRelations: Array.isArray(synced.skippedRelations)
-            ? (synced.skippedRelations as string[])
-            : [],
-          timestamp: Date.now(),
-        };
-        setProllySyncSummary(summary);
-        await refresh(branch);
-        const updatedDiff = await client.diffProlly({
-          ...(currentBranch === undefined ? {} : { branch: currentBranch }),
-          peerUrl: trimmed,
-        });
-        setProllyDiff(updatedDiff);
-        setProllyDiffLabel(trimmed);
-        return summary;
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch, refresh]
-  );
-
-  const electQuorum = useCallback(async () => {
-    const client = clientRef.current;
-    if (!client) {
+  const startWatch = () => {
+    stopWatch();
+    let parsedQuery: unknown;
+    try {
+      parsedQuery = parseLionJson(watchQueryText);
+    } catch (err) {
+      watchError = formatErrorMessage(err);
+      notify();
       return;
     }
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await client.quorumElect();
-      await refresh(branch);
-      return res;
-    } catch (err) {
-      setError(formatErrorMessage(err));
-      throw err;
-    } finally {
-      setBusy(false);
-    }
-  }, [branch, refresh]);
+    const ac = new AbortController();
+    watchAbort = ac;
+    watching = true;
+    watchError = null;
+    notify();
 
-  const loadProgramSchema = useCallback(
-    async (mode: ProgramSchemaMode = schemaMode) => {
-      const client = clientRef.current;
-      if (!client) {
-        return;
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        const currentBranch = branch === "main" ? undefined : branch;
-        const schema = await client.schema({
-          ...(currentBranch === undefined ? {} : { branch: currentBranch }),
-          mode,
-        });
-        const formatted = JSON.stringify(schema, null, 2);
-        setSchemaMode(mode);
-        setSchemaText(formatted);
-        return formatted;
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch, schemaMode]
-  );
+    const client = getClient();
+    const targetBranch = branch === "main" ? undefined : branch;
+    runWatchLoop(client, parsedQuery, ac, targetBranch);
+  };
 
-  const checkOnServer = useCallback(
-    async (sourceText: string) => {
-      const client = clientRef.current;
-      if (!client) {
-        throw new Error("Connect to a lion serve instance first.");
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        const program = parseLionJson(sourceText);
-        const res = await client.check(program);
-        const lints = Array.isArray(res.lints)
-          ? (res.lints as LiveLintWarning[])
-          : [];
-        const entry: LiveExecutionResult = {
-          branch,
-          kind: "check",
-          lints,
-          metrics: {},
-          revision: snapshot?.revision ?? 0,
-          timestamp: Date.now(),
-          value: res,
-        };
-        setLastResult(entry);
-        return entry;
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch, snapshot?.revision]
-  );
+  const clearWatchEvents = () => {
+    watchEvents = [];
+    notify();
+  };
 
-  const searchOntologyOnServer = useCallback(
-    async (query: string) => {
-      const client = clientRef.current;
-      if (!client) {
-        return [];
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        const currentBranch = branch === "main" ? undefined : branch;
-        const res = await client.searchOntology(query, {
-          ...(currentBranch === undefined ? {} : { branch: currentBranch }),
-        });
-        setOntologyHits(res.hits);
-        return res.hits;
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch]
-  );
+  const setWatchQueryText = (text: string) => {
+    watchQueryText = text;
+    notify();
+  };
 
-  const checkAnswerableOnServer = useCallback(
-    async (question: string) => {
-      const client = clientRef.current;
-      if (!client) {
-        return null;
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        const currentBranch = branch === "main" ? undefined : branch;
-        const res = await client.checkAnswerable(question, currentBranch);
-        setAnswerability(res);
-        return res;
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch]
-  );
-
-  const findJoinPathOnServer = useCallback(
-    async (from: string, to: string) => {
-      const client = clientRef.current;
-      if (!client) {
-        return null;
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        const currentBranch = branch === "main" ? undefined : branch;
-        const res = await client.findJoinPath(from, to, currentBranch);
-        setJoinPathResult(res);
-        return res;
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch]
-  );
-
-  const exportOssieOnServer = useCallback(async () => {
-    const client = clientRef.current;
-    if (!client) {
-      return null;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const currentBranch = branch === "main" ? undefined : branch;
-      const res = await client.exportOssie({
-        ...(currentBranch === undefined ? {} : { branch: currentBranch }),
-      });
-      setOssieBundle(res.files);
-      return res.files;
-    } catch (err) {
-      setError(formatErrorMessage(err));
-      throw err;
-    } finally {
-      setBusy(false);
-    }
-  }, [branch]);
-
-  const importOssieOnServer = useCallback(
-    async (semanticModelYaml: string, ontologyYaml?: string) => {
-      const client = clientRef.current;
-      if (!client) {
-        return null;
-      }
-      setBusy(true);
-      setError(null);
-      try {
-        const currentBranch = branch === "main" ? undefined : branch;
-        const res = await client.importOssie(
-          {
-            ...(ontologyYaml === undefined ? {} : { ontologyYaml }),
-            semanticModelYaml,
-          },
-          currentBranch
-        );
-        await refresh(branch);
-        return res;
-      } catch (err) {
-        setError(formatErrorMessage(err));
-        throw err;
-      } finally {
-        setBusy(false);
-      }
-    },
-    [branch, refresh]
-  );
-
-  return {
+  const getState = (): LiveServerStateSnapshot => ({
     answerability,
     branch,
     busy,
-    checkAnswerableOnServer,
-    checkOnServer,
     config,
-    connect,
-    deleteBranch,
-    diffProlly,
-    disconnect,
-    electQuorum,
     error,
-    exportOssieOnServer,
-    findJoinPathOnServer,
-    forkBranch,
-    importOssieOnServer,
     joinPathResult,
     lastResult,
-    loadProgramSchema,
-    mergeBranch,
     ontologyHits,
-    ossieBundle,
     prollyDiff,
     prollyDiffLabel,
     prollySyncSummary,
-    refresh,
-    runOnServer,
     schemaMode,
     schemaText,
-    searchOntologyOnServer,
-    selectBranch,
-    setSchemaMode,
-    setWatchQueryText,
     snapshot,
-    startWatch,
     status,
-    stopWatch,
-    syncFromPeer,
-    updateConfig,
     watchError,
     watchEvents,
-    watchQueryText,
     watching,
+    watchQueryText,
+  });
+
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+
+  const dispose = () => {
+    stopWatch();
+    listeners.clear();
+  };
+
+  return {
+    get answerability() {
+      return answerability;
+    },
+    get branch() {
+      return branch;
+    },
+    branchAction,
+    get busy() {
+      return busy;
+    },
+    checkAnswerableOnServer,
+    checkOnServer,
+    clearWatchEvents,
+    commitOnServer,
+    get config() {
+      return config;
+    },
+    connect,
+    diffAgainstBranch,
+    diffAgainstPeer,
+    disconnect,
+    dispose,
+    get error() {
+      return error;
+    },
+    evalOnServer,
+    exportOssieOnServer,
+    fetchSchemaOnServer,
+    findJoinPathOnServer,
+    getState,
+    importOssieOnServer,
+    get joinPathResult() {
+      return joinPathResult;
+    },
+    get lastResult() {
+      return lastResult;
+    },
+    get ontologyHits() {
+      return ontologyHits;
+    },
+    get prollyDiff() {
+      return prollyDiff;
+    },
+    get prollyDiffLabel() {
+      return prollyDiffLabel;
+    },
+    get prollySyncSummary() {
+      return prollySyncSummary;
+    },
+    refresh,
+    get schemaMode() {
+      return schemaMode;
+    },
+    get schemaText() {
+      return schemaText;
+    },
+    searchOntologyOnServer,
+    setBranch,
+    setConfig,
+    setWatchQueryText,
+    get snapshot() {
+      return snapshot;
+    },
+    startWatch,
+    get status() {
+      return status;
+    },
+    stopWatch,
+    subscribe,
+    syncFromPeer,
+    get watchError() {
+      return watchError;
+    },
+    get watchEvents() {
+      return watchEvents;
+    },
+    get watching() {
+      return watching;
+    },
+    get watchQueryText() {
+      return watchQueryText;
+    },
   };
 };
-
-export type LiveServerController = ReturnType<typeof useLiveServer>;

@@ -113,25 +113,15 @@ class ErrorBoundary extends Component {
 }
 ```
 
-## Shadcn/UI Integration
+## `@lionlang/ui` Integration
 
-When adding new UI components:
-```bash
-# Use bunx
-bunx shadcn@latest add button
-bunx shadcn@latest add dialog
-```
-
-Components follow the established patterns in the codebase and integrate with:
-- Tailwind CSS for styling
-- Radix UI primitives
-- Class Variance Authority for component variants
+Interactive web surfaces (including `@lionlang/repl`) are built from declarative `@lionlang/ui` JSON views extracted from `specs/repl/*.lion.json`, verified with `verifyUiTree` and `verifyUiStylesheet`, and mounted through `renderUi` / `createBrowserHostBridge` on plain Vite.
 
 ## Performance Considerations
 
 - Use Effect.js for complex async operations and error handling
-- Leverage React's optimization features (memo, useCallback, useMemo)
-- Profile with TanStack Devtools (included in development)
+- Keep interactive view trees declarative via `@lionlang/ui` and isolate stateful canvas/WebGL/ELK surfaces in framework-agnostic Custom Elements inside opaque `ui/island`
+- Profile layouts and UI invariants with browser DevTools and `@lionlang/ui/oracle`
 - Use Vite's fast HMR for development
 
 ## Security Guidelines

@@ -1,0 +1,108 @@
+{
+  "module": "cli-repl-server-kernel",
+  "target": "packages/cli/src/repl-server-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified MIME type, TypeSafe proxy route allowlist, and static asset path helpers for `lion repl`.",
+  "functions": [
+    {
+      "name": "replMimeType",
+      "doc": "Maps a file extension (with leading dot) to its HTTP Content-Type for serving the built @lionlang/repl bundle.",
+      "params": [["ext", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", "ext", ".css"], "text/css; charset=utf-8"],
+        [["value/equals?", "ext", ".html"], "text/html; charset=utf-8"],
+        [["value/equals?", "ext", ".ico"], "image/x-icon"],
+        [["value/equals?", "ext", ".js"], "application/javascript; charset=utf-8"],
+        [["value/equals?", "ext", ".json"], "application/json; charset=utf-8"],
+        [["value/equals?", "ext", ".mjs"], "application/javascript; charset=utf-8"],
+        [["value/equals?", "ext", ".png"], "image/png"],
+        [["value/equals?", "ext", ".svg"], "image/svg+xml"],
+        [["value/equals?", "ext", ".ttf"], "font/ttf"],
+        [["value/equals?", "ext", ".txt"], "text/plain; charset=utf-8"],
+        [["value/equals?", "ext", ".woff2"], "font/woff2"],
+        ["else", "application/octet-stream"]
+      ]
+    },
+    {
+      "name": "typesafeProxyMethod",
+      "doc": "Returns the allowed HTTP method for a normalized TypeSafe proxy route path, or empty string when disallowed.",
+      "params": [["routePath", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", "routePath", "v1/models"], "GET"],
+        [["value/equals?", "routePath", "v1/systemone"], "POST"],
+        ["else", ""]
+      ]
+    },
+    {
+      "name": "isSafeStaticCandidate",
+      "doc": "Returns true iff resolved candidate path stays within rootDir (exact root or strictly beneath rootDir + sep).",
+      "params": [
+        ["candidate", "string"],
+        ["rootDir", "string"],
+        ["sep", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "candidate", "rootDir"],
+        ["string/startsWith", "candidate", ["string/concat", "rootDir", "sep"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "replMimeType maps known web extensions and falls back to application/octet-stream",
+      "goal": [
+        "and",
+        ["=", ["replMimeType", ".html"], "text/html; charset=utf-8"],
+        ["=", ["replMimeType", ".js"], "application/javascript; charset=utf-8"],
+        ["=", ["replMimeType", ".css"], "text/css; charset=utf-8"],
+        ["=", ["replMimeType", ".svg"], "image/svg+xml"],
+        ["=", ["replMimeType", ".unknown"], "application/octet-stream"]
+      ]
+    },
+    {
+      "name": "typesafeProxyMethod permits only v1/models (GET) and v1/systemone (POST) and rejects other paths",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p"],
+          [
+            "and",
+            [
+              "in",
+              "?p",
+              ["quote", ["", "v1/models", "v1/systemone", "v1/admin", "../etc/passwd", "v2/models"]]
+            ],
+            [
+              "or",
+              ["and", ["=", "?p", "v1/models"], ["not", ["=", ["typesafeProxyMethod", "?p"], "GET"]]],
+              ["and", ["=", "?p", "v1/systemone"], ["not", ["=", ["typesafeProxyMethod", "?p"], "POST"]]],
+              [
+                "and",
+                ["not", ["=", "?p", "v1/models"]],
+                ["not", ["=", "?p", "v1/systemone"]],
+                ["not", ["=", ["typesafeProxyMethod", "?p"], ""]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSafeStaticCandidate accepts root and nested paths while rejecting sibling prefix traversal",
+      "goal": [
+        "and",
+        ["=", ["isSafeStaticCandidate", "/app/repl", "/app/repl", "/"], true],
+        ["=", ["isSafeStaticCandidate", "/app/repl/index.html", "/app/repl", "/"], true],
+        ["=", ["isSafeStaticCandidate", "/app/repl-secret/a.txt", "/app/repl", "/"], false],
+        ["=", ["isSafeStaticCandidate", "/etc/passwd", "/app/repl", "/"], false]
+      ]
+    }
+  ]
+}

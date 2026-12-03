@@ -108,7 +108,7 @@
     "case": "repl-portals-and-swimlanes",
     "program": [
       "begin",
-      ["define", "sg", ["repo/read", ["quote", "packages/repl/src/editor/semantic-graph.tsx"]]],
+      ["define", "sg", ["repo/read", ["quote", "packages/repl/src/editor/semantic-graph-element.ts"]]],
       [
         "cond",
         [

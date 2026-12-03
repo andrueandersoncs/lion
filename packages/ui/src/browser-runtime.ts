@@ -7,6 +7,13 @@ import {
   buildPublicArtifactHtml as buildArtifactHtml,
   type PublicArtifactOptions,
 } from "./artifact.ts";
+import {
+  expectedCtrlModifier,
+  expectedMetaModifier,
+  isEditableTagName,
+  matchesShortcutModifiers,
+  shouldBypassInputGuard,
+} from "./browser-shortcuts-kernel.ts";
 import { type RenderUiOptions, renderUi } from "./dom.ts";
 import { createUiSession } from "./index.ts";
 import { isUiNode } from "./types.ts";
@@ -57,7 +64,7 @@ const isEditableTarget = (target: unknown): boolean => {
     return true;
   }
   const tag = (el.tagName ?? "").toUpperCase();
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  return isEditableTagName(tag);
 };
 
 /** Pure predicate checking whether a keyboard event matches a declarative shortcut spec. */
@@ -66,33 +73,32 @@ export const matchesKeyboardShortcut = (
   spec: KeyboardShortcutSpec,
   isMac = false
 ): boolean => {
-  if (event.key.toLowerCase() !== spec.key.toLowerCase()) {
+  const lowerKey = spec.key.toLowerCase();
+  if (event.key.toLowerCase() !== lowerKey) {
     return false;
   }
   const hasMod = spec.mod === true;
-  const wantMeta = hasMod ? isMac : spec.meta === true;
-  const wantCtrl = hasMod ? !isMac : spec.ctrl === true;
-  const wantAlt = spec.alt === true;
-  const wantShift = spec.shift === true;
-
-  if (
-    Boolean(event.metaKey) !== wantMeta ||
-    Boolean(event.ctrlKey) !== wantCtrl ||
-    Boolean(event.altKey) !== wantAlt ||
-    Boolean(event.shiftKey) !== wantShift
-  ) {
-    return false;
-  }
-  const bypassesInputGuard =
-    spec.allowInInput === true ||
-    hasMod ||
-    wantMeta ||
-    wantCtrl ||
-    spec.key.toLowerCase() === "escape";
-  if (!bypassesInputGuard && isEditableTarget(event.target)) {
-    return false;
-  }
-  return true;
+  const wantMeta = expectedMetaModifier(hasMod, spec.meta === true, isMac);
+  const wantCtrl = expectedCtrlModifier(hasMod, spec.ctrl === true, isMac);
+  const bypass = shouldBypassInputGuard(
+    spec.allowInInput === true,
+    hasMod,
+    wantMeta,
+    wantCtrl,
+    lowerKey
+  );
+  return matchesShortcutModifiers(
+    Boolean(event.metaKey),
+    Boolean(event.ctrlKey),
+    Boolean(event.altKey),
+    Boolean(event.shiftKey),
+    wantMeta,
+    wantCtrl,
+    spec.alt === true,
+    spec.shift === true,
+    bypass,
+    isEditableTarget(event.target)
+  );
 };
 
 export interface ShortcutTarget {

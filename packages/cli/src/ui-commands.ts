@@ -3,7 +3,15 @@
  * proof-gated React/HTML code generation (`lion ui verify|compile|calibrate`).
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { basename, join as joinPath } from "node:path";
+import http from "node:http";
+import {
+  basename,
+  extname,
+  join as joinPath,
+  resolve as resolveFsPath,
+  sep,
+} from "node:path";
+import { fileURLToPath } from "node:url";
 import { compileToHtml, compileToReact } from "@lionlang/ui/compile";
 import {
   applySkillsToSpec,
@@ -21,6 +29,11 @@ import {
 } from "@lionlang/ui/verify";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
+import {
+  isSafeStaticCandidate,
+  replMimeType,
+  typesafeProxyMethod,
+} from "./repl-server-kernel.ts";
 
 const isUiUxSpec = (value: unknown): value is UiUxSpec =>
   typeof value === "object" &&
@@ -350,3 +363,101 @@ export const uiCommand = Command.make("ui").pipe(
     "Formally verify, calibrate, and proof-gate compile Lion UI/UX specifications"
   )
 );
+
+const LEADING_SLASHES_RE = /^\/+/;
+
+const proxyTypesafeRequest = async (
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  rawUrl: string
+): Promise<void> => {
+  const routePath = rawUrl
+    .slice("/api/typesafe/".length)
+    .replace(LEADING_SLASHES_RE, "");
+  const method = typesafeProxyMethod(routePath);
+  const auth = req.headers.authorization;
+  if (!method) {
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end('{"error":"Unknown TypeSafe API route."}');
+    return;
+  }
+  if (req.method !== method) {
+    res.writeHead(405, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: `Expected ${method}.` }));
+    return;
+  }
+  if (!auth) {
+    res.writeHead(401, { "Content-Type": "application/json" });
+    res.end('{"error":"A TypeSafe API key is required."}');
+    return;
+  }
+  try {
+    const chunks: Buffer[] = [];
+    for await (const c of req) {
+      chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+    }
+    const headers = new Headers({
+      Accept: "application/json",
+      Authorization: auth,
+    });
+    if (typeof req.headers["content-type"] === "string") {
+      headers.set("Content-Type", req.headers["content-type"]);
+    }
+    const upstream = await fetch(`https://api.typesafe.ai/${routePath}`, {
+      body:
+        method === "POST" ? Buffer.concat(chunks).toString("utf8") : undefined,
+      headers,
+      method,
+    });
+    res.writeHead(upstream.status, {
+      "Cache-Control": "no-store",
+      "Content-Type":
+        upstream.headers.get("content-type") ?? "application/json",
+    });
+    res.end(Buffer.from(await upstream.arrayBuffer()));
+  } catch {
+    res.writeHead(502, { "Content-Type": "application/json" });
+    res.end('{"error":"The TypeSafe API could not be reached."}');
+  }
+};
+
+/** Serves the built static `@lionlang/repl` bundle and `/api/typesafe/*` proxy. */
+export const serveBuiltRepl = async (
+  replDirUrl: URL,
+  hostName: string,
+  portNum: number
+): Promise<void> => {
+  const rootDir = fileURLToPath(replDirUrl);
+  const server = http.createServer(async (req, res) => {
+    const rawUrl = (req.url ?? "/").split("?")[0] ?? "/";
+    if (rawUrl.startsWith("/api/typesafe/")) {
+      await proxyTypesafeRequest(req, res, rawUrl);
+      return;
+    }
+    const candidate = resolveFsPath(
+      rootDir,
+      rawUrl === "/" ? "index.html" : rawUrl.replace(LEADING_SLASHES_RE, "")
+    );
+    if (!isSafeStaticCandidate(candidate, rootDir, sep)) {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return;
+    }
+    try {
+      res.writeHead(200, { "Content-Type": replMimeType(extname(candidate)) });
+      res.end(await readFile(candidate));
+    } catch {
+      try {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(await readFile(resolveFsPath(rootDir, "index.html")));
+      } catch {
+        res.writeHead(404);
+        res.end("Not found");
+      }
+    }
+  });
+  await new Promise<void>((ok, err) => {
+    server.once("error", err);
+    server.listen(portNum, hostName, () => ok());
+  });
+};

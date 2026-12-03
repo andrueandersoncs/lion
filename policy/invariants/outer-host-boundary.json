@@ -32,6 +32,36 @@
   ],
   [
     "relation",
+    "package_generated_floor",
+    ["pkg", "min_generated"],
+    {
+      "certified": true,
+      "description": "Ratcheted minimum count of spec-extracted TypeScript files per workspace package",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "relation",
+    "package_host_loc",
+    ["pkg", "host_loc"],
+    {
+      "certified": true,
+      "description": "Measured total lines of code across handwritten host-boundary files per workspace package",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "relation",
+    "package_host_loc_ceiling",
+    ["pkg", "max_host_loc"],
+    {
+      "certified": true,
+      "description": "Ratcheted ceiling on total handwritten host-boundary lines of code per workspace package",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "relation",
     "bootstrap_edge",
     ["from_layer", "to_layer"],
     {
@@ -88,10 +118,40 @@
     ["package_host_ceiling", "examples", 5],
     ["package_host_ceiling", "history", 13],
     ["package_host_ceiling", "metrics", 79],
-    ["package_host_ceiling", "repl", 36],
+    ["package_host_ceiling", "repl", 7],
     ["package_host_ceiling", "site-runtime", 8],
     ["package_host_ceiling", "typesafe-ai", 1],
     ["package_host_ceiling", "ui", 7],
+    ["package_generated_floor", "agent", 1],
+    ["package_generated_floor", "cli", 5],
+    ["package_generated_floor", "core", 152],
+    ["package_generated_floor", "examples", 1],
+    ["package_generated_floor", "history", 2],
+    ["package_generated_floor", "metrics", 20],
+    ["package_generated_floor", "repl", 14],
+    ["package_generated_floor", "site-runtime", 9],
+    ["package_generated_floor", "typesafe-ai", 1],
+    ["package_generated_floor", "ui", 14],
+    ["package_host_loc_ceiling", "agent", 4300],
+    ["package_host_loc_ceiling", "cli", 12500],
+    ["package_host_loc_ceiling", "core", 1100],
+    ["package_host_loc_ceiling", "examples", 360],
+    ["package_host_loc_ceiling", "history", 6500],
+    ["package_host_loc_ceiling", "metrics", 29700],
+    ["package_host_loc_ceiling", "repl", 5200],
+    ["package_host_loc_ceiling", "site-runtime", 2800],
+    ["package_host_loc_ceiling", "typesafe-ai", 100],
+    ["package_host_loc_ceiling", "ui", 7100],
+    [
+      "policy_hint",
+      "outer-generated-floor-violation",
+      "keep spec-extracted modules in packages/{subject} at or above its ratcheted floor ({detail})"
+    ],
+    [
+      "policy_hint",
+      "outer-host-loc-ceiling-exceeded",
+      "split pure functional-core logic out of handwritten host files in packages/{subject} into specs/{subject}/*.lion.json ({detail})"
+    ],
     [
       "policy_hint",
       "outer-pure-ceiling-exceeded",
@@ -155,6 +215,40 @@
         "string/concat",
         ["number/toString", "?host"],
         " host-boundary files > ceiling ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "outer-generated-floor-violation", "?pkg", "?detail"],
+    ["package_host_boundary", "?pkg", "?gen", "?_", "?_", "?_", "?_"],
+    ["package_generated_floor", "?pkg", "?min"],
+    ["number/lessThan", "?gen", "?min"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?gen"],
+        " generated spec files < floor ",
+        ["number/toString", "?min"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "outer-host-loc-ceiling-exceeded", "?pkg", "?detail"],
+    ["package_host_loc", "?pkg", "?loc"],
+    ["package_host_loc_ceiling", "?pkg", "?max"],
+    ["number/greaterThan", "?loc", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?loc"],
+        " handwritten host LOC > ceiling ",
         ["number/toString", "?max"]
       ]
     ]

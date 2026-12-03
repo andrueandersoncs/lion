@@ -7,6 +7,11 @@ import { readJson } from "@lionlang/core/evaluation/reading";
 import { stdlib } from "@lionlang/core/modules";
 import { NotJson } from "@lionlang/core/numbers/exact";
 import { Cause, Console, Effect, Exit, Scheduler } from "effect";
+import {
+  overflowCharCount,
+  shouldRenderInline,
+  shouldTruncateOutput,
+} from "./evaluate-kernel.ts";
 
 export interface EvaluateRequest {
   readonly id: number;
@@ -37,8 +42,8 @@ const INLINE_WIDTH = 64;
 const FUNCTION_MARKER = "\u0000function\u0000";
 
 const truncate = (text: string) =>
-  text.length > MAX_OUTPUT_LENGTH
-    ? `${text.slice(0, MAX_OUTPUT_LENGTH)}\n… (${text.length - MAX_OUTPUT_LENGTH} more characters)`
+  shouldTruncateOutput(text.length, MAX_OUTPUT_LENGTH)
+    ? `${text.slice(0, MAX_OUTPUT_LENGTH)}\n… (${overflowCharCount(text.length, MAX_OUTPUT_LENGTH)} more characters)`
     : text;
 
 const replacer = (_key: string, value: unknown) => {
@@ -80,7 +85,7 @@ const pretty = (value: unknown, indent = ""): string => {
     value === null ||
     typeof value !== "object" ||
     raw.isRawJSON?.(value) === true ||
-    indent.length + compact.length <= INLINE_WIDTH
+    shouldRenderInline(indent.length, compact.length, INLINE_WIDTH)
   ) {
     return compact;
   }

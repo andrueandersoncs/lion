@@ -252,10 +252,18 @@
 - Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes. (`repl-portals-and-swimlanes` is `supported`)
 - Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant. (`spec-proof-trust-policy` is `supported`)
 - Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup. (`wire-dag-bounded-codec` is `supported`)
+- ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12 (`repl-host-ceiling-ratcheted` is `supported`)
+- replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry (`repl-lion-ui-views-verified` is `supported`)
+- encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island (`repl-semantic-graph-custom-element` is `supported`)
+- eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui (`repl-zero-tsx-and-react-deps` is `supported`)
 - add an actionable lookup-table hint to extract-ts complexity-ceiling diagnostics (`extract-complexity-lookup-hint` is `supported`)
 - make lion.run options optional in packages/metrics/src/lion.ts and document REPL vitest Arbitrary.checkEffect in guidelines/testing.md (`metrics-lion-run-optional-options` is `supported`)
 - guard REPL portals, glued wires, active-state axe-core contrast, and swimlane aspect ratio in packages/repl/e2e/editor.spec.ts (`repl-portals-swimlanes-e2e-gate` is `supported`)
 - enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs (`turbo-docs-cache-invariant` is `supported`)
+- every one of the 10 workspace packages has at least one spec-extracted module in policy/spec-targets.json (`all-10-packages-have-specs` is `supported`)
+- outer imperative host shells delegate pure decision logic directly to their extracted verified kernels (`functional-core-shell-splits-wired` is `supported`)
+- policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings (`outer-policy-ratchet-enforced` is `supported`)
+- at least 21 outer verified-kernel specs carry grounded theorems with zero runtimeOnly escape hatches (`outer-verified-kernels-expanded` is `supported`)
 
 ### Fixed
 
@@ -486,7 +494,9 @@
 - We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics. (`freehand-stage1-agent-harness`: `declarative-freehand-stage1-harness` over `mutable-transcript-and-unsandboxed-bash`, `mandatory-shell-in-core`)
 - prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui (`ui-upgrades-and-repl-prune-design`: `ui-upgrades-and-repl-prune` over `keep-unused-shadcn-and-div-dialog`)
 - Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable. (`leanncd-stage1-adoptions`: `gated-stage1-leanncd-adoptions` over `core-tensor-ad-and-global-null-unit`, `unbounded-default-dag-json`)
+- replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island (`repl-on-lion-ui-migration`: `repl-on-lion-ui` over `keep-react-tanstack-repl`, `pure-json-pan-zoom-canvas`)
 - enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs (`turbo-docs-cache-policy`: `turbo-docs-cache-invariant` over `manual-turbo-force`)
+- split pure functional cores out of mixed outer host-io modules into verified Lion specs across all 10 workspace packages without wrapping raw host FFI in runtimeOnly blobs (`functional-core-imperative-shell-split-design`: `functional-core-imperative-shell-split` over `wrap-host-ffi-in-runtime-only`, `monolithic-host-io-modules`)
 
 ### Rules
 
@@ -791,7 +801,13 @@
 - Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes. (rule `repl-partial-hypergraph-portals-and-lanes`)
 - Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant. (rule `spec-proof-trust-audit`)
 - Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup. (rule `wire-dag-opt-in-bounded`)
+- ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12 (rule `repl-host-ceiling-ratcheted-invariant`)
+- replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry (rule `repl-lion-ui-views-verified-invariant`)
+- encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island (rule `repl-semantic-graph-custom-element-invariant`)
+- eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui (rule `repl-zero-tsx-and-react-deps-invariant`)
 - enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs (rule `turbo-docs-cache-inputs-required`)
+- every one of the 10 workspace packages has at least one spec-extracted module in policy/spec-targets.json (rule `all-10-packages-spec-coverage-invariant`)
+- policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings (rule `outer-host-loc-and-generated-floor-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

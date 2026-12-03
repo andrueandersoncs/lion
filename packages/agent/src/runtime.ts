@@ -49,6 +49,7 @@ import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Effect } from "effect";
 import harnessProgram from "./harness.json" with { type: "json" };
+import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
 
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 
@@ -57,7 +58,7 @@ const parseJsonIfString = (input: unknown): unknown =>
 
 /** Rough deterministic token estimator (4 chars ≈ 1 token, minimum 1). */
 export const estimateTokens = (text: string): number =>
-  Math.max(1, Math.ceil(text.length / 4));
+  estimateTokenCountFromLength(text.length);
 
 export interface WorkspaceAdapter {
   readonly editFile: (
