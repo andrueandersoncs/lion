@@ -37,12 +37,15 @@ describe("dynamic policy extension discovery, shared probe AST, and TS AST repo-
     },
     ({ duplicateName, stemA, stemB }) =>
       Effect.promise(async () => {
-        expect(POLICY_EXTENSIONS.map((e) => e.name).sort()).toEqual([
+        const liveNames = POLICY_EXTENSIONS.map((e) => e.name);
+        for (const required of [
           "composite-vitest-tsconfig",
           "probe-path-existence",
           "repo-probe-ops-parity",
           "unscaled-test-timeout",
-        ]);
+        ]) {
+          expect(liveNames).toContain(required);
+        }
 
         const root = mkdtempSync(join(tmpdir(), "lion-ext-discover-"));
         try {

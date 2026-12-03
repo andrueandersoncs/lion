@@ -107,7 +107,8 @@ const probeUnclaimedCommits = (): readonly string[] => {
 };
 
 const probeReadiness = (
-  unclaimedCommits?: readonly string[]
+  unclaimedCommits?: readonly string[],
+  continueMerge = false
 ): ReadinessCheck => {
   const porcelain = gitOut(REPOSITORY, ["worktree", "list", "--porcelain"]);
   const entries = parseWorktreeList(porcelain);
@@ -127,6 +128,7 @@ const probeReadiness = (
     ...(bareMainEntry === undefined
       ? {}
       : { bareMainPath: bareMainEntry.path }),
+    continueMerge,
     current: currentState,
     main: mainState,
     mainBranch,
@@ -142,11 +144,12 @@ const probeReadiness = (
 
 const waitForReadiness = (
   waitSeconds: number,
-  checkUnclaimed = false
+  checkUnclaimed = false,
+  continueMerge = false
 ): ReadinessCheck => {
   const unclaimedCommits = checkUnclaimed ? probeUnclaimedCommits() : undefined;
   const deadline = Date.now() + waitSeconds * 1000;
-  let state = probeReadiness(unclaimedCommits);
+  let state = probeReadiness(unclaimedCommits, continueMerge);
   let logged = false;
   while (
     !state.ok &&
@@ -161,7 +164,7 @@ const waitForReadiness = (
       logged = true;
     }
     sleepMs(Math.min(POLL_INTERVAL_MS, Math.max(100, deadline - Date.now())));
-    state = probeReadiness(unclaimedCommits);
+    state = probeReadiness(unclaimedCommits, continueMerge);
   }
   return state;
 };
@@ -357,18 +360,29 @@ const commitPostMergeGeneratedFiles = (): boolean => {
 const attemptMergeAndFastForward = (input: {
   readonly attempt: number;
   readonly branch: string;
+  readonly continueMerge: boolean;
   readonly mainPath: string;
   readonly maxRetries: number;
   readonly waitSeconds: number;
 }): "complete" | "failed" | "retry" => {
-  const { attempt, branch, mainPath, maxRetries, waitSeconds } = input;
+  const { attempt, branch, continueMerge, mainPath, maxRetries, waitSeconds } =
+    input;
   if (attempt > 0) {
     console.log(
       `Retrying merge-main (attempt ${attempt + 1}/${maxRetries + 1}) after concurrent '${mainBranch}' update...`
     );
   }
   let conflictKind: MergeConflictKind = "none";
-  if (!isAncestor(REPOSITORY, mainBranch, "HEAD")) {
+  if (continueMerge && attempt === 0) {
+    console.log(
+      `Continuing resolved merge into '${branch}' (install/build/regen/commit)...`
+    );
+    const finalized = finalizeStagedMerge();
+    conflictKind = finalized.conflictKind;
+    if (!finalized.ok) {
+      return "failed";
+    }
+  } else if (!isAncestor(REPOSITORY, mainBranch, "HEAD")) {
     const preGitDir = resolveGitDir(REPOSITORY);
     if (preGitDir !== undefined) {
       consumeMergedGeneratedPaths(preGitDir);
@@ -463,9 +477,9 @@ export const runMergeMain = (
   argv: readonly string[] = process.argv.slice(2)
 ): void => {
   assertWorktreeGitHealthy(REPOSITORY);
-  const { checkOnly, maxRetries, traceUnmapped, waitSeconds } =
+  const { checkOnly, continueMerge, maxRetries, traceUnmapped, waitSeconds } =
     parseMergeMainArgs(argv);
-  const initial = waitForReadiness(waitSeconds, true);
+  const initial = waitForReadiness(waitSeconds, true, continueMerge);
   if (!initial.ok) {
     console.error("merge-main BLOCKED:");
     for (const blocker of initial.blockers) {
@@ -477,7 +491,7 @@ export const runMergeMain = (
   reportOrTraceUnmappedTests(checkOnly, traceUnmapped);
   if (checkOnly) {
     console.log(
-      `merge-main READY: branch '${initial.branch}' (${REPOSITORY}) -> '${mainBranch}' (${initial.mainPath}), retries=${maxRetries}.`
+      `merge-main READY: branch '${initial.branch}' (${REPOSITORY}) -> '${mainBranch}' (${initial.mainPath}), retries=${maxRetries}${continueMerge ? ", mode=continue" : ""}.`
     );
     return;
   }
@@ -487,6 +501,7 @@ export const runMergeMain = (
     const outcome = attemptMergeAndFastForward({
       attempt,
       branch: initial.branch,
+      continueMerge,
       mainPath: initial.mainPath,
       maxRetries,
       waitSeconds,

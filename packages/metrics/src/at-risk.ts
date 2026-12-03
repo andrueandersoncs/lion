@@ -10,7 +10,10 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { extractStaticProbeCalls, globBaseDir } from "./probe-ast.ts";
+import {
+  extractStaticProbeCalls,
+  probeGlobBaseDir as globBaseDir,
+} from "./probe-ast.ts";
 
 /** Path-reading `repo/*` probe ops tracked for at-risk rule impact analysis. */
 export const AT_RISK_READ_OPS = [

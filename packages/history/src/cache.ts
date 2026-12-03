@@ -26,8 +26,8 @@ import {
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   discoverDistBuiltPackages as discoverDistBuiltPackagesImpl,
+  distFreshnessDigest as distFreshnessDigestImpl,
   findStaleBuiltPackages as findStaleBuiltPackagesImpl,
-  treeFreshness,
 } from "./dist-freshness.ts";
 import { ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
@@ -55,38 +55,20 @@ const HISTORY_GENERATED_PAGES = new Set([
  * Dynamically discovers every workspace package under `packages/` whose
  * `package.json` declares a `scripts.build` producing a `dist/` output.
  */
-export const discoverDistBuiltPackages = (
-  repository: string
-): readonly string[] => discoverDistBuiltPackagesImpl(repository);
+export const discoverDistBuiltPackages = discoverDistBuiltPackagesImpl;
 
 /**
  * Returns sorted names of `dist/`-producing workspace packages whose `dist/` is
  * missing/empty or older than any non-test file under `src/` or `package.json`.
  */
-export const findStaleBuiltPackages = (repository: string): readonly string[] =>
-  findStaleBuiltPackagesImpl(repository);
+export const findStaleBuiltPackages = findStaleBuiltPackagesImpl;
 
 /**
  * Fast SHA-256 digest of file counts and latest mtimes across all compiled
  * workspace `dist/` directories so `historyFingerprint` invalidates across
  * rebuilds and branch switches.
  */
-export const distFreshnessDigest = (repository: string): string => {
-  const pkgs = new Set<string>([
-    "cli",
-    "core",
-    ...discoverDistBuiltPackages(repository),
-  ]);
-  const hash = createHash("sha256");
-  for (const pkg of [...pkgs].sort()) {
-    const info = treeFreshness(
-      join(repository, "packages", pkg, "dist"),
-      false
-    );
-    hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
-  }
-  return hash.digest("hex");
-};
+export const distFreshnessDigest = distFreshnessDigestImpl;
 
 /** True when caching is explicitly disabled via `LION_HISTORY_NO_CACHE=1`. */
 export const isHistoryCacheDisabled = (): boolean =>

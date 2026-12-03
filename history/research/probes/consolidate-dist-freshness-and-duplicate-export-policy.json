@@ -1,0 +1,73 @@
+[
+  {
+    "case": "single-canonical-dist-freshness",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "metricsDist", ["repo/read", "packages/metrics/src/dist-freshness.ts"]],
+      ["define", "historyCache", ["repo/read", "packages/history/src/cache.ts"]],
+      ["define", "historyDist", ["repo/read", "packages/history/src/dist-freshness.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "metricsDist", ["quote", "export const scanDistTree"]],
+            ["string/includes", "metricsDist", ["quote", "export const discoverDistBuiltPackageNames"]],
+            ["string/includes", "historyCache", ["quote", "dist-freshness.ts"]],
+            ["boolean/not", ["string/includes", "historyCache", ["quote", "const treeFreshness ="]]],
+            ["string/includes", "historyDist", ["quote", "scanDistTree"]],
+            ["boolean/not", ["string/includes", "historyDist", ["quote", "const newestMtimeIn ="]]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-duplicate-tooling-exports-gate",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants/duplicate-tooling-exports.json"]],
+      ["define", "colFiles", ["repo/files", "packages/metrics/src/policy/duplicate-tooling-exports.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "invFiles"], 0],
+            ["number/greaterThan", ["array/length", "colFiles"], 0]
+          ],
+          [
+            "begin",
+            ["define", "invSrc", ["repo/read", "policy/invariants/duplicate-tooling-exports.json"]],
+            ["define", "colSrc", ["repo/read", "packages/metrics/src/policy/duplicate-tooling-exports.ts"]],
+            ["define", "extSrc", ["repo/read", "packages/metrics/src/policy/extensions.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "invSrc", ["quote", "duplicate-tooling-export"]],
+                  ["string/includes", "invSrc", ["quote", "tooling_symbol_def"]],
+                  ["string/includes", "colSrc", ["quote", "collectNonDelegatingToolingExports"]],
+                  ["string/includes", "colSrc", ["quote", "duplicateToolingExportsExtension"]],
+                  [
+                    "or",
+                    ["string/includes", "extSrc", ["quote", "duplicateToolingExportsExtension"]],
+                    ["string/includes", "extSrc", ["quote", "discoverPolicyExtensionFiles"]]
+                  ]
+                ],
+                ["quote", "works"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

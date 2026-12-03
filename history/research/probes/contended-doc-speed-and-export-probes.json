@@ -62,6 +62,7 @@
       ["define", "files", ["repo/files", "policy/invariants"]],
       ["define", "extFiles", ["repo/files", "packages/metrics/src/policy"]],
       ["define", "exts", ["repo/read", "packages/metrics/src/policy/extensions.ts"]],
+      ["define", "plugin", ["repo/read", "packages/metrics/src/policy/repo-probe-ops.ts"]],
       [
         "cond",
         [
@@ -69,7 +70,12 @@
             "and",
             ["array/includes?", "files", "policy/invariants/repo-probe-ops-parity.json"],
             ["array/includes?", "extFiles", "packages/metrics/src/policy/repo-probe-ops.ts"],
-            ["string/includes", "exts", "loadPolicyExtensions"]
+            ["string/includes", "plugin", "repoProbeOpsParityExtension"],
+            [
+              "or",
+              ["string/includes", "exts", "repoProbeOpsParityExtension"],
+              ["string/includes", "exts", "discoverPolicyExtensionFiles"]
+            ]
           ],
           ["quote", "enforced"]
         ],

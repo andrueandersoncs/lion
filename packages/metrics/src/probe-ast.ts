@@ -16,7 +16,7 @@ const LEADING_DOT_SLASH = /^\.\//;
  * Strips any glob suffix from a `repo/files` pattern, returning its static base
  * directory (or `"."` when the first segment is a wildcard).
  */
-export const globBaseDir = (pattern: string): string => {
+export const probeGlobBaseDir = (pattern: string): string => {
   const cleaned = pattern.replace(LEADING_DOT_SLASH, "");
   if (!HAS_GLOB.test(cleaned)) {
     return cleaned.length === 0 ? "." : cleaned;

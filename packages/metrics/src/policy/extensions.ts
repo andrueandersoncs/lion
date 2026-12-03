@@ -1,31 +1,22 @@
 /**
- * Dynamic auto-discovery loader for modular repository policy extensions.
+ * Auto-discovered registry of modular repository policy collector extensions.
  *
- * Adding a new policy invariant requires ONLY adding:
- *   1. `policy/invariants/<topic>.json`
- *   2. `packages/metrics/src/policy/<topic>.ts` exporting a `PolicyExtensionSpec`
- *
- * Zero edits to `extensions.ts`, `policy.ts`, or `policy/repo-invariants.json`
- * are needed, permanently eliminating central-registry merge conflicts and
- * unregistered-extension drift.
+ * Adding a new policy invariant requires ONLY dropping a standalone
+ * `policy/invariants/<topic>.json` file and a collector module under
+ * `packages/metrics/src/policy/<topic>.ts` exporting a `PolicyExtensionSpec` —
+ * zero edits to `extensions.ts`, `policy.ts`, or `policy/repo-invariants.json`.
  */
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { PolicyExtensionSpec } from "./types.ts";
 
-const EXCLUDED_FILES = new Set(["extensions.ts", "types.ts"]);
+const EXCLUDED_EXTENSION_FILES = new Set(["extensions.ts", "types.ts"]);
 
-const isPolicyExtensionSpec = (value: unknown): value is PolicyExtensionSpec =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as Record<string, unknown>).name === "string" &&
-  typeof (value as Record<string, unknown>).collectAtoms === "function";
-
-/** Lists sorted `.ts` policy extension module filenames in `dir`. */
+/** Returns sorted plugin `.ts` filenames in `dir`, excluding registry, type, and test files. */
 export const discoverPolicyExtensionFiles = (
   dir: string = import.meta.dirname
-): readonly string[] => {
+): string[] => {
   if (!existsSync(dir)) {
     return [];
   }
@@ -36,14 +27,29 @@ export const discoverPolicyExtensionFiles = (
         entry.name.endsWith(".ts") &&
         !entry.name.endsWith(".test.ts") &&
         !entry.name.endsWith(".d.ts") &&
-        !EXCLUDED_FILES.has(entry.name)
+        !EXCLUDED_EXTENSION_FILES.has(entry.name)
     )
     .map((entry) => entry.name)
     .sort();
 };
 
+/** Runtime type guard identifying exported `PolicyExtensionSpec` objects. */
+export const isPolicyExtensionSpec = (
+  value: unknown
+): value is PolicyExtensionSpec => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.name === "string" &&
+    candidate.name.length > 0 &&
+    typeof candidate.collectAtoms === "function"
+  );
+};
+
 /**
- * Dynamically imports every discovered policy extension module in `dir`,
+ * Strictly imports every discovered policy extension module in `dir`,
  * validating that each exports at least one `PolicyExtensionSpec` and that all
  * extension names are unique.
  */
@@ -74,8 +80,31 @@ export const loadPolicyExtensions = async (
       loaded.push(spec);
     }
   }
-  return loaded;
+  return loaded.sort((a, b) => a.name.localeCompare(b.name));
+};
+
+/**
+ * Dynamically imports every discovered plugin file in `dir` and returns all
+ * exported `PolicyExtensionSpec` instances in deterministic name order.
+ */
+export const loadPolicyExtensionsFromDir = async (
+  dir: string
+): Promise<readonly PolicyExtensionSpec[]> => {
+  const files = discoverPolicyExtensionFiles(dir);
+  const byName = new Map<string, PolicyExtensionSpec>();
+  for (const file of files) {
+    const mod = (await import(pathToFileURL(join(dir, file)).href)) as Record<
+      string,
+      unknown
+    >;
+    for (const exported of Object.values(mod)) {
+      if (isPolicyExtensionSpec(exported)) {
+        byName.set(exported.name, exported);
+      }
+    }
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 };
 
 export const POLICY_EXTENSIONS: readonly PolicyExtensionSpec[] =
-  await loadPolicyExtensions();
+  await loadPolicyExtensionsFromDir(import.meta.dirname);
