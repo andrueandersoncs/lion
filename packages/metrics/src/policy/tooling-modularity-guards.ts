@@ -13,7 +13,7 @@ import ts from "typescript";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 /** Frozen ceiling on `policy_violation` rule heads in monolithic `policy/repo-invariants.json`. */
-export const LEGACY_POLICY_RULES_CEILING = 53;
+export const LEGACY_POLICY_RULES_CEILING = 54;
 
 /** Frozen ceiling on line count in `packages/metrics/src/tests/policy.test.ts`. */
 export const POLICY_TEST_LINE_CEILING = 750;

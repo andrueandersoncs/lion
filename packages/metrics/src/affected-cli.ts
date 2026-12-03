@@ -695,6 +695,35 @@ export const formatAffectedTimingSummary = (
   return `Affected summary: ${timings.length} check(s) ${status} in ${totalSeconds.toFixed(1)}s (${executed.length} ran${cacheNote})${slowNote}`;
 };
 
+/**
+ * Canonicalizes an `affected --run` check identifier for clean-tree telemetry
+ * caching by stripping volatile execution-tuning flags (`--maxWorkers=...` or
+ * `--maxWorkers <n>`) so retries under different host load still hit cache.
+ */
+export const canonicalCheckKey = (
+  folder: string,
+  program: string,
+  words: readonly string[]
+): string => {
+  const normalized: string[] = [];
+  let skipNext = false;
+  for (const word of words) {
+    if (skipNext) {
+      skipNext = false;
+      continue;
+    }
+    if (word.startsWith("--maxWorkers=")) {
+      continue;
+    }
+    if (word === "--maxWorkers") {
+      skipNext = true;
+      continue;
+    }
+    normalized.push(word);
+  }
+  return `${folder}: ${[program, ...normalized].join(" ")}`;
+};
+
 interface PickedCommandResult {
   readonly failure?: FailedCheckSummary;
   readonly timing: AffectedCheckTiming;
@@ -723,7 +752,8 @@ const runPickedCommand = async (input: {
     words,
   } = input;
   const check = `${folder}: ${[program, ...words].join(" ")}`;
-  if (cachedPasses.has(check)) {
+  const cacheKey = canonicalCheckKey(folder, program, words);
+  if (cachedPasses.has(cacheKey) || cachedPasses.has(check)) {
     console.log(
       buffered
         ? formatParallelProgress("cached", {
@@ -772,7 +802,7 @@ const runPickedCommand = async (input: {
     }
   }
   logCheck({
-    check,
+    check: cacheKey,
     passed,
     seconds: elapsed,
     tree,

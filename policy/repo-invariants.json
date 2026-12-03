@@ -925,6 +925,15 @@
   ],
   [
     "relation",
+    "raw_test_timeout",
+    ["file", "line", "ms"],
+    {
+      "certified": true,
+      "description": "Raw numeric Vitest timeout literal (>= 15000 ms) in a workspace test file that bypasses vitest.shared.ts load scaling"
+    }
+  ],
+  [
+    "relation",
     "turbo_build_task",
     [
       "task",
@@ -2547,6 +2556,23 @@
   ],
   [
     "rule",
+    ["policy_violation", "raw-test-timeout-override", "?file", "?detail"],
+    ["raw_test_timeout", "?file", "?line", "?ms"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "line ",
+        ["number/toString", "?line"],
+        ": timeout: ",
+        ["number/toString", "?ms"],
+        "ms"
+      ]
+    ]
+  ],
+  [
+    "rule",
     [
       "policy_violation",
       "missing-policy-hint",
@@ -3199,6 +3225,11 @@
       "policy_hint",
       "pure-kernel-boundary",
       "remove forbidden Effect/host import {detail} from pure kernel {subject}"
+    ],
+    [
+      "policy_hint",
+      "raw-test-timeout-override",
+      "omit redundant timeout <= 120_000 (vitest.shared.ts already load-scales 120s-360s) or wrap > 120s in scaledVitestTimeout(...) from vitest.shared.ts in {subject} ({detail})"
     ],
     [
       "policy_hint",
