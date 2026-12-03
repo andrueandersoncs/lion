@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 484 questions have been decided, 255 records explain them, and of what the records assert, 1331 hold when Lion is run, 0 are broken, 656 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 486 questions have been decided, 256 records explain them, and of what the records assert, 1335 hold when Lion is run, 0 are broken, 658 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -490,6 +490,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`recursive-define-lambda-binding`](#recursive-define-lambda-binding) | `recursive-define-lambda-binding` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
 | 2026-12-03 | [`extract-spec-ast-validator-into-spec-grammar-rules`](#extract-spec-ast-validator-into-spec-grammar-rules) | `lion-extracted-spec-ast-validator` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
 | 2026-12-03 | [`extract-stage0-presync-before-stage1`](#extract-stage0-presync-before-stage1) | `stage0-presync-drifted-bootstrap-specs` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
+| 2026-12-03 | [`docs-model-repo-semantic-3way-merge`](#docs-model-repo-semantic-3way-merge) | `lion-extracted-docs-model-semantic-merge` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
+| 2026-12-03 | [`guideline-bullet-length-and-merge-safety-policy`](#guideline-bullet-length-and-merge-safety-policy) | `modular-docs-model-merge-safety-policy` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 
 <a id="program-representation"></a>
 
@@ -11412,3 +11414,44 @@ Recorded 2026-12-03 in `history/notes/root-stage0-presync-and-spec-ast-extractio
 Now: `stage0-presync-drifted-bootstrap-specs`.
 
 - 2026-12-03 `extract-stage0-presync-before-stage1`: `stage0-presync-drifted-bootstrap-specs` over `manual-two-step-extract-spec-sequencing`: "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only" (`root-stage0-presync-and-spec-ast-extraction.json`)
+
+<a id="docs-model-repo-semantic-3way-merge"></a>
+
+## docs-model-repo-semantic-3way-merge
+
+Now: `lion-extracted-docs-model-semantic-merge`.
+
+- 2026-12-03 `docs-model-repo-semantic-3way-merge`: `lion-extracted-docs-model-semantic-merge` over `manual-guidelines-conflict-resolution`: "add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits" (`root-docs-model-semantic-merge.json`)
+
+<a id="root-docs-model-semantic-merge"></a>
+
+### Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy
+
+Recorded 2026-12-03 in `history/notes/root-docs-model-semantic-merge.json`.
+
+**Context.** Back-to-back merge-main runs hit manual merge conflicts in docs-model/repo/guidelines.json because concurrent worktrees appended documentation to the same giant >1100-character JSON bullet lines while docs-model/repo/*.json had no semantic 3-way merge rule in SEMANTIC_MERGE_RULES.
+
+**Decision.** We will add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits, and enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters.
+
+**Consequences.** Eliminates recurring concurrent merge conflicts across docs-model/repo/guidelines.json, agents.json, and readme.json via a fail-closed Lion-extracted 3-way semantic merger and prevents mega-bullets from accumulating in guidelines.json.
+
+**Alternatives considered.**
+
+- Keep resolving docs-model/repo/guidelines.json merge conflicts manually whenever concurrent worktrees edit guidelines. Forces repeated manual conflict resolution across concurrent worktrees whenever two branches touch docs-model/repo/guidelines.json, agents.json, or readme.json.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `docs-model-repo-semantic-3way-merge`: `lion-extracted-docs-model-semantic-merge`. "add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits"
+- Holds when Lion is run: rule `docs-model-repo-uses-semantic-3way-merge` holds. "add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits"
+- Holds when Lion is run: `docs-model-repo-semantic-merge-registered` is `supported`. "add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits"
+- Stated, not checked by running Lion: decided `guideline-bullet-length-and-merge-safety-policy`: `modular-docs-model-merge-safety-policy`. "enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters"
+- Holds when Lion is run: rule `docs-model-guidelines-stay-modular-and-mergeable` holds. "enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters"
+- Holds when Lion is run: `docs-model-merge-safety-policy-enforced` is `supported`. "enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters"
+
+<a id="guideline-bullet-length-and-merge-safety-policy"></a>
+
+## guideline-bullet-length-and-merge-safety-policy
+
+Now: `modular-docs-model-merge-safety-policy`.
+
+- 2026-12-03 `guideline-bullet-length-and-merge-safety-policy`: `modular-docs-model-merge-safety-policy` over `unbounded-guideline-mega-bullets`: "enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters" (`root-docs-model-semantic-merge.json`)

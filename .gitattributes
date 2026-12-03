@@ -41,6 +41,7 @@ policy/repo-invariants.json merge=lion-generated
 policy/invariants/*.json merge=lion-generated
 packages/metrics/src/affected.json merge=lion-generated
 history/core.json merge=lion-generated
+docs-model/repo/*.json merge=lion-generated
 
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
@@ -213,6 +214,7 @@ packages/metrics/src/bayesian-posterior.ts merge=lion-generated
 packages/metrics/src/cli-args-kernel.ts merge=lion-generated
 packages/metrics/src/codelet-credit-kernel.ts merge=lion-generated
 packages/metrics/src/codelet-credit.ts merge=lion-generated
+packages/metrics/src/docs-model-merge.ts merge=lion-generated
 packages/metrics/src/git-spawn-env-kernel.ts merge=lion-generated
 packages/metrics/src/grid-cases.ts merge=lion-generated
 packages/metrics/src/harness-stats-kernel.ts merge=lion-generated
@@ -223,6 +225,7 @@ packages/metrics/src/marker-block-merge.ts merge=lion-generated
 packages/metrics/src/merge-file-sets.ts merge=lion-generated
 packages/metrics/src/mutations.ts merge=lion-generated
 packages/metrics/src/outer-boundary-kernel.ts merge=lion-generated
+packages/metrics/src/policy/docs-model-merge-safety.ts merge=lion-generated
 packages/metrics/src/policy/extract-bootstrap-safety.ts merge=lion-generated
 packages/metrics/src/policy/metrics-cli-flag-validation.ts merge=lion-generated
 packages/metrics/src/policy/policy-test-fixtures.ts merge=lion-generated

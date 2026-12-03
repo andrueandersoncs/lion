@@ -669,6 +669,10 @@
       "target": "packages/metrics/src/codelet-credit.ts"
     },
     {
+      "spec": "specs/metrics/docs-model-merge.lion.json",
+      "target": "packages/metrics/src/docs-model-merge.ts"
+    },
+    {
       "spec": "specs/metrics/git-spawn-env-kernel.lion.json",
       "target": "packages/metrics/src/git-spawn-env-kernel.ts"
     },
@@ -707,6 +711,10 @@
     {
       "spec": "specs/metrics/outer-boundary-kernel.lion.json",
       "target": "packages/metrics/src/outer-boundary-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-docs-model-merge-safety.lion.json",
+      "target": "packages/metrics/src/policy/docs-model-merge-safety.ts"
     },
     {
       "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
@@ -1129,6 +1137,7 @@
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
+    "packages/metrics/src/docs-model-merge.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
@@ -1139,6 +1148,7 @@
     "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
+    "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",

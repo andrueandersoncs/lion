@@ -288,6 +288,7 @@
 - findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected. (`probe-cond-unquoted-binding-scan` is `supported`)
 - pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only (`extract-stage0-presyncs-drifted-bootstrap-specs` is `supported`)
 - extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines (`spec-ast-validator-extracted-and-extract-ts-shrunk` is `supported`)
+- add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (`docs-model-repo-semantic-merge-registered` is `supported`)
 
 ### Fixed
 
@@ -308,6 +309,7 @@
 - (3) update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerated via `bun run docs` while keeping `AGENTS.md` under 200 lines) to codify `bunx vitest run <path>`, `bun run merge-main --continue`, and modular whole-class policy prevention. (`agents-docs-codify-anti-recurrence-playbook` is `documented`)
 - Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json. (`guidelines-codify-spec-first-anti-workaround` is `documented`)
 - Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration. (`research-viewer-generated-page` is `present`; `research-viewer-manifest-coverage` is `registered`; `research-viewer-site-navigation` is `wired`)
+- enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters (`docs-model-merge-safety-policy-enforced` is `supported`)
 
 ### Decided
 
@@ -542,6 +544,8 @@
 - Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda. (`recursive-define-lambda-binding`: `recursive-define-lambda-binding` over `post-hoc-define-binding-only`)
 - extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines (`extract-spec-ast-validator-into-spec-grammar-rules`: `lion-extracted-spec-ast-validator` over `keep-handwritten-ast-walker-in-extract-ts`)
 - pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only (`extract-stage0-presync-before-stage1`: `stage0-presync-drifted-bootstrap-specs` over `manual-two-step-extract-spec-sequencing`)
+- add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (`docs-model-repo-semantic-3way-merge`: `lion-extracted-docs-model-semantic-merge` over `manual-guidelines-conflict-resolution`)
+- enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters (`guideline-bullet-length-and-merge-safety-policy`: `modular-docs-model-merge-safety-policy` over `unbounded-guideline-mega-bullets`)
 
 ### Rules
 
@@ -871,6 +875,8 @@
 - Escape JSDoc comments and pre-bind self-recursive define lambdas in both Stage-0 and self-hosted Lion spec compilers, and scan cond test clauses for unquoted probe bindings. (rule `compiler-jsdoc-recursive-define-and-probe-cond-lint-invariant`)
 - pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only (rule `extract-presyncs-drifted-bootstrap-specs-before-stage1`)
 - extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines (rule `pure-spec-ast-validator-lives-in-spec-grammar-rules`)
+- enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters (rule `docs-model-guidelines-stay-modular-and-mergeable`)
+- add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (rule `docs-model-repo-uses-semantic-3way-merge`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 
