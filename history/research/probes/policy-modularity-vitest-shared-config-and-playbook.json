@@ -1,0 +1,93 @@
+[
+  {
+    "case": "policy-modularity-enforces-extensions-and-ceiling",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "hasExt", ["=", 1, ["array/length", ["repo/files", "packages/metrics/src/policy/policy-modularity.ts"]]]],
+      ["define", "hasInv", ["=", 1, ["array/length", ["repo/files", "policy/invariants/policy-modularity.json"]]]],
+      ["define", "hasTest", ["=", 1, ["array/length", ["repo/files", "packages/metrics/src/tests/policy-modularity.test.ts"]]]],
+      ["define", "reg", ["repo/read", "packages/metrics/src/policy/extensions.ts"]],
+      [
+        "cond",
+        [
+          ["and", "hasExt", "hasInv", "hasTest", ["string/includes", "reg", ["quote", "policyModularityExtension"]]],
+          [
+            "begin",
+            ["define", "inv", ["repo/read", "policy/invariants/policy-modularity.json"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "inv", ["quote", "unregistered-policy-extension"]],
+                  ["string/includes", "inv", ["quote", "monolithic-policy-growth"]]
+                ],
+                ["quote", "enforced"]
+              ],
+              ["else", ["quote", "unprotected"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "unprotected"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-enforces-shared-vitest-config-ast",
+    "area": "tests",
+    "program": [
+      "begin",
+      ["define", "hasExt", ["=", 1, ["array/length", ["repo/files", "packages/metrics/src/policy/vitest-shared-config.ts"]]]],
+      ["define", "hasInv", ["=", 1, ["array/length", ["repo/files", "policy/invariants/vitest-shared-config.json"]]]],
+      ["define", "hasTest", ["=", 1, ["array/length", ["repo/files", "packages/metrics/src/tests/vitest-shared-config.test.ts"]]]],
+      ["define", "reg", ["repo/read", "packages/metrics/src/policy/extensions.ts"]],
+      [
+        "cond",
+        [
+          ["and", "hasExt", "hasInv", "hasTest", ["string/includes", "reg", ["quote", "vitestSharedConfigExtension"]]],
+          [
+            "begin",
+            ["define", "inv", ["repo/read", "policy/invariants/vitest-shared-config.json"]],
+            [
+              "cond",
+              [
+                ["string/includes", "inv", ["quote", "vitest-config-missing-shared"]],
+                ["quote", "enforced"]
+              ],
+              ["else", ["quote", "unprotected"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "unprotected"]]
+      ]
+    ]
+  },
+  {
+    "case": "agents-docs-codify-anti-recurrence-playbook",
+    "area": "docs",
+    "program": [
+      "begin",
+      ["define", "agents", ["repo/read", "AGENTS.md"]],
+      ["define", "agentsModel", ["repo/read", "docs-model/repo/agents.json"]],
+      ["define", "guidelinesModel", ["repo/read", "docs-model/repo/guidelines.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "agentsModel", ["quote", "bunx vitest run"]],
+            ["string/includes", "agentsModel", ["quote", "merge-main --continue"]],
+            ["string/includes", "agentsModel", ["quote", "policy/invariants/"]],
+            ["string/includes", "guidelinesModel", ["quote", "policy/invariants/"]],
+            ["string/includes", "agents", ["quote", "bunx vitest run"]],
+            ["string/includes", "agents", ["quote", "merge-main --continue"]],
+            ["string/includes", "agents", ["quote", "policy/invariants/"]]
+          ],
+          ["quote", "documented"]
+        ],
+        ["else", ["quote", "undocumented"]]
+      ]
+    ]
+  }
+]

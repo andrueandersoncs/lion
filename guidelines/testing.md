@@ -8,7 +8,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 - **Framework**: Vitest with @effect/vitest
 - **Test files**: `src/**/*.test.ts` pattern
 - **Test runner**: `vitest run` for CI, `vitest` for watch mode
-- **Time limit**: 120 seconds a test, set as `testTimeout` in each package's `vitest.config.ts`. A property's time depends on the machine, so do not rely on the default of five seconds. CI runs one package's suite at a time, with `bun run test --concurrency=1`, so that a suite has the runner's cores to itself.
+- **Time limit & cache isolation**: Every workspace `vitest.config.ts` must spread `...sharedVitestTestConfig()` from `../../vitest.shared.ts` (providing load-scaled 120s–360s timeouts and per-package `fsModuleCachePath: "node_modules/.vitest-cache"` isolation) without hardcoded `testTimeout` or `fsModuleCachePath` overrides. Never add raw numeric per-test timeouts; wrap >120s budgets in `scaledTestTimeoutMs(...)`. CI runs one package's suite at a time, with `bun run test --concurrency=1`, so that a suite has the runner's cores to itself.
 
 ## Write Property-Based Tests
 
@@ -55,6 +55,7 @@ describe("number/add", () => {
 ```
 
 ## Running Single Tests
-- Run specific test file from the repository root (root `vitest.config.ts` delegates to `packages/*/vitest.config.ts` with each package's `@/` aliases and load-scaled timeouts): `bunx vitest run packages/<pkg>/src/.../file.test.ts`
+- Run a specific test file from the repository root (root `vitest.config.ts` delegates to `packages/*/vitest.config.ts` with each package's `@/` aliases and load-scaled timeouts; avoid `bun run --cwd packages/<pkg> test -- <path>`, which breaks on chained test scripts like `packages/history`): `bunx vitest run packages/<pkg>/src/.../file.test.ts`
 - Run tests matching pattern: `bunx vitest run --reporter=verbose "pattern"`
 - Run with coverage: `bunx vitest run --coverage`
+- **Anti-recurrence policy invariants**: When a bug or friction pattern represents a recurring class across files or packages, add a standalone modular policy invariant in `policy/invariants/<topic>.json` + `packages/metrics/src/policy/<topic>.ts` (registered in `packages/metrics/src/policy/extensions.ts`) with its own test file `packages/metrics/src/tests/<topic>.test.ts`, rather than appending to monolithic `policy/repo-invariants.json` or `packages/metrics/src/tests/policy.test.ts`.

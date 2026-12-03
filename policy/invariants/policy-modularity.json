@@ -1,0 +1,77 @@
+[
+  "begin",
+  [
+    "relation",
+    "policy_extension_registration",
+    ["path", "registered"],
+    {
+      "certified": true,
+      "description": "Whether a collector module under packages/metrics/src/policy/*.ts is imported and registered in POLICY_EXTENSIONS",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "monolithic_policy_rule_count",
+    ["count"],
+    {
+      "certified": true,
+      "description": "Number of policy_violation rules declared directly inside monolithic policy/repo-invariants.json"
+    }
+  ],
+  [
+    "relation",
+    "monolithic_policy_rule_ceiling",
+    ["max_count"],
+    {
+      "certified": true,
+      "description": "Monotonic upper bound freezing monolithic policy/repo-invariants.json so new invariants live in policy/invariants/<topic>.json"
+    }
+  ],
+  [
+    "fact",
+    ["monolithic_policy_rule_ceiling", 54],
+    [
+      "policy_hint",
+      "unregistered-policy-extension",
+      "import and register {subject} in POLICY_EXTENSIONS inside packages/metrics/src/policy/extensions.ts"
+    ],
+    [
+      "policy_hint",
+      "monolithic-policy-growth",
+      "move new policy rules out of monolithic policy/repo-invariants.json ({detail}) into a standalone policy/invariants/<topic>.json file"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "unregistered-policy-extension",
+      "?path",
+      "packages/metrics/src/policy/extensions.ts"
+    ],
+    ["policy_extension_registration", "?path", false]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "monolithic-policy-growth",
+      "policy/repo-invariants.json",
+      "?detail"
+    ],
+    ["monolithic_policy_rule_count", "?count"],
+    ["monolithic_policy_rule_ceiling", "?max"],
+    ["number/greaterThan", "?count", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?count"],
+        " rules > ceiling ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ]
+]

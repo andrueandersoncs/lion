@@ -1,0 +1,26 @@
+[
+  "begin",
+  [
+    "relation",
+    "vitest_shared_config_issue",
+    ["pkg", "detail"],
+    {
+      "certified": true,
+      "description": "Workspace vitest.config.ts missing sharedVitestTestConfig() or overriding testTimeout/fsModuleCachePath",
+      "key": ["pkg", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "vitest-config-missing-shared",
+      "spread ...sharedVitestTestConfig() from ../../vitest.shared.ts inside test: { ... } and remove hardcoded testTimeout/fsModuleCachePath overrides in {subject} ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "vitest-config-missing-shared", "?pkg", "?detail"],
+    ["vitest_shared_config_issue", "?pkg", "?detail"]
+  ]
+]
