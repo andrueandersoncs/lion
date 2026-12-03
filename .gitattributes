@@ -243,6 +243,7 @@ packages/metrics/src/reach-health.ts merge=lion-generated
 packages/metrics/src/reach-map-merge-kernel.ts merge=lion-generated
 packages/metrics/src/reach-map-ops.ts merge=lion-generated
 packages/metrics/src/report.ts merge=lion-generated
+packages/metrics/src/semantic-merge-engines.ts merge=lion-generated
 packages/metrics/src/skill-eval.ts merge=lion-generated
 packages/metrics/src/spec-dsl-hints.ts merge=lion-generated
 packages/metrics/src/spec-grammar-rules.ts merge=lion-generated

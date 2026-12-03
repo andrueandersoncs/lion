@@ -1,0 +1,1834 @@
+{
+  "module": "metrics-semantic-merge-engines",
+  "target": "packages/metrics/src/semantic-merge-engines.ts",
+  "tier": "compiled-module",
+  "description": "Pure zero-I/O 3-way semantic merge engines and compact Lion JSON formatter extracted from merge-driver.ts.",
+  "types": {
+    "SemanticMergeResult": "| {\n      readonly conflicts: readonly [];\n      readonly merged: string;\n      readonly ok: true;\n    }\n  | {\n      readonly conflicts: readonly string[];\n      readonly merged?: undefined;\n      readonly ok: false;\n      readonly reason: string;\n    }",
+    "FrictionMergeResult": "SemanticMergeResult",
+    "MessageRulesMergeResult": "SemanticMergeResult",
+    "PolicyInvariantsMergeResult": "SemanticMergeResult",
+    "private:ProgramSection": "\"define\" | \"invariant\" | \"relation\" | \"rule\" | \"schema\""
+  },
+  "interfaces": {
+    "LionFactDocMergeSpec": "{\n  readonly keyOf: (atom: unknown) => string | undefined;\n  readonly label: string;\n  readonly preferOursOnConflict?: boolean | undefined;\n  readonly rejectDuplicateKeys?: boolean | undefined;\n  readonly requireEmptyPrefix?: boolean | undefined;\n}",
+    "LionProgramMergeOptions": "{\n  readonly factKeyOf?: ((atom: unknown) => string | undefined) | undefined;\n  readonly label?: string | undefined;\n  readonly preferOursOnConflict?: boolean | undefined;\n  readonly singletonFactRelations?: ReadonlySet<string> | undefined;\n}",
+    "private:FactDocEntry": "{\n  readonly item: unknown;\n  readonly key: string;\n}",
+    "private:ParsedLionFactDoc": "{\n  readonly entries: readonly FactDocEntry[];\n  readonly prefix: readonly unknown[];\n}",
+    "private:ResearchReadmeRow": "{\n  readonly item: string;\n  readonly key: string;\n}",
+    "private:ParsedResearchReadme": "{\n  readonly prefix: string;\n  readonly rows: readonly ResearchReadmeRow[];\n  readonly suffix: string | null;\n}",
+    "private:ProgramFactBlock": "{\n  readonly atoms: readonly unknown[];\n  readonly group: string;\n}",
+    "private:ProgramNonFact": "{\n  readonly form: unknown;\n  readonly key: string;\n  readonly section: ProgramSection;\n}",
+    "private:ProgramTrailing": "{\n  readonly present: boolean;\n  readonly value?: unknown;\n}",
+    "private:ParsedLionProgram": "{\n  readonly factBlocks: readonly ProgramFactBlock[];\n  readonly keyIndices: ReadonlyMap<string, readonly number[]>;\n  readonly nonFacts: readonly ProgramNonFact[];\n  readonly trailing: ProgramTrailing;\n}"
+  },
+  "constants": [
+    {
+      "name": "MARKDOWN_TABLE_SEP_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^\\|(?:\\s*:?-+:?\\s*\\|)+$", ""]
+    },
+    {
+      "name": "RESEARCH_ROW_KEY_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^\\|\\s*`([^`]+)`", ""]
+    },
+    {
+      "name": "PROGRAM_SECTION_HEADS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "define"],
+          ["quote", "invariant"],
+          ["quote", "relation"],
+          ["quote", "rule"],
+          ["quote", "schema"]
+        ]
+      ]
+    },
+    {
+      "name": "PROGRAM_SECTION_ORDER",
+      "export": false,
+      "type": "readonly ProgramSection[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "define"],
+        ["quote", "schema"],
+        ["quote", "relation"],
+        ["quote", "rule"],
+        ["quote", "invariant"]
+      ]
+    },
+    {
+      "name": "POLICY_SINGLETON_FACTS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "complexity_ceiling"],
+          ["quote", "mutation_stale_ceiling"],
+          ["quote", "spec_coverage_floor"]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseLionFactDoc",
+      "export": false,
+      "params": [
+        ["text", "string"],
+        ["spec", "LionFactDocMergeSpec"]
+      ],
+      "returns": "ParsedLionFactDoc | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "parsed", [".call", ["global", "JSON"], "parse", "text"]],
+          [
+            "if",
+            [
+              "or",
+              ["not", [".call", ["global", "Array"], "isArray", "parsed"]],
+              ["not", ["value/equals?", ["index", "parsed", 0], ["quote", "begin"]]],
+              ["number/lessThan", [".", "parsed", "length"], 2]
+            ],
+            ["return", ["undefined"]]
+          ],
+          ["define", "last", [".call", "parsed", "at", -1]],
+          ["define", "prefix", [".call", "parsed", "slice", 1, -1]],
+          [
+            "if",
+            [
+              "or",
+              ["not", [".call", ["global", "Array"], "isArray", "last"]],
+              ["not", ["value/equals?", ["index", "last", 0], ["quote", "fact"]]],
+              [
+                "and",
+                ["value/equals?", [".", "spec", "requireEmptyPrefix"], true],
+                ["number/greaterThan", [".", "prefix", "length"], 0]
+              ]
+            ],
+            ["return", ["undefined"]]
+          ],
+          ["define", "entries", ["as", ["array/make"], "FactDocEntry[]"]],
+          ["define", "seen", ["new", "Set<string>"]],
+          [
+            "for-range",
+            "i",
+            1,
+            [".", "last", "length"],
+            [
+              "block",
+              ["define", "atom", ["index", "last", "i"]],
+              ["define", "key", [".call", "spec", "keyOf", "atom"]],
+              [
+                "if",
+                [
+                  "or",
+                  ["value/equals?", "key", ["undefined"]],
+                  [
+                    "and",
+                    ["value/equals?", [".", "spec", "rejectDuplicateKeys"], true],
+                    [".call", "seen", "has", "key"]
+                  ]
+                ],
+                ["return", ["undefined"]]
+              ],
+              [".call", "seen", "add", "key"],
+              [".call", "entries", "push", { "item": "atom", "key": "key" }]
+            ]
+          ],
+          ["return", { "entries": "entries", "prefix": "prefix" }]
+        ],
+        "_err",
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "resolveThreeWayItem",
+      "export": false,
+      "typeParams": "T",
+      "params": [
+        ["baseSerialized", "string | undefined"],
+        ["ours", "T | undefined"],
+        ["theirs", "T | undefined"],
+        ["preferOursOnConflict", "boolean"]
+      ],
+      "returns": "{ readonly item?: T | undefined; readonly ok: boolean }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "oursSerialized",
+          [
+            "cond",
+            [["value/equals?", "ours", ["undefined"]], ["undefined"]],
+            ["else", [".call", ["global", "JSON"], "stringify", "ours"]]
+          ]
+        ],
+        [
+          "define",
+          "theirsSerialized",
+          [
+            "cond",
+            [["value/equals?", "theirs", ["undefined"]], ["undefined"]],
+            ["else", [".call", ["global", "JSON"], "stringify", "theirs"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["value/equals?", "oursSerialized", "theirsSerialized"],
+            ["value/equals?", "theirsSerialized", "baseSerialized"]
+          ],
+          ["return", { "item": "ours", "ok": true }]
+        ],
+        [
+          "if",
+          ["value/equals?", "oursSerialized", "baseSerialized"],
+          ["return", { "item": "theirs", "ok": true }]
+        ],
+        [
+          "if",
+          "preferOursOnConflict",
+          ["return", { "item": ["??", "ours", "theirs"], "ok": true }]
+        ],
+        ["return", { "ok": false }]
+      ]
+    },
+    {
+      "name": "mergeOrderedKeyedEntries",
+      "export": false,
+      "typeParams": "T",
+      "params": [
+        ["baseEntries", "readonly { readonly item: T; readonly key: string }[]"],
+        ["oursEntries", "readonly { readonly item: T; readonly key: string }[]"],
+        ["theirsEntries", "readonly { readonly item: T; readonly key: string }[]"],
+        ["preferOurs", "boolean"]
+      ],
+      "returns": "{ readonly conflicts: readonly string[]; readonly merged: readonly T[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseMap", ["new", "Map<string, string>"]],
+        [
+          "for-of",
+          "entry",
+          "baseEntries",
+          [
+            ".call",
+            "baseMap",
+            "set",
+            [".", "entry", "key"],
+            [".call", ["global", "JSON"], "stringify", [".", "entry", "item"]]
+          ]
+        ],
+        ["define", "oursMap", ["new", "Map<string, T>"]],
+        [
+          "for-of",
+          "entry",
+          "oursEntries",
+          [".call", "oursMap", "set", [".", "entry", "key"], [".", "entry", "item"]]
+        ],
+        ["define", "theirsMap", ["new", "Map<string, T>"]],
+        [
+          "for-of",
+          "entry",
+          "theirsEntries",
+          [".call", "theirsMap", "set", [".", "entry", "key"], [".", "entry", "item"]]
+        ],
+        ["define", "orderedKeys", ["new", "Set<string>"]],
+        ["for-of", "entry", "baseEntries", [".call", "orderedKeys", "add", [".", "entry", "key"]]],
+        ["for-of", "entry", "oursEntries", [".call", "orderedKeys", "add", [".", "entry", "key"]]],
+        ["for-of", "entry", "theirsEntries", [".call", "orderedKeys", "add", [".", "entry", "key"]]],
+        ["define", "merged", ["as", ["array/make"], "T[]"]],
+        ["define", "conflicts", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "key",
+          "orderedKeys",
+          [
+            "block",
+            [
+              "define",
+              "res",
+              [
+                "resolveThreeWayItem",
+                [".call", "baseMap", "get", "key"],
+                [".call", "oursMap", "get", "key"],
+                [".call", "theirsMap", "get", "key"],
+                "preferOurs"
+              ]
+            ],
+            [
+              "if",
+              ["not", [".", "res", "ok"]],
+              [".call", "conflicts", "push", "key"],
+              [
+                "if",
+                ["not", ["value/equals?", [".", "res", "item"], ["undefined"]]],
+                [".call", "merged", "push", [".", "res", "item"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "conflicts": "conflicts", "merged": "merged" }]
+      ]
+    },
+    {
+      "name": "formatCompactInline",
+      "export": false,
+      "params": [["value", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "value"],
+          [
+            "block",
+            ["define", "parts", ["as", ["array/make"], "string[]"]],
+            [
+              "for-of",
+              "item",
+              "value",
+              [".call", "parts", "push", ["formatCompactInline", "item"]]
+            ],
+            ["return", ["string/concat", ["quote", "["], [".call", "parts", "join", ["quote", ", "]], ["quote", "]"]]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", ["typeof", "value"], ["quote", "object"]],
+            ["not", ["value/equals?", "value", null]]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "entries",
+              [".call", ["global", "Object"], "entries", ["as", "value", "Record<string, unknown>"]]
+            ],
+            [
+              "if",
+              ["value/equals?", [".", "entries", "length"], 0],
+              ["return", ["quote", "{}"]]
+            ],
+            ["define", "pairs", ["as", ["array/make"], "string[]"]],
+            [
+              "for-of",
+              "entry",
+              "entries",
+              [
+                ".call",
+                "pairs",
+                "push",
+                [
+                  "string/concat",
+                  [".call", ["global", "JSON"], "stringify", ["index", "entry", 0]],
+                  ["quote", ": "],
+                  ["formatCompactInline", ["index", "entry", 1]]
+                ]
+              ]
+            ],
+            ["return", ["string/concat", ["quote", "{ "], [".call", "pairs", "join", ["quote", ", "]], ["quote", " }"]]]
+          ]
+        ],
+        ["return", [".call", ["global", "JSON"], "stringify", "value"]]
+      ]
+    },
+    {
+      "name": "shouldExpandLionArray",
+      "export": false,
+      "params": [
+        ["arr", "readonly unknown[]"],
+        ["depth", "number"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", "depth", 0],
+            ["value/equals?", ["index", "arr", 0], ["quote", "begin"]]
+          ],
+          ["return", true]
+        ],
+        [
+          "return",
+          [
+            "and",
+            ["value/equals?", ["index", "arr", 0], ["quote", "fact"]],
+            ["number/greaterThan", [".", "arr", "length"], 2]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatCompactNode",
+      "export": false,
+      "params": [
+        ["value", "unknown"],
+        ["indent", "number"],
+        ["maxInlineWidth", "number"],
+        ["depth", "number"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "value"],
+          [
+            "block",
+            [
+              "if",
+              ["value/equals?", [".", "value", "length"], 0],
+              ["return", ["quote", "[]"]]
+            ],
+            [
+              "if",
+              ["not", ["shouldExpandLionArray", "value", "depth"]],
+              [
+                "block",
+                ["define", "inline", ["formatCompactInline", "value"]],
+                [
+                  "if",
+                  ["number/lessThanOrEqualTo", ["number/add", "indent", [".", "inline", "length"]], "maxInlineWidth"],
+                  ["return", "inline"]
+                ]
+              ]
+            ],
+            ["define", "pad", [".call", ["quote", " "], "repeat", ["number/add", "indent", 2]]],
+            ["define", "closePad", [".call", ["quote", " "], "repeat", "indent"]],
+            ["define", "items", ["as", ["array/make"], "string[]"]],
+            [
+              "for-of",
+              "item",
+              "value",
+              [
+                ".call",
+                "items",
+                "push",
+                [
+                  "string/concat",
+                  "pad",
+                  ["formatCompactNode", "item", ["number/add", "indent", 2], "maxInlineWidth", ["number/add", "depth", 1]]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "string/concat",
+                ["quote", "[\n"],
+                [".call", "items", "join", ["quote", ",\n"]],
+                ["quote", "\n"],
+                "closePad",
+                ["quote", "]"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", ["typeof", "value"], ["quote", "object"]],
+            ["not", ["value/equals?", "value", null]]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "entries",
+              [".call", ["global", "Object"], "entries", ["as", "value", "Record<string, unknown>"]]
+            ],
+            [
+              "if",
+              ["value/equals?", [".", "entries", "length"], 0],
+              ["return", ["quote", "{}"]]
+            ],
+            ["define", "inline", ["formatCompactInline", "value"]],
+            [
+              "if",
+              ["number/lessThanOrEqualTo", ["number/add", "indent", [".", "inline", "length"]], "maxInlineWidth"],
+              ["return", "inline"]
+            ],
+            ["define", "pad", [".call", ["quote", " "], "repeat", ["number/add", "indent", 2]]],
+            ["define", "closePad", [".call", ["quote", " "], "repeat", "indent"]],
+            ["define", "props", ["as", ["array/make"], "string[]"]],
+            [
+              "for-of",
+              "entry",
+              "entries",
+              [
+                ".call",
+                "props",
+                "push",
+                [
+                  "string/concat",
+                  "pad",
+                  [".call", ["global", "JSON"], "stringify", ["index", "entry", 0]],
+                  ["quote", ": "],
+                  [
+                    "formatCompactNode",
+                    ["index", "entry", 1],
+                    ["number/add", "indent", 2],
+                    "maxInlineWidth",
+                    ["number/add", "depth", 1]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "string/concat",
+                ["quote", "{\n"],
+                [".call", "props", "join", ["quote", ",\n"]],
+                ["quote", "\n"],
+                "closePad",
+                ["quote", "}"]
+              ]
+            ]
+          ]
+        ],
+        ["return", [".call", ["global", "JSON"], "stringify", "value"]]
+      ]
+    },
+    {
+      "name": "formatCompactLionJson",
+      "export": true,
+      "doc": "Formats a Lion JSON program compactly (matching Biome's 80-column style): short arrays and objects stay inline, while top-level [\"begin\", ...] and multi-atom [\"fact\", ...] blocks keep one entry per line without the 2x line explosion produced by JSON.stringify(doc, null, 2).",
+      "params": [
+        ["value", "unknown"],
+        ["maxInlineWidth?", "number"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "width", ["??", "maxInlineWidth", 80]],
+        ["return", ["string/concat", ["formatCompactNode", "value", 0, "width", 0], ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "mergeLionFactDocJson",
+      "export": true,
+      "doc": "Generic 3-way semantic union-merger for Lion [\"begin\", ...prefix, [\"fact\", ...]] JSON documents. Reconciles declaration/rule prefixes and merges fact atoms by spec.keyOf in deterministic order (base, then ours, then theirs), failing safely with conflicting keys when both sides diverge on the same key.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["spec", "LionFactDocMergeSpec"]
+      ],
+      "returns": "SemanticMergeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "cond",
+            [["value/equals?", "baseText", ["undefined"]], ["undefined"]],
+            ["else", ["parseLionFactDoc", "baseText", "spec"]]
+          ]
+        ],
+        ["define", "ours", ["parseLionFactDoc", "oursText", "spec"]],
+        ["define", "theirs", ["parseLionFactDoc", "theirsText", "spec"]],
+        [
+          "if",
+          [
+            "or",
+            [
+              "and",
+              ["not", ["value/equals?", "baseText", ["undefined"]]],
+              ["value/equals?", "base", ["undefined"]]
+            ],
+            ["value/equals?", "ours", ["undefined"]],
+            ["value/equals?", "theirs", ["undefined"]]
+          ],
+          [
+            "return",
+            {
+              "conflicts": ["array/make"],
+              "ok": false,
+              "reason": ["string/concat", ["quote", "invalid "], [".", "spec", "label"], ["quote", " JSON structure"]]
+            }
+          ]
+        ],
+        ["define", "preferOurs", ["value/equals?", [".", "spec", "preferOursOnConflict"], true]],
+        [
+          "define",
+          "resolvedPrefix",
+          [
+            "cond",
+            [
+              ["value/equals?", [".", "spec", "requireEmptyPrefix"], true],
+              { "item": ["as", ["array/make"], "readonly unknown[]"], "ok": true }
+            ],
+            [
+              "else",
+              [
+                "resolveThreeWayItem",
+                [
+                  "cond",
+                  [["value/equals?", "base", ["undefined"]], ["undefined"]],
+                  ["else", [".call", ["global", "JSON"], "stringify", [".", "base", "prefix"]]]
+                ],
+                [".", "ours", "prefix"],
+                [".", "theirs", "prefix"],
+                "preferOurs"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".", "resolvedPrefix", "ok"]],
+            ["value/equals?", [".", "resolvedPrefix", "item"], ["undefined"]]
+          ],
+          [
+            "return",
+            {
+              "conflicts": ["array/make", ["quote", "<rules-prefix>"]],
+              "ok": false,
+              "reason": [
+                "string/concat",
+                ["quote", "conflicting edits to "],
+                [".", "spec", "label"],
+                ["quote", " relation/rule declarations"]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "baseEntries",
+          [
+            "cond",
+            [["value/equals?", "base", ["undefined"]], ["as", ["array/make"], "readonly FactDocEntry[]"]],
+            ["else", [".", "base", "entries"]]
+          ]
+        ],
+        [
+          "define",
+          "factRes",
+          ["mergeOrderedKeyedEntries", "baseEntries", [".", "ours", "entries"], [".", "theirs", "entries"], "preferOurs"]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "factRes", "conflicts"], "length"], 0],
+          [
+            "return",
+            {
+              "conflicts": [".", "factRes", "conflicts"],
+              "ok": false,
+              "reason": [
+                "string/concat",
+                ["quote", "conflicting edits to "],
+                [".", "spec", "label"],
+                ["quote", " key(s): "],
+                [".call", [".", "factRes", "conflicts"], "join", ["quote", ", "]]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "mergedDoc",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["spread", [".", "resolvedPrefix", "item"]],
+            ["array/make", ["quote", "fact"], ["spread", [".", "factRes", "merged"]]]
+          ]
+        ],
+        [
+          "return",
+          {
+            "conflicts": ["array/make"],
+            "merged": ["formatCompactLionJson", "mergedDoc"],
+            "ok": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "frictionLessonKey",
+      "export": false,
+      "params": [["atom", "unknown"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "atom"],
+            ["number/greaterThanOrEqualTo", [".", "atom", "length"], 7],
+            ["value/equals?", ["index", "atom", 0], ["quote", "friction_lesson"]],
+            ["value/equals?", ["typeof", ["index", "atom", 1]], ["quote", "string"]]
+          ],
+          ["return", ["as", ["index", "atom", 1], "string"]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "mergeFrictionJson",
+      "export": true,
+      "doc": "Canonical 3-way semantic union-merger for policy/friction.json and policy/friction/*.json, keyed by friction_lesson id.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["options?", "{ readonly preferOursOnConflict?: boolean | undefined }"]
+      ],
+      "returns": "FrictionMergeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "preferOurs",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], ["undefined"]],
+            ["else", [".", "options", "preferOursOnConflict"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "mergeLionFactDocJson",
+            "baseText",
+            "oursText",
+            "theirsText",
+            {
+              "keyOf": "frictionLessonKey",
+              "label": ["quote", "friction_lesson"],
+              "preferOursOnConflict": "preferOurs",
+              "rejectDuplicateKeys": true,
+              "requireEmptyPrefix": true
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mergeFrictionLessonsJson",
+      "export": true,
+      "doc": "Convenience wrapper over mergeFrictionJson returning the merged JSON text or undefined on same-id conflict / malformed input.",
+      "params": [
+        ["baseText", "string"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["options?", "{ readonly preferOursOnConflict?: boolean | undefined }"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "result", ["mergeFrictionJson", "baseText", "oursText", "theirsText", "options"]],
+        [
+          "if",
+          [".", "result", "ok"],
+          ["return", [".", "result", "merged"]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "mergeFrictionJsonTexts",
+      "export": true,
+      "doc": "Convenience wrapper over mergeFrictionJson that prefers ours on same-id divergence and falls back to oursText on malformed JSON.",
+      "params": [
+        ["baseText", "string"],
+        ["oursText", "string"],
+        ["theirsText", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "??",
+          [
+            "mergeFrictionLessonsJson",
+            "baseText",
+            "oursText",
+            "theirsText",
+            { "preferOursOnConflict": true }
+          ],
+          "oursText"
+        ]
+      ]
+    },
+    {
+      "name": "messageRuleFactKey",
+      "export": false,
+      "params": [["fact", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "fact"],
+            ["value/equals?", ["typeof", ["index", "fact", 0]], ["quote", "string"]]
+          ],
+          [
+            "block",
+            ["define", "head", ["as", ["index", "fact", 0], "string"]],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "or",
+                  ["value/equals?", "head", ["quote", "stated"]],
+                  ["value/equals?", "head", ["quote", "kept"]]
+                ],
+                ["value/equals?", ["typeof", ["index", "fact", 1]], ["quote", "string"]]
+              ],
+              ["return", ["string/concat", "head", ["quote", ":"], ["as", ["index", "fact", 1], "string"]]]
+            ],
+            [
+              "if",
+              ["value/equals?", "head", ["quote", "reads"]],
+              [
+                "return",
+                [
+                  "string/concat",
+                  ["quote", "reads:"],
+                  [".call", ["global", "JSON"], "stringify", ["index", "fact", 1]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["string/concat", ["quote", "raw:"], [".call", ["global", "JSON"], "stringify", "fact"]]]
+      ]
+    },
+    {
+      "name": "mergeMessageRulesJson",
+      "export": true,
+      "doc": "Canonical 3-way semantic union-merger for packages/metrics/src/message-rules.json, keyed by stated/kept rule name and reads message text.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["options?", "{ readonly preferOursOnConflict?: boolean | undefined }"]
+      ],
+      "returns": "MessageRulesMergeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "preferOurs",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], ["undefined"]],
+            ["else", [".", "options", "preferOursOnConflict"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "mergeLionFactDocJson",
+            "baseText",
+            "oursText",
+            "theirsText",
+            {
+              "keyOf": "messageRuleFactKey",
+              "label": ["quote", "message-rules"],
+              "preferOursOnConflict": "preferOurs"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findRunsTableHeaderIdx",
+      "export": false,
+      "params": [
+        ["lines", "readonly string[]"],
+        ["runsHeadingIdx", "number"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-range",
+          "i",
+          ["number/add", "runsHeadingIdx", 1],
+          ["number/subtract", [".", "lines", "length"], 1],
+          [
+            "block",
+            ["define", "line", ["??", ["index", "lines", "i"], ["quote", ""]]],
+            ["define", "next", ["??", ["index", "lines", ["number/add", "i", 1]], ["quote", ""]]],
+            [
+              "if",
+              [
+                "and",
+                [".call", [".call", "line", "trimStart"], "startsWith", ["quote", "|"]],
+                [".call", "MARKDOWN_TABLE_SEP_RE", "test", [".call", "next", "trim"]]
+              ],
+              ["return", "i"]
+            ]
+          ]
+        ],
+        ["return", -1]
+      ]
+    },
+    {
+      "name": "parseResearchReadme",
+      "export": false,
+      "params": [["text", "string"]],
+      "returns": "ParsedResearchReadme | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lines", [".call", "text", "split", ["quote", "\n"]]],
+        ["let", "runsHeadingIdx", -1],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "lines", "length"],
+          [
+            "block",
+            ["define", "line", ["??", ["index", "lines", "i"], ["quote", ""]]],
+            [
+              "if",
+              ["value/equals?", [".call", "line", "trim"], ["quote", "## Runs"]],
+              ["block", ["set!", "runsHeadingIdx", "i"], ["break"]]
+            ]
+          ]
+        ],
+        ["if", ["value/equals?", "runsHeadingIdx", -1], ["return", ["undefined"]]],
+        ["define", "headerIdx", ["findRunsTableHeaderIdx", "lines", "runsHeadingIdx"]],
+        ["if", ["value/equals?", "headerIdx", -1], ["return", ["undefined"]]],
+        ["define", "sepIdx", ["number/add", "headerIdx", 1]],
+        ["let", "rowEndIdx", ["number/add", "sepIdx", 1]],
+        ["define", "rows", ["as", ["array/make"], "ResearchReadmeRow[]"]],
+        ["define", "seenKeys", ["new", "Set<string>"]],
+        [
+          "while",
+          ["number/lessThan", "rowEndIdx", [".", "lines", "length"]],
+          [
+            "block",
+            ["define", "line", ["??", ["index", "lines", "rowEndIdx"], ["quote", ""]]],
+            [
+              "if",
+              ["not", [".call", [".call", "line", "trimStart"], "startsWith", ["quote", "|"]]],
+              ["break"]
+            ],
+            ["define", "match", [".call", "RESEARCH_ROW_KEY_RE", "exec", [".call", "line", "trimStart"]]],
+            [
+              "define",
+              "key",
+              [
+                "cond",
+                [["value/equals?", "match", null], ["undefined"]],
+                ["else", ["index", "match", 1]]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "key", ["undefined"]],
+                [".call", "seenKeys", "has", "key"]
+              ],
+              ["return", ["undefined"]]
+            ],
+            [".call", "seenKeys", "add", "key"],
+            [".call", "rows", "push", { "item": "line", "key": "key" }],
+            ["set!", "rowEndIdx", ["number/add", "rowEndIdx", 1]]
+          ]
+        ],
+        [
+          "define",
+          "suffix",
+          [
+            "cond",
+            [
+              ["number/lessThan", "rowEndIdx", [".", "lines", "length"]],
+              [".call", [".call", "lines", "slice", "rowEndIdx"], "join", ["quote", "\n"]]
+            ],
+            ["else", null]
+          ]
+        ],
+        [
+          "return",
+          {
+            "prefix": [".call", [".call", "lines", "slice", 0, ["number/add", "sepIdx", 1]], "join", ["quote", "\n"]],
+            "rows": "rows",
+            "suffix": "suffix"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "mergeResearchReadmeMarkdown",
+      "export": true,
+      "doc": "Canonical 3-way semantic union-merger for research/README.md, keyed by Markdown run id (| `<run>` ) in the ## Runs table.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["options?", "{ readonly preferOursOnConflict?: boolean | undefined }"]
+      ],
+      "returns": "SemanticMergeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "cond",
+            [["value/equals?", "baseText", ["undefined"]], ["undefined"]],
+            ["else", ["parseResearchReadme", "baseText"]]
+          ]
+        ],
+        ["define", "ours", ["parseResearchReadme", "oursText"]],
+        ["define", "theirs", ["parseResearchReadme", "theirsText"]],
+        [
+          "if",
+          [
+            "or",
+            [
+              "and",
+              ["not", ["value/equals?", "baseText", ["undefined"]]],
+              ["value/equals?", "base", ["undefined"]]
+            ],
+            ["value/equals?", "ours", ["undefined"]],
+            ["value/equals?", "theirs", ["undefined"]]
+          ],
+          [
+            "return",
+            {
+              "conflicts": ["array/make"],
+              "ok": false,
+              "reason": ["quote", "invalid research/README.md Runs table structure"]
+            }
+          ]
+        ],
+        [
+          "define",
+          "preferOurs",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], false],
+            ["else", ["value/equals?", [".", "options", "preferOursOnConflict"], true]]
+          ]
+        ],
+        [
+          "define",
+          "resolvedPrefix",
+          [
+            "resolveThreeWayItem",
+            [
+              "cond",
+              [["value/equals?", "base", ["undefined"]], ["undefined"]],
+              ["else", [".call", ["global", "JSON"], "stringify", [".", "base", "prefix"]]]
+            ],
+            [".", "ours", "prefix"],
+            [".", "theirs", "prefix"],
+            "preferOurs"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".", "resolvedPrefix", "ok"]],
+            ["value/equals?", [".", "resolvedPrefix", "item"], ["undefined"]]
+          ],
+          [
+            "return",
+            {
+              "conflicts": ["array/make", ["quote", "<prefix>"]],
+              "ok": false,
+              "reason": ["quote", "conflicting edits to research/README.md prose before ## Runs"]
+            }
+          ]
+        ],
+        [
+          "define",
+          "resolvedSuffix",
+          [
+            "resolveThreeWayItem",
+            [
+              "cond",
+              [["value/equals?", "base", ["undefined"]], ["undefined"]],
+              ["else", [".call", ["global", "JSON"], "stringify", [".", "base", "suffix"]]]
+            ],
+            [".", "ours", "suffix"],
+            [".", "theirs", "suffix"],
+            "preferOurs"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".", "resolvedSuffix", "ok"]],
+            ["value/equals?", [".", "resolvedSuffix", "item"], ["undefined"]]
+          ],
+          [
+            "return",
+            {
+              "conflicts": ["array/make", ["quote", "<suffix>"]],
+              "ok": false,
+              "reason": ["quote", "conflicting edits to research/README.md prose after ## Runs"]
+            }
+          ]
+        ],
+        [
+          "define",
+          "baseRows",
+          [
+            "cond",
+            [["value/equals?", "base", ["undefined"]], ["as", ["array/make"], "readonly ResearchReadmeRow[]"]],
+            ["else", [".", "base", "rows"]]
+          ]
+        ],
+        [
+          "define",
+          "rowRes",
+          ["mergeOrderedKeyedEntries", "baseRows", [".", "ours", "rows"], [".", "theirs", "rows"], "preferOurs"]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "rowRes", "conflicts"], "length"], 0],
+          [
+            "return",
+            {
+              "conflicts": [".", "rowRes", "conflicts"],
+              "ok": false,
+              "reason": [
+                "string/concat",
+                ["quote", "conflicting edits to research/README.md run(s): "],
+                [".call", [".", "rowRes", "conflicts"], "join", ["quote", ", "]]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "parts",
+          ["as", ["array/make", [".", "resolvedPrefix", "item"], ["spread", [".", "rowRes", "merged"]]], "string[]"]
+        ],
+        [
+          "if",
+          ["not", ["value/equals?", [".", "resolvedSuffix", "item"], null]],
+          [".call", "parts", "push", [".", "resolvedSuffix", "item"]]
+        ],
+        [
+          "return",
+          {
+            "conflicts": ["array/make"],
+            "merged": [".call", "parts", "join", ["quote", "\n"]],
+            "ok": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "extractRelationKeyIndices",
+      "export": false,
+      "params": [["form", "readonly unknown[]"]],
+      "returns": "{ readonly indices: readonly number[]; readonly name: string } | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["value/equals?", ["index", "form", 0], ["quote", "relation"]]],
+            ["not", ["value/equals?", ["typeof", ["index", "form", 1]], ["quote", "string"]]],
+            ["not", [".call", ["global", "Array"], "isArray", ["index", "form", 2]]],
+            ["not", ["value/equals?", ["typeof", ["index", "form", 3]], ["quote", "object"]]],
+            ["value/equals?", ["index", "form", 3], null]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "meta", ["as", ["index", "form", 3], "{ readonly key?: unknown }"]],
+        ["define", "metaKey", [".", "meta", "key"]],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "metaKey"]],
+            ["value/equals?", [".", "metaKey", "length"], 0]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "cols", ["as", ["index", "form", 2], "readonly unknown[]"]],
+        ["define", "indices", ["as", ["array/make"], "number[]"]],
+        [
+          "for-of",
+          "col",
+          "metaKey",
+          [
+            "block",
+            ["define", "idx", [".call", "cols", "indexOf", "col"]],
+            ["if", ["number/lessThan", "idx", 0], ["return", ["undefined"]]],
+            [".call", "indices", "push", "idx"]
+          ]
+        ],
+        ["return", { "indices": "indices", "name": ["as", ["index", "form", 1], "string"] }]
+      ]
+    },
+    {
+      "name": "nonFactKeyOf",
+      "export": false,
+      "params": [
+        ["section", "ProgramSection"],
+        ["form", "readonly unknown[]"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "or",
+              ["value/equals?", "section", ["quote", "define"]],
+              ["value/equals?", "section", ["quote", "relation"]],
+              ["value/equals?", "section", ["quote", "schema"]]
+            ],
+            ["value/equals?", ["typeof", ["index", "form", 1]], ["quote", "string"]]
+          ],
+          ["return", ["string/concat", "section", ["quote", ":"], ["as", ["index", "form", 1], "string"]]]
+        ],
+        [
+          "return",
+          ["string/concat", "section", ["quote", ":"], [".call", ["global", "JSON"], "stringify", "form"]]
+        ]
+      ]
+    },
+    {
+      "name": "parseLionProgram",
+      "export": false,
+      "params": [["text", "string"]],
+      "returns": "ParsedLionProgram | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "parsed", [".call", ["global", "JSON"], "parse", "text"]],
+          [
+            "if",
+            [
+              "or",
+              ["not", [".call", ["global", "Array"], "isArray", "parsed"]],
+              ["not", ["value/equals?", ["index", "parsed", 0], ["quote", "begin"]]],
+              ["number/lessThan", [".", "parsed", "length"], 2]
+            ],
+            ["return", ["undefined"]]
+          ],
+          ["define", "factBlocks", ["as", ["array/make"], "ProgramFactBlock[]"]],
+          ["define", "keyIndices", ["new", "Map<string, readonly number[]>"]],
+          ["define", "nonFacts", ["as", ["array/make"], "ProgramNonFact[]"]],
+          ["let", "trailing", ["as", { "present": false }, "ProgramTrailing"]],
+          [
+            "for-range",
+            "i",
+            1,
+            [".", "parsed", "length"],
+            [
+              "block",
+              ["define", "form", ["index", "parsed", "i"]],
+              [
+                "if",
+                ["not", [".call", ["global", "Array"], "isArray", "form"]],
+                [
+                  "block",
+                  [
+                    "if",
+                    ["not", ["value/equals?", "i", ["number/subtract", [".", "parsed", "length"], 1]]],
+                    ["return", ["undefined"]]
+                  ],
+                  ["set!", "trailing", { "present": true, "value": "form" }],
+                  ["continue"]
+                ]
+              ],
+              ["define", "head", ["index", "form", 0]],
+              [
+                "if",
+                ["value/equals?", "head", ["quote", "fact"]],
+                [
+                  "block",
+                  ["define", "atoms", [".call", "form", "slice", 1]],
+                  ["define", "firstAtom", ["index", "atoms", 0]],
+                  [
+                    "define",
+                    "group",
+                    [
+                      "cond",
+                      [
+                        [
+                          "and",
+                          [".call", ["global", "Array"], "isArray", "firstAtom"],
+                          ["value/equals?", ["typeof", ["index", "firstAtom", 0]], ["quote", "string"]]
+                        ],
+                        ["as", ["index", "firstAtom", 0], "string"]
+                      ],
+                      ["else", ["string/concat", ["quote", "block-"], [".call", [".", "factBlocks", "length"], "toString"]]]
+                    ]
+                  ],
+                  [".call", "factBlocks", "push", { "atoms": "atoms", "group": "group" }],
+                  ["continue"]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  ["not", ["value/equals?", ["typeof", "head"], ["quote", "string"]]],
+                  ["not", [".call", "PROGRAM_SECTION_HEADS", "has", ["as", "head", "string"]]]
+                ],
+                ["return", ["undefined"]]
+              ],
+              ["define", "section", ["as", "head", "ProgramSection"]],
+              ["define", "relKey", ["extractRelationKeyIndices", "form"]],
+              [
+                "if",
+                ["not", ["value/equals?", "relKey", ["undefined"]]],
+                [".call", "keyIndices", "set", [".", "relKey", "name"], [".", "relKey", "indices"]]
+              ],
+              [".call", "nonFacts", "push", { "form": "form", "key": ["nonFactKeyOf", "section", "form"], "section": "section" }]
+            ]
+          ],
+          [
+            "return",
+            {
+              "factBlocks": "factBlocks",
+              "keyIndices": "keyIndices",
+              "nonFacts": "nonFacts",
+              "trailing": "trailing"
+            }
+          ]
+        ],
+        "_err",
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "deriveProgramFactKey",
+      "export": false,
+      "params": [
+        ["atom", "unknown"],
+        ["keyIndices", "ReadonlyMap<string, readonly number[]>"],
+        ["options?", "LionProgramMergeOptions"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["value/equals?", "options", ["undefined"]]],
+            ["not", ["value/equals?", [".", "options", "factKeyOf"], ["undefined"]]]
+          ],
+          [
+            "block",
+            ["define", "custom", [".call", "options", "factKeyOf", "atom"]],
+            ["if", ["not", ["value/equals?", "custom", ["undefined"]]], ["return", "custom"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "atom"],
+            ["value/equals?", ["typeof", ["index", "atom", 0]], ["quote", "string"]]
+          ],
+          [
+            "block",
+            ["define", "rel", ["as", ["index", "atom", 0], "string"]],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "options", ["undefined"]]],
+                ["not", ["value/equals?", [".", "options", "singletonFactRelations"], ["undefined"]]],
+                [".call", [".", "options", "singletonFactRelations"], "has", "rel"]
+              ],
+              ["return", ["string/concat", ["quote", "threshold:"], "rel"]]
+            ],
+            ["define", "indices", [".call", "keyIndices", "get", "rel"]],
+            [
+              "if",
+              ["not", ["value/equals?", "indices", ["undefined"]]],
+              [
+                "block",
+                ["define", "keyVals", ["as", ["array/make"], "unknown[]"]],
+                [
+                  "for-of",
+                  "idx",
+                  "indices",
+                  [".call", "keyVals", "push", ["index", "atom", ["number/add", "idx", 1]]]
+                ],
+                [
+                  "return",
+                  [
+                    "string/concat",
+                    ["quote", "fact:"],
+                    "rel",
+                    ["quote", ":"],
+                    [".call", ["global", "JSON"], "stringify", "keyVals"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["string/concat", ["quote", "fact:"], [".call", ["global", "JSON"], "stringify", "atom"]]]
+      ]
+    },
+    {
+      "name": "flattenProgramFacts",
+      "export": false,
+      "params": [
+        ["doc", "ParsedLionProgram | undefined"],
+        ["keyIndices", "ReadonlyMap<string, readonly number[]>"],
+        ["options?", "LionProgramMergeOptions"]
+      ],
+      "returns": "{ readonly entries: readonly FactDocEntry[]; readonly groups: ReadonlyMap<string, string> }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "entries", ["as", ["array/make"], "FactDocEntry[]"]],
+        ["define", "groups", ["new", "Map<string, string>"]],
+        ["if", ["value/equals?", "doc", ["undefined"]], ["return", { "entries": "entries", "groups": "groups" }]],
+        [
+          "for-of",
+          "block",
+          [".", "doc", "factBlocks"],
+          [
+            "for-of",
+            "atom",
+            [".", "block", "atoms"],
+            [
+              "block",
+              ["define", "key", ["deriveProgramFactKey", "atom", "keyIndices", "options"]],
+              [".call", "entries", "push", { "item": "atom", "key": "key" }],
+              [
+                "if",
+                ["not", [".call", "groups", "has", "key"]],
+                [".call", "groups", "set", "key", [".", "block", "group"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "entries": "entries", "groups": "groups" }]
+      ]
+    },
+    {
+      "name": "groupMergedFacts",
+      "export": false,
+      "params": [
+        ["mergedAtoms", "readonly unknown[]"],
+        ["keyIndices", "ReadonlyMap<string, readonly number[]>"],
+        ["groupMaps", "readonly ReadonlyMap<string, string>[]"],
+        ["options?", "LionProgramMergeOptions"]
+      ],
+      "returns": "unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "byGroup", ["new", "Map<string, unknown[]>"]],
+        ["define", "groupOrder", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "atom",
+          "mergedAtoms",
+          [
+            "block",
+            ["define", "key", ["deriveProgramFactKey", "atom", "keyIndices", "options"]],
+            ["let", "group", ["as", ["undefined"], "string | undefined"]],
+            [
+              "for-of",
+              "gm",
+              "groupMaps",
+              [
+                "block",
+                ["set!", "group", [".call", "gm", "get", "key"]],
+                ["if", ["not", ["value/equals?", "group", ["undefined"]]], ["break"]]
+              ]
+            ],
+            ["define", "resolvedGroup", ["??", "group", ["quote", "facts"]]],
+            ["define", "list", [".call", "byGroup", "get", "resolvedGroup"]],
+            [
+              "if",
+              ["value/equals?", "list", ["undefined"]],
+              [
+                "block",
+                [".call", "groupOrder", "push", "resolvedGroup"],
+                [".call", "byGroup", "set", "resolvedGroup", ["array/make", "atom"]]
+              ],
+              [".call", "list", "push", "atom"]
+            ]
+          ]
+        ],
+        ["define", "blocks", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "g",
+          "groupOrder",
+          [
+            ".call",
+            "blocks",
+            "push",
+            ["array/make", ["quote", "fact"], ["spread", ["??", [".call", "byGroup", "get", "g"], ["array/make"]]]]
+          ]
+        ],
+        ["return", "blocks"]
+      ]
+    },
+    {
+      "name": "pickProgramSectionEntries",
+      "export": false,
+      "params": [
+        ["doc", "ParsedLionProgram | undefined"],
+        ["section", "ProgramSection"]
+      ],
+      "returns": "readonly FactDocEntry[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "entries", ["as", ["array/make"], "FactDocEntry[]"]],
+        ["if", ["value/equals?", "doc", ["undefined"]], ["return", "entries"]],
+        [
+          "for-of",
+          "e",
+          [".", "doc", "nonFacts"],
+          [
+            "if",
+            ["value/equals?", [".", "e", "section"], "section"],
+            [".call", "entries", "push", { "item": [".", "e", "form"], "key": [".", "e", "key"] }]
+          ]
+        ],
+        ["return", "entries"]
+      ]
+    },
+    {
+      "name": "mergeLionProgramJson",
+      "export": true,
+      "doc": "General 3-way semantic union-merger for declarative Lion [\"begin\", ...] programs containing define, schema, relation, multi-block fact, rule, invariant, and optional trailing return value forms. Uses relation \"key\" metadata automatically for keyed fact deduplication and fails safely with conflicting keys when both sides diverge on the same declaration or key.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["options?", "LionProgramMergeOptions"]
+      ],
+      "returns": "SemanticMergeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "label",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], ["quote", "lion-program"]],
+            ["else", ["??", [".", "options", "label"], ["quote", "lion-program"]]]
+          ]
+        ],
+        [
+          "define",
+          "base",
+          [
+            "cond",
+            [["value/equals?", "baseText", ["undefined"]], ["undefined"]],
+            ["else", ["parseLionProgram", "baseText"]]
+          ]
+        ],
+        ["define", "ours", ["parseLionProgram", "oursText"]],
+        ["define", "theirs", ["parseLionProgram", "theirsText"]],
+        [
+          "if",
+          [
+            "or",
+            [
+              "and",
+              ["not", ["value/equals?", "baseText", ["undefined"]]],
+              ["value/equals?", "base", ["undefined"]]
+            ],
+            ["value/equals?", "ours", ["undefined"]],
+            ["value/equals?", "theirs", ["undefined"]]
+          ],
+          [
+            "return",
+            {
+              "conflicts": ["array/make"],
+              "ok": false,
+              "reason": ["string/concat", ["quote", "invalid "], "label", ["quote", " Lion program JSON structure"]]
+            }
+          ]
+        ],
+        ["define", "keyIndices", ["new", "Map<string, readonly number[]>"]],
+        [
+          "if",
+          ["not", ["value/equals?", "base", ["undefined"]]],
+          [
+            "for-of",
+            "entry",
+            [".", "base", "keyIndices"],
+            [".call", "keyIndices", "set", ["index", "entry", 0], ["index", "entry", 1]]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [".", "ours", "keyIndices"],
+          [".call", "keyIndices", "set", ["index", "entry", 0], ["index", "entry", 1]]
+        ],
+        [
+          "for-of",
+          "entry",
+          [".", "theirs", "keyIndices"],
+          [".call", "keyIndices", "set", ["index", "entry", 0], ["index", "entry", 1]]
+        ],
+        [
+          "define",
+          "preferOurs",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], false],
+            ["else", ["value/equals?", [".", "options", "preferOursOnConflict"], true]]
+          ]
+        ],
+        ["define", "mergedBySection", ["new", "Map<ProgramSection, readonly unknown[]>"]],
+        ["define", "conflicts", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "section",
+          "PROGRAM_SECTION_ORDER",
+          [
+            "block",
+            [
+              "define",
+              "res",
+              [
+                "mergeOrderedKeyedEntries",
+                ["pickProgramSectionEntries", "base", "section"],
+                ["pickProgramSectionEntries", "ours", "section"],
+                ["pickProgramSectionEntries", "theirs", "section"],
+                "preferOurs"
+              ]
+            ],
+            [".call", "conflicts", "push", ["spread", [".", "res", "conflicts"]]],
+            [".call", "mergedBySection", "set", "section", [".", "res", "merged"]]
+          ]
+        ],
+        ["define", "baseFacts", ["flattenProgramFacts", "base", "keyIndices", "options"]],
+        ["define", "oursFacts", ["flattenProgramFacts", "ours", "keyIndices", "options"]],
+        ["define", "theirsFacts", ["flattenProgramFacts", "theirs", "keyIndices", "options"]],
+        [
+          "define",
+          "factRes",
+          [
+            "mergeOrderedKeyedEntries",
+            [".", "baseFacts", "entries"],
+            [".", "oursFacts", "entries"],
+            [".", "theirsFacts", "entries"],
+            "preferOurs"
+          ]
+        ],
+        [".call", "conflicts", "push", ["spread", [".", "factRes", "conflicts"]]],
+        [
+          "define",
+          "baseTrailing",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["not", ["value/equals?", "base", ["undefined"]]],
+                [".", [".", "base", "trailing"], "present"]
+              ],
+              [".call", ["global", "JSON"], "stringify", [".", [".", "base", "trailing"], "value"]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
+          "oursTrailing",
+          [
+            "cond",
+            [[".", [".", "ours", "trailing"], "present"], [".", [".", "ours", "trailing"], "value"]],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
+          "theirsTrailing",
+          [
+            "cond",
+            [[".", [".", "theirs", "trailing"], "present"], [".", [".", "theirs", "trailing"], "value"]],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
+          "trailingRes",
+          ["resolveThreeWayItem", "baseTrailing", "oursTrailing", "theirsTrailing", "preferOurs"]
+        ],
+        [
+          "if",
+          ["not", [".", "trailingRes", "ok"]],
+          [".call", "conflicts", "push", ["quote", "<trailing-value>"]]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "conflicts", "length"], 0],
+          [
+            "return",
+            {
+              "conflicts": "conflicts",
+              "ok": false,
+              "reason": [
+                "string/concat",
+                ["quote", "conflicting edits to "],
+                "label",
+                ["quote", " key(s): "],
+                [".call", "conflicts", "join", ["quote", ", "]]
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "factBlocks",
+          [
+            "groupMergedFacts",
+            [".", "factRes", "merged"],
+            "keyIndices",
+            ["array/make", [".", "baseFacts", "groups"], [".", "oursFacts", "groups"], [".", "theirsFacts", "groups"]],
+            "options"
+          ]
+        ],
+        [
+          "define",
+          "mergedDoc",
+          [
+            "as",
+            [
+              "array/make",
+              ["quote", "begin"],
+              ["spread", ["??", [".call", "mergedBySection", "get", ["quote", "define"]], ["array/make"]]],
+              ["spread", ["??", [".call", "mergedBySection", "get", ["quote", "schema"]], ["array/make"]]],
+              ["spread", ["??", [".call", "mergedBySection", "get", ["quote", "relation"]], ["array/make"]]],
+              ["spread", "factBlocks"],
+              ["spread", ["??", [".call", "mergedBySection", "get", ["quote", "rule"]], ["array/make"]]],
+              ["spread", ["??", [".call", "mergedBySection", "get", ["quote", "invariant"]], ["array/make"]]]
+            ],
+            "unknown[]"
+          ]
+        ],
+        [
+          "if",
+          ["not", ["value/equals?", [".", "trailingRes", "item"], ["undefined"]]],
+          [".call", "mergedDoc", "push", [".", "trailingRes", "item"]]
+        ],
+        [
+          "return",
+          {
+            "conflicts": ["array/make"],
+            "merged": ["formatCompactLionJson", "mergedDoc"],
+            "ok": true
+          }
+        ]
+      ]
+    },
+    {
+      "name": "mergePolicyInvariantsJson",
+      "export": true,
+      "doc": "Canonical 3-way semantic merger for policy/repo-invariants.json.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["options?", "{ readonly preferOursOnConflict?: boolean | undefined }"]
+      ],
+      "returns": "SemanticMergeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "preferOurs",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], ["undefined"]],
+            ["else", [".", "options", "preferOursOnConflict"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "mergeLionProgramJson",
+            "baseText",
+            "oursText",
+            "theirsText",
+            {
+              "label": ["quote", "repo-invariants"],
+              "preferOursOnConflict": "preferOurs",
+              "singletonFactRelations": "POLICY_SINGLETON_FACTS"
+            }
+          ]
+        ]
+      ]
+    }
+  ]
+}

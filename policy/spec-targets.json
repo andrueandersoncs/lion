@@ -785,6 +785,10 @@
       "target": "packages/metrics/src/report.ts"
     },
     {
+      "spec": "specs/metrics/semantic-merge-engines.lion.json",
+      "target": "packages/metrics/src/semantic-merge-engines.ts"
+    },
+    {
       "spec": "specs/metrics/skill-eval.lion.json",
       "target": "packages/metrics/src/skill-eval.ts"
     },
@@ -1170,6 +1174,7 @@
     "packages/metrics/src/reach-map-merge-kernel.ts",
     "packages/metrics/src/reach-map-ops.ts",
     "packages/metrics/src/report.ts",
+    "packages/metrics/src/semantic-merge-engines.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-grammar-rules.ts",

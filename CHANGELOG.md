@@ -291,6 +291,7 @@
 - bun run extract --bootstrap verifies specs/lion-compiler.lion.json via Stage 0, refreshes packages/metrics/src/lion-compiler.ts if stale (unless --check is passed), and re-execs in a fresh process to prove Stage 1 === Stage 2 === Stage 0 in a single command. (`self-refreshing-extract-bootstrap` is `supported`)
 - Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file. (`stage0-extract-core-split-and-ratchet` is `supported`)
 - add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (`docs-model-repo-semantic-merge-registered` is `supported`)
+- extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS (`merge-driver-pure-engines-extracted-and-ceiling-retired` is `supported`)
 
 ### Fixed
 
@@ -550,6 +551,7 @@
 - Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file. (`stage0-extract-core-split-and-ratchet`: `stage0-extract-core-split-and-ratchet` over `raise-extract-ts-core-ceiling`)
 - add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (`docs-model-repo-semantic-3way-merge`: `lion-extracted-docs-model-semantic-merge` over `manual-guidelines-conflict-resolution`)
 - enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters (`guideline-bullet-length-and-merge-safety-policy`: `modular-docs-model-merge-safety-policy` over `unbounded-guideline-mega-bullets`)
+- extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS (`extract-merge-driver-pure-engines`: `lion-extracted-semantic-merge-engines-and-ceiling-retirement` over `raise-merge-driver-legacy-line-ceiling`)
 
 ### Rules
 
@@ -882,6 +884,7 @@
 - Self-refreshing extract --bootstrap and the Stage-0 extract-ts-core split keep single-command compiler bootstrapping reliable and ratchet extract-ts-core.ts below 2600 lines. (rule `self-refreshing-bootstrap-and-stage0-split-invariant`)
 - enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters (rule `docs-model-guidelines-stay-modular-and-mergeable`)
 - add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (rule `docs-model-repo-uses-semantic-3way-merge`)
+- extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS (rule `merge-driver-delegates-pure-engines-and-obeys-universal-ceiling`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 
