@@ -29,6 +29,7 @@ import {
   FRICTION_LEDGER_PATH,
   findSemanticMergeRule,
   findSemanticUnionMerger,
+  formatCompactLionJson,
   HISTORY_CORE_PATH,
   installMergeDriver,
   isFrictionLedgerPath,
@@ -1541,5 +1542,38 @@ describe("policy/repo-invariants.json and policy/invariants/*.json 3-way semanti
       }
     },
     { arbitrary: { runs: 4 } }
+  );
+
+  it.prop(
+    "formatCompactLionJson round-trips arbitrary Lion begin programs identically while staying strictly more compact than naive JSON.stringify(doc, null, 2)",
+    {
+      items: Arbitrary.schema(
+        Schema.Array(Schema.String.check(Schema.isPattern(LESSON_ID_RE))).check(
+          Schema.isMinLength(2),
+          Schema.isMaxLength(8)
+        )
+      ),
+    },
+    ({ items }) => {
+      const doc = [
+        "begin",
+        [
+          "relation",
+          "item_rel",
+          ["id", "tag"],
+          { certified: true, key: ["id"] },
+        ],
+        ["fact", ...items.map((id) => ["item_rel", id, `tag-${id}`])],
+        ["rule", ["derived", "?id"], ["item_rel", "?id", "?_"]],
+      ];
+      const compact = formatCompactLionJson(doc);
+      const naive = `${JSON.stringify(doc, null, 2)}\n`;
+      expect(JSON.parse(compact)).toEqual(doc);
+      expect(compact.split("\n").length).toBeLessThan(naive.split("\n").length);
+      expect(compact).toContain(
+        `["item_rel", "${items[0]}", "tag-${items[0]}"]`
+      );
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

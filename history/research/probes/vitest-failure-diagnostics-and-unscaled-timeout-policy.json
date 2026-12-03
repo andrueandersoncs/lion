@@ -108,9 +108,17 @@
               ["quote", ["export", "const", "findUnscaledTestTimeouts"]]
             ],
             [
-              "string/includes",
-              "extensionsSrc",
-              ["quote", "unscaledTestTimeoutExtension"]
+              "or",
+              [
+                "string/includes",
+                "extensionsSrc",
+                ["quote", "unscaledTestTimeoutExtension"]
+              ],
+              [
+                "string/includes",
+                "extensionsSrc",
+                ["quote", "discoverPolicyExtensionFiles"]
+              ]
             ],
             [
               "string/includes",

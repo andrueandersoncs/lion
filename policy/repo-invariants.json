@@ -3,339 +3,196 @@
   [
     "relation",
     "workspace_pkg",
-    [
-      "name",
-      "dir",
-      "version",
-      "is_public"
-    ],
+    ["name", "dir", "version", "is_public"],
     {
       "certified": true,
       "description": "Workspace packages in the Lion monorepo and their published status",
-      "key": [
-        "name"
-      ],
-      "synonyms": [
-        "package",
-        "workspace",
-        "crate"
-      ]
+      "key": ["name"],
+      "synonyms": ["package", "workspace", "crate"]
     }
   ],
   [
     "relation",
     "workspace_dep",
-    [
-      "from_pkg",
-      "to_pkg"
-    ],
+    ["from_pkg", "to_pkg"],
     {
       "certified": true,
       "description": "Declared dependency edge between two Lion workspace packages",
       "references": {
-        "from_pkg": [
-          "workspace_pkg",
-          "name"
-        ],
-        "to_pkg": [
-          "workspace_pkg",
-          "name"
-        ]
+        "from_pkg": ["workspace_pkg", "name"],
+        "to_pkg": ["workspace_pkg", "name"]
       },
-      "synonyms": [
-        "package_dependency",
-        "dep"
-      ]
+      "synonyms": ["package_dependency", "dep"]
     }
   ],
   [
     "relation",
     "source_file",
-    [
-      "pkg",
-      "path",
-      "layer",
-      "is_test"
-    ],
+    ["pkg", "path", "layer", "is_test"],
     {
       "certified": true,
       "description": "TypeScript source file in a workspace package with its top-level layer",
-      "key": [
-        "path"
-      ],
-      "references": {
-        "pkg": [
-          "workspace_pkg",
-          "name"
-        ]
-      },
-      "synonyms": [
-        "module",
-        "ts_file",
-        "code_file"
-      ]
+      "key": ["path"],
+      "references": { "pkg": ["workspace_pkg", "name"] },
+      "synonyms": ["module", "ts_file", "code_file"]
     }
   ],
   [
     "relation",
     "file_import",
-    [
-      "path",
-      "target",
-      "target_layer"
-    ],
+    ["path", "target", "target_layer"],
     {
       "certified": true,
       "description": "Static import or re-export specifier from a source file",
-      "references": {
-        "path": [
-          "source_file",
-          "path"
-        ]
-      },
-      "synonyms": [
-        "import",
-        "dependency"
-      ]
+      "references": { "path": ["source_file", "path"] },
+      "synonyms": ["import", "dependency"]
     }
   ],
   [
     "relation",
     "forbidden_io_target",
-    [
-      "target"
-    ],
+    ["target"],
     {
       "certified": true,
       "description": "Host I/O or runtime module specifiers disallowed inside zero-I/O @lionlang/core",
-      "key": [
-        "target"
-      ],
-      "synonyms": [
-        "io_module",
-        "host_module"
-      ]
+      "key": ["target"],
+      "synonyms": ["io_module", "host_module"]
     }
   ],
   [
     "relation",
     "forbidden_layer_edge",
-    [
-      "from_layer",
-      "to_layer"
-    ],
+    ["from_layer", "to_layer"],
     {
       "certified": true,
       "description": "Disallowed architectural layer import direction inside @lionlang/core",
-      "synonyms": [
-        "layer_boundary",
-        "architecture_rule"
-      ]
+      "synonyms": ["layer_boundary", "architecture_rule"]
     }
   ],
   [
     "relation",
     "pure_kernel_file",
-    [
-      "path"
-    ],
+    ["path"],
     {
       "certified": true,
       "description": "Trusted proof-kernel and exact-math source modules in @lionlang/core that must never import the evaluator or analysis layers",
-      "key": [
-        "path"
-      ],
-      "references": {
-        "path": [
-          "source_file",
-          "path"
-        ]
-      },
-      "synonyms": [
-        "trusted_kernel_module"
-      ]
+      "key": ["path"],
+      "references": { "path": ["source_file", "path"] },
+      "synonyms": ["trusted_kernel_module"]
     }
   ],
   [
     "relation",
     "pkg_version_source",
-    [
-      "pkg",
-      "source",
-      "version"
-    ],
+    ["pkg", "source", "version"],
     {
       "certified": true,
       "description": "Recorded package version string across package.json and CLI/MCP entrypoints",
-      "references": {
-        "pkg": [
-          "workspace_pkg",
-          "name"
-        ]
-      },
-      "synonyms": [
-        "version",
-        "release_version"
-      ]
+      "references": { "pkg": ["workspace_pkg", "name"] },
+      "synonyms": ["version", "release_version"]
     }
   ],
   [
     "relation",
     "core_module",
-    [
-      "subpath"
-    ],
+    ["subpath"],
     {
       "certified": true,
       "description": "Public subpath corresponding to a non-test module in packages/core/src",
-      "key": [
-        "subpath"
-      ],
-      "synonyms": [
-        "core_source_module"
-      ]
+      "key": ["subpath"],
+      "synonyms": ["core_source_module"]
     }
   ],
   [
     "relation",
     "core_export",
-    [
-      "subpath"
-    ],
+    ["subpath"],
     {
       "certified": true,
       "description": "Subpath exported in packages/core/package.json exports map",
-      "key": [
-        "subpath"
-      ],
-      "synonyms": [
-        "package_export"
-      ]
+      "key": ["subpath"],
+      "synonyms": ["package_export"]
     }
   ],
   [
     "relation",
     "stdlib_fn",
-    [
-      "name"
-    ],
+    ["name"],
     {
       "certified": true,
       "description": "Standard library function exported by @lionlang/core/modules",
-      "key": [
-        "name"
-      ],
-      "synonyms": [
-        "builtin",
-        "stdlib_function"
-      ]
+      "key": ["name"],
+      "synonyms": ["builtin", "stdlib_function"]
     }
   ],
   [
     "relation",
     "arity_entry",
-    [
-      "name"
-    ],
+    ["name"],
     {
       "certified": true,
       "description": "Arity specification recorded in packages/core/src/modules/tests/arity.test.ts TAKES",
-      "key": [
-        "name"
-      ],
-      "synonyms": [
-        "arity_spec",
-        "takes_entry"
-      ]
+      "key": ["name"],
+      "synonyms": ["arity_spec", "takes_entry"]
     }
   ],
   [
     "relation",
     "cli_subcommand",
-    [
-      "name"
-    ],
+    ["name"],
     {
       "certified": true,
       "description": "Subcommand registered in packages/cli/src/index.ts",
-      "key": [
-        "name"
-      ],
-      "synonyms": [
-        "cli_command"
-      ]
+      "key": ["name"],
+      "synonyms": ["cli_command"]
     }
   ],
   [
     "relation",
     "mcp_tool",
-    [
-      "name"
-    ],
+    ["name"],
     {
       "certified": true,
       "description": "MCP tool exposed by packages/cli/src/mcp.ts",
-      "key": [
-        "name"
-      ],
-      "synonyms": [
-        "mcp_command"
-      ]
+      "key": ["name"],
+      "synonyms": ["mcp_command"]
     }
   ],
   [
     "relation",
     "http_route",
-    [
-      "path"
-    ],
+    ["path"],
     {
       "certified": true,
       "description": "HTTP /v1 route handled by packages/cli/src/server.ts",
-      "key": [
-        "path"
-      ],
-      "synonyms": [
-        "api_endpoint",
-        "server_route"
-      ]
+      "key": ["path"],
+      "synonyms": ["api_endpoint", "server_route"]
     }
   ],
   [
     "relation",
     "doc_cli_mentions",
-    [
-      "name"
-    ],
+    ["name"],
     {
       "certified": true,
       "description": "CLI subcommand or MCP tool documented in docs-model/pages/reference/cli.json",
-      "key": [
-        "name"
-      ]
+      "key": ["name"]
     }
   ],
   [
     "relation",
     "doc_stdlib_entry",
-    [
-      "name"
-    ],
+    ["name"],
     {
       "certified": true,
       "description": "Standard library function documented in docs-model/pages/reference/standard-library.json",
-      "key": [
-        "name"
-      ]
+      "key": ["name"]
     }
   ],
   [
     "relation",
     "doc_release_guide",
-    [
-      "pkg",
-      "version"
-    ],
+    ["pkg", "version"],
     {
       "certified": true,
       "description": "Shipped package version covered by a runnable example in docs-model/pages/reference/releases.json"
@@ -344,32 +201,18 @@
   [
     "relation",
     "core_hardest_function",
-    [
-      "path",
-      "fn",
-      "cyclomatic"
-    ],
+    ["path", "fn", "cyclomatic"],
     {
       "certified": true,
       "description": "Highest cyclomatic complexity function in each non-test @lionlang/core source file",
-      "references": {
-        "path": [
-          "source_file",
-          "path"
-        ]
-      },
-      "synonyms": [
-        "complexity_hotspot",
-        "hardest_function"
-      ]
+      "references": { "path": ["source_file", "path"] },
+      "synonyms": ["complexity_hotspot", "hardest_function"]
     }
   ],
   [
     "relation",
     "complexity_ceiling",
-    [
-      "max_cyclomatic"
-    ],
+    ["max_cyclomatic"],
     {
       "certified": true,
       "description": "Maximum allowed cyclomatic complexity for any function in @lionlang/core"
@@ -378,68 +221,47 @@
   [
     "relation",
     "core_message",
-    [
-      "text"
-    ],
+    ["text"],
     {
       "certified": true,
       "description": "Distinct error or diagnostic message written in non-test @lionlang/core source",
-      "key": [
-        "text"
-      ]
+      "key": ["text"]
     }
   ],
   [
     "relation",
     "read_message",
-    [
-      "text"
-    ],
+    ["text"],
     {
       "certified": true,
       "description": "Message text mapped to a rule in packages/metrics/src/message-rules.json",
-      "key": [
-        "text"
-      ]
+      "key": ["text"]
     }
   ],
   [
     "relation",
     "workspace_reaches",
-    [
-      "from_pkg",
-      "to_pkg"
-    ],
+    ["from_pkg", "to_pkg"],
     {
       "certified": true,
       "description": "Transitive dependency reachability between workspace packages",
-      "synonyms": [
-        "transitive_dep"
-      ]
+      "synonyms": ["transitive_dep"]
     }
   ],
   [
     "relation",
     "package_dep_cycle",
-    [
-      "pkg"
-    ],
+    ["pkg"],
     {
       "certified": true,
       "description": "Workspace package participating in a cyclic dependency chain",
-      "synonyms": [
-        "dep_cycle",
-        "circular_package"
-      ]
+      "synonyms": ["dep_cycle", "circular_package"]
     }
   ],
   [
     "relation",
     "runtime_import",
-    [
-      "from_path",
-      "to_path"
-    ],
+    ["from_path", "to_path"],
     {
       "certified": true,
       "description": "Non-type relative runtime import edge between non-test tooling source files"
@@ -448,10 +270,7 @@
   [
     "relation",
     "runtime_import_reaches",
-    [
-      "from_path",
-      "to_path"
-    ],
+    ["from_path", "to_path"],
     {
       "certified": true,
       "description": "Transitive runtime import reachability between non-test tooling source files"
@@ -460,9 +279,7 @@
   [
     "relation",
     "module_import_cycle",
-    [
-      "path"
-    ],
+    ["path"],
     {
       "certified": true,
       "description": "Tooling source module participating in a circular runtime import chain"
@@ -471,126 +288,81 @@
   [
     "relation",
     "forbidden_io_import",
-    [
-      "path",
-      "target"
-    ],
+    ["path", "target"],
     {
       "certified": true,
       "description": "Zero-I/O violation: non-test file in @lionlang/core importing host I/O",
-      "synonyms": [
-        "io_violation"
-      ]
+      "synonyms": ["io_violation"]
     }
   ],
   [
     "relation",
     "core_workspace_import",
-    [
-      "path",
-      "target"
-    ],
+    ["path", "target"],
     {
       "certified": true,
       "description": "Boundary violation: @lionlang/core importing another workspace package",
-      "synonyms": [
-        "workspace_boundary_violation"
-      ]
+      "synonyms": ["workspace_boundary_violation"]
     }
   ],
   [
     "relation",
     "layer_violation",
-    [
-      "path",
-      "from_layer",
-      "target",
-      "to_layer"
-    ],
+    ["path", "from_layer", "target", "to_layer"],
     {
       "certified": true,
       "description": "Internal layering violation inside @lionlang/core",
-      "synonyms": [
-        "architecture_violation"
-      ]
+      "synonyms": ["architecture_violation"]
     }
   ],
   [
     "relation",
     "version_drift",
-    [
-      "pkg",
-      "src_a",
-      "ver_a",
-      "src_b",
-      "ver_b"
-    ],
+    ["pkg", "src_a", "ver_a", "src_b", "ver_b"],
     {
       "certified": true,
       "description": "Inconsistent release version strings for a workspace package",
-      "synonyms": [
-        "version_mismatch"
-      ]
+      "synonyms": ["version_mismatch"]
     }
   ],
   [
     "relation",
     "missing_core_export",
-    [
-      "subpath"
-    ],
+    ["subpath"],
     {
       "certified": true,
       "description": "Core source module omitted from packages/core/package.json exports",
-      "synonyms": [
-        "unexported_module"
-      ]
+      "synonyms": ["unexported_module"]
     }
   ],
   [
     "relation",
     "stale_core_export",
-    [
-      "subpath"
-    ],
+    ["subpath"],
     {
       "certified": true,
       "description": "Export entry in packages/core/package.json with no matching source file",
-      "synonyms": [
-        "dangling_export"
-      ]
+      "synonyms": ["dangling_export"]
     }
   ],
   [
     "relation",
     "missing_stdlib_arity",
-    [
-      "name"
-    ],
+    ["name"],
     {
       "certified": true,
       "description": "Stdlib function missing from arity.test.ts TAKES table",
-      "synonyms": [
-        "missing_arity_spec"
-      ]
+      "synonyms": ["missing_arity_spec"]
     }
   ],
   [
     "relation",
     "policy_violation",
-    [
-      "kind",
-      "subject",
-      "detail"
-    ],
+    ["kind", "subject", "detail"],
     {
       "certified": true,
       "description": "Unified repository architecture and release policy violation",
-      "synonyms": [
-        "violation",
-        "policy_failure",
-        "invariant_violation"
-      ]
+      "synonyms": ["violation", "policy_failure", "invariant_violation"]
     }
   ],
   [
@@ -608,20 +380,13 @@
     {
       "certified": true,
       "description": "Formal verification tier and function/theorem counts for each Lion spec in specs/",
-      "key": [
-        "path"
-      ]
+      "key": ["path"]
     }
   ],
   [
     "relation",
     "spec_theorem",
-    [
-      "path",
-      "name",
-      "grounded",
-      "universal"
-    ],
+    ["path", "name", "grounded", "universal"],
     {
       "certified": true,
       "description": "Declared theorem in a Lion spec and whether it references spec/imported symbols and universal quantifiers"
@@ -644,11 +409,7 @@
   [
     "relation",
     "spec_coverage_floor",
-    [
-      "min_verified_kernels",
-      "min_verifiable_fns",
-      "min_universal_theorems"
-    ],
+    ["min_verified_kernels", "min_verifiable_fns", "min_universal_theorems"],
     {
       "certified": true,
       "description": "Monotonic lower bound on verified kernel specs, verifiable functions, and universal theorems"
@@ -657,72 +418,47 @@
   [
     "relation",
     "code_guarantee_limit",
-    [
-      "name",
-      "value"
-    ],
+    ["name", "value"],
     {
       "certified": true,
       "description": "Runtime numeric limit default extracted from CLI admission and core object-store code",
-      "key": [
-        "name"
-      ]
+      "key": ["name"]
     }
   ],
   [
     "relation",
     "guarantee_limit",
-    [
-      "name",
-      "value"
-    ],
+    ["name", "value"],
     {
       "certified": true,
       "description": "Documented numeric limit default in docs-model/pages/reference/guarantees.json",
-      "key": [
-        "name"
-      ]
+      "key": ["name"]
     }
   ],
   [
     "relation",
     "code_guarantee_error",
-    [
-      "code",
-      "status",
-      "retryable"
-    ],
+    ["code", "status", "retryable"],
     {
       "certified": true,
       "description": "HTTP error code contract entry extracted from packages/cli/src/admission.ts",
-      "key": [
-        "code"
-      ]
+      "key": ["code"]
     }
   ],
   [
     "relation",
     "guarantee_error",
-    [
-      "code",
-      "status",
-      "retryable"
-    ],
+    ["code", "status", "retryable"],
     {
       "certified": true,
       "description": "Documented HTTP error code contract entry in docs-model/pages/reference/guarantees.json",
-      "key": [
-        "code"
-      ]
+      "key": ["code"]
     }
   ],
   [
     "relation",
     "mutation_catalog",
-    [
-      "total",
-      "stale"
-    ],
+    ["total", "stale"],
     {
       "certified": true,
       "description": "Total and stale mutation counts in packages/metrics/src/mutations.ts"
@@ -731,9 +467,7 @@
   [
     "relation",
     "mutation_stale_ceiling",
-    [
-      "max_stale"
-    ],
+    ["max_stale"],
     {
       "certified": true,
       "description": "Monotonic upper bound on stale mutations in packages/metrics/src/mutations.ts"
@@ -742,9 +476,7 @@
   [
     "relation",
     "auto_recoverable_mutations",
-    [
-      "count"
-    ],
+    ["count"],
     {
       "certified": true,
       "description": "Count of stale mutations in packages/metrics/src/mutations.ts recoverable automatically via bun run mutate --reanchor --write"
@@ -753,12 +485,7 @@
   [
     "relation",
     "workspace_declared_dep",
-    [
-      "dir",
-      "section",
-      "pkg",
-      "range"
-    ],
+    ["dir", "section", "pkg", "range"],
     {
       "certified": true,
       "description": "Dependency declared in a workspace package.json manifest"
@@ -767,12 +494,7 @@
   [
     "relation",
     "lockfile_workspace_dep",
-    [
-      "dir",
-      "section",
-      "pkg",
-      "range"
-    ],
+    ["dir", "section", "pkg", "range"],
     {
       "certified": true,
       "description": "Workspace dependency entry recorded in bun.lock"
@@ -781,171 +503,108 @@
   [
     "relation",
     "friction_lesson",
-    [
-      "id",
-      "source",
-      "category",
-      "status",
-      "surface",
-      "gate_ref"
-    ],
+    ["id", "source", "category", "status", "surface", "gate_ref"],
     {
       "certified": true,
       "description": "Recurring human-review or agent friction lesson tracked for promotion to an automated gate",
-      "key": [
-        "id"
-      ]
+      "key": ["id"]
     }
   ],
   [
     "relation",
     "verified_gate",
-    [
-      "gate_ref"
-    ],
+    ["gate_ref"],
     {
       "certified": true,
       "description": "Automated gate reference (repo file, policy:<kind>, or probe:<case>) verified to exist",
-      "key": [
-        "gate_ref"
-      ]
+      "key": ["gate_ref"]
     }
   ],
   [
     "relation",
     "duplicate_friction_lesson",
-    [
-      "id"
-    ],
+    ["id"],
     {
       "certified": true,
       "description": "Friction lesson id defined in more than one policy/friction ledger file",
-      "key": [
-        "id"
-      ]
+      "key": ["id"]
     }
   ],
   [
     "relation",
     "policy_hint",
-    [
-      "kind",
-      "template"
-    ],
+    ["kind", "template"],
     {
       "certified": true,
       "description": "Declarative copy-paste remediation template for a policy_violation kind (supports {subject}, {detail}, {subject_json})",
-      "key": [
-        "kind"
-      ]
+      "key": ["kind"]
     }
   ],
   [
     "relation",
     "policy_violation_kind",
-    [
-      "kind"
-    ],
+    ["kind"],
     {
       "certified": true,
       "description": "Violation kind declared by a policy_violation rule in policy/repo-invariants.json",
-      "key": [
-        "kind"
-      ]
+      "key": ["kind"]
     }
   ],
   [
     "relation",
     "workspace_test_config",
-    [
-      "pkg",
-      "dir",
-      "has_tests",
-      "has_vitest_config",
-      "test_script"
-    ],
+    ["pkg", "dir", "has_tests", "has_vitest_config", "test_script"],
     {
       "certified": true,
       "description": "Per-workspace test presence, vitest.config.ts presence, and scripts.test command",
-      "key": [
-        "pkg"
-      ]
+      "key": ["pkg"]
     }
   ],
   [
     "relation",
     "allow_post_vitest_chain",
-    [
-      "pkg"
-    ],
+    ["pkg"],
     {
       "certified": true,
       "description": "Workspace package explicitly permitted to chain a command after vitest run due to a standing probe",
-      "key": [
-        "pkg"
-      ]
+      "key": ["pkg"]
     }
   ],
-  [
-    "fact",
-    [
-      "allow_post_vitest_chain",
-      "@lionlang/history"
-    ]
-  ],
+  ["fact", ["allow_post_vitest_chain", "@lionlang/history"]],
   [
     "relation",
     "turbo_duplicate_key",
-    [
-      "key"
-    ],
+    ["key"],
     {
       "certified": true,
       "description": "Object key duplicated within the same JSON object in turbo.json",
-      "key": [
-        "key"
-      ]
+      "key": ["key"]
     }
   ],
   [
     "relation",
     "manifest_duplicate_key",
-    [
-      "file",
-      "key"
-    ],
+    ["file", "key"],
     {
       "certified": true,
       "description": "Object key duplicated within the same JSON object in root package.json or a workspace package.json",
-      "key": [
-        "file",
-        "key"
-      ]
+      "key": ["file", "key"]
     }
   ],
   [
     "relation",
     "turbo_build_task",
-    [
-      "task",
-      "excludes_tests"
-    ],
+    ["task", "excludes_tests"],
     {
       "certified": true,
       "description": "Build task in turbo.json and whether its inputs exclude test files",
-      "key": [
-        "task"
-      ]
+      "key": ["task"]
     }
   ],
   [
     "relation",
     "scope_owner_overlap",
-    [
-      "check",
-      "scope",
-      "foreign_path"
-    ],
+    ["check", "scope", "foreign_path"],
     {
       "certified": true,
       "description": "reads_scope entry in affected.json whose path shadows or matches an output owned by a different generator"
@@ -954,10 +613,7 @@
   [
     "relation",
     "raw_wall_clock_assertion",
-    [
-      "path",
-      "detail"
-    ],
+    ["path", "detail"],
     {
       "certified": true,
       "description": "Test or build script asserting a raw unscaled performance.now() / Date.now() millisecond literal"
@@ -966,10 +622,7 @@
   [
     "relation",
     "semantic_union_pattern",
-    [
-      "id",
-      "pattern"
-    ],
+    ["id", "pattern"],
     {
       "certified": true,
       "description": "Repository path pattern registered in SEMANTIC_UNION_MERGERS requiring merge=lion-generated in .gitattributes"
@@ -978,453 +631,133 @@
   [
     "relation",
     "gitattribute_merge",
-    [
-      "pattern",
-      "driver"
-    ],
+    ["pattern", "driver"],
     {
       "certified": true,
       "description": "Merge driver attribute (merge=<driver>) declared for a pattern in .gitattributes",
-      "key": [
-        "pattern"
-      ]
+      "key": ["pattern"]
     }
   ],
   [
     "fact",
-    [
-      "forbidden_io_target",
-      "fs"
-    ],
-    [
-      "forbidden_io_target",
-      "http"
-    ],
-    [
-      "forbidden_io_target",
-      "https"
-    ],
-    [
-      "forbidden_io_target",
-      "net"
-    ],
-    [
-      "forbidden_io_target",
-      "path"
-    ],
-    [
-      "forbidden_io_target",
-      "child_process"
-    ],
-    [
-      "forbidden_io_target",
-      "worker_threads"
-    ],
-    [
-      "forbidden_io_target",
-      "os"
-    ],
-    [
-      "forbidden_io_target",
-      "crypto"
-    ],
-    [
-      "forbidden_io_target",
-      "url"
-    ],
-    [
-      "forbidden_io_target",
-      "readline"
-    ],
-    [
-      "forbidden_io_target",
-      "stream"
-    ],
-    [
-      "forbidden_io_target",
-      "bun"
-    ]
+    ["forbidden_io_target", "fs"],
+    ["forbidden_io_target", "http"],
+    ["forbidden_io_target", "https"],
+    ["forbidden_io_target", "net"],
+    ["forbidden_io_target", "path"],
+    ["forbidden_io_target", "child_process"],
+    ["forbidden_io_target", "worker_threads"],
+    ["forbidden_io_target", "os"],
+    ["forbidden_io_target", "crypto"],
+    ["forbidden_io_target", "url"],
+    ["forbidden_io_target", "readline"],
+    ["forbidden_io_target", "stream"],
+    ["forbidden_io_target", "bun"]
+  ],
+  ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
+  [
+    "rule",
+    ["workspace_reaches", "?a", "?c"],
+    ["workspace_dep", "?a", "?b"],
+    ["workspace_reaches", "?b", "?c"]
+  ],
+  ["rule", ["package_dep_cycle", "?pkg"], ["workspace_reaches", "?pkg", "?pkg"]],
+  [
+    "rule",
+    ["runtime_import_reaches", "?a", "?b"],
+    ["runtime_import", "?a", "?b"]
   ],
   [
     "rule",
-    [
-      "workspace_reaches",
-      "?a",
-      "?b"
-    ],
-    [
-      "workspace_dep",
-      "?a",
-      "?b"
-    ]
+    ["runtime_import_reaches", "?a", "?c"],
+    ["runtime_import", "?a", "?b"],
+    ["runtime_import_reaches", "?b", "?c"]
   ],
   [
     "rule",
-    [
-      "workspace_reaches",
-      "?a",
-      "?c"
-    ],
-    [
-      "workspace_dep",
-      "?a",
-      "?b"
-    ],
-    [
-      "workspace_reaches",
-      "?b",
-      "?c"
-    ]
+    ["module_import_cycle", "?path"],
+    ["runtime_import_reaches", "?path", "?path"]
   ],
   [
     "rule",
-    [
-      "package_dep_cycle",
-      "?pkg"
-    ],
-    [
-      "workspace_reaches",
-      "?pkg",
-      "?pkg"
-    ]
+    ["forbidden_io_import", "?path", "?target"],
+    ["source_file", "@lionlang/core", "?path", "?layer", false],
+    ["file_import", "?path", "?target", "?tl"],
+    ["=", true, ["string/startsWith", "?target", "node:"]]
   ],
   [
     "rule",
-    [
-      "runtime_import_reaches",
-      "?a",
-      "?b"
-    ],
-    [
-      "runtime_import",
-      "?a",
-      "?b"
-    ]
+    ["forbidden_io_import", "?path", "?target"],
+    ["source_file", "@lionlang/core", "?path", "?layer", false],
+    ["file_import", "?path", "?target", "?tl"],
+    ["=", true, ["string/startsWith", "?target", "bun:"]]
   ],
   [
     "rule",
-    [
-      "runtime_import_reaches",
-      "?a",
-      "?c"
-    ],
-    [
-      "runtime_import",
-      "?a",
-      "?b"
-    ],
-    [
-      "runtime_import_reaches",
-      "?b",
-      "?c"
-    ]
+    ["forbidden_io_import", "?path", "?target"],
+    ["source_file", "@lionlang/core", "?path", "?layer", false],
+    ["file_import", "?path", "?target", "?tl"],
+    ["forbidden_io_target", "?target"]
   ],
   [
     "rule",
-    [
-      "module_import_cycle",
-      "?path"
-    ],
-    [
-      "runtime_import_reaches",
-      "?path",
-      "?path"
-    ]
+    ["core_workspace_import", "?path", "?target"],
+    ["source_file", "@lionlang/core", "?path", "?layer", false],
+    ["file_import", "?path", "?target", "?tl"],
+    ["=", true, ["string/startsWith", "?target", "@lionlang/"]]
   ],
   [
     "rule",
-    [
-      "forbidden_io_import",
-      "?path",
-      "?target"
-    ],
-    [
-      "source_file",
-      "@lionlang/core",
-      "?path",
-      "?layer",
-      false
-    ],
-    [
-      "file_import",
-      "?path",
-      "?target",
-      "?tl"
-    ],
-    [
-      "=",
-      true,
-      [
-        "string/startsWith",
-        "?target",
-        "node:"
-      ]
-    ]
+    ["layer_violation", "?path", "?from_layer", "?target", "?to_layer"],
+    ["source_file", "@lionlang/core", "?path", "?from_layer", false],
+    ["file_import", "?path", "?target", "?to_layer"],
+    ["forbidden_layer_edge", "?from_layer", "?to_layer"]
   ],
   [
     "rule",
-    [
-      "forbidden_io_import",
-      "?path",
-      "?target"
-    ],
-    [
-      "source_file",
-      "@lionlang/core",
-      "?path",
-      "?layer",
-      false
-    ],
-    [
-      "file_import",
-      "?path",
-      "?target",
-      "?tl"
-    ],
-    [
-      "=",
-      true,
-      [
-        "string/startsWith",
-        "?target",
-        "bun:"
-      ]
-    ]
+    ["version_drift", "?pkg", "?src_a", "?ver_a", "?src_b", "?ver_b"],
+    ["pkg_version_source", "?pkg", "?src_a", "?ver_a"],
+    ["pkg_version_source", "?pkg", "?src_b", "?ver_b"],
+    ["=", -1, ["value/compare", "?src_a", "?src_b"]],
+    ["=", false, ["value/equals?", "?ver_a", "?ver_b"]]
   ],
   [
     "rule",
-    [
-      "forbidden_io_import",
-      "?path",
-      "?target"
-    ],
-    [
-      "source_file",
-      "@lionlang/core",
-      "?path",
-      "?layer",
-      false
-    ],
-    [
-      "file_import",
-      "?path",
-      "?target",
-      "?tl"
-    ],
-    [
-      "forbidden_io_target",
-      "?target"
-    ]
+    ["missing_core_export", "?subpath"],
+    ["core_module", "?subpath"],
+    ["not", ["core_export", "?subpath"]]
   ],
   [
     "rule",
-    [
-      "core_workspace_import",
-      "?path",
-      "?target"
-    ],
-    [
-      "source_file",
-      "@lionlang/core",
-      "?path",
-      "?layer",
-      false
-    ],
-    [
-      "file_import",
-      "?path",
-      "?target",
-      "?tl"
-    ],
-    [
-      "=",
-      true,
-      [
-        "string/startsWith",
-        "?target",
-        "@lionlang/"
-      ]
-    ]
+    ["stale_core_export", "?subpath"],
+    ["core_export", "?subpath"],
+    ["not", ["core_module", "?subpath"]]
   ],
   [
     "rule",
-    [
-      "layer_violation",
-      "?path",
-      "?from_layer",
-      "?target",
-      "?to_layer"
-    ],
-    [
-      "source_file",
-      "@lionlang/core",
-      "?path",
-      "?from_layer",
-      false
-    ],
-    [
-      "file_import",
-      "?path",
-      "?target",
-      "?to_layer"
-    ],
-    [
-      "forbidden_layer_edge",
-      "?from_layer",
-      "?to_layer"
-    ]
+    ["missing_stdlib_arity", "?name"],
+    ["stdlib_fn", "?name"],
+    ["not", ["arity_entry", "?name"]]
   ],
   [
     "rule",
-    [
-      "version_drift",
-      "?pkg",
-      "?src_a",
-      "?ver_a",
-      "?src_b",
-      "?ver_b"
-    ],
-    [
-      "pkg_version_source",
-      "?pkg",
-      "?src_a",
-      "?ver_a"
-    ],
-    [
-      "pkg_version_source",
-      "?pkg",
-      "?src_b",
-      "?ver_b"
-    ],
-    [
-      "=",
-      -1,
-      [
-        "value/compare",
-        "?src_a",
-        "?src_b"
-      ]
-    ],
-    [
-      "=",
-      false,
-      [
-        "value/equals?",
-        "?ver_a",
-        "?ver_b"
-      ]
-    ]
+    ["policy_violation", "forbidden-io", "?path", "?target"],
+    ["forbidden_io_import", "?path", "?target"]
   ],
   [
     "rule",
-    [
-      "missing_core_export",
-      "?subpath"
-    ],
-    [
-      "core_module",
-      "?subpath"
-    ],
-    [
-      "not",
-      [
-        "core_export",
-        "?subpath"
-      ]
-    ]
+    ["policy_violation", "core-workspace-import", "?path", "?target"],
+    ["core_workspace_import", "?path", "?target"]
   ],
   [
     "rule",
-    [
-      "stale_core_export",
-      "?subpath"
-    ],
-    [
-      "core_export",
-      "?subpath"
-    ],
-    [
-      "not",
-      [
-        "core_module",
-        "?subpath"
-      ]
-    ]
+    ["policy_violation", "layer-violation", "?path", "?target"],
+    ["layer_violation", "?path", "?from", "?target", "?to"]
   ],
   [
     "rule",
-    [
-      "missing_stdlib_arity",
-      "?name"
-    ],
-    [
-      "stdlib_fn",
-      "?name"
-    ],
-    [
-      "not",
-      [
-        "arity_entry",
-        "?name"
-      ]
-    ]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "forbidden-io",
-      "?path",
-      "?target"
-    ],
-    [
-      "forbidden_io_import",
-      "?path",
-      "?target"
-    ]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "core-workspace-import",
-      "?path",
-      "?target"
-    ],
-    [
-      "core_workspace_import",
-      "?path",
-      "?target"
-    ]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "layer-violation",
-      "?path",
-      "?target"
-    ],
-    [
-      "layer_violation",
-      "?path",
-      "?from",
-      "?target",
-      "?to"
-    ]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "package-dep-cycle",
-      "?pkg",
-      "?pkg"
-    ],
-    [
-      "package_dep_cycle",
-      "?pkg"
-    ]
+    ["policy_violation", "package-dep-cycle", "?pkg", "?pkg"],
+    ["package_dep_cycle", "?pkg"]
   ],
   [
     "rule",
@@ -1434,27 +767,12 @@
       "?path",
       "circular runtime import"
     ],
-    [
-      "module_import_cycle",
-      "?path"
-    ]
+    ["module_import_cycle", "?path"]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "version-drift",
-      "?pkg",
-      "?detail"
-    ],
-    [
-      "version_drift",
-      "?pkg",
-      "?src_a",
-      "?ver_a",
-      "?src_b",
-      "?ver_b"
-    ],
+    ["policy_violation", "version-drift", "?pkg", "?detail"],
+    ["version_drift", "?pkg", "?src_a", "?ver_a", "?src_b", "?ver_b"],
     [
       "=",
       "?detail",
@@ -1478,10 +796,7 @@
       "?subpath",
       "packages/core/package.json"
     ],
-    [
-      "missing_core_export",
-      "?subpath"
-    ]
+    ["missing_core_export", "?subpath"]
   ],
   [
     "rule",
@@ -1491,10 +806,7 @@
       "?subpath",
       "packages/core/package.json"
     ],
-    [
-      "stale_core_export",
-      "?subpath"
-    ]
+    ["stale_core_export", "?subpath"]
   ],
   [
     "rule",
@@ -1504,10 +816,7 @@
       "?name",
       "packages/core/src/modules/tests/arity.test.ts"
     ],
-    [
-      "missing_stdlib_arity",
-      "?name"
-    ]
+    ["missing_stdlib_arity", "?name"]
   ],
   [
     "rule",
@@ -1517,17 +826,8 @@
       "?name",
       "docs-model/pages/reference/standard-library.json"
     ],
-    [
-      "stdlib_fn",
-      "?name"
-    ],
-    [
-      "not",
-      [
-        "doc_stdlib_entry",
-        "?name"
-      ]
-    ]
+    ["stdlib_fn", "?name"],
+    ["not", ["doc_stdlib_entry", "?name"]]
   ],
   [
     "rule",
@@ -1537,17 +837,8 @@
       "?name",
       "docs-model/pages/reference/cli.json"
     ],
-    [
-      "cli_subcommand",
-      "?name"
-    ],
-    [
-      "not",
-      [
-        "doc_cli_mentions",
-        "?name"
-      ]
-    ]
+    ["cli_subcommand", "?name"],
+    ["not", ["doc_cli_mentions", "?name"]]
   ],
   [
     "rule",
@@ -1557,17 +848,8 @@
       "?name",
       "docs-model/pages/reference/cli.json"
     ],
-    [
-      "mcp_tool",
-      "?name"
-    ],
-    [
-      "not",
-      [
-        "doc_cli_mentions",
-        "?name"
-      ]
-    ]
+    ["mcp_tool", "?name"],
+    ["not", ["doc_cli_mentions", "?name"]]
   ],
   [
     "rule",
@@ -1577,75 +859,22 @@
       "?path",
       "docs-model/pages/reference/cli.json"
     ],
-    [
-      "http_route",
-      "?path"
-    ],
-    [
-      "not",
-      [
-        "doc_cli_mentions",
-        "?path"
-      ]
-    ]
+    ["http_route", "?path"],
+    ["not", ["doc_cli_mentions", "?path"]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "undocumented-release",
-      "?pkg",
-      "?version"
-    ],
-    [
-      "pkg_version_source",
-      "?pkg",
-      "?_",
-      "?version"
-    ],
-    [
-      "in",
-      "?pkg",
-      [
-        "quote",
-        [
-          "@lionlang/core",
-          "@lionlang/cli"
-        ]
-      ]
-    ],
-    [
-      "not",
-      [
-        "doc_release_guide",
-        "?pkg",
-        "?version"
-      ]
-    ]
+    ["policy_violation", "undocumented-release", "?pkg", "?version"],
+    ["pkg_version_source", "?pkg", "?_", "?version"],
+    ["in", "?pkg", ["quote", ["@lionlang/core", "@lionlang/cli"]]],
+    ["not", ["doc_release_guide", "?pkg", "?version"]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "core-complexity-ceiling",
-      "?path",
-      "?detail"
-    ],
-    [
-      "core_hardest_function",
-      "?path",
-      "?fn",
-      "?score"
-    ],
-    [
-      "complexity_ceiling",
-      "?max"
-    ],
-    [
-      "number/greaterThan",
-      "?score",
-      "?max"
-    ],
+    ["policy_violation", "core-complexity-ceiling", "?path", "?detail"],
+    ["core_hardest_function", "?path", "?fn", "?score"],
+    ["complexity_ceiling", "?max"],
+    ["number/greaterThan", "?score", "?max"],
     [
       "=",
       "?detail",
@@ -1653,15 +882,9 @@
         "string/concat",
         "?fn",
         " (",
-        [
-          "number/toString",
-          "?score"
-        ],
+        ["number/toString", "?score"],
         " > ",
-        [
-          "number/toString",
-          "?max"
-        ],
+        ["number/toString", "?max"],
         ")"
       ]
     ]
@@ -1674,81 +897,21 @@
       "?text",
       "packages/metrics/src/message-rules.json"
     ],
-    [
-      "core_message",
-      "?text"
-    ],
-    [
-      "not",
-      [
-        "read_message",
-        "?text"
-      ]
-    ]
+    ["core_message", "?text"],
+    ["not", ["read_message", "?text"]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "pure-kernel-boundary",
-      "?path",
-      "?target"
-    ],
-    [
-      "pure_kernel_file",
-      "?path"
-    ],
-    [
-      "file_import",
-      "?path",
-      "?target",
-      "?to_layer"
-    ],
-    [
-      "in",
-      "?to_layer",
-      [
-        "quote",
-        [
-          "evaluation",
-          "analysis",
-          "modules"
-        ]
-      ]
-    ]
+    ["policy_violation", "pure-kernel-boundary", "?path", "?target"],
+    ["pure_kernel_file", "?path"],
+    ["file_import", "?path", "?target", "?to_layer"],
+    ["in", "?to_layer", ["quote", ["evaluation", "analysis", "modules"]]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "invalid-spec-tier",
-      "?path",
-      "?tier"
-    ],
-    [
-      "spec_module",
-      "?path",
-      "?tier",
-      "?_",
-      "?_",
-      "?_",
-      "?_",
-      "?_"
-    ],
-    [
-      "not",
-      [
-        "in",
-        "?tier",
-        [
-          "quote",
-          [
-            "verified-kernel",
-            "compiled-module"
-          ]
-        ]
-      ]
-    ]
+    ["policy_violation", "invalid-spec-tier", "?path", "?tier"],
+    ["spec_module", "?path", "?tier", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["in", "?tier", ["quote", ["verified-kernel", "compiled-module"]]]]
   ],
   [
     "rule",
@@ -1758,21 +921,8 @@
       "?path",
       "runtimeOnly functions disallowed in verified-kernel"
     ],
-    [
-      "spec_module",
-      "?path",
-      "verified-kernel",
-      "?_",
-      "?_",
-      "?ro",
-      "?_",
-      "?_"
-    ],
-    [
-      "number/greaterThan",
-      "?ro",
-      0
-    ]
+    ["spec_module", "?path", "verified-kernel", "?_", "?_", "?ro", "?_", "?_"],
+    ["number/greaterThan", "?ro", 0]
   ],
   [
     "rule",
@@ -1782,121 +932,45 @@
       "?path",
       "verified-kernel requires at least one grounded theorem"
     ],
-    [
-      "spec_module",
-      "?path",
-      "verified-kernel",
-      "?_",
-      "?_",
-      "?_",
-      "?thms",
-      "?_"
-    ],
-    [
-      "=",
-      "?thms",
-      0
-    ]
+    ["spec_module", "?path", "verified-kernel", "?_", "?_", "?_", "?thms", "?_"],
+    ["=", "?thms", 0]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "vacuous-spec-theorem",
-      "?path",
-      "?name"
-    ],
-    [
-      "spec_theorem",
-      "?path",
-      "?name",
-      false,
-      "?_"
-    ]
+    ["policy_violation", "vacuous-spec-theorem", "?path", "?name"],
+    ["spec_theorem", "?path", "?name", false, "?_"]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "spec-coverage-ratchet",
-      "verified-kernels",
-      "?detail"
-    ],
-    [
-      "spec_totals",
-      "?vk",
-      "?_",
-      "?_",
-      "?_"
-    ],
-    [
-      "spec_coverage_floor",
-      "?min_vk",
-      "?_",
-      "?_"
-    ],
-    [
-      "number/lessThan",
-      "?vk",
-      "?min_vk"
-    ],
+    ["policy_violation", "spec-coverage-ratchet", "verified-kernels", "?detail"],
+    ["spec_totals", "?vk", "?_", "?_", "?_"],
+    ["spec_coverage_floor", "?min_vk", "?_", "?_"],
+    ["number/lessThan", "?vk", "?min_vk"],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        [
-          "number/toString",
-          "?vk"
-        ],
+        ["number/toString", "?vk"],
         " < ",
-        [
-          "number/toString",
-          "?min_vk"
-        ]
+        ["number/toString", "?min_vk"]
       ]
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "spec-coverage-ratchet",
-      "verifiable-fns",
-      "?detail"
-    ],
-    [
-      "spec_totals",
-      "?_",
-      "?vf",
-      "?_",
-      "?_"
-    ],
-    [
-      "spec_coverage_floor",
-      "?_",
-      "?min_vf",
-      "?_"
-    ],
-    [
-      "number/lessThan",
-      "?vf",
-      "?min_vf"
-    ],
+    ["policy_violation", "spec-coverage-ratchet", "verifiable-fns", "?detail"],
+    ["spec_totals", "?_", "?vf", "?_", "?_"],
+    ["spec_coverage_floor", "?_", "?min_vf", "?_"],
+    ["number/lessThan", "?vf", "?min_vf"],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        [
-          "number/toString",
-          "?vf"
-        ],
+        ["number/toString", "?vf"],
         " < ",
-        [
-          "number/toString",
-          "?min_vf"
-        ]
+        ["number/toString", "?min_vf"]
       ]
     ]
   ],
@@ -1908,38 +982,17 @@
       "universal-theorems",
       "?detail"
     ],
-    [
-      "spec_totals",
-      "?_",
-      "?_",
-      "?_",
-      "?ut"
-    ],
-    [
-      "spec_coverage_floor",
-      "?_",
-      "?_",
-      "?min_ut"
-    ],
-    [
-      "number/lessThan",
-      "?ut",
-      "?min_ut"
-    ],
+    ["spec_totals", "?_", "?_", "?_", "?ut"],
+    ["spec_coverage_floor", "?_", "?_", "?min_ut"],
+    ["number/lessThan", "?ut", "?min_ut"],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        [
-          "number/toString",
-          "?ut"
-        ],
+        ["number/toString", "?ut"],
         " < ",
-        [
-          "number/toString",
-          "?min_ut"
-        ]
+        ["number/toString", "?min_ut"]
       ]
     ]
   ],
@@ -1951,19 +1004,8 @@
       "?name",
       "docs-model/pages/reference/guarantees.json"
     ],
-    [
-      "code_guarantee_limit",
-      "?name",
-      "?val"
-    ],
-    [
-      "not",
-      [
-        "guarantee_limit",
-        "?name",
-        "?val"
-      ]
-    ]
+    ["code_guarantee_limit", "?name", "?val"],
+    ["not", ["guarantee_limit", "?name", "?val"]]
   ],
   [
     "rule",
@@ -1973,19 +1015,8 @@
       "?name",
       "docs-model/pages/reference/guarantees.json"
     ],
-    [
-      "guarantee_limit",
-      "?name",
-      "?val"
-    ],
-    [
-      "not",
-      [
-        "code_guarantee_limit",
-        "?name",
-        "?val"
-      ]
-    ]
+    ["guarantee_limit", "?name", "?val"],
+    ["not", ["code_guarantee_limit", "?name", "?val"]]
   ],
   [
     "rule",
@@ -1995,21 +1026,8 @@
       "?code",
       "docs-model/pages/reference/guarantees.json"
     ],
-    [
-      "code_guarantee_error",
-      "?code",
-      "?status",
-      "?retry"
-    ],
-    [
-      "not",
-      [
-        "guarantee_error",
-        "?code",
-        "?status",
-        "?retry"
-      ]
-    ]
+    ["code_guarantee_error", "?code", "?status", "?retry"],
+    ["not", ["guarantee_error", "?code", "?status", "?retry"]]
   ],
   [
     "rule",
@@ -2019,21 +1037,8 @@
       "?code",
       "docs-model/pages/reference/guarantees.json"
     ],
-    [
-      "guarantee_error",
-      "?code",
-      "?status",
-      "?retry"
-    ],
-    [
-      "not",
-      [
-        "code_guarantee_error",
-        "?code",
-        "?status",
-        "?retry"
-      ]
-    ]
+    ["guarantee_error", "?code", "?status", "?retry"],
+    ["not", ["code_guarantee_error", "?code", "?status", "?retry"]]
   ],
   [
     "rule",
@@ -2043,39 +1048,19 @@
       "packages/metrics/src/mutations.ts",
       "?detail"
     ],
-    [
-      "mutation_catalog",
-      "?total",
-      "?stale"
-    ],
-    [
-      "mutation_stale_ceiling",
-      "?max_stale"
-    ],
-    [
-      "number/greaterThan",
-      "?stale",
-      "?max_stale"
-    ],
+    ["mutation_catalog", "?total", "?stale"],
+    ["mutation_stale_ceiling", "?max_stale"],
+    ["number/greaterThan", "?stale", "?max_stale"],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        [
-          "number/toString",
-          "?stale"
-        ],
+        ["number/toString", "?stale"],
         " > ",
-        [
-          "number/toString",
-          "?max_stale"
-        ],
+        ["number/toString", "?max_stale"],
         " (total ",
-        [
-          "number/toString",
-          "?total"
-        ],
+        ["number/toString", "?total"],
         ")"
       ]
     ]
@@ -2088,53 +1073,23 @@
       "packages/metrics/src/mutations.ts",
       "?detail"
     ],
-    [
-      "auto_recoverable_mutations",
-      "?count"
-    ],
-    [
-      "number/greaterThan",
-      "?count",
-      0
-    ],
+    ["auto_recoverable_mutations", "?count"],
+    ["number/greaterThan", "?count", 0],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        [
-          "number/toString",
-          "?count"
-        ],
+        ["number/toString", "?count"],
         " auto-recoverable stale anchor(s); run bun run mutate --reanchor --write"
       ]
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "lockfile-workspace-drift",
-      "?dir",
-      "?detail"
-    ],
-    [
-      "workspace_declared_dep",
-      "?dir",
-      "?section",
-      "?pkg",
-      "?range"
-    ],
-    [
-      "not",
-      [
-        "lockfile_workspace_dep",
-        "?dir",
-        "?section",
-        "?pkg",
-        "?_"
-      ]
-    ],
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["workspace_declared_dep", "?dir", "?section", "?pkg", "?range"],
+    ["not", ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?_"]],
     [
       "=",
       "?detail",
@@ -2151,29 +1106,9 @@
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "lockfile-workspace-drift",
-      "?dir",
-      "?detail"
-    ],
-    [
-      "lockfile_workspace_dep",
-      "?dir",
-      "?section",
-      "?pkg",
-      "?range"
-    ],
-    [
-      "not",
-      [
-        "workspace_declared_dep",
-        "?dir",
-        "?section",
-        "?pkg",
-        "?_"
-      ]
-    ],
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?range"],
+    ["not", ["workspace_declared_dep", "?dir", "?section", "?pkg", "?_"]],
     [
       "=",
       "?detail",
@@ -2190,35 +1125,10 @@
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "lockfile-workspace-drift",
-      "?dir",
-      "?detail"
-    ],
-    [
-      "workspace_declared_dep",
-      "?dir",
-      "?section",
-      "?pkg",
-      "?want"
-    ],
-    [
-      "lockfile_workspace_dep",
-      "?dir",
-      "?section",
-      "?pkg",
-      "?have"
-    ],
-    [
-      "=",
-      false,
-      [
-        "value/equals?",
-        "?want",
-        "?have"
-      ]
-    ],
+    ["policy_violation", "lockfile-workspace-drift", "?dir", "?detail"],
+    ["workspace_declared_dep", "?dir", "?section", "?pkg", "?want"],
+    ["lockfile_workspace_dep", "?dir", "?section", "?pkg", "?have"],
+    ["=", false, ["value/equals?", "?want", "?have"]],
     [
       "=",
       "?detail",
@@ -2237,111 +1147,23 @@
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "invalid-friction-lesson",
-      "?id",
-      "?detail"
-    ],
-    [
-      "friction_lesson",
-      "?id",
-      "?source",
-      "?_",
-      "?_",
-      "?_",
-      "?_"
-    ],
-    [
-      "not",
-      [
-        "in",
-        "?source",
-        [
-          "quote",
-          [
-            "human",
-            "agent"
-          ]
-        ]
-      ]
-    ],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        "invalid source: ",
-        "?source"
-      ]
-    ]
+    ["policy_violation", "invalid-friction-lesson", "?id", "?detail"],
+    ["friction_lesson", "?id", "?source", "?_", "?_", "?_", "?_"],
+    ["not", ["in", "?source", ["quote", ["human", "agent"]]]],
+    ["=", "?detail", ["string/concat", "invalid source: ", "?source"]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "invalid-friction-lesson",
-      "?id",
-      "?detail"
-    ],
-    [
-      "friction_lesson",
-      "?id",
-      "?_",
-      "?_",
-      "?status",
-      "?_",
-      "?_"
-    ],
-    [
-      "not",
-      [
-        "in",
-        "?status",
-        [
-          "quote",
-          [
-            "open",
-            "promoted",
-            "wontfix"
-          ]
-        ]
-      ]
-    ],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        "invalid status: ",
-        "?status"
-      ]
-    ]
+    ["policy_violation", "invalid-friction-lesson", "?id", "?detail"],
+    ["friction_lesson", "?id", "?_", "?_", "?status", "?_", "?_"],
+    ["not", ["in", "?status", ["quote", ["open", "promoted", "wontfix"]]]],
+    ["=", "?detail", ["string/concat", "invalid status: ", "?status"]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "unbacked-friction-gate",
-      "?id",
-      "?gate"
-    ],
-    [
-      "friction_lesson",
-      "?id",
-      "?_",
-      "?_",
-      "promoted",
-      "?_",
-      "?gate"
-    ],
-    [
-      "not",
-      [
-        "verified_gate",
-        "?gate"
-      ]
-    ]
+    ["policy_violation", "unbacked-friction-gate", "?id", "?gate"],
+    ["friction_lesson", "?id", "?_", "?_", "promoted", "?_", "?gate"],
+    ["not", ["verified_gate", "?gate"]]
   ],
   [
     "rule",
@@ -2351,96 +1173,30 @@
       "?id",
       "defined in multiple friction ledger files"
     ],
-    [
-      "duplicate_friction_lesson",
-      "?id"
-    ]
+    ["duplicate_friction_lesson", "?id"]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "missing-vitest-project-config",
-      "?pkg",
-      "?detail"
-    ],
-    [
-      "workspace_test_config",
-      "?pkg",
-      "?dir",
-      true,
-      false,
-      "?_"
-    ],
-    [
-      "=",
-      "?detail",
-      [
-        "string/concat",
-        "?dir",
-        "/vitest.config.ts"
-      ]
-    ]
+    ["policy_violation", "missing-vitest-project-config", "?pkg", "?detail"],
+    ["workspace_test_config", "?pkg", "?dir", true, false, "?_"],
+    ["=", "?detail", ["string/concat", "?dir", "/vitest.config.ts"]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "chained-vitest-test-script",
-      "?pkg",
-      "?script"
-    ],
-    [
-      "workspace_test_config",
-      "?pkg",
-      "?_",
-      "?_",
-      "?_",
-      "?script"
-    ],
-    [
-      "not",
-      [
-        "allow_post_vitest_chain",
-        "?pkg"
-      ]
-    ],
-    [
-      "=",
-      true,
-      [
-        "string/includes",
-        "?script",
-        "vitest run &&"
-      ]
-    ]
+    ["policy_violation", "chained-vitest-test-script", "?pkg", "?script"],
+    ["workspace_test_config", "?pkg", "?_", "?_", "?_", "?script"],
+    ["not", ["allow_post_vitest_chain", "?pkg"]],
+    ["=", true, ["string/includes", "?script", "vitest run &&"]]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "turbo-duplicate-key",
-      "?key",
-      "turbo.json"
-    ],
-    [
-      "turbo_duplicate_key",
-      "?key"
-    ]
+    ["policy_violation", "turbo-duplicate-key", "?key", "turbo.json"],
+    ["turbo_duplicate_key", "?key"]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "turbo-build-hashes-tests",
-      "?task",
-      "turbo.json"
-    ],
-    [
-      "turbo_build_task",
-      "?task",
-      false
-    ]
+    ["policy_violation", "turbo-build-hashes-tests", "?task", "turbo.json"],
+    ["turbo_build_task", "?task", false]
   ],
   [
     "rule",
@@ -2450,19 +1206,8 @@
       "?pattern",
       "?detail"
     ],
-    [
-      "semantic_union_pattern",
-      "?id",
-      "?pattern"
-    ],
-    [
-      "not",
-      [
-        "gitattribute_merge",
-        "?pattern",
-        "lion-generated"
-      ]
-    ],
+    ["semantic_union_pattern", "?id", "?pattern"],
+    ["not", ["gitattribute_merge", "?pattern", "lion-generated"]],
     [
       "=",
       "?detail",
@@ -2478,46 +1223,18 @@
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "raw-git-union-merge",
-      "?pattern",
-      ".gitattributes"
-    ],
-    [
-      "gitattribute_merge",
-      "?pattern",
-      "union"
-    ]
+    ["policy_violation", "raw-git-union-merge", "?pattern", ".gitattributes"],
+    ["gitattribute_merge", "?pattern", "union"]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "manifest-duplicate-key",
-      "?file",
-      "?key"
-    ],
-    [
-      "manifest_duplicate_key",
-      "?file",
-      "?key"
-    ]
+    ["policy_violation", "manifest-duplicate-key", "?file", "?key"],
+    ["manifest_duplicate_key", "?file", "?key"]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "scope-owner-overlap",
-      "?check",
-      "?detail"
-    ],
-    [
-      "scope_owner_overlap",
-      "?check",
-      "?scope",
-      "?foreign"
-    ],
+    ["policy_violation", "scope-owner-overlap", "?check", "?detail"],
+    ["scope_owner_overlap", "?check", "?scope", "?foreign"],
     [
       "=",
       "?detail",
@@ -2533,17 +1250,8 @@
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "unscaled-wall-clock-assertion",
-      "?path",
-      "?detail"
-    ],
-    [
-      "raw_wall_clock_assertion",
-      "?path",
-      "?detail"
-    ]
+    ["policy_violation", "unscaled-wall-clock-assertion", "?path", "?detail"],
+    ["raw_wall_clock_assertion", "?path", "?detail"]
   ],
   [
     "rule",
@@ -2553,25 +1261,13 @@
       "?kind",
       "add a declarative policy_hint fact for this violation kind in policy/repo-invariants.json"
     ],
-    [
-      "policy_violation_kind",
-      "?kind"
-    ],
-    [
-      "not",
-      [
-        "policy_hint",
-        "?kind",
-        "?_"
-      ]
-    ]
+    ["policy_violation_kind", "?kind"],
+    ["not", ["policy_hint", "?kind", "?_"]]
   ],
   [
     "relation",
     "legacy_friction_count",
-    [
-      "count"
-    ],
+    ["count"],
     {
       "certified": true,
       "description": "Number of friction_lesson facts remaining in frozen legacy policy/friction.json"
@@ -2580,9 +1276,7 @@
   [
     "relation",
     "legacy_friction_ceiling",
-    [
-      "max_count"
-    ],
+    ["max_count"],
     {
       "certified": true,
       "description": "Monotonic upper bound freezing legacy policy/friction.json against new appends"
@@ -2591,24 +1285,17 @@
   [
     "relation",
     "friction_surface_count",
-    [
-      "surface",
-      "count"
-    ],
+    ["surface", "count"],
     {
       "certified": true,
       "description": "Total number of friction_lesson facts targeting a given surface across all ledgers",
-      "key": [
-        "surface"
-      ]
+      "key": ["surface"]
     }
   ],
   [
     "relation",
     "friction_cluster_default_ceiling",
-    [
-      "max_count"
-    ],
+    ["max_count"],
     {
       "certified": true,
       "description": "Default maximum friction lessons targeting the same surface before requiring a class-level fix"
@@ -2617,55 +1304,37 @@
   [
     "relation",
     "friction_surface_ceiling",
-    [
-      "surface",
-      "max_count"
-    ],
+    ["surface", "max_count"],
     {
       "certified": true,
       "description": "Explicit grandfathered ceiling for a specific friction lesson surface",
-      "key": [
-        "surface"
-      ]
+      "key": ["surface"]
     }
   ],
   [
     "relation",
     "manifest_artifact",
-    [
-      "pattern",
-      "driver"
-    ],
+    ["pattern", "driver"],
     {
       "certified": true,
       "description": "Generated artifact or managed ledger declared in policy/generated-artifacts.json",
-      "key": [
-        "pattern"
-      ]
+      "key": ["pattern"]
     }
   ],
   [
     "relation",
     "gitattributes_driver",
-    [
-      "pattern",
-      "driver"
-    ],
+    ["pattern", "driver"],
     {
       "certified": true,
       "description": "Merge driver mapping declared in .gitattributes",
-      "key": [
-        "pattern"
-      ]
+      "key": ["pattern"]
     }
   ],
   [
     "relation",
     "reach_isolation_violation",
-    [
-      "test",
-      "reached"
-    ],
+    ["test", "reached"],
     {
       "certified": true,
       "description": "Cross-package or grid blast-radius leak found in the reach map"
@@ -2673,259 +1342,66 @@
   ],
   [
     "fact",
-    [
-      "forbidden_layer_edge",
-      "evaluation",
-      "analysis"
-    ],
-    [
-      "forbidden_layer_edge",
-      "logic",
-      "analysis"
-    ],
-    [
-      "forbidden_layer_edge",
-      "numbers",
-      "evaluation"
-    ],
-    [
-      "forbidden_layer_edge",
-      "numbers",
-      "logic"
-    ],
-    [
-      "forbidden_layer_edge",
-      "numbers",
-      "modules"
-    ],
-    [
-      "forbidden_layer_edge",
-      "numbers",
-      "analysis"
-    ],
-    [
-      "forbidden_layer_edge",
-      "types",
-      "evaluation"
-    ],
-    [
-      "forbidden_layer_edge",
-      "types",
-      "logic"
-    ],
-    [
-      "forbidden_layer_edge",
-      "types",
-      "modules"
-    ],
-    [
-      "forbidden_layer_edge",
-      "types",
-      "analysis"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/numbers/exact.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/numbers/exact-math.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/certificate.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/certificate-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/sat.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/euf.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/euf-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/polynomial.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/ltl.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/ltl-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/trace-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/transport-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/calc.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/calc-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/calc-ops.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/proof-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/polynomial-ops.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/quorum-core.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/sat-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/smt-theory-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/temporal-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/simp-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/calm-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/dpll-t-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/invariant-cert-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/sos-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/evaluation/edit-distance-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/evaluation/wire-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/evaluation/sandbox-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/aggregate-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/envelope-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/journal-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/magic-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/ontology-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/pdr-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/prolly-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/query-options-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/search-index-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/spine-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/weights-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/modules/graph-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/modules/quantity-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/numbers/calendar-kernel.ts"
-    ],
-    [
-      "pure_kernel_file",
-      "packages/core/src/logic/solver.ts"
-    ],
-    [
-      "complexity_ceiling",
-      14
-    ],
-    [
-      "spec_coverage_floor",
-      37,
-      379,
-      110
-    ],
-    [
-      "mutation_stale_ceiling",
-      93
-    ],
-    [
-      "legacy_friction_ceiling",
-      46
-    ],
-    [
-      "friction_cluster_default_ceiling",
-      3
-    ],
-    [
-      "friction_surface_ceiling",
-      "packages/history/src/plan.ts",
-      4
-    ]
+    ["forbidden_layer_edge", "evaluation", "analysis"],
+    ["forbidden_layer_edge", "logic", "analysis"],
+    ["forbidden_layer_edge", "numbers", "evaluation"],
+    ["forbidden_layer_edge", "numbers", "logic"],
+    ["forbidden_layer_edge", "numbers", "modules"],
+    ["forbidden_layer_edge", "numbers", "analysis"],
+    ["forbidden_layer_edge", "types", "evaluation"],
+    ["forbidden_layer_edge", "types", "logic"],
+    ["forbidden_layer_edge", "types", "modules"],
+    ["forbidden_layer_edge", "types", "analysis"],
+    ["pure_kernel_file", "packages/core/src/numbers/exact.ts"],
+    ["pure_kernel_file", "packages/core/src/numbers/exact-math.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/certificate.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/certificate-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sat.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/euf.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/euf-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/polynomial.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ltl.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ltl-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/trace-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/transport-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc-ops.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/proof-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/polynomial-ops.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/quorum-core.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sat-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/smt-theory-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/temporal-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/simp-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calm-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/dpll-t-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/invariant-cert-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sos-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/evaluation/edit-distance-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/evaluation/wire-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/evaluation/sandbox-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/aggregate-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/envelope-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/journal-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/magic-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ontology-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/pdr-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/prolly-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/query-options-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/search-index-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/spine-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/weights-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/modules/graph-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/modules/quantity-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/numbers/calendar-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
+    ["complexity_ceiling", 14],
+    ["spec_coverage_floor", 37, 379, 110],
+    ["mutation_stale_ceiling", 93],
+    ["legacy_friction_ceiling", 46],
+    ["friction_cluster_default_ceiling", 3],
+    ["friction_surface_ceiling", "packages/history/src/plan.ts", 4]
   ],
   [
     "rule",
@@ -2935,168 +1411,70 @@
       "policy/friction.json",
       "?detail"
     ],
-    [
-      "legacy_friction_count",
-      "?count"
-    ],
-    [
-      "legacy_friction_ceiling",
-      "?max"
-    ],
-    [
-      "number/greaterThan",
-      "?count",
-      "?max"
-    ],
+    ["legacy_friction_count", "?count"],
+    ["legacy_friction_ceiling", "?max"],
+    ["number/greaterThan", "?count", "?max"],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        [
-          "number/toString",
-          "?count"
-        ],
+        ["number/toString", "?count"],
         " > ",
-        [
-          "number/toString",
-          "?max"
-        ]
+        ["number/toString", "?max"]
       ]
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "friction-symptom-cluster",
-      "?surface",
-      "?detail"
-    ],
-    [
-      "friction_surface_count",
-      "?surface",
-      "?count"
-    ],
-    [
-      "friction_surface_ceiling",
-      "?surface",
-      "?max"
-    ],
-    [
-      "number/greaterThan",
-      "?count",
-      "?max"
-    ],
+    ["policy_violation", "friction-symptom-cluster", "?surface", "?detail"],
+    ["friction_surface_count", "?surface", "?count"],
+    ["friction_surface_ceiling", "?surface", "?max"],
+    ["number/greaterThan", "?count", "?max"],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        [
-          "number/toString",
-          "?count"
-        ],
+        ["number/toString", "?count"],
         " lessons > ceiling ",
-        [
-          "number/toString",
-          "?max"
-        ]
+        ["number/toString", "?max"]
       ]
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "friction-symptom-cluster",
-      "?surface",
-      "?detail"
-    ],
-    [
-      "friction_surface_count",
-      "?surface",
-      "?count"
-    ],
-    [
-      "not",
-      [
-        "friction_surface_ceiling",
-        "?surface",
-        "?_"
-      ]
-    ],
-    [
-      "friction_cluster_default_ceiling",
-      "?max"
-    ],
-    [
-      "number/greaterThan",
-      "?count",
-      "?max"
-    ],
+    ["policy_violation", "friction-symptom-cluster", "?surface", "?detail"],
+    ["friction_surface_count", "?surface", "?count"],
+    ["not", ["friction_surface_ceiling", "?surface", "?_"]],
+    ["friction_cluster_default_ceiling", "?max"],
+    ["number/greaterThan", "?count", "?max"],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        [
-          "number/toString",
-          "?count"
-        ],
+        ["number/toString", "?count"],
         " lessons > default ceiling ",
-        [
-          "number/toString",
-          "?max"
-        ]
+        ["number/toString", "?max"]
       ]
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "missing-gitattributes-driver",
-      "?pattern",
-      "?detail"
-    ],
-    [
-      "manifest_artifact",
-      "?pattern",
-      "?driver"
-    ],
-    [
-      "not",
-      [
-        "gitattributes_driver",
-        "?pattern",
-        "?driver"
-      ]
-    ],
+    ["policy_violation", "missing-gitattributes-driver", "?pattern", "?detail"],
+    ["manifest_artifact", "?pattern", "?driver"],
+    ["not", ["gitattributes_driver", "?pattern", "?driver"]],
     [
       "=",
       "?detail",
-      [
-        "string/concat",
-        "expected merge=",
-        "?driver",
-        " in .gitattributes"
-      ]
+      ["string/concat", "expected merge=", "?driver", " in .gitattributes"]
     ]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "reach-isolation-violation",
-      "?test",
-      "?reached"
-    ],
-    [
-      "reach_isolation_violation",
-      "?test",
-      "?reached"
-    ]
+    ["policy_violation", "reach-isolation-violation", "?test", "?reached"],
+    ["reach_isolation_violation", "?test", "?reached"]
   ],
   [
     "fact",
@@ -3319,30 +1697,21 @@
   [
     "relation",
     "semantic_merge_target",
-    [
-      "pattern"
-    ],
+    ["pattern"],
     {
       "certified": true,
       "description": "Gitattributes pattern declared in SEMANTIC_MERGE_RULES requiring merge=lion-generated",
-      "key": [
-        "pattern"
-      ]
+      "key": ["pattern"]
     }
   ],
   [
     "relation",
     "gitattributes_merge_driver",
-    [
-      "pattern",
-      "driver"
-    ],
+    ["pattern", "driver"],
     {
       "certified": true,
       "description": "Merge driver mapping declared in .gitattributes",
-      "key": [
-        "pattern"
-      ]
+      "key": ["pattern"]
     }
   ],
   [
@@ -3566,17 +1935,7 @@
       "?pattern",
       "missing `merge=lion-generated` entry in .gitattributes"
     ],
-    [
-      "semantic_merge_target",
-      "?pattern"
-    ],
-    [
-      "not",
-      [
-        "gitattributes_merge_driver",
-        "?pattern",
-        "lion-generated"
-      ]
-    ]
+    ["semantic_merge_target", "?pattern"],
+    ["not", ["gitattributes_merge_driver", "?pattern", "lion-generated"]]
   ]
 ]

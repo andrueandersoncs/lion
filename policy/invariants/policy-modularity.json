@@ -1,0 +1,101 @@
+[
+  "begin",
+  [
+    "relation",
+    "policy_monolith_lines",
+    ["file", "lines"],
+    {
+      "certified": true,
+      "description": "Current line count of a monolithic policy file guarded against unbounded growth",
+      "key": ["file"]
+    }
+  ],
+  [
+    "relation",
+    "policy_monolith_ceiling",
+    ["file", "max_lines"],
+    {
+      "certified": true,
+      "description": "Monotonic upper bound on lines in monolithic policy files; add new checks as modular policy/invariants/<topic>.json + packages/metrics/src/policy/<topic>.ts plugins instead",
+      "key": ["file"]
+    }
+  ],
+  [
+    "relation",
+    "policy_extension_module",
+    ["file", "valid"],
+    {
+      "certified": true,
+      "description": "Whether a module under packages/metrics/src/policy/*.ts exports a valid PolicyExtensionSpec for auto-discovery",
+      "key": ["file"]
+    }
+  ],
+  [
+    "relation",
+    "policy_invariant_file",
+    ["file", "valid"],
+    {
+      "certified": true,
+      "description": "Whether a modular file under policy/invariants/*.json parses as a valid Lion begin program",
+      "key": ["file"]
+    }
+  ],
+  [
+    "fact",
+    ["policy_monolith_ceiling", "packages/metrics/src/policy.ts", 2630],
+    ["policy_monolith_ceiling", "policy/repo-invariants.json", 1960],
+    [
+      "policy_hint",
+      "policy-monolith-ratchet",
+      "move new policy checks into modular policy/invariants/<topic>.json + packages/metrics/src/policy/<topic>.ts plugins (auto-discovered with zero shared edits) instead of growing {subject} ({detail})"
+    ],
+    [
+      "policy_hint",
+      "orphan-policy-extension",
+      "export a PolicyExtensionSpec (with `name` and `collectAtoms`) from {subject} or remove the unused file so auto-discovery loads it"
+    ],
+    [
+      "policy_hint",
+      "malformed-policy-invariant-file",
+      "fix {subject} so it is valid JSON starting with `[\"begin\", ...]`"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "policy-monolith-ratchet", "?file", "?detail"],
+    ["policy_monolith_lines", "?file", "?lines"],
+    ["policy_monolith_ceiling", "?file", "?max"],
+    ["number/greaterThan", "?lines", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?lines"],
+        " > ",
+        ["number/toString", "?max"],
+        " lines"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "orphan-policy-extension",
+      "?file",
+      "exports no PolicyExtensionSpec for auto-discovery"
+    ],
+    ["policy_extension_module", "?file", false]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "malformed-policy-invariant-file",
+      "?file",
+      "not a valid Lion [\"begin\", ...] JSON program"
+    ],
+    ["policy_invariant_file", "?file", false]
+  ]
+]
