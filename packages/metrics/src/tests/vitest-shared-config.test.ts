@@ -13,35 +13,14 @@ import {
 import {
   evaluateRepoPolicy,
   formatPolicyHint,
-  loadPolicyProgram,
   type RepoFacts,
 } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
 const pkgSlugArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,10}$/))
 );
-
-const emptyFacts = (): RepoFacts => ({
-  arityEntries: [],
-  coreExports: [],
-  coreModules: [],
-  fileImports: [],
-  sourceFiles: [],
-  stdlibFns: [],
-  versionSources: [],
-  workspaceDeps: [],
-  workspacePkgs: [
-    {
-      dir: "packages/core",
-      isPublic: true,
-      name: "@lionlang/core",
-      version: "0.23.0",
-    },
-  ],
-});
-
-const policyProgram = loadPolicyProgram(REPOSITORY);
 
 describe("workspace vitest.config.ts sharedVitestTestConfig AST policy gate", () => {
   it.effect.prop(

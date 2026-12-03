@@ -14,13 +14,12 @@ import {
   extractStaticProbeFilePaths,
   probePathExistenceExtension,
 } from "../policy/probe-path-existence.ts";
-import {
-  evaluateRepoPolicy,
-  formatPolicyHint,
-  loadPolicyProgram,
-  type RepoFacts,
-} from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import {
+  emptyFacts as baseEmptyFacts,
+  policyProgram,
+} from "./policy-test-helpers.ts";
 
 const IDENT_RE = /^[a-z][a-z0-9]{2,8}$/;
 const identArb = Arbitrary.schema(
@@ -28,19 +27,7 @@ const identArb = Arbitrary.schema(
 );
 const flagArb = Arbitrary.schema(Schema.Boolean);
 
-const emptyFacts = (): RepoFacts => ({
-  arityEntries: [],
-  coreExports: [],
-  coreModules: [],
-  fileImports: [],
-  sourceFiles: [],
-  stdlibFns: [],
-  versionSources: [],
-  workspaceDeps: [],
-  workspacePkgs: [],
-});
-
-const policyProgram = loadPolicyProgram(REPOSITORY);
+const emptyFacts = () => baseEmptyFacts({ workspacePkgs: [] });
 
 describe("modular dead-probe-file-ref policy and deleted-test pruning", () => {
   it.effect.prop(

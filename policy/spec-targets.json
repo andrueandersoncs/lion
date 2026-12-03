@@ -701,6 +701,10 @@
       "target": "packages/metrics/src/outer-boundary-kernel.ts"
     },
     {
+      "spec": "specs/metrics/policy-test-fixtures.lion.json",
+      "target": "packages/metrics/src/policy/policy-test-fixtures.ts"
+    },
+    {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
     },
@@ -747,6 +751,10 @@
     {
       "spec": "specs/metrics/spec-dsl-hints.lion.json",
       "target": "packages/metrics/src/spec-dsl-hints.ts"
+    },
+    {
+      "spec": "specs/metrics/spec-grammar-rules.lion.json",
+      "target": "packages/metrics/src/spec-grammar-rules.ts"
     },
     {
       "spec": "specs/metrics/tsdown-asset-exports-kernel.lion.json",
@@ -1089,6 +1097,7 @@
     "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
+    "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
@@ -1101,6 +1110,7 @@
     "packages/metrics/src/report.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
+    "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/workloads.ts",
