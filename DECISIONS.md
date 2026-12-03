@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 447 questions have been decided, 231 records explain them, and of what the records assert, 1201 hold when Lion is run, 0 are broken, 619 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 451 questions have been decided, 232 records explain them, and of what the records assert, 1209 hold when Lion is run, 0 are broken, 623 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -449,6 +449,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-02 | [`tooling-modularity-guards-policy-extension`](#tooling-modularity-guards-policy-extension) | `declarative-policy-ceilings-and-per-extension-test-enforcement` | [Unify history dist-freshness walkers, split policy.test.ts by responsibility, and enforce policy modularity ceilings](#policy-modularity-ceilings-and-unified-history-dist-freshness) |
 | 2026-12-02 | [`unified-history-dist-freshness-walker`](#unified-history-dist-freshness-walker) | `single-dynamic-dist-freshness-walker-in-dist-freshness-ts-delegated-by-cache-ts` | [Unify history dist-freshness walkers, split policy.test.ts by responsibility, and enforce policy modularity ceilings](#policy-modularity-ceilings-and-unified-history-dist-freshness) |
 | 2026-12-02 | [`auto-discovered-policy-extensions-monolith-ratchet-and-compact-lion-merge`](#auto-discovered-policy-extensions-monolith-ratchet-and-compact-lion-merge) | `zero-touch-auto-discovered-extensions-monolith-ratchet-and-compact-lion-serializer` | [Auto-discover modular POLICY_EXTENSIONS without manual registration, enforce policy-monolith-ratchet and orphan-policy-extension invariants, and emit compact Biome-aligned Lion JSON from semantic merges](#auto-discovered-policy-extensions-monolith-ratchet-and-compact-lion-merge) |
+| 2026-12-02 | [`dynamic-policy-extension-auto-discovery`](#dynamic-policy-extension-auto-discovery) | `directory-auto-discovery-in-policy-extensions` | [Auto-discover modular policy extensions, unify lexical probe AST across metrics, migrate repo-probe-ops to TS AST, and remove duplicate history dist scans](#auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast) |
+| 2026-12-02 | [`shared-lexical-probe-ast-in-metrics`](#shared-lexical-probe-ast-in-metrics) | `leaf-probe-ast-module-for-at-risk-and-policy` | [Auto-discover modular policy extensions, unify lexical probe AST across metrics, migrate repo-probe-ops to TS AST, and remove duplicate history dist scans](#auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast) |
+| 2026-12-02 | [`single-pass-history-dist-freshness-with-reexec`](#single-pass-history-dist-freshness-with-reexec) | `runcli-auto-build-plus-guarded-with-fresh-dist` | [Auto-discover modular policy extensions, unify lexical probe AST across metrics, migrate repo-probe-ops to TS AST, and remove duplicate history dist scans](#auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast) |
+| 2026-12-02 | [`ts-ast-repo-probe-ops-parser`](#ts-ast-repo-probe-ops-parser) | `typescript-ast-parser-in-repo-probe-ops` | [Auto-discover modular policy extensions, unify lexical probe AST across metrics, migrate repo-probe-ops to TS AST, and remove duplicate history dist scans](#auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast) |
 | 2026-12-03 | [`enforce-probe-strict-boolean-guard-in-policy`](#enforce-probe-strict-boolean-guard-in-policy) | `fix-all-22-probes-and-enforce-probe-strict-boolean-guard-policy-extension` | [Eliminate strict-boolean-guard probe bugs repo-wide, split regen.test.ts, and enforce universal tooling file-size ceilings](#probe-strict-boolean-guard-and-tooling-size-ceilings) |
 | 2026-12-03 | [`split-regen-and-merge-driver-test-suites`](#split-regen-and-merge-driver-test-suites) | `separate-regen-and-merge-driver-json-test-files` | [Eliminate strict-boolean-guard probe bugs repo-wide, split regen.test.ts, and enforce universal tooling file-size ceilings](#probe-strict-boolean-guard-and-tooling-size-ceilings) |
 | 2026-12-03 | [`universal-tooling-file-size-ceiling-policy`](#universal-tooling-file-size-ceiling-policy) | `repo-wide-1000-line-default-ceiling-with-ratcheted-legacy-retirement` | [Eliminate strict-boolean-guard probe bugs repo-wide, split regen.test.ts, and enforce universal tooling file-size ceilings](#probe-strict-boolean-guard-and-tooling-size-ceilings) |
@@ -10357,6 +10361,70 @@ Recorded 2026-12-02 in `history/notes/auto-discovered-policy-extensions-monolith
 - Holds when Lion is run: rule `policy-extensions-auto-discover-from-directory` holds. "First, replace the manual import array in packages/metrics/src/policy/extensions.ts with deterministic directory auto-discovery (discoverPolicyExtensionFiles, isPolicyExtensionSpec, loadPolicyExtensionsFromDir) so adding a new policy extension requires dropping only packages/metrics/src/policy/<topic>.ts and policy/invariants/<topic>.json with zero edits to any shared registry file."
 - Holds when Lion is run: rule `policy-modularity-ratchet-and-orphan-check` holds. "Second, add a zero-touch modular policy extension packages/metrics/src/policy/policy-modularity.ts paired with policy/invariants/policy-modularity.json enforcing policy-monolith-ratchet (monotonic line ceilings on packages/metrics/src/policy.ts and policy/repo-invariants.json), orphan-policy-extension (every plugin file in packages/metrics/src/policy/*.ts must export a valid PolicyExtensionSpec), and malformed-policy-invariant-file (every policy/invariants/*.json must be a valid Lion begin program)."
 - Holds when Lion is run: rule `semantic-lion-merge-emits-compact-json` holds. "Third, export formatCompactLionJson() in packages/metrics/src/merge-driver.ts and use it across mergeLionFactDocJson and mergeLionProgramJson so semantic merges emit compact Biome-compatible Lion JSON without line-count blowups, and re-compact policy/repo-invariants.json from 3,582 lines down below 1,900 lines."
+
+<a id="dynamic-policy-extension-auto-discovery"></a>
+
+## dynamic-policy-extension-auto-discovery
+
+Now: `directory-auto-discovery-in-policy-extensions`.
+
+- 2026-12-02 `dynamic-policy-extension-auto-discovery`: `directory-auto-discovery-in-policy-extensions` over `manual-static-import-registry`: "replace the static import list in `packages/metrics/src/policy/extensions.ts` with dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`) that loads every extension module under `packages/metrics/src/policy/*.ts` deterministically and rejects missing or duplicate extension names" (`auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast.json`)
+
+<a id="auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast"></a>
+
+### Auto-discover modular policy extensions, unify lexical probe AST across metrics, migrate repo-probe-ops to TS AST, and remove duplicate history dist scans
+
+Recorded 2026-12-02 in `history/notes/auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast.json`.
+
+**Context.** Four remaining structural friction sources surfaced on latest `main`: (1) `packages/metrics/src/policy/extensions.ts` remained a hand-maintained static import array even though `policy/invariants/*.json`, `policy/friction/*.json`, and `history/research/probes/*.json` all use conflict-free directory auto-discovery, causing `extensions.ts` to conflict twice in five minutes across concurrent branches; (2) `packages/metrics/src/at-risk.ts` still treated lexically bound variables like `file` in `["lambda", ["file"], ["repo/read", "file"]]` as literal file paths and duplicated `globBaseDir`, while `packages/metrics/src/policy/probe-path-existence.ts` duplicated AST walking and missed `repo/exports` static file references; (3) `packages/metrics/src/policy/repo-probe-ops.ts` still parsed TypeScript `const` arrays and imports via fragile regular expressions instead of the TypeScript compiler AST; and (4) `packages/history/history.ts` ran `ensureBuiltPackagesFresh` and `checkBuiltDistFreshness` twice per command (in `runCli` and again in `withFreshDist`, even after `LION_DIST_REFRESHED=1` re-exec).
+
+**Decision.** Eliminate all four root causes structurally: (1) replace the static import list in `packages/metrics/src/policy/extensions.ts` with dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`) that loads every extension module under `packages/metrics/src/policy/*.ts` deterministically and rejects missing or duplicate extension names; (2) extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`) tracking lexical bindings (`lambda`, `define`, `let`, `let*`, `?var`), adopt it in both `packages/metrics/src/at-risk.ts` and `packages/metrics/src/policy/probe-path-existence.ts`, and include `repo/exports` in `probe-path-existence.ts`; (3) rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile` from `typescript` instead of regexes; and (4) streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`.
+
+**Consequences.** Adding a new modular policy extension requires creating only `policy/invariants/<topic>.json` and `packages/metrics/src/policy/<topic>.ts` with zero edits to any shared registry file; `affected` at-risk analysis and `dead-probe-file-ref` policy share one lexical-binding-aware probe AST engine covering `repo/read`, `repo/json`, and `repo/exports`; `repo-probe-ops.ts` is immune to formatting/comment/multiline regex drift; and `history` commands avoid redundant filesystem scans after re-exec.
+
+**Alternatives considered.**
+
+- Add a custom git merge driver for `packages/metrics/src/policy/extensions.ts`. Still requires editing a central file on every branch; dynamic directory auto-discovery eliminates the shared write hotspot completely and matches `policy/invariants/*.json` and `policy/friction/*.json`.
+- Keep regex parsing in `repo-probe-ops.ts` and patch patterns as formatting changes. Repeats the regex-fragility cycle already solved in `policy.ts` via `ts.createSourceFile`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `dynamic-policy-extension-auto-discovery`: `directory-auto-discovery-in-policy-extensions`. "replace the static import list in `packages/metrics/src/policy/extensions.ts` with dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`) that loads every extension module under `packages/metrics/src/policy/*.ts` deterministically and rejects missing or duplicate extension names"
+- Holds when Lion is run: `shared-metrics-probe-ast-and-exports-ref` is `supported`. "extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`)"
+- Holds when Lion is run: `repo-probe-ops-ts-ast-parser` is `supported`. "rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile`"
+- Holds when Lion is run: `single-pass-history-dist-guard` is `supported`. "streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`"
+- Stated, not checked by running Lion: decided `shared-lexical-probe-ast-in-metrics`: `leaf-probe-ast-module-for-at-risk-and-policy`. "extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`) tracking lexical bindings (`lambda`, `define`, `let`, `let*`, `?var`), adopt it in both `packages/metrics/src/at-risk.ts` and `packages/metrics/src/policy/probe-path-existence.ts`, and include `repo/exports` in `probe-path-existence.ts`"
+- Stated, not checked by running Lion: decided `ts-ast-repo-probe-ops-parser`: `typescript-ast-parser-in-repo-probe-ops`. "rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile` from `typescript` instead of regexes"
+- Stated, not checked by running Lion: decided `single-pass-history-dist-freshness-with-reexec`: `runcli-auto-build-plus-guarded-with-fresh-dist`. "streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`"
+- Holds when Lion is run: rule `policy-extensions-auto-discovered-from-directory` holds. "replace the static import list in `packages/metrics/src/policy/extensions.ts` with dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`)"
+- Holds when Lion is run: rule `metrics-at-risk-and-probe-policy-share-lexical-probe-ast` holds. "extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`) tracking lexical bindings (`lambda`, `define`, `let`, `let*`, `?var`), adopt it in both `packages/metrics/src/at-risk.ts` and `packages/metrics/src/policy/probe-path-existence.ts`, and include `repo/exports` in `probe-path-existence.ts`"
+- Holds when Lion is run: rule `repo-probe-ops-policy-uses-typescript-ast` holds. "rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile` from `typescript` instead of regexes"
+- Holds when Lion is run: rule `history-cli-avoids-redundant-post-reexec-dist-scan` holds. "streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`"
+- Holds when Lion is run: `policy-extensions-dynamic-discovery` is `supported`. "dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`)"
+
+<a id="shared-lexical-probe-ast-in-metrics"></a>
+
+## shared-lexical-probe-ast-in-metrics
+
+Now: `leaf-probe-ast-module-for-at-risk-and-policy`.
+
+- 2026-12-02 `shared-lexical-probe-ast-in-metrics`: `leaf-probe-ast-module-for-at-risk-and-policy` over `duplicate-ast-walkers-and-naive-literal-check`: "extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`) tracking lexical bindings (`lambda`, `define`, `let`, `let*`, `?var`), adopt it in both `packages/metrics/src/at-risk.ts` and `packages/metrics/src/policy/probe-path-existence.ts`, and include `repo/exports` in `probe-path-existence.ts`" (`auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast.json`)
+
+<a id="single-pass-history-dist-freshness-with-reexec"></a>
+
+## single-pass-history-dist-freshness-with-reexec
+
+Now: `runcli-auto-build-plus-guarded-with-fresh-dist`.
+
+- 2026-12-02 `single-pass-history-dist-freshness-with-reexec`: `runcli-auto-build-plus-guarded-with-fresh-dist` over `duplicate-dist-scans-in-runcli-and-commands`: "streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`" (`auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast.json`)
+
+<a id="ts-ast-repo-probe-ops-parser"></a>
+
+## ts-ast-repo-probe-ops-parser
+
+Now: `typescript-ast-parser-in-repo-probe-ops`.
+
+- 2026-12-02 `ts-ast-repo-probe-ops-parser`: `typescript-ast-parser-in-repo-probe-ops` over `regex-const-array-scraping`: "rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile` from `typescript` instead of regexes" (`auto-discover-policy-extensions-ast-probe-ops-and-shared-probe-ast.json`)
 
 <a id="enforce-probe-strict-boolean-guard-in-policy"></a>
 

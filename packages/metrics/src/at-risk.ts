@@ -10,6 +10,10 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  extractStaticProbeCalls,
+  probeGlobBaseDir as globBaseDir,
+} from "./probe-ast.ts";
 
 /** Path-reading `repo/*` probe ops tracked for at-risk rule impact analysis. */
 export const AT_RISK_READ_OPS = [
@@ -21,44 +25,14 @@ export const AT_RISK_READ_OPS = [
 ] as const;
 
 const READS = new Set<string>(AT_RISK_READ_OPS);
-const GLOB_CHARS_RE = /[*?]/;
 /** What a probe that reads nothing of the repository checks: Lion itself. */
 export const LION = "packages/core/src";
 
-/** Strips a trailing glob segment (e.g. `policy/friction/*.json` -> `policy/friction`). */
-const globBaseDir = (pattern: string): string => {
-  if (!GLOB_CHARS_RE.test(pattern)) {
-    return pattern;
-  }
-  const parts = pattern.split("/");
-  const base: string[] = [];
-  for (const part of parts) {
-    if (GLOB_CHARS_RE.test(part)) {
-      break;
-    }
-    base.push(part);
-  }
-  return base.length === 0 ? "." : base.join("/");
-};
-
-/** A path a call names: a string written as it is or quoted. */
-const literal = (term: unknown): string | undefined => {
-  if (typeof term === "string") {
-    return term;
-  }
-  return Array.isArray(term) &&
-    term[0] === "quote" &&
-    typeof term[1] === "string"
-    ? term[1]
-    : undefined;
-};
-
 const readPathForCall = (
   op: string,
-  rawArg: unknown,
+  named: string | undefined,
   commands: Readonly<Record<string, { readonly cwd: string }>>
 ): string => {
-  const named = literal(rawArg);
   if (named === undefined) {
     return ".";
   }
@@ -70,27 +44,17 @@ const readPathForCall = (
 
 /**
  * The paths a probe's program names, a command as the folder it runs in.
- * A path the program computes could be any, so it is the whole repository,
- * and a program that names none checks Lion itself.
+ * A path the program computes (or binds via `lambda`/`define`/`let`) could be
+ * any, so it is the whole repository, and a program that names none checks Lion
+ * itself.
  */
 export const pathsOf = (
   program: unknown,
   commands: Readonly<Record<string, { readonly cwd: string }>>
 ): string[] => {
-  const found: string[] = [];
-  const visit = (term: unknown) => {
-    if (Array.isArray(term)) {
-      if (typeof term[0] === "string" && READS.has(term[0])) {
-        found.push(readPathForCall(term[0], term[1], commands));
-      }
-      term.forEach(visit);
-      return;
-    }
-    if (typeof term === "object" && term !== null) {
-      Object.values(term).forEach(visit);
-    }
-  };
-  visit(program);
+  const found = extractStaticProbeCalls(program, READS).map((call) =>
+    readPathForCall(call.op, call.arg, commands)
+  );
   return found.length === 0 ? [LION] : [...new Set(found)].sort();
 };
 

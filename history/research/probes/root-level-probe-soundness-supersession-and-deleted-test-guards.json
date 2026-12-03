@@ -11,6 +11,7 @@
           ["string/includes", ["repo/read", "packages/history/src/cache.ts"], "extractStaticRepoCalls"],
           ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "extractStaticRepoCalls"],
           ["array/includes?", ["repo/files", "policy/invariants"], "policy/invariants/probe-path-existence.json"],
+          ["array/includes?", ["repo/files", "packages/metrics/src/policy"], "packages/metrics/src/policy/probe-path-existence.ts"],
           ["string/includes", ["repo/read", "policy/invariants/probe-path-existence.json"], "dead-probe-file-ref"],
           ["string/includes", ["repo/read", "packages/metrics/src/policy/probe-path-existence.ts"], "probePathExistenceExtension"],
           [

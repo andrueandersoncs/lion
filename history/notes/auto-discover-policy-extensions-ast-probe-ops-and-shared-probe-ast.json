@@ -1,0 +1,138 @@
+{
+  "title": "Auto-discover modular policy extensions, unify lexical probe AST across metrics, migrate repo-probe-ops to TS AST, and remove duplicate history dist scans",
+  "context": "Four remaining structural friction sources surfaced on latest `main`: (1) `packages/metrics/src/policy/extensions.ts` remained a hand-maintained static import array even though `policy/invariants/*.json`, `policy/friction/*.json`, and `history/research/probes/*.json` all use conflict-free directory auto-discovery, causing `extensions.ts` to conflict twice in five minutes across concurrent branches; (2) `packages/metrics/src/at-risk.ts` still treated lexically bound variables like `file` in `[\"lambda\", [\"file\"], [\"repo/read\", \"file\"]]` as literal file paths and duplicated `globBaseDir`, while `packages/metrics/src/policy/probe-path-existence.ts` duplicated AST walking and missed `repo/exports` static file references; (3) `packages/metrics/src/policy/repo-probe-ops.ts` still parsed TypeScript `const` arrays and imports via fragile regular expressions instead of the TypeScript compiler AST; and (4) `packages/history/history.ts` ran `ensureBuiltPackagesFresh` and `checkBuiltDistFreshness` twice per command (in `runCli` and again in `withFreshDist`, even after `LION_DIST_REFRESHED=1` re-exec).",
+  "decision": "Eliminate all four root causes structurally: (1) replace the static import list in `packages/metrics/src/policy/extensions.ts` with dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`) that loads every extension module under `packages/metrics/src/policy/*.ts` deterministically and rejects missing or duplicate extension names; (2) extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`) tracking lexical bindings (`lambda`, `define`, `let`, `let*`, `?var`), adopt it in both `packages/metrics/src/at-risk.ts` and `packages/metrics/src/policy/probe-path-existence.ts`, and include `repo/exports` in `probe-path-existence.ts`; (3) rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile` from `typescript` instead of regexes; and (4) streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`.",
+  "consequences": "Adding a new modular policy extension requires creating only `policy/invariants/<topic>.json` and `packages/metrics/src/policy/<topic>.ts` with zero edits to any shared registry file; `affected` at-risk analysis and `dead-probe-file-ref` policy share one lexical-binding-aware probe AST engine covering `repo/read`, `repo/json`, and `repo/exports`; `repo-probe-ops.ts` is immune to formatting/comment/multiline regex drift; and `history` commands avoid redundant filesystem scans after re-exec.",
+  "alternatives": [
+    {
+      "option": "Add a custom git merge driver for `packages/metrics/src/policy/extensions.ts`",
+      "rejected": "Still requires editing a central file on every branch; dynamic directory auto-discovery eliminates the shared write hotspot completely and matches `policy/invariants/*.json` and `policy/friction/*.json`."
+    },
+    {
+      "option": "Keep regex parsing in `repo-probe-ops.ts` and patch patterns as formatting changes",
+      "rejected": "Repeats the regex-fragility cycle already solved in `policy.ts` via `ts.createSourceFile`."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "replace the static import list in `packages/metrics/src/policy/extensions.ts` with dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`) that loads every extension module under `packages/metrics/src/policy/*.ts` deterministically and rejects missing or duplicate extension names",
+      "says": {
+        "decision": "dynamic-policy-extension-auto-discovery",
+        "chose": "directory-auto-discovery-in-policy-extensions",
+        "over": ["manual-static-import-registry"],
+        "area": "metrics",
+        "because": "auto-discovering policy extension modules from packages/metrics/src/policy/*.ts permanently eliminates central-registry merge conflicts and unregistered-extension drift"
+      }
+    },
+    {
+      "quote": "extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`) tracking lexical bindings (`lambda`, `define`, `let`, `let*`, `?var`), adopt it in both `packages/metrics/src/at-risk.ts` and `packages/metrics/src/policy/probe-path-existence.ts`, and include `repo/exports` in `probe-path-existence.ts`",
+      "says": {
+        "decision": "shared-lexical-probe-ast-in-metrics",
+        "chose": "leaf-probe-ast-module-for-at-risk-and-policy",
+        "over": ["duplicate-ast-walkers-and-naive-literal-check"],
+        "area": "metrics",
+        "because": "sharing one lexical-binding-aware AST extractor across at-risk.ts and probe-path-existence.ts fixes dynamic-variable tracking in affected and extends dead-probe-file-ref to repo/exports"
+      }
+    },
+    {
+      "quote": "rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile` from `typescript` instead of regexes",
+      "says": {
+        "decision": "ts-ast-repo-probe-ops-parser",
+        "chose": "typescript-ast-parser-in-repo-probe-ops",
+        "over": ["regex-const-array-scraping"],
+        "area": "metrics",
+        "because": "parsing repo-probe-ops consumers with ts.createSourceFile eliminates comment, formatting, and multiline regex fragility at the root"
+      }
+    },
+    {
+      "quote": "streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`",
+      "says": {
+        "decision": "single-pass-history-dist-freshness-with-reexec",
+        "chose": "runcli-auto-build-plus-guarded-with-fresh-dist",
+        "over": ["duplicate-dist-scans-in-runcli-and-commands"],
+        "area": "record",
+        "because": "avoiding redundant ensureBuiltPackagesFresh and post-re-exec freshness scans keeps history CLI fast while preserving fail-fast protection when auto-build is disabled"
+      }
+    },
+    {
+      "quote": "replace the static import list in `packages/metrics/src/policy/extensions.ts` with dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`)",
+      "says": {
+        "rule": "policy-extensions-auto-discovered-from-directory",
+        "holds": true,
+        "statement": "packages/metrics/src/policy/extensions.ts dynamically discovers and loads every PolicyExtensionSpec module under packages/metrics/src/policy/*.ts without a hand-maintained import list",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "policy-extensions-dynamic-discovery", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`) tracking lexical bindings (`lambda`, `define`, `let`, `let*`, `?var`), adopt it in both `packages/metrics/src/at-risk.ts` and `packages/metrics/src/policy/probe-path-existence.ts`, and include `repo/exports` in `probe-path-existence.ts`",
+      "says": {
+        "rule": "metrics-at-risk-and-probe-policy-share-lexical-probe-ast",
+        "holds": true,
+        "statement": "packages/metrics/src/at-risk.ts and packages/metrics/src/policy/probe-path-existence.ts share lexical-binding-aware extractStaticProbeCalls from probe-ast.ts and enforce dead-probe-file-ref across repo/read, repo/json, and repo/exports",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "shared-metrics-probe-ast-and-exports-ref", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile` from `typescript` instead of regexes",
+      "says": {
+        "rule": "repo-probe-ops-policy-uses-typescript-ast",
+        "holds": true,
+        "statement": "packages/metrics/src/policy/repo-probe-ops.ts extracts canonical and consumer repo probe op sets using ts.createSourceFile rather than regex scraping",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "repo-probe-ops-ts-ast-parser", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`",
+      "says": {
+        "rule": "history-cli-avoids-redundant-post-reexec-dist-scan",
+        "holds": true,
+        "statement": "withFreshDist in packages/history/history.ts skips redundant dist scans after LION_DIST_REFRESHED=1 re-exec and delegates auto-build to runCli",
+        "area": "record",
+        "predicts": [
+          { "behavior": "single-pass-history-dist-guard", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "dynamic directory auto-discovery (`discoverPolicyExtensionFiles`, `loadPolicyExtensions`, and top-level `await` populating `POLICY_EXTENSIONS`)",
+      "says": {
+        "behavior": "policy-extensions-dynamic-discovery",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "extract zero-dependency leaf `packages/metrics/src/probe-ast.ts` (`extractStaticProbeCalls`, `globBaseDir`)",
+      "says": {
+        "behavior": "shared-metrics-probe-ast-and-exports-ref",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "rewrite `packages/metrics/src/policy/repo-probe-ops.ts` to parse `const` string arrays, spreads, `new Set(...)`, and `./repo.ts` imports via `ts.createSourceFile`",
+      "says": {
+        "behavior": "repo-probe-ops-ts-ast-parser",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "streamline `withFreshDist` in `packages/history/history.ts` so `runCli` performs auto-build + re-exec once while `withFreshDist` skips redundant checks when `LION_DIST_REFRESHED=1`",
+      "says": {
+        "behavior": "single-pass-history-dist-guard",
+        "is": "supported",
+        "area": "record"
+      }
+    }
+  ]
+}
