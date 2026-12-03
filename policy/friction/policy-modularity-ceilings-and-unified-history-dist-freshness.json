@@ -17,7 +17,7 @@
       "human",
       "metrics",
       "promoted",
-      "packages/metrics/src/policy/tooling-modularity-guards.ts",
+      "packages/metrics/src/policy/policy-modularity.ts",
       "probe:tooling-modularity-guards-policy"
     ]
   ]

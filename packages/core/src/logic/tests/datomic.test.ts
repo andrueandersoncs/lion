@@ -752,4 +752,62 @@ describe("Datomic & DataScript architectural mechanisms", () => {
       }),
     { arbitrary: { runs: 25 } }
   );
+
+  it.effect.prop(
+    "db/as-of composed with aggregate/count of find respects per-transaction boundaries identically in plain code and inside rules",
+    {
+      earlyTargets: Arbitrary.array(
+        Arbitrary.schema(
+          Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }))
+        ),
+        { maxLength: 4, minLength: 1 }
+      ),
+      lateTargets: Arbitrary.array(
+        Arbitrary.schema(
+          Schema.Int.check(Schema.isBetween({ minimum: 6, maximum: 10 }))
+        ),
+        { maxLength: 4, minLength: 1 }
+      ),
+    },
+    ({ earlyTargets, lateTargets }) =>
+      Effect.gen(function* () {
+        const earlyUnique = [...new Set(earlyTargets)];
+        const lateUnique = [...new Set(lateTargets)];
+        const expr = [
+          "db/as-of",
+          1,
+          [
+            "lambda",
+            [],
+            ["aggregate/count", ["find", "?y", ["link", 1, "?y"]]],
+          ],
+        ];
+        const result = (yield* run(
+          [
+            "begin",
+            ["relation", "n", ["x"]],
+            ["relation", "link", ["from", "to"]],
+            ["relation", "counted", ["x", "c"]],
+            ["fact", ["n", 1], ...earlyUnique.map((y) => ["link", 1, y])],
+            ["fact", ...lateUnique.map((y) => ["link", 1, y])],
+            ["rule", ["counted", "?x", expr], ["n", "?x"]],
+            {
+              plain: expr,
+              fromRule: ["find", "?c", ["counted", 1, "?c"]],
+              liveCount: ["aggregate/count", ["find", "?y", ["link", 1, "?y"]]],
+            },
+          ],
+          safeStdlib
+        )) as {
+          readonly fromRule: readonly number[];
+          readonly liveCount: number;
+          readonly plain: number;
+        };
+
+        expect(result.plain).toBe(earlyUnique.length);
+        expect(result.fromRule).toEqual([earlyUnique.length]);
+        expect(result.liveCount).toBe(earlyUnique.length + lateUnique.length);
+      }),
+    { arbitrary: { runs: 25 } }
+  );
 });
