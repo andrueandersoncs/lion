@@ -63,10 +63,58 @@ const importedSlugsFromExtensionsRegistry = (
   return slugs;
 };
 
+const collectPolicyImportsFromTestFile = (
+  fullPath: string,
+  slugs: Set<string>
+): void => {
+  const sf = ts.createSourceFile(
+    fullPath,
+    readFileSync(fullPath, "utf8"),
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TS
+  );
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      const spec = stmt.moduleSpecifier.text;
+      if (spec.startsWith("../policy/")) {
+        const rest = spec.slice("../policy/".length);
+        slugs.add(rest.endsWith(".ts") ? rest.slice(0, -3) : rest);
+      }
+    }
+  }
+};
+
+const testedPolicySlugsFromDedicatedTests = (
+  testsDir: string
+): ReadonlySet<string> => {
+  const slugs = new Set<string>();
+  if (!existsSync(testsDir)) {
+    return slugs;
+  }
+  for (const entry of readdirSync(testsDir, { withFileTypes: true })) {
+    if (
+      !(entry.isFile() && entry.name.endsWith(".test.ts")) ||
+      entry.name === "policy.test.ts"
+    ) {
+      continue;
+    }
+    if (entry.name.startsWith("policy-")) {
+      slugs.add(entry.name.slice("policy-".length, -".test.ts".length));
+    }
+    collectPolicyImportsFromTestFile(join(testsDir, entry.name), slugs);
+  }
+  return slugs;
+};
+
 /**
  * Inspects every collector under `packages/metrics/src/policy/<slug>.ts`
  * (excluding `types.ts` and `extensions.ts`) to verify registration in
- * `extensions.ts` and presence of a dedicated `policy-<slug>.test.ts`.
+ * `extensions.ts` and coverage by a dedicated modular test suite outside
+ * monolithic `policy.test.ts`.
  */
 export const collectPolicyExtensionStatuses = (
   repoRoot: string
@@ -78,6 +126,9 @@ export const collectPolicyExtensionStatuses = (
   const registeredSlugs = importedSlugsFromExtensionsRegistry(
     join(policyDir, "extensions.ts")
   );
+  const testedSlugs = testedPolicySlugsFromDedicatedTests(
+    join(repoRoot, "packages/metrics/src/tests")
+  );
   const statuses: PolicyExtensionStatus[] = [];
   for (const entry of readdirSync(policyDir, { withFileTypes: true })) {
     if (
@@ -88,13 +139,8 @@ export const collectPolicyExtensionStatuses = (
       continue;
     }
     const slug = entry.name.slice(0, -3);
-    const dedicatedTest = join(
-      repoRoot,
-      "packages/metrics/src/tests",
-      `policy-${slug}.test.ts`
-    );
     statuses.push({
-      hasDedicatedTest: existsSync(dedicatedTest),
+      hasDedicatedTest: testedSlugs.has(slug),
       registered: registeredSlugs.has(slug),
       slug,
     });

@@ -34,7 +34,7 @@ import {
   preludeOf,
   stemOf,
 } from "./record.ts";
-import { globBaseDir, REPO_PATH_OPS, readCommands } from "./repo.ts";
+import { extractStaticRepoCalls, globBaseDir, readCommands } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
 export interface PlanAssertion {
@@ -326,7 +326,7 @@ const containsFormHead = (expr: unknown, head: string): boolean => {
 
 /** Canonical probe builtins printed by `history new-note` and on unbound-name probe errors. */
 export const PROBE_BUILTIN_CHEATSHEET =
-  'Probe builtins: repo/read, repo/json, repo/files, repo/includes-normalized?, repo/includes-tokens?, string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
+  'Probe builtins: repo/exports, repo/read, repo/json, repo/files, repo/includes-normalized?, repo/includes-tokens?, string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
 
 /** Common Scheme/kebab-case probe operator mistakes mapped to canonical Lion stdlib names. */
 export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
@@ -1600,25 +1600,11 @@ export const writePlanScaffold = (
   };
 };
 
-const REPO_PATH_OP_SET = new Set<string>(REPO_PATH_OPS);
-
-const literalPathArg = (term: unknown): string | undefined => {
-  if (typeof term === "string") {
-    return term;
-  }
-  return Array.isArray(term) &&
-    term[0] === "quote" &&
-    typeof term[1] === "string"
-    ? term[1]
-    : undefined;
-};
-
 const pathForRepoCall = (
   op: string,
-  rawArg: unknown,
+  arg: string | undefined,
   commands: Readonly<Record<string, { readonly cwd?: string }>>
 ): string => {
-  const arg = literalPathArg(rawArg);
   if (arg === undefined) {
     return ".";
   }
@@ -1634,23 +1620,9 @@ export const probePathsOf = (
   commands: Readonly<Record<string, { readonly cwd?: string }>> = {}
 ): readonly string[] => {
   const found = new Set<string>();
-  const visit = (term: unknown): void => {
-    if (Array.isArray(term)) {
-      if (typeof term[0] === "string" && REPO_PATH_OP_SET.has(term[0])) {
-        found.add(pathForRepoCall(term[0], term[1], commands));
-      }
-      for (const child of term) {
-        visit(child);
-      }
-      return;
-    }
-    if (isRecord(term)) {
-      for (const value of Object.values(term)) {
-        visit(value);
-      }
-    }
-  };
-  visit(program);
+  for (const call of extractStaticRepoCalls(program)) {
+    found.add(pathForRepoCall(call.op, call.arg, commands));
+  }
   return [...found].sort();
 };
 
@@ -1717,6 +1689,164 @@ export const findDirectAtRiskProbes = (
   return out;
 };
 
+const collectRetiredRuleNames = (
+  notesList: readonly Notes[]
+): ReadonlySet<string> => {
+  const retired = new Set<string>();
+  for (const notes of notesList) {
+    for (const claim of notes.claims ?? []) {
+      const says = claim.says;
+      if (
+        isRecord(says) &&
+        typeof says.rule === "string" &&
+        says.holds === false
+      ) {
+        retired.add(says.rule);
+      }
+    }
+  }
+  return retired;
+};
+
+const recordCandidate = (
+  candidates: Map<string, (boolean | string)[]>,
+  key: string,
+  value: boolean | string
+): void => {
+  const list = candidates.get(key);
+  if (list === undefined) {
+    candidates.set(key, [value]);
+  } else {
+    list.push(value);
+  }
+};
+
+const recordSuperseded = (
+  superseded: Map<string, Set<boolean | string>>,
+  key: string,
+  oldValue: boolean | string
+): void => {
+  const set = superseded.get(key);
+  if (set === undefined) {
+    superseded.set(key, new Set([oldValue]));
+  } else {
+    set.add(oldValue);
+  }
+};
+
+const collectClaimExpectations = (
+  says: Record<string, unknown>,
+  retiredRules: ReadonlySet<string>,
+  candidates: Map<string, (boolean | string)[]>,
+  superseded: Map<string, Set<boolean | string>>
+): void => {
+  if (typeof says.behavior === "string" && typeof says.is === "string") {
+    const key = `behavior:${says.behavior}`;
+    recordCandidate(candidates, key, says.is);
+    if (typeof says.was === "string") {
+      recordSuperseded(superseded, key, says.was);
+    }
+    return;
+  }
+  if (typeof says.feature === "string" && typeof says.present === "boolean") {
+    const key = `feature:${says.feature}`;
+    recordCandidate(candidates, key, says.present);
+    if (says.present === false && typeof says.replaced_by === "string") {
+      recordSuperseded(superseded, key, true);
+    }
+    return;
+  }
+  if (
+    typeof says.rule === "string" &&
+    says.holds === true &&
+    !retiredRules.has(says.rule) &&
+    Array.isArray(says.predicts)
+  ) {
+    for (const pred of says.predicts) {
+      if (
+        isRecord(pred) &&
+        typeof pred.behavior === "string" &&
+        typeof pred.is === "string"
+      ) {
+        recordCandidate(candidates, `behavior:${pred.behavior}`, pred.is);
+      }
+    }
+  }
+};
+
+/**
+ * Resolves the active expected value per `behavior:<case>` / `feature:<name>`
+ * across all notes, dropping predictions from rules retired with `holds: false`
+ * and values superseded by `was:` or `replaced_by:` regardless of note order.
+ */
+export const resolveActiveProbeExpectations = (
+  notesList: readonly Notes[]
+): ReadonlyMap<string, boolean | string> => {
+  const retiredRules = collectRetiredRuleNames(notesList);
+  const candidates = new Map<string, (boolean | string)[]>();
+  const superseded = new Map<string, Set<boolean | string>>();
+  for (const notes of notesList) {
+    for (const claim of notes.claims ?? []) {
+      if (isRecord(claim.says)) {
+        collectClaimExpectations(
+          claim.says,
+          retiredRules,
+          candidates,
+          superseded
+        );
+      }
+    }
+  }
+  const expected = new Map<string, boolean | string>();
+  for (const [key, values] of candidates) {
+    const dropped = superseded.get(key);
+    const active =
+      dropped === undefined
+        ? values
+        : values.filter((value) => !dropped.has(value));
+    const chosen = active.at(-1);
+    if (chosen !== undefined) {
+      expected.set(key, chosen);
+    }
+  }
+  return expected;
+};
+
+const evaluateLocatedAtRiskProbes = (
+  repository: string,
+  located: readonly LocatedProbe[],
+  env: Record<string, unknown>,
+  formatFailure: (
+    key: string,
+    file: string,
+    expected: boolean | string,
+    actual: unknown
+  ) => string
+): Effect.Effect<readonly string[], unknown> =>
+  Effect.gen(function* () {
+    if (located.length === 0) {
+      return [];
+    }
+    const expectedMap = collectExpectedByProbeKey(repository);
+    const errors: string[] = [];
+    for (const { file, probe } of located) {
+      const key = probeKey(probe);
+      const expected = expectedMap.get(key);
+      if (expected === undefined) {
+        continue;
+      }
+      const obs = yield* observe(probe, env);
+      const actual =
+        "feature" in probe && isRecord(obs.says) && "present" in obs.says
+          ? obs.says.present
+          : obs.is;
+      if (actual !== expected) {
+        errors.push(formatFailure(key, file, expected, actual));
+      }
+    }
+    return errors;
+  });
+
 const evaluateDirectAtRiskProbes = (
   repository: string,
   excludeKeys: ReadonlySet<string>,
@@ -1729,29 +1859,13 @@ const evaluateDirectAtRiskProbes = (
       changed,
       excludeKeys
     );
-    if (direct.length === 0) {
-      return [];
-    }
-    const expectedMap = collectExpectedByProbeKey(repository);
-    const errors: string[] = [];
-    for (const { file, probe } of direct) {
-      const key = probeKey(probe);
-      const expected = expectedMap.get(key);
-      if (expected === undefined) {
-        continue;
-      }
-      const obs = yield* observe(probe, env);
-      const actual =
-        "feature" in probe && isRecord(obs.says) && "present" in obs.says
-          ? obs.says.present
-          : obs.is;
-      if (actual !== expected) {
-        errors.push(
-          `${key} (${file}): expected ${String(expected)}, got ${String(actual)} (update probe if refactored intentionally, or fix regression)`
-        );
-      }
-    }
-    return errors;
+    return yield* evaluateLocatedAtRiskProbes(
+      repository,
+      direct,
+      env,
+      (key, file, expected, actual) =>
+        `${key} (${file}): expected ${String(expected)}, got ${String(actual)} (update probe if refactored intentionally, or fix regression)`
+    ).pipe(Effect.orDie);
   });
 
 const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
@@ -1777,24 +1891,16 @@ const collectExpectedByProbeKey = (
   repository: string
 ): ReadonlyMap<string, boolean | string> => {
   const notesDir = join(repository, "history", "notes");
-  const expected = new Map<string, boolean | string>();
   if (!existsSync(notesDir)) {
-    return expected;
+    return new Map();
   }
-  for (const name of readdirSync(notesDir)
+  const notesList = readdirSync(notesDir)
     .filter((f) => f.endsWith(".json"))
-    .sort()) {
-    const notes = JSON.parse(
-      readFileSync(join(notesDir, name), "utf8")
-    ) as Notes;
-    for (const assertion of extractAssertions(notes)) {
-      expected.set(
-        `${assertion.kind}:${assertion.subject}`,
-        assertion.expected
-      );
-    }
-  }
-  return expected;
+    .sort()
+    .map(
+      (name) => JSON.parse(readFileSync(join(notesDir, name), "utf8")) as Notes
+    );
+  return resolveActiveProbeExpectations(notesList);
 };
 
 export type AtRiskMode =
@@ -1853,29 +1959,13 @@ const evaluateAtRiskProbes = (
   repository: string,
   atRisk: readonly LocatedProbe[]
 ): Effect.Effect<readonly string[], unknown> =>
-  Effect.gen(function* () {
-    const expectedMap = collectExpectedByProbeKey(repository);
-    const env = probeEnvironment(repository);
-    const failures: string[] = [];
-    for (const { file, probe } of atRisk) {
-      const key = probeKey(probe);
-      const expected = expectedMap.get(key);
-      if (expected === undefined) {
-        continue;
-      }
-      const obs = yield* observe(probe, env);
-      const actual =
-        "feature" in probe && isRecord(obs.says) && "present" in obs.says
-          ? obs.says.present
-          : obs.is;
-      if (actual !== expected) {
-        failures.push(
-          `[AT-RISK FAIL] ${key} (${file}): expected ${String(expected)}, got ${String(actual)}`
-        );
-      }
-    }
-    return failures;
-  });
+  evaluateLocatedAtRiskProbes(
+    repository,
+    atRisk,
+    probeEnvironment(repository),
+    (key, file, expected, actual) =>
+      `[AT-RISK FAIL] ${key} (${file}): expected ${String(expected)}, got ${String(actual)}`
+  );
 
 /**
  * Sub-second preflight: evaluates only existing probes whose `repo/*` paths
