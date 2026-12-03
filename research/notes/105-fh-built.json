@@ -1,0 +1,115 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-fh-built-2026-12-03",
+      "url": "https://github.com/andrueandersoncs/lion/blob/main/research/probes/freehand/run-built.mjs",
+      "title": "Post-implementation verification probe for Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261203120000,
+      "for": ["fh-lead-lion-audit"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "fh-b1",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"curationReducesTokens\": true",
+      "says": {
+        "lion": "model-controlled working-memory pruning and condensing over immutable L2 messages with zero dangling tool calls",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b2",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"resolvedSubqAutoCompactMode\": \"overflow_only\"",
+      "says": {
+        "lion": "overflow-only fallback compaction preserving ready-busy refinement contract",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b3",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"meterInTail\": true",
+      "says": {
+        "lion": "per-turn active context, token, cache, cost, and elapsed time meter visible to the model at prompt tail",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b4",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"defaultPromptWords\": 162",
+      "says": {
+        "lion": "concise ~200-word descriptive default runtime system prompt for @lionlang/agent without prescriptive workflows",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b5",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"exposedSchemaToolCount\": 15",
+      "says": {
+        "lion": "full LLM schema exposure for all 13 implemented @lionlang/agent tools plus sandboxed in-memory lion-eval",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b6",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"shellExecSchemaOptIn\": true",
+      "says": {
+        "lion": "opt-in policy-gated shell execution with model-specified per-command timeout_s bounded by host ceiling",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b7",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"readFileCapped\": true,\n  \"readFileHasSpillPointer\": true,\n  \"readFilePreservesTail\": true",
+      "says": {
+        "lion": "uniform head-and-tail middle truncation across read-file and all agent tools preserving tail exit codes with lossless spill handle",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b8",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"tierProfileCount\": 2",
+      "says": {
+        "lion": "frontier-minimal vs guided-scaffold capability-tier profiles in @lionlang/agent",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b9",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"metricsStatsOperational\": true",
+      "says": {
+        "lion": "paired task-level permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST harness eval statistics in @lionlang/metrics",
+        "has": true
+      }
+    },
+    {
+      "id": "fh-b10",
+      "source": "lion-host-fh-built-2026-12-03",
+      "where": "run-built.mjs output",
+      "quote": "\"unexposedNonShellToolCount\": 0",
+      "says": {
+        "counted": "fh unexposed non-shell agent tools after stage1",
+        "n": 0
+      }
+    }
+  ]
+}

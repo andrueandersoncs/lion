@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 456 questions have been decided, 236 records explain them, and of what the records assert, 1228 hold when Lion is run, 0 are broken, 628 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 457 questions have been decided, 237 records explain them, and of what the records assert, 1238 hold when Lion is run, 0 are broken, 629 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -462,6 +462,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity`](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) | `snapshot-invariant-db-as-of-grid-row-sound-new-file-consumer-scoping-and-single-policy-modularity-extension` | [Eliminate db/as-of snapshot pair surprise, scope new_file blast radius in affected, and consolidate overlapping policy modularity extensions](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) |
 | 2026-12-03 | [`policy-modularity-vitest-shared-config-and-playbook`](#policy-modularity-vitest-shared-config-and-playbook) | `modular-ast-policy-gates-and-canonical-playbook` | [Enforce modular policy architecture, AST-verified shared Vitest configs, and canonical anti-recurrence agent playbook](#policy-modularity-vitest-shared-config-and-playbook) |
 | 2026-12-03 | [`research-core-parity-and-history-day-cache`](#research-core-parity-and-history-day-cache) | `sync-research-core-parity-local-day-cache-and-spec-first-guideline` | [Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule](#research-core-parity-and-history-day-cache) |
+| 2026-12-03 | [`freehand-stage1-agent-harness`](#freehand-stage1-agent-harness) | `declarative-freehand-stage1-harness` | [Implement Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics](#freehand-stage1-agent-harness) |
 
 <a id="program-representation"></a>
 
@@ -10657,3 +10658,43 @@ Recorded 2026-12-03 in `history/notes/research-core-parity-and-history-day-cache
 - Holds when Lion is run: `history-fingerprint-keys-working-tree-local-day` is `keyed`. "Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4)."
 - Holds when Lion is run: rule `guidelines-spec-first-anti-workaround-rule` holds. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
 - Holds when Lion is run: `guidelines-codify-spec-first-anti-workaround` is `documented`. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
+
+<a id="freehand-stage1-agent-harness"></a>
+
+## freehand-stage1-agent-harness
+
+Now: `declarative-freehand-stage1-harness`.
+
+- 2026-12-03 `freehand-stage1-agent-harness`: `declarative-freehand-stage1-harness` over `mutable-transcript-and-unsandboxed-bash`, `mandatory-shell-in-core`: "We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics." (`freehand-stage1-agent-harness.json`)
+
+<a id="freehand-stage1-agent-harness"></a>
+
+### Implement Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics
+
+Recorded 2026-12-03 in `history/notes/freehand-stage1-agent-harness.json`.
+
+**Context.** Research run freehand-harness (arXiv:2612.02442v1, microsoft/FreeHand @ 2d62ab6124) identified two concrete @lionlang/agent bugs (7 of 13 implemented runTool tools missing from AGENT_TOOL_SCHEMAS, and uncapped read-file output with prefix-only capToolOutput) plus three high-leverage harness improvements (tail-positioned resource meter + concise descriptive default prompt, declarative lossless context curation with overflow-only compaction, and capability-tier profiles with paired task-level evaluation statistics) while rejecting destructive transcript.json mutation, unsandboxed ambient bash, and mandatory core shell dependencies.
+
+**Decision.** We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics.
+
+**Consequences.** All five Stage-1 proposals land in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec growth, verified by property-based tests and executable history probes, and reflected in the research model.
+
+**Alternatives considered.**
+
+- Adopt Freehand's mutable in-place transcript.json edited via unsandboxed host bash. Destructively mutating transcript.json breaks Lion's lossless append-only L2 message journal, why provenance, db/as-of, db/history, GDPR excise, and declarative tool-call pairing invariants, while unsandboxed host bash disables policy_blocked_prefix and exposes local credentials.
+- Add a mandatory POSIX bash runtime inside @lionlang/core. Violates Lion's core guarantee that every Lion program evaluates entirely in memory.
+- Leave @lionlang/agent unchanged with 7 unexposed retrieval tools and uncapped read-file output. Leaves memory-query, log-*, and sessions-* unreachable to LLMs via AGENT_TOOL_SCHEMAS, allows unbounded read-file context blowups, provides no per-turn resource meter or descriptive default prompt, and forces fixed-threshold compaction even on frontier reasoning models.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `freehand-stage1-agent-harness`: `declarative-freehand-stage1-harness`. "We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics."
+- Holds when Lion is run: `freehand-tier-profiles-and-paired-stats` is `supported`. "explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics"
+- Holds when Lion is run: rule `metrics-paired-task-harness-statistics` holds. "explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics"
+- Holds when Lion is run: `freehand-tool-schema-and-general-exec` is `supported`. "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s"
+- Holds when Lion is run: rule `agent-tool-schema-and-sandboxed-exec` holds. "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s"
+- Holds when Lion is run: `freehand-tail-meter-and-descriptive-prompt` is `supported`. "a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt"
+- Holds when Lion is run: rule `agent-tail-meter-preserves-prefix-cache` holds. "a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt"
+- Holds when Lion is run: `freehand-declarative-context-curation` is `supported`. "declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode"
+- Holds when Lion is run: rule `agent-declarative-curation-lossless-invariant` holds. "declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode"
+- Holds when Lion is run: `freehand-middle-truncation-and-spill` is `supported`. "uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file"
+- Holds when Lion is run: rule `agent-uniform-middle-truncation-with-spill` holds. "uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file"
