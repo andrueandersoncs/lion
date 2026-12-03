@@ -72,7 +72,7 @@ import {
   readVariants,
 } from "./src/loop.ts";
 import { diffMetricMaps, readRunMetrics } from "./src/loop-diff.ts";
-import { readArguments } from "./src/report.ts";
+import { assertKnownFlags, readArguments } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import { flakyOf, logCheck, readLogged } from "./src/telemetry.ts";
 
@@ -110,6 +110,7 @@ const args = readArguments(process.argv.slice(2), [
   "tasks",
   "tries",
 ]);
+assertKnownFlags("loop", args, ["agents", "fail-fast", "full"]);
 const skipped = new Set(args.option("skip")?.split(",") ?? []);
 
 /** Runs a command at the root, keeps what it printed under out/loop/, and gives it. */

@@ -1,0 +1,41 @@
+[
+  "begin",
+  [
+    "relation",
+    "git_spawn_env",
+    ["file", "line", "safe"],
+    {
+      "certified": true,
+      "description": "Audit of git child-process spawns across packages/**/*.ts for explicit env sanitization on dynamic cwd or init/clone/worktree subcommands",
+      "key": ["file", "line"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "unsanitized-git-spawn",
+      "pass `env: cleanGitEnv()` / `gitEnvForCwd(cwd)` / `ownEnvironment()` on git spawn in {subject} ({detail}) so inherited hook GIT_DIR never corrupts core.bare=true or targets the wrong repo"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "unsanitized-git-spawn",
+      "?file",
+      "?detail"
+    ],
+    ["git_spawn_env", "?file", "?line", false],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "line ",
+        ["number/toString", "?line"],
+        ": dynamic-cwd or repo-init git spawn missing explicit env option"
+      ]
+    ]
+  ]
+]

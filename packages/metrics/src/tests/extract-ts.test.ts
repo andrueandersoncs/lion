@@ -24,10 +24,13 @@ import {
   compileExpr,
   emitModuleRaw,
   type LionModuleSpec,
+  STATEMENT_ONLY_FORMS,
+  SUPPORTED_SPEC_OPERATORS,
 } from "../extract-ts-core.ts";
 import { evaluate, load } from "../lion.ts";
 import { emitModuleRaw as selfEmitModuleRaw } from "../lion-compiler.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { JS_RESERVED_KEYWORD_HINTS } from "../spec-grammar-rules.ts";
 
 const smallInt = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: -40, maximum: 40 }))
@@ -754,5 +757,107 @@ describe("verified Lion -> TypeScript extractor", () => {
       }
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "validateSpecExpressions rejects every statement-only form in expression position, every JS reserved keyword call head, and unknown slash operators with edit-distance suggestions",
+    {
+      keyword: Arbitrary.schema(
+        Schema.Literals(
+          Object.keys(JS_RESERVED_KEYWORD_HINTS) as [string, ...string[]]
+        )
+      ),
+      stmtHead: Arbitrary.schema(
+        Schema.Literals([...STATEMENT_ONLY_FORMS] as [string, ...string[]])
+      ),
+      unknownOp: Arbitrary.schema(
+        Schema.Literals([
+          "number/modulo",
+          "string/contain",
+          "array/mapp",
+          "boolean/notx",
+        ])
+      ),
+    },
+    ({ keyword, stmtHead, unknownOp }) => {
+      const makeSpec = (body: unknown): LionModuleSpec => ({
+        description: "synthetic grammar guard test",
+        functions: [
+          {
+            body,
+            export: true,
+            name: "f",
+            params: [["x", "number"]],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+        module: "test-grammar",
+        target: "packages/metrics/src/tmp.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+
+      const stmtErrors = validateSpecExpressions(
+        makeSpec(["begin", ["define", "y", [stmtHead, "x"]], ["return", "y"]])
+      );
+      expect(stmtErrors.some((e) => e.includes("statement-only form"))).toBe(
+        true
+      );
+
+      const kwErrors = validateSpecExpressions(
+        makeSpec(["begin", [keyword, "x"], ["return", "x"]])
+      );
+      expect(kwErrors.some((e) => e.includes("JS reserved keyword"))).toBe(
+        true
+      );
+
+      const opErrors = validateSpecExpressions(
+        makeSpec(["return", [unknownOp, "x", 1]])
+      );
+      expect(
+        opErrors.some(
+          (e) =>
+            e.includes("unknown Lion spec operator") &&
+            e.includes("did you mean")
+        )
+      ).toBe(true);
+      expect(SUPPORTED_SPEC_OPERATORS.includes("number/remainder")).toBe(true);
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.effect.prop(
+    "verifyAndExtractSpec normalizes omitted theorems on compiled-module specs without throwing TypeError",
+    { n: smallInt },
+    ({ n }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const specWithoutTheorems = {
+          description: "compiled-module spec omitting optional theorems",
+          functions: [
+            {
+              body: ["return", ["number/add", "x", n]],
+              export: true,
+              name: "shift",
+              params: [["x", "number"]],
+              returns: "number",
+              runtimeOnly: true,
+            },
+          ],
+          module: "test-omitted-theorems",
+          target: "packages/metrics/src/tmp-omitted.ts",
+          tier: "compiled-module",
+        } as unknown as LionModuleSpec;
+        const result = yield* verifyAndExtractSpec(
+          lion,
+          specWithoutTheorems,
+          "specs/metrics/tmp-omitted.lion.json",
+          REPOSITORY
+        );
+        expect(result.ok).toBe(true);
+        expect(result.theorems).toEqual([]);
+      }),
+    { arbitrary: { runs: 8 } }
   );
 });

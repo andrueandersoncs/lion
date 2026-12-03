@@ -6,8 +6,9 @@ import {
   atomsForLionSpec,
   collectSpecNativePolicyAtoms,
 } from "../policy/spec-native-policy.ts";
-import { evaluateRepoPolicy, loadPolicyProgram } from "../policy.ts";
+import { evaluateRepoPolicy } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
 const IDENT_RE = /^[a-z][a-zA-Z0-9]{2,10}$/;
 const identArb = Arbitrary.schema(
@@ -25,7 +26,6 @@ describe("spec-native Lion Datalog policy queries", () => {
     ({ fnName, regName, targetSlug }) =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
-        const policyProgram = loadPolicyProgram(REPOSITORY);
         const dupSpecA = atomsForLionSpec("specs/metrics/dup-a.lion.json", {
           description: "a",
           functions: [{ body: 1, name: fnName, params: [], returns: "number" }],
@@ -55,18 +55,14 @@ describe("spec-native Lion Datalog policy queries", () => {
           tier: "compiled-module",
         });
 
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
-          arityEntries: [],
-          coreExports: [],
-          coreModules: [],
-          extraAtoms: [...dupSpecA, ...dupSpecB, ...badCoreSpec],
-          fileImports: [],
-          sourceFiles: [],
-          stdlibFns: [],
-          versionSources: [],
-          workspaceDeps: [],
-          workspacePkgs: [],
-        });
+        const report = yield* evaluateRepoPolicy(
+          lion,
+          policyProgram,
+          emptyFacts({
+            extraAtoms: [...dupSpecA, ...dupSpecB, ...badCoreSpec],
+            workspacePkgs: [],
+          })
+        );
 
         const kinds = new Set(report.violations.map((v) => v.kind));
         expect(kinds.has("spec-duplicate-tooling-export")).toBe(true);

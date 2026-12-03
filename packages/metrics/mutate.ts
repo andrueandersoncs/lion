@@ -68,8 +68,18 @@ export interface MutateCliOptions {
   readonly rest: readonly string[];
   readonly suggest: boolean;
   readonly tests: string | undefined;
+  readonly unknownFlags?: readonly string[] | undefined;
   readonly write: boolean;
 }
+
+const KNOWN_MUTATE_FLAGS = [
+  "affected",
+  "ignore-stale",
+  "list",
+  "reanchor",
+  "suggest",
+  "write",
+] as const;
 
 /** Parses CLI argv for `bun run mutate`. */
 export const parseMutateArgs = (argv: readonly string[]): MutateCliOptions => {
@@ -82,13 +92,14 @@ export const parseMutateArgs = (argv: readonly string[]): MutateCliOptions => {
     "replace",
     "tests",
   ]);
+  const inValues = parsed.optionAll("in");
   return {
     affected: parsed.flag("affected"),
     against: parsed.option("against"),
     file: parsed.option("file"),
     find: parsed.option("find"),
     ignoreStale: parsed.flag("ignore-stale"),
-    inFiles: parsed.option("in"),
+    inFiles: inValues.length > 0 ? inValues.join(",") : undefined,
     jobs: parsed.option("jobs"),
     list: parsed.flag("list"),
     reanchor: parsed.flag("reanchor"),
@@ -96,6 +107,7 @@ export const parseMutateArgs = (argv: readonly string[]): MutateCliOptions => {
     rest: parsed.rest,
     suggest: parsed.flag("suggest"),
     tests: parsed.option("tests"),
+    unknownFlags: parsed.unknownFlags(KNOWN_MUTATE_FLAGS),
     write: parsed.flag("write"),
   };
 };
@@ -313,6 +325,13 @@ const runReanchor = (
 };
 
 const main = async (options: MutateCliOptions) => {
+  if ((options.unknownFlags?.length ?? 0) > 0) {
+    console.error(
+      `Unknown flag(s) for mutate: ${(options.unknownFlags ?? []).map((f) => `--${f}`).join(", ")}`
+    );
+    process.exitCode = 1;
+    return;
+  }
   const own = ownMutation(options);
   const reached = await affected(options);
   const chosen =

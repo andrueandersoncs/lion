@@ -1,0 +1,74 @@
+[
+  {
+    "area": "metrics",
+    "case": "unsanitized-git-spawn-policy",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/metrics"]],
+      ["define", "invariants", ["repo/files", "policy/invariants"]],
+      ["define", "policies", ["repo/files", "packages/metrics/src/policy"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specs", ["quote", "specs/metrics/git-spawn-env-kernel.lion.json"]],
+            ["value/equals?", ["object/get", ["repo/json", "specs/metrics/git-spawn-env-kernel.lion.json"], "tier"], ["quote", "verified-kernel"]],
+            ["number/greaterThan", ["array/length", ["object/get", ["repo/json", "specs/metrics/git-spawn-env-kernel.lion.json"], "theorems"]], 0],
+            ["array/includes?", "invariants", ["quote", "policy/invariants/unsanitized-git-spawn.json"]],
+            ["array/includes?", "policies", ["quote", "packages/metrics/src/policy/unsanitized-git-spawn.ts"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-cli-flag-validation-policy",
+    "program": [
+      "begin",
+      ["define", "invariants", ["repo/files", "policy/invariants"]],
+      ["define", "policies", ["repo/files", "packages/metrics/src/policy"]],
+      ["define", "report", ["repo/read", "packages/metrics/src/report.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invariants", ["quote", "policy/invariants/metrics-cli-flag-validation.json"]],
+            ["array/includes?", "policies", ["quote", "packages/metrics/src/policy/metrics-cli-flag-validation.ts"]],
+            ["string/includes", "report", "assertKnownFlags"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "complete-probe-dialect-hints",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/history"]],
+      ["define", "plan", ["repo/read", "packages/history/src/plan.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specs", ["quote", "specs/history/probe-hints.lion.json"]],
+            ["string/includes", ["repo/read", "packages/history/src/probe-hints.ts"], ["quote", "object/get"]],
+            ["string/includes", ["repo/read", "packages/history/src/probe-hints.ts"], ["quote", "record/get"]],
+            ["string/includes", ["repo/read", "packages/history/src/probe-hints.ts"], ["quote", "begin + define"]],
+            ["string/includes", "plan", ["quote", "./probe-hints.ts"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -11,10 +11,11 @@ import { Effect } from "effect";
 import { withCheckout } from "./src/checkout.ts";
 import { type EfficacySummary, evaluateEfficacy } from "./src/efficacy.ts";
 import { load } from "./src/lion.ts";
-import { readArguments, table } from "./src/report.ts";
+import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, commitOf, REPOSITORY } from "./src/sources.ts";
 
 const args = readArguments(process.argv.slice(2), ["against", "source"]);
+assertKnownFlags("efficacy", args, ["json"]);
 const ref = args.option("against");
 const commit = ref === undefined ? undefined : commitOf(ref);
 const asJson = args.flag("json");

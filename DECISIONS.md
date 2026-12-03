@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 467 questions have been decided, 247 records explain them, and of what the records assert, 1300 hold when Lion is run, 0 are broken, 639 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 477 questions have been decided, 252 records explain them, and of what the records assert, 1320 hold when Lion is run, 0 are broken, 649 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -473,6 +473,16 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design) | `root-level-extract-merge-tsdown-and-spec-dsl-fixes` | [Decouple extract from policy startup, add marker-block 3-way merge, enforce tsdown asset exports, and add spec DSL scaffolding & hints](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl) |
 | 2026-12-03 | [`research-live-capability-probes`](#research-live-capability-probes) | `live-executable-research-capability-probes` | [Live Executable Capability Probes for Research Runs](#research-live-probes) |
 | 2026-12-03 | [`research-runs-viewer-architecture`](#research-runs-viewer-architecture) | `lion-ui-research-runs-viewer` | [Research Runs Viewer on Lion UI](#research-runs-viewer) |
+| 2026-12-03 | [`merge-main-spec-manifest-sync-design`](#merge-main-spec-manifest-sync-design) | `merge-main-auto-sync-spec-manifest` | [Auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc during merge-main](#merge-main-spec-manifest-sync) |
+| 2026-12-03 | [`spec-grammar-whole-class-validation`](#spec-grammar-whole-class-validation) | `whole-class-spec-grammar-validator` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
+| 2026-12-03 | [`unify-policy-test-repo-facts`](#unify-policy-test-repo-facts) | `canonical-policy-test-fixtures-invariant` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
+| 2026-12-03 | [`extract-cli-stage0-bootstrap-safety`](#extract-cli-stage0-bootstrap-safety) | `stage0-clean-extract-cli-and-auto-recovery` | [Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety](#root-probe-soundness-and-extractor-bootstrap) |
+| 2026-12-03 | [`probe-brittle-substring-guard`](#probe-brittle-substring-guard) | `whole-class-probe-brittle-patterns-policy` | [Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety](#root-probe-soundness-and-extractor-bootstrap) |
+| 2026-12-03 | [`monotone-cross-worktree-reach-sync`](#monotone-cross-worktree-reach-sync) | `monotone-cross-worktree-reach-sync` | [Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing](#cross-worktree-reach-sync-and-cli-args) |
+| 2026-12-03 | [`strict-multi-value-cli-args`](#strict-multi-value-cli-args) | `strict-multi-value-cli-args` | [Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing](#cross-worktree-reach-sync-and-cli-args) |
+| 2026-12-03 | [`metrics-cli-flag-validation-policy`](#metrics-cli-flag-validation-policy) | `metrics-cli-flag-validation-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
+| 2026-12-03 | [`spec-extracted-complete-probe-hints`](#spec-extracted-complete-probe-hints) | `spec-extracted-complete-probe-hints` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
+| 2026-12-03 | [`unsanitized-git-spawn-policy`](#unsanitized-git-spawn-policy) | `unsanitized-git-spawn-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 
 <a id="program-representation"></a>
 
@@ -11059,3 +11069,208 @@ Recorded 2026-12-03 in `history/notes/research-runs-viewer.json`.
 - Holds when Lion is run: `research-viewer-generated-page` is `present`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
 - Holds when Lion is run: `research-viewer-site-navigation` is `wired`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
 - Holds when Lion is run: `research-viewer-manifest-coverage` is `registered`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+
+<a id="merge-main-spec-manifest-sync-design"></a>
+
+## merge-main-spec-manifest-sync-design
+
+Now: `merge-main-auto-sync-spec-manifest`.
+
+- 2026-12-03 `merge-main-spec-manifest-sync-design`: `merge-main-auto-sync-spec-manifest` over `manual-extract-on-parallel-spec-merge`: "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs" (`merge-main-spec-manifest-sync.json`)
+
+<a id="merge-main-spec-manifest-sync"></a>
+
+### Auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc during merge-main
+
+Recorded 2026-12-03 in `history/notes/merge-main-spec-manifest-sync.json`.
+
+**Context.** Even with marker-block 3-way semantic merging on .gitattributes and biome.jsonc, `policy/spec-targets.json` uses `merge=lion-generated` (keep-ours during git merge-ort) and requires `syncSpecTargetManifest(repoRoot, false)` on the merged `specs/` tree before pre-commit's `extract --changed --check` runs.
+
+**Decision.** We will auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs.
+
+**Consequences.** Parallel branches adding Lion specs now merge and fast-forward into main with zero manual `bun run extract` or `.gitattributes`/`biome.jsonc`/`policy/spec-targets.json` conflict steps.
+
+**Alternatives considered.**
+
+- Require manual `bun run extract` + `bun run merge-main --continue` when parallel branches both add specs. Leaves a recurring manual interruption during parallel spec merges even after .gitattributes and biome.jsonc auto-merge cleanly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-main-spec-manifest-sync-design`: `merge-main-auto-sync-spec-manifest`. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"
+- Holds when Lion is run: rule `merge-main-auto-syncs-spec-manifest-invariant` holds. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"
+- Holds when Lion is run: `merge-main-syncs-spec-manifest` is `supported`. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"
+
+<a id="spec-grammar-whole-class-validation"></a>
+
+## spec-grammar-whole-class-validation
+
+Now: `whole-class-spec-grammar-validator`.
+
+- 2026-12-03 `spec-grammar-whole-class-validation`: `whole-class-spec-grammar-validator` over `ad-hoc-operator-denylist`: "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions" (`root-spec-validator-and-policy-fixtures.json`)
+
+<a id="root-spec-validator-and-policy-fixtures"></a>
+
+### Whole-class spec grammar validation and unified policy RepoFacts fixtures
+
+Recorded 2026-12-03 in `history/notes/root-spec-validator-and-policy-fixtures.json`.
+
+**Context.** Authoring new outer Lion specs and modular policy tests revealed two systemic failure classes: (1) extract-ts.ts checked only ad-hoc point-fix traps rather than validating statement-only forms in expression position, JS reserved keyword call heads, unknown slash-qualified operators against extract-ts-core's canonical dispatch tables, and omitted optional spec arrays like spec.theorems; (2) 11 separate policy test files duplicated inline RepoFacts literals instead of sharing policy-test-helpers.ts.
+
+**Decision.** We will validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions, normalize optional spec arrays such as theorems, functions, and constants across extract-ts so compiled-module specs never throw TypeError when omitting optional arrays, and unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant.
+
+**Consequences.** Eliminates two recurring failure classes at their root: (1) all spec grammar/operator/optional-array authoring mistakes fail fast with exact canonical hints before TS emission, and (2) all policy tests share one canonical emptyFacts(overrides?) fixture enforced by a Lion-extracted modular policy invariant.
+
+**Alternatives considered.**
+
+- Add point-fix string checks only for var, expression-if, and number/modulo and keep per-file emptyFacts stubs in policy tests. Leaves every other statement-in-expression form, JS keyword head, unknown slash-qualified operator, omitted spec array, and duplicate RepoFacts test literal free to recur in new locations.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-grammar-whole-class-validation`: `whole-class-spec-grammar-validator`. "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions"
+- Holds when Lion is run: rule `extract-validates-whole-spec-grammar` holds. "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions"
+- Holds when Lion is run: `extract-whole-class-spec-grammar-guards` is `supported`. "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions"
+- Holds when Lion is run: `extract-optional-spec-arrays-safe` is `supported`. "normalize optional spec arrays such as theorems, functions, and constants across extract-ts so compiled-module specs never throw TypeError when omitting optional arrays"
+- Stated, not checked by running Lion: decided `unify-policy-test-repo-facts`: `canonical-policy-test-fixtures-invariant`. "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant"
+- Holds when Lion is run: rule `policy-tests-use-canonical-empty-facts` holds. "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant"
+- Holds when Lion is run: `policy-test-fixtures-deduplicated-and-guarded` is `supported`. "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant"
+
+<a id="unify-policy-test-repo-facts"></a>
+
+## unify-policy-test-repo-facts
+
+Now: `canonical-policy-test-fixtures-invariant`.
+
+- 2026-12-03 `unify-policy-test-repo-facts`: `canonical-policy-test-fixtures-invariant` over `per-file-empty-facts-stubs`: "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant" (`root-spec-validator-and-policy-fixtures.json`)
+
+<a id="extract-cli-stage0-bootstrap-safety"></a>
+
+## extract-cli-stage0-bootstrap-safety
+
+Now: `stage0-clean-extract-cli-and-auto-recovery`.
+
+- 2026-12-03 `extract-cli-stage0-bootstrap-safety`: `stage0-clean-extract-cli-and-auto-recovery` over `manual-stage0-one-liner-recovery`: "decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant" (`root-probe-soundness-and-extractor-bootstrap.json`)
+
+<a id="root-probe-soundness-and-extractor-bootstrap"></a>
+
+### Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety
+
+Recorded 2026-12-03 in `history/notes/root-probe-soundness-and-extractor-bootstrap.json`.
+
+**Context.** Two recurring root-level failure classes surfaced during spec-extractor and probe work: (1) history/research/probes/build.json#extract-test-single-pass negated string/includes on undelimited "runs: 3" which collided with { arbitrary: { runs: 30 } }, and (2) packages/metrics/extract.ts statically imported Stage-1 and 5 spec-generated targets (mutations.ts, spec-dsl-hints.ts, merge-file-sets.ts, lion-compiler.ts, spec-grammar-rules.ts), causing ESM load-time deadlocks whenever an extractor-imported spec added a new export before bun run extract ran.
+
+**Decision.** We will replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant, and decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant.
+
+**Consequences.** Eliminates two systemic DevEx failure classes across the entire repository: (1) negated undelimited numeric substring traps in history probes are prevented permanently by policy/invariants/probe-brittle-patterns.json, and (2) ESM load-time bootstrap deadlocks in bun run extract are eliminated permanently by Stage-0-clean dynamic handoff, --stage0 recovery, and policy/invariants/extract-bootstrap-safety.json.
+
+**Alternatives considered.**
+
+- Work around extract-test-single-pass with runs: 25 in tests and manually run Stage-0 one-liners whenever extractor-imported specs add exports. Leaves negated undelimited numeric substring probes free to false-positive across history/research/probes/*.json and leaves packages/metrics/extract.ts exposed to ESM module-load deadlocks whenever any extractor-imported spec adds exports or its target is missing.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `probe-brittle-substring-guard`: `whole-class-probe-brittle-patterns-policy`. "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant"
+- Holds when Lion is run: rule `probes-ban-undelimited-negated-numeric-substrings` holds. "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant"
+- Holds when Lion is run: `probe-brittle-patterns-guarded` is `supported`. "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant"
+- Stated, not checked by running Lion: decided `extract-cli-stage0-bootstrap-safety`: `stage0-clean-extract-cli-and-auto-recovery`. "decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant"
+- Holds when Lion is run: rule `extract-cli-never-statically-imports-generated-specs` holds. "decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant"
+- Holds when Lion is run: `extract-cli-stage0-bootstrap-safe` is `supported`. "decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant"
+
+<a id="probe-brittle-substring-guard"></a>
+
+## probe-brittle-substring-guard
+
+Now: `whole-class-probe-brittle-patterns-policy`.
+
+- 2026-12-03 `probe-brittle-substring-guard`: `whole-class-probe-brittle-patterns-policy` over `ad-hoc-test-number-workarounds`: "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant" (`root-probe-soundness-and-extractor-bootstrap.json`)
+
+<a id="monotone-cross-worktree-reach-sync"></a>
+
+## monotone-cross-worktree-reach-sync
+
+Now: `monotone-cross-worktree-reach-sync`.
+
+- 2026-12-03 `monotone-cross-worktree-reach-sync`: `monotone-cross-worktree-reach-sync` over `single-worktree-pruning-shared-map`: "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps." (`cross-worktree-reach-sync-and-cli-args.json`)
+
+<a id="cross-worktree-reach-sync-and-cli-args"></a>
+
+### Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing
+
+Recorded 2026-12-03 in `history/notes/cross-worktree-reach-sync-and-cli-args.json`.
+
+**Context.** In multi-worktree development, incremental reach-map updates (auto-trace, --map --only, --map --unmapped) pruned any test absent from the current worktree's disk and overwrote .git/lion-reach-map.json without union-merging concurrent writes, causing freshly traced tests on sibling branches or main to vanish. Separately, readArguments silently treated --opt=val as an unknown boolean flag, overwrote repeated options, and affected.ts ignored positional words after --only and unknown flags.
+
+**Decision.** Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps. Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs. Extract verified-kernel specs specs/metrics/reach-map-merge-kernel.lion.json and specs/metrics/cli-args-kernel.lion.json, make shared reach-map sync additive with lock-guarded read-union-write and local+shared union on read, upgrade readArguments to support --opt=value, --, optionAll, flags, and unknownFlags, and enforce strict multi-target parsing in affected and mutate CLIs.
+
+**Consequences.** Eliminates cross-worktree reach-map clobbering/pruning races in .git/lion-reach-map.json and eliminates silent CLI flag/option drops across @lionlang/metrics CLIs. The affected CLI merges repeated, comma-separated, =value, and positional --only targets and fails fast on unknown flags or unexpected positional arguments. The mutate CLI combines repeated --in options via optionAll and fails fast on unknown flags.
+
+**Alternatives considered.**
+
+- Keep last-writer-wins shared reach map pruning and single-value readArguments without unknown-flag or --opt=value support. In multi-worktree setups, any worktree on another branch running affected --run auto-trace or --map --only destructively prunes other branches' newly traced tests from the shared .git/lion-reach-map.json, forcing recurring unmapped-test advisories; meanwhile --only=foo or --only a b c silently drops targets or falls through to a full map run.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `monotone-cross-worktree-reach-sync`: `monotone-cross-worktree-reach-sync`. "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps."
+- Stated, not checked by running Lion: decided `strict-multi-value-cli-args`: `strict-multi-value-cli-args`. "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs."
+- Holds when Lion is run: rule `cross-worktree-reach-and-cli-args-invariant` holds. "Extract verified-kernel specs specs/metrics/reach-map-merge-kernel.lion.json and specs/metrics/cli-args-kernel.lion.json, make shared reach-map sync additive with lock-guarded read-union-write and local+shared union on read, upgrade readArguments to support --opt=value, --, optionAll, flags, and unknownFlags, and enforce strict multi-target parsing in affected and mutate CLIs."
+- Holds when Lion is run: `monotone-cross-worktree-reach-sync` is `supported`. "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps."
+- Holds when Lion is run: `strict-multi-value-cli-args` is `supported`. "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs."
+- Holds when Lion is run: `affected-cli-multi-only-and-strict-flags` is `supported`. "The affected CLI merges repeated, comma-separated, =value, and positional --only targets and fails fast on unknown flags or unexpected positional arguments."
+- Holds when Lion is run: `mutate-cli-repeatable-in-option` is `supported`. "The mutate CLI combines repeated --in options via optionAll and fails fast on unknown flags."
+
+<a id="strict-multi-value-cli-args"></a>
+
+## strict-multi-value-cli-args
+
+Now: `strict-multi-value-cli-args`.
+
+- 2026-12-03 `strict-multi-value-cli-args`: `strict-multi-value-cli-args` over `silent-drop-single-value-cli-parser`: "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs." (`cross-worktree-reach-sync-and-cli-args.json`)
+
+<a id="metrics-cli-flag-validation-policy"></a>
+
+## metrics-cli-flag-validation-policy
+
+Now: `metrics-cli-flag-validation-policy`.
+
+- 2026-12-03 `metrics-cli-flag-validation-policy`: `metrics-cli-flag-validation-policy` over `opt-in-per-cli-flag-checks`: "Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant." (`git-spawn-env-cli-flags-and-probe-hints.json`)
+
+<a id="git-spawn-env-cli-flags-and-probe-hints"></a>
+
+### Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints
+
+Recorded 2026-12-03 in `history/notes/git-spawn-env-cli-flags-and-probe-hints.json`.
+
+**Context.** During pre-commit hook execution, an unsanitized spawnSync('git', ['init'], { cwd }) in a test inherited GIT_DIR and set core.bare=true in shared .git/config; auditing revealed six more dynamic-cwd git calls in metrics and history lacking explicit env options. Meanwhile, seven of nine readArguments metrics CLIs still ignored unknown flags, and probe builtin hints omitted begin+define (no let) and object/get (no record/get).
+
+**Decision.** Enforce sanitized git spawn environments, universal metrics CLI flag validation, and spec-extracted complete probe dialect hints across the monorepo. A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option. Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant. Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get.
+
+**Consequences.** Permanently closes three recurring failure classes: hook GIT_DIR / core.bare=true corruption from unsanitized git spawns, silent CLI flag typo fallthroughs across @lionlang/metrics entrypoints, and missing let/record/get probe dialect hints while shrinking packages/history/src/plan.ts.
+
+**Alternatives considered.**
+
+- Fix individual unsanitized git spawns, CLI flag checks, and probe hints ad-hoc without policy gates. Future tests or tooling modules adding spawnSync('git', ..., { cwd }) or readArguments(...) would silently reintroduce hook GIT_DIR / core.bare=true corruption and typo-induced CLI fallthroughs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unsanitized-git-spawn-policy`: `unsanitized-git-spawn-policy`. "A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option."
+- Stated, not checked by running Lion: decided `metrics-cli-flag-validation-policy`: `metrics-cli-flag-validation-policy`. "Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant."
+- Stated, not checked by running Lion: decided `spec-extracted-complete-probe-hints`: `spec-extracted-complete-probe-hints`. "Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get."
+- Holds when Lion is run: rule `git-spawn-cli-flags-and-probe-hints-invariant` holds. "Enforce sanitized git spawn environments, universal metrics CLI flag validation, and spec-extracted complete probe dialect hints across the monorepo."
+- Holds when Lion is run: `unsanitized-git-spawn-policy` is `supported`. "A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option."
+- Holds when Lion is run: `metrics-cli-flag-validation-policy` is `supported`. "Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant."
+- Holds when Lion is run: `complete-probe-dialect-hints` is `supported`. "Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get."
+
+<a id="spec-extracted-complete-probe-hints"></a>
+
+## spec-extracted-complete-probe-hints
+
+Now: `spec-extracted-complete-probe-hints`.
+
+- 2026-12-03 `spec-extracted-complete-probe-hints`: `spec-extracted-complete-probe-hints` over `partial-inline-probe-cheatsheet`: "Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get." (`git-spawn-env-cli-flags-and-probe-hints.json`)
+
+<a id="unsanitized-git-spawn-policy"></a>
+
+## unsanitized-git-spawn-policy
+
+Now: `unsanitized-git-spawn-policy`.
+
+- 2026-12-03 `unsanitized-git-spawn-policy`: `unsanitized-git-spawn-policy` over `manual-review-of-git-spawns`: "A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option." (`git-spawn-env-cli-flags-and-probe-hints.json`)

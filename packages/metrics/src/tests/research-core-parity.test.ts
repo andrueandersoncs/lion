@@ -11,13 +11,9 @@ import {
   extractDeclaredRelations,
   researchCoreParityExtension,
 } from "../policy/research-core-parity.ts";
-import {
-  evaluateRepoPolicy,
-  formatPolicyHint,
-  loadPolicyProgram,
-  type RepoFacts,
-} from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
 const relNameArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{2,14}$/))
@@ -29,27 +25,6 @@ const arityArb = Arbitrary.schema(
     Schema.isBetween({ maximum: 6, minimum: 1 })
   )
 );
-
-const emptyFacts = (): RepoFacts => ({
-  arityEntries: [],
-  coreExports: [],
-  coreModules: [],
-  fileImports: [],
-  sourceFiles: [],
-  stdlibFns: [],
-  versionSources: [],
-  workspaceDeps: [],
-  workspacePkgs: [
-    {
-      dir: "packages/core",
-      isPublic: true,
-      name: "@lionlang/core",
-      version: "0.25.0",
-    },
-  ],
-});
-
-const policyProgram = loadPolicyProgram(REPOSITORY);
 
 describe("research-core-parity modular policy invariant", () => {
   it.prop(

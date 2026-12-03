@@ -3,8 +3,19 @@
   "target": "packages/metrics/src/report.ts",
   "tier": "compiled-module",
   "description": "CLI argument parser and tabular report formatters for @lionlang/metrics.",
+  "imports": [
+    {
+      "from": "./cli-args-kernel.ts",
+      "names": [
+        "classifyLongOptionToken",
+        "extractInlineOptionValue",
+        "extractOptionName",
+        "isKnownFlagName"
+      ]
+    }
+  ],
   "interfaces": {
-    "Arguments": "{\n  /** True when `--name` is given. */\n  readonly flag: (name: string) => boolean;\n  /** The word after `--name`, when it is given. */\n  readonly option: (name: string) => string | undefined;\n  /** The words that are neither a flag nor an option's value. */\n  readonly rest: readonly string[];\n}"
+    "Arguments": "{\n  /** True when `--name` is given. */\n  readonly flag: (name: string) => boolean;\n  /** All `--name` flags given (excluding known options), sorted uniquely. */\n  readonly flags: readonly string[];\n  /** The last word after `--name` (or inline `--name=value`), when it is given. */\n  readonly option: (name: string) => string | undefined;\n  /** All values given for `--name` in order (supports repeated `--name a --name b` and `--name=a`). */\n  readonly optionAll: (name: string) => readonly string[];\n  /** The words that are neither a flag nor an option's value. */\n  readonly rest: readonly string[];\n  /** Returns sorted unique parsed `--flag` names not listed in `knownFlags`. */\n  readonly unknownFlags: (knownFlags: readonly string[]) => readonly string[];\n}"
   },
   "functions": [
     {
@@ -426,6 +437,19 @@
           ]
         ],
         [
+          "define",
+          "allValues",
+          [
+            "new",
+            "Map<string, string[]>"
+          ]
+        ],
+        [
+          "let",
+          "afterTerminator",
+          false
+        ],
+        [
           "for",
           [
             "let",
@@ -464,32 +488,53 @@
             ]
           ],
           [
-            "define",
-            "name",
+            "if",
+            "afterTerminator",
             [
-              "cond",
+              "block",
               [
+                "stmt",
                 [
                   ".call",
-                  "word",
-                  "startsWith",
-                  [
-                    "quote",
-                    "--"
-                  ]
-                ],
-                [
-                  ".call",
-                  "word",
-                  "slice",
-                  2
+                  "rest",
+                  "push",
+                  "word"
                 ]
               ],
               [
-                "else",
-                [
-                  "undefined"
-                ]
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "kind",
+            [
+              "classifyLongOptionToken",
+              "word",
+              "options"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "kind",
+              [
+                "quote",
+                "terminator"
+              ]
+            ],
+            [
+              "block",
+              [
+                "assign",
+                "afterTerminator",
+                "=",
+                true
+              ],
+              [
+                "continue"
               ]
             ]
           ],
@@ -497,72 +542,238 @@
             "if",
             [
               "=",
-              "name",
+              "kind",
               [
-                "undefined"
+                "quote",
+                "positional"
               ]
             ],
             [
-              "stmt",
+              "block",
               [
-                ".call",
-                "rest",
-                "push",
-                "word"
-              ]
-            ],
-            [
-              "if",
-              [
-                ".call",
-                "options",
-                "includes",
-                "name"
+                "stmt",
+                [
+                  ".call",
+                  "rest",
+                  "push",
+                  "word"
+                ]
               ],
               [
-                "block",
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "kind",
+              [
+                "quote",
+                "option-inline"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "key",
                 [
-                  "stmt",
-                  [
-                    ".call",
-                    "values",
-                    "set",
-                    "name",
-                    [
-                      "??",
-                      [
-                        "index",
-                        "words",
-                        [
-                          "number/add",
-                          "at",
-                          1
-                        ]
-                      ],
-                      [
-                        "quote",
-                        ""
-                      ]
-                    ]
-                  ]
-                ],
+                  "extractOptionName",
+                  "word"
+                ]
+              ],
+              [
+                "define",
+                "val",
                 [
-                  "assign",
-                  "at",
-                  "+=",
-                  1
+                  "extractInlineOptionValue",
+                  "word"
                 ]
               ],
               [
                 "stmt",
                 [
                   ".call",
-                  "flags",
-                  "add",
-                  "name"
+                  "values",
+                  "set",
+                  "key",
+                  "val"
                 ]
+              ],
+              [
+                "define",
+                "list",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "allValues",
+                    "get",
+                    "key"
+                  ],
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
+                  ]
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "list",
+                  "push",
+                  "val"
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "allValues",
+                  "set",
+                  "key",
+                  "list"
+                ]
+              ],
+              [
+                "continue"
               ]
             ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "kind",
+              [
+                "quote",
+                "option-next"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "key",
+                [
+                  "extractOptionName",
+                  "word"
+                ]
+              ],
+              [
+                "define",
+                "val",
+                [
+                  "??",
+                  [
+                    "index",
+                    "words",
+                    [
+                      "number/add",
+                      "at",
+                      1
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "values",
+                  "set",
+                  "key",
+                  "val"
+                ]
+              ],
+              [
+                "define",
+                "list",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "allValues",
+                    "get",
+                    "key"
+                  ],
+                  [
+                    "as",
+                    [
+                      "array/make"
+                    ],
+                    "string[]"
+                  ]
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "list",
+                  "push",
+                  "val"
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "allValues",
+                  "set",
+                  "key",
+                  "list"
+                ]
+              ],
+              [
+                "assign",
+                "at",
+                "+=",
+                1
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "flags",
+              "add",
+              [
+                ".call",
+                "word",
+                "slice",
+                2
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "sortedFlags",
+          [
+            ".call",
+            [
+              "array/make",
+              [
+                "spread",
+                "flags"
+              ]
+            ],
+            "sort"
           ]
         ],
         [
@@ -583,6 +794,7 @@
                 "name"
               ]
             ],
+            "flags": "sortedFlags",
             "option": [
               "lambda",
               [
@@ -598,8 +810,110 @@
                 "name"
               ]
             ],
-            "rest": "rest"
+            "optionAll": [
+              "lambda",
+              [
+                [
+                  "name",
+                  ""
+                ]
+              ],
+              [
+                "??",
+                [
+                  ".call",
+                  "allValues",
+                  "get",
+                  "name"
+                ],
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "readonly string[]"
+                ]
+              ]
+            ],
+            "rest": "rest",
+            "unknownFlags": [
+              "lambda",
+              [
+                [
+                  "knownFlags",
+                  ""
+                ]
+              ],
+              [
+                ".call",
+                "sortedFlags",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    [
+                      "name",
+                      ""
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "isKnownFlagName",
+                      "name",
+                      "knownFlags"
+                    ]
+                  ]
+                ]
+              ]
+            ]
           }
+        ]
+      ]
+    },
+    {
+      "name": "assertKnownFlags",
+      "export": true,
+      "doc": "Fails fast with an actionable error message if any parsed CLI flag is not listed in knownFlags.",
+      "params": [
+        ["cliName", "string"],
+        ["args", "Arguments"],
+        ["knownFlags", "readonly string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "unknown", [".call", "args", "unknownFlags", "knownFlags"]],
+        [
+          "if",
+          ["number/greaterThan", [".", "unknown", "length"], 0],
+          [
+            "block",
+            [
+              "define",
+              "formatted",
+              [
+                ".call",
+                [
+                  ".call",
+                  "unknown",
+                  "map",
+                  ["lambda", [["flag", ""]], ["template", ["quote", "--"], "flag"]]
+                ],
+                "join",
+                ["quote", ", "]
+              ]
+            ],
+            [
+              "throw",
+              [
+                "new",
+                "Error",
+                ["template", ["quote", "Unknown flag(s) for "], "cliName", ["quote", ": "], "formatted"]
+              ]
+            ]
+          ]
         ]
       ]
     }

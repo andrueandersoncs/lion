@@ -1,0 +1,26 @@
+[
+  "begin",
+  [
+    "relation",
+    "probe_brittle_pattern",
+    ["probe_ref", "detail"],
+    {
+      "certified": true,
+      "description": "Negated substring check (string/includes or repo/includes-normalized?) with an undelimited trailing numeric literal in history/research/probes/*.json",
+      "key": ["probe_ref", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "probe-brittle-substring",
+      "replace negated string/includes or repo/includes-normalized? with undelimited trailing digits in {subject} ({detail}) by boundary-delimited string/matches? (e.g. \\\\b) or a closing punctuation delimiter"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "probe-brittle-substring", "?probe_ref", "?detail"],
+    ["probe_brittle_pattern", "?probe_ref", "?detail"]
+  ]
+]

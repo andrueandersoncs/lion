@@ -1,0 +1,36 @@
+[
+  "begin",
+  [
+    "relation",
+    "metrics_cli_flag_validation",
+    ["file", "validated"],
+    {
+      "certified": true,
+      "description": "Audit of packages/metrics/*.ts CLI entrypoints using readArguments to confirm each validates unknown flags via unknownFlags or assertKnownFlags",
+      "key": ["file"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "metrics-cli-unvalidated-flags",
+      "call `assertKnownFlags(\"<cli>\", args, KNOWN_FLAGS)` or check `args.unknownFlags(...)` in {subject} ({detail}) so mistyped CLI flags fail fast instead of silently falling through"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "metrics-cli-unvalidated-flags",
+      "?file",
+      "?detail"
+    ],
+    ["metrics_cli_flag_validation", "?file", false],
+    [
+      "=",
+      "?detail",
+      "CLI uses readArguments without unknownFlags/assertKnownFlags validation"
+    ]
+  ]
+]

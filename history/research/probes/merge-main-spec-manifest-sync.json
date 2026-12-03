@@ -1,0 +1,24 @@
+[
+  {
+    "area": "metrics",
+    "case": "merge-main-syncs-spec-manifest",
+    "program": [
+      "begin",
+      ["define", "mm", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mm", "syncSpecTargetManifest"],
+            ["string/includes", "mm", "SPEC_TARGETS_MANIFEST_FILE"],
+            ["string/includes", "mm", ".gitattributes"],
+            ["string/includes", "mm", "biome.jsonc"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

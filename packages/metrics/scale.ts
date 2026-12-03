@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { withCheckout } from "./src/checkout.ts";
 import { evaluate, load, newDatabase } from "./src/lion.ts";
-import { readArguments, table } from "./src/report.ts";
+import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, commitOf, REPOSITORY } from "./src/sources.ts";
 import { growth, WORKLOADS, type Workload } from "./src/workloads.ts";
 
@@ -27,6 +27,7 @@ const args = readArguments(process.argv.slice(2), [
   "source",
   "workload",
 ]);
+assertKnownFlags("scale", args, []);
 const ref = args.option("against");
 const commit = ref === undefined ? undefined : commitOf(ref);
 const sizes = (args.option("sizes") ?? "1000,10000,100000")

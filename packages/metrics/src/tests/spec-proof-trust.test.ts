@@ -15,13 +15,9 @@ import {
   hasWireRoundTripTheorem,
   specProofTrustExtension,
 } from "../policy/spec-proof-trust.ts";
-import {
-  evaluateRepoPolicy,
-  formatPolicyHint,
-  loadPolicyProgram,
-  type RepoFacts,
-} from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
 const specNameArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{2,14}$/))
@@ -33,27 +29,6 @@ const theoremCountArb = Arbitrary.schema(
     Schema.isBetween({ maximum: 6, minimum: 0 })
   )
 );
-
-const emptyFacts = (): RepoFacts => ({
-  arityEntries: [],
-  coreExports: [],
-  coreModules: [],
-  fileImports: [],
-  sourceFiles: [],
-  stdlibFns: [],
-  versionSources: [],
-  workspaceDeps: [],
-  workspacePkgs: [
-    {
-      dir: "packages/core",
-      isPublic: true,
-      name: "@lionlang/core",
-      version: "0.25.0",
-    },
-  ],
-});
-
-const policyProgram = loadPolicyProgram(REPOSITORY);
 
 const makeHeader = (certifiedCount: number): string => {
   const lines = Array.from(

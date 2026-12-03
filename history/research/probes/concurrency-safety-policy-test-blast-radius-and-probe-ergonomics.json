@@ -114,6 +114,7 @@
     "program": [
       "begin",
       ["define", "planTs", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "probeHintsTs", ["repo/read", "packages/history/src/probe-hints.ts"]],
       ["define", "agentsMd", ["repo/read", "AGENTS.md"]],
       [
         "define",
@@ -126,12 +127,24 @@
           [
             "and",
             [
-              "repo/includes-tokens?",
-              "planTs",
-              ["quote", ["if", ":", "\"cond\""]]
+              "or",
+              [
+                "repo/includes-tokens?",
+                "planTs",
+                ["quote", ["if", ":", "\"cond\""]]
+              ],
+              [
+                "repo/includes-tokens?",
+                "probeHintsTs",
+                ["quote", ["\"if\"", ":", "\"cond\""]]
+              ]
             ],
             ["string/includes", "planTs", ["quote", "--friction"]],
-            ["string/includes", "planTs", ["quote", "takes a list of strings"]],
+            [
+              "or",
+              ["string/includes", "planTs", ["quote", "takes a list of strings"]],
+              ["string/includes", "probeHintsTs", ["quote", "takes a list of strings"]]
+            ],
             ["string/includes", "agentsMd", ["quote", "history new-note"]],
             ["string/includes", "recordingMd", ["quote", "history new-note"]],
             ["string/includes", "recordingMd", ["quote", "repo/includes-tokens?"]]
