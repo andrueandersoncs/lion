@@ -19,7 +19,7 @@ export type ArityRange = readonly [number, number];
 
 type SpecialWalker = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean) => void;
 
-export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!=": "use [\"not\", [\"=\", a, b]]", "!==": "use [\"not\", [\"=\", a, b]]", "&&": "use [\"and\", ...]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "||": "use [\"or\", ...]" };
+export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!=": "use [\"not\", [\"=\", a, b]]", "!==": "use [\"not\", [\"=\", a, b]]", "&&": "use [\"and\", ...]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", "array/append": "use [\"array/concat\", a, b]", "array/contains?": "use [\"array/includes?\", arr, item]", "array/get": "use [\"index\", arr, i] or [\"array/at\", arr, i]", "array/len": "use [\"array/length\", arr]", "array/pop": "use [\"array/pop!\", arr]", "array/push": "use [\"array/push!\", arr, item]", "array/set": "use [\"array/set!\", arr, i, value]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "map/clear": "use [\"map/clear!\", m]", "map/delete": "use [\"map/delete!\", m, k]", "map/has": "use [\"map/has?\", m, k]", "map/set": "use [\"map/set!\", m, k, v]", "number/div": "use [\"number/divide\", a, b]", "number/eq": "use [\"number/equals?\", a, b]", "number/gt": "use [\"number/greaterThan\", a, b]", "number/gte": "use [\"number/greaterThanOrEqualTo\", a, b]", "number/lt": "use [\"number/lessThan\", a, b]", "number/lte": "use [\"number/lessThanOrEqualTo\", a, b]", "number/minus": "use [\"number/subtract\", a, b]", "number/mul": "use [\"number/multiply\", a, b]", "number/plus": "use [\"number/add\", a, b]", "object/has": "use [\"object/has?\", obj, k]", "set/add": "use [\"set/add!\", s, v]", "set/delete": "use [\"set/delete!\", s, v]", "set/has": "use [\"set/has?\", s, v]", "string/append": "use [\"string/concat\", a, b]", "string/contains?": "use [\"string/includes\", s, sub]", "string/ends-with?": "use [\"string/endsWith\", s, suffix]", "string/len": "use [\"string/length\", s]", "string/starts-with?": "use [\"string/startsWith\", s, prefix]", "string/substr": "use [\"string/slice\", s, start, end]", "string/substring": "use [\"string/slice\", s, start, end]", "value/eq?": "use [\"value/equals?\", a, b]", "value/not-equals?": "use [\"not\", [\"value/equals?\", a, b]]", "||": "use [\"or\", ...]" };
 
 export const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = { "Array": "use [\"ts/call\", [\"global\", \"Array\"], ...]", "BigInt": "use [\"ts/call\", [\"global\", \"BigInt\"], ...]", "Boolean": "use [\"ts/call\", [\"global\", \"Boolean\"], ...]", "Date": "use [\"new\", \"Date\", ...] or [\"ts/call\", [\"global\", \"Date\"], ...]", "Error": "use [\"new\", \"Error\", ...] or [\"ts/call\", [\"global\", \"Error\"], ...]", "JSON": "use [\".call\", [\"global\", \"JSON\"], ...]", "Map": "use [\"new\", \"Map\", ...]", "Math": "use [\".call\", [\"global\", \"Math\"], ...]", "Number": "use [\"ts/call\", [\"global\", \"Number\"], ...]", "Object": "use [\"ts/call\", [\"global\", \"Object\"], ...]", "Promise": "use [\"new\", \"Promise\", ...] or [\".call\", [\"global\", \"Promise\"], ...]", "RangeError": "use [\"new\", \"RangeError\", ...]", "RegExp": "use [\"new\", \"RegExp\", ...] or [\"regex\", pattern, flags]", "Set": "use [\"new\", \"Set\", ...]", "String": "use [\"ts/call\", [\"global\", \"String\"], ...]", "Symbol": "use [\"ts/call\", [\"global\", \"Symbol\"], ...]", "TextDecoder": "use [\"new\", \"TextDecoder\", ...]", "TextEncoder": "use [\"new\", \"TextEncoder\", ...]", "TypeError": "use [\"new\", \"TypeError\", ...]", "Uint8Array": "use [\"new\", \"Uint8Array\", ...]", "WeakMap": "use [\"new\", \"WeakMap\", ...]", "WeakSet": "use [\"new\", \"WeakSet\", ...]" };
 
@@ -100,8 +100,36 @@ export const formatStatementInExprError = (where: string, head: string): string 
   return `${where}: statement-only form "${head}" cannot be used in expression position (${hint})`;
 };
 
-export const formatUnknownSpecOperatorError = (where: string, head: string, suggestion: string | null): string =>
-  suggestion !== null ? `${where}: unknown Lion spec operator "${head}" (did you mean "${suggestion}"?)` : `${where}: unknown Lion spec operator "${head}" (not in extract-ts-core SUPPORTED_SPEC_OPERATORS)`;
+/** Returns every canonical SUPPORTED_SPEC_OPERATORS entry sharing head's `<namespace>/` prefix (or empty array if none). */
+export const operatorsInNamespace = (head: string): readonly string[] => {
+  const slash = head.indexOf("/");
+  if (slash <= 0) {
+    return [];
+  }
+  const prefix = head.slice(0, (slash + 1));
+  const matches = [] as string[];
+  for (const op of SUPPORTED_SPEC_OPERATORS) {
+    if (op.startsWith(prefix)) {
+      matches.push(op);
+    }
+  }
+  return matches;
+};
+
+export const formatUnknownSpecOperatorError = (where: string, head: string, suggestion: string | null): string => {
+  if (suggestion !== null) {
+    return `${where}: unknown Lion spec operator "${head}" (did you mean "${suggestion}"?)`;
+  }
+  const inNamespace = operatorsInNamespace(head);
+  if (inNamespace.length > 0) {
+    {
+      const slash = head.indexOf("/");
+      const prefix = head.slice(0, (slash + 1));
+      return `${where}: unknown Lion spec operator "${head}" (available ${prefix}* operators: ${inNamespace.join(", ")})`;
+    }
+  }
+  return `${where}: unknown Lion spec operator "${head}" (not in extract-ts-core SUPPORTED_SPEC_OPERATORS)`;
+};
 
 const checkObjectKeys = (section: string, where: string, obj: unknown, errors: string[]): void => {
   if (((typeof obj) !== "object") || (obj === null) || Array.isArray(obj)) {

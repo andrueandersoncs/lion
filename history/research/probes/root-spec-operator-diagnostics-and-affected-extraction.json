@@ -1,0 +1,53 @@
+[
+  {
+    "area": "metrics",
+    "case": "spec-grammar-rules-namespace-and-alias-diagnostics",
+    "program": [
+      "begin",
+      ["define", "spec", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
+      ["define", "test", ["repo/read", "packages/metrics/src/tests/spec-dsl-hints.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "spec", ["quote", "operatorsInNamespace"]],
+            ["string/includes", "spec", ["quote", "string/append"]],
+            ["string/includes", "spec", ["quote", "available "]],
+            ["string/includes", "test", ["quote", "INVALID_OPERATOR_HINTS"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "affected-root-scope-extracted-and-ceiling-retired",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/metrics"]],
+      ["define", "aff", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "ceiling", ["repo/read", "packages/metrics/src/policy/tooling-file-size-ceiling.ts"]],
+      ["define", "affLines", ["array/length", ["string/split", "aff", "\n"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specs", ["quote", "specs/metrics/affected-root-scope.lion.json"]],
+            ["string/includes", "aff", ["quote", "./affected-root-scope.ts"]],
+            ["string/includes", "pol", ["quote", "./affected-root-scope.ts"]],
+            ["not", ["string/includes", "aff", ["quote", "./policy.ts"]]],
+            ["number/lessThan", "affLines", 600],
+            ["not", ["string/includes", "ceiling", ["quote", "\"packages/metrics/src/affected.ts\""]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

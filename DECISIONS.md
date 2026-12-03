@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 490 questions have been decided, 259 records explain them, and of what the records assert, 1343 hold when Lion is run, 0 are broken, 662 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 491 questions have been decided, 260 records explain them, and of what the records assert, 1346 hold when Lion is run, 0 are broken, 663 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -496,6 +496,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`guideline-bullet-length-and-merge-safety-policy`](#guideline-bullet-length-and-merge-safety-policy) | `modular-docs-model-merge-safety-policy` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 | 2026-12-03 | [`extract-merge-driver-pure-engines`](#extract-merge-driver-pure-engines) | `lion-extracted-semantic-merge-engines-and-ceiling-retirement` | [Extract pure semantic merge engines into Lion spec and retire merge-driver.ts legacy line ceiling](#root-extract-semantic-merge-engines) |
 | 2026-12-03 | [`neural-circuit-diagram-architecture`](#neural-circuit-diagram-architecture) | `declarative-circuit-scene-and-island` | [Declarative Neural Circuit Diagram compiler and <lion-circuit-diagram> island](#neural-circuit-diagram) |
+| 2026-12-03 | [`root-spec-operator-diagnostics-and-affected-extraction`](#root-spec-operator-diagnostics-and-affected-extraction) | `namespace-aware-spec-operator-diagnostics-and-lion-extracted-affected-root-scope` | [Whole-class spec operator diagnostics and Lion spec extraction of affected.ts root-scoping](#root-spec-operator-diagnostics-and-affected-extraction) |
 
 <a id="program-representation"></a>
 
@@ -11561,3 +11562,34 @@ Recorded 2026-12-03 in `history/notes/neural-circuit-diagram.json`.
 - Holds when Lion is run: rule `neural-circuit-diagram-declarative-invariant` holds. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
 - Holds when Lion is run: `declarative-neural-circuit-diagram` is `supported`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
 - Holds when Lion is run: `ui-island-data-and-action-bridge` is `supported`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
+
+<a id="root-spec-operator-diagnostics-and-affected-extraction"></a>
+
+## root-spec-operator-diagnostics-and-affected-extraction
+
+Now: `namespace-aware-spec-operator-diagnostics-and-lion-extracted-affected-root-scope`.
+
+- 2026-12-03 `root-spec-operator-diagnostics-and-affected-extraction`: `namespace-aware-spec-operator-diagnostics-and-lion-extracted-affected-root-scope` over `keep-bare-unknown-operator-errors-and-affected-legacy-ceiling`: "add whole-class namespace-aware unknown-operator diagnostics plus semantic operator alias hints in specs/metrics/spec-grammar-rules.lion.json, extract affected.ts pure root-scoping, bun.lock reverse-graph, and parseJsonWithTrailingCommas (fixing escaped quotes) into specs/metrics/affected-root-scope.lion.json, and retire packages/metrics/src/affected.ts from LEGACY_TOOLING_FILE_CEILINGS" (`root-spec-operator-diagnostics-and-affected-extraction.json`)
+
+<a id="root-spec-operator-diagnostics-and-affected-extraction"></a>
+
+### Whole-class spec operator diagnostics and Lion spec extraction of affected.ts root-scoping
+
+Recorded 2026-12-03 in `history/notes/root-spec-operator-diagnostics-and-affected-extraction.json`.
+
+**Context.** Authoring specs/metrics/semantic-merge-engines.lion.json surfaced that unknown slash operators with edit distance > 4 (such as string/append vs string/concat) emitted no suggested replacement, while packages/metrics/src/affected.ts remained at 1,030/1,060 lines under a grandfathered ceiling due to 520+ lines of pure zero-I/O root-config classification and bun.lock reverse-graph logic.
+
+**Decision.** We will add whole-class namespace-aware unknown-operator diagnostics plus semantic operator alias hints in specs/metrics/spec-grammar-rules.lion.json, extract affected.ts pure root-scoping, bun.lock reverse-graph, and parseJsonWithTrailingCommas (fixing escaped quotes) into specs/metrics/affected-root-scope.lion.json, and retire packages/metrics/src/affected.ts from LEGACY_TOOLING_FILE_CEILINGS.
+
+**Consequences.** Every unknown slash operator in any Lion spec namespace now emits either a semantic alias hint, an edit-distance suggestion, or the live list of canonical operators in that namespace; packages/metrics/src/affected.ts drops from 1,030 lines to ~520 lines with zero dependency on policy.ts and is permanently retired from LEGACY_TOOLING_FILE_CEILINGS; and parseJsonWithTrailingCommas is extracted, deduplicated across affected.ts and policy.ts, and fixes escaped quotes inside JSON strings.
+
+**Alternatives considered.**
+
+- Leave unknown namespace operators without namespace-listing fallback or alias hints and keep packages/metrics/src/affected.ts grandfathered above 1,000 lines. Forces trial-and-error whenever spec authors write Scheme/JS operator aliases whose edit distance exceeds 4 (such as string/append vs string/concat), leaves 520+ lines of pure zero-I/O root-scoping and bun.lock reverse-graph code handwritten inside affected.ts, and preserves cross-subsystem coupling to policy.ts plus the escaped-quote bug in parseJsonWithTrailingCommas.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `root-spec-operator-diagnostics-and-affected-extraction`: `namespace-aware-spec-operator-diagnostics-and-lion-extracted-affected-root-scope`. "add whole-class namespace-aware unknown-operator diagnostics plus semantic operator alias hints in specs/metrics/spec-grammar-rules.lion.json, extract affected.ts pure root-scoping, bun.lock reverse-graph, and parseJsonWithTrailingCommas (fixing escaped quotes) into specs/metrics/affected-root-scope.lion.json, and retire packages/metrics/src/affected.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: rule `spec-operator-diagnostics-and-affected-root-scope-extraction` holds. "add whole-class namespace-aware unknown-operator diagnostics plus semantic operator alias hints in specs/metrics/spec-grammar-rules.lion.json, extract affected.ts pure root-scoping, bun.lock reverse-graph, and parseJsonWithTrailingCommas (fixing escaped quotes) into specs/metrics/affected-root-scope.lion.json, and retire packages/metrics/src/affected.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `spec-grammar-rules-namespace-and-alias-diagnostics` is `supported`. "add whole-class namespace-aware unknown-operator diagnostics plus semantic operator alias hints in specs/metrics/spec-grammar-rules.lion.json, extract affected.ts pure root-scoping, bun.lock reverse-graph, and parseJsonWithTrailingCommas (fixing escaped quotes) into specs/metrics/affected-root-scope.lion.json, and retire packages/metrics/src/affected.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `affected-root-scope-extracted-and-ceiling-retired` is `supported`. "add whole-class namespace-aware unknown-operator diagnostics plus semantic operator alias hints in specs/metrics/spec-grammar-rules.lion.json, extract affected.ts pure root-scoping, bun.lock reverse-graph, and parseJsonWithTrailingCommas (fixing escaped quotes) into specs/metrics/affected-root-scope.lion.json, and retire packages/metrics/src/affected.ts from LEGACY_TOOLING_FILE_CEILINGS"

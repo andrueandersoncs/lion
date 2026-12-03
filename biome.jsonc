@@ -212,6 +212,7 @@
       "!packages/history/src/plan-kernel.ts",
       "!packages/history/src/probe-hints.ts",
       "!packages/metrics/affected.ts",
+      "!packages/metrics/src/affected-root-scope.ts",
       "!packages/metrics/src/bayesian-posterior.ts",
       "!packages/metrics/src/cli-args-kernel.ts",
       "!packages/metrics/src/codelet-credit-kernel.ts",

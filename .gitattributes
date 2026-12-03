@@ -210,6 +210,7 @@ packages/history/src/changelog.ts merge=lion-generated
 packages/history/src/plan-kernel.ts merge=lion-generated
 packages/history/src/probe-hints.ts merge=lion-generated
 packages/metrics/affected.ts merge=lion-generated
+packages/metrics/src/affected-root-scope.ts merge=lion-generated
 packages/metrics/src/bayesian-posterior.ts merge=lion-generated
 packages/metrics/src/cli-args-kernel.ts merge=lion-generated
 packages/metrics/src/codelet-credit-kernel.ts merge=lion-generated

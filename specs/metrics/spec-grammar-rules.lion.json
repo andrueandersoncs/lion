@@ -34,7 +34,40 @@
         "&&": ["quote", "use [\"and\", ...]"],
         "==": ["quote", "use [\"=\", a, b]"],
         "===": ["quote", "use [\"=\", a, b]"],
+        "array/append": ["quote", "use [\"array/concat\", a, b]"],
+        "array/contains?": ["quote", "use [\"array/includes?\", arr, item]"],
+        "array/get": ["quote", "use [\"index\", arr, i] or [\"array/at\", arr, i]"],
+        "array/len": ["quote", "use [\"array/length\", arr]"],
+        "array/pop": ["quote", "use [\"array/pop!\", arr]"],
+        "array/push": ["quote", "use [\"array/push!\", arr, item]"],
+        "array/set": ["quote", "use [\"array/set!\", arr, i, value]"],
         "array/spread": ["quote", "use [\"array/make\", [\"spread\", ...]]"],
+        "map/clear": ["quote", "use [\"map/clear!\", m]"],
+        "map/delete": ["quote", "use [\"map/delete!\", m, k]"],
+        "map/has": ["quote", "use [\"map/has?\", m, k]"],
+        "map/set": ["quote", "use [\"map/set!\", m, k, v]"],
+        "number/div": ["quote", "use [\"number/divide\", a, b]"],
+        "number/eq": ["quote", "use [\"number/equals?\", a, b]"],
+        "number/gt": ["quote", "use [\"number/greaterThan\", a, b]"],
+        "number/gte": ["quote", "use [\"number/greaterThanOrEqualTo\", a, b]"],
+        "number/lt": ["quote", "use [\"number/lessThan\", a, b]"],
+        "number/lte": ["quote", "use [\"number/lessThanOrEqualTo\", a, b]"],
+        "number/minus": ["quote", "use [\"number/subtract\", a, b]"],
+        "number/mul": ["quote", "use [\"number/multiply\", a, b]"],
+        "number/plus": ["quote", "use [\"number/add\", a, b]"],
+        "object/has": ["quote", "use [\"object/has?\", obj, k]"],
+        "set/add": ["quote", "use [\"set/add!\", s, v]"],
+        "set/delete": ["quote", "use [\"set/delete!\", s, v]"],
+        "set/has": ["quote", "use [\"set/has?\", s, v]"],
+        "string/append": ["quote", "use [\"string/concat\", a, b]"],
+        "string/contains?": ["quote", "use [\"string/includes\", s, sub]"],
+        "string/ends-with?": ["quote", "use [\"string/endsWith\", s, suffix]"],
+        "string/len": ["quote", "use [\"string/length\", s]"],
+        "string/starts-with?": ["quote", "use [\"string/startsWith\", s, prefix]"],
+        "string/substr": ["quote", "use [\"string/slice\", s, start, end]"],
+        "string/substring": ["quote", "use [\"string/slice\", s, start, end]"],
+        "value/eq?": ["quote", "use [\"value/equals?\", a, b]"],
+        "value/not-equals?": ["quote", "use [\"not\", [\"value/equals?\", a, b]]"],
         "||": ["quote", "use [\"or\", ...]"]
       }
     },
@@ -659,6 +692,32 @@
       ]
     },
     {
+      "name": "operatorsInNamespace",
+      "export": true,
+      "doc": "Returns every canonical SUPPORTED_SPEC_OPERATORS entry sharing head's `<namespace>/` prefix (or empty array if none).",
+      "params": [["head", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "slash", [".call", "head", "indexOf", ["quote", "/"]]],
+        ["if", ["number/lessThanOrEqualTo", "slash", 0], ["return", ["array/make"]]],
+        ["define", "prefix", [".call", "head", "slice", 0, ["number/add", "slash", 1]]],
+        ["define", "matches", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "op",
+          "SUPPORTED_SPEC_OPERATORS",
+          [
+            "if",
+            [".call", "op", "startsWith", "prefix"],
+            [".call", "matches", "push", "op"]
+          ]
+        ],
+        ["return", "matches"]
+      ]
+    },
+    {
       "name": "formatUnknownSpecOperatorError",
       "export": true,
       "params": [
@@ -669,21 +728,49 @@
       "returns": "string",
       "runtimeOnly": true,
       "body": [
-        "cond",
+        "begin",
         [
+          "if",
           ["not", ["value/equals?", "suggestion", null]],
           [
-            "template",
-            "where",
-            ["quote", ": unknown Lion spec operator \""],
-            "head",
-            ["quote", "\" (did you mean \""],
-            "suggestion",
-            ["quote", "\"?)"]
+            "return",
+            [
+              "template",
+              "where",
+              ["quote", ": unknown Lion spec operator \""],
+              "head",
+              ["quote", "\" (did you mean \""],
+              "suggestion",
+              ["quote", "\"?)"]
+            ]
+          ]
+        ],
+        ["define", "inNamespace", ["operatorsInNamespace", "head"]],
+        [
+          "if",
+          ["number/greaterThan", [".", "inNamespace", "length"], 0],
+          [
+            "block",
+            ["define", "slash", [".call", "head", "indexOf", ["quote", "/"]]],
+            ["define", "prefix", [".call", "head", "slice", 0, ["number/add", "slash", 1]]],
+            [
+              "return",
+              [
+                "template",
+                "where",
+                ["quote", ": unknown Lion spec operator \""],
+                "head",
+                ["quote", "\" (available "],
+                "prefix",
+                ["quote", "* operators: "],
+                [".call", "inNamespace", "join", ["quote", ", "]],
+                ["quote", ")"]
+              ]
+            ]
           ]
         ],
         [
-          "else",
+          "return",
           [
             "template",
             "where",

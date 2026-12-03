@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
 import ts from "typescript";
+import { parseJsonWithTrailingCommas as parseJsonWithTrailingCommasImpl } from "./affected-root-scope.ts";
 import { measureSource } from "./code.ts";
 import {
   ARTIFACT_OUTPUT_FILES,
@@ -1075,40 +1076,8 @@ const DEP_SECTIONS = [
 
 const normalizeWorkspaceDir = (dir: string): string => (dir === "" ? "." : dir);
 
-const isTrailingComma = (text: string, index: number): boolean => {
-  let next = index + 1;
-  while (next < text.length && WHITESPACE_RE.test(text[next] ?? "")) {
-    next += 1;
-  }
-  const lookahead = text[next];
-  return lookahead === "}" || lookahead === "]";
-};
-
 /** Strips trailing commas outside JSON strings so `bun.lock` parses cleanly. */
-export const parseJsonWithTrailingCommas = (text: string): unknown => {
-  let out = "";
-  let inString = false;
-  let escaped = false;
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i] ?? "";
-    if (inString) {
-      out += ch;
-      escaped = !escaped && ch === "\\";
-      if (!escaped && ch === '"') {
-        inString = false;
-      }
-      continue;
-    }
-    if (ch === '"') {
-      inString = true;
-    }
-    if (ch === "," && isTrailingComma(text, i)) {
-      continue;
-    }
-    out += ch;
-  }
-  return JSON.parse(out) as unknown;
-};
+export const parseJsonWithTrailingCommas = parseJsonWithTrailingCommasImpl;
 
 const extractSectionDeps = (
   dir: string,

@@ -4,8 +4,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { scaffoldVerifiedKernel } from "../../extract.ts";
-import { verifyAndExtractSpec } from "../extract-ts.ts";
-import type { LionModuleSpec } from "../extract-ts-core.ts";
+import {
+  validateSpecExpressions,
+  verifyAndExtractSpec,
+} from "../extract-ts.ts";
+import {
+  type LionModuleSpec,
+  SUPPORTED_SPEC_OPERATORS,
+} from "../extract-ts-core.ts";
 import { load } from "../lion.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
@@ -13,6 +19,14 @@ import {
   SPEC_DSL_CHEATSHEET,
   specTheoremFailureHint,
 } from "../spec-dsl-hints.ts";
+import {
+  INVALID_OPERATOR_HINTS,
+  operatorsInNamespace,
+} from "../spec-grammar-rules.ts";
+
+const HINT_FORM_RE = /\["([^"]+)"/g;
+const CORE_HINT_FORMS = new Set(["=", "and", "index", "not", "or", "spread"]);
+const SUPPORTED_OP_SET = new Set<string>(SUPPORTED_SPEC_OPERATORS);
 
 const NAME_RE = /^[a-z][a-z0-9-]{1,10}$/;
 const pkgArb = Arbitrary.schema(
@@ -90,5 +104,84 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
         }
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.prop(
+    "INVALID_OPERATOR_HINTS is strictly disjoint from SUPPORTED_SPEC_OPERATORS, only suggests valid forms, and unknown namespace operators list live namespace operators",
+    {
+      alias: Arbitrary.schema(
+        Schema.Literals(
+          Object.keys(INVALID_OPERATOR_HINTS) as [string, ...string[]]
+        )
+      ),
+      ns: Arbitrary.schema(
+        Schema.Literals([
+          "array",
+          "bit",
+          "boolean",
+          "effect",
+          "map",
+          "number",
+          "object",
+          "set",
+          "string",
+          "ts",
+          "value",
+        ])
+      ),
+    },
+    ({ alias, ns }) => {
+      const makeSpec = (body: unknown): LionModuleSpec => ({
+        description: "operator diagnostic test",
+        functions: [
+          {
+            body,
+            export: true,
+            name: "f",
+            params: [["x", "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "test-op-hints",
+        target: "packages/metrics/src/tmp-op-hints.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+
+      expect(SUPPORTED_OP_SET.has(alias)).toBe(false);
+      const hint = INVALID_OPERATOR_HINTS[alias] ?? "";
+      const suggestedOps = [...hint.matchAll(HINT_FORM_RE)].map((m) => m[1]);
+      expect(suggestedOps.length).toBeGreaterThanOrEqual(1);
+      for (const suggested of suggestedOps) {
+        expect(
+          suggested !== undefined &&
+            (SUPPORTED_OP_SET.has(suggested) || CORE_HINT_FORMS.has(suggested))
+        ).toBe(true);
+      }
+
+      const aliasErrors = validateSpecExpressions(
+        makeSpec(["return", [alias, "x", "x"]])
+      );
+      expect(
+        aliasErrors.some(
+          (e) => e.includes("invalid Lion spec operator") && e.includes(hint)
+        )
+      ).toBe(true);
+
+      const expectedInNs = operatorsInNamespace(`${ns}/x`);
+      expect(expectedInNs.length).toBeGreaterThanOrEqual(1);
+      const nsErrors = validateSpecExpressions(
+        makeSpec(["return", [`${ns}/totallyUnknownXyzOp`, "x"]])
+      );
+      expect(
+        nsErrors.some(
+          (e) =>
+            e.includes(`available ${ns}/* operators:`) &&
+            e.includes(expectedInNs.join(", "))
+        )
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 60 } }
   );
 });

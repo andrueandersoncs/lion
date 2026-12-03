@@ -1,0 +1,1205 @@
+{
+  "module": "metrics-affected-root-scope",
+  "target": "packages/metrics/src/affected-root-scope.ts",
+  "tier": "compiled-module",
+  "description": "Pure zero-I/O root config diff classification (package.json, turbo.json, bun.lock), bun.lock reverse dependency reachability graph, and trailing-comma JSON parser extracted from affected.ts and policy.ts.",
+  "types": {
+    "ScopedRootClassification": "| {\n      readonly packages: readonly string[];\n      readonly scoped: true;\n    }\n  | {\n      readonly scoped: false;\n    }"
+  },
+  "interfaces": {
+    "LockReverseGraph": "{\n  readonly reverse: ReadonlyMap<string, ReadonlySet<string>>;\n  readonly wsByName: ReadonlyMap<string, string>;\n}"
+  },
+  "constants": [
+    {
+      "name": "WHITESPACE_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "\\s", ""]
+    },
+    {
+      "name": "GLOBAL_ROOT_SCRIPTS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "build"],
+          ["quote", "check"],
+          ["quote", "fix"],
+          ["quote", "prepare"],
+          ["quote", "test"],
+          ["quote", "typecheck"]
+        ]
+      ]
+    },
+    {
+      "name": "PACKAGE_PATH_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "packages\\/([a-z0-9-]+)", "g"]
+    },
+    {
+      "name": "FILTER_PKG_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "--filter(?:=|\\s+)@lionlang\\/([a-z0-9-]+)", "g"]
+    },
+    {
+      "name": "TURBO_PKG_TASK_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^@lionlang\\/([a-z0-9-]+)#.+$", ""]
+    },
+    {
+      "name": "LION_SCOPE_PREFIX",
+      "export": false,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "@lionlang/"]
+    },
+    {
+      "name": "TYPE_ONLY_PACKAGES",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        ["array/make", ["quote", "bun-types"], ["quote", "undici-types"]]
+      ]
+    },
+    {
+      "name": "LOCK_DEP_FIELDS",
+      "export": false,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "dependencies"],
+        ["quote", "devDependencies"],
+        ["quote", "optionalDependencies"],
+        ["quote", "peerDependencies"]
+      ]
+    },
+    {
+      "name": "WS_NODE_PREFIX",
+      "export": false,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "ws:"]
+    },
+    {
+      "name": "PKG_NODE_PREFIX",
+      "export": false,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "pkg:"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isTrailingComma",
+      "export": false,
+      "params": [
+        ["text", "string"],
+        ["index", "number"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "next", ["number/add", "index", 1]],
+        [
+          "while",
+          [
+            "and",
+            ["number/lessThan", "next", [".", "text", "length"]],
+            [".call", "WHITESPACE_RE", "test", ["??", ["index", "text", "next"], ["quote", ""]]]
+          ],
+          ["set!", "next", ["number/add", "next", 1]]
+        ],
+        ["define", "lookahead", ["index", "text", "next"]],
+        [
+          "return",
+          [
+            "or",
+            ["value/equals?", "lookahead", ["quote", "}"]],
+            ["value/equals?", "lookahead", ["quote", "]"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseJsonWithTrailingCommas",
+      "export": true,
+      "doc": "Strips trailing commas outside JSON strings (correctly preserving escaped quotes and backslashes inside strings) so bun.lock parses cleanly.",
+      "params": [["text", "string"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "out", ["quote", ""]],
+        ["let", "inString", false],
+        ["let", "escaped", false],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "text", "length"],
+          [
+            "block",
+            ["define", "ch", ["??", ["index", "text", "i"], ["quote", ""]]],
+            [
+              "if",
+              "inString",
+              [
+                "block",
+                ["set!", "out", ["string/concat", "out", "ch"]],
+                [
+                  "if",
+                  "escaped",
+                  ["set!", "escaped", false],
+                  [
+                    "if",
+                    ["value/equals?", "ch", ["quote", "\\"]],
+                    ["set!", "escaped", true],
+                    [
+                      "if",
+                      ["value/equals?", "ch", ["quote", "\""]],
+                      ["set!", "inString", false]
+                    ]
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "ch", ["quote", "\""]],
+              ["set!", "inString", true]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["value/equals?", "ch", ["quote", ","]],
+                ["isTrailingComma", "text", "i"]
+              ],
+              ["continue"]
+            ],
+            ["set!", "out", ["string/concat", "out", "ch"]]
+          ]
+        ],
+        ["return", [".call", ["global", "JSON"], "parse", "out"]]
+      ]
+    },
+    {
+      "name": "isRecord",
+      "export": false,
+      "params": [["value", "unknown"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "and",
+          ["value/equals?", ["typeof", "value"], ["quote", "object"]],
+          ["not", ["value/equals?", "value", null]],
+          ["not", [".call", ["global", "Array"], "isArray", "value"]]
+        ]
+      ]
+    },
+    {
+      "name": "changedKeys",
+      "export": false,
+      "params": [
+        ["before", "Record<string, unknown>"],
+        ["after", "Record<string, unknown>"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "keys", ["new", "Set<string>"]],
+        ["for-of", "k", [".call", ["global", "Object"], "keys", "before"], [".call", "keys", "add", "k"]],
+        ["for-of", "k", [".call", ["global", "Object"], "keys", "after"], [".call", "keys", "add", "k"]],
+        ["define", "changed", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "key",
+          "keys",
+          [
+            "if",
+            [
+              "not",
+              [
+                "value/equals?",
+                [".call", ["global", "JSON"], "stringify", ["index", "before", "key"]],
+                [".call", ["global", "JSON"], "stringify", ["index", "after", "key"]]
+              ]
+            ],
+            [".call", "changed", "push", "key"]
+          ]
+        ],
+        ["return", "changed"]
+      ]
+    },
+    {
+      "name": "extractReferencedPackages",
+      "export": false,
+      "params": [
+        ["text", "string"],
+        ["knownPackages", "ReadonlySet<string>"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "found", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "match",
+          [".call", "text", "matchAll", "PACKAGE_PATH_RE"],
+          [
+            "block",
+            ["define", "pkg", ["string/concat", ["quote", "packages/"], ["??", ["index", "match", 1], ["quote", ""]]]],
+            ["if", [".call", "knownPackages", "has", "pkg"], [".call", "found", "add", "pkg"]]
+          ]
+        ],
+        [
+          "for-of",
+          "match",
+          [".call", "text", "matchAll", "FILTER_PKG_RE"],
+          [
+            "block",
+            ["define", "pkg", ["string/concat", ["quote", "packages/"], ["??", ["index", "match", 1], ["quote", ""]]]],
+            ["if", [".call", "knownPackages", "has", "pkg"], [".call", "found", "add", "pkg"]]
+          ]
+        ],
+        ["return", ["as", ["array/make", ["spread", "found"]], "string[]"]]
+      ]
+    },
+    {
+      "name": "classifyPackageJsonChange",
+      "export": false,
+      "params": [
+        ["before", "Record<string, unknown>"],
+        ["after", "Record<string, unknown>"],
+        ["knownPackages", "ReadonlySet<string>"]
+      ],
+      "returns": "ScopedRootClassification",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "topKeys", ["changedKeys", "before", "after"]],
+        ["if", ["value/equals?", [".", "topKeys", "length"], 0], ["return", { "packages": ["array/make"], "scoped": true }]],
+        [
+          "for-of",
+          "key",
+          "topKeys",
+          ["if", ["not", ["value/equals?", "key", ["quote", "scripts"]]], ["return", { "scoped": false }]]
+        ],
+        ["define", "beforeScripts", [".", "before", "scripts"]],
+        ["define", "afterScripts", [".", "after", "scripts"]],
+        [
+          "if",
+          ["not", ["and", ["isRecord", "beforeScripts"], ["isRecord", "afterScripts"]]],
+          ["return", { "scoped": false }]
+        ],
+        ["define", "beforeRec", ["as", "beforeScripts", "Record<string, unknown>"]],
+        ["define", "afterRec", ["as", "afterScripts", "Record<string, unknown>"]],
+        ["define", "packages", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "key",
+          ["changedKeys", "beforeRec", "afterRec"],
+          [
+            "block",
+            ["if", [".call", "GLOBAL_ROOT_SCRIPTS", "has", "key"], ["return", { "scoped": false }]],
+            [
+              "define",
+              "combined",
+              [
+                "string/concat",
+                ["ts/call", ["global", "String"], ["??", ["index", "beforeRec", "key"], ["quote", ""]]],
+                ["quote", " "],
+                ["ts/call", ["global", "String"], ["??", ["index", "afterRec", "key"], ["quote", ""]]]
+              ]
+            ],
+            ["define", "refs", ["extractReferencedPackages", "combined", "knownPackages"]],
+            ["if", ["value/equals?", [".", "refs", "length"], 0], ["return", { "scoped": false }]],
+            ["for-of", "pkg", "refs", [".call", "packages", "add", "pkg"]]
+          ]
+        ],
+        ["define", "sorted", ["as", ["array/make", ["spread", "packages"]], "string[]"]],
+        [".call", "sorted", "sort"],
+        ["return", { "packages": "sorted", "scoped": true }]
+      ]
+    },
+    {
+      "name": "isTestExclusionGlob",
+      "export": false,
+      "params": [["entry", "unknown"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/equals?", ["typeof", "entry"], ["quote", "string"]]], ["return", false]],
+        ["define", "text", ["as", "entry", "string"]],
+        [
+          "return",
+          [
+            "and",
+            [".call", "text", "startsWith", ["quote", "!"]],
+            [
+              "or",
+              [".call", "text", "includes", ["quote", ".test."]],
+              [".call", "text", "includes", ["quote", "/tests/"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isTestExclusionOnlyBuildChange",
+      "export": true,
+      "doc": "True when a turbo.json tasks.build edit only adds or removes test-exclusion globs alongside $TURBO_DEFAULT$.",
+      "params": [
+        ["beforeTask", "unknown"],
+        ["afterTask", "unknown"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["and", ["isRecord", "beforeTask"], ["isRecord", "afterTask"]]], ["return", false]],
+        ["define", "beforeRec", ["as", "beforeTask", "Record<string, unknown>"]],
+        ["define", "afterRec", ["as", "afterTask", "Record<string, unknown>"]],
+        ["define", "taskKeys", ["changedKeys", "beforeRec", "afterRec"]],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["value/equals?", [".", "taskKeys", "length"], 1]],
+            ["not", ["value/equals?", ["index", "taskKeys", 0], ["quote", "inputs"]]]
+          ],
+          ["return", false]
+        ],
+        ["define", "beforeInputs", [".", "beforeRec", "inputs"]],
+        ["define", "afterInputs", [".", "afterRec", "inputs"]],
+        [
+          "if",
+          [
+            "not",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "afterInputs"],
+              [".call", "afterInputs", "includes", ["quote", "$TURBO_DEFAULT$"]]
+            ]
+          ],
+          ["return", false]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["value/equals?", "beforeInputs", ["undefined"]]],
+            ["not", [".call", ["global", "Array"], "isArray", "beforeInputs"]]
+          ],
+          ["return", false]
+        ],
+        ["define", "beforeSet", ["new", "Set<unknown>"]],
+        [
+          "if",
+          ["value/equals?", "beforeInputs", ["undefined"]],
+          [".call", "beforeSet", "add", ["quote", "$TURBO_DEFAULT$"]],
+          ["for-of", "item", ["as", "beforeInputs", "readonly unknown[]"], [".call", "beforeSet", "add", "item"]]
+        ],
+        ["define", "afterSet", ["new", "Set<unknown>"]],
+        ["for-of", "item", ["as", "afterInputs", "readonly unknown[]"], [".call", "afterSet", "add", "item"]],
+        [
+          "for-of",
+          "item",
+          "afterSet",
+          [
+            "if",
+            ["not", ["or", [".call", "beforeSet", "has", "item"], ["isTestExclusionGlob", "item"]]],
+            ["return", false]
+          ]
+        ],
+        [
+          "for-of",
+          "item",
+          "beforeSet",
+          [
+            "if",
+            ["not", ["or", [".call", "afterSet", "has", "item"], ["isTestExclusionGlob", "item"]]],
+            ["return", false]
+          ]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "classifyTurboJsonChange",
+      "export": false,
+      "params": [
+        ["before", "Record<string, unknown>"],
+        ["after", "Record<string, unknown>"],
+        ["knownPackages", "ReadonlySet<string>"]
+      ],
+      "returns": "ScopedRootClassification",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "topKeys", ["changedKeys", "before", "after"]],
+        ["if", ["value/equals?", [".", "topKeys", "length"], 0], ["return", { "packages": ["array/make"], "scoped": true }]],
+        [
+          "for-of",
+          "key",
+          "topKeys",
+          ["if", ["not", ["value/equals?", "key", ["quote", "tasks"]]], ["return", { "scoped": false }]]
+        ],
+        ["define", "beforeTasks", [".", "before", "tasks"]],
+        ["define", "afterTasks", [".", "after", "tasks"]],
+        [
+          "if",
+          ["not", ["and", ["isRecord", "beforeTasks"], ["isRecord", "afterTasks"]]],
+          ["return", { "scoped": false }]
+        ],
+        ["define", "beforeRec", ["as", "beforeTasks", "Record<string, unknown>"]],
+        ["define", "afterRec", ["as", "afterTasks", "Record<string, unknown>"]],
+        ["define", "packages", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "key",
+          ["changedKeys", "beforeRec", "afterRec"],
+          [
+            "block",
+            ["if", ["value/equals?", "key", ["quote", "dev"]], ["continue"]],
+            [
+              "if",
+              ["value/equals?", "key", ["quote", "docs"]],
+              [
+                "block",
+                ["if", ["not", [".call", "knownPackages", "has", ["quote", "packages/site-runtime"]]], ["return", { "scoped": false }]],
+                [".call", "packages", "add", ["quote", "packages/site-runtime"]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["value/equals?", "key", ["quote", "build"]],
+                [".call", "knownPackages", "has", ["quote", "packages/metrics"]],
+                ["isTestExclusionOnlyBuildChange", [".", "beforeRec", "build"], [".", "afterRec", "build"]]
+              ],
+              [
+                "block",
+                [".call", "packages", "add", ["quote", "packages/metrics"]],
+                ["continue"]
+              ]
+            ],
+            ["define", "pkgMatch", [".call", "TURBO_PKG_TASK_RE", "exec", "key"]],
+            [
+              "define",
+              "pkg",
+              [
+                "cond",
+                [["value/equals?", "pkgMatch", null], ["undefined"]],
+                ["else", ["string/concat", ["quote", "packages/"], ["??", ["index", "pkgMatch", 1], ["quote", ""]]]]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "pkg", ["undefined"]],
+                ["not", [".call", "knownPackages", "has", "pkg"]]
+              ],
+              ["return", { "scoped": false }]
+            ],
+            [".call", "packages", "add", "pkg"]
+          ]
+        ],
+        ["define", "sorted", ["as", ["array/make", ["spread", "packages"]], "string[]"]],
+        [".call", "sorted", "sort"],
+        ["return", { "packages": "sorted", "scoped": true }]
+      ]
+    },
+    {
+      "name": "isTypeOnlyPackageName",
+      "export": false,
+      "params": [["name", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "or",
+          [".call", "name", "startsWith", ["quote", "@types/"]],
+          [".call", "TYPE_ONLY_PACKAGES", "has", "name"]
+        ]
+      ]
+    },
+    {
+      "name": "lockPackageSegments",
+      "export": true,
+      "doc": "Splits a bun.lock packages key into package names (@scope/pkg intact).",
+      "params": [["key", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "parts", [".call", "key", "split", ["quote", "/"]]],
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        ["let", "i", 0],
+        [
+          "while",
+          ["number/lessThan", "i", [".", "parts", "length"]],
+          [
+            "block",
+            ["define", "part", ["??", ["index", "parts", "i"], ["quote", ""]]],
+            [
+              "if",
+              [
+                "and",
+                [".call", "part", "startsWith", ["quote", "@"]],
+                ["number/lessThan", ["number/add", "i", 1], [".", "parts", "length"]]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "out",
+                  "push",
+                  ["string/concat", "part", ["quote", "/"], ["??", ["index", "parts", ["number/add", "i", 1]], ["quote", ""]]]
+                ],
+                ["set!", "i", ["number/add", "i", 2]]
+              ],
+              [
+                "block",
+                ["if", ["number/greaterThan", [".", "part", "length"], 0], [".call", "out", "push", "part"]],
+                ["set!", "i", ["number/add", "i", 1]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "addReverseEdge",
+      "export": false,
+      "params": [
+        ["reverse", "Map<string, Set<string>>"],
+        ["from", "string"],
+        ["to", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "existing", [".call", "reverse", "get", "from"]],
+        [
+          "if",
+          ["value/equals?", "existing", ["undefined"]],
+          [
+            "block",
+            ["define", "created", ["new", "Set<string>"]],
+            [".call", "created", "add", "to"],
+            [".call", "reverse", "set", "from", "created"]
+          ],
+          [".call", "existing", "add", "to"]
+        ]
+      ]
+    },
+    {
+      "name": "collectLockDepNames",
+      "export": false,
+      "params": [["record", "Record<string, unknown>"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "names", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "field",
+          "LOCK_DEP_FIELDS",
+          [
+            "block",
+            ["define", "deps", ["index", "record", "field"]],
+            ["if", ["not", ["isRecord", "deps"]], ["continue"]],
+            [
+              "for-of",
+              "depName",
+              [".call", ["global", "Object"], "keys", ["as", "deps", "Record<string, unknown>"]],
+              [".call", "names", "push", "depName"]
+            ]
+          ]
+        ],
+        ["return", "names"]
+      ]
+    },
+    {
+      "name": "addLockWorkspaceEdges",
+      "export": false,
+      "params": [
+        ["workspaces", "Record<string, unknown>"],
+        ["reverse", "Map<string, Set<string>>"],
+        ["wsByName", "Map<string, string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        "pair",
+        [".call", ["global", "Object"], "entries", "workspaces"],
+        [
+          "block",
+          ["define", "wsDir", ["index", "pair", 0]],
+          ["define", "entry", ["index", "pair", 1]],
+          ["if", ["not", ["isRecord", "entry"]], ["continue"]],
+          ["define", "entryRec", ["as", "entry", "Record<string, unknown>"]],
+          ["define", "wsNode", ["string/concat", "WS_NODE_PREFIX", "wsDir"]],
+          ["define", "entryName", [".", "entryRec", "name"]],
+          [
+            "if",
+            [
+              "and",
+              ["value/equals?", ["typeof", "entryName"], ["quote", "string"]],
+              ["number/greaterThan", [".", ["as", "entryName", "string"], "length"], 0]
+            ],
+            [
+              "block",
+              ["define", "nameStr", ["as", "entryName", "string"]],
+              [".call", "wsByName", "set", "nameStr", "wsDir"],
+              ["define", "nameNode", ["string/concat", "PKG_NODE_PREFIX", "nameStr"]],
+              ["addReverseEdge", "reverse", "nameNode", "wsNode"],
+              ["addReverseEdge", "reverse", "wsNode", "nameNode"]
+            ]
+          ],
+          [
+            "for-of",
+            "dep",
+            ["collectLockDepNames", "entryRec"],
+            ["addReverseEdge", "reverse", ["string/concat", "PKG_NODE_PREFIX", "dep"], "wsNode"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "addLockPackageEdges",
+      "export": false,
+      "params": [
+        ["packagesMap", "Record<string, unknown>"],
+        ["reverse", "Map<string, Set<string>>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        "pair",
+        [".call", ["global", "Object"], "entries", "packagesMap"],
+        [
+          "block",
+          ["define", "key", ["index", "pair", 0]],
+          ["define", "entry", ["index", "pair", 1]],
+          ["define", "segments", ["lockPackageSegments", "key"]],
+          ["define", "base", [".call", "segments", "at", -1]],
+          ["if", ["value/equals?", "base", ["undefined"]], ["continue"]],
+          ["define", "baseNode", ["string/concat", "PKG_NODE_PREFIX", "base"]],
+          [
+            "if",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "entry"],
+              ["isRecord", ["index", "entry", 2]]
+            ],
+            [
+              "for-of",
+              "dep",
+              ["collectLockDepNames", ["as", ["index", "entry", 2], "Record<string, unknown>"]],
+              ["addReverseEdge", "reverse", ["string/concat", "PKG_NODE_PREFIX", "dep"], "baseNode"]
+            ]
+          ],
+          [
+            "if",
+            ["number/greaterThan", [".", "segments", "length"], 1],
+            [
+              "block",
+              ["define", "parent", [".call", "segments", "at", -2]],
+              [
+                "if",
+                ["not", ["value/equals?", "parent", ["undefined"]]],
+                ["addReverseEdge", "reverse", ["string/concat", ["quote", "key:"], "key"], ["string/concat", "PKG_NODE_PREFIX", "parent"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildLockReverseGraph",
+      "export": true,
+      "doc": "Builds a reverse dependency graph (dependency -> dependents) from bun.lock workspaces and packages entries so any changed lockfile entry can be mapped soundly to the exact workspaces that transitively depend on it.",
+      "params": [
+        ["workspaces", "Record<string, unknown>"],
+        ["packagesMap", "Record<string, unknown>"]
+      ],
+      "returns": "LockReverseGraph",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "reverse", ["new", "Map<string, Set<string>>"]],
+        ["define", "wsByName", ["new", "Map<string, string>"]],
+        ["addLockWorkspaceEdges", "workspaces", "reverse", "wsByName"],
+        ["addLockPackageEdges", "packagesMap", "reverse"],
+        ["return", { "reverse": "reverse", "wsByName": "wsByName" }]
+      ]
+    },
+    {
+      "name": "seedNodesForLockKey",
+      "export": false,
+      "params": [
+        ["key", "string"],
+        ["graph", "LockReverseGraph"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "segments", ["lockPackageSegments", "key"]],
+        ["define", "base", [".call", "segments", "at", -1]],
+        ["if", ["value/equals?", "base", ["undefined"]], ["return", ["array/make"]]],
+        ["define", "seeds", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          ["number/greaterThan", [".", "segments", "length"], 1],
+          [
+            "block",
+            [".call", "seeds", "push", ["string/concat", ["quote", "key:"], "key"]],
+            ["define", "parent", [".call", "segments", "at", -2]],
+            [
+              "if",
+              ["not", ["value/equals?", "parent", ["undefined"]]],
+              [".call", "seeds", "push", ["string/concat", "PKG_NODE_PREFIX", "parent"]]
+            ]
+          ],
+          [".call", "seeds", "push", ["string/concat", "PKG_NODE_PREFIX", "base"]]
+        ],
+        ["define", "first", ["index", "segments", 0]],
+        [
+          "if",
+          ["not", ["value/equals?", "first", ["undefined"]]],
+          [
+            "block",
+            ["define", "wsDir", [".call", [".", "graph", "wsByName"], "get", "first"]],
+            [
+              "if",
+              ["not", ["value/equals?", "wsDir", ["undefined"]]],
+              [".call", "seeds", "push", ["string/concat", "WS_NODE_PREFIX", "wsDir"]],
+              [
+                "if",
+                [".call", "first", "startsWith", "LION_SCOPE_PREFIX"],
+                [
+                  ".call",
+                  "seeds",
+                  "push",
+                  [
+                    "string/concat",
+                    "WS_NODE_PREFIX",
+                    ["quote", "packages/"],
+                    [".call", "first", "slice", [".", "LION_SCOPE_PREFIX", "length"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "seeds"]
+      ]
+    },
+    {
+      "name": "reachableWorkspacesForLockKey",
+      "export": true,
+      "doc": "Returns every workspace directory (including \"\" for the monorepo root) that transitively depends on bun.lock package key in graph.",
+      "params": [
+        ["key", "string"],
+        ["graph", "LockReverseGraph"]
+      ],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "queue", ["seedNodesForLockKey", "key", "graph"]],
+        ["define", "visited", ["new", "Set<string>"]],
+        ["for-of", "seed", "queue", [".call", "visited", "add", "seed"]],
+        ["define", "workspaces", ["new", "Set<string>"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "queue", "length"], 0],
+          [
+            "block",
+            ["define", "node", [".call", "queue", "shift"]],
+            ["if", ["value/equals?", "node", ["undefined"]], ["continue"]],
+            [
+              "if",
+              [".call", "node", "startsWith", "WS_NODE_PREFIX"],
+              [".call", "workspaces", "add", [".call", "node", "slice", [".", "WS_NODE_PREFIX", "length"]]]
+            ],
+            ["define", "neighbors", [".call", [".", "graph", "reverse"], "get", "node"]],
+            [
+              "if",
+              ["not", ["value/equals?", "neighbors", ["undefined"]]],
+              [
+                "for-of",
+                "next",
+                "neighbors",
+                [
+                  "if",
+                  ["not", [".call", "visited", "has", "next"]],
+                  [
+                    "block",
+                    [".call", "visited", "add", "next"],
+                    [".call", "queue", "push", "next"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "workspaces"]
+      ]
+    },
+    {
+      "name": "resolvedSpecsByBase",
+      "export": false,
+      "params": [["packagesMap", "Record<string, unknown>"]],
+      "returns": "Map<string, Set<string>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "byBase", ["new", "Map<string, Set<string>>"]],
+        [
+          "for-of",
+          "pair",
+          [".call", ["global", "Object"], "entries", "packagesMap"],
+          [
+            "block",
+            ["define", "key", ["index", "pair", 0]],
+            ["define", "entry", ["index", "pair", 1]],
+            ["define", "base", [".call", ["lockPackageSegments", "key"], "at", -1]],
+            [
+              "define",
+              "spec",
+              [
+                "cond",
+                [[".call", ["global", "Array"], "isArray", "entry"], ["index", "entry", 0]],
+                ["else", ["undefined"]]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "base", ["undefined"]],
+                ["not", ["value/equals?", ["typeof", "spec"], ["quote", "string"]]]
+              ],
+              ["continue"]
+            ],
+            ["define", "existing", [".call", "byBase", "get", "base"]],
+            [
+              "if",
+              ["value/equals?", "existing", ["undefined"]],
+              [
+                "block",
+                ["define", "created", ["new", "Set<string>"]],
+                [".call", "created", "add", ["as", "spec", "string"]],
+                [".call", "byBase", "set", "base", "created"]
+              ],
+              [".call", "existing", "add", ["as", "spec", "string"]]
+            ]
+          ]
+        ],
+        ["return", "byBase"]
+      ]
+    },
+    {
+      "name": "sameStringSet",
+      "export": false,
+      "params": [
+        ["a", "ReadonlySet<string> | undefined"],
+        ["b", "ReadonlySet<string> | undefined"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["value/equals?", "a", ["undefined"]],
+            ["value/equals?", "b", ["undefined"]],
+            ["not", ["value/equals?", [".", "a", "size"], [".", "b", "size"]]]
+          ],
+          ["return", false]
+        ],
+        [
+          "for-of",
+          "value",
+          "a",
+          ["if", ["not", [".call", "b", "has", "value"]], ["return", false]]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "collectLockPackageScope",
+      "export": false,
+      "params": [
+        ["beforeWs", "Record<string, unknown>"],
+        ["afterWs", "Record<string, unknown>"],
+        ["beforePkgs", "Record<string, unknown>"],
+        ["afterPkgs", "Record<string, unknown>"],
+        ["knownPackages", "ReadonlySet<string>"],
+        ["affected", "Set<string>"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "beforeSpecs", ["resolvedSpecsByBase", "beforePkgs"]],
+        ["define", "afterSpecs", ["resolvedSpecsByBase", "afterPkgs"]],
+        ["define", "beforeGraph", ["buildLockReverseGraph", "beforeWs", "beforePkgs"]],
+        ["define", "afterGraph", ["buildLockReverseGraph", "afterWs", "afterPkgs"]],
+        [
+          "for-of",
+          "key",
+          ["changedKeys", "beforePkgs", "afterPkgs"],
+          [
+            "block",
+            ["define", "base", [".call", ["lockPackageSegments", "key"], "at", -1]],
+            ["if", ["value/equals?", "base", ["undefined"]], ["return", false]],
+            [
+              "if",
+              [
+                "or",
+                ["isTypeOnlyPackageName", "base"],
+                ["sameStringSet", [".call", "beforeSpecs", "get", "base"], [".call", "afterSpecs", "get", "base"]]
+              ],
+              ["continue"]
+            ],
+            ["define", "reached", ["new", "Set<string>"]],
+            ["for-of", "wsDir", ["reachableWorkspacesForLockKey", "key", "beforeGraph"], [".call", "reached", "add", "wsDir"]],
+            ["for-of", "wsDir", ["reachableWorkspacesForLockKey", "key", "afterGraph"], [".call", "reached", "add", "wsDir"]],
+            ["if", ["value/equals?", [".", "reached", "size"], 0], ["return", false]],
+            [
+              "for-of",
+              "wsDir",
+              "reached",
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "wsDir", ["quote", ""]],
+                    ["not", [".call", "knownPackages", "has", "wsDir"]]
+                  ],
+                  ["return", false]
+                ],
+                [".call", "affected", "add", "wsDir"]
+              ]
+            ]
+          ]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "classifyBunLockChange",
+      "export": true,
+      "doc": "Classifies edits to root bun.lock into affected workspace packages via reverse dependency reachability, or falls back conservatively to unscoped.",
+      "params": [
+        ["before", "Record<string, unknown>"],
+        ["after", "Record<string, unknown>"],
+        ["knownPackages", "ReadonlySet<string>"]
+      ],
+      "returns": "ScopedRootClassification",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "topKeys", ["changedKeys", "before", "after"]],
+        ["if", ["value/equals?", [".", "topKeys", "length"], 0], ["return", { "packages": ["array/make"], "scoped": true }]],
+        [
+          "for-of",
+          "key",
+          "topKeys",
+          [
+            "if",
+            [
+              "and",
+              ["not", ["value/equals?", "key", ["quote", "workspaces"]]],
+              ["not", ["value/equals?", "key", ["quote", "packages"]]]
+            ],
+            ["return", { "scoped": false }]
+          ]
+        ],
+        ["define", "beforeWs", [".", "before", "workspaces"]],
+        ["define", "afterWs", [".", "after", "workspaces"]],
+        [
+          "if",
+          ["not", ["and", ["isRecord", "beforeWs"], ["isRecord", "afterWs"]]],
+          ["return", { "scoped": false }]
+        ],
+        ["define", "beforeWsRec", ["as", "beforeWs", "Record<string, unknown>"]],
+        ["define", "afterWsRec", ["as", "afterWs", "Record<string, unknown>"]],
+        ["define", "affected", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "dir",
+          ["changedKeys", "beforeWsRec", "afterWsRec"],
+          [
+            "block",
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "dir", ["quote", ""]],
+                ["not", [".call", "knownPackages", "has", "dir"]]
+              ],
+              ["return", { "scoped": false }]
+            ],
+            [".call", "affected", "add", "dir"]
+          ]
+        ],
+        [
+          "if",
+          [".call", "knownPackages", "has", ["quote", "packages/metrics"]],
+          [".call", "affected", "add", ["quote", "packages/metrics"]]
+        ],
+        [
+          "if",
+          [".call", "topKeys", "includes", ["quote", "packages"]],
+          [
+            "block",
+            ["define", "beforePkgs", [".", "before", "packages"]],
+            ["define", "afterPkgs", [".", "after", "packages"]],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "and",
+                  ["isRecord", "beforePkgs"],
+                  ["isRecord", "afterPkgs"],
+                  [
+                    "collectLockPackageScope",
+                    "beforeWsRec",
+                    "afterWsRec",
+                    ["as", "beforePkgs", "Record<string, unknown>"],
+                    ["as", "afterPkgs", "Record<string, unknown>"],
+                    "knownPackages",
+                    "affected"
+                  ]
+                ]
+              ],
+              ["return", { "scoped": false }]
+            ]
+          ]
+        ],
+        ["define", "sorted", ["as", ["array/make", ["spread", "affected"]], "string[]"]],
+        [".call", "sorted", "sort"],
+        ["return", { "packages": "sorted", "scoped": true }]
+      ]
+    },
+    {
+      "name": "classifyScopedRootChange",
+      "export": true,
+      "doc": "Classifies edits to root package.json, turbo.json, and bun.lock so workspace-scoped edits only trigger their referenced packages (plus direct-reading and repository-reading tests), while any root dependency, global script/task, shared runtime lockfile upgrade, or malformed file falls back conservatively to the full monorepo test blast radius ({ scoped: false }).",
+      "params": [
+        ["file", "string"],
+        ["beforeText", "string | undefined"],
+        ["afterText", "string | undefined"],
+        ["packages", "readonly string[]"]
+      ],
+      "returns": "ScopedRootClassification",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "and",
+              ["not", ["value/equals?", "file", ["quote", "package.json"]]],
+              ["not", ["value/equals?", "file", ["quote", "turbo.json"]]],
+              ["not", ["value/equals?", "file", ["quote", "bun.lock"]]]
+            ],
+            ["value/equals?", "beforeText", ["undefined"]],
+            ["value/equals?", "afterText", ["undefined"]]
+          ],
+          ["return", { "scoped": false }]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "before",
+              [
+                "cond",
+                [["value/equals?", "file", ["quote", "bun.lock"]], ["parseJsonWithTrailingCommas", "beforeText"]],
+                ["else", [".call", ["global", "JSON"], "parse", "beforeText"]]
+              ]
+            ],
+            [
+              "define",
+              "after",
+              [
+                "cond",
+                [["value/equals?", "file", ["quote", "bun.lock"]], ["parseJsonWithTrailingCommas", "afterText"]],
+                ["else", [".call", ["global", "JSON"], "parse", "afterText"]]
+              ]
+            ],
+            [
+              "if",
+              ["not", ["and", ["isRecord", "before"], ["isRecord", "after"]]],
+              ["return", { "scoped": false }]
+            ],
+            ["define", "knownPackages", ["new", "Set<string>"]],
+            ["for-of", "pkg", "packages", [".call", "knownPackages", "add", "pkg"]],
+            ["define", "beforeRec", ["as", "before", "Record<string, unknown>"]],
+            ["define", "afterRec", ["as", "after", "Record<string, unknown>"]],
+            [
+              "if",
+              ["value/equals?", "file", ["quote", "package.json"]],
+              ["return", ["classifyPackageJsonChange", "beforeRec", "afterRec", "knownPackages"]]
+            ],
+            [
+              "if",
+              ["value/equals?", "file", ["quote", "turbo.json"]],
+              ["return", ["classifyTurboJsonChange", "beforeRec", "afterRec", "knownPackages"]]
+            ],
+            ["return", ["classifyBunLockChange", "beforeRec", "afterRec", "knownPackages"]]
+          ],
+          "_err",
+          ["return", { "scoped": false }]
+        ]
+      ]
+    }
+  ]
+}

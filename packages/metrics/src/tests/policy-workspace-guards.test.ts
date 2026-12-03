@@ -36,6 +36,8 @@ describe("declarative Lion workspace & tooling policy guards", () => {
           "^1.0.0, }",
           "a, ]",
           'quoted \\"val\\", }',
+          'odd "quote, }',
+          'backslash \\\\", ]',
           "workspace:*",
           "catalog:",
         ])
