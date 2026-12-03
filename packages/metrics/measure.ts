@@ -34,7 +34,13 @@ import {
 import { EXPRESSIONS, POSITIONS } from "./src/grid-cases.ts";
 import { load } from "./src/lion.ts";
 import { messageRules, messageRulesLines } from "./src/message-rules.ts";
-import { change, count, readArguments, table } from "./src/report.ts";
+import {
+  assertKnownFlags,
+  change,
+  count,
+  readArguments,
+  table,
+} from "./src/report.ts";
 import {
   atCommit,
   CORE,
@@ -292,6 +298,7 @@ const report = (
 };
 
 const args = readArguments(process.argv.slice(2), ["against"]);
+assertKnownFlags("measure", args, ["files", "grid", "json", "messages"]);
 const ref = args.option("against");
 const commit = ref === undefined ? undefined : commitOf(ref);
 

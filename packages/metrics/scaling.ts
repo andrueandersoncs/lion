@@ -27,9 +27,10 @@ import {
 import { LsmSpine } from "@lionlang/core/logic/spine";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { readArguments, table } from "./src/report.ts";
+import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 
 const args = readArguments(process.argv.slice(2), ["sizes"]);
+assertKnownFlags("scaling", args, []);
 const sizes = (args.option("sizes") ?? "1000,5000,20000")
   .split(",")
   .map(Number);

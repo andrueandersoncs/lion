@@ -239,4 +239,41 @@ describe("Lion browser physics oracle gate across all 19 live apps", () => {
     const failures = formatOverflowFailures(report.violations);
     expect(failures, failures).toBe("");
   });
+
+  it("has zero container or glyph overflows in docs/research.html across mobile (375px) and desktop (1280px)", async () => {
+    const page = await browser.newPage({
+      viewport: { height: 812, width: 375 },
+    });
+    const snapshots: BrowserSnapshot[] = [];
+    try {
+      for (const vp of [
+        { height: 812, name: "mobile-375", width: 375 },
+        { height: 900, name: "desktop-1280", width: 1280 },
+      ]) {
+        await page.setViewportSize({ height: vp.height, width: vp.width });
+        await page.goto(`${baseUrl}/research.html`, {
+          waitUntil: "networkidle",
+        });
+        await page.waitForSelector(".rv-runs-list .lion-ui-list-row", {
+          timeout: 10_000,
+        });
+        await page.waitForTimeout(120);
+        snapshots.push(
+          ...(await captureAcrossTabs(
+            page,
+            `research-${vp.name}`,
+            "#lion-research-root"
+          ))
+        );
+      }
+    } finally {
+      await page.close();
+    }
+
+    const report = await Effect.runPromise(
+      verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
+    );
+    const failures = formatOverflowFailures(report.violations);
+    expect(failures, failures).toBe("");
+  });
 });

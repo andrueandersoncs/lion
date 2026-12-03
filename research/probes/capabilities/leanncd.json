@@ -1,0 +1,145 @@
+[
+  {
+    "feature": "three-tier Cartesian/Markov/Linear static effect stratification distinguishing pure deterministic, stochastic non-copyable, and open-drop side-channel forms",
+    "id": "cap-ncd-three-tier-effects",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/calm-kernel.ts"]],
+      ["and", ["array/includes?", "ex", "EffectTier"], ["array/includes?", "ex", "classifyEffectTier"], ["array/includes?", "ex", "joinEffectTiers"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "algebraic copy-naturality guard preventing unsafe hoisting or CSE of stochastic and host calls (2D6 != D6 * 2)",
+    "id": "cap-ncd-copy-naturality",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/calm-kernel.ts"]],
+      ["array/includes?", "ex", "isCopyNatural"]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "non-discardability check preventing dead-code elimination of open side-channel drops until paired or closed",
+    "id": "cap-ncd-non-discardable",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/calm-kernel.ts"]],
+      ["array/includes?", "ex", "isDiscardNatural"]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "verified wire encode/decode round-trip theorems in specs/wire-kernel.lion.json and specs/wire.lion.json",
+    "id": "cap-ncd-wire-theorems",
+    "program": [
+      "begin",
+      ["define", "wk", ["repo/json", "specs/wire-kernel.lion.json"]],
+      ["define", "w", ["repo/json", "specs/wire.lion.json"]],
+      ["and", ["number/greaterThanOrEqualTo", ["array/length", ["object/get", "wk", ["quote", "theorems"]]], 5], ["number/greaterThanOrEqualTo", ["array/length", ["object/get", "w", ["quote", "theorems"]]], 1]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "paired non-vacuity concrete witness checks ensuring abstract spec definitions and theorems have inhabited examples",
+    "id": "cap-ncd-paired-witnesses",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/policy/spec-proof-trust.ts"]],
+      ["define", "inv", ["repo/read", "policy/invariants/spec-proof-trust.json"]],
+      ["and", ["array/includes?", "ex", "VerifiedKernelTrustRecord"], ["string/includes", "inv", "spec-proof-trust"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "machine-enforced proof-trust audit verifying zero unchecked bypasses or unverified assumptions in verified-kernel specs",
+    "id": "cap-ncd-proof-trust-audit",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/files", "policy/invariants/spec-proof-trust.json"]],
+      ["define", "col", ["repo/exports", "packages/metrics/src/policy/spec-proof-trust.ts"]],
+      ["and", ["number/greaterThan", ["array/length", "inv"], 0], ["array/includes?", "col", "countCertifiedHeaderTheorems"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "opt-in valid-JSON content-addressed DAG value-repository codec with strict forward-only acyclicity (ref < idx)",
+    "id": "cap-ncd-json-dag-codec",
+    "program": [
+      "begin",
+      ["define", "wk", ["repo/exports", "packages/core/src/evaluation/wire-kernel.ts"]],
+      ["and", ["array/includes?", "wk", "DAG_TAG"], ["array/includes?", "wk", "validateDagReference"], ["array/includes?", "wk", "validateDagBudget"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "lossless structural-sharing compression for repeated proof certificates and why derivation trees",
+    "id": "cap-ncd-dag-compression",
+    "program": [
+      "begin",
+      ["define", "w", ["repo/exports", "packages/core/src/evaluation/wire.ts"]],
+      ["and", ["array/includes?", "w", "WireDagDocument"], ["array/includes?", "w", "WireDagOptions"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "named drop/grab portal nodes in @lionlang/repl semantic-graph editor eliminating long-range wire spaghetti",
+    "id": "cap-ncd-repl-portals",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/repl/src/editor/graph-portals.ts"]],
+      ["and", ["array/includes?", "ex", "computePortalProjection"], ["array/includes?", "ex", "PortalLink"], ["array/includes?", "ex", "GraphPortalMode"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "heterogeneous swimlane cuts separating pure computation, Datalog rules, proofs, and host effects in @lionlang/repl",
+    "id": "cap-ncd-repl-swimlanes",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/repl/src/editor/graph-portals.ts"]],
+      ["and", ["array/includes?", "ex", "classifyNodeSwimlane"], ["array/includes?", "ex", "computeSwimlanePositions"], ["array/includes?", "ex", "SWIMLANE_ORDER"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "reusable Lion-native multi-port hypergraph and partial-cut assembly verifier library for bidirectional workflows",
+    "id": "cap-ncd-hypergraph-library",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/examples/hypergraph-schedule.json"]],
+      ["and", ["number/greaterThan", ["array/length", "files"], 0], ["string/includes", ["repo/read", "packages/examples/hypergraph-schedule.json"], "chain_transfer"], ["string/includes", ["repo/read", "packages/examples/hypergraph-schedule.json"], "equiv_chain"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "cost-guided glue-congruent transfer-move equivalence checker for materialization-vs-recomputation boundaries",
+    "id": "cap-ncd-transfer-move-checker",
+    "program": [
+      "begin",
+      ["define", "tests", ["repo/files", "packages/metrics/src/tests/hypergraph-schedule.test.ts"]],
+      ["and", ["number/greaterThan", ["array/length", "tests"], 0], ["string/includes", ["repo/read", "packages/examples/hypergraph-schedule.json"], "chain_reaches"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "exact affine-guarded index interval, box-corner, and dead-row verification with zero-solver proof certificates",
+    "id": "cap-ncd-affine-bounds",
+    "program": [
+      "begin",
+      ["define", "b", ["proof/bounds", ["number/add", ["number/multiply", 2, "?i"], 1], ["and", ["schema/fits?", "?i", "value/integer?"], ["number/greaterThanOrEqualTo", "?i", 0], ["number/lessThanOrEqualTo", "?i", 4]]]],
+      ["and", ["=", ["object/get", "b", ["quote", "min"]], 1], ["=", ["object/get", "b", ["quote", "max"]], 9], ["proof/valid?", "b"]]
+    ],
+    "run": "leanncd"
+  },
+  {
+    "feature": "kernel-verified algebraic equivalence proofs between saved-intermediate and recomputed-intermediate pipelines",
+    "id": "cap-ncd-glue-algebraic-proof",
+    "program": [
+      "begin",
+      ["define", "r", ["proof/prove", ["not", ["exists", [["?x", "value/integer?"]], ["not", ["=", ["number/add", ["number/multiply", 2, "?x"], "?x"], ["number/multiply", 3, "?x"]]]]]]],
+      ["and", ["=", ["object/get", "r", ["quote", "proved"]], true], ["proof/valid?", "r"]]
+    ],
+    "run": "leanncd"
+  }
+]

@@ -20,6 +20,26 @@
       ]
     }
   ],
+  "constants": [
+    {
+      "name": "KNOWN_AFFECTED_FLAGS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "changed"],
+        ["quote", "check"],
+        ["quote", "map"],
+        ["quote", "no-cache"],
+        ["quote", "resume"],
+        ["quote", "run"],
+        ["quote", "spine"],
+        ["quote", "status"],
+        ["quote", "stragglers"],
+        ["quote", "unmapped"],
+        ["quote", "untraced"]
+      ]
+    }
+  ],
   "functions": [
     {
       "name": "parseAffectedArgs",
@@ -42,150 +62,90 @@
             "argv",
             [
               "array/make",
-              [
-                "quote",
-                "against"
-              ],
-              [
-                "quote",
-                "only"
-              ],
-              [
-                "quote",
-                "replay"
-              ]
+              ["quote", "against"],
+              ["quote", "only"],
+              ["quote", "replay"]
             ]
+          ]
+        ],
+        [
+          "define",
+          "onlyValues",
+          [
+            ".call",
+            "args",
+            "optionAll",
+            ["quote", "only"]
+          ]
+        ],
+        [
+          "define",
+          "hasOnly",
+          [
+            "number/greaterThan",
+            [".", "onlyValues", "length"],
+            0
+          ]
+        ],
+        [
+          "define",
+          "only",
+          [
+            "cond",
+            [
+              "hasOnly",
+              [
+                ".call",
+                [
+                  "array/make",
+                  ["spread", "onlyValues"],
+                  ["spread", [".", "args", "rest"]]
+                ],
+                "join",
+                ["quote", ","]
+              ]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
+          "unexpectedArgs",
+          [
+            "cond",
+            ["hasOnly", ["as", ["array/make"], "readonly string[]"]],
+            ["else", [".", "args", "rest"]]
+          ]
+        ],
+        [
+          "define",
+          "unknownFlags",
+          [
+            ".call",
+            "args",
+            "unknownFlags",
+            "KNOWN_AFFECTED_FLAGS"
           ]
         ],
         [
           "return",
           {
-            "against": [
-              ".call",
-              "args",
-              "option",
-              [
-                "quote",
-                "against"
-              ]
-            ],
-            "changed": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "changed"
-              ]
-            ],
-            "check": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "check"
-              ]
-            ],
-            "map": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "map"
-              ]
-            ],
-            "noCache": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "no-cache"
-              ]
-            ],
-            "only": [
-              ".call",
-              "args",
-              "option",
-              [
-                "quote",
-                "only"
-              ]
-            ],
-            "replay": [
-              ".call",
-              "args",
-              "option",
-              [
-                "quote",
-                "replay"
-              ]
-            ],
-            "resume": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "resume"
-              ]
-            ],
-            "run": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "run"
-              ]
-            ],
-            "spine": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "spine"
-              ]
-            ],
-            "status": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "status"
-              ]
-            ],
-            "stragglers": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "stragglers"
-              ]
-            ],
-            "unmapped": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "unmapped"
-              ]
-            ],
-            "untraced": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "untraced"
-              ]
-            ]
+            "against": [".call", "args", "option", ["quote", "against"]],
+            "changed": [".call", "args", "flag", ["quote", "changed"]],
+            "check": [".call", "args", "flag", ["quote", "check"]],
+            "map": [".call", "args", "flag", ["quote", "map"]],
+            "noCache": [".call", "args", "flag", ["quote", "no-cache"]],
+            "only": "only",
+            "replay": [".call", "args", "option", ["quote", "replay"]],
+            "resume": [".call", "args", "flag", ["quote", "resume"]],
+            "run": [".call", "args", "flag", ["quote", "run"]],
+            "spine": [".call", "args", "flag", ["quote", "spine"]],
+            "status": [".call", "args", "flag", ["quote", "status"]],
+            "stragglers": [".call", "args", "flag", ["quote", "stragglers"]],
+            "unexpectedArgs": "unexpectedArgs",
+            "unknownFlags": "unknownFlags",
+            "unmapped": [".call", "args", "flag", ["quote", "unmapped"]],
+            "untraced": [".call", "args", "flag", ["quote", "untraced"]]
           }
         ]
       ]

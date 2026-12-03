@@ -1,0 +1,22 @@
+[
+  {
+    "feature": "declarative state, action, and trace invariants checked symbolically up to bound k",
+    "id": "cap-tl-symbolic-bmc",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/bmc.ts"]],
+      ["number/greaterThan", ["array/length", "ex"], 0]
+    ],
+    "run": "tla-plus"
+  },
+  {
+    "feature": "structured Init/Next/Safety inductive invariant orchestration over unbounded domains",
+    "id": "cap-tl-symbolic-pdr",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/symbolic-temporal.ts"]],
+      ["and", ["array/includes?", "ex", "proveSymbolicLiveness"], ["array/includes?", "ex", "proveSymbolicRefinement"]]
+    ],
+    "run": "tla-plus"
+  }
+]

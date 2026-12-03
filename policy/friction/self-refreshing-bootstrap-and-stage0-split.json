@@ -1,0 +1,27 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "extract-bootstrap-stale-stage1-false-mismatch",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/self-refreshing-bootstrap-and-stage0-split.json",
+      "probe:self-refreshing-extract-bootstrap"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "extract-ts-core-ceiling-headroom-split",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/self-refreshing-bootstrap-and-stage0-split.json",
+      "probe:stage0-extract-core-split-and-ratchet"
+    ]
+  ]
+]

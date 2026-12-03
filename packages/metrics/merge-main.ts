@@ -16,7 +16,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
-import { assertWorktreeGitHealthy } from "./src/git-env.ts";
+import { assertWorktreeGitHealthy, gitEnvForCwd } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
@@ -48,6 +48,10 @@ import {
   resolveFrictionConflictsInRepo,
 } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
+import {
+  SPEC_TARGETS_MANIFEST_FILE,
+  syncSpecTargetManifest,
+} from "./src/spec-manifest.ts";
 
 const mainBranch = "main";
 const LINE_SPLIT_RE = /\r?\n/;
@@ -59,7 +63,11 @@ const sleepMs = (ms: number): void => {
 };
 
 const gitOut = (cwd: string, gitArgs: readonly string[]): string =>
-  spawnSync("git", gitArgs, { cwd, encoding: "utf8" }).stdout.trim();
+  spawnSync("git", gitArgs, {
+    cwd,
+    encoding: "utf8",
+    env: gitEnvForCwd(cwd),
+  }).stdout.trim();
 
 const gitLines = (cwd: string, gitArgs: readonly string[]): readonly string[] =>
   gitOut(cwd, gitArgs)
@@ -83,6 +91,7 @@ const isAncestor = (
 ): boolean =>
   spawnSync("git", ["merge-base", "--is-ancestor", ancestor, descendant], {
     cwd,
+    env: gitEnvForCwd(cwd),
     stdio: "ignore",
   }).status === 0;
 
@@ -304,6 +313,26 @@ const finalizeStagedMerge = (): {
     return { conflictKind, ok: false };
   }
   const toStage = new Set<string>(plan.generatedPathsToStage);
+  const touchesSpecManifest = [
+    ...changedFiles,
+    ...sentinelPaths,
+    ...plan.generatedPathsToStage,
+  ].some(
+    (file) =>
+      file.startsWith("specs/") ||
+      file === SPEC_TARGETS_MANIFEST_FILE ||
+      file === ".gitattributes" ||
+      file === "biome.jsonc"
+  );
+  if (touchesSpecManifest) {
+    console.log(
+      "Synchronizing policy/spec-targets.json, .gitattributes, and biome.jsonc before merge commit..."
+    );
+    syncSpecTargetManifest(REPOSITORY, false);
+    toStage.add(SPEC_TARGETS_MANIFEST_FILE);
+    toStage.add(".gitattributes");
+    toStage.add("biome.jsonc");
+  }
   if (plan.needsReanchor) {
     toStage.add("packages/metrics/src/mutations.ts");
   }

@@ -22,6 +22,10 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import {
+  isDocsModelRepoPath,
+  mergeDocsModelRepoJson,
+} from "./docs-model-merge.ts";
+import {
   GENERATED_PREFIXES,
   HISTORY_OUTPUT_FILES,
   STATIC_GENERATED_FILES,
@@ -1218,6 +1222,12 @@ export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [
     match: (repoPath) => repoPath === "biome.jsonc",
     merge: (base, ours, theirs) => mergeBiomeSpecBlock(base, ours, theirs),
     name: "biome-spec-targets",
+  },
+  {
+    gitattributesPatterns: ["docs-model/repo/*.json"],
+    match: isDocsModelRepoPath,
+    merge: (base, ours, theirs) => mergeDocsModelRepoJson(base, ours, theirs),
+    name: "docs-model-repo",
   },
 ];
 

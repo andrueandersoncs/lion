@@ -1,0 +1,248 @@
+{
+  "module": "metrics-policy-docs-model-merge-safety",
+  "target": "packages/metrics/src/policy/docs-model-merge-safety.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension verifying every docs-model/repo/*.json file round-trips cleanly through mergeDocsModelRepoJson and enforcing a per-line character ceiling on docs-model/repo/guidelines.json bullets.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "../docs-model-merge.ts",
+      "names": ["mergeDocsModelRepoJson"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "GuidelineLineRecord": "{\n  readonly chars: number;\n  readonly ref: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "docsModelMergeSafetyExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectDocsModelMergeSafetyAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatDocsModelMergeSafetyHint",
+        "name": ["quote", "docs-model-merge-safety"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "measureGuidelineLineLengths",
+      "export": true,
+      "doc": "Extracts character lengths for every prose line in a docs-model/repo/guidelines.json document.",
+      "params": [["jsonText", "string"]],
+      "returns": "readonly GuidelineLineRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "parsed", ["as", ["undefined"], "unknown"]],
+        [
+          "try",
+          ["set!", "parsed", [".call", ["global", "JSON"], "parse", "jsonText"]],
+          "err",
+          ["block", ["return", ["array/make"]]]
+        ],
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "parsed"]],
+          ["return", ["array/make"]]
+        ],
+        ["define", "records", ["as", ["array/make"], "GuidelineLineRecord[]"]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "parsed", "length"],
+          [
+            "block",
+            ["define", "block", ["index", "parsed", "i"]],
+            [
+              "if",
+              [
+                "or",
+                ["not", [".call", ["global", "Array"], "isArray", "block"]],
+                ["not", ["value/equals?", ["index", "block", 0], ["quote", "fact"]]]
+              ],
+              ["continue"]
+            ],
+            [
+              "for-range",
+              "j",
+              1,
+              [".", "block", "length"],
+              [
+                "block",
+                ["define", "fact", ["index", "block", "j"]],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["not", [".call", ["global", "Array"], "isArray", "fact"]],
+                    ["not", ["value/equals?", ["index", "fact", 0], ["quote", "guideline"]]],
+                    ["number/lessThan", [".", "fact", "length"], 8],
+                    ["not", ["value/equals?", ["typeof", ["index", "fact", 1]], ["quote", "string"]]]
+                  ],
+                  ["continue"]
+                ],
+                ["define", "id", ["as", ["index", "fact", 1], "string"]],
+                ["define", "bodyQuote", ["index", "fact", 7]],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["not", [".call", ["global", "Array"], "isArray", "bodyQuote"]],
+                    ["not", [".call", ["global", "Array"], "isArray", ["index", "bodyQuote", 1]]]
+                  ],
+                  ["continue"]
+                ],
+                ["define", "lines", ["as", ["index", "bodyQuote", 1], "readonly unknown[]"]],
+                [
+                  "for-range",
+                  "k",
+                  0,
+                  [".", "lines", "length"],
+                  [
+                    "block",
+                    ["define", "line", ["index", "lines", "k"]],
+                    [
+                      "if",
+                      ["value/equals?", ["typeof", "line"], ["quote", "string"]],
+                      [
+                        ".call",
+                        "records",
+                        "push",
+                        {
+                          "chars": [".", "line", "length"],
+                          "ref": ["template", "id", ["quote", "["], "k", ["quote", "]"]]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "records"]
+      ]
+    },
+    {
+      "name": "collectDocsModelMergeSafetyAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "dir", ["join", "repoRoot", ["quote", "docs-model/repo"]]],
+        ["if", ["not", ["existsSync", "dir"]], ["return", ["array/make"]]],
+        [
+          "define",
+          "files",
+          [
+            ".call",
+            [
+              ".call",
+              ["readdirSync", "dir"],
+              "filter",
+              ["lambda", ["f"], [".call", "f", "endsWith", ["quote", ".json"]]]
+            ],
+            "sort"
+          ]
+        ],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "block",
+            ["define", "rel", ["template", ["quote", "docs-model/repo/"], "file"]],
+            ["define", "raw", ["readFileSync", ["join", "dir", "file"], ["quote", "utf8"]]],
+            ["define", "selfMerge", ["mergeDocsModelRepoJson", "raw", "raw", "raw"]],
+            ["define", "ok", ["and", [".", "selfMerge", "ok"], ["value/equals?", [".", "selfMerge", "merged"], "raw"]]],
+            [
+              ".call",
+              "atoms",
+              "push",
+              ["array/make", ["quote", "docs_model_merge_status"], ["array/make", ["quote", "quote"], "rel"], "ok"]
+            ],
+            [
+              "if",
+              ["value/equals?", "file", ["quote", "guidelines.json"]],
+              [
+                "for-of",
+                "rec",
+                ["measureGuidelineLineLengths", "raw"],
+                [
+                  "block",
+                  [
+                    ".call",
+                    "atoms",
+                    "push",
+                    [
+                      "array/make",
+                      ["quote", "guideline_line_length"],
+                      ["array/make", ["quote", "quote"], [".", "rec", "ref"]],
+                      [".", "rec", "chars"]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatDocsModelMergeSafetyHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "docs-model-merge-unparseable"]],
+          [
+            "template",
+            ["quote", "ensure "],
+            [".", "violation", "subject"],
+            ["quote", " follows the canonical docs-model/repo/*.json Lion fact schema so mergeDocsModelRepoJson round-trips cleanly"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "guideline-line-too-long"]],
+          [
+            "template",
+            ["quote", "split oversized bullet "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ") into concise single-topic bullets in docs-model/repo/guidelines.json"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

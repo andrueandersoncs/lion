@@ -24,10 +24,17 @@ import {
   compileExpr,
   emitModuleRaw,
   type LionModuleSpec,
+  STATEMENT_ONLY_FORMS,
+  SUPPORTED_SPEC_OPERATORS,
 } from "../extract-ts-core.ts";
 import { evaluate, load } from "../lion.ts";
 import { emitModuleRaw as selfEmitModuleRaw } from "../lion-compiler.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import {
+  checkUntypedEmptyCollection,
+  JS_RESERVED_KEYWORD_HINTS,
+  validateSpecSchema,
+} from "../spec-grammar-rules.ts";
 
 const smallInt = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: -40, maximum: 40 }))
@@ -754,5 +761,215 @@ describe("verified Lion -> TypeScript extractor", () => {
       }
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "validateSpecExpressions rejects every statement-only form in expression position, every JS reserved keyword call head, and unknown slash operators with edit-distance suggestions",
+    {
+      keyword: Arbitrary.schema(
+        Schema.Literals(
+          Object.keys(JS_RESERVED_KEYWORD_HINTS) as [string, ...string[]]
+        )
+      ),
+      stmtHead: Arbitrary.schema(
+        Schema.Literals([...STATEMENT_ONLY_FORMS] as [string, ...string[]])
+      ),
+      unknownOp: Arbitrary.schema(
+        Schema.Literals([
+          "number/modulo",
+          "string/contain",
+          "array/mapp",
+          "boolean/notx",
+        ])
+      ),
+    },
+    ({ keyword, stmtHead, unknownOp }) => {
+      const makeSpec = (body: unknown): LionModuleSpec => ({
+        description: "synthetic grammar guard test",
+        functions: [
+          {
+            body,
+            export: true,
+            name: "f",
+            params: [["x", "number"]],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+        module: "test-grammar",
+        target: "packages/metrics/src/tmp.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+
+      const stmtErrors = validateSpecExpressions(
+        makeSpec(["begin", ["define", "y", [stmtHead, "x"]], ["return", "y"]])
+      );
+      expect(stmtErrors.some((e) => e.includes("statement-only form"))).toBe(
+        true
+      );
+
+      const kwErrors = validateSpecExpressions(
+        makeSpec(["begin", [keyword, "x"], ["return", "x"]])
+      );
+      expect(kwErrors.some((e) => e.includes("JS reserved keyword"))).toBe(
+        true
+      );
+
+      const opErrors = validateSpecExpressions(
+        makeSpec(["return", [unknownOp, "x", 1]])
+      );
+      expect(
+        opErrors.some(
+          (e) =>
+            e.includes("unknown Lion spec operator") &&
+            e.includes("did you mean")
+        )
+      ).toBe(true);
+      expect(SUPPORTED_SPEC_OPERATORS.includes("number/remainder")).toBe(true);
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.effect.prop(
+    "verifyAndExtractSpec normalizes omitted theorems on compiled-module specs without throwing TypeError",
+    { n: smallInt },
+    ({ n }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const specWithoutTheorems = {
+          description: "compiled-module spec omitting optional theorems",
+          functions: [
+            {
+              body: ["return", ["number/add", "x", n]],
+              export: true,
+              name: "shift",
+              params: [["x", "number"]],
+              returns: "number",
+              runtimeOnly: true,
+            },
+          ],
+          module: "test-omitted-theorems",
+          target: "packages/metrics/src/tmp-omitted.ts",
+          tier: "compiled-module",
+        } as unknown as LionModuleSpec;
+        const result = yield* verifyAndExtractSpec(
+          lion,
+          specWithoutTheorems,
+          "specs/metrics/tmp-omitted.lion.json",
+          REPOSITORY
+        );
+        expect(result.ok).toBe(true);
+        expect(result.theorems).toEqual([]);
+      }),
+    { arbitrary: { runs: 8 } }
+  );
+
+  it.prop(
+    "validateSpecSchema rejects unknown or misspelled keys across every spec section with hints or edit-distance suggestions",
+    {
+      badImportKey: Arbitrary.schema(
+        Schema.Literals(["default", "namespace", "namez"])
+      ),
+      badFnKey: Arbitrary.schema(
+        Schema.Literals(["returnType", "exported", "paramz"])
+      ),
+      badTheoremKey: Arbitrary.schema(
+        Schema.Literals(["statement", "quantified", "gaol"])
+      ),
+    },
+    ({ badImportKey, badFnKey, badTheoremKey }) => {
+      const invalidSpec = {
+        description: "schema test",
+        functions: [
+          {
+            [badFnKey]: true,
+            body: ["return", 1],
+            name: "f",
+            params: [],
+            returns: "number",
+          },
+        ],
+        imports: [{ [badImportKey]: "ts", from: "typescript" }],
+        module: "schema-test",
+        target: "packages/metrics/src/tmp-schema.ts",
+        theorems: [{ [badTheoremKey]: true, name: "t" }],
+        tier: "compiled-module",
+      } as unknown as LionModuleSpec;
+
+      const schemaErrors = validateSpecSchema(invalidSpec);
+      expect(
+        schemaErrors.some(
+          (e) => e.includes("imports[0]") && e.includes(`"${badImportKey}"`)
+        )
+      ).toBe(true);
+      expect(
+        schemaErrors.some(
+          (e) => e.includes("functions[0]") && e.includes(`"${badFnKey}"`)
+        )
+      ).toBe(true);
+      expect(
+        schemaErrors.some(
+          (e) => e.includes("theorems[0]") && e.includes(`"${badTheoremKey}"`)
+        )
+      ).toBe(true);
+
+      const exprErrors = validateSpecExpressions(invalidSpec);
+      expect(exprErrors.length).toBeGreaterThanOrEqual(3);
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "checkUntypedEmptyCollection and validateSpecExpressions reject untyped new Set/Map/WeakSet/WeakMap([]) while allowing generic or cast forms",
+    {
+      ctor: Arbitrary.schema(
+        Schema.Literals(["Set", "Map", "WeakSet", "WeakMap"])
+      ),
+      emptyForm: Arbitrary.schema(Schema.Literals(["array/make", "quote"])),
+    },
+    ({ ctor, emptyForm }) => {
+      const emptyArg =
+        emptyForm === "array/make" ? ["array/make"] : ["quote", []];
+      const badExpr = ["new", ctor, emptyArg];
+      expect(checkUntypedEmptyCollection("fn f", badExpr)).toContain(
+        "never-typed"
+      );
+
+      const makeSpec = (body: unknown): LionModuleSpec => ({
+        description: "empty collection test",
+        functions: [
+          {
+            body,
+            export: true,
+            name: "f",
+            params: [],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "empty-collection-test",
+        target: "packages/metrics/src/tmp-empty-coll.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+
+      const badErrors = validateSpecExpressions(makeSpec(["return", badExpr]));
+      expect(badErrors.some((e) => e.includes("never-typed"))).toBe(true);
+
+      const genericCtor =
+        ctor === "Map" || ctor === "WeakMap"
+          ? `${ctor}<string, number>`
+          : `${ctor}<string>`;
+      expect(
+        validateSpecExpressions(makeSpec(["return", ["new", genericCtor]]))
+      ).toEqual([]);
+      expect(
+        validateSpecExpressions(
+          makeSpec(["return", ["as", badExpr, genericCtor]])
+        )
+      ).toEqual([]);
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

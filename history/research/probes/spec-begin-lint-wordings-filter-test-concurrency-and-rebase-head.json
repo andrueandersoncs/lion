@@ -5,13 +5,14 @@
     "program": [
       "begin",
       ["define", "src", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      ["define", "rules", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
       [
         "cond",
         [
           [
             "boolean/and",
-            ["string/includes", "src", ["quote", "\"array/spread\""]],
-            ["string/includes", "src", ["quote", "compiles as an IIFE"]]
+            ["string/includes", "rules", ["quote", "\"array/spread\""]],
+            ["string/includes", ["string/concat", "src", "\n", "rules"], ["quote", "compiles as an IIFE"]]
           ],
           ["quote", "works"]
         ],

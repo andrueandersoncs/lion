@@ -47,6 +47,10 @@ research/<topic>/
     01-frame.src.json   the frame as you write it
     01-frame.json       the frame as it runs, written by the replay
     02-<batch>.json     written from your notes
+  probes/
+    capabilities/       live executable boolean capability probes (<run>.json),
+                        evaluated automatically at HEAD during replay so Lion
+                        capability verdicts never go stale
   notes/          what each batch of sources said, as plain JSON
   sources/        the text of each source as you read it: <source id>.txt
   model.json      the model, built from the steps; never edited by hand
@@ -76,6 +80,11 @@ If the project already keeps a research model, add the run to it instead of star
 - **Give the run's own ids a prefix.** This applies to claims, leads, and assumptions, so they never collide with another run's.
 - **Edit the frame in place.** Add what later runs will want to the shared frame step, and keep the run's own beliefs in a step of its own. Change a schema or rule in the step that wrote it, and replay.
 - **Keep each run's answer apart.** Put the run's `report.md` and `page.json` in a folder of its own beside the model, and build its page with `build-explorer.mjs`'s `--out`.
+- **Keep present-tense system capabilities live (`probes/capabilities/`), never only frozen snapshots.** External papers, posts, and benchmarks are archival historical evidence (`sources/*.txt` + dated `claim` facts). By contrast, present-tense claims about what the host repository currently has or lacks (such as `{"lion": feature, "has": true/false}`) go stale the moment code lands on `main`. Whenever a run introduces or weighs a present-tense capability claim about the repository:
+  1. **Write a deterministic offline capability probe** in `probes/capabilities/<run>.json`: an array of `{"id": "cap-...", "run": "<run>", "feature": "<exact feature string>", "program": <Lion expr returning boolean>}` using pure `@lionlang/core` stdlib + read-only `repo/*` inspection (`repo/files`, `repo/read`, `repo/json`, `repo/exports`, `repo/includes-normalized?`, `repo/includes-tokens?`, `lion/special-form?`) — never shell `repo/run` or live network calls, and never eager `boolean/and`/`boolean/or` over guarded file reads.
+  2. **Let replay derive `live_lion_has` automatically.** `scripts/replay.mjs` executes `probes/capabilities/*.json` against `HEAD` and asserts `live_lion_has(feature, has, probe_id)` into the model; the frame's `overruled`/`stated` rules let `live_lion_has` override any older static `backing` automatically, so shipping an implementation flips `to_build` → `Lion does this already` with zero hand-edited status steps.
+  3. **Prevent same-day timestamp ties.** When recording a static re-probe source on the same day as an earlier probe from the same publisher (e.g. `"Lion probes"`), never reuse a coarse `YYYYMMDD` integer — use full second precision (`YYYYMMDDHHMMSS` or monotonic integer ordering) and verify `probe_contradiction` in `checks.json` is empty (`[]`).
+  4. **Separate heavy benchmarks & external live API checks** from fast offline capability probes: keep timing benchmarks and network API runs as timestamped archival snapshots under `probes/<run>/`.
 
 ## What the core gives you
 
@@ -645,3 +654,4 @@ When the user asks something about research that has a model, answer from the mo
 - **The same page for every reader.** A list of answers followed by trust and sources fits no goal in particular. Decide what this reader is trying to do, and build the views around that.
 - **Recommendations without caveats or system-impact tradeoffs.** Presenting a table of suggested adoptions with blank or `"None"` caveats forces the reader to audit complexity, performance/memory/storage overhead, composability breaks, determinism limits, sandboxing risks, and package boundaries themselves. Record explicit caveats, mitigations, and tradeoffs in the model (and enforce zero unexamined adoptions) before recommending anything.
 - **Evaluating external SDKs or provider APIs only against stale pinned dependency versions.** Recommending a hand-rolled HTTP or raw-client workaround purely because the repository currently pins an older SDK major forces the user to ask whether upgrading dependencies solves the gap cleanly. Always inspect current registry major versions (for example via `bun info <pkg> version` or official release notes) and present the dependency-upgrade path alongside any raw-client alternative upfront.
+- **Recording present-tense codebase capability claims only as frozen static quotes (or tying same-day `YYYYMMDD` probe timestamps).** Static `{"lion": feature, "has": false}` quotes go stale as soon as a feature ships on `main`, and two `"Lion probes"` sources sharing the same `YYYYMMDD` integer leave both `true` and `false` stated at once. Always back every `{"lion": feature, "has": ?}` capability claim with a fast, deterministic offline boolean probe in `probes/capabilities/<run>.json` (`live_lion_has`), use full second-precision timestamps (`YYYYMMDDHHMMSS`) when re-probing on the same day, and keep `probe_contradiction` strictly empty (`[]`).

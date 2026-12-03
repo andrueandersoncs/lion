@@ -1,0 +1,52 @@
+[
+  {
+    "area": "metrics",
+    "case": "extract-validates-spec-schema-and-empty-generics",
+    "program": [
+      "begin",
+      ["define", "rules", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+      ["define", "ext", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      ["define", "tests", ["repo/read", "packages/metrics/src/tests/extract-ts.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rules", "validateSpecSchema"],
+            ["string/includes", "rules", "checkUntypedEmptyCollection"],
+            ["string/includes", "ext", "validateSpecAst"],
+            ["string/includes", "tests", "validateSpecSchema"],
+            ["string/includes", "tests", "WeakMap"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "probe-unquoted-binding-needles-guarded",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/read", "policy/invariants/probe-brittle-patterns.json"]],
+      ["define", "spec", ["repo/read", "specs/metrics/policy-probe-brittle-patterns.lion.json"]],
+      ["define", "tests", ["repo/read", "packages/metrics/src/tests/policy-probe-brittle-patterns.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "inv", "probe-unquoted-binding-needle"],
+            ["string/includes", "inv", "probe_unquoted_binding_needle"],
+            ["string/includes", "spec", "findUnquotedBindingNeedles"],
+            ["string/includes", "spec", "@lionlang/core/modules"],
+            ["string/includes", "tests", "probe-unquoted-binding-needle"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

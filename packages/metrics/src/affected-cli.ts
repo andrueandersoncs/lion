@@ -70,6 +70,8 @@ export interface AffectedCliOptions {
   readonly spine: boolean;
   readonly status: boolean;
   readonly stragglers?: boolean | undefined;
+  readonly unexpectedArgs?: readonly string[] | undefined;
+  readonly unknownFlags?: readonly string[] | undefined;
   readonly unmapped?: boolean | undefined;
   readonly untraced?: boolean | undefined;
 }
@@ -1429,11 +1431,30 @@ const handleStatusOrStragglers = (options: AffectedCliOptions): void => {
   }
 };
 
+/** Returns a fail-fast validation error when unknown flags or unexpected positional args were passed. */
+export const validateAffectedArgs = (
+  options: AffectedCliOptions
+): string | undefined => {
+  if ((options.unknownFlags?.length ?? 0) > 0) {
+    return `Unknown flag(s) for affected: ${(options.unknownFlags ?? []).map((f) => `--${f}`).join(", ")}`;
+  }
+  if ((options.unexpectedArgs?.length ?? 0) > 0) {
+    return `Unexpected positional argument(s) for affected: ${(options.unexpectedArgs ?? []).join(", ")} (pass test targets after --only)`;
+  }
+  return undefined;
+};
+
 /** Executes `bun run affected` with parsed CLI flags. */
 export const runAffectedCli = async (
   options: AffectedCliOptions
 ): Promise<void> => {
   assertWorktreeGitHealthy(REPOSITORY);
+  const argError = validateAffectedArgs(options);
+  if (argError !== undefined) {
+    console.error(argError);
+    process.exitCode = 1;
+    return;
+  }
   if (options.status || options.stragglers) {
     handleStatusOrStragglers(options);
     return;

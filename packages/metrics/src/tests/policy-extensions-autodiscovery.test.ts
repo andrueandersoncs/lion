@@ -18,33 +18,20 @@ import {
   collectPolicyExtensionExportAtoms,
   moduleExportsPolicyExtension,
 } from "../policy/policy-extension-exports.ts";
-import {
-  evaluateRepoPolicy,
-  formatPolicyHint,
-  loadPolicyProgram,
-  type RepoFacts,
-} from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import {
+  emptyFacts as baseEmptyFacts,
+  policyProgram,
+} from "./policy-test-helpers.ts";
 
 const SLUG_RE = /^[a-z][a-z0-9]{1,8}$/;
 const slugArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(SLUG_RE))
 );
 
-const emptyFacts = (extraAtoms: readonly unknown[]): RepoFacts => ({
-  arityEntries: [],
-  coreExports: [],
-  coreModules: [],
-  extraAtoms,
-  fileImports: [],
-  sourceFiles: [],
-  stdlibFns: [],
-  versionSources: [],
-  workspaceDeps: [],
-  workspacePkgs: [],
-});
-
-const policyProgram = loadPolicyProgram(REPOSITORY);
+const emptyFacts = (extraAtoms: readonly unknown[]) =>
+  baseEmptyFacts({ extraAtoms, workspacePkgs: [] });
 
 describe("zero-edit policy extension auto-discovery", () => {
   it.prop(

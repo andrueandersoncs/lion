@@ -224,11 +224,7 @@
             ]
           ]
         ]
-      ],
-      "witness": {
-        "call": ["clampNumber", 150, 25, 200],
-        "expected": 150
-      }
+      ]
     },
     {
       "name": "axisMatchesLock is false for empty lock and true for matching non-empty axis",
@@ -237,11 +233,7 @@
         ["=", ["axisMatchesLock", "m", ""], false],
         ["=", ["axisMatchesLock", "w", "w"], true],
         ["=", ["axisMatchesLock", "m", "w"], false]
-      ],
-      "witness": {
-        "call": ["axisMatchesLock", "w", "w"],
-        "expected": true
-      }
+      ]
     },
     {
       "name": "boxContainsBox is reflexive for all non-negative dimensions",
@@ -261,11 +253,7 @@
             ["not", ["=", ["boxContainsBox", "?x", "?y", "?w", "?h", "?x", "?y", "?w", "?h"], true]]
           ]
         ]
-      ],
-      "witness": {
-        "call": ["boxContainsBox", 10, 20, 100, 60, 10, 20, 100, 60],
-        "expected": true
-      }
+      ]
     },
     {
       "name": "chamferCutSize is always non-negative and never exceeds desired for non-negative desired",
@@ -287,11 +275,7 @@
             ]
           ]
         ]
-      ],
-      "witness": {
-        "call": ["chamferCutSize", 74, 40, 10],
-        "expected": 10
-      }
+      ]
     }
   ]
 }

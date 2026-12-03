@@ -71,6 +71,52 @@ describe("plan probe lints, diagnostics, and at-risk path analysis", () => {
     { arbitrary: { runs: 40 } }
   );
 
+  it.prop(
+    "findUnquotedProbeBindingErrors scans cond test clauses across all string-arg builtins",
+    {
+      envSymbol: Arbitrary.schema(
+        Schema.Literals(["object/get", "repo/read", "string/includes"])
+      ),
+      op: Arbitrary.schema(
+        Schema.Literals([
+          "string/includes",
+          "string/indexOf",
+          "string/split",
+          "string/matches?",
+        ])
+      ),
+      quoted: flagArb,
+    },
+    ({ envSymbol, op, quoted }) => {
+      const env: Record<string, unknown> = {
+        [envSymbol]: () => true,
+      };
+      const arg = quoted ? ["quote", envSymbol] : envSymbol;
+      const probe: Probe = {
+        area: "record",
+        case: "cond-test-clause-lint",
+        program: [
+          "begin",
+          ["define", "src", ["quote", "sample"]],
+          [
+            "cond",
+            [
+              ["and", [op, "src", arg]],
+              ["quote", "supported"],
+            ],
+            ["else", ["quote", "missing"]],
+          ],
+        ],
+      };
+      const errors = findUnquotedProbeBindingErrors([probe], env);
+      expect(errors.length === 1).toBe(!quoted);
+      if (!quoted) {
+        expect(errors[0]).toContain(`["quote", "${envSymbol}"]`);
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
   it.effect.prop(
     "surfaces runtime probe error lines and literal-substring string/includes hints on failing probes in evaluatePlan and formatPlanReport",
     {

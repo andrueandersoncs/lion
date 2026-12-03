@@ -38,10 +38,10 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [{ "category": "SMT Prici
 export const countUiPrimitives = (): number =>
   (Object.keys(makeUiBindings())).length;
 
-export const siteNavLinksFor = (page: "changelog" | "docs" | "index"): readonly SiteNavLink[] => {
+export const siteNavLinksFor = (page: "changelog" | "docs" | "index" | "research"): readonly SiteNavLink[] => {
   const prefix = page === "index" ? "" : "index.html";
   const anchorLinks: SiteNavLink[] = [{ "href": `${prefix}#proof-apps`, "label": "Proof Apps" }, { "href": `${prefix}#agents`, "label": "For agents" }, { "href": `${prefix}#packages`, "label": "Packages" }];
-  return [{ "href": "playground.html", "label": "Studio" }, ...(anchorLinks), { "current": (page === "docs"), "href": "docs.html", "label": "Docs" }, { ...((page === "index" ? { "className": "nav-llms" } : {  })), "href": "llms.txt", "label": "llms.txt" }, { "current": (page === "changelog"), "href": "changelog.html", "label": "Changelog" }, { "className": "nav-github", "external": true, "href": GITHUB_REPO_URL, "label": "GitHub" }];
+  return [{ "href": "playground.html", "label": "Studio" }, ...(anchorLinks), { "current": (page === "docs"), "href": "docs.html", "label": "Docs" }, { "current": (page === "research"), "href": "research.html", "label": "Research" }, { ...((page === "index" ? { "className": "nav-llms" } : {  })), "href": "llms.txt", "label": "llms.txt" }, { "current": (page === "changelog"), "href": "changelog.html", "label": "Changelog" }, { "className": "nav-github", "external": true, "href": GITHUB_REPO_URL, "label": "GitHub" }];
 };
 
 const renderNavLinkHtml = (link: SiteNavLink, mobile: boolean): string => {

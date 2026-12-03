@@ -851,7 +851,7 @@
       "params": [
         [
           "page",
-          "\"changelog\" | \"docs\" | \"index\""
+          "\"changelog\" | \"docs\" | \"index\" | \"research\""
         ]
       ],
       "returns": "readonly SiteNavLink[]",
@@ -970,6 +970,24 @@
               "label": [
                 "quote",
                 "Docs"
+              ]
+            },
+            {
+              "current": [
+                "=",
+                "page",
+                [
+                  "quote",
+                  "research"
+                ]
+              ],
+              "href": [
+                "quote",
+                "research.html"
+              ],
+              "label": [
+                "quote",
+                "Research"
               ]
             },
             [

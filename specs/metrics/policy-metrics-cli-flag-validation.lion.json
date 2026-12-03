@@ -1,0 +1,215 @@
+{
+  "module": "metrics-policy-cli-flag-validation",
+  "target": "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension ensuring every packages/metrics/*.ts CLI entrypoint using readArguments validates unknown flags via assertKnownFlags or unknownFlags.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "forEachChild",
+        "isCallExpression",
+        "isIdentifier",
+        "isPropertyAccessExpression",
+        "ScriptKind",
+        "ScriptTarget"
+      ],
+      "typeNames": ["Node"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "CliFlagValidationAudit": "{\n  readonly file: string;\n  readonly usesReadArguments: boolean;\n  readonly validated: boolean;\n}"
+  },
+  "constants": [
+    {
+      "name": "metricsCliFlagValidationExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectMetricsCliFlagValidationAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatMetricsCliFlagValidationHint",
+        "name": ["quote", "metrics-cli-flag-validation"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "auditCliFlagValidationSource",
+      "export": true,
+      "doc": "Audits a metrics CLI entrypoint source to check whether it calls readArguments and validates unknown flags via assertKnownFlags or unknownFlags.",
+      "params": [
+        ["relPath", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "CliFlagValidationAudit",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "sf",
+          ["createSourceFile", "relPath", "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]
+        ],
+        ["let", "usesReadArguments", false],
+        ["let", "validated", false],
+        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "node", [".call", "stack", "pop"]],
+            ["if", ["=", "node", ["undefined"]], ["continue"]],
+            [
+              "if",
+              ["isCallExpression", "node"],
+              [
+                "block",
+                ["define", "expr", [".", "node", "expression"]],
+                [
+                  "define",
+                  "calleeName",
+                  [
+                    "cond",
+                    [["isIdentifier", "expr"], [".", "expr", "text"]],
+                    [["isPropertyAccessExpression", "expr"], [".", [".", "expr", "name"], "text"]],
+                    ["else", ["quote", ""]]
+                  ]
+                ],
+                ["if", ["value/equals?", "calleeName", ["quote", "readArguments"]], ["assign", "usesReadArguments", "=", true]],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "calleeName", ["quote", "assertKnownFlags"]],
+                    ["value/equals?", "calleeName", ["quote", "unknownFlags"]]
+                  ],
+                  ["assign", "validated", "=", true]
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                "forEachChild",
+                "node",
+                ["lambda", [["child", "Node"]], ["begin", ["stmt", [".call", "stack", "push", "child"]]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "file": "relPath", "usesReadArguments": "usesReadArguments", "validated": "validated" }]
+      ]
+    },
+    {
+      "name": "collectMetricsCliFlagValidationAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "metricsDir", ["join", "repoRoot", ["quote", "packages/metrics"]]],
+        ["if", ["not", ["existsSync", "metricsDir"]], ["return", ["array/make"]]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "define",
+          "entries",
+          [
+            ".call",
+            [
+              ".call",
+              ["readdirSync", "metricsDir", { "withFileTypes": true }],
+              "filter",
+              [
+                "lambda",
+                [["entry", ""]],
+                [
+                  "and",
+                  [".call", "entry", "isFile"],
+                  [".call", [".", "entry", "name"], "endsWith", ["quote", ".ts"]],
+                  ["not", [".call", [".", "entry", "name"], "endsWith", ["quote", ".d.ts"]]]
+                ]
+              ]
+            ],
+            "sort",
+            [
+              "lambda",
+              [["a", ""], ["b", ""]],
+              [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            ["define", "relPath", ["template", ["quote", "packages/metrics/"], [".", "entry", "name"]]],
+            ["define", "text", ["readFileSync", ["join", "metricsDir", [".", "entry", "name"]], ["quote", "utf8"]]],
+            ["define", "audit", ["auditCliFlagValidationSource", "relPath", "text"]],
+            [
+              "if",
+              [".", "audit", "usesReadArguments"],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "metrics_cli_flag_validation"],
+                    ["array/make", ["quote", "quote"], [".", "audit", "file"]],
+                    [".", "audit", "validated"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatMetricsCliFlagValidationHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "metrics-cli-unvalidated-flags"]],
+          [
+            "template",
+            ["quote", "call `assertKnownFlags(\"<cli>\", args, KNOWN_FLAGS)` or `args.unknownFlags(...)` in "],
+            [".", "violation", "subject"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import ts from "typescript";
 import { measureSource } from "./code.ts";
+import { definitionsForSpec, specTierOf } from "./extract-ts-barrel.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
@@ -26,6 +27,7 @@ import {
 } from "./extract-ts-core.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
 import { emitModuleRaw as emitSelfHostedRaw } from "./lion-compiler.ts";
+import { type ArityRange, validateSpecAst } from "./spec-grammar-rules.ts";
 
 export interface ExtractionResult {
   readonly code?: string;
@@ -38,83 +40,7 @@ export interface ExtractionResult {
 }
 
 const CORE_COMPLEXITY_CEILING = 14;
-
-const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = {
-  "!": 'use ["not", x]',
-  "!=": 'use ["not", ["=", a, b]]',
-  "!==": 'use ["not", ["=", a, b]]',
-  "&&": 'use ["and", ...]',
-  "==": 'use ["=", a, b]',
-  "===": 'use ["=", a, b]',
-  "array/spread": 'use ["array/make", ["spread", ...]]',
-  "||": 'use ["or", ...]',
-};
-
-const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = {
-  Array: 'use ["ts/call", ["global", "Array"], ...]',
-  BigInt: 'use ["ts/call", ["global", "BigInt"], ...]',
-  Boolean: 'use ["ts/call", ["global", "Boolean"], ...]',
-  Date: 'use ["new", "Date", ...] or ["ts/call", ["global", "Date"], ...]',
-  Error: 'use ["new", "Error", ...] or ["ts/call", ["global", "Error"], ...]',
-  JSON: 'use [".call", ["global", "JSON"], ...]',
-  Map: 'use ["new", "Map", ...]',
-  Math: 'use [".call", ["global", "Math"], ...]',
-  Number: 'use ["ts/call", ["global", "Number"], ...]',
-  Object: 'use ["ts/call", ["global", "Object"], ...]',
-  Promise:
-    'use ["new", "Promise", ...] or [".call", ["global", "Promise"], ...]',
-  RangeError: 'use ["new", "RangeError", ...]',
-  RegExp: 'use ["new", "RegExp", ...]',
-  Set: 'use ["new", "Set", ...]',
-  String: 'use ["ts/call", ["global", "String"], ...]',
-  Symbol: 'use ["ts/call", ["global", "Symbol"], ...]',
-  TextDecoder: 'use ["new", "TextDecoder", ...]',
-  TextEncoder: 'use ["new", "TextEncoder", ...]',
-  TypeError: 'use ["new", "TypeError", ...]',
-  Uint8Array: 'use ["new", "Uint8Array", ...]',
-  WeakMap: 'use ["new", "WeakMap", ...]',
-  WeakSet: 'use ["new", "WeakSet", ...]',
-};
-
-type ArityRange = readonly [number, number];
-
-const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
-const GENERIC_CALL_HEAD_REGEX = /^([A-Za-z_$][A-Za-z0-9_$.]*)<(.+)>$/;
 const IMPORT_ALIAS_SPLIT_REGEX = /\s+as\s+/;
-const LEADING_DOTS_REGEX = /^\.\.\./;
-const TRAILING_OPT_REGEX = /\?$/;
-
-const extractBoundNames = (raw: unknown): readonly string[] => {
-  if (typeof raw === "string") {
-    const cleaned = raw
-      .replace(LEADING_DOTS_REGEX, "")
-      .replace(TRAILING_OPT_REGEX, "");
-    return cleaned.match(IDENT_TOKEN_REGEX) ?? [];
-  }
-  if (Array.isArray(raw) && raw.length > 0) {
-    if (raw[0] === "destr" && Array.isArray(raw[2])) {
-      return raw[2].flatMap(extractBoundNames);
-    }
-    if (typeof raw[0] === "string") {
-      return extractBoundNames(raw[0]);
-    }
-  }
-  return [];
-};
-
-const withBindings = (
-  shadowed: ReadonlySet<string>,
-  names: readonly string[]
-): ReadonlySet<string> => {
-  if (names.length === 0) {
-    return shadowed;
-  }
-  const next = new Set(shadowed);
-  for (const name of names) {
-    next.add(name);
-  }
-  return next;
-};
 
 const paramArity = (params: readonly LionParamSpec[]): ArityRange => {
   let min = 0;
@@ -139,19 +65,12 @@ const paramArity = (params: readonly LionParamSpec[]): ArityRange => {
   return [min, max];
 };
 
-const formatArityRange = ([min, max]: ArityRange): string => {
-  if (!Number.isFinite(max)) {
-    return `${min}+`;
-  }
-  return min === max ? `${min}` : `${min}..${max}`;
-};
-
 const collectFunctionArities = (
   spec: LionModuleSpec,
   repoRoot?: string
 ): ReadonlyMap<string, ArityRange> => {
   const arities = new Map<string, ArityRange>();
-  for (const fn of spec.functions) {
+  for (const fn of spec.functions ?? []) {
     arities.set(fn.name, paramArity(fn.params));
   }
   if (repoRoot === undefined) {
@@ -180,401 +99,12 @@ const collectFunctionArities = (
   return arities;
 };
 
-const collectDeclaredNames = (spec: LionModuleSpec): ReadonlySet<string> => {
-  const names = new Set<string>();
-  for (const fn of spec.functions) {
-    names.add(fn.name);
-  }
-  for (const c of spec.constants ?? []) {
-    names.add(c.name);
-  }
-  for (const cls of spec.classes ?? []) {
-    names.add(cls.name);
-  }
-  for (const imp of spec.imports ?? []) {
-    for (const rawName of imp.names ?? []) {
-      const parts = rawName.split(IMPORT_ALIAS_SPLIT_REGEX);
-      const localName = (parts[1] ?? parts[0] ?? "").trim();
-      if (localName.length > 0) {
-        names.add(localName);
-      }
-    }
-  }
-  return names;
-};
-
-interface WalkContext {
-  readonly arities: ReadonlyMap<string, ArityRange>;
-  readonly declaredNames: ReadonlySet<string>;
-  readonly errors: string[];
-  readonly where: string;
-}
-
-const checkCallArity = (
-  callee: string,
-  args: readonly unknown[],
-  shadowed: ReadonlySet<string>,
-  ctx: WalkContext
-): void => {
-  if (shadowed.has(callee)) {
-    return;
-  }
-  const range = ctx.arities.get(callee);
-  if (range === undefined) {
-    return;
-  }
-  const [min, max] = range;
-  const hasSpread = args.some(
-    (arg) => Array.isArray(arg) && (arg[0] === "spread" || arg[0] === "...")
-  );
-  const fixedCount = hasSpread
-    ? args.filter(
-        (arg) =>
-          !(Array.isArray(arg) && (arg[0] === "spread" || arg[0] === "..."))
-      ).length
-    : args.length;
-  const bad = hasSpread
-    ? fixedCount > max
-    : args.length < min || args.length > max;
-  if (bad) {
-    ctx.errors.push(
-      `${ctx.where}: call to "${callee}" passes ${args.length} argument(s), but "${callee}" accepts ${formatArityRange(range)}`
-    );
-  }
-};
-
-const SKIP_SPEC_HEADS = new Set([
-  "global",
-  "null",
-  "quote",
-  "raw",
-  "regex",
-  "ts/bigint",
-  "undefined",
-]);
-
-const bindingsFromDecl = (item: unknown): readonly string[] => {
-  if (!Array.isArray(item) || item.length < 2) {
-    return [];
-  }
-  if (item[0] === "define" || item[0] === "let") {
-    return extractBoundNames(item[1]);
-  }
-  if (
-    (item[0] === "define-destr" || item[0] === "let-destr") &&
-    Array.isArray(item[2])
-  ) {
-    return item[2].flatMap(extractBoundNames);
-  }
-  return [];
-};
-
-const FUNCTION_BOUNDARY_HEADS = new Set([
-  "effect/gen",
-  "effect/gen-self",
-  "lambda",
-  "ts/async-lambda",
-  "ts/fn",
-  "ts/gen",
-]);
-
-const CONTROL_FLOW_HEADS = new Set(["break", "continue", "return"]);
-
-const findDirectControlFlow = (expr: unknown): string | undefined => {
-  if (!Array.isArray(expr) || expr.length === 0) {
-    return undefined;
-  }
-  const head = expr[0];
-  if (typeof head === "string") {
-    if (CONTROL_FLOW_HEADS.has(head)) {
-      return head;
-    }
-    if (SKIP_SPEC_HEADS.has(head) || FUNCTION_BOUNDARY_HEADS.has(head)) {
-      return undefined;
-    }
-  }
-  for (let i = 1; i < expr.length; i += 1) {
-    const nested = findDirectControlFlow(expr[i]);
-    if (nested !== undefined) {
-      return nested;
-    }
-  }
-  return undefined;
-};
-
-const checkNestedBeginInStmtPosition = (
-  items: readonly unknown[],
-  ctx: WalkContext
-): void => {
-  for (const item of items) {
-    if (Array.isArray(item) && item[0] === "begin") {
-      const flow = findDirectControlFlow(item);
-      if (flow !== undefined) {
-        ctx.errors.push(
-          `${ctx.where}: nested ["begin", ...] in statement position compiles as an IIFE and captures/breaks "${flow}" (use ["block", ...] or pass statements directly)`
-        );
-      }
-    }
-  }
-};
-
-const walkSequential = (
-  items: readonly unknown[],
-  shadowed: ReadonlySet<string>,
-  ctx: WalkContext
-): void => {
-  checkNestedBeginInStmtPosition(items, ctx);
-  let current = shadowed;
-  for (const item of items) {
-    walkSpecExpr(item, current, ctx);
-    current = withBindings(current, bindingsFromDecl(item));
-  }
-};
-
-const walkObjectSpread = (
-  entries: readonly unknown[],
-  shadowed: ReadonlySet<string>,
-  ctx: WalkContext
-): void => {
-  for (const entry of entries) {
-    if (!Array.isArray(entry) || entry.length < 2) {
-      continue;
-    }
-    const tag = entry[0];
-    if (tag === "...") {
-      walkSpecExpr(entry[1], shadowed, ctx);
-    } else if (tag === "computed") {
-      walkSpecExpr(entry[1], shadowed, ctx);
-      walkSpecExpr(entry[2], shadowed, ctx);
-    } else if (tag === "when" || tag === "unless") {
-      walkSpecExpr(entry[1], shadowed, ctx);
-      walkSpecExpr(entry[3], shadowed, ctx);
-    } else {
-      walkSpecExpr(entry[2], shadowed, ctx);
-    }
-  }
-};
-
-const walkBranches = (
-  branches: readonly unknown[],
-  skipLabel: string,
-  shadowed: ReadonlySet<string>,
-  ctx: WalkContext
-): void => {
-  for (const branch of branches) {
-    if (Array.isArray(branch) && branch.length >= 2) {
-      if (branch[0] !== skipLabel) {
-        walkSpecExpr(branch[0], shadowed, ctx);
-      }
-      walkSpecExpr(branch[1], shadowed, ctx);
-    }
-  }
-};
-
-const walkSlice = (
-  items: readonly unknown[],
-  start: number,
-  shadowed: ReadonlySet<string>,
-  ctx: WalkContext
-): void => {
-  for (let i = start; i < items.length; i += 1) {
-    walkSpecExpr(items[i], shadowed, ctx);
-  }
-};
-
-type SpecialWalker = (
-  expr: readonly unknown[],
-  shadowed: ReadonlySet<string>,
-  ctx: WalkContext
-) => void;
-
-const walkLambdaForm: SpecialWalker = (expr, shadowed, ctx) => {
-  const rawParams = Array.isArray(expr[1]) ? expr[1] : [];
-  const paramNames = rawParams.flatMap(extractBoundNames);
-  walkSpecExpr(expr[2], withBindings(shadowed, paramNames), ctx);
-};
-
-const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = {
-  begin: (expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx),
-  block: (expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx),
-  cond: (expr, shadowed, ctx) =>
-    walkBranches(expr.slice(1), "else", shadowed, ctx),
-  define: (expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx),
-  "define-destr": (expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx),
-  "effect/gen": (expr, shadowed, ctx) =>
-    walkSequential(expr.slice(1), shadowed, ctx),
-  "effect/gen-self": (expr, shadowed, ctx) => {
-    walkSpecExpr(expr[1], shadowed, ctx);
-    walkSequential(expr.slice(2), shadowed, ctx);
-  },
-  for: (expr, shadowed, ctx) => {
-    walkSpecExpr(expr[1], shadowed, ctx);
-    const loopShadowed = withBindings(shadowed, bindingsFromDecl(expr[1]));
-    walkSpecExpr(expr[2], loopShadowed, ctx);
-    walkSpecExpr(expr[3], loopShadowed, ctx);
-    walkSequential(expr.slice(4), loopShadowed, ctx);
-  },
-  "for-of": (expr, shadowed, ctx) => {
-    walkSpecExpr(expr[2], shadowed, ctx);
-    const loopShadowed = withBindings(shadowed, extractBoundNames(expr[1]));
-    walkSequential(expr.slice(3), loopShadowed, ctx);
-  },
-  "for-range": (expr, shadowed, ctx) => {
-    walkSpecExpr(expr[2], shadowed, ctx);
-    walkSpecExpr(expr[3], shadowed, ctx);
-    const loopShadowed = withBindings(shadowed, extractBoundNames(expr[1]));
-    walkSequential(expr.slice(4), loopShadowed, ctx);
-  },
-  while: (expr, shadowed, ctx) => {
-    walkSpecExpr(expr[1], shadowed, ctx);
-    walkSequential(expr.slice(2), shadowed, ctx);
-  },
-  lambda: walkLambdaForm,
-  let: (expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx),
-  "let-destr": (expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx),
-  "object/spread": (expr, shadowed, ctx) =>
-    walkObjectSpread(expr.slice(1), shadowed, ctx),
-  switch: (expr, shadowed, ctx) => {
-    walkSpecExpr(expr[1], shadowed, ctx);
-    walkBranches(expr.slice(2), "default", shadowed, ctx);
-  },
-  try: (expr, shadowed, ctx) => {
-    walkSpecExpr(expr[1], shadowed, ctx);
-    const catchShadowed = withBindings(shadowed, extractBoundNames(expr[2]));
-    walkSpecExpr(expr[3], catchShadowed, ctx);
-  },
-  "ts/async-lambda": walkLambdaForm,
-  "ts/fn": walkLambdaForm,
-  "ts/gen": walkLambdaForm,
-};
-
-const walkCallForm = (
-  head: string,
-  expr: readonly unknown[],
-  shadowed: ReadonlySet<string>,
-  ctx: WalkContext
-): void => {
-  const genericMatch = GENERIC_CALL_HEAD_REGEX.exec(head);
-  if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
-    ctx.errors.push(
-      `${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`
-    );
-  } else if ((head === "." || head === "?.") && expr.length !== 3) {
-    ctx.errors.push(
-      `${ctx.where}: "${head}" takes exactly 2 arguments (object, property), got ${expr.length - 1}`
-    );
-  } else if (head === "-" && expr.length === 2) {
-    ctx.errors.push(
-      `${ctx.where}: bare unary "-" is rejected in Lion specs (use ["number/subtract", 0, x] or a negative number literal)`
-    );
-  } else if (genericMatch !== null) {
-    const [, fnName, typeArgs] = genericMatch;
-    ctx.errors.push(
-      `${ctx.where}: generic call head "${head}" is rejected by the self-hosted compiler (use ["ts/call-t", "${fnName}", "${typeArgs}", ...])`
-    );
-  } else if (
-    Object.hasOwn(BARE_GLOBAL_HINTS, head) &&
-    !shadowed.has(head) &&
-    !ctx.declaredNames.has(head)
-  ) {
-    ctx.errors.push(
-      `${ctx.where}: bare JS global "${head}" cannot be called directly in a Lion spec (${BARE_GLOBAL_HINTS[head]})`
-    );
-  }
-  if (head === "ts/call" && typeof expr[1] === "string") {
-    checkCallArity(expr[1], expr.slice(2), shadowed, ctx);
-  } else if (head === "ts/call-t" && typeof expr[1] === "string") {
-    checkCallArity(expr[1], expr.slice(3), shadowed, ctx);
-  } else {
-    checkCallArity(head, expr.slice(1), shadowed, ctx);
-  }
-};
-
-const walkSpecExpr = (
-  expr: unknown,
-  shadowed: ReadonlySet<string>,
-  ctx: WalkContext
-): void => {
-  if (!Array.isArray(expr)) {
-    if (expr !== null && typeof expr === "object") {
-      for (const value of Object.values(expr)) {
-        walkSpecExpr(value, shadowed, ctx);
-      }
-    }
-    return;
-  }
-  if (expr.length === 0) {
-    return;
-  }
-  const head = expr[0];
-  if (typeof head === "number" || typeof head === "boolean" || head === null) {
-    ctx.errors.push(
-      `${ctx.where}: raw array literal starting with ${JSON.stringify(head)} compiles as a function call in a Lion spec (use ["array/make", ...] or ["quote", ...])`
-    );
-    return;
-  }
-  if (typeof head === "string") {
-    if (SKIP_SPEC_HEADS.has(head)) {
-      return;
-    }
-    const special = SPECIAL_WALKERS[head];
-    if (special !== undefined) {
-      special(expr, shadowed, ctx);
-      return;
-    }
-    walkCallForm(head, expr, shadowed, ctx);
-  }
-  walkSlice(expr, 1, shadowed, ctx);
-};
-
-/** Validates spec expressions for disallowed operator heads, bare JS global heads, and call-arity mismatches before compiling TypeScript. */
+/** Validates spec schema keys and expressions via Lion-extracted `validateSpecAst` before compiling TypeScript. */
 export const validateSpecExpressions = (
   spec: LionModuleSpec,
   repoRoot?: string
-): readonly string[] => {
-  const errors: string[] = [];
-  const arities = collectFunctionArities(spec, repoRoot);
-  const declaredNames = collectDeclaredNames(spec);
-  for (const fn of spec.functions) {
-    const paramNames = fn.params.flatMap(extractBoundNames);
-    walkSpecExpr(fn.body, new Set(paramNames), {
-      arities,
-      declaredNames,
-      errors,
-      where: `function ${fn.name}`,
-    });
-  }
-  for (const c of spec.constants ?? []) {
-    walkSpecExpr(c.value, new Set(), {
-      arities,
-      declaredNames,
-      errors,
-      where: `constant ${c.name}`,
-    });
-  }
-  for (const cls of spec.classes ?? []) {
-    for (const field of cls.fields ?? []) {
-      if (field.init !== undefined) {
-        walkSpecExpr(field.init, new Set(), {
-          arities,
-          declaredNames,
-          errors,
-          where: `field ${cls.name}.${field.name}`,
-        });
-      }
-    }
-    for (const m of cls.methods ?? []) {
-      const paramNames = m.params.flatMap(extractBoundNames);
-      walkSpecExpr(m.body, new Set(paramNames), {
-        arities,
-        declaredNames,
-        errors,
-        where: `method ${cls.name}.${m.name}`,
-      });
-    }
-  }
-  return errors;
-};
+): readonly string[] =>
+  validateSpecAst(spec, collectFunctionArities(spec, repoRoot));
 
 const isPropertyOrMemberName = (node: ts.Identifier): boolean => {
   const parent = node.parent;
@@ -764,24 +294,6 @@ export const emitModuleTs = (
     )
   );
 
-const definitionsForSpec = (spec: LionModuleSpec): readonly unknown[] => {
-  const fnDefs = spec.functions
-    .filter((fn) => fn.runtimeOnly !== true)
-    .map((fn) => [
-      "define",
-      fn.name,
-      [
-        "lambda",
-        fn.params.map(([p]) => (p.endsWith("?") ? p.slice(0, -1) : p)),
-        fn.body,
-      ],
-    ]);
-  const constDefs = (spec.constants ?? [])
-    .filter((c) => c.runtimeOnly !== true)
-    .map((c) => ["define", c.name, c.value]);
-  return [...fnDefs, ...constDefs];
-};
-
 const collectSpecDefinitions = (
   spec: LionModuleSpec,
   repoRoot: string | undefined,
@@ -867,16 +379,29 @@ const verifySingleTheorem = (
     };
   });
 
-const specTierOf = (
-  spec: LionModuleSpec
-): "verified-kernel" | "compiled-module" => {
-  const tier = (spec as { readonly tier?: unknown }).tier;
-  if (tier === "verified-kernel" || tier === "compiled-module") {
-    return tier;
+const normalizeSpec = (spec: LionModuleSpec): LionModuleSpec => ({
+  ...spec,
+  functions: spec.functions ?? [],
+  theorems: spec.theorems ?? [],
+});
+
+const emitVerifiedCode = (
+  normalizedSpec: LionModuleSpec,
+  specRelPath: string,
+  theorems: readonly TheoremVerificationSummary[],
+  useStage0: boolean
+): { readonly code?: string; readonly error?: string } => {
+  try {
+    return {
+      code: useStage0
+        ? normalizeTrailingNewline(
+            emitStage0Raw(normalizedSpec, specRelPath, theorems)
+          )
+        : emitModuleTs(normalizedSpec, specRelPath, theorems),
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
   }
-  return spec.functions.some((fn) => fn.runtimeOnly === true)
-    ? "compiled-module"
-    : "verified-kernel";
 };
 
 /**
@@ -887,23 +412,27 @@ export const verifyAndExtractSpec = (
   lion: Lion,
   spec: LionModuleSpec,
   specRelPath: string,
-  repoRoot?: string
+  repoRoot?: string,
+  options?: { readonly useStage0?: boolean }
 ): Effect.Effect<ExtractionResult> =>
   Effect.gen(function* () {
+    const normalizedSpec = normalizeSpec(spec);
     const db = newDatabase(lion);
     const definitions = collectSpecDefinitions(
-      spec,
+      normalizedSpec,
       repoRoot,
       new Set([specRelPath])
     );
 
     const theorems: TheoremVerificationSummary[] = [];
-    for (const theorem of spec.theorems) {
+    for (const theorem of normalizedSpec.theorems) {
       theorems.push(yield* verifySingleTheorem(lion, db, definitions, theorem));
     }
 
-    const tier = specTierOf(spec);
-    const hasRuntimeOnly = spec.functions.some((fn) => fn.runtimeOnly === true);
+    const tier = specTierOf(normalizedSpec);
+    const hasRuntimeOnly = normalizedSpec.functions.some(
+      (fn) => fn.runtimeOnly === true
+    );
     const theoremRequirementMet =
       tier === "compiled-module"
         ? theorems.every((t) => t.proved && t.proofValid)
@@ -913,48 +442,53 @@ export const verifyAndExtractSpec = (
 
     if (!theoremRequirementMet) {
       return {
-        module: spec.module,
+        module: normalizedSpec.module,
         ok: false,
         specPath: specRelPath,
-        target: spec.target,
+        target: normalizedSpec.target,
         theorems,
       };
     }
 
-    const specErrors = validateSpecExpressions(spec, repoRoot);
+    const specErrors = validateSpecExpressions(normalizedSpec, repoRoot);
     if (specErrors.length > 0) {
       return {
         diagnostics: specErrors,
-        module: spec.module,
+        module: normalizedSpec.module,
         ok: false,
         specPath: specRelPath,
-        target: spec.target,
+        target: normalizedSpec.target,
         theorems,
       };
     }
 
-    let code: string;
-    try {
-      code = emitModuleTs(spec, specRelPath, theorems);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+    const emitted = emitVerifiedCode(
+      normalizedSpec,
+      specRelPath,
+      theorems,
+      options?.useStage0 === true
+    );
+    if (emitted.code === undefined) {
       return {
-        diagnostics: [`${spec.target}: compiler error: ${message}`],
-        module: spec.module,
+        diagnostics: [
+          `${normalizedSpec.target}: compiler error: ${emitted.error ?? "unknown"}`,
+        ],
+        module: normalizedSpec.module,
         ok: false,
         specPath: specRelPath,
-        target: spec.target,
+        target: normalizedSpec.target,
         theorems,
       };
     }
-    const syntaxErrors = validateEmittedTypeScript(code, spec.target);
+    const code = emitted.code;
+    const syntaxErrors = validateEmittedTypeScript(code, normalizedSpec.target);
     const complexityErrors =
       syntaxErrors.length === 0
-        ? checkCoreComplexityCeiling(code, spec.target)
+        ? checkCoreComplexityCeiling(code, normalizedSpec.target)
         : [];
     const parityErrors =
-      syntaxErrors.length === 0
-        ? checkStage0Parity(spec, specRelPath, theorems, code)
+      syntaxErrors.length === 0 && options?.useStage0 !== true
+        ? checkStage0Parity(normalizedSpec, specRelPath, theorems, code)
         : [];
     const diagnostics = [...parityErrors, ...syntaxErrors, ...complexityErrors];
     if (diagnostics.length > 0) {

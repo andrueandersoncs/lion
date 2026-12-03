@@ -1,0 +1,826 @@
+{
+  "module": "metrics-docs-model-merge",
+  "target": "packages/metrics/src/docs-model-merge.ts",
+  "tier": "compiled-module",
+  "description": "Fail-closed 3-way semantic merger for docs-model/repo/*.json Lion fact documents (guidelines.json, agents.json, readme.json) with LCS alignment for quoted line arrays and Markdown text.",
+  "interfaces": {
+    "private:DiffHunk": "{\n  readonly baseEnd: number;\n  readonly baseStart: number;\n  readonly replacement: readonly string[];\n}",
+    "private:ParsedDocsModelFact": "{\n  readonly atom: readonly unknown[];\n  readonly key: string;\n  readonly wrappedInOwnFact: boolean;\n}"
+  },
+  "types": {
+    "DocsModelMergeOutcome": "| { readonly conflicts: readonly []; readonly merged: string; readonly ok: true }\n  | { readonly conflicts: readonly string[]; readonly merged?: undefined; readonly ok: false; readonly reason: string }"
+  },
+  "constants": [
+    {
+      "name": "DOCS_MODEL_REPO_PREFIX",
+      "export": true,
+      "type": "string",
+      "runtimeOnly": true,
+      "value": ["quote", "docs-model/repo/"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isDocsModelRepoPath",
+      "export": true,
+      "doc": "True for any top-level JSON file under docs-model/repo/*.json.",
+      "params": [["repoPath", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", "repoPath", "startsWith", "DOCS_MODEL_REPO_PREFIX"]],
+            ["not", [".call", "repoPath", "endsWith", ["quote", ".json"]]]
+          ],
+          ["return", false]
+        ],
+        ["define", "rest", [".call", "repoPath", "slice", [".", "DOCS_MODEL_REPO_PREFIX", "length"]]],
+        [
+          "return",
+          [
+            "and",
+            ["number/greaterThan", [".", "rest", "length"], 5],
+            ["not", [".call", "rest", "includes", ["quote", "/"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "stringArraysEqual",
+      "export": false,
+      "params": [
+        ["a", "readonly string[]"],
+        ["b", "readonly string[]"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/equals?", [".", "a", "length"], [".", "b", "length"]]], ["return", false]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "a", "length"],
+          [
+            "block",
+            ["if", ["not", ["value/equals?", ["index", "a", "i"], ["index", "b", "i"]]], ["return", false]]
+          ]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "computeDiffHunks",
+      "export": false,
+      "doc": "Computes minimal base-anchored diff hunks between base and target via LCS dynamic programming.",
+      "params": [
+        ["base", "readonly string[]"],
+        ["target", "readonly string[]"]
+      ],
+      "returns": "readonly DiffHunk[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "n", [".", "base", "length"]],
+        ["define", "m", [".", "target", "length"]],
+        ["define", "dp", ["as", ["array/make"], "number[][]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          ["number/add", "n", 1],
+          [
+            "block",
+            ["define", "row", ["as", ["array/make"], "number[]"]],
+            ["for-range", "j", 0, ["number/add", "m", 1], ["block", [".call", "row", "push", 0]]],
+            [".call", "dp", "push", "row"]
+          ]
+        ],
+        [
+          "let",
+          "i",
+          ["number/subtract", "n", 1]
+        ],
+        [
+          "while",
+          ["number/greaterThanOrEqualTo", "i", 0],
+          [
+            "block",
+            ["define", "rowCur", ["as", ["index", "dp", "i"], "number[]"]],
+            ["define", "rowNext", ["as", ["index", "dp", ["number/add", "i", 1]], "number[]"]],
+            ["let", "j", ["number/subtract", "m", 1]],
+            [
+              "while",
+              ["number/greaterThanOrEqualTo", "j", 0],
+              [
+                "block",
+                [
+                  "if",
+                  ["value/equals?", ["index", "base", "i"], ["index", "target", "j"]],
+                  [
+                    "array/set!",
+                    "rowCur",
+                    "j",
+                    ["number/add", ["??", ["index", "rowNext", ["number/add", "j", 1]], 0], 1]
+                  ],
+                  [
+                    "block",
+                    ["define", "down", ["??", ["index", "rowNext", "j"], 0]],
+                    ["define", "right", ["??", ["index", "rowCur", ["number/add", "j", 1]], 0]],
+                    [
+                      "array/set!",
+                      "rowCur",
+                      "j",
+                      ["cond", [["number/greaterThanOrEqualTo", "down", "right"], "down"], ["else", "right"]]
+                    ]
+                  ]
+                ],
+                ["set!", "j", ["number/subtract", "j", 1]]
+              ]
+            ],
+            ["set!", "i", ["number/subtract", "i", 1]]
+          ]
+        ],
+        ["define", "matches", ["as", ["array/make"], "(readonly [number, number])[]"]],
+        ["let", "bi", 0],
+        ["let", "ti", 0],
+        [
+          "while",
+          ["and", ["number/lessThan", "bi", "n"], ["number/lessThan", "ti", "m"]],
+          [
+            "block",
+            [
+              "if",
+              ["value/equals?", ["index", "base", "bi"], ["index", "target", "ti"]],
+              [
+                "block",
+                [".call", "matches", "push", ["array/make", "bi", "ti"]],
+                ["set!", "bi", ["number/add", "bi", 1]],
+                ["set!", "ti", ["number/add", "ti", 1]]
+              ],
+              [
+                "block",
+                ["define", "downVal", ["??", ["index", ["as", ["index", "dp", ["number/add", "bi", 1]], "number[]"], "ti"], 0]],
+                ["define", "rightVal", ["??", ["index", ["as", ["index", "dp", "bi"], "number[]"], ["number/add", "ti", 1]], 0]],
+                [
+                  "if",
+                  ["number/greaterThanOrEqualTo", "downVal", "rightVal"],
+                  ["set!", "bi", ["number/add", "bi", 1]],
+                  ["set!", "ti", ["number/add", "ti", 1]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "hunks", ["as", ["array/make"], "DiffHunk[]"]],
+        ["let", "prevB", 0],
+        ["let", "prevT", 0],
+        [
+          "for-of",
+          "pair",
+          "matches",
+          [
+            "block",
+            ["define", "mb", ["index", "pair", 0]],
+            ["define", "mt", ["index", "pair", 1]],
+            [
+              "if",
+              ["or", ["number/greaterThan", "mb", "prevB"], ["number/greaterThan", "mt", "prevT"]],
+              [
+                ".call",
+                "hunks",
+                "push",
+                {
+                  "baseEnd": "mb",
+                  "baseStart": "prevB",
+                  "replacement": [".call", "target", "slice", "prevT", "mt"]
+                }
+              ]
+            ],
+            ["set!", "prevB", ["number/add", "mb", 1]],
+            ["set!", "prevT", ["number/add", "mt", 1]]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["number/lessThan", "prevB", "n"], ["number/lessThan", "prevT", "m"]],
+          [
+            ".call",
+            "hunks",
+            "push",
+            {
+              "baseEnd": "n",
+              "baseStart": "prevB",
+              "replacement": [".call", "target", "slice", "prevT", "m"]
+            }
+          ]
+        ],
+        ["return", "hunks"]
+      ]
+    },
+    {
+      "name": "hunksOverlap",
+      "export": false,
+      "params": [
+        ["a", "DiffHunk"],
+        ["b", "DiffHunk"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "aIns", ["value/equals?", [".", "a", "baseStart"], [".", "a", "baseEnd"]]],
+        ["define", "bIns", ["value/equals?", [".", "b", "baseStart"], [".", "b", "baseEnd"]]],
+        [
+          "if",
+          ["and", "aIns", "bIns"],
+          ["return", ["value/equals?", [".", "a", "baseStart"], [".", "b", "baseStart"]]]
+        ],
+        [
+          "if",
+          "aIns",
+          [
+            "return",
+            [
+              "and",
+              ["number/lessThan", [".", "b", "baseStart"], [".", "a", "baseStart"]],
+              ["number/lessThan", [".", "a", "baseStart"], [".", "b", "baseEnd"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          "bIns",
+          [
+            "return",
+            [
+              "and",
+              ["number/lessThan", [".", "a", "baseStart"], [".", "b", "baseStart"]],
+              ["number/lessThan", [".", "b", "baseStart"], [".", "a", "baseEnd"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            ["number/lessThan", [".", "a", "baseStart"], [".", "b", "baseEnd"]],
+            ["number/lessThan", [".", "b", "baseStart"], [".", "a", "baseEnd"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mergeStringArraysThreeWay",
+      "export": true,
+      "doc": "Fail-closed 3-way line-array merger using LCS alignment. Merges non-overlapping edits and concurrent insertions at the same anchor cleanly; returns undefined on conflicting overlapping edits.",
+      "params": [
+        ["base", "readonly string[]"],
+        ["ours", "readonly string[]"],
+        ["theirs", "readonly string[]"]
+      ],
+      "returns": "readonly string[] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["stringArraysEqual", "ours", "theirs"], ["stringArraysEqual", "theirs", "base"]],
+          ["return", "ours"]
+        ],
+        ["if", ["stringArraysEqual", "ours", "base"], ["return", "theirs"]],
+        ["define", "oursHunks", ["computeDiffHunks", "base", "ours"]],
+        ["define", "theirsHunks", ["computeDiffHunks", "base", "theirs"]],
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        ["let", "oi", 0],
+        ["let", "ti", 0],
+        ["let", "pos", 0],
+        [
+          "while",
+          [
+            "or",
+            ["number/lessThan", "oi", [".", "oursHunks", "length"]],
+            ["number/lessThan", "ti", [".", "theirsHunks", "length"]]
+          ],
+          [
+            "block",
+            ["define", "oh", ["index", "oursHunks", "oi"]],
+            ["define", "th", ["index", "theirsHunks", "ti"]],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "oh", ["undefined"]]],
+                ["not", ["value/equals?", "th", ["undefined"]]],
+                ["value/equals?", [".", "oh", "baseStart"], [".", "oh", "baseEnd"]],
+                ["value/equals?", [".", "th", "baseStart"], [".", "th", "baseEnd"]],
+                ["value/equals?", [".", "oh", "baseStart"], [".", "th", "baseStart"]]
+              ],
+              [
+                "block",
+                ["for-range", "k", "pos", [".", "oh", "baseStart"], ["block", [".call", "out", "push", ["as", ["index", "base", "k"], "string"]]]],
+                ["for-of", "line", [".", "oh", "replacement"], ["block", [".call", "out", "push", "line"]]],
+                [
+                  "if",
+                  ["not", ["stringArraysEqual", [".", "oh", "replacement"], [".", "th", "replacement"]]],
+                  ["for-of", "line", [".", "th", "replacement"], ["block", [".call", "out", "push", "line"]]]
+                ],
+                ["set!", "pos", [".", "oh", "baseStart"]],
+                ["set!", "oi", ["number/add", "oi", 1]],
+                ["set!", "ti", ["number/add", "ti", 1]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "oh", ["undefined"]]],
+                ["not", ["value/equals?", "th", ["undefined"]]],
+                ["hunksOverlap", "oh", "th"]
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    ["value/equals?", [".", "oh", "baseStart"], [".", "th", "baseStart"]],
+                    ["value/equals?", [".", "oh", "baseEnd"], [".", "th", "baseEnd"]],
+                    ["stringArraysEqual", [".", "oh", "replacement"], [".", "th", "replacement"]]
+                  ],
+                  [
+                    "block",
+                    ["for-range", "k", "pos", [".", "oh", "baseStart"], ["block", [".call", "out", "push", ["as", ["index", "base", "k"], "string"]]]],
+                    ["for-of", "line", [".", "oh", "replacement"], ["block", [".call", "out", "push", "line"]]],
+                    ["set!", "pos", [".", "oh", "baseEnd"]],
+                    ["set!", "oi", ["number/add", "oi", 1]],
+                    ["set!", "ti", ["number/add", "ti", 1]],
+                    ["continue"]
+                  ]
+                ],
+                ["return", ["undefined"]]
+              ]
+            ],
+            [
+              "define",
+              "takeOurs",
+              [
+                "or",
+                ["value/equals?", "th", ["undefined"]],
+                [
+                  "and",
+                  ["not", ["value/equals?", "oh", ["undefined"]]],
+                  [
+                    "or",
+                    ["number/lessThan", [".", "oh", "baseStart"], [".", "th", "baseStart"]],
+                    [
+                      "and",
+                      ["value/equals?", [".", "oh", "baseStart"], [".", "th", "baseStart"]],
+                      ["number/lessThanOrEqualTo", [".", "oh", "baseEnd"], [".", "th", "baseEnd"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              "takeOurs",
+              [
+                "block",
+                ["define", "h", ["as", "oh", "DiffHunk"]],
+                ["for-range", "k", "pos", [".", "h", "baseStart"], ["block", [".call", "out", "push", ["as", ["index", "base", "k"], "string"]]]],
+                ["for-of", "line", [".", "h", "replacement"], ["block", [".call", "out", "push", "line"]]],
+                ["set!", "pos", [".", "h", "baseEnd"]],
+                ["set!", "oi", ["number/add", "oi", 1]]
+              ],
+              [
+                "block",
+                ["define", "h", ["as", "th", "DiffHunk"]],
+                ["for-range", "k", "pos", [".", "h", "baseStart"], ["block", [".call", "out", "push", ["as", ["index", "base", "k"], "string"]]]],
+                ["for-of", "line", [".", "h", "replacement"], ["block", [".call", "out", "push", "line"]]],
+                ["set!", "pos", [".", "h", "baseEnd"]],
+                ["set!", "ti", ["number/add", "ti", 1]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-range",
+          "k",
+          "pos",
+          [".", "base", "length"],
+          ["block", [".call", "out", "push", ["as", ["index", "base", "k"], "string"]]]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "docsModelFactKey",
+      "export": false,
+      "params": [["atom", "unknown"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "atom"]],
+            ["number/lessThan", [".", "atom", "length"], 2],
+            ["not", ["value/equals?", ["typeof", ["index", "atom", 0]], ["quote", "string"]]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "rel", ["as", ["index", "atom", 0], "string"]],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", "rel", ["quote", "readme_section"]],
+            ["number/greaterThanOrEqualTo", [".", "atom", "length"], 3],
+            ["value/equals?", ["typeof", ["index", "atom", 2]], ["quote", "string"]]
+          ],
+          ["return", ["template", ["quote", "readme_section:"], ["index", "atom", 2]]]
+        ],
+        [
+          "if",
+          ["value/equals?", ["typeof", ["index", "atom", 1]], ["quote", "string"]],
+          ["return", ["template", "rel", ["quote", ":"], ["index", "atom", 1]]]
+        ],
+        ["return", ["template", "rel", ["quote", ":"], [".call", ["global", "JSON"], "stringify", ["index", "atom", 1]]]]
+      ]
+    },
+    {
+      "name": "parseDocsModelRepoDoc",
+      "export": false,
+      "params": [["text", "string"]],
+      "returns": "readonly ParsedDocsModelFact[] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "parsed", ["as", ["undefined"], "unknown"]],
+        [
+          "try",
+          ["set!", "parsed", [".call", ["global", "JSON"], "parse", "text"]],
+          "err",
+          ["block", ["return", ["undefined"]]]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "parsed"]],
+            ["number/lessThan", [".", "parsed", "length"], 2],
+            ["not", ["value/equals?", ["index", "parsed", 0], ["quote", "begin"]]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "facts", ["as", ["array/make"], "ParsedDocsModelFact[]"]],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "parsed", "length"],
+          [
+            "block",
+            ["define", "block", ["index", "parsed", "i"]],
+            [
+              "if",
+              [
+                "or",
+                ["not", [".call", ["global", "Array"], "isArray", "block"]],
+                ["number/lessThan", [".", "block", "length"], 2],
+                ["not", ["value/equals?", ["index", "block", 0], ["quote", "fact"]]]
+              ],
+              ["return", ["undefined"]]
+            ],
+            ["define", "wrappedInOwnFact", ["value/equals?", [".", "block", "length"], 2]],
+            [
+              "for-range",
+              "j",
+              1,
+              [".", "block", "length"],
+              [
+                "block",
+                ["define", "atom", ["index", "block", "j"]],
+                ["define", "key", ["docsModelFactKey", "atom"]],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "key", ["undefined"]],
+                    [".call", "seen", "has", "key"],
+                    ["not", [".call", ["global", "Array"], "isArray", "atom"]]
+                  ],
+                  ["return", ["undefined"]]
+                ],
+                [".call", "seen", "add", "key"],
+                [".call", "facts", "push", { "atom": "atom", "key": "key", "wrappedInOwnFact": "wrappedInOwnFact" }]
+              ]
+            ]
+          ]
+        ],
+        ["return", "facts"]
+      ]
+    },
+    {
+      "name": "isQuotedStringArray",
+      "export": false,
+      "params": [["val", "unknown"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "val"]],
+            ["not", ["value/equals?", [".", "val", "length"], 2]],
+            ["not", ["value/equals?", ["index", "val", 0], ["quote", "quote"]]],
+            ["not", [".call", ["global", "Array"], "isArray", ["index", "val", 1]]]
+          ],
+          ["return", false]
+        ],
+        ["define", "arr", ["as", ["index", "val", 1], "readonly unknown[]"]],
+        ["return", [".call", "arr", "every", ["lambda", ["item"], ["value/equals?", ["typeof", "item"], ["quote", "string"]]]]]
+      ]
+    },
+    {
+      "name": "isQuotedString",
+      "export": false,
+      "params": [["val", "unknown"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "and",
+          [".call", ["global", "Array"], "isArray", "val"],
+          ["value/equals?", [".", "val", "length"], 2],
+          ["value/equals?", ["index", "val", 0], ["quote", "quote"]],
+          ["value/equals?", ["typeof", ["index", "val", 1]], ["quote", "string"]]
+        ]
+      ]
+    },
+    {
+      "name": "mergeSingleFactAtom",
+      "export": false,
+      "params": [
+        ["baseAtom", "readonly unknown[] | undefined"],
+        ["oursAtom", "readonly unknown[] | undefined"],
+        ["theirsAtom", "readonly unknown[] | undefined"]
+      ],
+      "returns": "{ readonly atom?: readonly unknown[] | undefined; readonly ok: boolean }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseS", ["cond", [["value/equals?", "baseAtom", ["undefined"]], ["undefined"]], ["else", [".call", ["global", "JSON"], "stringify", "baseAtom"]]]],
+        ["define", "oursS", ["cond", [["value/equals?", "oursAtom", ["undefined"]], ["undefined"]], ["else", [".call", ["global", "JSON"], "stringify", "oursAtom"]]]],
+        ["define", "theirsS", ["cond", [["value/equals?", "theirsAtom", ["undefined"]], ["undefined"]], ["else", [".call", ["global", "JSON"], "stringify", "theirsAtom"]]]],
+        [
+          "if",
+          ["or", ["value/equals?", "oursS", "theirsS"], ["value/equals?", "theirsS", "baseS"]],
+          ["return", { "atom": "oursAtom", "ok": true }]
+        ],
+        ["if", ["value/equals?", "oursS", "baseS"], ["return", { "atom": "theirsAtom", "ok": true }]],
+        [
+          "if",
+          [
+            "or",
+            ["value/equals?", "baseAtom", ["undefined"]],
+            ["value/equals?", "oursAtom", ["undefined"]],
+            ["value/equals?", "theirsAtom", ["undefined"]],
+            ["not", ["value/equals?", [".", "baseAtom", "length"], [".", "oursAtom", "length"]]],
+            ["not", ["value/equals?", [".", "baseAtom", "length"], [".", "theirsAtom", "length"]]]
+          ],
+          ["return", { "ok": false }]
+        ],
+        ["define", "merged", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "baseAtom", "length"],
+          [
+            "block",
+            ["define", "bv", ["index", "baseAtom", "i"]],
+            ["define", "ov", ["index", "oursAtom", "i"]],
+            ["define", "tv", ["index", "theirsAtom", "i"]],
+            ["define", "bs", [".call", ["global", "JSON"], "stringify", "bv"]],
+            ["define", "os", [".call", ["global", "JSON"], "stringify", "ov"]],
+            ["define", "ts", [".call", ["global", "JSON"], "stringify", "tv"]],
+            [
+              "if",
+              ["or", ["value/equals?", "os", "ts"], ["value/equals?", "ts", "bs"]],
+              [
+                "block",
+                [".call", "merged", "push", "ov"],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "os", "bs"],
+              [
+                "block",
+                [".call", "merged", "push", "tv"],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["and", ["isQuotedStringArray", "bv"], ["isQuotedStringArray", "ov"], ["isQuotedStringArray", "tv"]],
+              [
+                "block",
+                [
+                  "define",
+                  "mergedLines",
+                  [
+                    "mergeStringArraysThreeWay",
+                    ["as", ["index", ["as", "bv", "readonly unknown[]"], 1], "readonly string[]"],
+                    ["as", ["index", ["as", "ov", "readonly unknown[]"], 1], "readonly string[]"],
+                    ["as", ["index", ["as", "tv", "readonly unknown[]"], 1], "readonly string[]"]
+                  ]
+                ],
+                ["if", ["value/equals?", "mergedLines", ["undefined"]], ["return", { "ok": false }]],
+                [".call", "merged", "push", ["array/make", ["quote", "quote"], "mergedLines"]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["and", ["isQuotedString", "bv"], ["isQuotedString", "ov"], ["isQuotedString", "tv"]],
+              [
+                "block",
+                [
+                  "define",
+                  "mergedLines",
+                  [
+                    "mergeStringArraysThreeWay",
+                    [".call", ["as", ["index", ["as", "bv", "readonly unknown[]"], 1], "string"], "split", ["quote", "\n"]],
+                    [".call", ["as", ["index", ["as", "ov", "readonly unknown[]"], 1], "string"], "split", ["quote", "\n"]],
+                    [".call", ["as", ["index", ["as", "tv", "readonly unknown[]"], 1], "string"], "split", ["quote", "\n"]]
+                  ]
+                ],
+                ["if", ["value/equals?", "mergedLines", ["undefined"]], ["return", { "ok": false }]],
+                [".call", "merged", "push", ["array/make", ["quote", "quote"], [".call", "mergedLines", "join", ["quote", "\n"]]]],
+                ["continue"]
+              ]
+            ],
+            ["return", { "ok": false }]
+          ]
+        ],
+        ["return", { "atom": "merged", "ok": true }]
+      ]
+    },
+    {
+      "name": "mergeDocsModelRepoJson",
+      "export": true,
+      "doc": "Fail-closed 3-way semantic merger for docs-model/repo/*.json files. Merges keyed facts and quoted line/Markdown bodies via LCS alignment; fails closed on genuine same-line conflicts.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"]
+      ],
+      "returns": "DocsModelMergeOutcome",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "base", ["cond", [["value/equals?", "baseText", ["undefined"]], ["undefined"]], ["else", ["parseDocsModelRepoDoc", "baseText"]]]],
+        ["define", "ours", ["parseDocsModelRepoDoc", "oursText"]],
+        ["define", "theirs", ["parseDocsModelRepoDoc", "theirsText"]],
+        [
+          "if",
+          [
+            "or",
+            ["and", ["not", ["value/equals?", "baseText", ["undefined"]]], ["value/equals?", "base", ["undefined"]]],
+            ["value/equals?", "ours", ["undefined"]],
+            ["value/equals?", "theirs", ["undefined"]]
+          ],
+          [
+            "return",
+            {
+              "conflicts": ["array/make"],
+              "ok": false,
+              "reason": ["quote", "invalid docs-model/repo JSON structure"]
+            }
+          ]
+        ],
+        ["define", "baseList", ["??", "base", ["array/make"]]],
+        ["define", "baseMap", ["new", "Map<string, readonly unknown[]>"]],
+        ["for-of", "f", "baseList", ["block", [".call", "baseMap", "set", [".", "f", "key"], [".", "f", "atom"]]]],
+        ["define", "oursMap", ["new", "Map<string, readonly unknown[]>"]],
+        ["for-of", "f", "ours", ["block", [".call", "oursMap", "set", [".", "f", "key"], [".", "f", "atom"]]]],
+        ["define", "theirsMap", ["new", "Map<string, readonly unknown[]>"]],
+        ["for-of", "f", "theirs", ["block", [".call", "theirsMap", "set", [".", "f", "key"], [".", "f", "atom"]]]],
+        ["define", "orderedKeys", ["as", ["array/make"], "string[]"]],
+        ["define", "seenKeys", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "f",
+          ["array/concat", "baseList", "ours", "theirs"],
+          [
+            "block",
+            [
+              "if",
+              ["not", [".call", "seenKeys", "has", [".", "f", "key"]]],
+              [
+                "block",
+                [".call", "seenKeys", "add", [".", "f", "key"]],
+                [".call", "orderedKeys", "push", [".", "f", "key"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "mergedAtoms", ["as", ["array/make"], "(readonly unknown[])[]"]],
+        ["define", "conflicts", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "key",
+          "orderedKeys",
+          [
+            "block",
+            [
+              "define",
+              "res",
+              [
+                "mergeSingleFactAtom",
+                [".call", "baseMap", "get", "key"],
+                [".call", "oursMap", "get", "key"],
+                [".call", "theirsMap", "get", "key"]
+              ]
+            ],
+            [
+              "if",
+              ["not", [".", "res", "ok"]],
+              [".call", "conflicts", "push", "key"],
+              [
+                "if",
+                ["not", ["value/equals?", [".", "res", "atom"], ["undefined"]]],
+                [".call", "mergedAtoms", "push", [".", "res", "atom"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "conflicts", "length"], 0],
+          [
+            "return",
+            {
+              "conflicts": "conflicts",
+              "ok": false,
+              "reason": [
+                "template",
+                ["quote", "conflicting edits to docs-model/repo fact(s): "],
+                [".call", "conflicts", "join", ["quote", ", "]]
+              ]
+            }
+          ]
+        ],
+        ["define", "separateBlocks", ["or", ["value/equals?", [".", "ours", "length"], 0], [".", ["as", ["index", "ours", 0], "ParsedDocsModelFact"], "wrappedInOwnFact"]]],
+        [
+          "define",
+          "mergedDoc",
+          [
+            "cond",
+            [
+              "separateBlocks",
+              [
+                "array/make",
+                ["quote", "begin"],
+                ["spread", [".call", "mergedAtoms", "map", ["lambda", ["a"], ["array/make", ["quote", "fact"], "a"]]]]
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                ["quote", "begin"],
+                ["array/make", ["quote", "fact"], ["spread", "mergedAtoms"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "conflicts": ["as", ["array/make"], "readonly []"],
+            "merged": ["template", [".call", ["global", "JSON"], "stringify", "mergedDoc", null, 2], ["quote", "\n"]],
+            "ok": true
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

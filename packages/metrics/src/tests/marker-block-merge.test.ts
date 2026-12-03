@@ -33,17 +33,23 @@ describe("marker-block 3-way semantic merge (.gitattributes & biome.jsonc)", () 
       theirsAdded: slugListArb,
     },
     ({ baseOnly, oursAdded, shared, theirsAdded }) => {
+      const baseOnlySlug = `b${baseOnly}`;
+      const sharedSlugs = shared.map((s) => `s${s}`);
+      const oursSlugs = oursAdded.map((s) => `o${s}`);
+      const theirsSlugs = theirsAdded.map((s) => `t${s}`);
       const baseTargets = [
-        ...new Set([baseOnly, ...shared].map((s) => `packages/ui/src/${s}.ts`)),
+        ...new Set(
+          [baseOnlySlug, ...sharedSlugs].map((s) => `packages/ui/src/${s}.ts`)
+        ),
       ].sort();
       const oursTargets = [
         ...new Set(
-          [...shared, ...oursAdded].map((s) => `packages/ui/src/${s}.ts`)
+          [...sharedSlugs, ...oursSlugs].map((s) => `packages/ui/src/${s}.ts`)
         ),
       ].sort();
       const theirsTargets = [
         ...new Set(
-          [baseOnly, ...shared, ...theirsAdded].map(
+          [baseOnlySlug, ...sharedSlugs, ...theirsSlugs].map(
             (s) => `packages/ui/src/${s}.ts`
           )
         ),
@@ -60,16 +66,14 @@ describe("marker-block 3-way semantic merge (.gitattributes & biome.jsonc)", () 
       expect(gaBA.ok).toBe(true);
       if (gaAB.ok && gaBA.ok) {
         expect(gaAB.merged).toBe(gaBA.merged);
-        for (const s of [...oursAdded, ...theirsAdded]) {
+        for (const s of [...oursSlugs, ...theirsSlugs]) {
           expect(gaAB.merged).toContain(
             `packages/ui/src/${s}.ts merge=lion-generated`
           );
         }
-        if (!(shared.includes(baseOnly) || oursAdded.includes(baseOnly))) {
-          expect(gaAB.merged).not.toContain(
-            `packages/ui/src/${baseOnly}.ts merge=lion-generated`
-          );
-        }
+        expect(gaAB.merged).not.toContain(
+          `packages/ui/src/${baseOnlySlug}.ts merge=lion-generated`
+        );
       }
 
       const biomeTemplate = [

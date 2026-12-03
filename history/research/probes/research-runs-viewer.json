@@ -1,0 +1,66 @@
+[
+  {
+    "area": "site",
+    "case": "research-viewer-generated-page",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "docs/research.html"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "files"], 0],
+            ["string/includes", ["repo/read", "docs/research.html"], "lion-artifact-runtime.js"],
+            ["string/includes", ["repo/read", "docs/research.html"], "repl-on-lion-ui"],
+            ["string/includes", ["repo/read", "docs/research.html"], "separation-logic"]
+          ],
+          ["quote", "present"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "site",
+    "case": "research-viewer-site-navigation",
+    "program": [
+      "begin",
+      ["define", "catalog", ["repo/read", "packages/site-runtime/src/site-catalog.ts"]],
+      ["define", "indexHtml", ["repo/read", "docs/index.html"]],
+      ["define", "docsHtml", ["repo/read", "docs/docs.html"]],
+      ["define", "playgroundHtml", ["repo/read", "docs/playground.html"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "catalog", "research.html"],
+            ["string/includes", "indexHtml", "research.html"],
+            ["string/includes", "docsHtml", "research.html"],
+            ["string/includes", "playgroundHtml", "research.html"]
+          ],
+          ["quote", "wired"]
+        ],
+        ["else", ["quote", "unwired"]]
+      ]
+    ]
+  },
+  {
+    "area": "site",
+    "case": "research-viewer-manifest-coverage",
+    "program": [
+      "begin",
+      ["define", "manifest", ["repo/json", "policy/generated-artifacts.json"]],
+      ["define", "staticFiles", ["object/get", "manifest", ["quote", "staticFiles"]]],
+      [
+        "cond",
+        [
+          ["array/includes?", "staticFiles", "docs/research.html"],
+          ["quote", "registered"]
+        ],
+        ["else", ["quote", "unregistered"]]
+      ]
+    ]
+  }
+]

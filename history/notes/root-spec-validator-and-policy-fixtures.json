@@ -1,0 +1,88 @@
+{
+  "alternatives": [
+    {
+      "option": "Add point-fix string checks only for var, expression-if, and number/modulo and keep per-file emptyFacts stubs in policy tests",
+      "rejected": "Leaves every other statement-in-expression form, JS keyword head, unknown slash-qualified operator, omitted spec array, and duplicate RepoFacts test literal free to recur in new locations."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions",
+      "says": {
+        "area": "metrics",
+        "because": "Ad-hoc per-operator checks only catch past typos; deriving STATEMENT_ONLY_FORMS and SUPPORTED_SPEC_OPERATORS directly from extract-ts-core and validating expression vs statement position catches the entire grammar error class before emission.",
+        "chose": "whole-class-spec-grammar-validator",
+        "decision": "spec-grammar-whole-class-validation",
+        "over": ["ad-hoc-operator-denylist"]
+      }
+    },
+    {
+      "quote": "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "extract-whole-class-spec-grammar-guards",
+            "is": "supported"
+          }
+        ],
+        "rule": "extract-validates-whole-spec-grammar",
+        "statement": "extract-ts.ts validates statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified operators against extract-ts-core's canonical SUPPORTED_SPEC_OPERATORS table with edit-distance suggestions before emission"
+      }
+    },
+    {
+      "quote": "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions",
+      "says": {
+        "area": "metrics",
+        "behavior": "extract-whole-class-spec-grammar-guards",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "normalize optional spec arrays such as theorems, functions, and constants across extract-ts so compiled-module specs never throw TypeError when omitting optional arrays",
+      "says": {
+        "area": "metrics",
+        "behavior": "extract-optional-spec-arrays-safe",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant",
+      "says": {
+        "area": "tests",
+        "because": "Eleven separate policy test files hand-copied 11-field RepoFacts literals despite policy-test-helpers.ts already existing, causing brittle failures whenever RepoFacts changes.",
+        "chose": "canonical-policy-test-fixtures-invariant",
+        "decision": "unify-policy-test-repo-facts",
+        "over": ["per-file-empty-facts-stubs"]
+      }
+    },
+    {
+      "quote": "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant",
+      "says": {
+        "area": "tests",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "policy-test-fixtures-deduplicated-and-guarded",
+            "is": "supported"
+          }
+        ],
+        "rule": "policy-tests-use-canonical-empty-facts",
+        "statement": "All policy tests in packages/metrics/src/tests/ construct RepoFacts via emptyFacts(overrides?) from policy-test-helpers.ts, enforced by policy/invariants/policy-test-fixtures.json"
+      }
+    },
+    {
+      "quote": "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant",
+      "says": {
+        "area": "tests",
+        "behavior": "policy-test-fixtures-deduplicated-and-guarded",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates two recurring failure classes at their root: (1) all spec grammar/operator/optional-array authoring mistakes fail fast with exact canonical hints before TS emission, and (2) all policy tests share one canonical emptyFacts(overrides?) fixture enforced by a Lion-extracted modular policy invariant.",
+  "context": "Authoring new outer Lion specs and modular policy tests revealed two systemic failure classes: (1) extract-ts.ts checked only ad-hoc point-fix traps rather than validating statement-only forms in expression position, JS reserved keyword call heads, unknown slash-qualified operators against extract-ts-core's canonical dispatch tables, and omitted optional spec arrays like spec.theorems; (2) 11 separate policy test files duplicated inline RepoFacts literals instead of sharing policy-test-helpers.ts.",
+  "decision": "We will validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions, normalize optional spec arrays such as theorems, functions, and constants across extract-ts so compiled-module specs never throw TypeError when omitting optional arrays, and unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant.",
+  "title": "Whole-class spec grammar validation and unified policy RepoFacts fixtures"
+}

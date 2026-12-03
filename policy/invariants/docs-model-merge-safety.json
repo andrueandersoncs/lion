@@ -1,0 +1,74 @@
+[
+  "begin",
+  [
+    "relation",
+    "docs_model_merge_status",
+    ["file", "round_trip_ok"],
+    {
+      "certified": true,
+      "description": "Self-merge round-trip health of each docs-model/repo/*.json file through mergeDocsModelRepoJson",
+      "key": ["file"]
+    }
+  ],
+  [
+    "relation",
+    "guideline_line_length",
+    ["guideline_line", "chars"],
+    {
+      "certified": true,
+      "description": "Character length of each rendered prose line inside docs-model/repo/guidelines.json",
+      "key": ["guideline_line"]
+    }
+  ],
+  [
+    "relation",
+    "guideline_line_ceiling",
+    ["max_chars"],
+    {
+      "certified": true,
+      "description": "Maximum allowed character length for any single line in docs-model/repo/guidelines.json to avoid mega-bullet merge conflicts",
+      "key": ["max_chars"]
+    }
+  ],
+  [
+    "fact",
+    ["guideline_line_ceiling", 1050],
+    [
+      "policy_hint",
+      "docs-model-merge-unparseable",
+      "ensure {subject} follows the canonical docs-model/repo/*.json Lion fact schema so mergeDocsModelRepoJson round-trips cleanly ({detail})"
+    ],
+    [
+      "policy_hint",
+      "guideline-line-too-long",
+      "split oversized bullet {subject} ({detail}) into concise single-topic bullets in docs-model/repo/guidelines.json so concurrent worktrees merge conflict-free"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "docs-model-merge-unparseable",
+      "?file",
+      "failed semantic self-merge round-trip via mergeDocsModelRepoJson"
+    ],
+    ["docs_model_merge_status", "?file", false]
+  ],
+  [
+    "rule",
+    ["policy_violation", "guideline-line-too-long", "?line_ref", "?detail"],
+    ["guideline_line_length", "?line_ref", "?chars"],
+    ["guideline_line_ceiling", "?max"],
+    ["number/greaterThan", "?chars", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?chars"],
+        " chars > ceiling ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ]
+]

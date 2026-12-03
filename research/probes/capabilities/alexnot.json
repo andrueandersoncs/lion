@@ -1,0 +1,132 @@
+[
+  {
+    "feature": "inductive relational separator synthesis (conjunctions, numeric ranges, and negation) from positive and negative examples",
+    "id": "cap-an-bongard-induce",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/bongard-induce.ts"]],
+      ["and", ["array/includes?", "ex", "induceBongardRules"], ["array/includes?", "ex", "SeparatorLiteral"]]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "failure-driven hypothesis-space pruning eliminating specializations of too-specific rules and generalizations of too-general rules",
+    "id": "cap-an-bongard-pruning",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/bongard-induce.ts"]],
+      ["array/includes?", "ex", "findRuleDivergence"]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "synthesizing candidate Lion rule ASTs directly verifiable by proof/rules and proof/prove",
+    "id": "cap-an-bongard-rule-ast",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/bongard-induce.ts"]],
+      ["array/includes?", "ex", "buildLionRuleAst"]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "approximate Bayesian posterior with Dirichlet-style out-of-model dummy mass quantifying unknown-unknown uncertainty",
+    "id": "cap-an-bayesian-posterior",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/bayesian-posterior.ts"]],
+      ["array/includes?", "ex", "approximateBayesianPosterior"]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "output-pooled multi-hypothesis divergence detection triggering safe abstention on out-of-distribution inputs",
+    "id": "cap-an-ood-abstention",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/bayesian-posterior.ts"]],
+      ["and", ["array/includes?", "ex", "decideWithAbstention"], ["array/includes?", "ex", "PooledOutputBucket"]]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "transcendental exp and log functions with explicit precision for log-likelihood, MDL bit-length, and softmax scoring",
+    "id": "cap-an-core-exp-log",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/modules/number.ts"]],
+      ["and", ["array/includes?", "ex", "exp"], ["array/includes?", "ex", "log"]]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "context-triggered symbolic and System-1 (Jev) codelets firing automatically before LLM inference in the agent harness",
+    "id": "cap-an-gw-codelets",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/agent/src/runtime.ts"]],
+      ["and", ["array/includes?", "ex", "AgentCodeletFact"], ["array/includes?", "ex", "CodeletAdapter"]]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "exact on/off counterfactual credit assignment measuring each codelet's accuracy and token-reduction lift",
+    "id": "cap-an-codelet-credit",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["and", ["string/includes", "rt", "AgentCodeletFact"], ["string/includes", "rt", "codelet"]]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "inductive-plus-transductive neuro-symbolic ensembling pairing fast symbolic codelets with neural LLM fallback",
+    "id": "cap-an-codelet-ensemble",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/agent/src/runtime.ts"]],
+      ["and", ["array/includes?", "ex", "CodeletReflexRequest"], ["array/includes?", "ex", "CodeletReflexResponse"]]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "execution-guided island-model evolutionary program search maintaining per-example and overall elites over JSON ASTs",
+    "id": "cap-an-island-evolution",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/evolution-search.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "in-language metered and step-budgeted eval returning execution step counts and timeout outcomes as data for Levin complexity scoring",
+    "id": "cap-an-metered-eval",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/evaluation/sandbox.ts"]],
+      ["array/includes?", "ex", "ExecutionMeter"]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "condensation and MDL complexity scoring over Lion ASTs (token count, unique concept reuse, and free-parameter penalties)",
+    "id": "cap-an-mdl-condense",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/ast-condense.ts"]],
+      ["array/includes?", "ex", "condenseLionCorpus"]
+    ],
+    "run": "alexnot"
+  },
+  {
+    "feature": "corpus-guided top-down AST abstraction learning factoring recurring Lion sub-expressions into reusable parameterized definitions",
+    "id": "cap-an-ast-abstraction",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/ast-condense.ts"]],
+      ["array/includes?", "ex", "ExtractedAbstraction"]
+    ],
+    "run": "alexnot"
+  }
+]

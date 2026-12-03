@@ -1,0 +1,93 @@
+[
+  {
+    "area": "metrics",
+    "case": "extract-whole-class-spec-grammar-guards",
+    "program": [
+      "begin",
+      ["define", "coreSrc", ["repo/read", ["quote", "packages/metrics/src/extract-ts-core.ts"]]],
+      [
+        "define",
+        "extSrc",
+        [
+          "string/concat",
+          ["repo/read", ["quote", "packages/metrics/src/extract-ts.ts"]],
+          "\n",
+          ["repo/read", ["quote", "packages/metrics/src/spec-grammar-rules.ts"]]
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "coreSrc", ["quote", "export const SUPPORTED_SPEC_OPERATORS"]],
+            ["string/includes", "coreSrc", ["quote", "export const STATEMENT_ONLY_FORMS"]],
+            ["string/includes", "extSrc", ["quote", "SUPPORTED_SPEC_OPERATORS"]],
+            ["string/includes", "extSrc", ["quote", "STATEMENT_ONLY_FORMS"]],
+            ["string/includes", "extSrc", ["quote", "JS_RESERVED_KEYWORD_HINTS"]],
+            ["string/includes", "extSrc", ["quote", "nearestNameInSorted"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "extract-optional-spec-arrays-safe",
+    "program": [
+      "begin",
+      ["define", "extSrc", ["repo/read", ["quote", "packages/metrics/src/extract-ts.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "extSrc", ["quote", "spec.theorems ?? []"]],
+            ["string/includes", "extSrc", ["quote", "spec.functions ?? []"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "tests",
+    "case": "policy-test-fixtures-deduplicated-and-guarded",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", ["quote", "policy/invariants"]]],
+      ["define", "specFiles", ["repo/files", ["quote", "specs/metrics"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invFiles", ["quote", "policy/invariants/policy-test-fixtures.json"]],
+            ["array/includes?", "specFiles", ["quote", "specs/metrics/policy-test-fixtures.lion.json"]]
+          ],
+          [
+            "begin",
+            ["define", "helperSrc", ["repo/read", ["quote", "packages/metrics/src/tests/policy-test-helpers.ts"]]],
+            ["define", "invSrc", ["repo/read", ["quote", "policy/invariants/policy-test-fixtures.json"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "helperSrc", ["quote", "overrides?: Partial<RepoFacts>"]],
+                  ["string/includes", "invSrc", ["quote", "policy-test-duplicate-repo-facts"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

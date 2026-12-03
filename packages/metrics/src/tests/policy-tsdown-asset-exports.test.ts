@@ -7,12 +7,13 @@ import {
   collectTsdownAssetExportsAtoms,
   tsdownAssetExportsExtension,
 } from "../policy/tsdown-asset-exports.ts";
-import { evaluateRepoPolicy, loadPolicyProgram } from "../policy.ts";
+import { evaluateRepoPolicy } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   isNonTsAssetSubpath,
   tsdownExportsPreservesAsset,
 } from "../tsdown-asset-exports-kernel.ts";
+import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
 const SLUG_RE = /^[a-z][a-z0-9-]{1,10}$/;
 
@@ -89,22 +90,21 @@ describe("tsdown-asset-exports modular policy invariant", () => {
     ({ assetName, ext, pkg }) =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
-        const policyProgram = loadPolicyProgram(REPOSITORY);
         const subpath = `./${assetName}${ext}`;
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
-          arityEntries: [],
-          coreExports: [],
-          coreModules: [],
-          extraAtoms: [
-            ["tsdown_asset_export", ["quote", pkg], ["quote", subpath], false],
-          ],
-          fileImports: [],
-          sourceFiles: [],
-          stdlibFns: [],
-          versionSources: [],
-          workspaceDeps: [],
-          workspacePkgs: [],
-        });
+        const report = yield* evaluateRepoPolicy(
+          lion,
+          policyProgram,
+          emptyFacts({
+            extraAtoms: [
+              [
+                "tsdown_asset_export",
+                ["quote", pkg],
+                ["quote", subpath],
+                false,
+              ],
+            ],
+          })
+        );
         const hit = report.violations.find(
           (v) =>
             v.kind === "tsdown-unpreserved-asset-export" && v.subject === pkg

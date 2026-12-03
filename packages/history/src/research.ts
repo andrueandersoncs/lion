@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { readHistory, WORKING_TREE } from "./git.ts";
+import { ownEnvironment, readHistory, WORKING_TREE } from "./git.ts";
 import {
   claimSource,
   claimsOf,
@@ -51,6 +51,7 @@ const git = (repository: string, ...args: string[]) =>
   execFileSync("git", ["-c", "core.quotePath=false", ...args], {
     cwd: repository,
     encoding: "utf8",
+    env: ownEnvironment(),
     maxBuffer: 256 * 1024 * 1024,
   });
 

@@ -38,6 +38,69 @@
   ],
   "functions": [
     {
+      "name": "escapeJsDoc",
+      "doc": "Escapes comment-closing sequences in emitted JSDoc text so globs never break TS parsing.",
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "string/replaceAll",
+        "text",
+        "*/",
+        "*\\/"
+      ]
+    },
+    {
+      "name": "isLambdaExpr",
+      "doc": "Returns true iff a Lion expression is a lambda or ts/async-lambda closure form.",
+      "export": false,
+      "params": [
+        [
+          "form",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "value/array?",
+          "form"
+        ],
+        [
+          "or",
+          [
+            "value/equals?",
+            [
+              "array/at",
+              "form",
+              0
+            ],
+            [
+              "quote",
+              "lambda"
+            ]
+          ],
+          [
+            "value/equals?",
+            [
+              "array/at",
+              "form",
+              0
+            ],
+            [
+              "quote",
+              "ts/async-lambda"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "isValidIdent",
       "doc": "Whether a string is a valid JS/TS identifier (pure Lion, zero regex).",
       "params": [
@@ -14461,6 +14524,43 @@
               ],
               [
                 "define",
+                "rhsEnv",
+                [
+                  "cond",
+                  [
+                    [
+                      "isLambdaExpr",
+                      [
+                        "array/at",
+                        "form",
+                        2
+                      ]
+                    ],
+                    [
+                      "object/set",
+                      "cEnv",
+                      "locals",
+                      [
+                        "object/set",
+                        [
+                          "object/get",
+                          "cEnv",
+                          "locals",
+                          {}
+                        ],
+                        "varName",
+                        true
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    "cEnv"
+                  ]
+                ]
+              ],
+              [
+                "define",
                 "line",
                 [
                   "string/concat",
@@ -14479,7 +14579,7 @@
                         "form",
                         2
                       ],
-                      "cEnv"
+                      "rhsEnv"
                     ]
                   ],
                   ";"
@@ -19170,10 +19270,13 @@
                 "string/concat",
                 "/** ",
                 [
-                  "object/get",
-                  "fn",
-                  "doc",
-                  ""
+                  "escapeJsDoc",
+                  [
+                    "object/get",
+                    "fn",
+                    "doc",
+                    ""
+                  ]
                 ],
                 " */\n"
               ]
@@ -19624,10 +19727,13 @@
                 "string/concat",
                 "/** ",
                 [
-                  "object/get",
-                  "fn",
-                  "doc",
-                  ""
+                  "escapeJsDoc",
+                  [
+                    "object/get",
+                    "fn",
+                    "doc",
+                    ""
+                  ]
                 ],
                 " */\n"
               ]
@@ -20197,10 +20303,13 @@
                 "string/concat",
                 "/** ",
                 [
-                  "object/get",
-                  "fn",
-                  "doc",
-                  ""
+                  "escapeJsDoc",
+                  [
+                    "object/get",
+                    "fn",
+                    "doc",
+                    ""
+                  ]
                 ],
                 " */\n"
               ]
@@ -21323,10 +21432,13 @@
                 "string/concat",
                 "/** ",
                 [
-                  "object/get",
-                  "c",
-                  "doc",
-                  ""
+                  "escapeJsDoc",
+                  [
+                    "object/get",
+                    "c",
+                    "doc",
+                    ""
+                  ]
                 ],
                 " */\n"
               ]
@@ -21483,10 +21595,13 @@
                 "string/concat",
                 "  /** ",
                 [
-                  "object/get",
-                  "f",
-                  "doc",
-                  ""
+                  "escapeJsDoc",
+                  [
+                    "object/get",
+                    "f",
+                    "doc",
+                    ""
+                  ]
                 ],
                 " */\n"
               ]
@@ -22232,10 +22347,13 @@
                 "string/concat",
                 "  /** ",
                 [
-                  "object/get",
-                  "m",
-                  "doc",
-                  ""
+                  "escapeJsDoc",
+                  [
+                    "object/get",
+                    "m",
+                    "doc",
+                    ""
+                  ]
                 ],
                 " */\n"
               ]
@@ -22379,10 +22497,13 @@
                 "string/concat",
                 "/** ",
                 [
-                  "object/get",
-                  "cls",
-                  "doc",
-                  ""
+                  "escapeJsDoc",
+                  [
+                    "object/get",
+                    "cls",
+                    "doc",
+                    ""
+                  ]
                 ],
                 " */\n"
               ]
@@ -22766,7 +22887,10 @@
               [
                 "string/concat",
                 "/** ",
-                "rawDoc",
+                [
+                  "escapeJsDoc",
+                  "rawDoc"
+                ],
                 " */\n"
               ]
             ],
@@ -23525,10 +23649,13 @@
                 ],
                 "] ",
                 [
-                  "object/get",
-                  "t",
-                  "name",
-                  ""
+                  "escapeJsDoc",
+                  [
+                    "object/get",
+                    "t",
+                    "name",
+                    ""
+                  ]
                 ],
                 " (proved: ",
                 [
@@ -23580,10 +23707,13 @@
                   "string/concat",
                   " * ",
                   [
-                    "object/get",
-                    "spec",
-                    "description",
-                    ""
+                    "escapeJsDoc",
+                    [
+                      "object/get",
+                      "spec",
+                      "description",
+                      ""
+                    ]
                   ]
                 ],
                 " *",
@@ -25147,6 +25277,70 @@
               "export const MAP = { \"z\": __barrel_0 };"
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "escapeJsDoc neutralizes comment-closing globs and isLambdaExpr recognizes closures",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "escapeJsDoc",
+            "packages/**/*.ts"
+          ],
+          "packages/**\\/*.ts"
+        ],
+        [
+          "=",
+          [
+            "isLambdaExpr",
+            [
+              "quote",
+              [
+                "lambda",
+                [
+                  [
+                    "x",
+                    "number"
+                  ]
+                ],
+                "x"
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isLambdaExpr",
+            [
+              "quote",
+              [
+                "ts/async-lambda",
+                [],
+                1
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isLambdaExpr",
+            [
+              "quote",
+              [
+                "number/add",
+                1,
+                2
+              ]
+            ]
+          ],
+          false
         ]
       ]
     }

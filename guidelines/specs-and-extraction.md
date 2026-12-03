@@ -33,6 +33,9 @@ bun run extract --spec specs/<name>.lion.json
 bun run extract
 bun run extract --check
 
+# Stage-0-only bootstrap recovery (zero spec-generated imports; automatic on Stage-1 ESM load errors)
+bun run extract --stage0
+
 # Prove the 3-stage self-hosted compiler fixed point (Stage 1 === Stage 2 === Stage 0)
 bun run extract --bootstrap
 ```
@@ -51,6 +54,10 @@ Policy rules (`bun run policy`) enforce:
 - **No vacuous theorems:** every theorem must reference at least one function or constant defined in the spec or its `fromSpec` imports (no constant-only tautologies).
 - **Monotonic coverage ratchets (`spec_coverage_floor`):** the counts of `verified-kernel` specs, verifiable functions, and universal theorems must never decrease.
 - **Pure kernel layer boundaries (`pure_kernel_file`):** trusted proof-kernel and exact-math modules must never import `evaluation`, `analysis`, or `modules`.
+- **Whole-class pre-emit spec validation (`validateSpecExpressions` / `validateSpecAst`):** `bun run extract` delegates spec AST and schema validation to Lion-extracted `specs/metrics/spec-grammar-rules.lion.json`, validating all spec declaration keys across every schema section (`module`, `imports`, `constants`, `functions`, `theorems`, `reExports`, `registerIn`, `barrel`, `classes`), statement-only forms (`STATEMENT_ONLY_FORMS`) in expression position, unshadowed JS reserved keyword heads (`var`, `const`, `function`, etc.), untyped empty-array generic collections (`new Set([])`/`Map([])`/`WeakSet([])`/`WeakMap([])` — use `["new", "Set<T>"]` instead), and unknown slash-qualified operators against `extract-ts-core`'s canonical `SUPPORTED_SPEC_OPERATORS` table (with edit-distance suggestions via `nearestNameInSorted`) before emitting TypeScript.
+- **Spec compiler normalization & safety:** `extract` normalizes omitted optional arrays (`theorems`, `functions`) on `compiled-module` specs, escapes `*/` in all emitted JSDoc comments (`escapeJsDoc`), pre-binds self-recursive local `define`/`let` lambdas in scope, and requires named `"names"` / `"typeNames"` in spec `imports` (no `"default"` field).
+- **Semantic 3-way merge & bullet-length guard for `docs-model/repo/*.json`:** `docs-model/repo/*.json` files (`guidelines.json`, `agents.json`, `readme.json`) use Lion-extracted 3-way LCS semantic merging (`mergeDocsModelRepoJson` in `SEMANTIC_MERGE_RULES` + `merge=lion-generated`), and `policy/invariants/docs-model-merge-safety.json` enforces round-trip mergeability and a 1,050-character ceiling per guideline bullet so concurrent doc edits stay modular and conflict-free.
+- **Stage-0-clean extractor CLI, automatic Stage-0 pre-sync, & bootstrap recovery (`policy/invariants/extract-bootstrap-safety.json`):** `packages/metrics/extract.ts` and its static runtime import closure never statically import spec-generated targets or Stage-1 modules (`extract-batch.ts`, `extract-ts.ts`), so `bun run extract --stage0` always boots, non-check `bun run extract` runs automatically Stage-0 pre-sync any drifted extractor-bootstrap spec before loading Stage-1 (eliminating stale in-memory rules/compilers while keeping `--check` read-only), and Stage-0 ESM recovery remains as a fallback.
 
 ## Changing the Self-Hosted Compiler
 
@@ -58,7 +65,7 @@ When extending the Lion-to-TypeScript compiler:
 
 1. Update Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) in lockstep.
 2. Prefix new compiler interop expression heads with `ts/*` (e.g. `ts/call`, `ts/await`) so they never collide with user function names.
-3. Run `bun run extract` to regenerate `packages/metrics/src/lion-compiler.ts` and any affected targets, then run `bun run extract --bootstrap` to confirm exact byte-for-byte `Stage 1 === Stage 2 === Stage 0` equivalence across all specs.
+3. Run `bun run extract --bootstrap` (which automatically refreshes stale `packages/metrics/src/lion-compiler.ts` from verified Stage 0 and re-execs to prove exact byte-for-byte `Stage 1 === Stage 2 === Stage 0` equivalence across all specs; pass `--bootstrap --check` in read-only CI).
 4. Run `bun run policy`, `bun run typecheck`, and `bun run test`.
 
 ## Prefer Lion Spec Extraction Over Single-File Workarounds
