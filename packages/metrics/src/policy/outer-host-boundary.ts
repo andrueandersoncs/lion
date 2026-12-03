@@ -15,6 +15,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import {
+  classifyHostRoleFromSignals,
+  isHostBoundaryRole,
+} from "../outer-boundary-kernel.ts";
+import {
   SPEC_TARGETS_MANIFEST_FILE,
   syncSpecTargetManifest,
 } from "../spec-manifest.ts";
@@ -33,6 +37,7 @@ export interface PackageBoundaryCounts {
   readonly externalGen: number;
   readonly generated: number;
   readonly hostIo: number;
+  readonly hostLoc: number;
   readonly pkg: string;
   readonly pureExtractable: number;
   readonly stage0Seed: number;
@@ -161,30 +166,35 @@ export const classifySourceHostRole = (
   rel: string,
   source: string
 ): HostBoundaryRole => {
-  if (STAGE0_SEED_FILES.has(rel)) {
-    return "stage0-seed";
-  }
-  if (source.startsWith("// Generated from specs/")) {
-    return "generated-from-lion-spec";
-  }
-  if (rel.endsWith("routeTree.gen.ts")) {
-    return "generated-external";
-  }
-  if (rel.endsWith(".tsx")) {
-    return "ui-jsx";
+  const isStage0Seed = STAGE0_SEED_FILES.has(rel);
+  const isGeneratedSpec = source.startsWith("// Generated from specs/");
+  const isExternalGen = rel.endsWith("routeTree.gen.ts");
+  const isTsx = rel.endsWith(".tsx");
+  if (isStage0Seed || isGeneratedSpec || isExternalGen || isTsx) {
+    return classifyHostRoleFromSignals(
+      isStage0Seed,
+      isGeneratedSpec,
+      isExternalGen,
+      isTsx,
+      false,
+      false
+    );
   }
   const imports = extractRuntimeImportSpecifiers(rel, source);
-  if (imports.includes("typescript")) {
-    return "ts-ast-tooling";
-  }
+  const importsTypescript = imports.includes("typescript");
   const hasHostImport = imports.some((spec) =>
     HOST_IMPORT_PREFIXES.some(
       (prefix) => spec === prefix || spec.startsWith(prefix)
     )
   );
-  return hasHostImport || BROWSER_HOST_API_RE.test(source)
-    ? "host-io"
-    : "pure-extractable";
+  return classifyHostRoleFromSignals(
+    false,
+    false,
+    false,
+    false,
+    importsTypescript,
+    hasHostImport || BROWSER_HOST_API_RE.test(source)
+  );
 };
 
 const listPackageNonTestFiles = (
@@ -233,6 +243,7 @@ const countPackageRoles = (
     externalGen: 0,
     generated: 0,
     hostIo: 0,
+    hostLoc: 0,
     pureExtractable: 0,
     stage0Seed: 0,
     total: 0,
@@ -241,9 +252,13 @@ const countPackageRoles = (
   };
   for (const abs of listPackageNonTestFiles(repoRoot, pkgDir)) {
     const rel = relative(repoRoot, abs).replaceAll("\\", "/");
-    const role = classifySourceHostRole(rel, readFileSync(abs, "utf8"));
+    const source = readFileSync(abs, "utf8");
+    const role = classifySourceHostRole(rel, source);
     counts.total += 1;
     counts[ROLE_FIELD_MAP[role]] += 1;
+    if (isHostBoundaryRole(role)) {
+      counts.hostLoc += source.split("\n").length;
+    }
   }
   return { pkg, ...counts };
 };
@@ -413,6 +428,7 @@ export const collectOuterHostBoundaryAtoms = (
       c.stage0Seed,
       c.total,
     ]);
+    atoms.push(["package_host_loc", q(c.pkg), c.hostLoc]);
   }
 
   const { edges, stage0Audits } = auditBootstrapStratification(
@@ -455,6 +471,12 @@ export const outerHostBoundaryExtension: PolicyExtensionSpec = {
     }
     if (violation.kind === "outer-host-ceiling-exceeded") {
       return `keep the host boundary thin in packages/${violation.subject} instead of adding handwritten host/UI modules (${violation.detail})`;
+    }
+    if (violation.kind === "outer-generated-floor-violation") {
+      return `keep spec-extracted modules in packages/${violation.subject} at or above its ratcheted floor (${violation.detail})`;
+    }
+    if (violation.kind === "outer-host-loc-ceiling-exceeded") {
+      return `split pure functional-core logic out of handwritten host files in packages/${violation.subject} into specs/${violation.subject}/*.lion.json (${violation.detail})`;
     }
     if (violation.kind === "bootstrap-cycle-violation") {
       return `break the circular runtime dependency across bootstrap layer "${violation.subject}" so Stage-0 -> lion-compiler -> extract-ts -> outer specs stays acyclic`;

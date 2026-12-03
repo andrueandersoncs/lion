@@ -299,6 +299,7 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
               0,
               200,
             ],
+            ["package_host_loc", ["quote", pkg], 999_999 + excess],
             [
               "bootstrap_edge",
               ["quote", "stage0-seed"],
@@ -331,6 +332,8 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
         const kinds = new Set(report.violations.map((v) => v.kind));
         expect(kinds.has("outer-pure-ceiling-exceeded")).toBe(true);
         expect(kinds.has("outer-host-ceiling-exceeded")).toBe(true);
+        expect(kinds.has("outer-generated-floor-violation")).toBe(true);
+        expect(kinds.has("outer-host-loc-ceiling-exceeded")).toBe(true);
         expect(kinds.has("bootstrap-cycle-violation")).toBe(true);
         expect(kinds.has("stage0-seed-self-dependency")).toBe(true);
         expect(kinds.has("spec-manifest-drift")).toBe(true);

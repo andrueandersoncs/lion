@@ -1,0 +1,192 @@
+{
+  "module": "cli-admission-kernel",
+  "target": "packages/cli/src/admission-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified HTTP error code mapping, unknown-outcome non-retryable safety invariant, and loopback host check for @lionlang/cli.",
+  "functions": [
+    {
+      "name": "errorStatusForCode",
+      "doc": "Maps a canonical API error code to its HTTP status code.",
+      "params": [["code", "string"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["value/equals?", "code", "bad_request"], 400],
+        [["value/equals?", "code", "unauthorized"], 401],
+        [["value/equals?", "code", "forbidden"], 403],
+        [["value/equals?", "code", "not_found"], 404],
+        [["value/equals?", "code", "conflict"], 409],
+        [["value/equals?", "code", "payload_too_large"], 413],
+        [["value/equals?", "code", "overloaded"], 429],
+        [["value/equals?", "code", "rate_limited"], 429],
+        [["value/equals?", "code", "internal_error"], 500],
+        [["value/equals?", "code", "service_unavailable"], 503],
+        [["value/equals?", "code", "unknown_outcome"], 504],
+        ["else", 400]
+      ]
+    },
+    {
+      "name": "defaultRetryableForCode",
+      "doc": "Returns whether an API error code is retryable by default.",
+      "params": [["code", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "code", "conflict"],
+        ["value/equals?", "code", "overloaded"],
+        ["value/equals?", "code", "rate_limited"],
+        ["value/equals?", "code", "service_unavailable"]
+      ]
+    },
+    {
+      "name": "effectiveRetryable",
+      "doc": "Computes final retryable flag: unknown commit outcomes ALWAYS force retryable = false so clients never blindly retry ambiguous mutations.",
+      "params": [
+        ["outcomeUnknown", "boolean"],
+        ["hasOverride", "boolean"],
+        ["overrideRetryable", "boolean"],
+        ["code", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        ["outcomeUnknown", false],
+        ["hasOverride", "overrideRetryable"],
+        ["else", ["defaultRetryableForCode", "code"]]
+      ]
+    },
+    {
+      "name": "defaultTagForCode",
+      "doc": "Maps a canonical API error code to its default Lion error tag.",
+      "params": [["code", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", "code", "conflict"], "ConflictError"],
+        [["value/equals?", "code", "forbidden"], "PermissionError"],
+        [["value/equals?", "code", "not_found"], "NotFoundError"],
+        [["value/equals?", "code", "overloaded"], "ResourceLimitError"],
+        [["value/equals?", "code", "rate_limited"], "ResourceLimitError"],
+        [["value/equals?", "code", "payload_too_large"], "PayloadTooLargeError"],
+        [["value/equals?", "code", "service_unavailable"], "ServiceUnavailableError"],
+        [["value/equals?", "code", "unauthorized"], "UnauthorizedError"],
+        [["value/equals?", "code", "unknown_outcome"], "UnknownOutcomeError"],
+        [["value/equals?", "code", "internal_error"], "InternalError"],
+        ["else", "BadRequestError"]
+      ]
+    },
+    {
+      "name": "mapTagToErrorCode",
+      "doc": "Maps a Lion runtime error tag to its canonical API error code.",
+      "params": [["tag", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["value/equals?", "tag", "ConflictError"], "conflict"],
+        [["value/equals?", "tag", "PermissionError"], "forbidden"],
+        [["value/equals?", "tag", "ResourceLimitError"], "rate_limited"],
+        [["value/equals?", "tag", "NotFoundError"], "not_found"],
+        [["value/equals?", "tag", "UnauthorizedError"], "unauthorized"],
+        [["value/equals?", "tag", "PayloadTooLargeError"], "payload_too_large"],
+        [["value/equals?", "tag", "OverloadedError"], "overloaded"],
+        [["value/equals?", "tag", "ServiceUnavailableError"], "service_unavailable"],
+        [["value/equals?", "tag", "UnknownOutcomeError"], "unknown_outcome"],
+        ["else", "bad_request"]
+      ]
+    },
+    {
+      "name": "isLoopbackHostNormalized",
+      "doc": "Returns true iff a trimmed lowercased host string is a loopback address.",
+      "params": [["normalizedHost", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "normalizedHost", "127.0.0.1"],
+        ["value/equals?", "normalizedHost", "localhost"],
+        ["value/equals?", "normalizedHost", "::1"],
+        ["value/equals?", "normalizedHost", "[::1]"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "unknown outcome always forces retryable=false regardless of code or override",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?hasOvr", "?ovr", "?code"],
+          [
+            "and",
+            ["in", "?hasOvr", ["quote", [true, false]]],
+            ["in", "?ovr", ["quote", [true, false]]],
+            ["in", "?code", ["quote", ["conflict", "overloaded", "rate_limited", "service_unavailable", "unknown_outcome", "bad_request"]]],
+            ["=", ["effectiveRetryable", true, "?hasOvr", "?ovr", "?code"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "unknown_outcome is never retryable by default and maps to 504",
+      "goal": [
+        "and",
+        ["=", ["defaultRetryableForCode", "unknown_outcome"], false],
+        ["=", ["errorStatusForCode", "unknown_outcome"], 504]
+      ]
+    },
+    {
+      "name": "tag-to-code-to-tag round-trips across core semantic error tags",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?tag"],
+          [
+            "and",
+            [
+              "in",
+              "?tag",
+              ["quote", ["ConflictError", "PermissionError", "ResourceLimitError", "NotFoundError", "UnauthorizedError", "PayloadTooLargeError", "ServiceUnavailableError", "UnknownOutcomeError"]]
+            ],
+            ["not", ["=", ["defaultTagForCode", ["mapTagToErrorCode", "?tag"]], "?tag"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "all error codes map to valid 4xx or 5xx HTTP status codes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?code"],
+          [
+            "and",
+            [
+              "in",
+              "?code",
+              ["quote", ["bad_request", "unauthorized", "forbidden", "not_found", "conflict", "payload_too_large", "overloaded", "rate_limited", "internal_error", "service_unavailable", "unknown_outcome"]]
+            ],
+            [
+              "or",
+              ["number/lessThan", ["errorStatusForCode", "?code"], 400],
+              ["number/greaterThan", ["errorStatusForCode", "?code"], 599]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isLoopbackHostNormalized accepts loopback addresses and rejects 0.0.0.0 and external hosts",
+      "goal": [
+        "and",
+        ["=", ["isLoopbackHostNormalized", "127.0.0.1"], true],
+        ["=", ["isLoopbackHostNormalized", "localhost"], true],
+        ["=", ["isLoopbackHostNormalized", "::1"], true],
+        ["=", ["isLoopbackHostNormalized", "[::1]"], true],
+        ["=", ["isLoopbackHostNormalized", "0.0.0.0"], false],
+        ["=", ["isLoopbackHostNormalized", "example.com"], false]
+      ]
+    }
+  ]
+}

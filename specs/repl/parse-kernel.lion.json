@@ -1,0 +1,83 @@
+{
+  "module": "repl-parse-kernel",
+  "target": "packages/repl/src/editor/parse-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified JSON pointer node-ID formatting, diagnostic range bounds, and search-match tier ranking for @lionlang/repl.",
+  "functions": [
+    {
+      "name": "formatNodeIdFromPointer",
+      "doc": "Maps a semantic node pointer to its canonical editor node ID ('$' for root empty pointer, otherwise the pointer).",
+      "params": [["pointer", "string"]],
+      "returns": "string",
+      "body": ["cond", [["value/equals?", "pointer", ""], "$"], ["else", "pointer"]]
+    },
+    {
+      "name": "diagnosticRangeEnd",
+      "doc": "Computes non-empty diagnostic highlight end offset from start offset and parser error length (always >= offset + 1).",
+      "params": [
+        ["offset", "number"],
+        ["length", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        "offset",
+        ["cond", [["number/greaterThan", "length", 1], "length"], ["else", 1]]
+      ]
+    },
+    {
+      "name": "searchMatchScore",
+      "doc": "Ranks a search match by match specificity (3 = exact label, 2 = label prefix, 1 = substring, 0 = none).",
+      "params": [
+        ["exactLabel", "boolean"],
+        ["prefixLabel", "boolean"],
+        ["includesText", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        ["exactLabel", 3],
+        ["prefixLabel", 2],
+        ["includesText", 1],
+        ["else", 0]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "formatNodeIdFromPointer maps empty root pointer to $ and preserves non-empty pointers",
+      "goal": [
+        "and",
+        ["=", ["formatNodeIdFromPointer", ""], "$"],
+        ["=", ["formatNodeIdFromPointer", "/0"], "/0"],
+        ["=", ["formatNodeIdFromPointer", "/1/2"], "/1/2"]
+      ]
+    },
+    {
+      "name": "diagnosticRangeEnd is always strictly greater than offset for any error length",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?off", "?len"],
+          [
+            "and",
+            ["schema/fits?", "?off", "value/integer?"],
+            ["schema/fits?", "?len", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?off", 0],
+            ["number/lessThanOrEqualTo", ["diagnosticRangeEnd", "?off", "?len"], "?off"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "searchMatchScore strictly orders exact > prefix > substring > none",
+      "goal": [
+        "and",
+        ["number/greaterThan", ["searchMatchScore", true, true, true], ["searchMatchScore", false, true, true]],
+        ["number/greaterThan", ["searchMatchScore", false, true, true], ["searchMatchScore", false, false, true]],
+        ["number/greaterThan", ["searchMatchScore", false, false, true], ["searchMatchScore", false, false, false]]
+      ]
+    }
+  ]
+}

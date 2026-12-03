@@ -1,0 +1,170 @@
+{
+  "module": "ui-verify-color-kernel",
+  "target": "packages/ui/src/verify-color-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified WCAG 2.1 contrast thresholds, touch-target floor, and responsive grid-fit invariants for @lionlang/ui/verify.",
+  "functions": [
+    {
+      "name": "wcagContrastThreshold",
+      "doc": "Returns the minimum WCAG 2.1 contrast ratio required for the given conformance level ('AA' | 'AAA') and text size.",
+      "params": [
+        ["level", "string"],
+        ["largeText", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["and", ["value/equals?", "level", "AAA"], "largeText"], 4.5],
+        [["value/equals?", "level", "AAA"], 7],
+        ["largeText", 3],
+        ["else", 4.5]
+      ]
+    },
+    {
+      "name": "meetsWcagContrast",
+      "doc": "Returns true iff measured contrast ratio meets or exceeds the WCAG 2.1 threshold.",
+      "params": [
+        ["ratio", "number"],
+        ["level", "string"],
+        ["largeText", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/greaterThanOrEqualTo",
+        "ratio",
+        ["wcagContrastThreshold", "level", "largeText"]
+      ]
+    },
+    {
+      "name": "meetsTouchTargetFloor",
+      "doc": "Returns true iff both width and height meet or exceed the minimum accessible touch target size.",
+      "params": [
+        ["width", "number"],
+        ["height", "number"],
+        ["minTarget", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "width", "minTarget"],
+        ["number/greaterThanOrEqualTo", "height", "minTarget"]
+      ]
+    },
+    {
+      "name": "responsiveMinWidthRequired",
+      "doc": "Computes the exact minimum viewport width required for a multi-column grid without overflow.",
+      "params": [
+        ["columns", "number"],
+        ["minColumnWidth", "number"],
+        ["gap", "number"],
+        ["padding", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/add",
+        ["number/multiply", "columns", "minColumnWidth"],
+        ["number/multiply", ["number/subtract", "columns", 1], "gap"],
+        ["number/multiply", 2, "padding"]
+      ]
+    },
+    {
+      "name": "responsiveGridFits",
+      "doc": "Returns true iff a grid of columns fits within viewportMin with non-negative slack.",
+      "params": [
+        ["columns", "number"],
+        ["minColumnWidth", "number"],
+        ["gap", "number"],
+        ["padding", "number"],
+        ["viewportMin", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/lessThanOrEqualTo",
+        ["responsiveMinWidthRequired", "columns", "minColumnWidth", "gap", "padding"],
+        "viewportMin"
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "wcagContrastThreshold is strictly monotonic from AA to AAA for both normal and large text",
+      "goal": [
+        "and",
+        ["number/lessThan", ["wcagContrastThreshold", "AA", true], ["wcagContrastThreshold", "AA", false]],
+        ["number/lessThan", ["wcagContrastThreshold", "AA", false], ["wcagContrastThreshold", "AAA", false]],
+        ["number/lessThan", ["wcagContrastThreshold", "AA", true], ["wcagContrastThreshold", "AAA", true]],
+        ["=", ["wcagContrastThreshold", "AAA", true], ["wcagContrastThreshold", "AA", false]]
+      ]
+    },
+    {
+      "name": "AAA contrast always implies AA contrast for any ratio",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?r", "?large"],
+          [
+            "and",
+            ["schema/fits?", "?r", "value/integer?"],
+            ["in", "?large", ["quote", [true, false]]],
+            ["=", ["meetsWcagContrast", "?r", "AAA", "?large"], true],
+            ["=", ["meetsWcagContrast", "?r", "AA", "?large"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "meetsTouchTargetFloor rejects any control narrower or shorter than minTarget",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?w", "?h", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?h", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["or", ["number/lessThan", "?w", "?m"], ["number/lessThan", "?h", "?m"]],
+            ["=", ["meetsTouchTargetFloor", "?w", "?h", "?m"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "responsiveGridFits holds whenever viewportMin equals exact required width",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?w", "?g", "?p"],
+          [
+            "and",
+            ["in", "?c", ["quote", [1, 2, 3, 4]]],
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?g", "value/integer?"],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["number/greaterThan", "?w", 0],
+            ["number/greaterThanOrEqualTo", "?g", 0],
+            ["number/greaterThanOrEqualTo", "?p", 0],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "responsiveGridFits",
+                  "?c",
+                  "?w",
+                  "?g",
+                  "?p",
+                  ["responsiveMinWidthRequired", "?c", "?w", "?g", "?p"]
+                ],
+                true
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import {
   type TypeSafeClientConfig,
 } from "@typesafe-ai/sdk";
 import { Effect } from "effect";
+import { qualifyTypesafeBinding } from "./binding-kernel.ts";
 
 const attempt = <A>(evaluate: () => A): Effect.Effect<A, unknown> =>
   Effect.try({
@@ -62,7 +63,7 @@ export const makeTypeSafeBindings = (
 
   return Object.fromEntries(
     Object.entries(module).map(([name, value]) => [
-      `${namespace}/${name}`,
+      qualifyTypesafeBinding(namespace, name),
       value,
     ])
   );

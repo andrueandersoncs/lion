@@ -1,0 +1,148 @@
+{
+  "module": "ui-browser-shortcuts-kernel",
+  "target": "packages/ui/src/browser-shortcuts-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified keyboard shortcut modifier matching and editable-target input-guard kernel for @lionlang/ui.",
+  "functions": [
+    {
+      "name": "isEditableTagName",
+      "doc": "Returns true iff an uppercased HTML tag name represents a native text/selection input control.",
+      "params": [["upperTag", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "upperTag", "INPUT"],
+        ["value/equals?", "upperTag", "TEXTAREA"],
+        ["value/equals?", "upperTag", "SELECT"]
+      ]
+    },
+    {
+      "name": "expectedMetaModifier",
+      "doc": "Resolves whether metaKey (Cmd) is required given mod, explicit meta, and platform isMac.",
+      "params": [
+        ["hasMod", "boolean"],
+        ["wantMetaExplicit", "boolean"],
+        ["isMac", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["cond", ["hasMod", "isMac"], ["else", "wantMetaExplicit"]]
+    },
+    {
+      "name": "expectedCtrlModifier",
+      "doc": "Resolves whether ctrlKey is required given mod, explicit ctrl, and platform isMac.",
+      "params": [
+        ["hasMod", "boolean"],
+        ["wantCtrlExplicit", "boolean"],
+        ["isMac", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["cond", ["hasMod", ["not", "isMac"]], ["else", "wantCtrlExplicit"]]
+    },
+    {
+      "name": "shouldBypassInputGuard",
+      "doc": "Returns true iff a keyboard shortcut may fire while focus is inside an editable input control.",
+      "params": [
+        ["allowInInput", "boolean"],
+        ["hasMod", "boolean"],
+        ["wantMeta", "boolean"],
+        ["wantCtrl", "boolean"],
+        ["lowerKey", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "allowInInput",
+        "hasMod",
+        "wantMeta",
+        "wantCtrl",
+        ["value/equals?", "lowerKey", "escape"]
+      ]
+    },
+    {
+      "name": "matchesShortcutModifiers",
+      "doc": "Returns true iff event modifier flags and editable-target guard match the resolved shortcut requirements.",
+      "params": [
+        ["eventMeta", "boolean"],
+        ["eventCtrl", "boolean"],
+        ["eventAlt", "boolean"],
+        ["eventShift", "boolean"],
+        ["wantMeta", "boolean"],
+        ["wantCtrl", "boolean"],
+        ["wantAlt", "boolean"],
+        ["wantShift", "boolean"],
+        ["bypassInputGuard", "boolean"],
+        ["targetEditable", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["value/equals?", "eventMeta", "wantMeta"],
+        ["value/equals?", "eventCtrl", "wantCtrl"],
+        ["value/equals?", "eventAlt", "wantAlt"],
+        ["value/equals?", "eventShift", "wantShift"],
+        ["or", "bypassInputGuard", ["not", "targetEditable"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "mod maps strictly to meta on macOS and ctrl on non-macOS",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?isMac", "?exp"],
+          [
+            "and",
+            ["in", "?isMac", ["quote", [true, false]]],
+            ["in", "?exp", ["quote", [true, false]]],
+            [
+              "or",
+              ["not", ["=", ["expectedMetaModifier", true, "?exp", "?isMac"], "?isMac"]],
+              ["not", ["=", ["expectedCtrlModifier", true, "?exp", "?isMac"], ["not", "?isMac"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "unmodified plain keys are blocked inside editable controls unless allowInInput or escape",
+      "goal": [
+        "and",
+        ["=", ["shouldBypassInputGuard", false, false, false, false, "k"], false],
+        ["=", ["shouldBypassInputGuard", false, false, false, false, "escape"], true],
+        ["=", ["shouldBypassInputGuard", true, false, false, false, "k"], true],
+        ["=", ["shouldBypassInputGuard", false, true, false, false, "k"], true]
+      ]
+    },
+    {
+      "name": "isEditableTagName accepts INPUT, TEXTAREA, SELECT and rejects DIV, BUTTON, SPAN",
+      "goal": [
+        "and",
+        ["=", ["isEditableTagName", "INPUT"], true],
+        ["=", ["isEditableTagName", "TEXTAREA"], true],
+        ["=", ["isEditableTagName", "SELECT"], true],
+        ["=", ["isEditableTagName", "DIV"], false],
+        ["=", ["isEditableTagName", "BUTTON"], false]
+      ]
+    },
+    {
+      "name": "matchesShortcutModifiers rejects editable target when bypassInputGuard is false",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?m", "?c", "?a", "?s"],
+          [
+            "and",
+            ["in", "?m", ["quote", [true, false]]],
+            ["in", "?c", ["quote", [true, false]]],
+            ["in", "?a", ["quote", [true, false]]],
+            ["in", "?s", ["quote", [true, false]]],
+            ["=", ["matchesShortcutModifiers", "?m", "?c", "?a", "?s", "?m", "?c", "?a", "?s", false, true], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

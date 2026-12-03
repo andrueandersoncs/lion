@@ -20,6 +20,7 @@ import { LogicDatabase } from "@lionlang/core/logic/database";
 import { verifyProof } from "@lionlang/core/logic/proof";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import { elementOverflowsContainerX } from "./oracle-physics-kernel.ts";
 import type { TransitionDescriptor, UiUxSpec } from "./verify.ts";
 
 // ---------------------------------------------------------------------------
@@ -529,6 +530,9 @@ const emitContainerOverflowFact = (
   ) {
     return;
   }
+  const overflows =
+    node.overflowsContainer ??
+    elementOverflowsContainerX(node.scrollWidth ?? 0, node.clientWidth ?? 0, 1);
   facts.push([
     "dom_container_overflow",
     snapId,
@@ -536,7 +540,7 @@ const emitContainerOverflowFact = (
     node.scrollWidth ?? 0,
     node.clientWidth ?? 0,
     node.parentRight ?? 0,
-    node.overflowsContainer ? 1 : 0,
+    overflows ? 1 : 0,
   ]);
 };
 

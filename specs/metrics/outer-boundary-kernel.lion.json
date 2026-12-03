@@ -1,0 +1,92 @@
+{
+  "module": "metrics-outer-boundary-kernel",
+  "target": "packages/metrics/src/outer-boundary-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified source-file host-boundary role classifier and coverage percentage kernel for @lionlang/metrics policy.",
+  "functions": [
+    {
+      "name": "classifyHostRoleFromSignals",
+      "doc": "Deterministically classifies a non-test TypeScript/TSX file into its canonical HostBoundaryRole from structural signals.",
+      "params": [
+        ["isStage0Seed", "boolean"],
+        ["isGeneratedSpec", "boolean"],
+        ["isExternalGen", "boolean"],
+        ["isTsx", "boolean"],
+        ["importsTypescript", "boolean"],
+        ["hasHostIoSignal", "boolean"]
+      ],
+      "returns": "\"generated-external\" | \"generated-from-lion-spec\" | \"host-io\" | \"pure-extractable\" | \"stage0-seed\" | \"ts-ast-tooling\" | \"ui-jsx\"",
+      "body": [
+        "cond",
+        ["isStage0Seed", "stage0-seed"],
+        ["isGeneratedSpec", "generated-from-lion-spec"],
+        ["isExternalGen", "generated-external"],
+        ["isTsx", "ui-jsx"],
+        ["importsTypescript", "ts-ast-tooling"],
+        ["hasHostIoSignal", "host-io"],
+        ["else", "pure-extractable"]
+      ]
+    },
+    {
+      "name": "isHostBoundaryRole",
+      "doc": "Returns true iff a classified role counts toward a package's handwritten host-boundary budget.",
+      "params": [["role", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "role", "host-io"],
+        ["value/equals?", "role", "ts-ast-tooling"],
+        ["value/equals?", "role", "ui-jsx"],
+        ["value/equals?", "role", "generated-external"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "Stage-0 seed precedence dominates all other signals",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?g", "?e", "?x", "?t", "?h"],
+          [
+            "and",
+            ["in", "?g", ["quote", [true, false]]],
+            ["in", "?e", ["quote", [true, false]]],
+            ["in", "?x", ["quote", [true, false]]],
+            ["in", "?t", ["quote", [true, false]]],
+            ["in", "?h", ["quote", [true, false]]],
+            ["not", ["=", ["classifyHostRoleFromSignals", true, "?g", "?e", "?x", "?t", "?h"], "stage0-seed"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "spec-generated files never count toward the host-boundary budget",
+      "goal": [
+        "and",
+        ["=", ["isHostBoundaryRole", "generated-from-lion-spec"], false],
+        ["=", ["isHostBoundaryRole", "stage0-seed"], false],
+        ["=", ["isHostBoundaryRole", "pure-extractable"], false]
+      ]
+    },
+    {
+      "name": "all four host roles (host-io, ts-ast-tooling, ui-jsx, generated-external) count toward host boundary",
+      "goal": [
+        "and",
+        ["=", ["isHostBoundaryRole", "host-io"], true],
+        ["=", ["isHostBoundaryRole", "ts-ast-tooling"], true],
+        ["=", ["isHostBoundaryRole", "ui-jsx"], true],
+        ["=", ["isHostBoundaryRole", "generated-external"], true]
+      ]
+    },
+    {
+      "name": "a non-seed, non-generated, non-TSX file without TypeScript or host-IO signals is pure-extractable",
+      "goal": [
+        "=",
+        ["classifyHostRoleFromSignals", false, false, false, false, false, false],
+        "pure-extractable"
+      ]
+    }
+  ]
+}

@@ -22,9 +22,11 @@ import {
   buildStandingConstraints,
   collectStandingConstraintsByProbeKey as collectStandingConstraintsFromNotes,
   collectTargetPathsFromProbes,
+  finalizePlanReport,
   formatPlanReportText,
   type StandingConstraint as PlanStandingConstraint,
 } from "./plan-constraints.ts";
+import { isPlanReportComplete } from "./plan-kernel.ts";
 import { writePlanScaffoldFiles } from "./plan-scaffold-io.ts";
 import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
 import {
@@ -1018,11 +1020,18 @@ export const evaluatePlan = (
       subject: String(row.subject),
     }));
 
+    const complete =
+      result.complete &&
+      isPlanReportComplete(
+        satisfied.length,
+        pending.length,
+        unprobed.length,
+        quoteErrors.length,
+        schemaErrors.length,
+        0
+      );
     return {
-      complete:
-        result.complete &&
-        quoteErrors.length === 0 &&
-        schemaErrors.length === 0,
+      complete,
       pending,
       quoteErrors,
       satisfied,
@@ -1363,25 +1372,13 @@ export const checkPlan = (
       planProbeKeys,
       env
     );
-    const report: PlanReport =
-      frictionErrors.length === 0 &&
-      atRiskErrors.length === 0 &&
-      standingConstraints.length === 0
-        ? rawReport
-        : {
-            ...rawReport,
-            ...(atRiskErrors.length > 0 ? { atRiskErrors } : {}),
-            ...(standingConstraints.length > 0 ? { standingConstraints } : {}),
-            complete:
-              rawReport.complete &&
-              frictionErrors.length === 0 &&
-              atRiskErrors.length === 0,
-            schemaErrors: [...rawReport.schemaErrors, ...frictionErrors],
-          };
-    return {
-      ok: report.complete,
-      text: formatPlanReport(topicOrPath, report),
-    };
+    const report: PlanReport = finalizePlanReport(
+      rawReport,
+      frictionErrors,
+      atRiskErrors,
+      standingConstraints
+    );
+    return { ok: report.complete, text: formatPlanReport(topicOrPath, report) };
   });
 
 const TOPIC_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;

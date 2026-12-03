@@ -16,6 +16,7 @@
   },
   "exports": {
     ".": "./dist/index.mjs",
+    "./binding-kernel": "./dist/binding-kernel.mjs",
     "./package.json": "./package.json"
   },
   "files": [

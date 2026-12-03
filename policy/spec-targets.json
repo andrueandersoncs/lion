@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/runtime-kernel.lion.json",
+      "target": "packages/agent/src/runtime-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/admission-kernel.lion.json",
+      "target": "packages/cli/src/admission-kernel.ts"
+    },
+    {
       "spec": "specs/cli/ossie-kernel.lion.json",
       "target": "packages/cli/src/ossie-kernel.ts"
     },
@@ -11,6 +19,10 @@
     {
       "spec": "specs/cli/repl-server-kernel.lion.json",
       "target": "packages/cli/src/repl-server-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/tenants-kernel.lion.json",
+      "target": "packages/cli/src/tenants-kernel.ts"
     },
     {
       "spec": "specs/analysis-analyze.lion.json",
@@ -621,8 +633,16 @@
       "target": "packages/core/src/numbers/exact.ts"
     },
     {
+      "spec": "specs/examples/cloudflare-do-kernel.lion.json",
+      "target": "packages/examples/cloudflare-do-kernel.ts"
+    },
+    {
       "spec": "specs/history/changelog.lion.json",
       "target": "packages/history/src/changelog.ts"
+    },
+    {
+      "spec": "specs/history/plan-kernel.lion.json",
+      "target": "packages/history/src/plan-kernel.ts"
     },
     {
       "spec": "specs/metrics/affected-entry.lion.json",
@@ -663,6 +683,10 @@
     {
       "spec": "specs/metrics/mutations.lion.json",
       "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/outer-boundary-kernel.lion.json",
+      "target": "packages/metrics/src/outer-boundary-kernel.ts"
     },
     {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
@@ -737,6 +761,10 @@
       "target": "packages/repl/src/editor/ontology-tab.ts"
     },
     {
+      "spec": "specs/repl/parse-kernel.lion.json",
+      "target": "packages/repl/src/editor/parse-kernel.ts"
+    },
+    {
       "spec": "specs/repl/proof-inspector.lion.json",
       "target": "packages/repl/src/editor/proof-inspector.ts"
     },
@@ -755,6 +783,10 @@
     {
       "spec": "specs/site-runtime/barrel.lion.json",
       "target": "packages/site-runtime/src/barrel.ts"
+    },
+    {
+      "spec": "specs/site-runtime/evaluate-kernel.lion.json",
+      "target": "packages/site-runtime/src/evaluate-kernel.ts"
     },
     {
       "spec": "specs/site-runtime/example-speed-kernel.lion.json",
@@ -785,6 +817,10 @@
       "target": "packages/site-runtime/src/site-catalog.ts"
     },
     {
+      "spec": "specs/typesafe-ai/binding-kernel.lion.json",
+      "target": "packages/typesafe-ai/src/binding-kernel.ts"
+    },
+    {
       "spec": "specs/ui/artifact.lion.json",
       "target": "packages/ui/src/artifact.ts"
     },
@@ -795,6 +831,10 @@
     {
       "spec": "specs/ui/bindings.lion.json",
       "target": "packages/ui/src/bindings.ts"
+    },
+    {
+      "spec": "specs/ui/browser-shortcuts-kernel.lion.json",
+      "target": "packages/ui/src/browser-shortcuts-kernel.ts"
     },
     {
       "spec": "specs/ui/craft-rules.lion.json",
@@ -813,6 +853,10 @@
       "target": "packages/ui/src/lower-ui.ts"
     },
     {
+      "spec": "specs/ui/oracle-physics-kernel.lion.json",
+      "target": "packages/ui/src/oracle-physics-kernel.ts"
+    },
+    {
       "spec": "specs/ui/render-rich.lion.json",
       "target": "packages/ui/src/render-rich.ts"
     },
@@ -827,12 +871,19 @@
     {
       "spec": "specs/ui/vdom.lion.json",
       "target": "packages/ui/src/vdom.ts"
+    },
+    {
+      "spec": "specs/ui/verify-color-kernel.lion.json",
+      "target": "packages/ui/src/verify-color-kernel.ts"
     }
   ],
   "targets": [
+    "packages/agent/src/runtime-kernel.ts",
+    "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
     "packages/cli/src/repl-server-kernel.ts",
+    "packages/cli/src/tenants-kernel.ts",
     "packages/core/src/analysis/analyze.ts",
     "packages/core/src/analysis/autofix-patch.ts",
     "packages/core/src/analysis/autofix.ts",
@@ -985,7 +1036,9 @@
     "packages/core/src/numbers/calendar-kernel.ts",
     "packages/core/src/numbers/exact-math.ts",
     "packages/core/src/numbers/exact.ts",
+    "packages/examples/cloudflare-do-kernel.ts",
     "packages/history/src/changelog.ts",
+    "packages/history/src/plan-kernel.ts",
     "packages/metrics/affected.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
@@ -996,6 +1049,7 @@
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/probe-ast.ts",
@@ -1014,11 +1068,13 @@
     "packages/repl/src/editor/graph-portals.ts",
     "packages/repl/src/editor/live-server-panel.ts",
     "packages/repl/src/editor/ontology-tab.ts",
+    "packages/repl/src/editor/parse-kernel.ts",
     "packages/repl/src/editor/proof-inspector.ts",
     "packages/repl/src/editor/repl-ui.ts",
     "packages/repl/src/editor/types.ts",
     "packages/repl/src/editor/worker-client.ts",
     "packages/site-runtime/src/barrel.ts",
+    "packages/site-runtime/src/evaluate-kernel.ts",
     "packages/site-runtime/src/example-speed-kernel.ts",
     "packages/site-runtime/src/example-speed.ts",
     "packages/site-runtime/src/llms-txt.ts",
@@ -1026,16 +1082,20 @@
     "packages/site-runtime/src/render-index.ts",
     "packages/site-runtime/src/render-ui-html.ts",
     "packages/site-runtime/src/site-catalog.ts",
+    "packages/typesafe-ai/src/binding-kernel.ts",
     "packages/ui/src/artifact.ts",
     "packages/ui/src/barrel.ts",
     "packages/ui/src/bindings.ts",
+    "packages/ui/src/browser-shortcuts-kernel.ts",
     "packages/ui/src/craft-rules.ts",
     "packages/ui/src/dom.ts",
     "packages/ui/src/lower-proof.ts",
     "packages/ui/src/lower-ui.ts",
+    "packages/ui/src/oracle-physics-kernel.ts",
     "packages/ui/src/render-rich.ts",
     "packages/ui/src/types.ts",
     "packages/ui/src/vdom-kernel.ts",
-    "packages/ui/src/vdom.ts"
+    "packages/ui/src/vdom.ts",
+    "packages/ui/src/verify-color-kernel.ts"
   ]
 }

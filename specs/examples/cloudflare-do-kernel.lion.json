@@ -1,0 +1,95 @@
+{
+  "module": "examples-cloudflare-do-kernel",
+  "target": "packages/examples/cloudflare-do-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified Durable Object HTTP route dispatch, read/write mutability classification, and tenant prefix isolation kernel for @lionlang/examples.",
+  "functions": [
+    {
+      "name": "classifyDoRoute",
+      "doc": "Maps an HTTP (method, pathname) pair to its canonical Lion Durable Object action, or 'not_found'.",
+      "params": [
+        ["method", "string"],
+        ["pathname", "string"]
+      ],
+      "returns": "\"calm\" | \"commit\" | \"compact\" | \"eval\" | \"merkle\" | \"not_found\" | \"prolly_blocks\"",
+      "body": [
+        "cond",
+        [["and", ["value/equals?", "method", "GET"], ["value/equals?", "pathname", "/merkle"]], "merkle"],
+        [["and", ["value/equals?", "method", "GET"], ["value/equals?", "pathname", "/calm"]], "calm"],
+        [["and", ["value/equals?", "method", "POST"], ["value/equals?", "pathname", "/prolly/blocks"]], "prolly_blocks"],
+        [["and", ["value/equals?", "method", "POST"], ["value/equals?", "pathname", "/compact"]], "compact"],
+        [["and", ["value/equals?", "method", "POST"], ["value/equals?", "pathname", "/eval"]], "eval"],
+        [["and", ["value/equals?", "method", "POST"], ["value/equals?", "pathname", "/commit"]], "commit"],
+        ["else", "not_found"]
+      ]
+    },
+    {
+      "name": "isMutatingDoAction",
+      "doc": "Returns true iff a Durable Object route action writes or compacts durable storage.",
+      "params": [["action", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "action", "commit"],
+        ["value/equals?", "action", "compact"]
+      ]
+    },
+    {
+      "name": "doTenantStoragePrefix",
+      "doc": "Formats the isolated Durable Object KV prefix for a tenant ID.",
+      "params": [["tenantId", "string"]],
+      "returns": "string",
+      "body": ["string/concat", "tenant/", "tenantId"]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "GET requests never dispatch to mutating Durable Object actions",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?path"],
+          [
+            "and",
+            ["in", "?path", ["quote", ["/merkle", "/calm", "/prolly/blocks", "/compact", "/eval", "/commit", "/other"]]],
+            ["=", ["isMutatingDoAction", ["classifyDoRoute", "GET", "?path"]], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "all six documented Durable Object endpoints dispatch uniquely",
+      "goal": [
+        "and",
+        ["=", ["classifyDoRoute", "GET", "/merkle"], "merkle"],
+        ["=", ["classifyDoRoute", "GET", "/calm"], "calm"],
+        ["=", ["classifyDoRoute", "POST", "/prolly/blocks"], "prolly_blocks"],
+        ["=", ["classifyDoRoute", "POST", "/compact"], "compact"],
+        ["=", ["classifyDoRoute", "POST", "/eval"], "eval"],
+        ["=", ["classifyDoRoute", "POST", "/commit"], "commit"],
+        ["=", ["classifyDoRoute", "DELETE", "/commit"], "not_found"]
+      ]
+    },
+    {
+      "name": "only commit and compact are classified as mutating actions",
+      "goal": [
+        "and",
+        ["=", ["isMutatingDoAction", "commit"], true],
+        ["=", ["isMutatingDoAction", "compact"], true],
+        ["=", ["isMutatingDoAction", "eval"], false],
+        ["=", ["isMutatingDoAction", "merkle"], false],
+        ["=", ["isMutatingDoAction", "calm"], false],
+        ["=", ["isMutatingDoAction", "prolly_blocks"], false]
+      ]
+    },
+    {
+      "name": "doTenantStoragePrefix isolates distinct tenant IDs under tenant/",
+      "goal": [
+        "and",
+        ["=", ["doTenantStoragePrefix", "acme"], "tenant/acme"],
+        ["not", ["=", ["doTenantStoragePrefix", "acme"], ["doTenantStoragePrefix", "beta"]]]
+      ]
+    }
+  ]
+}

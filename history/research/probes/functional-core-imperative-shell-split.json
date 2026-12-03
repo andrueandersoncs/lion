@@ -1,0 +1,114 @@
+[
+  {
+    "area": "metrics",
+    "case": "all-10-packages-have-specs",
+    "program": [
+      "begin",
+      ["define", "targets", ["object/get", ["repo/json", "policy/spec-targets.json"], ["quote", "targets"]]],
+      ["define", "hasPkg", ["lambda", ["prefix"], ["array/includes?", ["array/map", "targets", ["lambda", ["t"], ["string/startsWith", "t", "prefix"]]], true]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["hasPkg", "packages/agent/"],
+            ["hasPkg", "packages/cli/"],
+            ["hasPkg", "packages/core/"],
+            ["hasPkg", "packages/examples/"],
+            ["hasPkg", "packages/history/"],
+            ["hasPkg", "packages/metrics/"],
+            ["hasPkg", "packages/repl/"],
+            ["hasPkg", "packages/site-runtime/"],
+            ["hasPkg", "packages/typesafe-ai/"],
+            ["hasPkg", "packages/ui/"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "outer-verified-kernels-expanded",
+    "program": [
+      "begin",
+      ["define", "specFiles", ["repo/files", "specs"]],
+      ["define", "outerKernels", [
+        "array/filter",
+        "specFiles",
+        [
+          "lambda",
+          ["f"],
+          [
+            "and",
+            ["string/endsWith", "f", ".lion.json"],
+            ["boolean/not", ["string/includes", ["repo/read", "f"], "packages/core/"]],
+            ["string/includes", ["repo/read", "f"], "\"tier\": \"verified-kernel\""],
+            ["boolean/not", ["string/includes", ["repo/read", "f"], "\"runtimeOnly\""]]
+          ]
+        ]
+      ]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "outerKernels"], 20],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "outer-policy-ratchet-enforced",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/read", "policy/invariants/outer-host-boundary.json"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy/outer-host-boundary.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "inv", "package_generated_floor"],
+            ["string/includes", "inv", "package_host_loc_ceiling"],
+            ["string/includes", "inv", "outer-generated-floor-violation"],
+            ["string/includes", "inv", "outer-host-loc-ceiling-exceeded"],
+            ["string/includes", "pol", "outer-boundary-kernel"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "functional-core-shell-splits-wired",
+    "program": [
+      "begin",
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", ["repo/read", "packages/ui/src/browser-runtime.ts"], "browser-shortcuts-kernel"],
+            ["string/includes", ["repo/read", "packages/ui/src/verify.ts"], "verify-color-kernel"],
+            ["string/includes", ["repo/read", "packages/ui/src/oracle.ts"], "oracle-physics-kernel"],
+            ["string/includes", ["repo/read", "packages/cli/src/admission.ts"], "admission-kernel"],
+            ["string/includes", ["repo/read", "packages/cli/src/tenants.ts"], "tenants-kernel"],
+            ["string/includes", ["repo/read", "packages/repl/src/editor/parse.ts"], "parse-kernel"],
+            ["string/includes", ["repo/read", "packages/site-runtime/src/evaluate.ts"], "evaluate-kernel"],
+            ["string/includes", ["repo/read", "packages/typesafe-ai/src/index.ts"], "binding-kernel"],
+            ["string/includes", ["repo/read", "packages/examples/cloudflare-do.ts"], "cloudflare-do-kernel"],
+            ["string/includes", ["repo/read", "packages/agent/src/runtime.ts"], "runtime-kernel"],
+            ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "plan-kernel"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

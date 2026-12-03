@@ -1,0 +1,80 @@
+{
+  "module": "typesafe-ai-binding-kernel",
+  "target": "packages/typesafe-ai/src/binding-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified namespace qualification and exported member classification kernel for @lionlang/typesafe-ai.",
+  "functions": [
+    {
+      "name": "qualifyTypesafeBinding",
+      "doc": "Qualifies a TypeSafe module member name under the given Lion namespace prefix.",
+      "params": [
+        ["namespace", "string"],
+        ["member", "string"]
+      ],
+      "returns": "string",
+      "body": ["string/concat", "namespace", "/", "member"]
+    },
+    {
+      "name": "isKnownTypesafeMember",
+      "doc": "Returns true iff member is one of the documented TypeSafe Lion module bindings.",
+      "params": [["member", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "member", "symbol"],
+        ["value/equals?", "member", "noul"],
+        ["value/equals?", "member", "choice"],
+        ["value/equals?", "member", "score"],
+        ["value/equals?", "member", "system-one"],
+        ["value/equals?", "member", "models"]
+      ]
+    },
+    {
+      "name": "isNetworkTypesafeMember",
+      "doc": "Returns true iff invoking the member performs an upstream TypeSafe HTTP network call.",
+      "params": [["member", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "member", "system-one"],
+        ["value/equals?", "member", "models"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "qualifyTypesafeBinding formats namespace/member deterministically",
+      "goal": [
+        "and",
+        ["=", ["qualifyTypesafeBinding", "typesafe", "system-one"], "typesafe/system-one"],
+        ["=", ["qualifyTypesafeBinding", "typesafe", "choice"], "typesafe/choice"],
+        ["=", ["qualifyTypesafeBinding", "jev", "models"], "jev/models"]
+      ]
+    },
+    {
+      "name": "every network TypeSafe member is also a known TypeSafe member",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?m"],
+          [
+            "and",
+            ["in", "?m", ["quote", ["symbol", "noul", "choice", "score", "system-one", "models", "unknown"]]],
+            ["=", ["isNetworkTypesafeMember", "?m"], true],
+            ["=", ["isKnownTypesafeMember", "?m"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "pure prompt builders (noul, choice, score) are never classified as network calls",
+      "goal": [
+        "and",
+        ["=", ["isNetworkTypesafeMember", "noul"], false],
+        ["=", ["isNetworkTypesafeMember", "choice"], false],
+        ["=", ["isNetworkTypesafeMember", "score"], false]
+      ]
+    }
+  ]
+}
