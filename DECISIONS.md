@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 477 questions have been decided, 251 records explain them, and of what the records assert, 1315 hold when Lion is run, 0 are broken, 649 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 479 questions have been decided, 252 records explain them, and of what the records assert, 1319 hold when Lion is run, 0 are broken, 651 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -483,6 +483,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`metrics-cli-flag-validation-policy`](#metrics-cli-flag-validation-policy) | `metrics-cli-flag-validation-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 | 2026-12-03 | [`spec-extracted-complete-probe-hints`](#spec-extracted-complete-probe-hints) | `spec-extracted-complete-probe-hints` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 | 2026-12-03 | [`unsanitized-git-spawn-policy`](#unsanitized-git-spawn-policy) | `unsanitized-git-spawn-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
+| 2026-12-03 | [`extract-spec-ast-validator-into-spec-grammar-rules`](#extract-spec-ast-validator-into-spec-grammar-rules) | `lion-extracted-spec-ast-validator` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
+| 2026-12-03 | [`extract-stage0-presync-before-stage1`](#extract-stage0-presync-before-stage1) | `stage0-presync-drifted-bootstrap-specs` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
 
 <a id="program-representation"></a>
 
@@ -11248,3 +11250,44 @@ Now: `spec-extracted-complete-probe-hints`.
 Now: `unsanitized-git-spawn-policy`.
 
 - 2026-12-03 `unsanitized-git-spawn-policy`: `unsanitized-git-spawn-policy` over `manual-review-of-git-spawns`: "A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option." (`git-spawn-env-cli-flags-and-probe-hints.json`)
+
+<a id="extract-spec-ast-validator-into-spec-grammar-rules"></a>
+
+## extract-spec-ast-validator-into-spec-grammar-rules
+
+Now: `lion-extracted-spec-ast-validator`.
+
+- 2026-12-03 `extract-spec-ast-validator-into-spec-grammar-rules`: `lion-extracted-spec-ast-validator` over `keep-handwritten-ast-walker-in-extract-ts`: "extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines" (`root-stage0-presync-and-spec-ast-extraction.json`)
+
+<a id="root-stage0-presync-and-spec-ast-extraction"></a>
+
+### Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator
+
+Recorded 2026-12-03 in `history/notes/root-stage0-presync-and-spec-ast-extraction.json`.
+
+**Context.** Two systemic engineering frictions remained after adding whole-class spec schema validation: (1) editing an extractor-bootstrap spec like spec-grammar-rules.lion.json alongside other changes caused bun run extract --changed to load the stale on-disk target into Stage-1 before regenerating it, and (2) handwritten packages/metrics/src/extract-ts.ts reached 981/1,000 lines because its 340-line pure AST walker stayed outside specs/metrics/spec-grammar-rules.lion.json.
+
+**Decision.** We will pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only, and extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines.
+
+**Consequences.** Eliminates stale-in-memory extractor bootstrap failures permanently across all specs/metrics/*.lion.json and specs/lion-compiler.lion.json without mutating --check runs, unifies all pure spec validation inside one declarative Lion spec, and drops packages/metrics/src/extract-ts.ts by over 300 handwritten lines.
+
+**Alternatives considered.**
+
+- Require manual bun run extract --spec <bootstrap-spec> before bun run extract --changed and keep the 340-line AST walker handwritten inside extract-ts.ts. Leaves stale in-memory bootstrap specs failing multi-spec --changed runs whenever extractor rules/compilers change, and keeps handwritten extract-ts.ts at 981/1,000 lines with little headroom.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-stage0-presync-before-stage1`: `stage0-presync-drifted-bootstrap-specs`. "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only"
+- Holds when Lion is run: rule `extract-presyncs-drifted-bootstrap-specs-before-stage1` holds. "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only"
+- Holds when Lion is run: `extract-stage0-presyncs-drifted-bootstrap-specs` is `supported`. "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only"
+- Stated, not checked by running Lion: decided `extract-spec-ast-validator-into-spec-grammar-rules`: `lion-extracted-spec-ast-validator`. "extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines"
+- Holds when Lion is run: rule `pure-spec-ast-validator-lives-in-spec-grammar-rules` holds. "extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines"
+- Holds when Lion is run: `spec-ast-validator-extracted-and-extract-ts-shrunk` is `supported`. "extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines"
+
+<a id="extract-stage0-presync-before-stage1"></a>
+
+## extract-stage0-presync-before-stage1
+
+Now: `stage0-presync-drifted-bootstrap-specs`.
+
+- 2026-12-03 `extract-stage0-presync-before-stage1`: `stage0-presync-drifted-bootstrap-specs` over `manual-two-step-extract-spec-sequencing`: "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only" (`root-stage0-presync-and-spec-ast-extraction.json`)

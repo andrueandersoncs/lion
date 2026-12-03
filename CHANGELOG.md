@@ -283,6 +283,8 @@
 - Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get. (`complete-probe-dialect-hints` is `supported`)
 - Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant. (`metrics-cli-flag-validation-policy` is `supported`)
 - A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option. (`unsanitized-git-spawn-policy` is `supported`)
+- pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only (`extract-stage0-presyncs-drifted-bootstrap-specs` is `supported`)
+- extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines (`spec-ast-validator-extracted-and-extract-ts-shrunk` is `supported`)
 
 ### Fixed
 
@@ -529,6 +531,8 @@
 - Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant. (`metrics-cli-flag-validation-policy`: `metrics-cli-flag-validation-policy` over `opt-in-per-cli-flag-checks`)
 - Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get. (`spec-extracted-complete-probe-hints`: `spec-extracted-complete-probe-hints` over `partial-inline-probe-cheatsheet`)
 - A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option. (`unsanitized-git-spawn-policy`: `unsanitized-git-spawn-policy` over `manual-review-of-git-spawns`)
+- extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines (`extract-spec-ast-validator-into-spec-grammar-rules`: `lion-extracted-spec-ast-validator` over `keep-handwritten-ast-walker-in-extract-ts`)
+- pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only (`extract-stage0-presync-before-stage1`: `stage0-presync-drifted-bootstrap-specs` over `manual-two-step-extract-spec-sequencing`)
 
 ### Rules
 
@@ -853,6 +857,8 @@
 - validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts (rule `extract-rejects-unknown-spec-keys-and-empty-generic-collections`)
 - extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json (rule `probes-quote-canonical-binding-string-needles`)
 - Enforce sanitized git spawn environments, universal metrics CLI flag validation, and spec-extracted complete probe dialect hints across the monorepo. (rule `git-spawn-cli-flags-and-probe-hints-invariant`)
+- pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only (rule `extract-presyncs-drifted-bootstrap-specs-before-stage1`)
+- extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines (rule `pure-spec-ast-validator-lives-in-spec-grammar-rules`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

@@ -14,8 +14,7 @@
             "and",
             ["string/includes", "rules", "validateSpecSchema"],
             ["string/includes", "rules", "checkUntypedEmptyCollection"],
-            ["string/includes", "ext", "validateSpecSchema"],
-            ["string/includes", "ext", "checkUntypedEmptyCollection"],
+            ["string/includes", "ext", "validateSpecAst"],
             ["string/includes", "tests", "validateSpecSchema"],
             ["string/includes", "tests", "WeakMap"]
           ],

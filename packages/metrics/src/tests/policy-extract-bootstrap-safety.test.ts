@@ -16,7 +16,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  hasExecutableSpecDrift,
   isRecoverableBootstrapImportError,
+  preSyncDriftedBootstrapSpecs,
   runStage0Emit,
 } from "../../extract.ts";
 import { load } from "../lion.ts";
@@ -221,6 +223,78 @@ describe("modular policy extension: extract-bootstrap-safety & Stage-0 recovery"
       }
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "hasExecutableSpecDrift ignores verified theorem header comments and preSyncDriftedBootstrapSpecs updates only drifted or missing bootstrap targets",
+    {
+      fnName: identArb,
+      nextVal: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 101, maximum: 200 }))
+      ),
+      prevVal: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))
+      ),
+    },
+    ({ fnName, nextVal, prevVal }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-presync-"));
+      try {
+        mkdirSync(join(root, "specs/metrics"), { recursive: true });
+        const specAbs = join(root, `specs/metrics/${fnName}.lion.json`);
+        const targetRel = `packages/metrics/src/${fnName}.ts`;
+        const targetAbs = join(root, targetRel);
+        const makeSpec = (val: number) =>
+          JSON.stringify({
+            description: "Stage-0 pre-sync test spec",
+            functions: [
+              {
+                body: ["number/add", "x", val],
+                export: true,
+                name: `${fnName}Fn`,
+                params: [["x", "number"]],
+                returns: "number",
+              },
+            ],
+            module: `metrics-${fnName}`,
+            target: targetRel,
+            theorems: [],
+            tier: "compiled-module",
+          });
+
+        writeFileSync(specAbs, makeSpec(prevVal));
+        const firstSync = preSyncDriftedBootstrapSpecs(root);
+        expect(firstSync.emittedTargets).toEqual([targetRel]);
+        expect(firstSync.syncedSpecPaths).toEqual([specAbs]);
+
+        const stage0Text = readFileSync(targetAbs, "utf8");
+        const withTheoremComment = stage0Text.replace(
+          " * Formally verified in Lion (`proof/valid?` = true):\n",
+          " * Formally verified in Lion (`proof/valid?` = true):\n * - [prove] example theorem (proved: true, proof/valid?: true)\n"
+        );
+        expect(hasExecutableSpecDrift(withTheoremComment, stage0Text)).toBe(
+          false
+        );
+
+        writeFileSync(targetAbs, withTheoremComment);
+        const cleanSync = preSyncDriftedBootstrapSpecs(root);
+        expect(cleanSync.emittedTargets).toEqual([]);
+        expect(readFileSync(targetAbs, "utf8")).toBe(withTheoremComment);
+
+        writeFileSync(specAbs, makeSpec(nextVal));
+        const driftSync = preSyncDriftedBootstrapSpecs(root);
+        expect(driftSync.emittedTargets).toEqual([targetRel]);
+        expect(readFileSync(targetAbs, "utf8")).toContain(String(nextVal));
+        expect(
+          hasExecutableSpecDrift(
+            withTheoremComment,
+            readFileSync(targetAbs, "utf8")
+          )
+        ).toBe(true);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 20 } }
   );
 
   it.prop(

@@ -12,7 +12,7 @@
           [
             "boolean/and",
             ["string/includes", "rules", ["quote", "\"array/spread\""]],
-            ["string/includes", "src", ["quote", "compiles as an IIFE"]]
+            ["string/includes", ["string/concat", "src", "\n", "rules"], ["quote", "compiles as an IIFE"]]
           ],
           ["quote", "works"]
         ],

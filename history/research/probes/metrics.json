@@ -513,8 +513,16 @@
         "define",
         "src",
         [
-          "repo/read",
-          "packages/metrics/src/extract-ts.ts"
+          "string/concat",
+          [
+            "repo/read",
+            "packages/metrics/src/extract-ts.ts"
+          ],
+          "\n",
+          [
+            "repo/read",
+            "packages/metrics/src/spec-grammar-rules.ts"
+          ]
         ]
       ],
       [
@@ -816,8 +824,16 @@
         "define",
         "src",
         [
-          "repo/read",
-          "packages/metrics/src/extract-ts.ts"
+          "string/concat",
+          [
+            "repo/read",
+            "packages/metrics/src/extract-ts.ts"
+          ],
+          "\n",
+          [
+            "repo/read",
+            "packages/metrics/src/spec-grammar-rules.ts"
+          ]
         ]
       ],
       [

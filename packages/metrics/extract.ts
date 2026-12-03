@@ -33,11 +33,25 @@ import {
 } from "./src/spec-manifest.ts";
 
 const STAGE0_RECOVERED_ENV = "LION_EXTRACT_STAGE0_RECOVERED";
+const VERIFIED_THEOREM_COMMENT_RE =
+  /^ \* - \[(?:prove|invariant|calc)\] .*\n/gm;
 
 const lazyRequire = createRequire(import.meta.url);
 
 const normalizeTrailingNewline = (code: string): string =>
   code.endsWith("\n") ? code : `${code}\n`;
+
+/**
+ * Returns true when an on-disk generated target differs from its Stage-0
+ * emission in executable code (ignoring verified theorem summary comment lines
+ * stamped by Stage-1).
+ */
+export const hasExecutableSpecDrift = (
+  existingSource: string,
+  stage0Source: string
+): boolean =>
+  existingSource.replace(VERIFIED_THEOREM_COMMENT_RE, "") !==
+  stage0Source.replace(VERIFIED_THEOREM_COMMENT_RE, "");
 
 /**
  * Returns true when an error thrown while dynamically loading Stage-1 extractor
@@ -127,6 +141,74 @@ export const runStage0Emit = (
   }
 
   return { emitted, specCount: targets.length };
+};
+
+/**
+ * Pre-syncs any extractor-bootstrap spec (`specs/lion-compiler.lion.json` and
+ * `specs/metrics/**\/*.lion.json`) whose on-disk target is missing or has
+ * executable-code drift relative to Stage-0 output, BEFORE Stage-1 modules are
+ * dynamically imported. Leaves clean verified targets untouched and skips specs
+ * with temporary syntax errors so Stage-1's full validator reports them.
+ */
+export const preSyncDriftedBootstrapSpecs = (
+  repoRoot: string,
+  extraSpecs?: readonly string[]
+): {
+  readonly emittedTargets: readonly string[];
+  readonly syncedSpecPaths: readonly string[];
+} => {
+  const allDiscovered = listSpecFilesRecursive(repoRoot);
+  const allLoaded: {
+    readonly absPath: string;
+    readonly relPath: string;
+    readonly spec: LionModuleSpec;
+  }[] = [];
+  for (const absPath of allDiscovered) {
+    try {
+      allLoaded.push({
+        absPath,
+        relPath: relative(repoRoot, absPath).replaceAll("\\", "/"),
+        spec: JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec,
+      });
+    } catch {
+      // Invalid JSON in an unrelated spec is reported by Stage-1.
+    }
+  }
+  const bootstrapSet = new Set(listExtractorBootstrapSpecs(repoRoot));
+  for (const extra of extraSpecs ?? []) {
+    if (bootstrapSet.has(extra)) {
+      bootstrapSet.add(extra);
+    }
+  }
+  const emittedTargets: string[] = [];
+  const syncedSpecPaths: string[] = [];
+
+  for (const absPath of [...bootstrapSet].sort()) {
+    const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
+    try {
+      const rawSpec = JSON.parse(
+        readFileSync(absPath, "utf8")
+      ) as LionModuleSpec;
+      const spec = hydrateBarrelSpec(rawSpec, relPath, allLoaded);
+      const code = normalizeTrailingNewline(emitStage0Raw(spec, relPath, []));
+      const targetAbs = join(repoRoot, spec.target);
+      const existing = existsSync(targetAbs)
+        ? readFileSync(targetAbs, "utf8")
+        : "";
+      if (!existsSync(targetAbs) || hasExecutableSpecDrift(existing, code)) {
+        mkdirSync(dirname(targetAbs), { recursive: true });
+        const tmpAbs = `${targetAbs}.tmp.${process.pid}`;
+        writeFileSync(tmpAbs, code, "utf8");
+        renameSync(tmpAbs, targetAbs);
+        emittedTargets.push(spec.target);
+        syncedSpecPaths.push(absPath);
+      }
+    } catch {
+      // Leave malformed or mid-edit specs for Stage-1's full diagnostic output.
+    }
+  }
+
+  return { emittedTargets, syncedSpecPaths };
 };
 
 export const resolveSpecArgs = (argv: readonly string[]): string[] => {
@@ -434,9 +516,7 @@ const loadStage1WithRecovery = (
     })
   );
 
-const main = Effect.gen(function* () {
-  assertWorktreeGitHealthy(REPOSITORY);
-  const argv = process.argv.slice(2);
+const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
   if (argv.includes("--stage0")) {
     const explicit = resolveSpecArgs(argv);
     const { emitted, specCount } = runStage0Emit(
@@ -447,7 +527,7 @@ const main = Effect.gen(function* () {
     console.log(
       `[STAGE-0] Emitted ${emitted.length} updated target(s) across ${specCount} spec(s) using Stage-0 seed only.`
     );
-    return;
+    return true;
   }
   const scaffoldIdx = argv.indexOf("--scaffold-kernel");
   if (scaffoldIdx >= 0) {
@@ -459,7 +539,29 @@ const main = Effect.gen(function* () {
       console.error(out.message);
       process.exitCode = 1;
     }
+    return true;
+  }
+  return false;
+};
+
+const main = Effect.gen(function* () {
+  assertWorktreeGitHealthy(REPOSITORY);
+  const argv = process.argv.slice(2);
+  if (handleEarlyCliFlags(argv)) {
     return;
+  }
+
+  const bootstrap = argv.includes("--bootstrap");
+  const checkOnly = argv.includes("--check");
+  const changedOnly = argv.includes("--changed");
+  const preSynced =
+    checkOnly || bootstrap
+      ? { emittedTargets: [], syncedSpecPaths: [] }
+      : preSyncDriftedBootstrapSpecs(REPOSITORY, resolveSpecArgs(argv));
+  if (preSynced.emittedTargets.length > 0) {
+    console.log(
+      `[STAGE-0 PRE-SYNC] Updated ${preSynced.emittedTargets.length} drifted extractor spec target(s) via Stage-0 before Stage-1 verification.`
+    );
   }
 
   const stage1 = yield* loadStage1WithRecovery(argv);
@@ -467,9 +569,6 @@ const main = Effect.gen(function* () {
     return;
   }
 
-  const bootstrap = argv.includes("--bootstrap");
-  const checkOnly = argv.includes("--check");
-  const changedOnly = argv.includes("--changed");
   const lion = yield* stage1.lionMod.load(join(REPOSITORY, CORE));
 
   if (bootstrap) {
@@ -477,11 +576,17 @@ const main = Effect.gen(function* () {
     return;
   }
 
-  const selectedSpecs = selectSpecs(
+  const rawSelectedSpecs = selectSpecs(
     argv,
     changedOnly,
     stage1.batch.listChangedSpecFiles
   );
+  const selectedSpecs =
+    rawSelectedSpecs === undefined
+      ? undefined
+      : [
+          ...new Set([...rawSelectedSpecs, ...preSynced.syncedSpecPaths]),
+        ].sort();
   if (selectedSpecs !== undefined && selectedSpecs.length === 0) {
     const manifestSync = syncSpecTargetManifest(REPOSITORY, checkOnly);
     if (!manifestSync.ok) {
