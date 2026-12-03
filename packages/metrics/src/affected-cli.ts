@@ -22,8 +22,8 @@ import {
   type Reached,
   type ReachMap,
   readWorkingTreeEntry,
-  resolveScopedNewFileConsumers,
 } from "./affected.ts";
+import { resolveScopedNewFileConsumers } from "./affected-new-files.ts";
 import { probeReads, rulePredictions } from "./at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
 import { hunksOf, touchedBy } from "./functions.ts";

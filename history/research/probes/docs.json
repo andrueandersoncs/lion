@@ -167,7 +167,7 @@
       "cond",
       [
         [
-          "boolean/and",
+          "and",
           [
             "string/includes",
             [

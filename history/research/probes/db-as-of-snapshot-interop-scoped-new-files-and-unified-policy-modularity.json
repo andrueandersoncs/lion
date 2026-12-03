@@ -30,6 +30,7 @@
     "program": [
       "begin",
       ["define", "aff", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "nf", ["repo/read", "packages/metrics/src/affected-new-files.ts"]],
       ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
       ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
       [
@@ -37,7 +38,8 @@
         [
           [
             "and",
-            ["string/includes", "aff", "export const resolveScopedNewFileConsumers"],
+            ["string/includes", "aff", "scopedNewFiles"],
+            ["string/includes", "nf", "export const resolveScopedNewFileConsumers"],
             ["string/includes", "rules", "scoped_new_file"],
             ["string/includes", "rules", "new_file_consumer"],
             ["string/includes", "cli", "resolveScopedNewFileConsumers"]
