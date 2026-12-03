@@ -1,0 +1,123 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react in @lionlang/repl",
+      "rejected": "Maintains 61 .tsx files, routeTree.gen.ts, and 49 React-ecosystem dependencies for a single-route editor while capping monorepo spec-extraction at 81.59%."
+    },
+    {
+      "option": "Rewrite the 60fps pan/zoom/drag ELK canvas in pure JSON ui/graph re-evaluated on every pointer move",
+      "rejected": "Adds unmitigated complexity and pointer-frame overhead; mounting a framework-agnostic <lion-semantic-graph> Custom Element inside a verified opaque ui/island keeps the graph crisp while @lionlang/ui owns all chrome, dialogs, proof inspector, ontology tab, and live server panel."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island",
+      "says": {
+        "area": "editor",
+        "because": "Unifies the REPL onto Lion's own verified UI runtime, drops all 49 React-ecosystem dependencies, and lifts the monorepo spec-extraction ceiling from 81.59% toward 96.67%.",
+        "chose": "repl-on-lion-ui",
+        "decision": "repl-on-lion-ui-migration",
+        "over": [
+          "keep-react-tanstack-repl",
+          "pure-json-pan-zoom-canvas"
+        ]
+      }
+    },
+    {
+      "quote": "eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "repl-zero-tsx-and-react-deps",
+            "is": "supported"
+          }
+        ],
+        "rule": "repl-zero-tsx-and-react-deps-invariant",
+        "statement": "packages/repl/src has zero .tsx files and packages/repl/package.json depends on @lionlang/ui with zero React, TanStack, Nitro, Radix, or @xyflow/react dependencies."
+      }
+    },
+    {
+      "quote": "replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "repl-lion-ui-views-verified",
+            "is": "supported"
+          }
+        ],
+        "rule": "repl-lion-ui-views-verified-invariant",
+        "statement": "packages/repl uses index.html + src/main.ts on plain Vite and renders proof-inspector, ontology-tab, live-server-panel, and editor chrome via @lionlang/ui."
+      }
+    },
+    {
+      "quote": "encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "repl-semantic-graph-custom-element",
+            "is": "supported"
+          }
+        ],
+        "rule": "repl-semantic-graph-custom-element-invariant",
+        "statement": "packages/repl/src/editor/semantic-graph-element.ts registers the lion-semantic-graph Custom Element and repl-ui mounts it inside an opaque ui/island."
+      }
+    },
+    {
+      "quote": "ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "repl-host-ceiling-ratcheted",
+            "is": "supported"
+          }
+        ],
+        "rule": "repl-host-ceiling-ratcheted-invariant",
+        "statement": "policy/invariants/outer-host-boundary.json ratchets repl's host-boundary ceiling down to <= 12 files."
+      }
+    },
+    {
+      "quote": "eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui",
+      "says": {
+        "area": "editor",
+        "behavior": "repl-zero-tsx-and-react-deps",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry",
+      "says": {
+        "area": "editor",
+        "behavior": "repl-lion-ui-views-verified",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island",
+      "says": {
+        "area": "editor",
+        "behavior": "repl-semantic-graph-custom-element",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12",
+      "says": {
+        "area": "editor",
+        "behavior": "repl-host-ceiling-ratcheted",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "This migration eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui, replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry, encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island, and ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12.",
+  "context": "Stage 2 of repl-on-lion-ui: @lionlang/ui now provides verified opaque ui/island child preservation, native <dialog>.showModal() with focus restoration, Popover API primitives, and typed async browser host ports + shortcuts, enabling @lionlang/repl to drop its React/TanStack/shadcn/ReactFlow stack.",
+  "decision": "We will replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island, keeping all 11 Playwright + @axe-core/playwright e2e tests and all unit tests passing.",
+  "title": "Migrate @lionlang/repl onto @lionlang/ui with <lion-semantic-graph> Custom Element and plain Vite"
+}

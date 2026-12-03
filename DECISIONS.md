@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 459 questions have been decided, 239 records explain them, and of what the records assert, 1244 hold when Lion is run, 0 are broken, 631 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 460 questions have been decided, 240 records explain them, and of what the records assert, 1252 hold when Lion is run, 0 are broken, 632 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -465,6 +465,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`multi-package-spec-extraction-design`](#multi-package-spec-extraction-design) | `multi-package-spec-extraction-and-declarative-esm-barrels` | [Multi-package recursive spec extraction, declarative ESM barrels, and host-boundary ratchet](#multi-package-spec-extraction) |
 | 2026-12-03 | [`outer-pure-spec-extraction-design`](#outer-pure-spec-extraction-design) | `outer-pure-spec-extraction-and-spec-native-policy` | [Extract pure zero-I/O outer modules as verified Lion specs and add spec-native Datalog policy](#outer-pure-spec-extraction) |
 | 2026-12-03 | [`ui-upgrades-and-repl-prune-design`](#ui-upgrades-and-repl-prune-design) | `ui-upgrades-and-repl-prune` | [Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps](#ui-upgrades-and-repl-prune) |
+| 2026-12-03 | [`repl-on-lion-ui-migration`](#repl-on-lion-ui-migration) | `repl-on-lion-ui` | [Migrate @lionlang/repl onto @lionlang/ui with <lion-semantic-graph> Custom Element and plain Vite](#repl-on-lion-ui) |
 
 <a id="program-representation"></a>
 
@@ -10761,3 +10762,40 @@ Recorded 2026-12-03 in `history/notes/ui-upgrades-and-repl-prune.json`.
 - Holds when Lion is run: `ui-opaque-island-preserved` is `supported`. "adds formally verified opaque island child preservation"
 - Holds when Lion is run: `ui-native-dialog-and-popover` is `supported`. "native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast)"
 - Holds when Lion is run: `ui-browser-async-ports-and-shortcuts` is `supported`. "typed async browser host ports + global keyboard shortcuts"
+
+<a id="repl-on-lion-ui-migration"></a>
+
+## repl-on-lion-ui-migration
+
+Now: `repl-on-lion-ui`.
+
+- 2026-12-03 `repl-on-lion-ui-migration`: `repl-on-lion-ui` over `keep-react-tanstack-repl`, `pure-json-pan-zoom-canvas`: "replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island" (`repl-on-lion-ui.json`)
+
+<a id="repl-on-lion-ui"></a>
+
+### Migrate @lionlang/repl onto @lionlang/ui with <lion-semantic-graph> Custom Element and plain Vite
+
+Recorded 2026-12-03 in `history/notes/repl-on-lion-ui.json`.
+
+**Context.** Stage 2 of repl-on-lion-ui: @lionlang/ui now provides verified opaque ui/island child preservation, native <dialog>.showModal() with focus restoration, Popover API primitives, and typed async browser host ports + shortcuts, enabling @lionlang/repl to drop its React/TanStack/shadcn/ReactFlow stack.
+
+**Decision.** We will replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island, keeping all 11 Playwright + @axe-core/playwright e2e tests and all unit tests passing.
+
+**Consequences.** This migration eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui, replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry, encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island, and ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12.
+
+**Alternatives considered.**
+
+- Keep React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react in @lionlang/repl. Maintains 61 .tsx files, routeTree.gen.ts, and 49 React-ecosystem dependencies for a single-route editor while capping monorepo spec-extraction at 81.59%.
+- Rewrite the 60fps pan/zoom/drag ELK canvas in pure JSON ui/graph re-evaluated on every pointer move. Adds unmitigated complexity and pointer-frame overhead; mounting a framework-agnostic <lion-semantic-graph> Custom Element inside a verified opaque ui/island keeps the graph crisp while @lionlang/ui owns all chrome, dialogs, proof inspector, ontology tab, and live server panel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `repl-on-lion-ui-migration`: `repl-on-lion-ui`. "replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island"
+- Holds when Lion is run: rule `repl-zero-tsx-and-react-deps-invariant` holds. "eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui"
+- Holds when Lion is run: rule `repl-lion-ui-views-verified-invariant` holds. "replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry"
+- Holds when Lion is run: rule `repl-semantic-graph-custom-element-invariant` holds. "encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island"
+- Holds when Lion is run: rule `repl-host-ceiling-ratcheted-invariant` holds. "ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12"
+- Holds when Lion is run: `repl-zero-tsx-and-react-deps` is `supported`. "eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui"
+- Holds when Lion is run: `repl-lion-ui-views-verified` is `supported`. "replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry"
+- Holds when Lion is run: `repl-semantic-graph-custom-element` is `supported`. "encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island"
+- Holds when Lion is run: `repl-host-ceiling-ratcheted` is `supported`. "ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12"

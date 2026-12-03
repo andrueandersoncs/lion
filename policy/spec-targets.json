@@ -9,6 +9,10 @@
       "target": "packages/cli/src/ossie.ts"
     },
     {
+      "spec": "specs/cli/repl-server-kernel.lion.json",
+      "target": "packages/cli/src/repl-server-kernel.ts"
+    },
+    {
       "spec": "specs/analysis-analyze.lion.json",
       "target": "packages/core/src/analysis/analyze.ts"
     },
@@ -705,16 +709,32 @@
       "target": "packages/repl/src/editor/fixtures.ts"
     },
     {
+      "spec": "specs/repl/graph-model.lion.json",
+      "target": "packages/repl/src/editor/graph-model.ts"
+    },
+    {
+      "spec": "specs/repl/live-server-panel.lion.json",
+      "target": "packages/repl/src/editor/live-server-panel.ts"
+    },
+    {
+      "spec": "specs/repl/ontology-tab.lion.json",
+      "target": "packages/repl/src/editor/ontology-tab.ts"
+    },
+    {
+      "spec": "specs/repl/proof-inspector.lion.json",
+      "target": "packages/repl/src/editor/proof-inspector.ts"
+    },
+    {
+      "spec": "specs/repl/repl-ui.lion.json",
+      "target": "packages/repl/src/editor/repl-ui.ts"
+    },
+    {
       "spec": "specs/repl/editor-types.lion.json",
       "target": "packages/repl/src/editor/types.ts"
     },
     {
       "spec": "specs/repl/editor-worker-client.lion.json",
       "target": "packages/repl/src/editor/worker-client.ts"
-    },
-    {
-      "spec": "specs/repl/utils.lion.json",
-      "target": "packages/repl/src/lib/utils.ts"
     },
     {
       "spec": "specs/site-runtime/barrel.lion.json",
@@ -796,6 +816,7 @@
   "targets": [
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
+    "packages/cli/src/repl-server-kernel.ts",
     "packages/core/src/analysis/analyze.ts",
     "packages/core/src/analysis/autofix-patch.ts",
     "packages/core/src/analysis/autofix.ts",
@@ -970,9 +991,13 @@
     "packages/repl/src/editor/environment.ts",
     "packages/repl/src/editor/fixtures-kernel.ts",
     "packages/repl/src/editor/fixtures.ts",
+    "packages/repl/src/editor/graph-model.ts",
+    "packages/repl/src/editor/live-server-panel.ts",
+    "packages/repl/src/editor/ontology-tab.ts",
+    "packages/repl/src/editor/proof-inspector.ts",
+    "packages/repl/src/editor/repl-ui.ts",
     "packages/repl/src/editor/types.ts",
     "packages/repl/src/editor/worker-client.ts",
-    "packages/repl/src/lib/utils.ts",
     "packages/site-runtime/src/barrel.ts",
     "packages/site-runtime/src/example-speed-kernel.ts",
     "packages/site-runtime/src/example-speed.ts",

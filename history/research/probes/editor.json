@@ -13,7 +13,7 @@
               "repo/read",
               "packages/repl/src/editor/use-editor.ts"
             ],
-            "const [jevApiKey, setJevApiKeyState] = useState<string | null>(null);"
+            "let jevApiKey: string | null = null;"
           ],
           [
             "and",
@@ -99,7 +99,7 @@
               ],
               [
                 "quote",
-                "      await writable.write(editorDocument.snapshot.sourceText);"
+                "    await writable.write(editorDocument.snapshot.sourceText);"
               ]
             ]
           ],
@@ -117,7 +117,7 @@
                   ],
                   [
                     "repo/files",
-                    "packages/repl/src/routes"
+                    "packages/repl/src/main.ts"
                   ]
                 ],
                 [
@@ -278,15 +278,8 @@
               [
                 "array/map",
                 [
-                  "array/concat",
-                  [
-                    "repo/files",
-                    "packages/repl/src/editor"
-                  ],
-                  [
-                    "repo/files",
-                    "packages/repl/src/routes"
-                  ]
+                  "repo/files",
+                  "packages/repl/src"
                 ],
                 [
                   "lambda",
@@ -431,22 +424,22 @@
             "string/includes",
             [
               "repo/read",
-              "packages/repl/src/routes/index.tsx"
+              "packages/repl/src/main.ts"
             ],
             [
               "quote",
-              "import { GraphEditor } from \"@/editor/editor\";"
+              "import { mountReplEditor } from \"./editor/editor\";"
             ]
           ],
           [
             "string/includes",
             [
               "repo/read",
-              "packages/repl/src/routes/index.tsx"
+              "packages/repl/src/main.ts"
             ],
             [
               "quote",
-              "export const Route = createFileRoute(\"/\")({ component: GraphEditor });"
+              "mountReplEditor(appRoot);"
             ]
           ]
         ],

@@ -27,7 +27,8 @@
     "./types": "./dist/types.mjs",
     "./vdom": "./dist/vdom.mjs",
     "./verify": "./dist/verify.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./styles.css": "./src/styles.css"
   },
   "files": [
     "dist",

@@ -8,7 +8,7 @@ This document provides essential information for AI coding agents working on the
 
 Lion is a TypeScript monorepo. Its two main packages are:
 - **@lionlang/core**: Core library built with Effect v4 for functional programming; 132 of its 142 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-verified-extraction))
-- **@lionlang/repl**: React-based web application using TanStack Router and Vite
+- **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with a `<lion-semantic-graph>` Custom Element inside an opaque `ui/island`
 
 It also holds **@lionlang/metrics**, private tools that measure Lion's complexity, speed, and tests (see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)), and **@lionlang/history**, the tools of the project record: Lion's changes, releases, and design decisions as a Lion model of its git history (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)). The others are **@lionlang/cli**, the `lion` command; **@lionlang/site-runtime**, the evaluator behind the website's live examples; **@lionlang/typesafe-ai**, bindings for TypeSafe's Jev; and `packages/agent` and `packages/examples`, Lion programs run by small hosts.
 

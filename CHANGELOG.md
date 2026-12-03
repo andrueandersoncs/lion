@@ -242,6 +242,10 @@
 - typed async browser host ports + global keyboard shortcuts (`ui-browser-async-ports-and-shortcuts` is `supported`)
 - native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast) (`ui-native-dialog-and-popover` is `supported`)
 - adds formally verified opaque island child preservation (`ui-opaque-island-preserved` is `supported`)
+- ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12 (`repl-host-ceiling-ratcheted` is `supported`)
+- replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry (`repl-lion-ui-views-verified` is `supported`)
+- encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island (`repl-semantic-graph-custom-element` is `supported`)
+- eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui (`repl-zero-tsx-and-react-deps` is `supported`)
 
 ### Fixed
 
@@ -470,6 +474,7 @@
 - Extend bun run extract to recursively discover specs/<pkg>/**/*.lion.json (preserving --changed and transitive fromSpec tracking), drive .gitattributes merge=lion-generated and biome.jsonc exclusions from a single policy/spec-targets.json manifest, synthesize declarative static ESM barrels and registries in extract-ts-core.ts and specs/lion-compiler.lion.json (verified by Stage 1 === Stage 2 === Stage 0 bootstrap), and enforce a per-package thin host-boundary ratchet with acyclic staged bootstrap in policy/invariants/outer-host-boundary.json. (`multi-package-spec-extraction-design`: `multi-package-spec-extraction-and-declarative-esm-barrels` over `flat-specs-and-manual-exclusions`, `runtime-dynamic-import-auto-discovery`)
 - Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json. (`outer-pure-spec-extraction-design`: `outer-pure-spec-extraction-and-spec-native-policy` over `handwritten-outer-pure-ts`)
 - prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui (`ui-upgrades-and-repl-prune-design`: `ui-upgrades-and-repl-prune` over `keep-unused-shadcn-and-div-dialog`)
+- replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island (`repl-on-lion-ui-migration`: `repl-on-lion-ui` over `keep-react-tanstack-repl`, `pure-json-pan-zoom-canvas`)
 
 ### Rules
 
@@ -764,6 +769,10 @@
 - typed async browser host ports + global keyboard shortcuts (rule `ui-browser-async-ports-and-shortcuts-invariant`)
 - native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast) (rule `ui-native-dialog-and-popover-invariant`)
 - adds formally verified opaque island child preservation (rule `ui-opaque-island-preserved-invariant`)
+- ratchets repl package_host_ceiling in policy/invariants/outer-host-boundary.json to at most 12 (rule `repl-host-ceiling-ratcheted-invariant`)
+- replaces proof-inspector, ontology-tab, live-server-panel, and editor chrome with @lionlang/ui views on a plain Vite entry (rule `repl-lion-ui-views-verified-invariant`)
+- encapsulates the ELK pan/zoom/drag graph canvas in a framework-agnostic <lion-semantic-graph> Custom Element inside an opaque ui/island (rule `repl-semantic-graph-custom-element-invariant`)
+- eliminates all .tsx files, routeTree.gen.ts, React, TanStack Start, Nitro, and @xyflow/react dependencies from @lionlang/repl while adding @lionlang/ui (rule `repl-zero-tsx-and-react-deps-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

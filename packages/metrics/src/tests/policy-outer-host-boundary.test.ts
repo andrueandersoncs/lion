@@ -260,6 +260,12 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
       expect(
         classifySourceHostRole(
           rel,
+          "export class WidgetElement extends HTMLElement {}\ncustomElements.define('x-widget', WidgetElement);\n"
+        )
+      ).toBe("host-io");
+      expect(
+        classifySourceHostRole(
+          rel,
           'import type { Foo } from "node:fs";\nexport const add = (a: number, b: number) => a + b;\n'
         )
       ).toBe("pure-extractable");

@@ -1,0 +1,3477 @@
+{
+  "module": "repl-ui",
+  "target": "packages/repl/src/editor/repl-ui.ts",
+  "tier": "compiled-module",
+  "description": "Pure @lionlang/ui REPL views, native dialogs, command palette, toast, and opaque graph island for @lionlang/repl.",
+  "imports": [
+    {
+      "from": "@lionlang/ui/types",
+      "typeNames": [
+        "UiChild",
+        "UiNode",
+        "UiProps"
+      ]
+    },
+    {
+      "from": "./live-server-panel",
+      "names": [
+        "buildLiveServerDialogUi"
+      ],
+      "typeNames": [
+        "LiveServerPanelUiState"
+      ]
+    },
+    {
+      "from": "./proof-inspector",
+      "names": [
+        "buildProofResultUi",
+        "extractProofInspection"
+      ]
+    },
+    {
+      "from": "./use-editor",
+      "typeNames": [
+        "EditorStateSnapshot"
+      ]
+    },
+    {
+      "from": "./use-live-server",
+      "typeNames": [
+        "LiveServerStateSnapshot"
+      ]
+    }
+  ],
+  "interfaces": {
+    "MutationDialogState": "{\n  readonly key: string;\n  readonly mode: \"insert\" | \"replace\";\n  readonly needsPropertyKey: boolean;\n  readonly source: string;\n}",
+    "PaletteCommandItem": "{\n  readonly disabledReason?: string;\n  readonly group: \"Document\" | \"Edit\" | \"Navigate\" | \"Run\";\n  readonly id: string;\n  readonly label: string;\n  readonly shortcut?: string;\n}",
+    "ReplToastState": "{\n  readonly id: string;\n  readonly message: string;\n  readonly tone: \"error\" | \"muted\" | \"ok\" | \"warn\";\n}",
+    "ReplUiState": "{\n  readonly conflictOpen: boolean;\n  readonly deleteOpen: boolean;\n  readonly editor: EditorStateSnapshot;\n  readonly jevKeyError: string | null;\n  readonly jevKeyInput: string;\n  readonly jevKeyOpen: boolean;\n  readonly liveServer: LiveServerStateSnapshot;\n  readonly mutation: MutationDialogState | null;\n  readonly mutationError: string | null;\n  readonly paletteCommands: readonly PaletteCommandItem[];\n  readonly paletteOpen: boolean;\n  readonly paletteQuery: string;\n  readonly proofTraceStep: number;\n  readonly runAfterJevKey: boolean;\n  readonly serverOpen: boolean;\n  readonly serverPanel: LiveServerPanelUiState;\n  readonly toast: ReplToastState | null;\n  readonly unsavedOpen: boolean;\n}",
+    "private:JevAnswerLike": "{\n  readonly choice?: string;\n  readonly confidence?: number;\n  readonly legend?: Readonly<Record<string, string>>;\n  readonly noul?: number;\n  readonly probabilities?: Readonly<Record<string, number>>;\n  readonly score?: number;\n  readonly type?: string;\n}",
+    "private:JevResultLike": "{\n  readonly answers: Readonly<Record<string, JevAnswerLike>>;\n  readonly model: string;\n  readonly usage?: {\n    readonly input_tokens?: number;\n    readonly output_tokens?: number;\n  };\n}"
+  },
+  "constants": [
+    {
+      "name": "EXPRESSION_TEMPLATES",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          {
+            "description": [
+              "quote",
+              "Literal null"
+            ],
+            "label": [
+              "quote",
+              "Value"
+            ],
+            "value": [
+              "quote",
+              "null"
+            ]
+          },
+          {
+            "description": [
+              "quote",
+              "Named fields"
+            ],
+            "label": [
+              "quote",
+              "Record"
+            ],
+            "value": [
+              "quote",
+              "{}"
+            ]
+          },
+          {
+            "description": [
+              "quote",
+              "Invoke a binding"
+            ],
+            "label": [
+              "quote",
+              "Call"
+            ],
+            "value": [
+              "quote",
+              "[\"number/add\", 1, 2]"
+            ]
+          },
+          {
+            "description": [
+              "quote",
+              "Run in order"
+            ],
+            "label": [
+              "quote",
+              "Sequence"
+            ],
+            "value": [
+              "quote",
+              "[\"begin\", null]"
+            ]
+          },
+          {
+            "description": [
+              "quote",
+              "Parameters and body"
+            ],
+            "label": [
+              "quote",
+              "Function"
+            ],
+            "value": [
+              "quote",
+              "[\"lambda\", [\"x\"], \"x\"]"
+            ]
+          },
+          {
+            "description": [
+              "quote",
+              "Conditional paths"
+            ],
+            "label": [
+              "quote",
+              "Branch"
+            ],
+            "value": [
+              "quote",
+              "[\"cond\", [true, null]]"
+            ]
+          }
+        ],
+        "const"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "ui",
+      "export": false,
+      "params": [
+        [
+          "kind",
+          "UiNode[\"$ui\"]"
+        ],
+        [
+          "props",
+          "UiProps"
+        ],
+        [
+          "...children",
+          "readonly (UiChild | null | undefined | false)[]"
+        ]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": {
+        "$ui": "kind",
+        "children": [
+          ".call",
+          "children",
+          "filter",
+          [
+            "lambda",
+            [
+              [
+                "c",
+                ""
+              ]
+            ],
+            [
+              "and",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "c",
+                    [
+                      "null"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "c",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "c",
+                  false
+                ]
+              ]
+            ],
+            "c is UiChild"
+          ]
+        ],
+        "props": "props"
+      }
+    },
+    {
+      "name": "isRecord",
+      "export": false,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "value is Record<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "and",
+        [
+          "and",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "object"
+            ]
+          ],
+          [
+            "not",
+            [
+              "=",
+              "value",
+              [
+                "null"
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "value"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "asJevResult",
+      "export": false,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "JevResultLike | null",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "isRecord",
+              "value"
+            ]
+          ],
+          [
+            "return",
+            [
+              "null"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "value",
+                    "model"
+                  ]
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "isRecord",
+                [
+                  ".",
+                  "value",
+                  "answers"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "null"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "as",
+            [
+              "as",
+              "value",
+              "unknown"
+            ],
+            "JevResultLike"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatPct",
+      "export": false,
+      "params": [
+        [
+          "value",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "template",
+        [
+          ".call",
+          [
+            "number/multiply",
+            "value",
+            100
+          ],
+          "toFixed",
+          1
+        ],
+        [
+          "quote",
+          "%"
+        ]
+      ]
+    },
+    {
+      "name": "buildJevResultUi",
+      "export": false,
+      "params": [
+        [
+          "result",
+          "JevResultLike"
+        ],
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "answerCards",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "entries",
+              [
+                ".",
+                "result",
+                "answers"
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "[name, answer]",
+                  ""
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "probs",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Object"
+                    ],
+                    "entries",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "answer",
+                        "probabilities"
+                      ],
+                      {}
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "body",
+                  [
+                    "array/make",
+                    [
+                      "ui",
+                      [
+                        "quote",
+                        "badge"
+                      ],
+                      {
+                        "id": [
+                          "template",
+                          [
+                            "quote",
+                            "jev-type-"
+                          ],
+                          "name"
+                        ],
+                        "tone": [
+                          "quote",
+                          "muted"
+                        ]
+                      },
+                      [
+                        "??",
+                        [
+                          ".",
+                          "answer",
+                          "type"
+                        ],
+                        [
+                          "quote",
+                          "answer"
+                        ]
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            "typeof",
+                            [
+                              ".",
+                              "answer",
+                              "noul"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "number"
+                          ]
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "metric"
+                          ],
+                          {
+                            "id": [
+                              "template",
+                              [
+                                "quote",
+                                "jev-noul-"
+                              ],
+                              "name"
+                            ],
+                            "label": [
+                              "quote",
+                              "True probability"
+                            ],
+                            "value": [
+                              "formatPct",
+                              [
+                                ".",
+                                "answer",
+                                "noul"
+                              ]
+                            ]
+                          }
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "null"
+                        ]
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            "typeof",
+                            [
+                              ".",
+                              "answer",
+                              "choice"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "string"
+                          ]
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "badge"
+                          ],
+                          {
+                            "id": [
+                              "template",
+                              [
+                                "quote",
+                                "jev-choice-"
+                              ],
+                              "name"
+                            ],
+                            "tone": [
+                              "quote",
+                              "accent"
+                            ]
+                          },
+                          [
+                            ".",
+                            "answer",
+                            "choice"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "null"
+                        ]
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            "typeof",
+                            [
+                              ".",
+                              "answer",
+                              "score"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "number"
+                          ]
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "metric"
+                          ],
+                          {
+                            "id": [
+                              "template",
+                              [
+                                "quote",
+                                "jev-score-"
+                              ],
+                              "name"
+                            ],
+                            "label": [
+                              "quote",
+                              "Score"
+                            ],
+                            "value": [
+                              ".call",
+                              [
+                                ".",
+                                "answer",
+                                "score"
+                              ],
+                              "toFixed",
+                              2
+                            ]
+                          }
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "null"
+                        ]
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            "typeof",
+                            [
+                              ".",
+                              "answer",
+                              "confidence"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "number"
+                          ]
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "text"
+                          ],
+                          {
+                            "id": [
+                              "template",
+                              [
+                                "quote",
+                                "jev-conf-"
+                              ],
+                              "name"
+                            ],
+                            "tone": [
+                              "quote",
+                              "muted"
+                            ]
+                          },
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Confidence: "
+                            ],
+                            [
+                              "formatPct",
+                              [
+                                ".",
+                                "answer",
+                                "confidence"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "null"
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        ".call",
+                        "probs",
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "[key, probability]",
+                              ""
+                            ]
+                          ],
+                          [
+                            "ui",
+                            [
+                              "quote",
+                              "progress"
+                            ],
+                            {
+                              "display": [
+                                "formatPct",
+                                "probability"
+                              ],
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "jev-prob-"
+                                ],
+                                "name",
+                                [
+                                  "quote",
+                                  "-"
+                                ],
+                                "key"
+                              ],
+                              "label": [
+                                "cond",
+                                [
+                                  [
+                                    "=",
+                                    [
+                                      "typeof",
+                                      [
+                                        "ts/opt-index",
+                                        [
+                                          ".",
+                                          "answer",
+                                          "legend"
+                                        ],
+                                        "key"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      "string"
+                                    ]
+                                  ],
+                                  [
+                                    "index",
+                                    [
+                                      ".",
+                                      "answer",
+                                      "legend"
+                                    ],
+                                    "key"
+                                  ]
+                                ],
+                                [
+                                  "else",
+                                  "key"
+                                ]
+                              ],
+                              "max": 100,
+                              "value": [
+                                ".call",
+                                [
+                                  "global",
+                                  "Math"
+                                ],
+                                "max",
+                                0,
+                                [
+                                  ".call",
+                                  [
+                                    "global",
+                                    "Math"
+                                  ],
+                                  "min",
+                                  100,
+                                  [
+                                    "number/multiply",
+                                    "probability",
+                                    100
+                                  ]
+                                ]
+                              ]
+                            }
+                          ],
+                          "",
+                          [
+                            "key",
+                            "probability"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "(UiNode | null)[]"
+                ],
+                [
+                  "return",
+                  [
+                    "ui",
+                    [
+                      "quote",
+                      "card"
+                    ],
+                    {
+                      "id": [
+                        "template",
+                        [
+                          "quote",
+                          "jev-card-"
+                        ],
+                        "name"
+                      ],
+                      "title": "name"
+                    },
+                    [
+                      "spread",
+                      "body"
+                    ]
+                  ]
+                ]
+              ],
+              "",
+              [
+                "name",
+                "answer"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ui",
+            [
+              "quote",
+              "stack"
+            ],
+            {
+              "gap": [
+                "quote",
+                "sm"
+              ],
+              "id": [
+                "quote",
+                "jev-result-root"
+              ]
+            },
+            [
+              "ui",
+              [
+                "quote",
+                "row"
+              ],
+              {
+                "gap": [
+                  "quote",
+                  "sm"
+                ],
+                "id": [
+                  "quote",
+                  "jev-result-head"
+                ]
+              },
+              [
+                "ui",
+                [
+                  "quote",
+                  "badge"
+                ],
+                {
+                  "id": [
+                    "quote",
+                    "jev-model"
+                  ],
+                  "tone": [
+                    "quote",
+                    "accent"
+                  ]
+                },
+                [
+                  ".",
+                  "result",
+                  "model"
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      "?.",
+                      [
+                        ".",
+                        "result",
+                        "usage"
+                      ],
+                      "input_tokens"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ui",
+                    [
+                      "quote",
+                      "badge"
+                    ],
+                    {
+                      "id": [
+                        "quote",
+                        "jev-in-tok"
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    [
+                      "template",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "result",
+                          "usage"
+                        ],
+                        "input_tokens"
+                      ],
+                      [
+                        "quote",
+                        " in"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      "?.",
+                      [
+                        ".",
+                        "result",
+                        "usage"
+                      ],
+                      "output_tokens"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ui",
+                    [
+                      "quote",
+                      "badge"
+                    ],
+                    {
+                      "id": [
+                        "quote",
+                        "jev-out-tok"
+                      ],
+                      "tone": [
+                        "quote",
+                        "muted"
+                      ]
+                    },
+                    [
+                      "template",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "result",
+                          "usage"
+                        ],
+                        "output_tokens"
+                      ],
+                      [
+                        "quote",
+                        " out"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "spread",
+              "answerCards"
+            ],
+            [
+              "ui",
+              [
+                "quote",
+                "accordion"
+              ],
+              {
+                "id": [
+                  "quote",
+                  "jev-raw-json"
+                ],
+                "open": false,
+                "title": [
+                  "quote",
+                  "Raw JSON"
+                ]
+              },
+              [
+                "ui",
+                [
+                  "quote",
+                  "code"
+                ],
+                {
+                  "className": [
+                    "quote",
+                    "result-code"
+                  ],
+                  "id": [
+                    "quote",
+                    "jev-raw-code"
+                  ]
+                },
+                "raw"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildDiagnosticsUi",
+      "export": true,
+      "params": [
+        [
+          "editor",
+          "EditorStateSnapshot"
+        ]
+      ],
+      "returns": "UiNode | null",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "diagnostic",
+          [
+            "index",
+            [
+              ".",
+              [
+                ".",
+                "editor",
+                "projection"
+              ],
+              "diagnostics"
+            ],
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            "diagnostic",
+            [
+              ".",
+              "editor",
+              "workerError"
+            ]
+          ],
+          [
+            "return",
+            [
+              "ui",
+              [
+                "quote",
+                "alert"
+              ],
+              {
+                "className": [
+                  "quote",
+                  "repl-diagnostics-alert"
+                ],
+                "id": [
+                  "quote",
+                  "repl-diagnostics"
+                ],
+                "title": [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "editor",
+                      "workerError"
+                    ],
+                    [
+                      "quote",
+                      "Analysis worker stopped"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "Document cannot be graphed"
+                    ]
+                  ]
+                ],
+                "tone": [
+                  "quote",
+                  "error"
+                ]
+              },
+              [
+                "ui",
+                [
+                  "quote",
+                  "text"
+                ],
+                {
+                  "id": [
+                    "quote",
+                    "repl-diag-msg"
+                  ]
+                },
+                [
+                  "??",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "editor",
+                      "workerError"
+                    ],
+                    [
+                      "?.",
+                      "diagnostic",
+                      "message"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    ".",
+                    "editor",
+                    "workerError"
+                  ],
+                  [
+                    "ui",
+                    [
+                      "quote",
+                      "button"
+                    ],
+                    {
+                      "action": {
+                        "type": [
+                          "quote",
+                          "restart-worker"
+                        ]
+                      },
+                      "id": [
+                        "quote",
+                        "repl-restart-worker"
+                      ],
+                      "label": [
+                        "quote",
+                        "Restart analysis"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "null"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "warned",
+          [
+            ".call",
+            [
+              ".",
+              [
+                ".",
+                "editor",
+                "projection"
+              ],
+              "nodes"
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "node",
+                  ""
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "node",
+                    "warning"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "first",
+          [
+            "index",
+            "warned",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "first",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "null"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ui",
+            [
+              "quote",
+              "alert"
+            ],
+            {
+              "className": [
+                "quote",
+                "repl-warnings-alert"
+              ],
+              "id": [
+                "quote",
+                "repl-warnings"
+              ],
+              "title": [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "warned",
+                      "length"
+                    ],
+                    1
+                  ],
+                  [
+                    "quote",
+                    "One part needs a look"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    [
+                      ".",
+                      "warned",
+                      "length"
+                    ],
+                    [
+                      "quote",
+                      " parts need a look"
+                    ]
+                  ]
+                ]
+              ],
+              "tone": [
+                "quote",
+                "warn"
+              ]
+            },
+            [
+              "template",
+              [
+                "or",
+                [
+                  ".",
+                  "first",
+                  "pointer"
+                ],
+                [
+                  "quote",
+                  "/"
+                ]
+              ],
+              [
+                "quote",
+                ": "
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "first",
+                  "warning"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildEvaluationBodyUi",
+      "export": true,
+      "params": [
+        [
+          "editor",
+          "EditorStateSnapshot"
+        ],
+        [
+          "proofTraceStep",
+          "",
+          0
+        ]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "{ evaluation }",
+          [
+            "evaluation"
+          ],
+          "editor"
+        ],
+        [
+          "define",
+          "jevResult",
+          [
+            "asJevResult",
+            [
+              ".",
+              "evaluation",
+              "result"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "proofInspection",
+          [
+            "cond",
+            [
+              "jevResult",
+              [
+                "null"
+              ]
+            ],
+            [
+              "else",
+              [
+                "extractProofInspection",
+                [
+                  ".",
+                  "evaluation",
+                  "result"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "targetText",
+          [
+            "cond",
+            [
+              [
+                ".",
+                "evaluation",
+                "target"
+              ],
+              [
+                "template",
+                [
+                  ".",
+                  [
+                    ".",
+                    "evaluation",
+                    "target"
+                  ],
+                  "label"
+                ],
+                [
+                  "quote",
+                  " at "
+                ],
+                [
+                  "or",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "evaluation",
+                      "target"
+                    ],
+                    "pointer"
+                  ],
+                  [
+                    "quote",
+                    "root"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "template",
+                [
+                  "quote",
+                  "revision "
+                ],
+                [
+                  "??",
+                  [
+                    ".",
+                    "evaluation",
+                    "revision"
+                  ],
+                  [
+                    "quote",
+                    "—"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "children",
+          [
+            "array/make",
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "evaluation",
+                      "transcript"
+                    ],
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "ui",
+                  [
+                    "quote",
+                    "section"
+                  ],
+                  {
+                    "id": [
+                      "quote",
+                      "eval-console"
+                    ],
+                    "title": [
+                      "quote",
+                      "Console"
+                    ]
+                  },
+                  [
+                    "ui",
+                    [
+                      "quote",
+                      "code"
+                    ],
+                    {
+                      "className": [
+                        "quote",
+                        "result-code"
+                      ],
+                      "id": [
+                        "quote",
+                        "eval-console-code"
+                      ]
+                    },
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "evaluation",
+                        "transcript"
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        "\n"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "evaluation",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "scheduled"
+                  ]
+                ],
+                [
+                  "ui",
+                  [
+                    "quote",
+                    "text"
+                  ],
+                  {
+                    "id": [
+                      "quote",
+                      "eval-scheduled"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "Live evaluation is queued until typing settles."
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "evaluation",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "running"
+                  ]
+                ],
+                [
+                  "ui",
+                  [
+                    "quote",
+                    "text"
+                  ],
+                  {
+                    "id": [
+                      "quote",
+                      "eval-running"
+                    ]
+                  },
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Evaluating "
+                    ],
+                    "targetText",
+                    [
+                      "quote",
+                      "…"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "evaluation",
+                    "status"
+                  ],
+                  [
+                    "quote",
+                    "canceled"
+                  ]
+                ],
+                [
+                  "ui",
+                  [
+                    "quote",
+                    "text"
+                  ],
+                  {
+                    "id": [
+                      "quote",
+                      "eval-canceled"
+                    ],
+                    "tone": [
+                      "quote",
+                      "muted"
+                    ]
+                  },
+                  [
+                    "quote",
+                    "Evaluation canceled."
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "evaluation",
+                  "error"
+                ],
+                [
+                  "ui",
+                  [
+                    "quote",
+                    "alert"
+                  ],
+                  {
+                    "id": [
+                      "quote",
+                      "eval-error"
+                    ],
+                    "title": [
+                      "quote",
+                      "Evaluation failed"
+                    ],
+                    "tone": [
+                      "quote",
+                      "error"
+                    ]
+                  },
+                  [
+                    ".",
+                    "evaluation",
+                    "error"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                "jevResult",
+                [
+                  "buildJevResultUi",
+                  "jevResult",
+                  [
+                    ".",
+                    "evaluation",
+                    "rendered"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                "proofInspection",
+                [
+                  "buildProofResultUi",
+                  "proofInspection",
+                  [
+                    ".",
+                    "evaluation",
+                    "rendered"
+                  ],
+                  "proofTraceStep"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      ".",
+                      "evaluation",
+                      "rendered"
+                    ],
+                    [
+                      "not",
+                      "jevResult"
+                    ]
+                  ],
+                  [
+                    "not",
+                    "proofInspection"
+                  ]
+                ],
+                [
+                  "ui",
+                  [
+                    "quote",
+                    "code"
+                  ],
+                  {
+                    "className": [
+                      "quote",
+                      "result-code"
+                    ],
+                    "id": [
+                      "quote",
+                      "eval-result-code"
+                    ]
+                  },
+                  [
+                    ".",
+                    "evaluation",
+                    "rendered"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ],
+          "(UiNode | null)[]"
+        ],
+        [
+          "return",
+          [
+            "ui",
+            [
+              "quote",
+              "stack"
+            ],
+            {
+              "className": [
+                "quote",
+                "graph-evaluation-content"
+              ],
+              "gap": [
+                "quote",
+                "sm"
+              ],
+              "id": [
+                "quote",
+                "eval-body-root"
+              ]
+            },
+            [
+              "spread",
+              "children"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildGraphIslandUi",
+      "export": true,
+      "params": [
+        [
+          "stale",
+          "boolean"
+        ]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "ui",
+        [
+          "quote",
+          "island"
+        ],
+        {
+          "attrs": {
+            "data-stale": [
+              "cond",
+              [
+                "stale",
+                [
+                  "quote",
+                  "true"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  "false"
+                ]
+              ]
+            ],
+            "data-testid": [
+              "quote",
+              "semantic-graph"
+            ]
+          },
+          "className": [
+            "quote",
+            "repl-graph-island"
+          ],
+          "element": [
+            "quote",
+            "lion-semantic-graph"
+          ],
+          "id": [
+            "quote",
+            "semantic-graph-island"
+          ],
+          "opaque": true,
+          "reason": [
+            "quote",
+            "Interactive ELK pan/zoom/drag graph canvas"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buildReplOverlaysUi",
+      "export": true,
+      "params": [
+        [
+          "state",
+          "ReplUiState"
+        ]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define-destr",
+          "{ editor, mutation }",
+          [
+            "editor",
+            "mutation"
+          ],
+          "state"
+        ],
+        [
+          "define",
+          "mutationOpen",
+          [
+            "not",
+            [
+              "=",
+              "mutation",
+              [
+                "null"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isInsert",
+          [
+            "=",
+            [
+              "?.",
+              "mutation",
+              "mode"
+            ],
+            [
+              "quote",
+              "insert"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "overlays",
+          [
+            "array/make",
+            [
+              "ui",
+              [
+                "quote",
+                "palette"
+              ],
+              {
+                "closeAction": {
+                  "type": [
+                    "quote",
+                    "palette-close"
+                  ]
+                },
+                "emptyText": [
+                  "quote",
+                  "No command found."
+                ],
+                "id": [
+                  "quote",
+                  "repl-command-palette"
+                ],
+                "items": [
+                  ".call",
+                  [
+                    ".",
+                    "state",
+                    "paletteCommands"
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "cmd",
+                        ""
+                      ]
+                    ],
+                    {
+                      "group": [
+                        ".",
+                        "cmd",
+                        "group"
+                      ],
+                      "id": [
+                        ".",
+                        "cmd",
+                        "id"
+                      ],
+                      "keywords": [
+                        "??",
+                        [
+                          ".",
+                          "cmd",
+                          "disabledReason"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ],
+                      "label": [
+                        ".",
+                        "cmd",
+                        "label"
+                      ],
+                      "shortcut": [
+                        "??",
+                        [
+                          ".",
+                          "cmd",
+                          "shortcut"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                "onQuery": {
+                  "type": [
+                    "quote",
+                    "palette-query"
+                  ]
+                },
+                "onSelect": {
+                  "type": [
+                    "quote",
+                    "palette-select"
+                  ]
+                },
+                "open": [
+                  ".",
+                  "state",
+                  "paletteOpen"
+                ],
+                "placeholder": [
+                  "quote",
+                  "Type a command or action…"
+                ],
+                "query": [
+                  ".",
+                  "state",
+                  "paletteQuery"
+                ],
+                "title": [
+                  "quote",
+                  "Command Palette"
+                ]
+              }
+            ],
+            [
+              "ui",
+              [
+                "quote",
+                "dialog"
+              ],
+              {
+                "className": [
+                  "quote",
+                  "expression-dialog"
+                ],
+                "closeAction": {
+                  "type": [
+                    "quote",
+                    "mutation-close"
+                  ]
+                },
+                "id": [
+                  "quote",
+                  "repl-mutation-dialog"
+                ],
+                "open": "mutationOpen",
+                "title": [
+                  "cond",
+                  [
+                    "isInsert",
+                    [
+                      "quote",
+                      "Add a child expression"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "Replace expression"
+                    ]
+                  ]
+                ]
+              },
+              [
+                "spread",
+                [
+                  "cond",
+                  [
+                    "mutationOpen",
+                    [
+                      "array/make",
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "text"
+                        ],
+                        {
+                          "id": [
+                            "quote",
+                            "mut-desc"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Build from a Lion pattern or enter any strict JSON value. Only the selected expression changes."
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "row"
+                        ],
+                        {
+                          "className": [
+                            "quote",
+                            "expression-template-grid"
+                          ],
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "mut-templates"
+                          ]
+                        },
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            "EXPRESSION_TEMPLATES",
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "tpl",
+                                  ""
+                                ]
+                              ],
+                              [
+                                "ui",
+                                [
+                                  "quote",
+                                  "button"
+                                ],
+                                {
+                                  "action": {
+                                    "source": [
+                                      ".",
+                                      "tpl",
+                                      "value"
+                                    ],
+                                    "type": [
+                                      "quote",
+                                      "mutation-template"
+                                    ]
+                                  },
+                                  "ariaLabel": [
+                                    "template",
+                                    [
+                                      "quote",
+                                      "Use "
+                                    ],
+                                    [
+                                      ".",
+                                      "tpl",
+                                      "label"
+                                    ],
+                                    [
+                                      "quote",
+                                      " pattern"
+                                    ]
+                                  ],
+                                  "id": [
+                                    "template",
+                                    [
+                                      "quote",
+                                      "mut-tpl-"
+                                    ],
+                                    [
+                                      ".call",
+                                      [
+                                        ".",
+                                        "tpl",
+                                        "label"
+                                      ],
+                                      "toLowerCase"
+                                    ]
+                                  ],
+                                  "label": [
+                                    ".",
+                                    "tpl",
+                                    "label"
+                                  ],
+                                  "variant": [
+                                    "quote",
+                                    "ghost"
+                                  ]
+                                }
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "?.",
+                            "mutation",
+                            "needsPropertyKey"
+                          ],
+                          [
+                            "ui",
+                            [
+                              "quote",
+                              "input"
+                            ],
+                            {
+                              "id": [
+                                "quote",
+                                "expression-key"
+                              ],
+                              "label": [
+                                "quote",
+                                "Property name"
+                              ],
+                              "onChange": {
+                                "type": [
+                                  "quote",
+                                  "mutation-key"
+                                ]
+                              },
+                              "placeholder": [
+                                "quote",
+                                "newField"
+                              ],
+                              "value": [
+                                ".",
+                                "mutation",
+                                "key"
+                              ]
+                            }
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "null"
+                          ]
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "textarea"
+                        ],
+                        {
+                          "id": [
+                            "quote",
+                            "expression-source"
+                          ],
+                          "label": [
+                            "quote",
+                            "Expression JSON"
+                          ],
+                          "onChange": {
+                            "type": [
+                              "quote",
+                              "mutation-source"
+                            ]
+                          },
+                          "rows": 6,
+                          "value": [
+                            "??",
+                            [
+                              "?.",
+                              "mutation",
+                              "source"
+                            ],
+                            [
+                              "quote",
+                              ""
+                            ]
+                          ]
+                        }
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            ".",
+                            "state",
+                            "mutationError"
+                          ],
+                          [
+                            "ui",
+                            [
+                              "quote",
+                              "alert"
+                            ],
+                            {
+                              "id": [
+                                "quote",
+                                "mut-err"
+                              ],
+                              "title": [
+                                "quote",
+                                "Invalid expression"
+                              ],
+                              "tone": [
+                                "quote",
+                                "error"
+                              ]
+                            },
+                            [
+                              ".",
+                              "state",
+                              "mutationError"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "null"
+                          ]
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "row"
+                        ],
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "mut-footer"
+                          ]
+                        },
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "mutation-close"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "mut-cancel"
+                            ],
+                            "label": [
+                              "quote",
+                              "Cancel"
+                            ],
+                            "variant": [
+                              "quote",
+                              "ghost"
+                            ]
+                          }
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "mutation-submit"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "mut-submit"
+                            ],
+                            "label": [
+                              "cond",
+                              [
+                                "isInsert",
+                                [
+                                  "quote",
+                                  "Add expression"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "Replace"
+                                ]
+                              ]
+                            ],
+                            "variant": [
+                              "quote",
+                              "primary"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ui",
+              [
+                "quote",
+                "dialog"
+              ],
+              {
+                "closeAction": {
+                  "type": [
+                    "quote",
+                    "jev-key-close"
+                  ]
+                },
+                "id": [
+                  "quote",
+                  "repl-jev-dialog"
+                ],
+                "open": [
+                  ".",
+                  "state",
+                  "jevKeyOpen"
+                ],
+                "title": [
+                  "quote",
+                  "TypeSafe API key"
+                ]
+              },
+              [
+                "spread",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "state",
+                      "jevKeyOpen"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "text"
+                        ],
+                        {
+                          "id": [
+                            "quote",
+                            "jev-desc"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Connect this tab to Jev. The key stays in memory and is never written into the Lion document."
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "input"
+                        ],
+                        {
+                          "id": [
+                            "quote",
+                            "jev-api-key"
+                          ],
+                          "label": [
+                            "cond",
+                            [
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "editor",
+                                  "jev"
+                                ],
+                                "configured"
+                              ],
+                              [
+                                "quote",
+                                "Replacement API key"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "quote",
+                                "API key"
+                              ]
+                            ]
+                          ],
+                          "onChange": {
+                            "type": [
+                              "quote",
+                              "jev-key-input"
+                            ]
+                          },
+                          "placeholder": [
+                            "quote",
+                            "Paste your TypeSafe API key"
+                          ],
+                          "value": [
+                            ".",
+                            "state",
+                            "jevKeyInput"
+                          ]
+                        }
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            ".",
+                            "state",
+                            "jevKeyError"
+                          ],
+                          [
+                            "ui",
+                            [
+                              "quote",
+                              "alert"
+                            ],
+                            {
+                              "id": [
+                                "quote",
+                                "jev-err"
+                              ],
+                              "title": [
+                                "quote",
+                                "Missing key"
+                              ],
+                              "tone": [
+                                "quote",
+                                "error"
+                              ]
+                            },
+                            [
+                              ".",
+                              "state",
+                              "jevKeyError"
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "null"
+                          ]
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "alert"
+                        ],
+                        {
+                          "id": [
+                            "quote",
+                            "jev-note"
+                          ],
+                          "title": [
+                            "quote",
+                            "Browser credential"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Requests travel through this app's same-origin proxy. Closing or refreshing this tab clears the credential."
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "row"
+                        ],
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "jev-footer"
+                          ]
+                        },
+                        [
+                          "cond",
+                          [
+                            [
+                              ".",
+                              [
+                                ".",
+                                "editor",
+                                "jev"
+                              ],
+                              "configured"
+                            ],
+                            [
+                              "ui",
+                              [
+                                "quote",
+                                "button"
+                              ],
+                              {
+                                "action": {
+                                  "type": [
+                                    "quote",
+                                    "jev-key-forget"
+                                  ]
+                                },
+                                "id": [
+                                  "quote",
+                                  "jev-forget"
+                                ],
+                                "label": [
+                                  "quote",
+                                  "Forget key"
+                                ],
+                                "variant": [
+                                  "quote",
+                                  "ghost"
+                                ]
+                              }
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "null"
+                            ]
+                          ]
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "jev-key-close"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "jev-cancel"
+                            ],
+                            "label": [
+                              "quote",
+                              "Cancel"
+                            ],
+                            "variant": [
+                              "quote",
+                              "ghost"
+                            ]
+                          }
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "jev-key-save"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "jev-save"
+                            ],
+                            "label": [
+                              "cond",
+                              [
+                                [
+                                  ".",
+                                  "state",
+                                  "runAfterJevKey"
+                                ],
+                                [
+                                  "quote",
+                                  "Save and run"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "Save key"
+                                ]
+                              ]
+                            ],
+                            "variant": [
+                              "quote",
+                              "primary"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ui",
+              [
+                "quote",
+                "dialog"
+              ],
+              {
+                "closeAction": {
+                  "type": [
+                    "quote",
+                    "delete-close"
+                  ]
+                },
+                "id": [
+                  "quote",
+                  "repl-delete-dialog"
+                ],
+                "open": [
+                  ".",
+                  "state",
+                  "deleteOpen"
+                ],
+                "title": [
+                  "quote",
+                  "Delete this subtree?"
+                ]
+              },
+              [
+                "spread",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "state",
+                      "deleteOpen"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "text"
+                        ],
+                        {
+                          "id": [
+                            "quote",
+                            "del-desc"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "The selected expression and all of its descendants will be removed in one undoable transaction."
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "row"
+                        ],
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "del-footer"
+                          ]
+                        },
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "delete-close"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "del-cancel"
+                            ],
+                            "label": [
+                              "quote",
+                              "Cancel"
+                            ],
+                            "variant": [
+                              "quote",
+                              "ghost"
+                            ]
+                          }
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "delete-confirm"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "del-confirm"
+                            ],
+                            "label": [
+                              "quote",
+                              "Delete subtree"
+                            ],
+                            "tone": [
+                              "quote",
+                              "error"
+                            ],
+                            "variant": [
+                              "quote",
+                              "primary"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ui",
+              [
+                "quote",
+                "dialog"
+              ],
+              {
+                "closeAction": {
+                  "type": [
+                    "quote",
+                    "unsaved-close"
+                  ]
+                },
+                "id": [
+                  "quote",
+                  "repl-unsaved-dialog"
+                ],
+                "open": [
+                  ".",
+                  "state",
+                  "unsavedOpen"
+                ],
+                "title": [
+                  "quote",
+                  "Unsaved changes"
+                ]
+              },
+              [
+                "spread",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "state",
+                      "unsavedOpen"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "text"
+                        ],
+                        {
+                          "id": [
+                            "quote",
+                            "unsaved-desc"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "Save the current document before replacing it, discard it, or keep editing."
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "row"
+                        ],
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "unsaved-footer"
+                          ]
+                        },
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "unsaved-close"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "unsaved-cancel"
+                            ],
+                            "label": [
+                              "quote",
+                              "Cancel"
+                            ],
+                            "variant": [
+                              "quote",
+                              "ghost"
+                            ]
+                          }
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "unsaved-discard"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "unsaved-discard"
+                            ],
+                            "label": [
+                              "quote",
+                              "Discard"
+                            ],
+                            "tone": [
+                              "quote",
+                              "error"
+                            ]
+                          }
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "unsaved-save"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "unsaved-save"
+                            ],
+                            "label": [
+                              "quote",
+                              "Save"
+                            ],
+                            "variant": [
+                              "quote",
+                              "primary"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ui",
+              [
+                "quote",
+                "dialog"
+              ],
+              {
+                "closeAction": {
+                  "type": [
+                    "quote",
+                    "conflict-close"
+                  ]
+                },
+                "id": [
+                  "quote",
+                  "repl-conflict-dialog"
+                ],
+                "open": [
+                  ".",
+                  "state",
+                  "conflictOpen"
+                ],
+                "title": [
+                  "quote",
+                  "File changed outside Lion"
+                ]
+              },
+              [
+                "spread",
+                [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "state",
+                      "conflictOpen"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "text"
+                        ],
+                        {
+                          "id": [
+                            "quote",
+                            "conflict-desc"
+                          ],
+                          "tone": [
+                            "quote",
+                            "muted"
+                          ]
+                        },
+                        [
+                          "quote",
+                          "The backing file is newer than the version opened here. Reload it, overwrite it, or save the editor text to another file."
+                        ]
+                      ],
+                      [
+                        "ui",
+                        [
+                          "quote",
+                          "row"
+                        ],
+                        {
+                          "gap": [
+                            "quote",
+                            "sm"
+                          ],
+                          "id": [
+                            "quote",
+                            "conflict-footer"
+                          ]
+                        },
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "conflict-close"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "conflict-cancel"
+                            ],
+                            "label": [
+                              "quote",
+                              "Cancel"
+                            ],
+                            "variant": [
+                              "quote",
+                              "ghost"
+                            ]
+                          }
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "conflict-reload"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "conflict-reload"
+                            ],
+                            "label": [
+                              "quote",
+                              "Reload"
+                            ]
+                          }
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "conflict-save-as"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "conflict-save-as"
+                            ],
+                            "label": [
+                              "quote",
+                              "Save as"
+                            ]
+                          }
+                        ],
+                        [
+                          "ui",
+                          [
+                            "quote",
+                            "button"
+                          ],
+                          {
+                            "action": {
+                              "type": [
+                                "quote",
+                                "conflict-overwrite"
+                              ]
+                            },
+                            "id": [
+                              "quote",
+                              "conflict-overwrite"
+                            ],
+                            "label": [
+                              "quote",
+                              "Overwrite"
+                            ],
+                            "variant": [
+                              "quote",
+                              "primary"
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "buildLiveServerDialogUi",
+              [
+                ".",
+                "state",
+                "serverOpen"
+              ],
+              [
+                ".",
+                "state",
+                "liveServer"
+              ],
+              [
+                ".",
+                "state",
+                "serverPanel"
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "state",
+                  "toast"
+                ],
+                [
+                  "ui",
+                  [
+                    "quote",
+                    "toast"
+                  ],
+                  {
+                    "id": [
+                      "template",
+                      [
+                        "quote",
+                        "repl-toast-"
+                      ],
+                      [
+                        ".",
+                        [
+                          ".",
+                          "state",
+                          "toast"
+                        ],
+                        "id"
+                      ]
+                    ],
+                    "onDismiss": {
+                      "type": [
+                        "quote",
+                        "toast-dismiss"
+                      ]
+                    },
+                    "open": true,
+                    "tone": [
+                      ".",
+                      [
+                        ".",
+                        "state",
+                        "toast"
+                      ],
+                      "tone"
+                    ]
+                  },
+                  [
+                    ".",
+                    [
+                      ".",
+                      "state",
+                      "toast"
+                    ],
+                    "message"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ],
+          "(UiNode | null)[]"
+        ],
+        [
+          "return",
+          [
+            "ui",
+            [
+              "quote",
+              "stack"
+            ],
+            {
+              "className": [
+                "quote",
+                "repl-overlays"
+              ],
+              "gap": [
+                "quote",
+                "sm"
+              ],
+              "id": [
+                "quote",
+                "repl-overlays-root"
+              ]
+            },
+            [
+              "spread",
+              "overlays"
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

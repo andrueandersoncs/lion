@@ -1,0 +1,4104 @@
+{
+  "module": "repl-graph-model",
+  "target": "packages/repl/src/editor/graph-model.ts",
+  "tier": "compiled-module",
+  "description": "Pure semantic graph presentation, port layout, folding, and keyboard navigation model for @lionlang/repl.",
+  "imports": [
+    {
+      "from": "@lionlang/core/analysis/analyze",
+      "typeNames": [
+        "SemanticBinding"
+      ]
+    },
+    {
+      "from": "@lionlang/core/schemas/evaluation",
+      "typeNames": [
+        "SpecialFormName"
+      ]
+    },
+    {
+      "from": "./types",
+      "typeNames": [
+        "IndexedSemanticNode"
+      ]
+    }
+  ],
+  "interfaces": {
+    "GraphPort": "{\n  readonly handleId: string;\n  readonly label: string;\n  readonly title: string;\n}",
+    "GraphNodePresentation": "{\n  readonly description: string;\n  readonly detail: string;\n  readonly mark: GraphNodeMark;\n}"
+  },
+  "types": {
+    "GraphNodeMark": "| SpecialFormName\n  | \"array\"\n  | \"boolean\"\n  | \"null\"\n  | \"number\"\n  | \"record\"\n  | \"reference\"\n  | \"string\"\n  | \"syntax\"\n  | \"variable\"",
+    "GraphNodeColorKey": "GraphNodeMark | \"call\" | \"invalid\"",
+    "EditableLiteralKind": "\"boolean\" | \"number\" | \"string\"",
+    "GraphKeyboardCommand": "| \"add\"\n  | \"delete\"\n  | \"edit\"\n  | \"earlier\"\n  | \"later\"\n  | \"quote\"\n  | \"unfold\""
+  },
+  "constants": [
+    {
+      "name": "GRAPH_NODE_WIDTH",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 240
+    },
+    {
+      "name": "GRAPH_NODE_HEIGHT",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 96
+    },
+    {
+      "name": "GRAPH_NODE_LAYOUT_HEIGHT",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 138
+    },
+    {
+      "name": "GRAPH_PORT_PITCH",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 24
+    },
+    {
+      "name": "MAX_VISIBLE_GRAPH_NODES",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 300
+    },
+    {
+      "name": "SOURCE_HANDLE_PREFIX",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "source:"
+      ]
+    },
+    {
+      "name": "TARGET_HANDLE_PREFIX",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "target:"
+      ]
+    },
+    {
+      "name": "CHILD_CONTAINER_KINDS",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Partial<Record<IndexedSemanticNode[\"kind\"], true>>\n>",
+      "value": {
+        "array": true,
+        "call": true,
+        "empty-array": true,
+        "record": true,
+        "special-form": true
+      }
+    },
+    {
+      "name": "ORDERED_CHILD_CONTAINER_KINDS",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Partial<Record<IndexedSemanticNode[\"kind\"], true>>\n>",
+      "value": {
+        "array": true,
+        "call": true,
+        "empty-array": true,
+        "special-form": true
+      }
+    },
+    {
+      "name": "NON_EXPRESSION_ROLES",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, true>>",
+      "value": {
+        "branch": true,
+        "change": true,
+        "parameters": true,
+        "pattern": true,
+        "variables": true
+      }
+    },
+    {
+      "name": "RUNNABLE_NODE_KINDS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Partial<Record<IndexedSemanticNode[\"kind\"], true>>\n>",
+      "value": {
+        "call": true,
+        "empty-array": true,
+        "record": true
+      }
+    },
+    {
+      "name": "INVARIANT_DETAILS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Map<unknown, string>",
+        [
+          "array/make",
+          [
+            "array/make",
+            [
+              "quote",
+              "none"
+            ],
+            [
+              "quote",
+              "0 rows"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "some"
+            ],
+            [
+              "quote",
+              "≥ 1 row"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "FORM_PARTS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Record<string, (count: number) => Omit<GraphNodePresentation, \"mark\">>\n>",
+      "value": {
+        "branch": [
+          "lambda",
+          [],
+          {
+            "description": [
+              "quote",
+              "case"
+            ],
+            "detail": [
+              "quote",
+              "condition → result"
+            ]
+          }
+        ],
+        "columns": [
+          "lambda",
+          [
+            [
+              "count",
+              ""
+            ]
+          ],
+          {
+            "description": [
+              "quote",
+              "column list"
+            ],
+            "detail": [
+              "pluralize",
+              "count",
+              [
+                "quote",
+                "column"
+              ]
+            ]
+          }
+        ],
+        "parameters": [
+          "lambda",
+          [
+            [
+              "count",
+              ""
+            ]
+          ],
+          {
+            "description": [
+              "quote",
+              "parameter list"
+            ],
+            "detail": [
+              "pluralize",
+              "count",
+              [
+                "quote",
+                "name"
+              ]
+            ]
+          }
+        ],
+        "pattern": [
+          "lambda",
+          [],
+          {
+            "description": [
+              "quote",
+              "case"
+            ],
+            "detail": [
+              "quote",
+              "schema → function"
+            ]
+          }
+        ],
+        "variables": [
+          "lambda",
+          [
+            [
+              "count",
+              ""
+            ]
+          ],
+          {
+            "description": [
+              "quote",
+              "variable list"
+            ],
+            "detail": [
+              "pluralize",
+              "count",
+              [
+                "quote",
+                "variable"
+              ]
+            ]
+          }
+        ]
+      },
+      "afterFunctions": true
+    },
+    {
+      "name": "GRAPH_KEY_COMMANDS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Partial<Record<string, GraphKeyboardCommand>>\n>",
+      "value": {
+        "a": [
+          "quote",
+          "add"
+        ],
+        "backspace": [
+          "quote",
+          "delete"
+        ],
+        "delete": [
+          "quote",
+          "delete"
+        ],
+        "enter": [
+          "quote",
+          "edit"
+        ],
+        "f": [
+          "quote",
+          "unfold"
+        ],
+        "q": [
+          "quote",
+          "quote"
+        ]
+      },
+      "afterFunctions": true
+    },
+    {
+      "name": "GRAPH_SHIFT_COMMANDS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Readonly<\n  Partial<Record<string, GraphKeyboardCommand>>\n>",
+      "value": {
+        "arrowdown": [
+          "quote",
+          "later"
+        ],
+        "arrowup": [
+          "quote",
+          "earlier"
+        ]
+      },
+      "afterFunctions": true
+    },
+    {
+      "name": "MUTATING_GRAPH_COMMANDS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<GraphKeyboardCommand>",
+        [
+          "array/make",
+          [
+            "quote",
+            "add"
+          ],
+          [
+            "quote",
+            "delete"
+          ],
+          [
+            "quote",
+            "edit"
+          ],
+          [
+            "quote",
+            "earlier"
+          ],
+          [
+            "quote",
+            "later"
+          ],
+          [
+            "quote",
+            "quote"
+          ]
+        ]
+      ],
+      "afterFunctions": true
+    }
+  ],
+  "functions": [
+    {
+      "name": "pluralize",
+      "export": false,
+      "params": [
+        [
+          "count",
+          "number"
+        ],
+        [
+          "noun",
+          "string"
+        ],
+        [
+          "plural",
+          "",
+          [
+            "template",
+            "noun",
+            [
+              "quote",
+              "s"
+            ]
+          ]
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "template",
+        "count",
+        [
+          "quote",
+          " "
+        ],
+        [
+          "cond",
+          [
+            [
+              "=",
+              "count",
+              1
+            ],
+            "noun"
+          ],
+          [
+            "else",
+            "plural"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isInvalidSemanticNode",
+      "export": true,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "or",
+        [
+          "and",
+          [
+            "=",
+            [
+              ".",
+              "semantic",
+              "kind"
+            ],
+            [
+              "quote",
+              "invalid-call"
+            ]
+          ],
+          [
+            "not",
+            [
+              ".",
+              "semantic",
+              "quoted"
+            ]
+          ]
+        ],
+        [
+          "=",
+          [
+            "?.",
+            [
+              ".",
+              "semantic",
+              "meaning"
+            ],
+            "kind"
+          ],
+          [
+            "quote",
+            "unbound"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "getGraphNodeColorKey",
+      "export": true,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ],
+        [
+          "presentation",
+          "GraphNodePresentation | undefined"
+        ]
+      ],
+      "returns": "GraphNodeColorKey",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "isInvalidSemanticNode",
+            "semantic"
+          ],
+          [
+            "quote",
+            "invalid"
+          ]
+        ],
+        [
+          "else",
+          [
+            "??",
+            [
+              "?.",
+              "presentation",
+              "mark"
+            ],
+            [
+              "quote",
+              "call"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bindingOfSemanticNode",
+      "export": true,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ]
+      ],
+      "returns": "SemanticBinding | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            [
+              "=",
+              [
+                "?.",
+                [
+                  ".",
+                  "semantic",
+                  "meaning"
+                ],
+                "kind"
+              ],
+              [
+                "quote",
+                "name"
+              ]
+            ],
+            [
+              "=",
+              [
+                "?.",
+                [
+                  ".",
+                  "semantic",
+                  "meaning"
+                ],
+                "kind"
+              ],
+              [
+                "quote",
+                "binding"
+              ]
+            ]
+          ],
+          [
+            ".",
+            [
+              ".",
+              "semantic",
+              "meaning"
+            ],
+            "binding"
+          ]
+        ],
+        [
+          "else",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bindingLabel",
+      "export": false,
+      "params": [
+        [
+          "{ kind, top }",
+          "SemanticBinding"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "kind",
+            [
+              "quote",
+              "define"
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [
+                "top",
+                [
+                  "quote",
+                  "top-level define"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  "local define"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "kind"
+        ]
+      ],
+      "localNames": [
+        "kind",
+        "top"
+      ]
+    },
+    {
+      "name": "getGraphNodeLayoutHeight",
+      "export": true,
+      "params": [
+        [
+          "inputCount",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          "global",
+          "Math"
+        ],
+        "max",
+        "GRAPH_NODE_LAYOUT_HEIGHT",
+        [
+          "number/add",
+          [
+            "number/multiply",
+            "inputCount",
+            "GRAPH_PORT_PITCH"
+          ],
+          32
+        ]
+      ]
+    },
+    {
+      "name": "getGraphNodeContentHeight",
+      "export": true,
+      "params": [
+        [
+          "inputCount",
+          "number"
+        ],
+        [
+          "compact",
+          "boolean"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          "global",
+          "Math"
+        ],
+        "max",
+        [
+          "cond",
+          [
+            "compact",
+            56
+          ],
+          [
+            "else",
+            "GRAPH_NODE_HEIGHT"
+          ]
+        ],
+        [
+          "number/add",
+          [
+            "number/multiply",
+            "inputCount",
+            "GRAPH_PORT_PITCH"
+          ],
+          24
+        ]
+      ]
+    },
+    {
+      "name": "getInputPort",
+      "export": true,
+      "params": [
+        [
+          "child",
+          "IndexedSemanticNode"
+        ]
+      ],
+      "returns": "GraphPort",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "segment",
+          [
+            ".call",
+            [
+              ".",
+              "child",
+              "path"
+            ],
+            "at",
+            -1
+          ]
+        ],
+        [
+          "define",
+          "label",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "typeof",
+                  "segment"
+                ],
+                [
+                  "quote",
+                  "number"
+                ]
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "["
+                ],
+                "segment",
+                [
+                  "quote",
+                  "]"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "??",
+                "segment",
+                [
+                  ".",
+                  "child",
+                  "role"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "handleId": [
+              "template",
+              "TARGET_HANDLE_PREFIX",
+              [
+                ".",
+                "child",
+                "id"
+              ]
+            ],
+            "label": "label",
+            "title": [
+              "template",
+              "label",
+              [
+                "quote",
+                " · "
+              ],
+              [
+                ".",
+                "child",
+                "role"
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "getOutputPort",
+      "export": true,
+      "params": [
+        [
+          "node",
+          "IndexedSemanticNode"
+        ]
+      ],
+      "returns": "GraphPort",
+      "runtimeOnly": true,
+      "body": {
+        "handleId": [
+          "template",
+          "SOURCE_HANDLE_PREFIX",
+          [
+            ".",
+            "node",
+            "id"
+          ]
+        ],
+        "label": [
+          "quote",
+          "value"
+        ],
+        "title": [
+          "template",
+          [
+            "quote",
+            "Value from "
+          ],
+          [
+            "or",
+            [
+              ".",
+              "node",
+              "pointer"
+            ],
+            [
+              "quote",
+              "/"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "getGraphPortTopPct",
+      "export": true,
+      "params": [
+        [
+          "index",
+          "number"
+        ],
+        [
+          "total",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "number/multiply",
+        [
+          "number/divide",
+          [
+            "number/add",
+            "index",
+            1
+          ],
+          [
+            "number/add",
+            "total",
+            1
+          ]
+        ],
+        100
+      ]
+    },
+    {
+      "name": "canRunSemanticNode",
+      "export": true,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              ".",
+              "semantic",
+              "quoted"
+            ],
+            [
+              "index",
+              "NON_EXPRESSION_ROLES",
+              [
+                ".",
+                "semantic",
+                "role"
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "semantic",
+              "kind"
+            ],
+            [
+              "quote",
+              "special-form"
+            ]
+          ],
+          [
+            "return",
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "semantic",
+                  "specialForm"
+                ],
+                [
+                  "quote",
+                  "define"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "=",
+            [
+              "index",
+              "RUNNABLE_NODE_KINDS",
+              [
+                ".",
+                "semantic",
+                "kind"
+              ]
+            ],
+            true
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bindingName",
+      "export": false,
+      "params": [
+        [
+          "children",
+          "readonly IndexedSemanticNode[]"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "binding",
+          [
+            "?.",
+            [
+              ".call",
+              "children",
+              "find",
+              [
+                "lambda",
+                [
+                  [
+                    "{ role }",
+                    ""
+                  ]
+                ],
+                [
+                  "=",
+                  "role",
+                  [
+                    "quote",
+                    "binding"
+                  ]
+                ],
+                "",
+                [
+                  "role"
+                ]
+              ]
+            ],
+            "value"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "typeof",
+                  "binding"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              "binding"
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describeSpecialForm",
+      "export": false,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ],
+        [
+          "byId",
+          "ReadonlyMap<string, IndexedSemanticNode>"
+        ]
+      ],
+      "returns": "GraphNodePresentation | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "form",
+          [
+            ".",
+            "semantic",
+            "specialForm"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "form"
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "semantic",
+              "kind"
+            ],
+            [
+              "quote",
+              "invalid-call"
+            ]
+          ],
+          [
+            "return",
+            {
+              "description": [
+                "quote",
+                "invalid Lion form"
+              ],
+              "detail": [
+                "quote",
+                "structure needs repair"
+              ],
+              "mark": "form"
+            }
+          ]
+        ],
+        [
+          "define",
+          "children",
+          [
+            ".call",
+            [
+              ".",
+              "semantic",
+              "children"
+            ],
+            "flatMap",
+            [
+              "lambda",
+              [
+                [
+                  "id",
+                  ""
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "child",
+                  [
+                    ".call",
+                    "byId",
+                    "get",
+                    "id"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [
+                      "child",
+                      [
+                        "array/make",
+                        "child"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "array/make"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "roleCount",
+          [
+            "lambda",
+            [
+              [
+                "role",
+                "string"
+              ]
+            ],
+            [
+              ".",
+              [
+                ".call",
+                "children",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    [
+                      "child",
+                      ""
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "child",
+                      "role"
+                    ],
+                    "role"
+                  ]
+                ]
+              ],
+              "length"
+            ]
+          ]
+        ],
+        [
+          "switch",
+          "form",
+          [
+            "case",
+            [
+              [
+                "quote",
+                "begin"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "stepCount",
+                [
+                  "roleCount",
+                  [
+                    "quote",
+                    "sequence-item"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "description": [
+                    "quote",
+                    "ordered sequence"
+                  ],
+                  "detail": [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "stepCount",
+                        0
+                      ],
+                      [
+                        "quote",
+                        "0 steps → []"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "template",
+                        [
+                          "pluralize",
+                          "stepCount",
+                          [
+                            "quote",
+                            "step"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          " → last"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "mark": "form"
+                }
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "cond"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "first true wins"
+                ],
+                "detail": [
+                  "pluralize",
+                  [
+                    "roleCount",
+                    [
+                      "quote",
+                      "branch"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "branch"
+                  ],
+                  [
+                    "quote",
+                    "branches"
+                  ]
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "define"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "binding",
+                [
+                  "bindingName",
+                  "children"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "description": [
+                    "quote",
+                    "binding in its body"
+                  ],
+                  "detail": [
+                    "cond",
+                    [
+                      "binding",
+                      [
+                        "template",
+                        "binding",
+                        [
+                          "quote",
+                          " ← value"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "binding ← value"
+                      ]
+                    ]
+                  ],
+                  "mark": "form"
+                }
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "set!"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "binding",
+                [
+                  "bindingName",
+                  "children"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "description": [
+                    "quote",
+                    "change a binding"
+                  ],
+                  "detail": [
+                    "cond",
+                    [
+                      "binding",
+                      [
+                        "template",
+                        "binding",
+                        [
+                          "quote",
+                          " ← value"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "binding ← value"
+                      ]
+                    ]
+                  ],
+                  "mark": "form"
+                }
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "eval"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "evaluate data"
+                ],
+                "detail": [
+                  "quote",
+                  "code → value"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "delay"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "promise"
+                ],
+                "detail": [
+                  "quote",
+                  "runs when forced"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "lambda"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "params",
+                [
+                  ".call",
+                  "children",
+                  "find",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "{ role }",
+                        ""
+                      ]
+                    ],
+                    [
+                      "=",
+                      "role",
+                      [
+                        "quote",
+                        "parameters"
+                      ]
+                    ],
+                    "",
+                    [
+                      "role"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "description": [
+                    "quote",
+                    "function value"
+                  ],
+                  "detail": [
+                    "template",
+                    [
+                      "pluralize",
+                      [
+                        "??",
+                        [
+                          "?.",
+                          [
+                            "?.",
+                            "params",
+                            "children"
+                          ],
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "quote",
+                        "param"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " → body"
+                    ]
+                  ],
+                  "mark": "form"
+                }
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "match"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "patternCount",
+                [
+                  "roleCount",
+                  [
+                    "quote",
+                    "pattern"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "description": [
+                    "quote",
+                    "pattern dispatch"
+                  ],
+                  "detail": [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        [
+                          "roleCount",
+                          [
+                            "quote",
+                            "fallback"
+                          ]
+                        ],
+                        0
+                      ],
+                      [
+                        "template",
+                        "patternCount",
+                        [
+                          "quote",
+                          " + fallback"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "pluralize",
+                        "patternCount",
+                        [
+                          "quote",
+                          "case"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "mark": "form"
+                }
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "quote"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "literal syntax"
+                ],
+                "detail": [
+                  "quote",
+                  "not evaluated"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "relation"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "binding",
+                [
+                  "bindingName",
+                  "children"
+                ]
+              ],
+              [
+                "define",
+                "columns",
+                [
+                  ".call",
+                  "children",
+                  "find",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "{ role }",
+                        ""
+                      ]
+                    ],
+                    [
+                      "=",
+                      "role",
+                      [
+                        "quote",
+                        "columns"
+                      ]
+                    ],
+                    "",
+                    [
+                      "role"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "options",
+                [
+                  "new",
+                  "Set",
+                  [
+                    "ts/opt-mcall",
+                    [
+                      "?.",
+                      [
+                        ".call",
+                        "children",
+                        "find",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "{ role }",
+                              ""
+                            ]
+                          ],
+                          [
+                            "=",
+                            "role",
+                            [
+                              "quote",
+                              "options"
+                            ]
+                          ],
+                          "",
+                          [
+                            "role"
+                          ]
+                        ]
+                      ],
+                      "children"
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "id",
+                          ""
+                        ]
+                      ],
+                      [
+                        "?.",
+                        [
+                          ".call",
+                          "byId",
+                          "get",
+                          "id"
+                        ],
+                        "role"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "kind",
+                [
+                  "cond",
+                  [
+                    [
+                      ".call",
+                      "options",
+                      "has",
+                      [
+                        "quote",
+                        "key"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "keyed relation"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "relation"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "description": [
+                    "cond",
+                    [
+                      [
+                        ".call",
+                        "options",
+                        "has",
+                        [
+                          "quote",
+                          "schema"
+                        ]
+                      ],
+                      [
+                        "template",
+                        "kind",
+                        [
+                          "quote",
+                          " with a schema"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      "kind"
+                    ]
+                  ],
+                  "detail": [
+                    "template",
+                    [
+                      "??",
+                      "binding",
+                      [
+                        "quote",
+                        "relation"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      " · "
+                    ],
+                    [
+                      "pluralize",
+                      [
+                        "??",
+                        [
+                          "?.",
+                          [
+                            "?.",
+                            "columns",
+                            "children"
+                          ],
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "quote",
+                        "column"
+                      ]
+                    ]
+                  ],
+                  "mark": "form"
+                }
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "schema"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "schema"
+                ],
+                "detail": [
+                  "??",
+                  [
+                    "bindingName",
+                    "children"
+                  ],
+                  [
+                    "quote",
+                    "what a value must be"
+                  ]
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "rule"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "derivation rule"
+                ],
+                "detail": [
+                  "template",
+                  [
+                    "pluralize",
+                    [
+                      "roleCount",
+                      [
+                        "quote",
+                        "goal"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "goal"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    " → head"
+                  ]
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "fact"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "add facts"
+                ],
+                "detail": [
+                  "pluralize",
+                  [
+                    "roleCount",
+                    [
+                      "quote",
+                      "fact"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "fact"
+                  ]
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "retract"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "remove facts"
+                ],
+                "detail": [
+                  "pluralize",
+                  [
+                    "roleCount",
+                    [
+                      "quote",
+                      "fact"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "fact"
+                  ]
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "query"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "find answers"
+                ],
+                "detail": [
+                  "quote",
+                  "goal → rows"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "find"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "collect matches"
+                ],
+                "detail": [
+                  "quote",
+                  "goal → list"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "assuming"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "ask as if changed"
+                ],
+                "detail": [
+                  "template",
+                  [
+                    "pluralize",
+                    [
+                      "roleCount",
+                      [
+                        "quote",
+                        "change"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "change"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    " → value"
+                  ]
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "exists"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "holds for some values"
+                ],
+                "detail": [
+                  "quote",
+                  "variables + goal"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "some"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "an unknown value"
+                ],
+                "detail": [
+                  "quote",
+                  "variable + goal"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "why"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "explain a fact"
+                ],
+                "detail": [
+                  "quote",
+                  "fact → derivation"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "not"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "negated goal"
+                ],
+                "detail": [
+                  "quote",
+                  "holds when absent"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "and"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "every goal holds"
+                ],
+                "detail": [
+                  "pluralize",
+                  [
+                    "roleCount",
+                    [
+                      "quote",
+                      "goal"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "goal"
+                  ]
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "or"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "any goal holds"
+                ],
+                "detail": [
+                  "pluralize",
+                  [
+                    "roleCount",
+                    [
+                      "quote",
+                      "goal"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "goal"
+                  ]
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "="
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "unify terms"
+                ],
+                "detail": [
+                  "quote",
+                  "left = right"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "in"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "list membership"
+                ],
+                "detail": [
+                  "quote",
+                  "element ∈ list"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "snapshot"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "save the database"
+                ],
+                "detail": [
+                  "quote",
+                  "database → program"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "invariant"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "options",
+                [
+                  ".call",
+                  "children",
+                  "find",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "{ role }",
+                        ""
+                      ]
+                    ],
+                    [
+                      "=",
+                      "role",
+                      [
+                        "quote",
+                        "options"
+                      ]
+                    ],
+                    "",
+                    [
+                      "role"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "assertVal",
+                [
+                  "?.",
+                  [
+                    "ts/opt-mcall",
+                    [
+                      "ts/opt-mcall",
+                      [
+                        "?.",
+                        "options",
+                        "children"
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          [
+                            "id",
+                            ""
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "byId",
+                          "get",
+                          "id"
+                        ]
+                      ]
+                    ],
+                    "find",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "child",
+                          ""
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          "?.",
+                          "child",
+                          "role"
+                        ],
+                        [
+                          "quote",
+                          "assert"
+                        ]
+                      ]
+                    ]
+                  ],
+                  "value"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "description": [
+                    "quote",
+                    "invariant"
+                  ],
+                  "detail": [
+                    "??",
+                    [
+                      ".call",
+                      "INVARIANT_DETAILS",
+                      "get",
+                      "assertVal"
+                    ],
+                    [
+                      "quote",
+                      "goal + assert"
+                    ]
+                  ],
+                  "mark": "form"
+                }
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "was"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "before the change"
+                ],
+                "detail": [
+                  "quote",
+                  "previous state"
+                ],
+                "mark": "form"
+              }
+            ]
+          ],
+          [
+            "default",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describeStructuredNode",
+      "export": false,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ]
+      ],
+      "returns": "GraphNodePresentation | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "itemCount",
+          [
+            ".",
+            [
+              ".",
+              "semantic",
+              "children"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "part",
+          [
+            "index",
+            "FORM_PARTS",
+            [
+              ".",
+              "semantic",
+              "role"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            "part",
+            [
+              "or",
+              [
+                "=",
+                [
+                  ".",
+                  "semantic",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "array"
+                ]
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "semantic",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "empty-array"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "object/spread",
+              [
+                "prop",
+                "mark",
+                [
+                  "quote",
+                  "syntax"
+                ]
+              ],
+              [
+                "...",
+                [
+                  "part",
+                  "itemCount"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "semantic",
+              "kind"
+            ],
+            [
+              "quote",
+              "record"
+            ]
+          ],
+          [
+            "return",
+            {
+              "description": [
+                "cond",
+                [
+                  [
+                    ".",
+                    "semantic",
+                    "quoted"
+                  ],
+                  [
+                    "quote",
+                    "quoted record"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "record literal"
+                  ]
+                ]
+              ],
+              "detail": [
+                "pluralize",
+                "itemCount",
+                [
+                  "quote",
+                  "field"
+                ]
+              ],
+              "mark": [
+                "quote",
+                "record"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              [
+                ".",
+                "semantic",
+                "kind"
+              ],
+              [
+                "quote",
+                "array"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "semantic",
+                "kind"
+              ],
+              [
+                "quote",
+                "empty-array"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "description": [
+                "cond",
+                [
+                  [
+                    ".",
+                    "semantic",
+                    "quoted"
+                  ],
+                  [
+                    "quote",
+                    "quoted array"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "array literal"
+                  ]
+                ]
+              ],
+              "detail": [
+                "pluralize",
+                "itemCount",
+                [
+                  "quote",
+                  "item"
+                ]
+              ],
+              "mark": [
+                "quote",
+                "array"
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describeString",
+      "export": false,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ],
+        [
+          "value",
+          "string"
+        ],
+        [
+          "uses",
+          "ReadonlyMap<string, number>"
+        ]
+      ],
+      "returns": "GraphNodePresentation",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "meaning",
+          [
+            ".",
+            "semantic",
+            "meaning"
+          ]
+        ],
+        [
+          "switch",
+          [
+            "?.",
+            "meaning",
+            "kind"
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "name"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "name"
+                ],
+                "detail": [
+                  "template",
+                  [
+                    "quote",
+                    "→ "
+                  ],
+                  [
+                    "bindingLabel",
+                    [
+                      ".",
+                      "meaning",
+                      "binding"
+                    ]
+                  ]
+                ],
+                "mark": [
+                  "quote",
+                  "reference"
+                ]
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "binding"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "template",
+                  [
+                    "quote",
+                    "binds "
+                  ],
+                  [
+                    "bindingLabel",
+                    [
+                      ".",
+                      "meaning",
+                      "binding"
+                    ]
+                  ]
+                ],
+                "detail": [
+                  "pluralize",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "uses",
+                      "get",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "meaning",
+                          "binding"
+                        ],
+                        "id"
+                      ]
+                    ],
+                    0
+                  ],
+                  [
+                    "quote",
+                    "use"
+                  ]
+                ],
+                "mark": [
+                  "quote",
+                  "syntax"
+                ]
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "logic-variable"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "logic variable"
+                ],
+                "detail": [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "semantic",
+                      "quoted"
+                    ],
+                    [
+                      "quote",
+                      "listed"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "bound by a goal"
+                    ]
+                  ]
+                ],
+                "mark": [
+                  "quote",
+                  "variable"
+                ]
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "form"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "form keyword"
+                ],
+                "detail": [
+                  "template",
+                  "value",
+                  [
+                    "quote",
+                    " form"
+                  ]
+                ],
+                "mark": [
+                  "quote",
+                  "syntax"
+                ]
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "keyword"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "branch keyword"
+                ],
+                "detail": [
+                  "quote",
+                  "always holds"
+                ],
+                "mark": [
+                  "quote",
+                  "syntax"
+                ]
+              }
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "unbound"
+              ]
+            ],
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "unbound name"
+                ],
+                "detail": [
+                  "quote",
+                  "fails when it runs"
+                ],
+                "mark": [
+                  "quote",
+                  "string"
+                ]
+              }
+            ]
+          ],
+          [
+            "default",
+            [
+              "return",
+              {
+                "description": [
+                  "quote",
+                  "data"
+                ],
+                "detail": [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "semantic",
+                      "quoted"
+                    ],
+                    [
+                      "quote",
+                      "written as is"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "evaluates to itself"
+                    ]
+                  ]
+                ],
+                "mark": [
+                  "quote",
+                  "string"
+                ]
+              }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describePrimitiveNode",
+      "export": false,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ],
+        [
+          "uses",
+          "ReadonlyMap<string, number>"
+        ]
+      ],
+      "returns": "GraphNodePresentation | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "semantic",
+                "kind"
+              ],
+              [
+                "quote",
+                "primitive"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define-destr",
+          "{ value }",
+          [
+            "value"
+          ],
+          "semantic"
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            "return",
+            [
+              "describeString",
+              "semantic",
+              "value",
+              "uses"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "number"
+            ]
+          ],
+          [
+            "return",
+            {
+              "description": [
+                "quote",
+                "number literal"
+              ],
+              "detail": [
+                "quote",
+                "numeric value"
+              ],
+              "mark": [
+                "quote",
+                "number"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "boolean"
+            ]
+          ],
+          [
+            "return",
+            {
+              "description": [
+                "quote",
+                "boolean literal"
+              ],
+              "detail": [
+                "quote",
+                "truth value"
+              ],
+              "mark": [
+                "quote",
+                "boolean"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "value",
+            [
+              "null"
+            ]
+          ],
+          [
+            "return",
+            {
+              "description": [
+                "quote",
+                "null literal"
+              ],
+              "detail": [
+                "quote",
+                "empty value"
+              ],
+              "mark": [
+                "quote",
+                "null"
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describeSemanticNode",
+      "export": true,
+      "params": [
+        [
+          "semantic",
+          "IndexedSemanticNode"
+        ],
+        [
+          "byId",
+          "ReadonlyMap<string, IndexedSemanticNode>"
+        ],
+        [
+          "uses",
+          "ReadonlyMap<string, number>"
+        ]
+      ],
+      "returns": "GraphNodePresentation | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "??",
+        [
+          "??",
+          [
+            "describeStructuredNode",
+            "semantic"
+          ],
+          [
+            "describePrimitiveNode",
+            "semantic",
+            "uses"
+          ]
+        ],
+        [
+          "describeSpecialForm",
+          "semantic",
+          "byId"
+        ]
+      ]
+    },
+    {
+      "name": "getEditableLiteralKind",
+      "export": true,
+      "params": [
+        [
+          "presentation",
+          "GraphNodePresentation | undefined"
+        ]
+      ],
+      "returns": "EditableLiteralKind | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              [
+                "?.",
+                "presentation",
+                "mark"
+              ],
+              [
+                "quote",
+                "boolean"
+              ]
+            ],
+            [
+              "=",
+              [
+                "?.",
+                "presentation",
+                "mark"
+              ],
+              [
+                "quote",
+                "number"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              ".",
+              "presentation",
+              "mark"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              [
+                "=",
+                [
+                  "?.",
+                  "presentation",
+                  "mark"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "?.",
+                  "presentation",
+                  "mark"
+                ],
+                [
+                  "quote",
+                  "reference"
+                ]
+              ]
+            ],
+            [
+              "=",
+              [
+                "?.",
+                "presentation",
+                "mark"
+              ],
+              [
+                "quote",
+                "variable"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "quote",
+              "string"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "getVisibleSemanticNodes",
+      "export": true,
+      "params": [
+        [
+          "nodes",
+          "readonly IndexedSemanticNode[]"
+        ],
+        [
+          "unfolded",
+          "ReadonlySet<string>"
+        ],
+        [
+          "limit",
+          "",
+          "MAX_VISIBLE_GRAPH_NODES"
+        ]
+      ],
+      "returns": "readonly IndexedSemanticNode[]",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          ".call",
+          "nodes",
+          "filter",
+          [
+            "lambda",
+            [
+              [
+                "node",
+                ""
+              ]
+            ],
+            [
+              "not",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "or",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "node",
+                        "role"
+                      ],
+                      [
+                        "quote",
+                        "operator"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        ".",
+                        "node",
+                        "role"
+                      ],
+                      [
+                        "quote",
+                        "callee"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".",
+                    "node",
+                    "parentId"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "unfolded",
+                    "has",
+                    [
+                      ".",
+                      "node",
+                      "parentId"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "slice",
+        0,
+        "limit"
+      ]
+    },
+    {
+      "name": "getNodeAncestors",
+      "export": true,
+      "params": [
+        [
+          "node",
+          "IndexedSemanticNode"
+        ],
+        [
+          "byId",
+          "ReadonlyMap<string, IndexedSemanticNode>"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "ancestors",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "let",
+          "parentId",
+          [
+            ".",
+            "node",
+            "parentId"
+          ]
+        ],
+        [
+          "while",
+          "parentId",
+          [
+            "stmt",
+            [
+              ".call",
+              "ancestors",
+              "push",
+              "parentId"
+            ]
+          ],
+          [
+            "set!",
+            "parentId",
+            [
+              "??",
+              [
+                "?.",
+                [
+                  ".call",
+                  "byId",
+                  "get",
+                  "parentId"
+                ],
+                "parentId"
+              ],
+              [
+                "null"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "ancestors"
+        ]
+      ]
+    },
+    {
+      "name": "getGraphNavigationTarget",
+      "export": true,
+      "params": [
+        [
+          "key",
+          "string"
+        ],
+        [
+          "shiftKey",
+          "boolean"
+        ],
+        [
+          "selected",
+          "IndexedSemanticNode"
+        ],
+        [
+          "nodes",
+          "readonly IndexedSemanticNode[]"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          "shiftKey",
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "selectedIndex",
+          [
+            ".call",
+            "nodes",
+            "findIndex",
+            [
+              "lambda",
+              [
+                [
+                  "{ id }",
+                  ""
+                ]
+              ],
+              [
+                "=",
+                "id",
+                [
+                  ".",
+                  "selected",
+                  "id"
+                ]
+              ],
+              "",
+              [
+                "id"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "visibleIds",
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              "nodes",
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "{ id }",
+                    ""
+                  ]
+                ],
+                "id",
+                "",
+                [
+                  "id"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "targets",
+          {
+            "ArrowDown": [
+              "?.",
+              [
+                "index",
+                "nodes",
+                [
+                  "number/add",
+                  "selectedIndex",
+                  1
+                ]
+              ],
+              "id"
+            ],
+            "ArrowLeft": [
+              ".call",
+              [
+                ".",
+                "selected",
+                "children"
+              ],
+              "find",
+              [
+                "lambda",
+                [
+                  [
+                    "id",
+                    ""
+                  ]
+                ],
+                [
+                  ".call",
+                  "visibleIds",
+                  "has",
+                  "id"
+                ]
+              ]
+            ],
+            "ArrowRight": [
+              "??",
+              [
+                ".",
+                "selected",
+                "parentId"
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            "ArrowUp": [
+              "?.",
+              [
+                "index",
+                "nodes",
+                [
+                  "number/subtract",
+                  "selectedIndex",
+                  1
+                ]
+              ],
+              "id"
+            ],
+            "End": [
+              "?.",
+              [
+                ".call",
+                "nodes",
+                "at",
+                -1
+              ],
+              "id"
+            ],
+            "Home": [
+              "?.",
+              [
+                "index",
+                "nodes",
+                0
+              ],
+              "id"
+            ]
+          },
+          "Readonly<Record<string, string | undefined>>"
+        ],
+        [
+          "return",
+          [
+            "index",
+            "targets",
+            "key"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "getGraphKeyboardCommand",
+      "export": true,
+      "params": [
+        [
+          "key",
+          "string"
+        ],
+        [
+          "shiftKey",
+          "boolean"
+        ],
+        [
+          "repeat",
+          "boolean"
+        ],
+        [
+          "selected",
+          "IndexedSemanticNode"
+        ],
+        [
+          "stale",
+          "boolean"
+        ]
+      ],
+      "returns": "GraphKeyboardCommand | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          "repeat",
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lower",
+          [
+            ".call",
+            "key",
+            "toLowerCase"
+          ]
+        ],
+        [
+          "define",
+          "command",
+          [
+            "cond",
+            [
+              "shiftKey",
+              [
+                "index",
+                "GRAPH_SHIFT_COMMANDS",
+                "lower"
+              ]
+            ],
+            [
+              "else",
+              [
+                "index",
+                "GRAPH_KEY_COMMANDS",
+                "lower"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              "command"
+            ],
+            [
+              "and",
+              "stale",
+              [
+                ".call",
+                "MUTATING_GRAPH_COMMANDS",
+                "has",
+                "command"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "command",
+              [
+                "quote",
+                "add"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "index",
+                  "CHILD_CONTAINER_KINDS",
+                  [
+                    ".",
+                    "selected",
+                    "kind"
+                  ]
+                ],
+                true
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              "command",
+              [
+                "quote",
+                "delete"
+              ]
+            ],
+            [
+              "not",
+              [
+                ".",
+                "selected",
+                "parentId"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "command"
+        ]
+      ]
+    },
+    {
+      "name": "getMarkSvgMarkup",
+      "export": true,
+      "params": [
+        [
+          "mark",
+          "GraphNodeMark"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "switch",
+          "mark",
+          [
+            "case",
+            [
+              [
+                "quote",
+                "begin"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M7 5h11M7 12h11M7 19h11\"/><path d=\"M4 5h.01M4 12h.01M4 19h.01\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "cond"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M5 5v14M5 9h5c3 0 3-4 6-4h3M5 15h5c3 0 3 4 6 4h3\"/><path d=\"m17 3 2 2-2 2M17 17l2 2-2 2\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "define"
+              ],
+              [
+                "quote",
+                "set!"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M4 8h5M4 16h5M13 6v12M17 6v12\"/><path d=\"m11 12 2-2 2 2-2 2-2-2Z\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "eval"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"m8 5 10 7-10 7V5Z\"/><path d=\"M4 5v14\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "lambda"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M6 19c3.5-1 5.5-5.5 7-13M9 5c2.5 0 3.8 1.5 5 5l3 9\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "delay"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M7 4h10M7 20h10\"/><path d=\"M8 4c0 4 4 5 4 8s-4 4-4 8M16 4c0 4-4 5-4 8s4 4 4 8\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "match"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"m4 12 5-5 5 5-5 5-5-5Z\"/><path d=\"M14 12h6M17 9l3 3-3 3\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "quote"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M5 6h6v6H7c0 3 1 5 3 6\"/><path d=\"M14 6h6v6h-4c0 3 1 5 3 6\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "record"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M9 4H7v5l-3 3 3 3v5h2M15 4h2v5l3 3-3 3v5h-2\"/><path d=\"M11 9h2M11 15h2\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "array"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M9 4H6v16h3M15 4h3v16h-3\"/><path d=\"M11 9h2M11 15h2\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M5 7h6v5H7c0 2.5 1 4 3 5M14 7h5v5h-3c0 2.5 1 4 3 5\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "number"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M9 4 7 20M17 4l-2 16M4 9h16M3 15h16\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "boolean"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"m4 12 5 5L20 6\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "null"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<circle cx=\"12\" cy=\"12\" r=\"7\"/><path d=\"m7 17 10-10\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "reference"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M5 12h12M13 8l4 4-4 4\"/><path d=\"M5 7v10\"/>"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              [
+                "quote",
+                "variable"
+              ]
+            ],
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"M9 8.5a3 3 0 1 1 4.2 2.75c-.75.33-1.2 1.07-1.2 1.9V14\"/><path d=\"M12 18h.01\"/>"
+              ]
+            ]
+          ],
+          [
+            "default",
+            [
+              "return",
+              [
+                "quote",
+                "<path d=\"m9 6-5 6 5 6M15 6l5 6-5 6\"/><path d=\"m13 4-2 16\"/>"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

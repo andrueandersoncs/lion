@@ -81,6 +81,9 @@ const HOST_IMPORT_PREFIXES = [
   "cloudflare:",
 ] as const;
 
+const BROWSER_HOST_API_RE =
+  /\b(?:customElements\.define|document\.(?:createElement|getElementById)|window\.(?:addEventListener|localStorage|matchMedia)|extends\s+HTMLElement|new\s+AbortController)\b/;
+
 const CONFIG_ENTRY_FILES = new Set([
   "vitest.config.ts",
   "tsdown.config.ts",
@@ -179,7 +182,9 @@ export const classifySourceHostRole = (
       (prefix) => spec === prefix || spec.startsWith(prefix)
     )
   );
-  return hasHostImport ? "host-io" : "pure-extractable";
+  return hasHostImport || BROWSER_HOST_API_RE.test(source)
+    ? "host-io"
+    : "pure-extractable";
 };
 
 const listPackageNonTestFiles = (
