@@ -1,13 +1,13 @@
 /**
- * Fast (<5ms) freshness guard for built workspace `dist/` directories
- * (`@lionlang/core` and `@lionlang/cli`).
- *
- * Prevents `bun run history write|check|plan|at-risk` from silently evaluating
- * probes against stale compiled `dist/` after merging or editing `src/` files
- * without running `bun run build`.
+ * Fast (<5ms) freshness guard for built workspace `dist/` directories,
+ * delegating recursive file scanning and dynamic package discovery to the
+ * single canonical engine in `packages/metrics/src/dist-freshness.ts`.
  */
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import {
+  discoverDistExportingPackages,
+  scanDistTree,
+} from "../../metrics/src/dist-freshness.ts";
 
 export interface DistTarget {
   readonly distDir: string;
@@ -50,44 +50,22 @@ const isNonTestSourceFile = (name: string): boolean =>
 const isBuiltOutputFile = (name: string): boolean =>
   name.endsWith(".mjs") || name.endsWith(".js");
 
-const newestMtimeIn = (
-  dir: string,
+const resolveTargets = (
   repoRoot: string,
-  predicate: (fileName: string) => boolean,
-  skipTests: boolean
-): { readonly file?: string; readonly mtimeMs: number | undefined } => {
-  if (!existsSync(dir)) {
-    return { mtimeMs: undefined };
+  explicitTargets: readonly DistTarget[] | undefined
+): readonly DistTarget[] => {
+  if (explicitTargets !== undefined) {
+    return explicitTargets;
   }
-  let bestMs: number | undefined;
-  let bestFile: string | undefined;
-  const visit = (current: string): void => {
-    for (const entry of readdirSync(current, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        if (
-          entry.name === "node_modules" ||
-          (skipTests && entry.name === "tests")
-        ) {
-          continue;
-        }
-        visit(join(current, entry.name));
-        continue;
-      }
-      if (!(entry.isFile() && predicate(entry.name))) {
-        continue;
-      }
-      const full = join(current, entry.name);
-      const mtimeMs = statSync(full).mtimeMs;
-      if (bestMs === undefined || mtimeMs > bestMs) {
-        bestMs = mtimeMs;
-        bestFile = relative(repoRoot, full).replaceAll("\\", "/");
-      }
-    }
-  };
-  visit(dir);
-  return bestFile === undefined
-    ? { mtimeMs: bestMs }
-    : { file: bestFile, mtimeMs: bestMs };
+  const discovered = discoverDistExportingPackages(repoRoot);
+  if (discovered.length === 0) {
+    return DEFAULT_DIST_TARGETS;
+  }
+  return discovered.map((pkg) => ({
+    distDir: `${pkg.dir}/dist`,
+    name: pkg.name,
+    srcDir: `${pkg.dir}/src`,
+  }));
 };
 
 /**
@@ -125,29 +103,28 @@ export const evaluateDistFreshness = (
 /** Checks that built `dist/` outputs are at least as fresh as non-test `src/` files. */
 export const checkBuiltDistFreshness = (
   repoRoot: string,
-  targets: readonly DistTarget[] = DEFAULT_DIST_TARGETS
+  targets?: readonly DistTarget[]
 ): DistFreshnessResult => {
   if (process.env.LION_ALLOW_STALE_DIST === "1") {
     return { ok: true, stale: [] };
   }
-  const samples: DistSample[] = targets.map((target) => {
-    const src = newestMtimeIn(
-      join(repoRoot, target.srcDir),
+  const activeTargets = resolveTargets(repoRoot, targets);
+  const samples: DistSample[] = activeTargets.map((target) => {
+    const src = scanDistTree(join(repoRoot, target.srcDir), {
+      filePredicate: isNonTestSourceFile,
       repoRoot,
-      isNonTestSourceFile,
-      true
-    );
-    const dist = newestMtimeIn(
-      join(repoRoot, target.distDir),
+      skipTests: true,
+    });
+    const dist = scanDistTree(join(repoRoot, target.distDir), {
+      filePredicate: isBuiltOutputFile,
       repoRoot,
-      isBuiltOutputFile,
-      false
-    );
+      skipTests: false,
+    });
     return {
-      distMtimeMs: dist.mtimeMs,
+      distMtimeMs: dist.maxMtimeMs,
       name: target.name,
-      newestSrcFile: src.file,
-      srcMtimeMs: src.mtimeMs,
+      newestSrcFile: src.newestFile,
+      srcMtimeMs: src.maxMtimeMs,
     };
   });
   return evaluateDistFreshness(samples);

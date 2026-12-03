@@ -1,15 +1,16 @@
 /**
- * Zero-dependency freshness detector and filtered rebuilder for compiled
- * workspace packages that export from `dist/`.
+ * Canonical zero-dependency freshness detector and filtered rebuilder for
+ * compiled workspace packages that emit `dist/` artifacts.
  *
  * Shared across git hooks (`packages/metrics/merge-generated.ts`,
- * `.husky/post-checkout`) and runtime CLI entrypoints (`packages/history/history.ts`)
- * so fast-forward pulls, checkouts, rebases, or direct edits to `packages/core/src`
- * never silently evaluate against stale `dist/` artifacts.
+ * `.husky/post-checkout`), history caches (`packages/history/src/cache.ts`),
+ * history fail-fast guards (`packages/history/src/dist-freshness.ts`), and
+ * runtime CLI entrypoints (`packages/history/history.ts`) so there is one
+ * recursive mtime walker and one filtered rebuild path across the monorepo.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 
 export interface DistExportingPackage {
   readonly dir: string;
@@ -25,8 +26,22 @@ export interface StaleBuiltPackage {
   readonly reason: StaleDistReason;
 }
 
+export interface DistTreeScan {
+  readonly count: number;
+  readonly maxMtimeMs: number | undefined;
+  readonly newestFile?: string | undefined;
+}
+
+export interface ScanDistTreeOptions {
+  readonly filePredicate?: (fileName: string) => boolean;
+  readonly repoRoot?: string;
+  readonly skipTests?: boolean;
+}
+
 const DIST_PREFIX_RE = /^\.\/dist\//;
+const DIST_BUILD_RE = /(?:^|\s)tsdown(?:\s|$)|--outdir\s+dist\b|\bdist\//;
 const TEST_FILE_RE = /\.test\.[cm]?[jt]sx?$/;
+const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 
 interface DistReferenceScan {
   readonly entryPaths: Set<string>;
@@ -132,39 +147,109 @@ export const discoverDistExportingPackages = (
   return found.sort((a, b) => (a.dir < b.dir ? -1 : Number(a.dir > b.dir)));
 };
 
-const newerMtime = (
-  current: number | undefined,
-  candidate: number | undefined
-): number | undefined => {
-  if (candidate === undefined) {
-    return current;
+/**
+ * Dynamically discovers folder names under `packages/` whose `package.json`
+ * declares a `scripts.build` producing `dist/` output (e.g. `tsdown` or
+ * `--outdir dist`), returning sorted folder names.
+ */
+export const discoverDistBuiltPackageNames = (
+  repoRoot: string
+): readonly string[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
   }
-  return current === undefined || candidate > current ? candidate : current;
-};
-
-const maxMtimeInTree = (
-  dir: string,
-  skipTests: boolean
-): number | undefined => {
-  if (!existsSync(dir)) {
-    return undefined;
-  }
-  let maxMtime: number | undefined;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (skipTests && entry.name === "tests" && entry.isDirectory()) {
+  const found: string[] = [];
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) {
       continue;
     }
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      maxMtime = newerMtime(maxMtime, maxMtimeInTree(full, skipTests));
-    } else if (
-      entry.isFile() &&
-      !(skipTests && TEST_FILE_RE.test(entry.name))
-    ) {
-      maxMtime = newerMtime(maxMtime, statSync(full).mtimeMs);
+    const pkgPath = join(packagesDir, entry.name, "package.json");
+    if (!existsSync(pkgPath)) {
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+        readonly scripts?: Readonly<Record<string, unknown>>;
+      };
+      const buildScript = parsed.scripts?.build;
+      if (
+        typeof buildScript === "string" &&
+        DIST_BUILD_RE.test(buildScript.trim())
+      ) {
+        found.push(entry.name);
+      }
+    } catch {
+      // Malformed package.json is caught separately by policy/typecheck.
     }
   }
-  return maxMtime;
+  return found.sort();
+};
+
+const shouldSkipDirectory = (name: string, skipTests: boolean): boolean =>
+  SKIPPED_DIRS.has(name) || (skipTests && name === "tests");
+
+const matchesScannedFile = (
+  name: string,
+  skipTests: boolean,
+  filePredicate: ((fileName: string) => boolean) | undefined
+): boolean =>
+  !(skipTests && TEST_FILE_RE.test(name)) &&
+  (filePredicate === undefined || filePredicate(name));
+
+const formatScannedPath = (
+  full: string,
+  repoRoot: string | undefined
+): string =>
+  repoRoot === undefined
+    ? full
+    : relative(repoRoot, full).replaceAll("\\", "/");
+
+/**
+ * Canonical recursive file-count and newest-mtime scanner used by all `dist/`
+ * freshness checks and cache digests across the repository.
+ */
+export const scanDistTree = (
+  dir: string,
+  options: ScanDistTreeOptions = {}
+): DistTreeScan => {
+  if (!existsSync(dir)) {
+    return { count: 0, maxMtimeMs: undefined };
+  }
+  const skipTests = options.skipTests ?? false;
+  const { filePredicate, repoRoot } = options;
+  let count = 0;
+  let maxMtimeMs: number | undefined;
+  let newestFile: string | undefined;
+
+  const recordFile = (full: string): void => {
+    count += 1;
+    const mtime = statSync(full).mtimeMs;
+    if (maxMtimeMs === undefined || mtime > maxMtimeMs) {
+      maxMtimeMs = mtime;
+      newestFile = formatScannedPath(full, repoRoot);
+    }
+  };
+
+  const visit = (current: string): void => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const full = join(current, entry.name);
+      if (entry.isDirectory()) {
+        if (!shouldSkipDirectory(entry.name, skipTests)) {
+          visit(full);
+        }
+      } else if (
+        entry.isFile() &&
+        matchesScannedFile(entry.name, skipTests, filePredicate)
+      ) {
+        recordFile(full);
+      }
+    }
+  };
+  visit(dir);
+  return newestFile === undefined
+    ? { count, maxMtimeMs }
+    : { count, maxMtimeMs, newestFile };
 };
 
 const staleReasonFor = (
@@ -172,8 +257,8 @@ const staleReasonFor = (
   pkg: DistExportingPackage
 ): StaleDistReason | undefined => {
   const pkgRoot = join(repoRoot, pkg.dir);
-  const distMtime = maxMtimeInTree(join(pkgRoot, "dist"), false);
-  if (distMtime === undefined) {
+  const distScan = scanDistTree(join(pkgRoot, "dist"), { skipTests: false });
+  if (distScan.maxMtimeMs === undefined) {
     return "missing-dist";
   }
   for (const relEntry of pkg.entryPaths) {
@@ -181,9 +266,9 @@ const staleReasonFor = (
       return "missing-entry";
     }
   }
-  const srcMtime = maxMtimeInTree(join(pkgRoot, "src"), true) ?? 0;
+  const srcScan = scanDistTree(join(pkgRoot, "src"), { skipTests: true });
   const manifestMtime = statSync(join(pkgRoot, "package.json")).mtimeMs;
-  if (Math.max(srcMtime, manifestMtime) > distMtime) {
+  if (Math.max(srcScan.maxMtimeMs ?? 0, manifestMtime) > distScan.maxMtimeMs) {
     return "src-newer";
   }
   return undefined;
@@ -207,6 +292,37 @@ export const findStaleBuiltPackages = (
   return stale;
 };
 
+/**
+ * Returns sorted folder names under `packages/` of every `dist`-producing
+ * workspace package whose `dist/` is missing/empty or older than non-test
+ * `src/` or `package.json`.
+ */
+export const findStaleDistBuiltPackageNames = (
+  repoRoot: string
+): readonly string[] => {
+  const stale: string[] = [];
+  for (const pkg of discoverDistBuiltPackageNames(repoRoot)) {
+    const srcScan = scanDistTree(join(repoRoot, "packages", pkg, "src"), {
+      skipTests: true,
+    });
+    if (srcScan.count === 0) {
+      continue;
+    }
+    const pkgJsonPath = join(repoRoot, "packages", pkg, "package.json");
+    const pkgMtime = existsSync(pkgJsonPath)
+      ? statSync(pkgJsonPath).mtimeMs
+      : 0;
+    const latestInput = Math.max(srcScan.maxMtimeMs ?? 0, pkgMtime);
+    const distScan = scanDistTree(join(repoRoot, "packages", pkg, "dist"), {
+      skipTests: false,
+    });
+    if (distScan.count === 0 || latestInput > (distScan.maxMtimeMs ?? 0)) {
+      stale.push(pkg);
+    }
+  }
+  return stale;
+};
+
 /** Builds the `bun` CLI arguments that rebuild only the stale packages via Turbo. */
 export const buildFilteredTurboArgs = (
   stale: readonly StaleBuiltPackage[]
@@ -214,6 +330,15 @@ export const buildFilteredTurboArgs = (
   "run",
   "build",
   ...stale.map((pkg) => `--filter=${pkg.name}`),
+];
+
+/** Builds filtered Turbo args from workspace folder names under `packages/`. */
+export const buildFilteredTurboDirArgs = (
+  dirNames: readonly string[]
+): readonly string[] => [
+  "run",
+  "build",
+  ...dirNames.map((dir) => `--filter=./packages/${dir}`),
 ];
 
 /**
