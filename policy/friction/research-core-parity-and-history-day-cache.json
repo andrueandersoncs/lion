@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "research-core-obligation-drift",
+      "agent",
+      "skills",
+      "promoted",
+      "research/steps/00-core.json",
+      "policy:research-core-relation-drift"
+    ],
+    [
+      "friction_lesson",
+      "history-fingerprint-missing-local-day",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/cache.ts",
+      "probe:history-fingerprint-keys-working-tree-local-day"
+    ],
+    [
+      "friction_lesson",
+      "single-file-workaround-over-spec-extraction",
+      "human",
+      "architecture",
+      "promoted",
+      "docs-model/repo/guidelines.json",
+      "probe:guidelines-codify-spec-first-anti-workaround"
+    ]
+  ]
+]

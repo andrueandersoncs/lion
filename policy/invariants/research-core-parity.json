@@ -1,0 +1,54 @@
+[
+  "begin",
+  [
+    "relation",
+    "skill_research_core_relation",
+    ["name", "arity"],
+    {
+      "certified": true,
+      "description": "Relation name and column arity declared in skills/lion-research/assets/core.json",
+      "key": ["name"]
+    }
+  ],
+  [
+    "relation",
+    "repo_research_core_relation",
+    ["name", "arity"],
+    {
+      "certified": true,
+      "description": "Relation name and column arity declared in research/steps/00-core.json",
+      "key": ["name"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "research-core-relation-drift",
+      "sync relation `{subject}` in `research/steps/00-core.json` with `skills/lion-research/assets/core.json` so repository research runs inherit the full skill core vocabulary"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "research-core-relation-drift",
+      "?name",
+      "missing in research/steps/00-core.json"
+    ],
+    ["skill_research_core_relation", "?name", "?_"],
+    ["not", ["repo_research_core_relation", "?name", "?_"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "research-core-relation-drift",
+      "?name",
+      "arity mismatch with skills/lion-research/assets/core.json"
+    ],
+    ["skill_research_core_relation", "?name", "?skillArity"],
+    ["repo_research_core_relation", "?name", "?repoArity"],
+    ["not", ["=", "?skillArity", "?repoArity"]]
+  ]
+]

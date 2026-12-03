@@ -29,14 +29,14 @@ import {
   distFreshnessDigest as distFreshnessDigestImpl,
   findStaleBuiltPackages as findStaleBuiltPackagesImpl,
 } from "./dist-freshness.ts";
-import { ownEnvironment } from "./git.ts";
+import { localDay, ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
 import { extractStaticRepoCalls, globBaseDir, REPO_PATH_OPS } from "./repo.ts";
 
 const RESEARCH = "history/research";
 
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 const CORE_SRC = "packages/core/src";
 const CORE_DIST = "packages/core/dist";
@@ -319,7 +319,8 @@ export const filterStagedHistoryRenames = (rawDiff: string): string =>
  */
 export const historyFingerprint = (
   repository: string,
-  folder: string = RESEARCH
+  folder: string = RESEARCH,
+  now: Date = new Date()
 ): string | undefined => {
   const head = runGit(repository, ["rev-parse", "--verify", "-q", "HEAD"]);
   if (head === undefined) {
@@ -337,7 +338,6 @@ export const historyFingerprint = (
     runGit(repository, [
       "diff",
       "--cached",
-      "--diff-filter=R",
       "-M100%",
       "--diff-filter=R",
       "--name-status",
@@ -357,6 +357,7 @@ export const historyFingerprint = (
   }
   const hash = createHash("sha256");
   hash.update(`v${CACHE_VERSION}\n`);
+  hash.update(`WORKING_TREE_DAY=${localDay(now)}\n`);
   hash.update(`HEAD=${head.trim()}\n`);
   hash.update(`MERGE_HEAD=${mergeHead.trim()}\n`);
   hash.update(`TAGS=${tags}\n`);

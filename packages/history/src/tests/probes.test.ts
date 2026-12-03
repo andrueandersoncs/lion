@@ -26,7 +26,7 @@ import {
   readQueryCache,
   writeQueryCache,
 } from "../cache.ts";
-import { ownEnvironment } from "../git.ts";
+import { localDay, ownEnvironment } from "../git.ts";
 import {
   mergeProbeSets,
   observe,
@@ -50,6 +50,7 @@ import {
 
 const QUERY_LABEL_RE = /^[a-z]{2,8}$/;
 const QUERY_ROW_RE = /^[a-z]{2,6}$/;
+const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -848,6 +849,79 @@ describe("the observations of a build", () => {
         git("mv", "history/notes/base.json", "history/notes/base-renamed.json");
         const afterRename = historyFingerprint(root);
         expect(afterRename).not.toBe(afterStage);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "localDay formats exact YYYY-MM-DD and historyFingerprint stays invariant within one local day while invalidating across midnight",
+    {
+      dayOffset: Arbitrary.schema(
+        Schema.Number.check(
+          Schema.isInt(),
+          Schema.isBetween({ maximum: 30, minimum: 1 })
+        )
+      ),
+      hourA: Arbitrary.schema(
+        Schema.Number.check(
+          Schema.isInt(),
+          Schema.isBetween({ maximum: 11, minimum: 0 })
+        )
+      ),
+      hourB: Arbitrary.schema(
+        Schema.Number.check(
+          Schema.isInt(),
+          Schema.isBetween({ maximum: 23, minimum: 12 })
+        )
+      ),
+      month: Arbitrary.schema(
+        Schema.Number.check(
+          Schema.isInt(),
+          Schema.isBetween({ maximum: 11, minimum: 0 })
+        )
+      ),
+      year: Arbitrary.schema(
+        Schema.Number.check(
+          Schema.isInt(),
+          Schema.isBetween({ maximum: 2030, minimum: 2024 })
+        )
+      ),
+    },
+    ({ dayOffset, hourA, hourB, month, year }) => {
+      const sameDayEarly = new Date(year, month, 1, hourA, 5, 0);
+      const sameDayLate = new Date(year, month, 1, hourB, 55, 0);
+      const laterDay = new Date(year, month, 1 + dayOffset, 0, 1, 0);
+
+      expect(localDay(sameDayEarly)).toBe(localDay(sameDayLate));
+      expect(localDay(sameDayEarly)).toMatch(ISO_DAY_RE);
+      expect(localDay(laterDay)).not.toBe(localDay(sameDayEarly));
+
+      const root = mkdtempSync(join(tmpdir(), "lion-history-day-fp-"));
+      const git = (...args: string[]) =>
+        execFileSync("git", args, {
+          cwd: root,
+          encoding: "utf8",
+          env: ownEnvironment(),
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+      try {
+        git("init", "-q");
+        git("config", "user.email", "test@lion.local");
+        git("config", "user.name", "Lion Test");
+        mkdirSync(join(root, "history/notes"), { recursive: true });
+        writeFileSync(join(root, "history/notes/base.json"), '{"claims":[]}\n');
+        git("add", "-A");
+        git("commit", "-q", "-m", "init");
+
+        const fpEarly = historyFingerprint(root, undefined, sameDayEarly);
+        const fpLate = historyFingerprint(root, undefined, sameDayLate);
+        const fpNextDay = historyFingerprint(root, undefined, laterDay);
+        expect(fpEarly).toBeDefined();
+        expect(fpLate).toBe(fpEarly);
+        expect(fpNextDay).not.toBe(fpEarly);
       } finally {
         rmSync(root, { force: true, recursive: true });
       }

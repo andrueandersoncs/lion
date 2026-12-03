@@ -199,7 +199,8 @@ const addedCommits = (
   return added;
 };
 
-const day = (now: Date) =>
+/** Formats a `Date` as its local calendar day (`YYYY-MM-DD`), matching git `%cs`. */
+export const localDay = (now: Date): string =>
   [now.getFullYear(), now.getMonth() + 1, now.getDate()]
     .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, "0"))
     .join("-");
@@ -229,7 +230,7 @@ export const readHistory = (
   const head = git(repository, "rev-parse", "--verify", "-q", "HEAD").trim();
   const resolvedHead = head === "" ? commits[0]?.hash : head;
   const workingTree: Commit = {
-    date: day(now),
+    date: localDay(now),
     hash: WORKING_TREE,
     message: "",
     parents: workingTreeParents(resolvedHead, mergeHead),

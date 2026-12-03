@@ -1,0 +1,181 @@
+[
+  {
+    "case": "research-core-declares-canonical-obligations",
+    "area": "skills",
+    "program": [
+      "begin",
+      ["define", "core", ["repo/read", "research/steps/00-core.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "core",
+              ["quote", ["\"relation\"", "\"obligation\""]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "core",
+              ["quote", ["\"relation\"", "\"closed_obligation\""]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "core",
+              ["quote", ["\"relation\"", "\"open_obligation\""]]
+            ],
+            ["string/includes", "core", ["quote", "\"open_obligation\""]]
+          ],
+          ["quote", "declared"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-enforces-research-core-parity",
+    "area": "metrics",
+    "program": [
+      "begin",
+      [
+        "define",
+        "hasInv",
+        [
+          "=",
+          1,
+          [
+            "array/length",
+            ["repo/files", "policy/invariants/research-core-parity.json"]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "hasExt",
+        [
+          "=",
+          1,
+          [
+            "array/length",
+            ["repo/files", "packages/metrics/src/policy/research-core-parity.ts"]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "hasTest",
+        [
+          "=",
+          1,
+          [
+            "array/length",
+            [
+              "repo/files",
+              "packages/metrics/src/tests/research-core-parity.test.ts"
+            ]
+          ]
+        ]
+      ],
+      [
+        "cond",
+        [
+          ["and", "hasInv", "hasExt", "hasTest"],
+          [
+            "begin",
+            [
+              "define",
+              "inv",
+              ["repo/read", "policy/invariants/research-core-parity.json"]
+            ],
+            [
+              "define",
+              "exports",
+              [
+                "repo/exports",
+                "packages/metrics/src/policy/research-core-parity.ts"
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "string/includes",
+                    "inv",
+                    ["quote", "research-core-relation-drift"]
+                  ],
+                  [
+                    "array/includes?",
+                    "exports",
+                    ["quote", "researchCoreParityExtension"]
+                  ]
+                ],
+                ["quote", "enforced"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "history-fingerprint-keys-working-tree-local-day",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "gitExports", ["repo/exports", "packages/history/src/git.ts"]],
+      ["define", "cacheSrc", ["repo/read", "packages/history/src/cache.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "gitExports", ["quote", "localDay"]],
+            ["string/includes", "cacheSrc", ["quote", "WORKING_TREE_DAY="]],
+            [
+              "repo/includes-tokens?",
+              "cacheSrc",
+              ["quote", ["localDay", "(", "now", ")"]]
+            ]
+          ],
+          ["quote", "keyed"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "guidelines-codify-spec-first-anti-workaround",
+    "area": "docs",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "docs-model/repo/guidelines.json"]],
+      ["define", "rendered", ["repo/read", "guidelines/specs-and-extraction.md"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "src",
+              ["quote", "Prefer Lion Spec Extraction Over Single-File Workarounds"]
+            ],
+            [
+              "string/includes",
+              "rendered",
+              ["quote", "Prefer Lion Spec Extraction Over Single-File Workarounds"]
+            ],
+            ["string/includes", "rendered", ["quote", "merge=lion-generated"]]
+          ],
+          ["quote", "documented"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

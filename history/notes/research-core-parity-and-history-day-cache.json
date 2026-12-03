@@ -1,0 +1,113 @@
+{
+  "title": "Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule",
+  "context": "During the full-repo-spec-extraction research run and surrounding merges, three structural friction classes surfaced. First, research/steps/00-core.json had drifted behind skills/lion-research/assets/core.json, omitting the canonical obligation, closed_obligation, and open_obligation relations and forcing new runs to duplicate run-scoped obligation rules. Second, packages/history/src/git.ts stamped the synthetic working-tree commit with local calendar day day(now), while packages/history/src/cache.ts omitted local day from historyFingerprint (and passed duplicate --diff-filter=R flags), allowing stale Day 1 report.json cache hits after midnight rollover. Third, human review flagged proposing a single-file TS barrel merge workaround instead of checking Lion spec extraction and modular policy invariants first.",
+  "decision": "Sync research/steps/00-core.json with skills/lion-research/assets/core.json by adding obligation, closed_obligation, and open_obligation (with certified ontology metadata, the closed-obligation status invariant, and the open_obligation rule), and enforce permanent parity via a standalone modular policy invariant in policy/invariants/research-core-parity.json and packages/metrics/src/policy/research-core-parity.ts. Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4). Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json.",
+  "consequences": "Every future lion-research run in research/ inherits canonical obligation, closed_obligation, and open_obligation relations automatically, and bun run policy catches any future skill-to-repo research core drift immediately. History report caching stays sound across local midnight rollovers without stale DECISIONS.md cache hits. Agents check Lion spec extraction and policy/invariants/ before proposing single-file or custom-AST workarounds.",
+  "alternatives": [
+    {
+      "option": "Keep run-scoped *_obligation relations in each research frame step without syncing 00-core.json",
+      "rejected": "Forces every future research run to re-declare obligation vocabulary and breaks parity with skills/lion-research/SKILL.md."
+    },
+    {
+      "option": "Disable report.json caching in packages/history instead of keying by localDay",
+      "rejected": "Slows down every bun run history check instead of fixing the missing calendar-day input to historyFingerprint."
+    },
+    {
+      "option": "Leave the spec-first anti-workaround lesson only in chat summaries",
+      "rejected": "Ephemeral chat reflections do not persist across clean sessions; codifying it in docs-model/repo/guidelines.json and policy/friction/ makes it durable."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Sync research/steps/00-core.json with skills/lion-research/assets/core.json by adding obligation, closed_obligation, and open_obligation (with certified ontology metadata, the closed-obligation status invariant, and the open_obligation rule), and enforce permanent parity via a standalone modular policy invariant in policy/invariants/research-core-parity.json and packages/metrics/src/policy/research-core-parity.ts. Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4). Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json.",
+      "says": {
+        "decision": "research-core-parity-and-history-day-cache",
+        "chose": "sync-research-core-parity-local-day-cache-and-spec-first-guideline",
+        "area": "process",
+        "over": [
+          "run-scoped-obligation-duplication",
+          "unkeyed-midnight-history-cache",
+          "ephemeral-chat-lessons"
+        ],
+        "because": "Automated policy gates, sound calendar-day cache keys, and persisted guidelines prevent the same friction classes from recurring across sessions."
+      }
+    },
+    {
+      "quote": "Sync research/steps/00-core.json with skills/lion-research/assets/core.json by adding obligation, closed_obligation, and open_obligation (with certified ontology metadata, the closed-obligation status invariant, and the open_obligation rule)",
+      "says": {
+        "behavior": "research-core-declares-canonical-obligations",
+        "is": "declared",
+        "area": "skills"
+      }
+    },
+    {
+      "quote": "enforce permanent parity via a standalone modular policy invariant in policy/invariants/research-core-parity.json and packages/metrics/src/policy/research-core-parity.ts.",
+      "says": {
+        "rule": "research-core-relation-parity",
+        "holds": true,
+        "statement": "Every relation declared in skills/lion-research/assets/core.json must be declared with matching arity in research/steps/00-core.json, enforced by policy/invariants/research-core-parity.json.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "policy-enforces-research-core-parity",
+            "is": "enforced"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "enforce permanent parity via a standalone modular policy invariant in policy/invariants/research-core-parity.json and packages/metrics/src/policy/research-core-parity.ts.",
+      "says": {
+        "behavior": "policy-enforces-research-core-parity",
+        "is": "enforced",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4).",
+      "says": {
+        "rule": "history-cache-local-day-keyed",
+        "holds": true,
+        "statement": "historyFingerprint must include the local calendar day via localDay from packages/history/src/git.ts so report.json never serves stale working-tree pages across a midnight rollover.",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-fingerprint-keys-working-tree-local-day",
+            "is": "keyed"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4).",
+      "says": {
+        "behavior": "history-fingerprint-keys-working-tree-local-day",
+        "is": "keyed",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json.",
+      "says": {
+        "rule": "guidelines-spec-first-anti-workaround-rule",
+        "holds": true,
+        "statement": "guidelines/specs-and-extraction.md codifies checking Lion spec extraction or modular policy invariants before proposing single-file workarounds.",
+        "area": "docs",
+        "predicts": [
+          {
+            "behavior": "guidelines-codify-spec-first-anti-workaround",
+            "is": "documented"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json.",
+      "says": {
+        "behavior": "guidelines-codify-spec-first-anti-workaround",
+        "is": "documented",
+        "area": "docs"
+      }
+    }
+  ]
+}

@@ -55,3 +55,7 @@ When extending the Lion-to-TypeScript compiler:
 2. Prefix new compiler interop expression heads with `ts/*` (e.g. `ts/call`, `ts/await`) so they never collide with user function names.
 3. Run `bun run extract` to regenerate `packages/metrics/src/lion-compiler.ts` and any affected targets, then run `bun run extract --bootstrap` to confirm exact byte-for-byte `Stage 1 === Stage 2 === Stage 0` equivalence across all specs.
 4. Run `bun run policy`, `bun run typecheck`, and `bun run test`.
+
+## Prefer Lion Spec Extraction Over Single-File Workarounds
+
+Before proposing a single-file merge workaround, handwritten TypeScript registry/barrel, or bespoke TypeScript AST scanner for a recurring failure class, check first whether the target file class should be generated deterministically from Lion specifications (`bun run extract` + `merge=lion-generated`) or enforced as a standalone modular invariant under `policy/invariants/<topic>.json` + `packages/metrics/src/policy/<topic>.ts` (see `research/runs/full-repo-spec-extraction/report.md`).
