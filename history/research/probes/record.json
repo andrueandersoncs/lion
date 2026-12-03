@@ -446,13 +446,13 @@
       "cond",
       [
         [
-          "boolean/and",
+          "and",
           [
-            "boolean/and",
+            "and",
             [
-              "boolean/and",
+              "and",
               [
-                "boolean/and",
+                "and",
                 [
                   "string/endsWith",
                   [

@@ -237,9 +237,9 @@
       "cond",
       [
         [
-          "boolean/and",
+          "and",
           [
-            "boolean/and",
+            "and",
             [
               "array/includes?",
               [
@@ -337,7 +337,7 @@
       "cond",
       [
         [
-          "boolean/and",
+          "and",
           [
             "boolean/and",
             [
@@ -622,21 +622,110 @@
       [
         [
           "and",
-          ["=", ["array/length", ["repo/files", "packages/cli/src/ast-tools.ts"]], 1],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"view\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"holes\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"edit\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"rename\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"move\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"find\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"refs\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"merge-file\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"verify\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"check-certificate\""]
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "repo/files",
+                "packages/cli/src/ast-tools.ts"
+              ]
+            ],
+            1
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"view\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"holes\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"edit\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"rename\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"move\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"find\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"refs\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"merge-file\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"verify\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"check-certificate\""
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   },
   {
@@ -647,14 +736,54 @@
       [
         [
           "and",
-          ["=", ["array/length", ["repo/files", "examples/learn-lion.json"]], 1],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"doc\""],
-          ["string/includes", ["repo/read", "packages/cli/src/index.ts"], "\"skill\""],
-          ["string/includes", ["repo/read", "docs/llms-full.txt"], "Cost: O("]
+          [
+            "=",
+            [
+              "array/length",
+              [
+                "repo/files",
+                "examples/learn-lion.json"
+              ]
+            ],
+            1
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"doc\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/cli/src/index.ts"
+            ],
+            "\"skill\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "docs/llms-full.txt"
+            ],
+            "Cost: O("
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   }
 ]

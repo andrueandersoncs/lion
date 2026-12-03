@@ -6,7 +6,7 @@
       "cond",
       [
         [
-          "boolean/and",
+          "and",
           [
             "string/includes",
             [
@@ -16,7 +16,7 @@
             "const [jevApiKey, setJevApiKeyState] = useState<string | null>(null);"
           ],
           [
-            "boolean/and",
+            "and",
             [
               "number/equals?",
               [
@@ -63,7 +63,7 @@
       "cond",
       [
         [
-          "boolean/and",
+          "and",
           [
             "boolean/and",
             [
@@ -221,7 +221,7 @@
         [
           "boolean/not",
           [
-            "boolean/or",
+            "or",
             [
               "array/includes?",
               [
