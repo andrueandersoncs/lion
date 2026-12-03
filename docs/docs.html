@@ -23,7 +23,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=8c6385cf9c">
+    <link rel="stylesheet" href="styles.css?v=5602bd5409">
     <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
     <link
       rel="icon"
@@ -33,9 +33,9 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=8c6385cf9c"></script>
-    <script type="module" src="playground.js?v=8c6385cf9c"></script>
-    <script type="module" src="docs.js?v=8c6385cf9c"></script>
+    <script type="module" src="script.js?v=5602bd5409"></script>
+    <script type="module" src="playground.js?v=5602bd5409"></script>
+    <script type="module" src="docs.js?v=5602bd5409"></script>
   </head>
   <body class="docs-page">
     <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
@@ -5098,7 +5098,7 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
 <p><code>@lionlang/ui</code> provides 36 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:</p>
 <ul>
   <li><strong>Layout &amp; Visual Hierarchy:</strong> <code>ui/section</code> (numbered visual chapters), <code>ui/stack</code>, <code>ui/row</code>, <code>ui/grid</code>, <code>ui/split</code>, <code>ui/card</code>, <code>ui/hero</code>, <code>ui/tabs</code>, <code>ui/accordion</code>, <code>ui/divider</code></li>
-  <li><strong>Relational Data &amp; Graphs:</strong> <code>ui/graph</code> (clickable non-overlapping SVG with ego-network focus &amp; skip-layer arcs), <code>ui/table</code> (clickable linked rows), <code>ui/chart</code>, <code>ui/metric</code>, <code>ui/kv</code>, <code>ui/list</code>, <code>ui/diff</code>, <code>ui/badge</code>, <code>ui/alert</code>, <code>ui/progress</code>, <code>ui/code</code>, <code>ui/text</code>, <code>ui/heading</code>, <code>ui/link</code>, <code>ui/timeline</code>, <code>ui/source</code></li>
+  <li><strong>Relational Data &amp; Graphs:</strong> <code>ui/graph</code> (clickable non-overlapping SVG with ego-network focus &amp; skip-layer arcs), <code>ui/island</code> (hosting <code>&lt;lion-circuit-diagram&gt;</code> for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via <code>data</code> + <code>lion-island-action</code>; see <code>packages/examples/amazon-ergo-ncd.json</code>), <code>ui/table</code> (clickable linked rows), <code>ui/chart</code>, <code>ui/metric</code>, <code>ui/kv</code>, <code>ui/list</code>, <code>ui/diff</code>, <code>ui/badge</code>, <code>ui/alert</code>, <code>ui/progress</code>, <code>ui/code</code>, <code>ui/text</code>, <code>ui/heading</code>, <code>ui/link</code>, <code>ui/timeline</code>, <code>ui/source</code></li>
   <li><strong>Interactive Controls:</strong> <code>ui/button</code>, <code>ui/input</code>, <code>ui/textarea</code>, <code>ui/select</code>, <code>ui/toggle</code>, <code>ui/checkbox</code>, <code>ui/slider</code></li>
   <li><strong>Logic &amp; Verification:</strong> <code>ui/why</code> (derivation provenance tree), <code>ui/proof</code> (live SMT counterexample models, <code>proof/optimize</code> witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards), <code>ui/frame</code></li>
 </ul>

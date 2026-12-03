@@ -5238,7 +5238,7 @@ Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 6 s
 `@lionlang/ui` provides 36 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
 
 - **Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
-- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus & skip-layer arcs), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
+- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus & skip-layer arcs), `ui/island` (hosting `` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
 - **Interactive Controls:** `ui/button`, `ui/input`, `ui/textarea`, `ui/select`, `ui/toggle`, `ui/checkbox`, `ui/slider`
 - **Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (live SMT counterexample models, `proof/optimize` witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards), `ui/frame`
 

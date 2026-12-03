@@ -1,0 +1,1185 @@
+[
+  "begin",
+  [
+    "relation",
+    "axis",
+    ["id", "symbol", "size", "code_name", "kind", "note"],
+    {
+      "certified": true,
+      "description": "Amazon Ergo tensor axes and natural dimensions from the Zardini Lab neural circuit diagram",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "block",
+    ["id", "scope", "title", "repeat", "tone", "summary"],
+    {
+      "certified": true,
+      "description": "Hierarchical dashed circuit containers and repetition multipliers",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "op",
+    [
+      "id",
+      "scope",
+      "block_id",
+      "label",
+      "subtitle",
+      "tone",
+      "expand_scope",
+      "form_filter",
+      "doc",
+      "source_url"
+    ],
+    {
+      "certified": true,
+      "description": "Circuit morphisms and broadcasted primitives across diagram scopes",
+      "key": ["id"],
+      "references": { "block_id": ["block", "id"] }
+    }
+  ],
+  [
+    "relation",
+    "wire",
+    ["id", "scope", "from_op", "to_op", "axis_id", "label", "form_filter"],
+    {
+      "certified": true,
+      "description": "Typed tensor wires connecting morphisms inside a diagram scope",
+      "key": ["id"],
+      "references": {
+        "axis_id": ["axis", "id"],
+        "from_op": ["op", "id"],
+        "to_op": ["op", "id"]
+      }
+    }
+  ],
+  ["relation", "ctrl", ["k", "v"], { "key": ["k"] }],
+  ["relation", "reaches", ["scope", "src", "dst"]],
+  [
+    "rule",
+    ["reaches", "?sc", "?a", "?b"],
+    ["wire", "?_", "?sc", "?a", "?b", "?_", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["reaches", "?sc", "?a", "?c"],
+    ["wire", "?_", "?sc", "?a", "?b", "?_", "?_", "?_"],
+    ["reaches", "?sc", "?b", "?c"]
+  ],
+  [
+    "fact",
+    ["axis", "a", "a₁₂₈", 128, "head_size", "tensor", "Per-head attention dimension"],
+    ["axis", "d", "d₃₂₇₆₈", 32768, "dense_size", "tensor", "Layer 0 dense MLP intermediate width"],
+    ["axis", "e", "e₂₅₆", 256, "experts", "tensor", "Total routed MoE experts"],
+    ["axis", "f", "f₄₀₉₆", 4096, "expert_size", "tensor", "Per-expert FFN width"],
+    ["axis", "g", "g₈", 8, "query_heads_per_key_value_head", "tensor", "GQA query-to-KV ratio (8×8 = 64 Q heads)"],
+    ["axis", "h", "h₈", 8, "key_value_heads", "tensor", "KV attention heads"],
+    ["axis", "k", "|k|₈ of e₂₅₆", 8, "selected_experts", "tensor", "Top-k active experts per token"],
+    ["axis", "m", "m₈₁₉₂", 8192, "hidden_size", "tensor", "Residual stream width"],
+    ["axis", "r", "r|x", 512, "distances", "tensor", "Relative rotary/window distances"],
+    ["axis", "s", "s₈₁₉₂", 8192, "shared_expert_size", "tensor", "Always-active shared MoE expert width"],
+    ["axis", "t", "t₆₄", 64, "rotary_pairs", "tensor", "RoPE 2D rotation pairs (2 × 64 = 128)"],
+    ["axis", "v", "v̄₂₆₂₁₄₄", 262144, "vocabulary", "natural", "Token vocabulary size"],
+    ["axis", "w", "w₅₁₂|x", 512, "window_slots", "tensor", "Sliding-window attention span"],
+    ["axis", "x", "x", 8192, "tokens", "tensor", "Sequence token axis"],
+
+    ["block", "blk_embed", "top", "Embedding", 1, "muted", "Vocabulary lookup E mapping v̄₂₆₂₁₄₄ to residual stream m₈₁₉₂."],
+    ["block", "blk_l0", "top", "Layer 0 (1×)", 1, "ok", "First decoder block: Gated Residual SWA followed by Dense MLP (d₃₂₇₆₈)."],
+    ["block", "blk_l13", "top", "Layers 1–3 (2× SWA + Full)", 3, "accent", "Hybrid transition: 2× Sliding Window + MoE layers followed by 1× Full Attention + MoE."],
+    ["block", "blk_l463", "top", "Layers 4–63 (15× [3× SWA + Full])", 60, "accent", "Main 60-layer trunk: 15 cycles of 3× Sliding Window + MoE and 1× Full Attention + MoE (45 SWA + 15 Full)."],
+    ["block", "blk_logits", "top", "Output Logits", 1, "muted", "Final RMSNorm and unembedding W^L projecting m₈₁₉₂ back to vocabulary v̄₂₆₂₁₄₄."],
+    ["block", "blk_cache", "top", "KV Cache Tape", 64, "warn", "Cached-pass transfer wires persisting K/V states across decode steps (48 SWA + 16 Full layers)."],
+
+    ["block", "blk_gr_attn", "layer", "Gated Residual (Attention)", 1, "ok", "Parallel RGate residual scaling (ρ^A → RGate) with broadcasted RMSNorm → SWA → Gated Sum (+)."],
+    ["block", "blk_gr_ffn", "layer", "Gated Residual (MoE)", 1, "warn", "Parallel RGate residual scaling (ρ^F → RGate) with broadcasted RMSNorm → MoE → Gated Sum (+)."],
+
+    ["block", "blk_swa_q", "swa", "Queries", 1, "ok", "W^Q projection into g₈ × h₈ × a₁₂₈ query heads followed by RoPE rotation (t₆₄)."],
+    ["block", "blk_swa_kv", "swa", "Keys & Values", 1, "accent", "W^K / W^V projections into h₈ × a₁₂₈ KV heads sliced by Window_{-1}^1 (w₅₁₂|x)."],
+    ["block", "blk_swa_core", "swa", "CoreW & Output", 1, "ok", "Windowed scaled dot-product attention CoreW and output projection W^O back to m₈₁₉₂."],
+
+    ["block", "blk_moe_route", "moe", "Router & Top-k", 1, "accent", "Gating network scoring e₂₅₆ experts and selecting |k|₈ active experts per token."],
+    ["block", "blk_moe_experts", "moe", "Shared + Routed Experts", 1, "warn", "Parallel shared expert (s₈₁₉₂) and top-8 routed experts (f₄₀₉₆) summed back to m₈₁₉₂."],
+
+    [
+      "op",
+      "emb",
+      "top",
+      "blk_embed",
+      "E · Embedding",
+      "v̄₂₆₂₁₄₄ → m₈₁₉₂",
+      "muted",
+      "",
+      "all",
+      "Embeds input token indices (x, v̄₂₆₂₁₄₄) into the 8192-wide residual stream m₈₁₉₂.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "l0",
+      "top",
+      "blk_l0",
+      "Layer 0 · SWA + MLP",
+      "1× · d₃₂₇₆₈ dense",
+      "ok",
+      "layer",
+      "all",
+      "Layer 0 uses Sliding Window Attention (w₅₁₂) paired with a dense MLP (d₃₂₇₆₈) inside two Gated Residual blocks.",
+      "https://github.com/mit-zardini-lab/pyncd/blob/main/notebooks/website/modern/AmazonErgo.ipynb"
+    ],
+    [
+      "op",
+      "l13_swa",
+      "top",
+      "blk_l13",
+      "L1–3 · SWA + MoE",
+      "2× · w₅₁₂, e₂₅₆",
+      "ok",
+      "swa",
+      "all",
+      "2 repeated Sliding Window Attention + 256-expert MoE layers (click Expand SWA to inspect internal Q/K/V circuit).",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/configuration_ergo.py"
+    ],
+    [
+      "op",
+      "l13_full",
+      "top",
+      "blk_l13",
+      "L1–3 · Full + MoE",
+      "1× · full attn",
+      "accent",
+      "layer",
+      "all",
+      "Layer 3 closes the first block with Full Attention over all x tokens plus a Gated Residual MoE block.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "l463_swa",
+      "top",
+      "blk_l463",
+      "L4–63 · SWA + MoE",
+      "15× [3×] = 45 layers",
+      "ok",
+      "swa",
+      "all",
+      "45 sliding-window GQA + MoE layers arranged as 15 outer cycles of 3 inner sliding-window layers.",
+      "https://github.com/mit-zardini-lab/pyncd/blob/main/notebooks/website/modern/AmazonErgo.ipynb"
+    ],
+    [
+      "op",
+      "l463_full",
+      "top",
+      "blk_l463",
+      "L4–63 · Full + MoE",
+      "15× = 15 layers",
+      "accent",
+      "moe",
+      "all",
+      "15 full-attention + MoE layers interleaved once every 4 layers across Layers 4 to 63.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "logits",
+      "top",
+      "blk_logits",
+      "W^L · Output Logits",
+      "m₈₁₉₂ → v̄₂₆₂₁₄₄",
+      "muted",
+      "",
+      "all",
+      "Final RMSNorm and linear language-modeling head W^L producing logits across vocabulary v̄₂₆₂₁₄₄.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+
+    [
+      "op",
+      "lay_in",
+      "layer",
+      "blk_gr_attn",
+      "Layer Input",
+      "x, m₈₁₉₂",
+      "muted",
+      "",
+      "all",
+      "Incoming residual stream carrying axes (x, m₈₁₉₂) into a hybrid decoder layer.",
+      "https://github.com/mit-zardini-lab/pyncd/blob/main/notebooks/website/modern/AmazonErgo.ipynb"
+    ],
+    [
+      "op",
+      "lay_rgate_a",
+      "layer",
+      "blk_gr_attn",
+      "ρ^A → RGate",
+      "Gated Residual",
+      "accent",
+      "",
+      "all",
+      "Computes attention residual gate weights from the normalized stream before Gated Sum.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "lay_norm_a",
+      "layer",
+      "blk_gr_attn",
+      "RMSNorm (Attn)",
+      "explicit box form",
+      "muted",
+      "",
+      "boxes",
+      "Explicit pre-attention RMSNorm box shown in Arrows-and-Boxes form (folded into broadcasted primitive otherwise).",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "lay_swa",
+      "layer",
+      "blk_gr_attn",
+      "SWA · Attention",
+      "w₅₁₂|x · expand →",
+      "ok",
+      "swa",
+      "all",
+      "48 sliding-window GQA layers (g₈ query heads per h₈ KV head, head_size a₁₂₈, window w₅₁₂).",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "lay_sum_a",
+      "layer",
+      "blk_gr_attn",
+      "Gated Sum (+)",
+      "residual merge",
+      "ok",
+      "",
+      "all",
+      "Merges the skip residual with RGate-scaled attention output.",
+      "https://github.com/mit-zardini-lab/pyncd/blob/main/notebooks/website/modern/AmazonErgo.ipynb"
+    ],
+    [
+      "op",
+      "lay_rgate_f",
+      "layer",
+      "blk_gr_ffn",
+      "ρ^F → RGate",
+      "Gated Residual",
+      "accent",
+      "",
+      "all",
+      "Computes FFN/MoE residual gate weights for the second sub-layer.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "lay_moe",
+      "layer",
+      "blk_gr_ffn",
+      "MoE · 256 Experts",
+      "|k|₈ of e₂₅₆ · expand →",
+      "warn",
+      "moe",
+      "all",
+      "Sparse Mixture-of-Experts with 256 routed experts (f₄₀₉₆), top-8 routing, plus shared expert (s₈₁₉₂).",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "lay_sum_f",
+      "layer",
+      "blk_gr_ffn",
+      "Gated Sum (+)",
+      "layer output",
+      "warn",
+      "",
+      "all",
+      "Merges post-attention residual with RGate-scaled MoE output, emitting (x, m₈₁₉₂) to the next layer.",
+      "https://github.com/mit-zardini-lab/pyncd/blob/main/notebooks/website/modern/AmazonErgo.ipynb"
+    ],
+
+    [
+      "op",
+      "swa_in",
+      "swa",
+      "blk_swa_q",
+      "SWA Input",
+      "x, m₈₁₉₂",
+      "muted",
+      "",
+      "all",
+      "Normalized hidden states entering Sliding Window Attention.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "swa_wq",
+      "swa",
+      "blk_swa_q",
+      "W^Q · Queries",
+      "g₈ × h₈ × a₁₂₈",
+      "ok",
+      "",
+      "all",
+      "Projects hidden_size m₈₁₉₂ into 64 grouped query heads (g₈ × h₈ × a₁₂₈).",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "swa_wk",
+      "swa",
+      "blk_swa_kv",
+      "W^K · Keys",
+      "h₈ × a₁₂₈",
+      "accent",
+      "",
+      "all",
+      "Projects hidden_size m₈₁₉₂ into 8 key heads (h₈ × a₁₂₈).",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "swa_wv",
+      "swa",
+      "blk_swa_kv",
+      "W^V · Values",
+      "h₈ × a₁₂₈",
+      "accent",
+      "",
+      "all",
+      "Projects hidden_size m₈₁₉₂ into 8 value heads (h₈ × a₁₂₈).",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "swa_rot",
+      "swa",
+      "blk_swa_q",
+      "Rot · RoPE",
+      "t₆₄ rotary pairs",
+      "ok",
+      "",
+      "all",
+      "Applies 2D rotary embeddings over t₆₄ = 64 pairs per 128-dim head.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "swa_win",
+      "swa",
+      "blk_swa_kv",
+      "Window_{-1}^1",
+      "w₅₁₂|x slice",
+      "warn",
+      "",
+      "all",
+      "Affine-guarded sliding-window view slicing the trailing w₅₁₂ causal key/value positions for each query token x.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/masking_utils.py"
+    ],
+    [
+      "op",
+      "swa_core",
+      "swa",
+      "blk_swa_core",
+      "CoreW · Attention",
+      "g₈, h₈, w₅₁₂|x",
+      "ok",
+      "",
+      "all",
+      "Windowed scaled dot-product attention contracting a₁₂₈ and softmaxing over w₅₁₂|x.",
+      "https://github.com/mit-zardini-lab/pyncd/blob/main/notebooks/website/modern/AmazonErgo.ipynb"
+    ],
+    [
+      "op",
+      "swa_wo",
+      "swa",
+      "blk_swa_core",
+      "W^O · Output",
+      "g₈×h₈×a₁₂₈ → m₈₁₉₂",
+      "ok",
+      "",
+      "all",
+      "Concatenates 64 heads (8192) and projects back to the residual stream m₈₁₉₂.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+
+    [
+      "op",
+      "moe_in",
+      "moe",
+      "blk_moe_route",
+      "MoE Input",
+      "x, m₈₁₉₂",
+      "muted",
+      "",
+      "all",
+      "Normalized hidden states entering the Mixture-of-Experts sub-layer.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "moe_router",
+      "moe",
+      "blk_moe_route",
+      "Router Top-k",
+      "e₂₅₆ → |k|₈",
+      "accent",
+      "",
+      "all",
+      "Scores all e₂₅₆ experts and selects the top |k|₈ = 8 active experts per token.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "moe_shared",
+      "moe",
+      "blk_moe_experts",
+      "Shared Expert",
+      "s₈₁₉₂ always-on",
+      "ok",
+      "",
+      "all",
+      "Dense shared expert of width s₈₁₉₂ running on every token in parallel with routed experts.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "moe_routed",
+      "moe",
+      "blk_moe_experts",
+      "Routed Experts",
+      "|k|₈ × f₄₀₉₆",
+      "warn",
+      "",
+      "all",
+      "8 selected experts of width f₄₀₉₆ out of e₂₅₆ total experts.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+    [
+      "op",
+      "moe_out",
+      "moe",
+      "blk_moe_experts",
+      "MoE Sum (+)",
+      "→ m₈₁₉₂",
+      "warn",
+      "",
+      "all",
+      "Combines shared expert and weighted top-8 routed expert outputs back into m₈₁₉₂.",
+      "https://github.com/huggingface/transformers/blob/main/src/transformers/models/ergo/modeling_ergo.py"
+    ],
+
+    ["wire", "wt1", "top", "emb", "l0", "m", "x, m₈₁₉₂", "all"],
+    ["wire", "wt2", "top", "l0", "l13_swa", "m", "x, m₈₁₉₂ (d₃₂₇₆₈)", "all"],
+    ["wire", "wt3", "top", "l13_swa", "l13_full", "w", "w₅₁₂|x → m₈₁₉₂", "all"],
+    ["wire", "wt4", "top", "l13_full", "l463_swa", "e", "x, m₈₁₉₂ (e₂₅₆)", "all"],
+    ["wire", "wt5", "top", "l463_swa", "l463_full", "w", "45× SWA (w₅₁₂|x)", "all"],
+    ["wire", "wt6", "top", "l463_full", "logits", "v", "m₈₁₉₂ → v̄₂₆₂₁₄₄", "all"],
+
+    ["wire", "wl1", "layer", "lay_in", "lay_rgate_a", "m", "m₈₁₉₂", "all"],
+    ["wire", "wl2", "layer", "lay_in", "lay_swa", "m", "RMSNorm(m₈₁₉₂)", "broadcast"],
+    ["wire", "wl2b", "layer", "lay_in", "lay_norm_a", "m", "m₈₁₉₂", "boxes"],
+    ["wire", "wl2c", "layer", "lay_norm_a", "lay_swa", "m", "m₈₁₉₂", "boxes"],
+    ["wire", "wl3", "layer", "lay_rgate_a", "lay_sum_a", "m", "gate · m₈₁₉₂", "all"],
+    ["wire", "wl4", "layer", "lay_swa", "lay_sum_a", "w", "w₅₁₂|x → m₈₁₉₂", "all"],
+    ["wire", "wl5", "layer", "lay_in", "lay_sum_a", "x", "residual skip", "all"],
+    ["wire", "wl6", "layer", "lay_sum_a", "lay_rgate_f", "m", "m₈₁₉₂", "all"],
+    ["wire", "wl7", "layer", "lay_sum_a", "lay_moe", "m", "m₈₁₉₂", "all"],
+    ["wire", "wl8", "layer", "lay_rgate_f", "lay_sum_f", "m", "gate · m₈₁₉₂", "all"],
+    ["wire", "wl9", "layer", "lay_moe", "lay_sum_f", "k", "|k|₈ of e₂₅₆", "all"],
+    ["wire", "wl10", "layer", "lay_sum_a", "lay_sum_f", "x", "residual skip", "all"],
+
+    ["wire", "ws1", "swa", "swa_in", "swa_wq", "m", "m₈₁₉₂", "all"],
+    ["wire", "ws2", "swa", "swa_in", "swa_wk", "m", "m₈₁₉₂", "all"],
+    ["wire", "ws3", "swa", "swa_in", "swa_wv", "m", "m₈₁₉₂", "all"],
+    ["wire", "ws4", "swa", "swa_wq", "swa_rot", "g", "g₈, h₈, a₁₂₈", "all"],
+    ["wire", "ws5", "swa", "swa_wk", "swa_rot", "h", "h₈, a₁₂₈", "all"],
+    ["wire", "ws6", "swa", "swa_rot", "swa_core", "t", "t₆₄ RoPE Q/K", "all"],
+    ["wire", "ws7", "swa", "swa_rot", "swa_win", "w", "K slice w₅₁₂|x", "all"],
+    ["wire", "ws8", "swa", "swa_wv", "swa_win", "a", "V (h₈, a₁₂₈)", "all"],
+    ["wire", "ws9", "swa", "swa_win", "swa_core", "w", "w₅₁₂|x K/V", "all"],
+    ["wire", "ws10", "swa", "swa_core", "swa_wo", "a", "g₈×h₈×a₁₂₈", "all"],
+
+    ["wire", "wm1", "moe", "moe_in", "moe_router", "m", "m₈₁₉₂", "all"],
+    ["wire", "wm2", "moe", "moe_in", "moe_shared", "s", "s₈₁₉₂", "all"],
+    ["wire", "wm3", "moe", "moe_in", "moe_routed", "m", "m₈₁₉₂", "all"],
+    ["wire", "wm4", "moe", "moe_router", "moe_routed", "k", "|k|₈ of e₂₅₆", "all"],
+    ["wire", "wm5", "moe", "moe_shared", "moe_out", "s", "s₈₁₉₂", "all"],
+    ["wire", "wm6", "moe", "moe_routed", "moe_out", "f", "f₄₀₉₆ → m₈₁₉₂", "all"],
+
+    ["ctrl", "scope", "top"],
+    ["ctrl", "pass", "decode"],
+    ["ctrl", "dtype", "R"],
+    ["ctrl", "form", "broadcast"],
+    ["ctrl", "locked_axis", ""],
+    ["ctrl", "selected_op", "l463_swa"],
+    ["ctrl", "ctx_tokens", 8192]
+  ],
+  [
+    "define",
+    "window_guard_proof",
+    [
+      "proof/smt",
+      [
+        "quote",
+        [
+          "and",
+          ["=", "g", 8],
+          ["=", "h", 8],
+          ["=", "a", 128],
+          ["=", "m", 8192],
+          ["=", "w", 512],
+          [">=", "pos", 0],
+          [">=", "off", 0],
+          ["<", "off", "w"],
+          [">=", "pos", "off"],
+          ["=", "k", ["-", "pos", "off"]],
+          [
+            "or",
+            ["<", "k", 0],
+            [">", "k", "pos"],
+            [">=", ["-", "pos", "k"], "w"],
+            ["not", ["=", ["*", 64, "a"], "m"]]
+          ]
+        ]
+      ]
+    ],
+    { "persist": true }
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        ["define", "cur_scope", ["array/head", ["find", "?v", ["ctrl", "scope", "?v"]]]],
+        ["define", "cur_pass", ["array/head", ["find", "?v", ["ctrl", "pass", "?v"]]]],
+        ["define", "cur_dtype", ["array/head", ["find", "?v", ["ctrl", "dtype", "?v"]]]],
+        ["define", "cur_form", ["array/head", ["find", "?v", ["ctrl", "form", "?v"]]]],
+        ["define", "cur_locked", ["array/head", ["find", "?v", ["ctrl", "locked_axis", "?v"]]]],
+        ["define", "cur_sel", ["array/head", ["find", "?v", ["ctrl", "selected_op", "?v"]]]],
+        ["define", "cur_ctx", ["array/head", ["find", "?v", ["ctrl", "ctx_tokens", "?v"]]]],
+        ["define", "is_cached", ["=", "cur_pass", "cached"]],
+        [
+          "define",
+          "bytes_per_elem",
+          [
+            "cond",
+            [["=", "cur_dtype", "R"], 4],
+            [["=", "cur_dtype", "BF16"], 2],
+            [["=", "cur_dtype", "MXFP8"], 1],
+            ["else", ["number/divide", 1, 2]]
+          ]
+        ],
+        [
+          "define",
+          "dtype_label",
+          [
+            "cond",
+            [["=", "cur_dtype", "R"], "ℝ (Unquantised · 4 B ref)"],
+            [["=", "cur_dtype", "BF16"], "BF16 (2 B/elem)"],
+            [["=", "cur_dtype", "MXFP8"], "MXFP8 (1 B/elem)"],
+            ["else", "MXFP4 (0.5 B/elem)"]
+          ]
+        ],
+        [
+          "define",
+          "kv_elems_per_tok_layer",
+          ["number/multiply", 2, ["number/multiply", 8, 128]]
+        ],
+        [
+          "define",
+          "swa_kv_mib",
+          [
+            "number/divide",
+            [
+              "number/multiply",
+              48,
+              [
+                "number/multiply",
+                ["cond", [["number/lessThan", "cur_ctx", 512], "cur_ctx"], ["else", 512]],
+                ["number/multiply", "kv_elems_per_tok_layer", "bytes_per_elem"]
+              ]
+            ],
+            1048576
+          ]
+        ],
+        [
+          "define",
+          "full_kv_mib",
+          [
+            "number/divide",
+            [
+              "number/multiply",
+              16,
+              [
+                "number/multiply",
+                "cur_ctx",
+                ["number/multiply", "kv_elems_per_tok_layer", "bytes_per_elem"]
+              ]
+            ],
+            1048576
+          ]
+        ],
+        ["define", "active_swa_mib", ["cond", ["is_cached", "swa_kv_mib"], ["else", 0]]],
+        ["define", "active_full_mib", ["cond", ["is_cached", "full_kv_mib"], ["else", 0]]],
+        ["define", "total_kv_mib", ["number/add", "active_swa_mib", "active_full_mib"]],
+        ["define", "kv_budget_mib", 1024],
+        [
+          "define",
+          "over_kv_budget",
+          ["number/greaterThan", "total_kv_mib", "kv_budget_mib"]
+        ],
+        [
+          "define",
+          "kv_budget_proof",
+          [
+            "proof/smt",
+            [
+              "array/make",
+              "and",
+              ["array/make", "=", "swa_mib", "active_swa_mib"],
+              ["array/make", "=", "full_mib", "active_full_mib"],
+              ["quote", ["=", "total_mib", ["+", "swa_mib", "full_mib"]]],
+              ["array/make", ">", "total_mib", "kv_budget_mib"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "scope_title",
+          [
+            "cond",
+            [["=", "cur_scope", "top"], "Amazon Ergo · 64-Layer Hybrid Circuit"],
+            [["=", "cur_scope", "layer"], "Hybrid Layer · Gated Residual & Gated Sum"],
+            [["=", "cur_scope", "swa"], "Sliding Window Attention (SWA) · Expanded"],
+            ["else", "Mixture of Experts (MoE) · 256 Experts"]
+          ]
+        ],
+        [
+          "define",
+          "nodes",
+          [
+            "cond",
+            [
+              ["boolean/and", ["=", "cur_scope", "top"], "is_cached"],
+              [
+                "assuming",
+                [
+                  "fact",
+                  [
+                    "op",
+                    "kv_tape",
+                    "top",
+                    "blk_cache",
+                    "KV Cache Tape",
+                    "48 SWA + 16 Full",
+                    "warn",
+                    "",
+                    "all",
+                    "Cached-pass persistent K/V state tape injecting past keys/values into SWA (w₅₁₂) and Full Attention (x) layers.",
+                    "https://github.com/mit-zardini-lab/pyncd/blob/main/notebooks/website/modern/AmazonErgo.ipynb"
+                  ]
+                ],
+                [
+                  "find",
+                  {
+                    "group": "?blk",
+                    "id": "?id",
+                    "label": "?lbl",
+                    "subtitle": "?sub",
+                    "tone": "?t"
+                  },
+                  [
+                    "and",
+                    ["op", "?id", "cur_scope", "?bid", "?lbl", "?sub", "?t", "?_", "?ff", "?_", "?_"],
+                    ["block", "?bid", "cur_scope", "?blk", "?_", "?_", "?_"],
+                    ["or", ["=", "?ff", "all"], ["=", "?ff", "cur_form"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "find",
+                {
+                  "group": "?blk",
+                  "id": "?id",
+                  "label": "?lbl",
+                  "subtitle": "?sub",
+                  "tone": "?t"
+                },
+                [
+                  "and",
+                  ["op", "?id", "cur_scope", "?bid", "?lbl", "?sub", "?t", "?_", "?ff", "?_", "?_"],
+                  ["block", "?bid", "cur_scope", "?blk", "?_", "?_", "?_"],
+                  ["or", ["=", "?ff", "all"], ["=", "?ff", "cur_form"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "edges",
+          [
+            "cond",
+            [
+              ["boolean/and", ["=", "cur_scope", "top"], "is_cached"],
+              [
+                "assuming",
+                [
+                  "fact",
+                  [
+                    "op",
+                    "kv_tape",
+                    "top",
+                    "blk_cache",
+                    "KV Cache Tape",
+                    "48 SWA + 16 Full",
+                    "warn",
+                    "",
+                    "all",
+                    "Cached-pass persistent K/V state tape.",
+                    "https://github.com/mit-zardini-lab/pyncd/blob/main/notebooks/website/modern/AmazonErgo.ipynb"
+                  ],
+                  ["wire", "wc1", "top", "kv_tape", "l13_swa", "w", "KV w₅₁₂", "all"],
+                  ["wire", "wc2", "top", "kv_tape", "l463_swa", "w", "KV w₅₁₂", "all"],
+                  ["wire", "wc3", "top", "kv_tape", "l463_full", "h", "KV x·h₈", "all"]
+                ],
+                [
+                  "find",
+                  {
+                    "from": "?u",
+                    "label": "?lbl",
+                    "to": "?v",
+                    "tone": [
+                      "cond",
+                      [["=", "?aid", "cur_locked"], "accent"],
+                      [["=", "?u", "kv_tape"], "warn"],
+                      ["else", "ok"]
+                    ]
+                  },
+                  [
+                    "and",
+                    ["wire", "?_", "cur_scope", "?u", "?v", "?aid", "?lbl", "?ff"],
+                    ["or", ["=", "?ff", "all"], ["=", "?ff", "cur_form"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "find",
+                {
+                  "from": "?u",
+                  "label": "?lbl",
+                  "to": "?v",
+                  "tone": [
+                    "cond",
+                    [["=", "?aid", "cur_locked"], "accent"],
+                    ["else", "ok"]
+                  ]
+                },
+                [
+                  "and",
+                  ["wire", "?_", "cur_scope", "?u", "?v", "?aid", "?lbl", "?ff"],
+                  ["or", ["=", "?ff", "all"], ["=", "?ff", "cur_form"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "axis_rows",
+          [
+            "find",
+            {
+              "code_name": "?cn",
+              "id": "?id",
+              "kind": "?kind",
+              "note": "?note",
+              "size": "?sz",
+              "symbol": "?sym"
+            },
+            ["axis", "?id", "?sym", "?sz", "?cn", "?kind", "?note"]
+          ]
+        ],
+        [
+          "define",
+          "sel_matches",
+          [
+            "find",
+            {
+              "block_name": "?blk",
+              "doc": "?doc",
+              "expand": "?exp",
+              "id": "?id",
+              "label": "?lbl",
+              "source": "?url",
+              "subtitle": "?sub"
+            },
+            [
+              "and",
+              ["op", "cur_sel", "cur_scope", "?bid", "?lbl", "?sub", "?_", "?exp", "?_", "?doc", "?url"],
+              ["block", "?bid", "cur_scope", "?blk", "?_", "?_", "?_"],
+              ["=", "?id", "cur_sel"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "has_sel",
+          ["number/greaterThan", ["array/length", "sel_matches"], 0]
+        ],
+        [
+          "define",
+          "sel_info",
+          [
+            "cond",
+            ["has_sel", ["array/head", "sel_matches"]],
+            [
+              "else",
+              {
+                "block_name": "scope_title",
+                "doc": "Click any morphism node in the graph to inspect its block membership, tensor axes, source links, and drill-down sub-diagram.",
+                "expand": "",
+                "id": "",
+                "label": "Select a node",
+                "source": "https://zardini.mit.edu/diagrams/amazon-ergo/decode-unquantised/",
+                "subtitle": "Interactive node inspector"
+              }
+            ]
+          ]
+        ],
+        ["define", "sel_expand", ["object/get", "sel_info", "expand"]],
+        ["define", "can_expand", ["boolean/not", ["=", "sel_expand", ""]]],
+        ["define", "why_path", ["why", ["reaches", "top", "emb", "logits"]]],
+        [
+          "ui/stack",
+          { "gap": "lg" },
+          [
+            "ui/hero",
+            {
+              "badges": [
+                "quote",
+                [
+                  { "label": "Path A · Pure Lion ui/graph", "tone": "accent" },
+                  { "label": "64-Layer Hybrid SWA + Full + MoE", "tone": "ok" },
+                  { "label": "assuming Pass & Precision Variants", "tone": "ok" },
+                  { "label": "SMT Window & KV-Budget Proofs", "tone": "ok" }
+                ]
+              ],
+              "eyebrow": "Neural Circuit Explorer · Path A Baseline",
+              "subtitle": "Amazon Ergo modeled as pure Lion relations, Datalog reachability, counterfactual assuming overlays, and SMT proofs — rendered with Lion's built-in ui/graph before moving to Path B's custom string-diagram canvas.",
+              "title": "Amazon Ergo · Neural Circuit Graph (Path A)"
+            }
+          ],
+          [
+            "ui/grid",
+            { "cols": 4, "gap": "md" },
+            [
+              "ui/metric",
+              {
+                "caption": "48 SWA + 16 Full · 1 Dense + 63 MoE",
+                "label": "Total Layers",
+                "tone": "accent",
+                "value": 64
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "dtype_label",
+                "label": "Active Pass",
+                "tone": ["cond", ["is_cached", "warn"], ["else", "ok"]],
+                "value": ["cond", ["is_cached", "Cached (KV Tape)"], ["else", "Decode (No KV)"]]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "48× w₅₁₂ SWA + 16× x Full KV cache",
+                "label": "KV Cache (MiB)",
+                "tone": ["cond", ["over_kv_budget", "error"], ["else", "ok"]],
+                "value": ["cond", ["is_cached", "total_kv_mib"], ["else", 0]]
+              }
+            ],
+            [
+              "ui/metric",
+              {
+                "caption": "Click any axis row to lock/unlock its wires",
+                "label": "Locked Axis",
+                "tone": ["cond", [["=", "cur_locked", ""], "muted"], ["else", "accent"]],
+                "value": ["cond", [["=", "cur_locked", ""], "None"], ["else", "cur_locked"]]
+              }
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "badge": "scope_title",
+              "step": "01",
+              "subtitle": "Switch diagram scope (drill down into Layer Block, SWA, or MoE), toggle Decode vs Cached (assuming overlay), choose precision or form, and click any axis in the legend to highlight its wires.",
+              "title": "Interactive Circuit Topology & Axis Legend"
+            },
+            [
+              "ui/card",
+              [
+                "ui/stack",
+                { "gap": "md" },
+                [
+                  "ui/tabs",
+                  {
+                    "active": "cur_scope",
+                    "onChange": [
+                      "quote",
+                      [
+                        "begin",
+                        ["fact", ["ctrl", "scope", "value"]],
+                        ["fact", ["ctrl", "selected_op", ""]]
+                      ]
+                    ],
+                    "tabs": [
+                      "quote",
+                      [
+                        { "badge": "64L", "id": "top", "label": "Amazon Ergo (Top)" },
+                        { "badge": "Gated", "id": "layer", "label": "Layer Block" },
+                        { "badge": "w₅₁₂", "id": "swa", "label": "SWA Expanded" },
+                        { "badge": "e₂₅₆", "id": "moe", "label": "MoE Expanded" }
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "ui/grid",
+                  { "cols": 3, "gap": "sm" },
+                  [
+                    "ui/select",
+                    {
+                      "label": "Execution Pass",
+                      "onChange": ["quote", ["fact", ["ctrl", "pass", "value"]]],
+                      "options": [
+                        "quote",
+                        [
+                          { "label": "Decode (No KV Cache)", "value": "decode" },
+                          { "label": "Cached (KV Cache Tape)", "value": "cached" }
+                        ]
+                      ],
+                      "value": "cur_pass"
+                    }
+                  ],
+                  [
+                    "ui/select",
+                    {
+                      "label": "Number Format",
+                      "onChange": ["quote", ["fact", ["ctrl", "dtype", "value"]]],
+                      "options": [
+                        "quote",
+                        [
+                          { "label": "ℝ (Unquantised)", "value": "R" },
+                          { "label": "BF16", "value": "BF16" },
+                          { "label": "MXFP8", "value": "MXFP8" },
+                          { "label": "MXFP4", "value": "MXFP4" }
+                        ]
+                      ],
+                      "value": "cur_dtype"
+                    }
+                  ],
+                  [
+                    "ui/select",
+                    {
+                      "label": "Diagram Form",
+                      "onChange": ["quote", ["fact", ["ctrl", "form", "value"]]],
+                      "options": [
+                        "quote",
+                        [
+                          { "label": "All Broadcasted", "value": "broadcast" },
+                          { "label": "Arrows & Boxes (explicit RMSNorm)", "value": "boxes" }
+                        ]
+                      ],
+                      "value": "cur_form"
+                    }
+                  ]
+                ],
+                [
+                  "ui/row",
+                  { "gap": "sm" },
+                  [
+                    "ui/button",
+                    {
+                      "disabled": ["=", "cur_locked", ""],
+                      "label": "Unlock Axis",
+                      "onClick": ["quote", ["fact", ["ctrl", "locked_axis", ""]]],
+                      "variant": "ghost"
+                    }
+                  ]
+                ],
+                [
+                  "ui/slider",
+                  {
+                    "label": "Context Length x (tokens) — scales Full Attention KV cache in Cached mode",
+                    "max": 32768,
+                    "min": 512,
+                    "onChange": ["quote", ["fact", ["ctrl", "ctx_tokens", "value"]]],
+                    "step": 512,
+                    "value": "cur_ctx"
+                  }
+                ]
+              ]
+            ],
+            [
+              "ui/graph",
+              {
+                "edges": "edges",
+                "height": 340,
+                "hint": "Click any node to inspect & expand. Notice Path A's flat single-port DAG boxes vs Path B's nested dashed blocks, repetition brackets, and parallel multi-wire tensor axes.",
+                "layout": "layered",
+                "nodes": "nodes",
+                "onSelect": ["quote", ["fact", ["ctrl", "selected_op", "value"]]],
+                "selected": "cur_sel",
+                "title": "scope_title"
+              }
+            ],
+            [
+              "ui/split",
+              { "gap": "md", "ratio": "1:2" },
+              [
+                "ui/card",
+                {
+                  "subtitle": ["object/get", "sel_info", "block_name"],
+                  "title": ["object/get", "sel_info", "label"]
+                },
+                [
+                  "ui/text",
+                  ["object/get", "sel_info", "doc"]
+                ],
+                [
+                  "ui/row",
+                  { "align": "center", "gap": "sm" },
+                  [
+                    "cond",
+                    [
+                      "can_expand",
+                      [
+                        "ui/button",
+                        {
+                          "label": "Expand Sub-Diagram →",
+                          "onClick": [
+                            "array/make",
+                            ["quote", "begin"],
+                            [
+                              "array/make",
+                              ["quote", "fact"],
+                              ["array/make", ["quote", "ctrl"], "scope", "sel_expand"]
+                            ],
+                            ["quote", ["fact", ["ctrl", "selected_op", ""]]]
+                          ],
+                          "variant": "primary"
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "ui/link",
+                    {
+                      "external": true,
+                      "href": ["object/get", "sel_info", "source"],
+                      "label": "View Ergo Reference Source"
+                    }
+                  ]
+                ]
+              ],
+              [
+                "ui/table",
+                {
+                  "columns": [
+                    "quote",
+                    [
+                      { "key": "symbol", "label": "Axis" },
+                      { "key": "size", "label": "Size" },
+                      { "key": "code_name", "label": "Code Name" },
+                      { "key": "note", "label": "Role" }
+                    ]
+                  ],
+                  "onSelect": ["quote", ["fact", ["ctrl", "locked_axis", "value"]]],
+                  "rowKey": "id",
+                  "rows": "axis_rows",
+                  "selected": "cur_locked",
+                  "title": "Axes Legend (click any row to lock its wires)"
+                }
+              ]
+            ]
+          ],
+          [
+            "ui/section",
+            {
+              "badge": [
+                "cond",
+                ["over_kv_budget", "KV OVER 1024 MiB"],
+                ["else", "VERIFIED"]
+              ],
+              "step": "02",
+              "subtitle": "Formal SMT proofs over Amazon Ergo's GQA/window constraints and live Cached KV-cache budget, plus Datalog provenance tracing end-to-end flow from Embedding to Output Logits.",
+              "title": "Formal Circuit Proofs & Provenance",
+              "tone": ["cond", ["over_kv_budget", "error"], ["else", "ok"]]
+            },
+            [
+              "ui/grid",
+              { "cols": 2, "gap": "md" },
+              [
+                "ui/proof",
+                {
+                  "summary": "Kernel-verified UNSAT proof that g₈ × h₈ × a₁₂₈ = m₈₁₉₂ (8×8×128 = 8192) and every sliding-window offset 0 ≤ off < 512 keeps attended key index k = pos - off causally in-bounds.",
+                  "title": "GQA & Sliding-Window Bound Proof (proof/smt)",
+                  "valid": ["proof/valid?", ["object/get", "window_guard_proof", "proof"]]
+                },
+                "window_guard_proof"
+              ],
+              [
+                "ui/proof",
+                {
+                  "summary": [
+                    "cond",
+                    [
+                      "over_kv_budget",
+                      "SMT solver found a concrete violation: Cached KV cache exceeds the 1024 MiB target. Switch to MXFP8/MXFP4 or reduce context length x."
+                    ],
+                    [
+                      "else",
+                      "Kernel-verified UNSAT proof that 48 SWA layers (capped at w₅₁₂) + 16 Full layers fit within the 1024 MiB KV budget at current precision and context length."
+                    ]
+                  ],
+                  "title": "Live Cached KV-Cache Budget (proof/smt)",
+                  "valid": [
+                    "cond",
+                    ["over_kv_budget", false],
+                    ["else", ["proof/valid?", ["object/get", "kv_budget_proof", "proof"]]]
+                  ]
+                },
+                "kv_budget_proof"
+              ]
+            ],
+            [
+              "ui/why",
+              {
+                "title": "End-to-End Residual Stream Provenance: why(reaches(top, emb, logits))"
+              },
+              "why_path"
+            ]
+          ]
+        ]
+      ]
+    ],
+    { "persist": true }
+  ],
+  ["view"]
+]

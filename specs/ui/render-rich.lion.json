@@ -5060,6 +5060,53 @@
             ]
           ],
           [
+            "define",
+            "islandData",
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "node",
+                      "props"
+                    ],
+                    "data"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "node",
+                      "props"
+                    ],
+                    "data"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
             "return",
             [
               "h",
@@ -5092,6 +5139,31 @@
                             "quote",
                             "true"
                           ]
+                        }
+                      ],
+                      [
+                        "else",
+                        {}
+                      ]
+                    ]
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "not",
+                          [
+                            "=",
+                            "islandData",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        {
+                          "islandData": "islandData"
                         }
                       ],
                       [
@@ -5139,6 +5211,91 @@
                         "quote",
                         "Unverified custom UI island"
                       ]
+                    ]
+                  ]
+                ],
+                "events": [
+                  "cond",
+                  [
+                    [
+                      ".",
+                      "ctx",
+                      "onAction"
+                    ],
+                    {
+                      "lion-island-action": [
+                        "lambda",
+                        [
+                          [
+                            "event",
+                            ""
+                          ]
+                        ],
+                        [
+                          "begin",
+                          [
+                            "define",
+                            "detail",
+                            [
+                              ".",
+                              [
+                                "as",
+                                "event",
+                                "CustomEvent<{ readonly action?: unknown; readonly value?: unknown }>"
+                              ],
+                              "detail"
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "and",
+                              "detail",
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    "detail",
+                                    "action"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ]
+                            ],
+                            [
+                              "stmt",
+                              [
+                                "ts/opt-call",
+                                [
+                                  ".",
+                                  "ctx",
+                                  "onAction"
+                                ],
+                                [
+                                  ".",
+                                  "detail",
+                                  "action"
+                                ],
+                                [
+                                  ".",
+                                  "detail",
+                                  "value"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
                     ]
                   ]
                 ],

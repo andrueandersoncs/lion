@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 489 questions have been decided, 258 records explain them, and of what the records assert, 1340 hold when Lion is run, 0 are broken, 661 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 490 questions have been decided, 259 records explain them, and of what the records assert, 1343 hold when Lion is run, 0 are broken, 662 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -495,6 +495,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`docs-model-repo-semantic-3way-merge`](#docs-model-repo-semantic-3way-merge) | `lion-extracted-docs-model-semantic-merge` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 | 2026-12-03 | [`guideline-bullet-length-and-merge-safety-policy`](#guideline-bullet-length-and-merge-safety-policy) | `modular-docs-model-merge-safety-policy` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 | 2026-12-03 | [`extract-merge-driver-pure-engines`](#extract-merge-driver-pure-engines) | `lion-extracted-semantic-merge-engines-and-ceiling-retirement` | [Extract pure semantic merge engines into Lion spec and retire merge-driver.ts legacy line ceiling](#root-extract-semantic-merge-engines) |
+| 2026-12-03 | [`neural-circuit-diagram-architecture`](#neural-circuit-diagram-architecture) | `declarative-circuit-scene-and-island` | [Declarative Neural Circuit Diagram compiler and <lion-circuit-diagram> island](#neural-circuit-diagram) |
 
 <a id="program-representation"></a>
 
@@ -11528,3 +11529,35 @@ Recorded 2026-12-03 in `history/notes/root-extract-semantic-merge-engines.json`.
 - Stated, not checked by running Lion: decided `extract-merge-driver-pure-engines`: `lion-extracted-semantic-merge-engines-and-ceiling-retirement`. "extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: rule `merge-driver-delegates-pure-engines-and-obeys-universal-ceiling` holds. "extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `merge-driver-pure-engines-extracted-and-ceiling-retired` is `supported`. "extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS"
+
+<a id="neural-circuit-diagram-architecture"></a>
+
+## neural-circuit-diagram-architecture
+
+Now: `declarative-circuit-scene-and-island`.
+
+- 2026-12-03 `neural-circuit-diagram-architecture`: `declarative-circuit-scene-and-island` over `core-circuit-primitives`, `hardcoded-model-scene`: "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui." (`neural-circuit-diagram.json`)
+
+<a id="neural-circuit-diagram"></a>
+
+### Declarative Neural Circuit Diagram compiler and <lion-circuit-diagram> island
+
+Recorded 2026-12-03 in `history/notes/neural-circuit-diagram.json`.
+
+**Context.** Built-in ui/graph renders flat single-port layered DAGs and cannot express hierarchical multi-wire neural circuit diagrams (nested dashed containers, repetition brackets, parallel axis wires with independence dividers, chamfered morphisms, and drill-down sub-diagrams).
+
+**Decision.** Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui.
+
+**Consequences.** Any Lion program can emit declarative multi-row neural circuit trees (rows, nested dashed groups, repetition brackets, gated residuals, and expandable sub-diagrams) and export standalone offline HTML artifacts with lion artifact while keeping zero changes in @lionlang/core.
+
+**Alternatives considered.**
+
+- Extend @lionlang/core with tensor/circuit diagram primitives. Violates Goal #2 complexity discipline; diagram layout and interactive SVG rendering belong in @lionlang/ui and outer Lion programs.
+- Hardcode Amazon Ergo's 4-row topology inside circuit-scene.ts. Prevents other Lion programs (e.g. Mixtral-8x7B, custom attention pipelines) from composing arbitrary multi-row circuits with nested groups, repetition brackets, and custom sub-diagrams declaratively.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `neural-circuit-diagram-architecture`: `declarative-circuit-scene-and-island`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
+- Holds when Lion is run: rule `neural-circuit-diagram-declarative-invariant` holds. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
+- Holds when Lion is run: `declarative-neural-circuit-diagram` is `supported`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
+- Holds when Lion is run: `ui-island-data-and-action-bridge` is `supported`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."

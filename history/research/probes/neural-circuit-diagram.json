@@ -1,0 +1,51 @@
+[
+  {
+    "area": "packages",
+    "case": "declarative-neural-circuit-diagram",
+    "program": [
+      "begin",
+      ["define", "kernel", ["repo/json", "specs/ui/circuit-layout-kernel.lion.json"]],
+      ["define", "sceneSrc", ["repo/read", "packages/ui/src/circuit-scene.ts"]],
+      ["define", "elemSrc", ["repo/read", "packages/ui/src/circuit-element.ts"]],
+      ["define", "exSrc", ["repo/read", "packages/examples/amazon-ergo-ncd.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["=", ["object/get", "kernel", "tier"], "verified-kernel"],
+            ["number/greaterThan", ["array/length", ["object/get", "kernel", "theorems"]], 0],
+            ["string/includes", "sceneSrc", "compileDeclarativeRows"],
+            ["string/includes", "sceneSrc", "CircuitRowSpec"],
+            ["string/includes", "elemSrc", "lion-circuit-diagram"],
+            ["string/includes", "elemSrc", "data-set-model"],
+            ["string/includes", "exSrc", "mixtral-8x7b"],
+            ["string/includes", "exSrc", "gated-residual"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "packages",
+    "case": "ui-island-data-and-action-bridge",
+    "program": [
+      "begin",
+      ["define", "richSrc", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "richSrc", "islandData"],
+            ["string/includes", "richSrc", "lion-island-action"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
