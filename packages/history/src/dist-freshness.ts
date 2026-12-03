@@ -3,8 +3,9 @@
  * delegating recursive file scanning and package discovery to the single
  * canonical engine in `packages/metrics/src/dist-freshness.ts`.
  */
-import { existsSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import {
   discoverDistBuiltPackageNames,
   findStaleDistBuiltPackageNames,
@@ -88,12 +89,43 @@ export const treeFreshness = (
       };
 };
 
-const packageManifestMtime = (repoRoot: string, pkgName: string): number => {
-  const short = pkgName.startsWith("@lionlang/")
-    ? pkgName.slice("@lionlang/".length)
-    : pkgName;
-  const pkgPath = join(repoRoot, "packages", short, "package.json");
-  return existsSync(pkgPath) ? statSync(pkgPath).mtimeMs : 0;
+/**
+ * Fast SHA-256 digest of file counts and latest mtimes across all compiled
+ * workspace `dist/` directories so `historyFingerprint` invalidates across
+ * rebuilds and branch switches.
+ */
+export const distFreshnessDigest = (repository: string): string => {
+  const pkgs = new Set<string>([
+    "cli",
+    "core",
+    ...discoverDistBuiltPackages(repository),
+  ]);
+  const hash = createHash("sha256");
+  for (const pkg of [...pkgs].sort()) {
+    const info = treeFreshness(
+      join(repository, "packages", pkg, "dist"),
+      false
+    );
+    hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
+  }
+  return hash.digest("hex");
+};
+
+const readPackageDisplayName = (repoRoot: string, pkgDir: string): string => {
+  const pkgPath = join(repoRoot, "packages", pkgDir, "package.json");
+  if (!existsSync(pkgPath)) {
+    return pkgDir;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+      readonly name?: unknown;
+    };
+    return typeof parsed.name === "string" && parsed.name.length > 0
+      ? parsed.name
+      : pkgDir;
+  } catch {
+    return pkgDir;
+  }
 };
 
 const resolveTargets = (
@@ -107,10 +139,10 @@ const resolveTargets = (
   if (discovered.length === 0) {
     return DEFAULT_DIST_TARGETS;
   }
-  return discovered.map((pkg) => ({
-    distDir: `packages/${pkg}/dist`,
-    name: `@lionlang/${pkg}`,
-    srcDir: `packages/${pkg}/src`,
+  return discovered.map((pkgDir) => ({
+    distDir: `packages/${pkgDir}/dist`,
+    name: readPackageDisplayName(repoRoot, pkgDir),
+    srcDir: `packages/${pkgDir}/src`,
   }));
 };
 
@@ -146,7 +178,11 @@ export const evaluateDistFreshness = (
   };
 };
 
-/** Checks that built `dist/` outputs are at least as fresh as non-test `src/` files. */
+/**
+ * Checks that built `dist/` outputs are at least as fresh as non-test `src/`
+ * files and `package.json`. When `targets` is omitted, dynamically discovers
+ * every `dist/`-producing workspace package under `packages/`.
+ */
 export const checkBuiltDistFreshness = (
   repoRoot: string,
   targets?: readonly DistTarget[]
@@ -158,14 +194,27 @@ export const checkBuiltDistFreshness = (
   const samples: DistSample[] = activeTargets.map((target) => {
     const src = treeFreshness(join(repoRoot, target.srcDir), true, repoRoot);
     const dist = treeFreshness(join(repoRoot, target.distDir), false);
-    const pkgMtime = packageManifestMtime(repoRoot, target.name);
-    const latestSrc =
-      src.count > 0 ? Math.max(src.maxMtimeMs, pkgMtime) : undefined;
+    let srcMtimeMs = src.count > 0 ? src.maxMtimeMs : undefined;
+    let newestSrcFile = src.newestFile;
+    if (srcMtimeMs !== undefined) {
+      const pkgJsonPath = join(
+        repoRoot,
+        dirname(target.srcDir),
+        "package.json"
+      );
+      if (existsSync(pkgJsonPath)) {
+        const pkgMtime = statSync(pkgJsonPath).mtimeMs;
+        if (pkgMtime > srcMtimeMs) {
+          srcMtimeMs = pkgMtime;
+          newestSrcFile = relative(repoRoot, pkgJsonPath).replaceAll("\\", "/");
+        }
+      }
+    }
     return {
       distMtimeMs: dist.count > 0 ? dist.maxMtimeMs : undefined,
       name: target.name,
-      newestSrcFile: src.newestFile,
-      srcMtimeMs: latestSrc,
+      newestSrcFile,
+      srcMtimeMs,
     };
   });
   return evaluateDistFreshness(samples);
