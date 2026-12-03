@@ -1,0 +1,41 @@
+[
+  "begin",
+  [
+    "relation",
+    "tsdown_asset_export",
+    ["pkg", "subpath", "preserved"],
+    {
+      "certified": true,
+      "description": "Audit of non-TS asset subpath exports (.css, .json, etc.) in packages using tsdown exports auto-generation",
+      "key": ["pkg", "subpath"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "tsdown-unpreserved-asset-export",
+      "configure `exports: { customExports(pkg) { ... } }` in packages/{subject}/tsdown.config.ts so `bun run build` does not strip non-TS asset subpath export ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "tsdown-unpreserved-asset-export",
+      "?pkg",
+      "?detail"
+    ],
+    ["tsdown_asset_export", "?pkg", "?subpath", false],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "tsdown exports auto-generation strips ",
+        "?subpath",
+        " without customExports"
+      ]
+    ]
+  ]
+]

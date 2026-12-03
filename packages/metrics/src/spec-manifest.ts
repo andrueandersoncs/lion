@@ -118,6 +118,8 @@ export const renderSpecTargetManifest = (
 const renderGitattributesBlock = (targets: readonly string[]): string => {
   const lines = [
     GITATTRIBUTES_SPEC_BEGIN,
+    ".gitattributes merge=lion-generated",
+    "biome.jsonc merge=lion-generated",
     `${SPEC_TARGETS_MANIFEST_FILE} merge=lion-generated`,
     ...targets.map((target) => `${target} merge=lion-generated`),
     GITATTRIBUTES_SPEC_END,

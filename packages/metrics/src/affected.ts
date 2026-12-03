@@ -16,6 +16,10 @@ import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { evaluate, type Lion } from "./lion.ts";
+import {
+  classifyMergeFiles as classifyMergeFilesCore,
+  type MergeFileSets,
+} from "./merge-file-sets.ts";
 import { DEFAULT_TESTS, type Mutation } from "./mutation.ts";
 import { parseJsonWithTrailingCommas } from "./policy.ts";
 
@@ -84,11 +88,7 @@ export interface MergeSpec {
 }
 
 /** File partition for a live 2-parent merge commit. */
-export interface MergeFileSets {
-  readonly conflict: readonly string[];
-  readonly head: readonly string[];
-  readonly other: readonly string[];
-}
+export type { MergeFileSets } from "./merge-file-sets.ts";
 
 /**
  * Classifies files in a live 2-parent merge commit into:
@@ -104,20 +104,7 @@ export const classifyMergeFiles = (input: {
   readonly mergeBaseToMergeHead: readonly string[];
   readonly mergeHeadToWt: readonly string[];
   readonly untracked?: readonly string[];
-}): MergeFileSets => {
-  const mergeHeadChanged = new Set(input.mergeHeadToWt);
-  const conflict = new Set<string>(input.untracked ?? []);
-  for (const file of input.headToWt) {
-    if (mergeHeadChanged.has(file)) {
-      conflict.add(file);
-    }
-  }
-  return {
-    conflict: [...conflict].sort(),
-    head: [...new Set(input.mergeBaseToHead)].sort(),
-    other: [...new Set(input.mergeBaseToMergeHead)].sort(),
-  };
-};
+}): MergeFileSets => classifyMergeFilesCore(input);
 
 /**
  * A mutation as the rules see it: the file it breaks and the tests that

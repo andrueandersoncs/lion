@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 463 questions have been decided, 243 records explain them, and of what the records assert, 1278 hold when Lion is run, 0 are broken, 635 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 464 questions have been decided, 244 records explain them, and of what the records assert, 1286 hold when Lion is run, 0 are broken, 636 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -469,6 +469,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`leanncd-stage1-adoptions`](#leanncd-stage1-adoptions) | `gated-stage1-leanncd-adoptions` | [Adopt Stage-1 LeanNCD Mechanisms Across Core, Metrics, Examples, and REPL](#leanncd-stage1) |
 | 2026-12-03 | [`repl-on-lion-ui-migration`](#repl-on-lion-ui-migration) | `repl-on-lion-ui` | [Migrate @lionlang/repl onto @lionlang/ui with <lion-semantic-graph> Custom Element and plain Vite](#repl-on-lion-ui) |
 | 2026-12-03 | [`functional-core-imperative-shell-split-design`](#functional-core-imperative-shell-split-design) | `functional-core-imperative-shell-split` | [Split pure functional cores out of mixed outer host-io modules into verified Lion specs](#functional-core-imperative-shell-split) |
+| 2026-12-03 | [`extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design) | `root-level-extract-merge-tsdown-and-spec-dsl-fixes` | [Decouple extract from policy startup, add marker-block 3-way merge, enforce tsdown asset exports, and add spec DSL scaffolding & hints](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl) |
 
 <a id="program-representation"></a>
 
@@ -10917,3 +10918,41 @@ Recorded 2026-12-03 in `history/notes/functional-core-imperative-shell-split.jso
 - Holds when Lion is run: rule `outer-host-loc-and-generated-floor-invariant` holds. "policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings"
 - Holds when Lion is run: `outer-policy-ratchet-enforced` is `supported`. "policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings"
 - Holds when Lion is run: `functional-core-shell-splits-wired` is `supported`. "outer imperative host shells delegate pure decision logic directly to their extracted verified kernels"
+
+<a id="extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design"></a>
+
+## extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design
+
+Now: `root-level-extract-merge-tsdown-and-spec-dsl-fixes`.
+
+- 2026-12-03 `extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`: `root-level-extract-merge-tsdown-and-spec-dsl-fixes` over `manual-stage0-workarounds`, `manual-marker-conflict-resolution`, `prose-only-tsdown-and-dsl-notes`: "decouple extract from policy startup, add marker-block 3-way semantic merge, enforce tsdown asset export preservation in policy, and add verified-kernel scaffolding and DSL failure hints to bun run extract" (`extract-bootstrap-marker-merge-tsdown-and-spec-dsl.json`)
+
+<a id="extract-bootstrap-marker-merge-tsdown-and-spec-dsl"></a>
+
+### Decouple extract from policy startup, add marker-block 3-way merge, enforce tsdown asset exports, and add spec DSL scaffolding & hints
+
+Recorded 2026-12-03 in `history/notes/extract-bootstrap-marker-merge-tsdown-and-spec-dsl.json`.
+
+**Context.** During Milestones 1-5 of multi-package spec extraction and @lionlang/repl migration, four systemic failure classes surfaced: (1) extract-batch.ts transitively pulled in policy/extensions.ts via affected.ts, blocking extraction if a policy-imported spec target was missing; (2) merge-main stopped on auto-managed LION-SPEC-TARGETS conflicts in .gitattributes and biome.jsonc; (3) tsdown exports: true silently stripped non-TS asset subpath exports like ./styles.css; and (4) authoring new verified-kernel specs hit preventable Lion DSL typos (if vs cond, number/greaterThanOrEqual vs number/greaterThanOrEqualTo, statement vs goal).
+
+**Decision.** We will decouple extract from policy startup, add marker-block 3-way semantic merge, enforce tsdown asset export preservation in policy, and add verified-kernel scaffolding and DSL failure hints to bun run extract: extract-batch.ts delegates merge-file classification to spec-generated merge-file-sets.ts instead of affected.ts and policy enforces zero transitive extract-to-policy runtime coupling; SEMANTIC_MERGE_RULES registers 3-way marker-block semantic merging for .gitattributes and biome.jsonc via marker-block-merge.ts while failing closed on handwritten conflicts outside managed markers; modular policy/invariants/tsdown-asset-exports.json enforces that every tsdown package with non-TS asset exports or cross-package asset imports preserves them via customExports; and bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems.
+
+**Consequences.** Eliminates four recurring devex/bootstrap failure classes across the entire monorepo with verified Lion kernels, modular policy invariants, property-based tests, and recorded friction entries.
+
+**Alternatives considered.**
+
+- Leave extract-batch.ts importing affected.ts (which transitively loads policy/extensions.ts) and work around broken specs with manual Stage-0 scripts. Leaves a permanent bootstrap chicken-and-egg hazard whenever a spec target imported by a policy extension is moved or cleaned.
+- Manually resolve .gitattributes and biome.jsonc conflicts during parallel merges. Forces repeated human/agent intervention on auto-managed LION-SPEC-TARGETS marker blocks across every concurrent spec branch.
+- Document tsdown customExports and spec DSL syntax only in prose. Prose alone cannot catch stripped asset exports or guide failing spec theorem diagnostics automatically; executable invariants and extractor hints eliminate the failure classes permanently.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`: `root-level-extract-merge-tsdown-and-spec-dsl-fixes`. "decouple extract from policy startup, add marker-block 3-way semantic merge, enforce tsdown asset export preservation in policy, and add verified-kernel scaffolding and DSL failure hints to bun run extract"
+- Holds when Lion is run: rule `extract-bootstrap-decoupled-from-policy-invariant` holds. "extract-batch.ts delegates merge-file classification to spec-generated merge-file-sets.ts instead of affected.ts and policy enforces zero transitive extract-to-policy runtime coupling"
+- Holds when Lion is run: `extract-decoupled-from-policy` is `supported`. "extract-batch.ts delegates merge-file classification to spec-generated merge-file-sets.ts instead of affected.ts and policy enforces zero transitive extract-to-policy runtime coupling"
+- Holds when Lion is run: rule `marker-block-three-way-merge-invariant` holds. "SEMANTIC_MERGE_RULES registers 3-way marker-block semantic merging for .gitattributes and biome.jsonc via marker-block-merge.ts while failing closed on handwritten conflicts outside managed markers"
+- Holds when Lion is run: `marker-block-semantic-merge` is `supported`. "SEMANTIC_MERGE_RULES registers 3-way marker-block semantic merging for .gitattributes and biome.jsonc via marker-block-merge.ts while failing closed on handwritten conflicts outside managed markers"
+- Holds when Lion is run: rule `tsdown-asset-exports-preservation-invariant` holds. "modular policy/invariants/tsdown-asset-exports.json enforces that every tsdown package with non-TS asset exports or cross-package asset imports preserves them via customExports"
+- Holds when Lion is run: `tsdown-asset-exports-policy` is `supported`. "modular policy/invariants/tsdown-asset-exports.json enforces that every tsdown package with non-TS asset exports or cross-package asset imports preserves them via customExports"
+- Holds when Lion is run: rule `extract-spec-dsl-scaffolding-and-hints-invariant` holds. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
+- Holds when Lion is run: `extract-spec-dsl-scaffold-and-hints` is `supported`. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"

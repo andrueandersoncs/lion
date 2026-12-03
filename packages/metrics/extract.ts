@@ -6,8 +6,9 @@
 //   bun run extract --changed --check check only specs affected by working-tree changes
 //   bun run extract --spec <path>     verify and extract specific spec file(s) (repeatable)
 //   bun run extract --bootstrap       prove Stage-1 === Stage-2 self-hosting compiler fixed point
-import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+//   bun run extract --scaffold-kernel <pkg>/<name>  scaffold a verified-kernel spec + print DSL cheatsheet
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { Effect } from "effect";
 import {
   listChangedSpecFiles,
@@ -20,6 +21,13 @@ import { load } from "./src/lion.ts";
 import { findStaleMutations } from "./src/mutation.ts";
 import { MUTATIONS } from "./src/mutations.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
+import {
+  isValidKernelSpecSlug,
+  kernelSpecPathFor,
+  kernelTargetPathFor,
+  SPEC_DSL_CHEATSHEET,
+  specTheoremFailureHint,
+} from "./src/spec-dsl-hints.ts";
 import { syncSpecTargetManifest } from "./src/spec-manifest.ts";
 
 const runBootstrap = (lion: Parameters<typeof verifyBootstrapFixedPoint>[0]) =>
@@ -54,6 +62,85 @@ export const resolveSpecArgs = (argv: readonly string[]): string[] => {
   return out;
 };
 
+export const scaffoldVerifiedKernel = (
+  repoRoot: string,
+  rawSlug: string
+): {
+  readonly ok: boolean;
+  readonly message: string;
+  readonly specPath?: string;
+} => {
+  const slashIdx = rawSlug.indexOf("/");
+  if (slashIdx <= 0 || slashIdx !== rawSlug.lastIndexOf("/")) {
+    return {
+      message: `Expected <pkg>/<name> for --scaffold-kernel (got "${rawSlug}").`,
+      ok: false,
+    };
+  }
+  const pkg = rawSlug.slice(0, slashIdx).trim();
+  const name = rawSlug.slice(slashIdx + 1).trim();
+  if (!isValidKernelSpecSlug(pkg, name)) {
+    return {
+      message: `Invalid --scaffold-kernel slug "${rawSlug}".`,
+      ok: false,
+    };
+  }
+  const specPath = kernelSpecPathFor(pkg, name);
+  const targetPath = kernelTargetPathFor(pkg, name);
+  const absSpec = join(repoRoot, specPath);
+  if (existsSync(absSpec)) {
+    return {
+      message: `Spec already exists at ${specPath} (refusing to overwrite).`,
+      ok: false,
+      specPath,
+    };
+  }
+  const starter = {
+    description: `Verified functional-core kernel for @lionlang/${pkg} (${name}).`,
+    functions: [
+      {
+        body: ["number/greaterThanOrEqualTo", "value", "minValue"],
+        doc: "Example predicate: returns true iff value >= minValue.",
+        name: "meetsMinimum",
+        params: [
+          ["value", "number"],
+          ["minValue", "number"],
+        ],
+        returns: "boolean",
+      },
+    ],
+    module: `${pkg}-${name}`,
+    target: targetPath,
+    theorems: [
+      {
+        goal: [
+          "not",
+          [
+            "exists",
+            ["?v", "?m"],
+            [
+              "and",
+              ["schema/fits?", "?v", "value/integer?"],
+              ["schema/fits?", "?m", "value/integer?"],
+              ["number/lessThan", "?v", "?m"],
+              ["=", ["meetsMinimum", "?v", "?m"], true],
+            ],
+          ],
+        ],
+        name: "meetsMinimum rejects any value strictly below minValue",
+      },
+    ],
+    tier: "verified-kernel",
+  };
+  mkdirSync(dirname(absSpec), { recursive: true });
+  writeFileSync(absSpec, `${JSON.stringify(starter, null, 2)}\n`, "utf8");
+  return {
+    message: `Created ${specPath} -> ${targetPath}\nNext: bun run extract --spec ${specPath}\n${SPEC_DSL_CHEATSHEET}`,
+    ok: true,
+    specPath,
+  };
+};
+
 const reportSingleSpec = (res: ExtractionResult): void => {
   const status = res.ok ? "VERIFIED" : "FAILED";
   console.log(
@@ -64,6 +151,12 @@ const reportSingleSpec = (res: ExtractionResult): void => {
       console.error(
         `  FAIL [${t.kind}] ${t.name}: proved=${t.proved}, proof/valid?=${t.proofValid}${t.error ? ` (${t.error})` : ""}`
       );
+      if (t.error) {
+        const hint = specTheoremFailureHint(t.error);
+        if (hint.length > 0) {
+          console.error(`    hint: ${hint}`);
+        }
+      }
     }
   }
   for (const diag of res.diagnostics ?? []) {
@@ -123,9 +216,22 @@ export const selectSpecs = (
 
 const main = Effect.gen(function* () {
   assertWorktreeGitHealthy(REPOSITORY);
-  const bootstrap = process.argv.includes("--bootstrap");
-  const checkOnly = process.argv.includes("--check");
-  const changedOnly = process.argv.includes("--changed");
+  const argv = process.argv.slice(2);
+  const scaffoldIdx = argv.indexOf("--scaffold-kernel");
+  if (scaffoldIdx >= 0) {
+    const slug = argv[scaffoldIdx + 1] ?? "";
+    const out = scaffoldVerifiedKernel(REPOSITORY, slug);
+    if (out.ok) {
+      console.log(out.message);
+    } else {
+      console.error(out.message);
+      process.exitCode = 1;
+    }
+    return;
+  }
+  const bootstrap = argv.includes("--bootstrap");
+  const checkOnly = argv.includes("--check");
+  const changedOnly = argv.includes("--changed");
   const lion = yield* load(join(REPOSITORY, CORE));
 
   if (bootstrap) {

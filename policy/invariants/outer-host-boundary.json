@@ -127,7 +127,7 @@
     ["package_generated_floor", "core", 152],
     ["package_generated_floor", "examples", 1],
     ["package_generated_floor", "history", 2],
-    ["package_generated_floor", "metrics", 20],
+    ["package_generated_floor", "metrics", 25],
     ["package_generated_floor", "repl", 14],
     ["package_generated_floor", "site-runtime", 9],
     ["package_generated_floor", "typesafe-ai", 1],
@@ -166,6 +166,11 @@
       "policy_hint",
       "bootstrap-cycle-violation",
       "break the circular runtime dependency across bootstrap layer \"{subject}\" so Stage-0 -> lion-compiler -> extract-ts -> outer specs stays acyclic"
+    ],
+    [
+      "policy_hint",
+      "extractor-policy-coupling",
+      "decouple extractor bootstrap layer \"{subject}\" from policy.ts/policy/extensions.ts ({detail}) so `bun run extract` can always regenerate missing spec targets"
     ],
     [
       "policy_hint",
@@ -262,6 +267,31 @@
       "circular runtime dependency in compiler bootstrap graph"
     ],
     ["bootstrap_reaches", "?layer", "?layer"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "extractor-policy-coupling",
+      "?layer",
+      "extractor bootstrap layer transitively imports policy/extensions.ts"
+    ],
+    ["bootstrap_reaches", "?layer", "policy"],
+    [
+      "in",
+      "?layer",
+      [
+        "quote",
+        [
+          "stage0-seed",
+          "lion-compiler",
+          "extract-ts",
+          "extract-batch",
+          "extract-cli",
+          "spec-manifest"
+        ]
+      ]
+    ]
   ],
   [
     "rule",

@@ -310,6 +310,7 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
               ["quote", "lion-compiler"],
               ["quote", "stage0-seed"],
             ],
+            ["bootstrap_edge", ["quote", "extract-batch"], ["quote", "policy"]],
             [
               "stage0_seed_status",
               ["quote", "packages/metrics/src/extract-ts-core.ts"],
@@ -335,6 +336,7 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
         expect(kinds.has("outer-generated-floor-violation")).toBe(true);
         expect(kinds.has("outer-host-loc-ceiling-exceeded")).toBe(true);
         expect(kinds.has("bootstrap-cycle-violation")).toBe(true);
+        expect(kinds.has("extractor-policy-coupling")).toBe(true);
         expect(kinds.has("stage0-seed-self-dependency")).toBe(true);
         expect(kinds.has("spec-manifest-drift")).toBe(true);
       }),
@@ -359,6 +361,7 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
         expect(s.isGenerated).toBe(false);
         expect(s.importsSpecTarget).toBe(false);
       }
+      expect(audit.edges.some((e) => e.to === "policy")).toBe(false);
       const atoms = collectOuterHostBoundaryAtoms(REPOSITORY);
       expect(atoms.length).toBeGreaterThan(10);
     },

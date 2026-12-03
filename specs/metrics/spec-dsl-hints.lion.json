@@ -1,0 +1,121 @@
+{
+  "module": "metrics-spec-dsl-hints",
+  "target": "packages/metrics/src/spec-dsl-hints.ts",
+  "tier": "verified-kernel",
+  "description": "Verified Lion spec DSL dialect hints, failure diagnostics, and starter verified-kernel spec scaffolding for `bun run extract`.",
+  "constants": [
+    {
+      "name": "SPEC_DSL_CHEATSHEET",
+      "doc": "Concise 1-line cheatsheet of Lion verified-kernel spec & prover dialect rules.",
+      "type": "string",
+      "value": "Spec DSL: use [\"cond\", [test, then], [\"else\", alt]] (no \"if\"), number/greaterThanOrEqualTo & number/lessThanOrEqualTo, theorem field \"goal\" (not \"statement\"), [\"quote\", [...]] for \"in\" domains, and zero runtimeOnly in verified-kernel."
+    }
+  ],
+  "functions": [
+    {
+      "name": "specTheoremFailureHint",
+      "doc": "Maps a Lion prover/extractor theorem error message to an actionable Lion Spec DSL fix hint (or empty string when no dialect typo is detected).",
+      "params": [["errorText", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "errorText", "[\"if\","],
+            ["string/includes", "errorText", "is not a call"]
+          ],
+          "Lion has no \"if\" form in verified-kernel specs: use [\"cond\", [test, then], [\"else\", fallback]]."
+        ],
+        [
+          ["string/includes", "errorText", "\"number/greaterThanOrEqual\""],
+          "Use \"number/greaterThanOrEqualTo\" (not \"number/greaterThanOrEqual\")."
+        ],
+        [
+          ["string/includes", "errorText", "\"number/lessThanOrEqual\""],
+          "Use \"number/lessThanOrEqualTo\" (not \"number/lessThanOrEqual\")."
+        ],
+        [
+          ["string/includes", "errorText", "Expected number"],
+          "Check theorem shape: verified-kernel theorems use { \"name\": \"...\", \"goal\": [...] } (not \"statement\"/\"quantified\"), and string literals inside \"in\" lists need [\"quote\", [...]]."
+        ],
+        [
+          ["string/includes", "errorText", "takes a string as argument"],
+          "A bare string matched a Lion binding name (such as a stdlib function): wrap the literal string in [\"quote\", \"...\"] inside the theorem goal."
+        ],
+        ["else", ""]
+      ]
+    },
+    {
+      "name": "isValidKernelSpecSlug",
+      "doc": "Returns true iff a package/name argument to --scaffold-kernel has non-empty pkg and name segments without path traversal.",
+      "params": [
+        ["pkg", "string"],
+        ["name", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", ["value/equals?", "pkg", ""]],
+        ["not", ["value/equals?", "name", ""]],
+        ["not", ["string/includes", "pkg", ".."]],
+        ["not", ["string/includes", "name", ".."]],
+        ["not", ["string/includes", "pkg", "/"]],
+        ["not", ["string/includes", "name", "/"]]
+      ]
+    },
+    {
+      "name": "kernelSpecPathFor",
+      "doc": "Computes the canonical specs/<pkg>/<name>.lion.json path for a scaffolded outer verified-kernel spec.",
+      "params": [
+        ["pkg", "string"],
+        ["name", "string"]
+      ],
+      "returns": "string",
+      "body": ["string/concat", "specs/", "pkg", "/", "name", ".lion.json"]
+    },
+    {
+      "name": "kernelTargetPathFor",
+      "doc": "Computes the canonical packages/<pkg>/src/<name>.ts target path for a scaffolded verified-kernel spec.",
+      "params": [
+        ["pkg", "string"],
+        ["name", "string"]
+      ],
+      "returns": "string",
+      "body": ["string/concat", "packages/", "pkg", "/src/", "name", ".ts"]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "specTheoremFailureHint detects if-form, greaterThanOrEqual, lessThanOrEqual, and theorem-shape errors",
+      "goal": [
+        "and",
+        ["string/includes", ["specTheoremFailureHint", "[\"if\",\"a\",1,2] is not a call"], ["quote", "cond"]],
+        ["string/includes", ["specTheoremFailureHint", "Nothing is bound to \"number/greaterThanOrEqual\""], ["quote", "number/greaterThanOrEqualTo"]],
+        ["string/includes", ["specTheoremFailureHint", "Nothing is bound to \"number/lessThanOrEqual\""], ["quote", "number/lessThanOrEqualTo"]],
+        ["string/includes", ["specTheoremFailureHint", "Expected number"], ["quote", "goal"]],
+        ["string/includes", ["specTheoremFailureHint", "takes a string as argument 2"], ["quote", "quote"]],
+        ["=", ["specTheoremFailureHint", "unrelated timeout"], ""]
+      ]
+    },
+    {
+      "name": "isValidKernelSpecSlug rejects empty segments, path traversal, and embedded slashes",
+      "goal": [
+        "and",
+        ["=", ["isValidKernelSpecSlug", "ui", "color-kernel"], true],
+        ["=", ["isValidKernelSpecSlug", "", "color-kernel"], false],
+        ["=", ["isValidKernelSpecSlug", "ui", ""], false],
+        ["=", ["isValidKernelSpecSlug", "../ui", "color-kernel"], false],
+        ["=", ["isValidKernelSpecSlug", "ui", "a/b"], false]
+      ]
+    },
+    {
+      "name": "kernelSpecPathFor and kernelTargetPathFor construct matching spec and target paths",
+      "goal": [
+        "and",
+        ["=", ["kernelSpecPathFor", "cli", "auth-kernel"], "specs/cli/auth-kernel.lion.json"],
+        ["=", ["kernelTargetPathFor", "cli", "auth-kernel"], "packages/cli/src/auth-kernel.ts"]
+      ]
+    }
+  ]
+}

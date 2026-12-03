@@ -318,8 +318,17 @@ const bootstrapLayerOf = (
   if (rel === "packages/metrics/src/extract-batch.ts") {
     return "extract-batch";
   }
+  if (rel === "packages/metrics/extract.ts") {
+    return "extract-cli";
+  }
   if (rel === "packages/metrics/src/spec-manifest.ts") {
     return "spec-manifest";
+  }
+  if (
+    rel === "packages/metrics/src/policy.ts" ||
+    rel.startsWith("packages/metrics/src/policy/")
+  ) {
+    return "policy";
   }
   if (rel.startsWith("packages/core/src/")) {
     return "core";
@@ -328,6 +337,40 @@ const bootstrapLayerOf = (
     return "outer-spec-target";
   }
   return undefined;
+};
+
+const reachesPolicyTransitively = (
+  repoRoot: string,
+  startRel: string
+): boolean => {
+  const visited = new Set<string>([startRel]);
+  const queue: string[] = [startRel];
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    if (cur === undefined) {
+      continue;
+    }
+    const abs = join(repoRoot, cur);
+    if (!existsSync(abs)) {
+      continue;
+    }
+    const source = readFileSync(abs, "utf8");
+    for (const spec of extractRuntimeImportSpecifiers(cur, source)) {
+      const targetRel = resolveRelativeImport(repoRoot, cur, spec);
+      if (targetRel === undefined || visited.has(targetRel)) {
+        continue;
+      }
+      if (
+        targetRel === "packages/metrics/src/policy.ts" ||
+        targetRel.startsWith("packages/metrics/src/policy/")
+      ) {
+        return true;
+      }
+      visited.add(targetRel);
+      queue.push(targetRel);
+    }
+  }
+  return false;
 };
 
 const inspectBootstrapFile = (
@@ -365,6 +408,17 @@ const inspectBootstrapFile = (
       }
     }
   }
+  if (
+    fromLayer !== undefined &&
+    fromLayer !== "policy" &&
+    reachesPolicyTransitively(repoRoot, rel)
+  ) {
+    const key = `${fromLayer}->policy`;
+    if (!edgeSet.has(key)) {
+      edgeSet.add(key);
+      edges.push({ from: fromLayer, to: "policy" });
+    }
+  }
   return STAGE0_SEED_FILES.has(rel)
     ? {
         importsSpecTarget,
@@ -387,6 +441,7 @@ export const auditBootstrapStratification = (
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/extract-ts.ts",
     "packages/metrics/src/extract-batch.ts",
+    "packages/metrics/extract.ts",
     "packages/metrics/src/spec-manifest.ts",
   ];
   const edgeSet = new Set<string>();
@@ -480,6 +535,9 @@ export const outerHostBoundaryExtension: PolicyExtensionSpec = {
     }
     if (violation.kind === "bootstrap-cycle-violation") {
       return `break the circular runtime dependency across bootstrap layer "${violation.subject}" so Stage-0 -> lion-compiler -> extract-ts -> outer specs stays acyclic`;
+    }
+    if (violation.kind === "extractor-policy-coupling") {
+      return `decouple extractor bootstrap layer "${violation.subject}" from policy.ts/policy/extensions.ts (${violation.detail}) so \`bun run extract\` can always regenerate missing spec targets`;
     }
     if (violation.kind === "stage0-seed-self-dependency") {
       return `keep Stage-0 seed ${violation.subject} handwritten and free of spec-generated runtime imports (${violation.detail})`;

@@ -1,0 +1,264 @@
+{
+  "module": "metrics-marker-block-merge",
+  "target": "packages/metrics/src/marker-block-merge.ts",
+  "tier": "compiled-module",
+  "description": "Generic fail-closed 3-way semantic merger for files containing an auto-managed BEGIN/END marker block (.gitattributes, biome.jsonc, etc.).",
+  "imports": [
+    {
+      "from": "./spec-manifest.ts",
+      "names": [
+        "BIOME_SPEC_BEGIN",
+        "BIOME_SPEC_END",
+        "GITATTRIBUTES_SPEC_BEGIN",
+        "GITATTRIBUTES_SPEC_END"
+      ]
+    }
+  ],
+  "interfaces": {
+    "MarkerBlockParts": "{\n  readonly after: string;\n  readonly before: string;\n  readonly insideLines: readonly string[];\n}"
+  },
+  "types": {
+    "MarkerMergeOutcome": "| { readonly conflicts: readonly []; readonly merged: string; readonly ok: true }\n  | { readonly conflicts: readonly string[]; readonly ok: false; readonly reason: string }"
+  },
+  "functions": [
+    {
+      "name": "splitMarkerBlock",
+      "doc": "Splits text around a BEGIN..END managed marker block, preserving surrounding prefix/suffix verbatim and extracting non-empty inner lines.",
+      "params": [
+        ["text", "string"],
+        ["beginMarker", "string"],
+        ["endMarker", "string"]
+      ],
+      "returns": "MarkerBlockParts | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "startIdx", [".call", "text", "indexOf", "beginMarker"]],
+        ["if", ["number/lessThan", "startIdx", 0], ["return", ["undefined"]]],
+        ["define", "endIdx", [".call", "text", "indexOf", "endMarker", "startIdx"]],
+        ["if", ["number/lessThan", "endIdx", 0], ["return", ["undefined"]]],
+        ["define", "lineStart", [".call", "text", "lastIndexOf", ["quote", "\n"], "startIdx"]],
+        ["define", "prefixEnd", ["cond", [["number/greaterThanOrEqualTo", "lineStart", 0], ["number/add", "lineStart", 1]], ["else", 0]]],
+        ["define", "before", [".call", "text", "slice", 0, "prefixEnd"]],
+        ["define", "after", [".call", "text", "slice", ["number/add", "endIdx", [".", "endMarker", "length"]]]],
+        ["define", "innerStart", ["number/add", "startIdx", [".", "beginMarker", "length"]]],
+        ["define", "innerRaw", [".call", "text", "slice", "innerStart", "endIdx"]],
+        [
+          "define",
+          "insideLines",
+          [
+            ".call",
+            [".call", "innerRaw", "split", ["regex", "\\r?\\n"]],
+            "filter",
+            ["lambda", ["line"], ["number/greaterThan", [".", [".call", "line", "trim"], "length"], 0]]
+          ]
+        ],
+        ["return", { "after": "after", "before": "before", "insideLines": "insideLines" }]
+      ]
+    },
+    {
+      "name": "reconcileOuterRegion",
+      "doc": "Fail-closed 3-way reconciliation for handwritten text outside the managed marker block.",
+      "params": [
+        ["basePart", "string | undefined"],
+        ["oursPart", "string"],
+        ["theirsPart", "string"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["value/equals?", "oursPart", "theirsPart"], ["value/equals?", "theirsPart", "basePart"]], ["return", "oursPart"]],
+        ["if", ["value/equals?", "oursPart", "basePart"], ["return", "theirsPart"]],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "mergeMarkerLinesThreeWay",
+      "doc": "Deterministic 3-way set union over managed inner marker lines: honors single-side deletions while unioning additions from both branches.",
+      "params": [
+        ["baseLines", "readonly string[] | undefined"],
+        ["oursLines", "readonly string[]"],
+        ["theirsLines", "readonly string[]"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseSet", ["new", "Set", ["??", "baseLines", ["array/make"]]]],
+        ["define", "oursSet", ["new", "Set", "oursLines"]],
+        ["define", "theirsSet", ["new", "Set", "theirsLines"]],
+        ["define", "all", ["new", "Set", ["array/concat", ["??", "baseLines", ["array/make"]], "oursLines", "theirsLines"]]],
+        ["define", "kept", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "line",
+          "all",
+          [
+            "begin",
+            ["define", "inBase", [".call", "baseSet", "has", "line"]],
+            ["define", "inOurs", [".call", "oursSet", "has", "line"]],
+            ["define", "inTheirs", [".call", "theirsSet", "has", "line"]],
+            ["define", "deletedByOurs", ["and", "inBase", ["not", "inOurs"]]],
+            ["define", "deletedByTheirs", ["and", "inBase", ["not", "inTheirs"]]],
+            [
+              "if",
+              ["or", ["and", "inOurs", "inTheirs"], ["and", "inOurs", ["not", "deletedByTheirs"]], ["and", "inTheirs", ["not", "deletedByOurs"]]],
+              [".call", "kept", "push", "line"]
+            ]
+          ]
+        ],
+        [".call", "kept", "sort", ["lambda", ["a", "b"], [".call", "a", "localeCompare", "b"]]],
+        ["return", "kept"]
+      ]
+    },
+    {
+      "name": "mergeMarkerManagedText",
+      "doc": "3-way merges any file containing a managed BEGIN..END marker block. Fails closed if handwritten text outside the block conflicts.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["beginMarker", "string"],
+        ["endMarker", "string"],
+        ["markerIndent", "string"],
+        ["label", "string"]
+      ],
+      "returns": "MarkerMergeOutcome",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseParts", ["cond", [["value/equals?", "baseText", ["undefined"]], ["undefined"]], ["else", ["splitMarkerBlock", "baseText", "beginMarker", "endMarker"]]]],
+        ["define", "oursParts", ["splitMarkerBlock", "oursText", "beginMarker", "endMarker"]],
+        ["define", "theirsParts", ["splitMarkerBlock", "theirsText", "beginMarker", "endMarker"]],
+        [
+          "if",
+          ["or", ["value/equals?", "oursParts", ["undefined"]], ["value/equals?", "theirsParts", ["undefined"]]],
+          [
+            "return",
+            {
+              "conflicts": ["array/make", "label"],
+              "ok": false,
+              "reason": ["string/concat", ["quote", "missing managed marker block in "], "label"]
+            }
+          ]
+        ],
+        [
+          "define",
+          "mergedBefore",
+          [
+            "reconcileOuterRegion",
+            ["cond", [["value/equals?", "baseParts", ["undefined"]], ["undefined"]], ["else", [".", "baseParts", "before"]]],
+            [".", "oursParts", "before"],
+            [".", "theirsParts", "before"]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "mergedBefore", ["undefined"]],
+          [
+            "return",
+            {
+              "conflicts": ["array/make", ["quote", "<before-marker>"]],
+              "ok": false,
+              "reason": ["string/concat", ["quote", "handwritten conflict before managed marker block in "], "label"]
+            }
+          ]
+        ],
+        [
+          "define",
+          "mergedAfter",
+          [
+            "reconcileOuterRegion",
+            ["cond", [["value/equals?", "baseParts", ["undefined"]], ["undefined"]], ["else", [".", "baseParts", "after"]]],
+            [".", "oursParts", "after"],
+            [".", "theirsParts", "after"]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "mergedAfter", ["undefined"]],
+          [
+            "return",
+            {
+              "conflicts": ["array/make", ["quote", "<after-marker>"]],
+              "ok": false,
+              "reason": ["string/concat", ["quote", "handwritten conflict after managed marker block in "], "label"]
+            }
+          ]
+        ],
+        [
+          "define",
+          "mergedLines",
+          [
+            "mergeMarkerLinesThreeWay",
+            ["cond", [["value/equals?", "baseParts", ["undefined"]], ["undefined"]], ["else", [".", "baseParts", "insideLines"]]],
+            [".", "oursParts", "insideLines"],
+            [".", "theirsParts", "insideLines"]
+          ]
+        ],
+        [
+          "define",
+          "blockLines",
+          [
+            "array/concat",
+            ["array/make", ["string/concat", "markerIndent", "beginMarker"]],
+            "mergedLines",
+            ["array/make", ["string/concat", "markerIndent", "endMarker"]]
+          ]
+        ],
+        ["define", "merged", ["string/concat", "mergedBefore", [".call", "blockLines", "join", ["quote", "\n"]], "mergedAfter"]],
+        ["return", { "conflicts": ["as", ["array/make"], "readonly []"], "merged": "merged", "ok": true }]
+      ]
+    },
+    {
+      "name": "mergeGitattributesSpecBlock",
+      "doc": "3-way merges .gitattributes around its managed LION-SPEC-TARGETS block while preserving all handwritten attributes.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"]
+      ],
+      "returns": "MarkerMergeOutcome",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "mergeMarkerManagedText",
+          "baseText",
+          "oursText",
+          "theirsText",
+          "GITATTRIBUTES_SPEC_BEGIN",
+          "GITATTRIBUTES_SPEC_END",
+          ["quote", ""],
+          ["quote", ".gitattributes"]
+        ]
+      ]
+    },
+    {
+      "name": "mergeBiomeSpecBlock",
+      "doc": "3-way merges biome.jsonc around its managed LION-SPEC-TARGETS exclusion block while preserving all handwritten config.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"]
+      ],
+      "returns": "MarkerMergeOutcome",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "mergeMarkerManagedText",
+          "baseText",
+          "oursText",
+          "theirsText",
+          "BIOME_SPEC_BEGIN",
+          "BIOME_SPEC_END",
+          ["quote", "      "],
+          ["quote", "biome.jsonc"]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

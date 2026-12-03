@@ -1,0 +1,75 @@
+{
+  "module": "metrics-tsdown-asset-exports-kernel",
+  "target": "packages/metrics/src/tsdown-asset-exports-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified decision kernel identifying non-TS asset subpath exports that tsdown exports auto-generation would strip unless preserved via customExports.",
+  "functions": [
+    {
+      "name": "isNonTsAssetSubpath",
+      "doc": "Returns true iff a package.json export subpath points to a non-TS static asset (.css, .json other than ./package.json, .svg, .wasm, .txt, .html).",
+      "params": [["subpath", "string"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", ["value/equals?", "subpath", "./package.json"]],
+        [
+          "or",
+          ["string/endsWith", "subpath", ".css"],
+          ["string/endsWith", "subpath", ".json"],
+          ["string/endsWith", "subpath", ".svg"],
+          ["string/endsWith", "subpath", ".wasm"],
+          ["string/endsWith", "subpath", ".txt"],
+          ["string/endsWith", "subpath", ".html"]
+        ]
+      ]
+    },
+    {
+      "name": "tsdownExportsPreservesAsset",
+      "doc": "Returns true iff a package's tsdown exports configuration preserves the required asset subpath: either tsdown exports auto-gen is disabled, or customExports preserves the subpath.",
+      "params": [
+        ["tsdownAutoExports", "boolean"],
+        ["hasCustomExportsForSubpath", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["or", ["not", "tsdownAutoExports"], "hasCustomExportsForSubpath"]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "./package.json is never flagged as a custom asset subpath while .css and data .json are",
+      "goal": [
+        "and",
+        ["=", ["isNonTsAssetSubpath", "./package.json"], false],
+        ["=", ["isNonTsAssetSubpath", "./styles.css"], true],
+        ["=", ["isNonTsAssetSubpath", "./schema.json"], true],
+        ["=", ["isNonTsAssetSubpath", "./dom"], false],
+        ["=", ["isNonTsAssetSubpath", "."], false]
+      ]
+    },
+    {
+      "name": "tsdown auto-exports without customExports always fails preservation check",
+      "goal": [
+        "=",
+        ["tsdownExportsPreservesAsset", true, false],
+        false
+      ]
+    },
+    {
+      "name": "disabling tsdown auto-exports or configuring customExports always preserves the asset",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?auto", "?custom"],
+          [
+            "and",
+            ["in", "?auto", ["quote", [true, false]]],
+            ["in", "?custom", ["quote", [true, false]]],
+            ["or", ["=", "?auto", false], ["=", "?custom", true]],
+            ["=", ["tsdownExportsPreservesAsset", "?auto", "?custom"], false]
+          ]
+        ]
+      ]
+    }
+  ]
+}
