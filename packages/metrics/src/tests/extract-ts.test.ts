@@ -30,7 +30,11 @@ import {
 import { evaluate, load } from "../lion.ts";
 import { emitModuleRaw as selfEmitModuleRaw } from "../lion-compiler.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
-import { JS_RESERVED_KEYWORD_HINTS } from "../spec-grammar-rules.ts";
+import {
+  checkUntypedEmptyCollection,
+  JS_RESERVED_KEYWORD_HINTS,
+  validateSpecSchema,
+} from "../spec-grammar-rules.ts";
 
 const smallInt = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: -40, maximum: 40 }))
@@ -859,5 +863,113 @@ describe("verified Lion -> TypeScript extractor", () => {
         expect(result.theorems).toEqual([]);
       }),
     { arbitrary: { runs: 8 } }
+  );
+
+  it.prop(
+    "validateSpecSchema rejects unknown or misspelled keys across every spec section with hints or edit-distance suggestions",
+    {
+      badImportKey: Arbitrary.schema(
+        Schema.Literals(["default", "namespace", "namez"])
+      ),
+      badFnKey: Arbitrary.schema(
+        Schema.Literals(["returnType", "exported", "paramz"])
+      ),
+      badTheoremKey: Arbitrary.schema(
+        Schema.Literals(["statement", "quantified", "gaol"])
+      ),
+    },
+    ({ badImportKey, badFnKey, badTheoremKey }) => {
+      const invalidSpec = {
+        description: "schema test",
+        functions: [
+          {
+            [badFnKey]: true,
+            body: ["return", 1],
+            name: "f",
+            params: [],
+            returns: "number",
+          },
+        ],
+        imports: [{ [badImportKey]: "ts", from: "typescript" }],
+        module: "schema-test",
+        target: "packages/metrics/src/tmp-schema.ts",
+        theorems: [{ [badTheoremKey]: true, name: "t" }],
+        tier: "compiled-module",
+      } as unknown as LionModuleSpec;
+
+      const schemaErrors = validateSpecSchema(invalidSpec);
+      expect(
+        schemaErrors.some(
+          (e) => e.includes("imports[0]") && e.includes(`"${badImportKey}"`)
+        )
+      ).toBe(true);
+      expect(
+        schemaErrors.some(
+          (e) => e.includes("functions[0]") && e.includes(`"${badFnKey}"`)
+        )
+      ).toBe(true);
+      expect(
+        schemaErrors.some(
+          (e) => e.includes("theorems[0]") && e.includes(`"${badTheoremKey}"`)
+        )
+      ).toBe(true);
+
+      const exprErrors = validateSpecExpressions(invalidSpec);
+      expect(exprErrors.length).toBeGreaterThanOrEqual(3);
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "checkUntypedEmptyCollection and validateSpecExpressions reject untyped new Set/Map/WeakSet/WeakMap([]) while allowing generic or cast forms",
+    {
+      ctor: Arbitrary.schema(
+        Schema.Literals(["Set", "Map", "WeakSet", "WeakMap"])
+      ),
+      emptyForm: Arbitrary.schema(Schema.Literals(["array/make", "quote"])),
+    },
+    ({ ctor, emptyForm }) => {
+      const emptyArg =
+        emptyForm === "array/make" ? ["array/make"] : ["quote", []];
+      const badExpr = ["new", ctor, emptyArg];
+      expect(checkUntypedEmptyCollection("fn f", badExpr)).toContain(
+        "never-typed"
+      );
+
+      const makeSpec = (body: unknown): LionModuleSpec => ({
+        description: "empty collection test",
+        functions: [
+          {
+            body,
+            export: true,
+            name: "f",
+            params: [],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "empty-collection-test",
+        target: "packages/metrics/src/tmp-empty-coll.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+
+      const badErrors = validateSpecExpressions(makeSpec(["return", badExpr]));
+      expect(badErrors.some((e) => e.includes("never-typed"))).toBe(true);
+
+      const genericCtor =
+        ctor === "Map" || ctor === "WeakMap"
+          ? `${ctor}<string, number>`
+          : `${ctor}<string>`;
+      expect(
+        validateSpecExpressions(makeSpec(["return", ["new", genericCtor]]))
+      ).toEqual([]);
+      expect(
+        validateSpecExpressions(
+          makeSpec(["return", ["as", badExpr, genericCtor]])
+        )
+      ).toEqual([]);
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

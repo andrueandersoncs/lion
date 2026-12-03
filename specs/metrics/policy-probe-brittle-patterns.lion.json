@@ -2,7 +2,7 @@
   "module": "metrics-policy-probe-brittle-patterns",
   "target": "packages/metrics/src/policy/probe-brittle-patterns.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension banning negated string/includes and repo/includes-normalized? checks with undelimited trailing numeric literals in history/research/probes/*.json (which false-positive on longer numbers like runs: 30).",
+  "description": "Modular policy extension banning negated string/includes and repo/includes-normalized? checks with undelimited trailing numeric literals AND bare unquoted canonical Lion stdlib/repo/special-form bindings passed as string needles in history/research/probes/*.json.",
   "imports": [
     {
       "from": "node:fs",
@@ -13,13 +13,17 @@
       "names": ["join"]
     },
     {
+      "from": "@lionlang/core/modules",
+      "names": ["stdlib"]
+    },
+    {
       "from": "./types.ts",
       "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
     }
   ],
   "interfaces": {
     "BrittleProbeFinding": "{\n  readonly at: string;\n  readonly needle: string;\n  readonly op: string;\n}",
-    "ProbeBrittlePatternRecord": "{\n  readonly detail: string;\n  readonly probeRef: string;\n}"
+    "ProbeBrittlePatternRecord": "{\n  readonly detail: string;\n  readonly kind: \"brittle-numeric\" | \"unquoted-binding\";\n  readonly probeRef: string;\n}"
   },
   "constants": [
     {
@@ -41,6 +45,74 @@
           "array/make",
           ["quote", "string/includes"],
           ["quote", "repo/includes-normalized?"]
+        ]
+      ]
+    },
+    {
+      "name": "STRING_NEEDLE_OPS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "string/includes"],
+          ["quote", "string/startsWith"],
+          ["quote", "string/endsWith"],
+          ["quote", "string/indexOf"],
+          ["quote", "string/split"],
+          ["quote", "string/matches?"],
+          ["quote", "repo/includes-normalized?"]
+        ]
+      ]
+    },
+    {
+      "name": "CANONICAL_PROBE_BINDINGS",
+      "export": true,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["spread", [".call", ["global", "Object"], "keys", "stdlib"]],
+          ["quote", "and"],
+          ["quote", "or"],
+          ["quote", "not"],
+          ["quote", "cond"],
+          ["quote", "begin"],
+          ["quote", "define"],
+          ["quote", "lambda"],
+          ["quote", "let"],
+          ["quote", "let*"],
+          ["quote", "quote"],
+          ["quote", "match"],
+          ["quote", "set!"],
+          ["quote", "delay"],
+          ["quote", "eval"],
+          ["quote", "fact"],
+          ["quote", "rule"],
+          ["quote", "relation"],
+          ["quote", "query"],
+          ["quote", "find"],
+          ["quote", "why"],
+          ["quote", "assuming"],
+          ["quote", "excise"],
+          ["quote", "retract"],
+          ["quote", "exists"],
+          ["quote", "forall"],
+          ["quote", "in"],
+          ["quote", "="],
+          ["quote", "repo/exports"],
+          ["quote", "repo/files"],
+          ["quote", "repo/json"],
+          ["quote", "repo/read"],
+          ["quote", "repo/includes-normalized?"],
+          ["quote", "repo/includes-tokens?"],
+          ["quote", "repo/run"]
         ]
       ]
     },
@@ -306,6 +378,347 @@
       ]
     },
     {
+      "name": "withBoundParamNames",
+      "export": false,
+      "params": [
+        ["bound", "ReadonlySet<string>"],
+        ["params", "unknown"]
+      ],
+      "returns": "Set<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "next", ["new", "Set<string>", "bound"]],
+        [
+          "if",
+          ["value/equals?", ["typeof", "params"], ["quote", "string"]],
+          [
+            "block",
+            [".call", "next", "add", "params"],
+            ["return", "next"]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "params"],
+          [
+            "for-of",
+            "p",
+            "params",
+            [
+              "block",
+              [
+                "if",
+                ["value/equals?", ["typeof", "p"], ["quote", "string"]],
+                [".call", "next", "add", "p"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "next"]
+      ]
+    },
+    {
+      "name": "scanUnquotedBindingNeedles",
+      "export": false,
+      "params": [
+        ["expr", "unknown"],
+        ["bound", "ReadonlySet<string>"],
+        ["pointer", "string"],
+        ["findings", "BrittleProbeFinding[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "expr"]],
+            ["value/equals?", [".", "expr", "length"], 0]
+          ],
+          ["return"]
+        ],
+        ["define", "head", ["index", "expr", 0]],
+        ["if", ["value/equals?", "head", ["quote", "quote"]], ["return"]],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "define"]],
+            ["number/greaterThanOrEqualTo", [".", "expr", "length"], 3]
+          ],
+          [
+            "block",
+            ["define", "target", ["index", "expr", 1]],
+            [
+              "define",
+              "inner",
+              [
+                "cond",
+                [
+                  [".call", ["global", "Array"], "isArray", "target"],
+                  ["withBoundParamNames", "bound", [".call", "target", "slice", 1]]
+                ],
+                ["else", "bound"]
+              ]
+            ],
+            [
+              "for-range",
+              "i",
+              2,
+              [".", "expr", "length"],
+              [
+                "block",
+                [
+                  "scanUnquotedBindingNeedles",
+                  ["index", "expr", "i"],
+                  "inner",
+                  ["template", "pointer", ["quote", "/"], "i"],
+                  "findings"
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "head", ["quote", "begin"]],
+          [
+            "block",
+            ["define", "next", ["new", "Set<string>", "bound"]],
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "expr", "length"],
+              [
+                "block",
+                ["define", "item", ["index", "expr", "i"]],
+                [
+                  "scanUnquotedBindingNeedles",
+                  "item",
+                  "next",
+                  ["template", "pointer", ["quote", "/"], "i"],
+                  "findings"
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", ["global", "Array"], "isArray", "item"],
+                    ["value/equals?", ["index", "item", 0], ["quote", "define"]]
+                  ],
+                  [
+                    "block",
+                    ["define", "t", ["index", "item", 1]],
+                    [
+                      "if",
+                      ["value/equals?", ["typeof", "t"], ["quote", "string"]],
+                      [".call", "next", "add", "t"]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [".call", ["global", "Array"], "isArray", "t"],
+                        ["value/equals?", ["typeof", ["index", "t", 0]], ["quote", "string"]]
+                      ],
+                      [".call", "next", "add", ["as", ["index", "t", 0], "string"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "lambda"]],
+            ["number/greaterThanOrEqualTo", [".", "expr", "length"], 3]
+          ],
+          [
+            "block",
+            ["define", "inner", ["withBoundParamNames", "bound", ["index", "expr", 1]]],
+            [
+              "for-range",
+              "i",
+              2,
+              [".", "expr", "length"],
+              [
+                "block",
+                [
+                  "scanUnquotedBindingNeedles",
+                  ["index", "expr", "i"],
+                  "inner",
+                  ["template", "pointer", ["quote", "/"], "i"],
+                  "findings"
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "or",
+              ["value/equals?", "head", ["quote", "let"]],
+              ["value/equals?", "head", ["quote", "let*"]]
+            ],
+            ["number/greaterThanOrEqualTo", [".", "expr", "length"], 3],
+            [".call", ["global", "Array"], "isArray", ["index", "expr", 1]]
+          ],
+          [
+            "block",
+            ["define", "sequential", ["value/equals?", "head", ["quote", "let*"]]],
+            ["define", "next", ["new", "Set<string>", "bound"]],
+            ["define", "bindings", ["as", ["index", "expr", 1], "readonly unknown[]"]],
+            [
+              "for-range",
+              "b",
+              0,
+              [".", "bindings", "length"],
+              [
+                "block",
+                ["define", "pair", ["index", "bindings", "b"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", ["global", "Array"], "isArray", "pair"],
+                    ["number/greaterThanOrEqualTo", [".", "pair", "length"], 2]
+                  ],
+                  [
+                    "block",
+                    [
+                      "scanUnquotedBindingNeedles",
+                      ["index", "pair", 1],
+                      ["cond", ["sequential", "next"], ["else", "bound"]],
+                      ["template", "pointer", ["quote", "/1/"], "b", ["quote", "/1"]],
+                      "findings"
+                    ],
+                    [
+                      "if",
+                      ["value/equals?", ["typeof", ["index", "pair", 0]], ["quote", "string"]],
+                      [".call", "next", "add", ["as", ["index", "pair", 0], "string"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-range",
+              "i",
+              2,
+              [".", "expr", "length"],
+              [
+                "block",
+                [
+                  "scanUnquotedBindingNeedles",
+                  ["index", "expr", "i"],
+                  "next",
+                  ["template", "pointer", ["quote", "/"], "i"],
+                  "findings"
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", ["typeof", "head"], ["quote", "string"]],
+            [".call", "STRING_NEEDLE_OPS", "has", "head"],
+            ["number/greaterThanOrEqualTo", [".", "expr", "length"], 3]
+          ],
+          [
+            "block",
+            ["define", "rawNeedle", ["index", "expr", 2]],
+            [
+              "if",
+              [
+                "and",
+                ["value/equals?", ["typeof", "rawNeedle"], ["quote", "string"]],
+                ["not", [".call", "bound", "has", "rawNeedle"]],
+                [".call", "CANONICAL_PROBE_BINDINGS", "has", "rawNeedle"]
+              ],
+              [
+                ".call",
+                "findings",
+                "push",
+                {
+                  "at": [
+                    "cond",
+                    [["value/equals?", "pointer", ["quote", ""]], ["quote", "/"]],
+                    ["else", "pointer"]
+                  ],
+                  "needle": "rawNeedle",
+                  "op": "head"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "startIdx",
+          [
+            "cond",
+            [["value/equals?", ["typeof", "head"], ["quote", "string"]], 1],
+            ["else", 0]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          "startIdx",
+          [".", "expr", "length"],
+          [
+            "block",
+            [
+              "scanUnquotedBindingNeedles",
+              ["index", "expr", "i"],
+              "bound",
+              ["template", "pointer", ["quote", "/"], "i"],
+              "findings"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findUnquotedBindingNeedles",
+      "export": true,
+      "doc": "Finds every unquoted canonical Lion stdlib, repo/*, or special-form binding name passed as a string needle argument when not lexically shadowed.",
+      "params": [["program", "unknown"]],
+      "returns": "readonly BrittleProbeFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "findings", ["as", ["array/make"], "BrittleProbeFinding[]"]],
+        ["scanUnquotedBindingNeedles", "program", ["new", "Set<string>"], ["quote", ""], "findings"],
+        [
+          "return",
+          [
+            ".call",
+            "findings",
+            "sort",
+            ["lambda", ["a", "b"], [".call", [".", "a", "at"], "localeCompare", [".", "b", "at"]]]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "probeNameOf",
       "export": false,
       "params": [
@@ -342,7 +755,7 @@
     {
       "name": "collectProbeBrittlePatterns",
       "export": true,
-      "doc": "Scans history/research/probes/*.json for negated undelimited numeric substring checks.",
+      "doc": "Scans history/research/probes/*.json for negated undelimited numeric substring checks and unquoted canonical binding string needles.",
       "params": [["repoRoot", "string"]],
       "returns": "readonly ProbeBrittlePatternRecord[]",
       "runtimeOnly": true,
@@ -424,13 +837,12 @@
                   ["continue"]
                 ],
                 ["define", "rec", ["as", "entry", "Record<string, unknown>"]],
-                ["define", "findings", ["findBrittleProbePatterns", [".", "rec", "program"]]],
-                ["if", ["value/equals?", [".", "findings", "length"], 0], ["continue"]],
                 ["define", "ref", ["template", "rel", ["quote", "#"], ["probeNameOf", "rec", "i"]]],
+                ["define", "numericHits", ["findBrittleProbePatterns", [".", "rec", "program"]]],
                 [
                   "for-of",
                   "hit",
-                  "findings",
+                  "numericHits",
                   [
                     "block",
                     [
@@ -446,6 +858,33 @@
                           ["quote", " "],
                           [".call", ["global", "JSON"], "stringify", [".", "hit", "needle"]]
                         ],
+                        "kind": ["quote", "brittle-numeric"],
+                        "probeRef": "ref"
+                      }
+                    ]
+                  ]
+                ],
+                ["define", "bindingHits", ["findUnquotedBindingNeedles", [".", "rec", "program"]]],
+                [
+                  "for-of",
+                  "hit",
+                  "bindingHits",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "records",
+                      "push",
+                      {
+                        "detail": [
+                          "template",
+                          [".", "hit", "at"],
+                          ["quote", ": "],
+                          [".", "hit", "op"],
+                          ["quote", " "],
+                          [".call", ["global", "JSON"], "stringify", [".", "hit", "needle"]]
+                        ],
+                        "kind": ["quote", "unquoted-binding"],
                         "probeRef": "ref"
                       }
                     ]
@@ -473,7 +912,14 @@
           ["rec"],
           [
             "array/make",
-            ["quote", "probe_brittle_pattern"],
+            [
+              "cond",
+              [
+                ["value/equals?", [".", "rec", "kind"], ["quote", "unquoted-binding"]],
+                ["quote", "probe_unquoted_binding_needle"]
+              ],
+              ["else", ["quote", "probe_brittle_pattern"]]
+            ],
             ["array/make", ["quote", "quote"], [".", "rec", "probeRef"]],
             ["array/make", ["quote", "quote"], [".", "rec", "detail"]]
           ]
@@ -501,6 +947,21 @@
             ["quote", " ("],
             [".", "violation", "detail"],
             ["quote", ") by boundary-delimited string/matches? (e.g. \\\\b) or a closing delimiter"]
+          ]
+        ],
+        [
+          [
+            "value/equals?",
+            [".", "violation", "kind"],
+            ["quote", "probe-unquoted-binding-needle"]
+          ],
+          [
+            "template",
+            ["quote", "wrap the bare Lion binding needle in [\"quote\", ...] in "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ") so it evaluates as a string literal rather than a bound function or special form"]
           ]
         ],
         ["else", ["undefined"]]

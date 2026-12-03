@@ -11,16 +11,41 @@
     }
   ],
   [
+    "relation",
+    "probe_unquoted_binding_needle",
+    ["probe_ref", "detail"],
+    {
+      "certified": true,
+      "description": "Bare unquoted canonical Lion stdlib, repo/*, or special-form binding name passed as a string needle argument in history/research/probes/*.json",
+      "key": ["probe_ref", "detail"]
+    }
+  ],
+  [
     "fact",
     [
       "policy_hint",
       "probe-brittle-substring",
       "replace negated string/includes or repo/includes-normalized? with undelimited trailing digits in {subject} ({detail}) by boundary-delimited string/matches? (e.g. \\\\b) or a closing punctuation delimiter"
+    ],
+    [
+      "policy_hint",
+      "probe-unquoted-binding-needle",
+      "wrap the bare Lion binding needle in [\"quote\", ...] in {subject} ({detail}) so it evaluates as a string literal rather than a bound function or special form"
     ]
   ],
   [
     "rule",
     ["policy_violation", "probe-brittle-substring", "?probe_ref", "?detail"],
     ["probe_brittle_pattern", "?probe_ref", "?detail"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "probe-unquoted-binding-needle",
+      "?probe_ref",
+      "?detail"
+    ],
+    ["probe_unquoted_binding_needle", "?probe_ref", "?detail"]
   ]
 ]
