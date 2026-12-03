@@ -570,7 +570,6 @@
       "key": ["pkg"]
     }
   ],
-  ["fact", ["allow_post_vitest_chain", "@lionlang/history"]],
   [
     "relation",
     "turbo_duplicate_key",
@@ -639,6 +638,112 @@
     }
   ],
   [
+    "relation",
+    "legacy_friction_count",
+    ["count"],
+    {
+      "certified": true,
+      "description": "Number of friction_lesson facts remaining in frozen legacy policy/friction.json"
+    }
+  ],
+  [
+    "relation",
+    "legacy_friction_ceiling",
+    ["max_count"],
+    {
+      "certified": true,
+      "description": "Monotonic upper bound freezing legacy policy/friction.json against new appends"
+    }
+  ],
+  [
+    "relation",
+    "friction_surface_count",
+    ["surface", "count"],
+    {
+      "certified": true,
+      "description": "Total number of friction_lesson facts targeting a given surface across all ledgers",
+      "key": ["surface"]
+    }
+  ],
+  [
+    "relation",
+    "friction_cluster_default_ceiling",
+    ["max_count"],
+    {
+      "certified": true,
+      "description": "Default maximum friction lessons targeting the same surface before requiring a class-level fix"
+    }
+  ],
+  [
+    "relation",
+    "friction_surface_ceiling",
+    ["surface", "max_count"],
+    {
+      "certified": true,
+      "description": "Explicit grandfathered ceiling for a specific friction lesson surface",
+      "key": ["surface"]
+    }
+  ],
+  [
+    "relation",
+    "manifest_artifact",
+    ["pattern", "driver"],
+    {
+      "certified": true,
+      "description": "Generated artifact or managed ledger declared in policy/generated-artifacts.json",
+      "key": ["pattern"]
+    }
+  ],
+  [
+    "relation",
+    "gitattributes_driver",
+    ["pattern", "driver"],
+    {
+      "certified": true,
+      "description": "Merge driver mapping declared in .gitattributes",
+      "key": ["pattern"]
+    }
+  ],
+  [
+    "relation",
+    "reach_isolation_violation",
+    ["test", "reached"],
+    {
+      "certified": true,
+      "description": "Cross-package or grid blast-radius leak found in the reach map"
+    }
+  ],
+  [
+    "relation",
+    "semantic_merge_target",
+    ["pattern"],
+    {
+      "certified": true,
+      "description": "Gitattributes pattern declared in SEMANTIC_MERGE_RULES requiring merge=lion-generated",
+      "key": ["pattern"]
+    }
+  ],
+  [
+    "relation",
+    "gitattributes_merge_driver",
+    ["pattern", "driver"],
+    {
+      "certified": true,
+      "description": "Merge driver mapping declared in .gitattributes",
+      "key": ["pattern"]
+    }
+  ],
+  [
+    "relation",
+    "raw_test_timeout",
+    ["file", "line", "ms"],
+    {
+      "certified": true,
+      "description": "Raw numeric Vitest timeout literal (>= 15000 ms) in a workspace test file that bypasses vitest.shared.ts load scaling"
+    }
+  ],
+  ["fact", ["allow_post_vitest_chain", "@lionlang/history"]],
+  [
     "fact",
     ["forbidden_io_target", "fs"],
     ["forbidden_io_target", "http"],
@@ -653,6 +758,307 @@
     ["forbidden_io_target", "readline"],
     ["forbidden_io_target", "stream"],
     ["forbidden_io_target", "bun"]
+  ],
+  [
+    "fact",
+    ["forbidden_layer_edge", "evaluation", "analysis"],
+    ["forbidden_layer_edge", "logic", "analysis"],
+    ["forbidden_layer_edge", "numbers", "evaluation"],
+    ["forbidden_layer_edge", "numbers", "logic"],
+    ["forbidden_layer_edge", "numbers", "modules"],
+    ["forbidden_layer_edge", "numbers", "analysis"],
+    ["forbidden_layer_edge", "types", "evaluation"],
+    ["forbidden_layer_edge", "types", "logic"],
+    ["forbidden_layer_edge", "types", "modules"],
+    ["forbidden_layer_edge", "types", "analysis"],
+    ["pure_kernel_file", "packages/core/src/numbers/exact.ts"],
+    ["pure_kernel_file", "packages/core/src/numbers/exact-math.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/certificate.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/certificate-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sat.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/euf.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/euf-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/polynomial.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ltl.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ltl-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/trace-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/transport-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calc-ops.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/proof-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/polynomial-ops.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/quorum-core.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sat-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/smt-theory-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/temporal-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/simp-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/calm-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/dpll-t-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/invariant-cert-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/sos-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/evaluation/edit-distance-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/evaluation/wire-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/evaluation/sandbox-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/aggregate-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/envelope-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/journal-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/magic-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/ontology-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/pdr-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/prolly-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/query-options-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/search-index-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/spine-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/weights-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/modules/graph-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/modules/quantity-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/numbers/calendar-kernel.ts"],
+    ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
+    ["complexity_ceiling", 14],
+    ["spec_coverage_floor", 37, 379, 110],
+    ["mutation_stale_ceiling", 93],
+    ["legacy_friction_ceiling", 46],
+    ["friction_cluster_default_ceiling", 3],
+    ["friction_surface_ceiling", "packages/history/src/plan.ts", 4]
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "auto-recoverable-mutations",
+      "run `bun run mutate --reanchor --write` to apply auto-recoverable formatting-drift anchors"
+    ],
+    [
+      "policy_hint",
+      "chained-vitest-test-script",
+      "keep scripts.test ending with \"vitest run\" (move post-test checks into a separate script) so CLI file filters forward to Vitest"
+    ],
+    [
+      "policy_hint",
+      "core-complexity-ceiling",
+      "simplify {subject} ({detail}) below complexity_ceiling in specs/*.lion.json and run `bun run extract --changed`"
+    ],
+    [
+      "policy_hint",
+      "core-workspace-import",
+      "remove workspace import {detail} from {subject}; @lionlang/core must remain dependency-free from outer packages"
+    ],
+    [
+      "policy_hint",
+      "duplicate-friction-lesson",
+      "deduplicate friction_lesson id \"{subject}\" across policy/friction.json and policy/friction/*.json"
+    ],
+    [
+      "policy_hint",
+      "forbidden-io",
+      "remove host I/O import {detail} from {subject}; @lionlang/core must stay pure in-memory"
+    ],
+    [
+      "policy_hint",
+      "guarantee-error-drift",
+      "update docs-model/pages/reference/guarantees.json to match runtime error {subject} ({detail}) and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "guarantee-limit-drift",
+      "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "invalid-friction-lesson",
+      "fix friction_lesson \"{subject}\" ({detail}) to use source in [human, agent] and status in [open, promoted, wontfix]"
+    ],
+    [
+      "policy_hint",
+      "invalid-spec-tier",
+      "set tier in {subject} ({detail}) to one of verified-kernel, pure-spec, or effectful-shell"
+    ],
+    [
+      "policy_hint",
+      "layer-violation",
+      "remove forbidden upward import {detail} from {subject} to preserve @lionlang/core layer boundaries"
+    ],
+    [
+      "policy_hint",
+      "lockfile-workspace-drift",
+      "run `bun install` (or align {subject} package.json with bun.lock: {detail})"
+    ],
+    [
+      "policy_hint",
+      "manifest-duplicate-key",
+      "remove duplicate JSON key \"{detail}\" from {subject}"
+    ],
+    [
+      "policy_hint",
+      "missing-core-export",
+      "export {subject} in packages/core/package.json exports map"
+    ],
+    [
+      "policy_hint",
+      "missing-policy-hint",
+      "add [\"policy_hint\", \"{subject}\", \"<actionable remediation template>\"] to policy/repo-invariants.json"
+    ],
+    [
+      "policy_hint",
+      "missing-stdlib-arity",
+      "declare arity entry for {subject} in packages/core/src/analysis/arity-specs"
+    ],
+    [
+      "policy_hint",
+      "missing-vitest-project-config",
+      "add {detail} importing sharedVitestTestConfig from ../../vitest.shared.ts"
+    ],
+    [
+      "policy_hint",
+      "module-import-cycle",
+      "break the module import cycle involving {subject} ({detail}) by extracting shared types/helpers into a leaf module"
+    ],
+    [
+      "policy_hint",
+      "package-dep-cycle",
+      "break the workspace dependency cycle involving {subject} in packages/*/package.json"
+    ],
+    [
+      "policy_hint",
+      "pure-kernel-boundary",
+      "remove forbidden Effect/host import {detail} from pure kernel {subject}"
+    ],
+    [
+      "policy_hint",
+      "spec-coverage-ratchet",
+      "restore {subject} ({detail}) at or above spec_coverage_floor by adding verified theorems/functions in specs/*.lion.json"
+    ],
+    [
+      "policy_hint",
+      "stale-core-export",
+      "remove stale export {subject} from packages/core/package.json or restore its target module"
+    ],
+    [
+      "policy_hint",
+      "stale-guarantee-error",
+      "remove stale error {subject} from docs-model/pages/reference/guarantees.json and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "stale-guarantee-limit",
+      "remove stale limit {subject} from docs-model/pages/reference/guarantees.json and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "stale-mutation-ratchet",
+      "re-anchor or update stale mutations in packages/metrics/src/mutations.ts ({detail}) via `bun run mutate --reanchor --write` or `--suggest`"
+    ],
+    [
+      "policy_hint",
+      "turbo-build-hashes-tests",
+      "exclude test files (!src/**/tests/**, !**/*.test.*) from {subject} inputs in turbo.json"
+    ],
+    [
+      "policy_hint",
+      "turbo-duplicate-key",
+      "remove duplicate JSON key \"{subject}\" from turbo.json"
+    ],
+    [
+      "policy_hint",
+      "unbacked-friction-gate",
+      "ensure gate \"{detail}\" exists as a file path, \"policy:<kind>\" invariant, or \"probe:<case>\" probe (or set status to \"open\")"
+    ],
+    [
+      "policy_hint",
+      "undocumented-cli-subcommand",
+      "document CLI subcommand \"{subject}\" in docs-model/ and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "undocumented-http-route",
+      "document HTTP route \"{subject}\" in docs-model/ and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "undocumented-mcp-tool",
+      "document MCP tool \"{subject}\" in docs-model/ and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "undocumented-release",
+      "document release {detail} for {subject} in docs-model/ and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "undocumented-stdlib-fn",
+      "document stdlib function \"{subject}\" in docs-model/pages/reference/standard-library.json and run `bun run docs`"
+    ],
+    [
+      "policy_hint",
+      "unread-message-rule",
+      "add [\"reads\", [\"quote\", {subject_json}], [\"quote\", \"<rule-name>\"]] to packages/metrics/src/message-rules.json"
+    ],
+    [
+      "policy_hint",
+      "vacuous-spec-theorem",
+      "replace trivial/vacuous theorem {detail} in {subject} with a grounded property over its function"
+    ],
+    [
+      "policy_hint",
+      "verified-kernel-runtime-only",
+      "remove runtimeOnly functions from verified-kernel spec {subject} ({detail}) or move them to an effectful shell"
+    ],
+    [
+      "policy_hint",
+      "friction-symptom-cluster",
+      "surface \"{subject}\" hit its friction cluster ceiling ({detail}): address the repeating root-cause class instead of adding another symptom patch"
+    ],
+    [
+      "policy_hint",
+      "legacy-friction-append",
+      "move new friction_lesson entries into policy/friction/<topic>.json instead of appending to frozen legacy policy/friction.json"
+    ],
+    [
+      "policy_hint",
+      "missing-gitattributes-driver",
+      "add \"{subject}\" ({detail}) to .gitattributes or update policy/generated-artifacts.json"
+    ],
+    [
+      "policy_hint",
+      "reach-isolation-violation",
+      "decouple test \"{subject}\" from reaching \"{detail}\" (then refresh with `bun run affected --map --only {subject}`)"
+    ],
+    [
+      "policy_hint",
+      "raw-git-union-merge",
+      "replace `{subject} merge=union` in .gitattributes with a keyed entry in SEMANTIC_UNION_MERGERS + `merge=lion-generated`"
+    ],
+    [
+      "policy_hint",
+      "unregistered-semantic-union-driver",
+      "add `{subject} merge=lion-generated` to .gitattributes so git routes it through SEMANTIC_UNION_MERGERS"
+    ],
+    [
+      "policy_hint",
+      "version-drift",
+      "align {subject} version declarations ({detail}) to a single consistent version"
+    ],
+    [
+      "policy_hint",
+      "unregistered-semantic-merge-target",
+      "add `{subject} merge=lion-generated` to .gitattributes"
+    ],
+    [
+      "policy_hint",
+      "scope-owner-overlap",
+      "narrow reads_scope for {subject} in packages/metrics/src/affected.json ({detail}) to list only paths owned by that generator"
+    ],
+    [
+      "policy_hint",
+      "unscaled-wall-clock-assertion",
+      "replace raw wall-clock literal in {subject} ({detail}) with loadScaledBudgetMs(...) from vitest.shared.ts"
+    ],
+    [
+      "policy_hint",
+      "raw-test-timeout-override",
+      "omit redundant timeout <= 120_000 (vitest.shared.ts already load-scales 120s-360s) or wrap > 120s in scaledVitestTimeout(...) from vitest.shared.ts in {subject} ({detail})"
+    ]
   ],
   ["rule", ["workspace_reaches", "?a", "?b"], ["workspace_dep", "?a", "?b"]],
   [
@@ -1265,145 +1671,6 @@
     ["not", ["policy_hint", "?kind", "?_"]]
   ],
   [
-    "relation",
-    "legacy_friction_count",
-    ["count"],
-    {
-      "certified": true,
-      "description": "Number of friction_lesson facts remaining in frozen legacy policy/friction.json"
-    }
-  ],
-  [
-    "relation",
-    "legacy_friction_ceiling",
-    ["max_count"],
-    {
-      "certified": true,
-      "description": "Monotonic upper bound freezing legacy policy/friction.json against new appends"
-    }
-  ],
-  [
-    "relation",
-    "friction_surface_count",
-    ["surface", "count"],
-    {
-      "certified": true,
-      "description": "Total number of friction_lesson facts targeting a given surface across all ledgers",
-      "key": ["surface"]
-    }
-  ],
-  [
-    "relation",
-    "friction_cluster_default_ceiling",
-    ["max_count"],
-    {
-      "certified": true,
-      "description": "Default maximum friction lessons targeting the same surface before requiring a class-level fix"
-    }
-  ],
-  [
-    "relation",
-    "friction_surface_ceiling",
-    ["surface", "max_count"],
-    {
-      "certified": true,
-      "description": "Explicit grandfathered ceiling for a specific friction lesson surface",
-      "key": ["surface"]
-    }
-  ],
-  [
-    "relation",
-    "manifest_artifact",
-    ["pattern", "driver"],
-    {
-      "certified": true,
-      "description": "Generated artifact or managed ledger declared in policy/generated-artifacts.json",
-      "key": ["pattern"]
-    }
-  ],
-  [
-    "relation",
-    "gitattributes_driver",
-    ["pattern", "driver"],
-    {
-      "certified": true,
-      "description": "Merge driver mapping declared in .gitattributes",
-      "key": ["pattern"]
-    }
-  ],
-  [
-    "relation",
-    "reach_isolation_violation",
-    ["test", "reached"],
-    {
-      "certified": true,
-      "description": "Cross-package or grid blast-radius leak found in the reach map"
-    }
-  ],
-  [
-    "fact",
-    ["forbidden_layer_edge", "evaluation", "analysis"],
-    ["forbidden_layer_edge", "logic", "analysis"],
-    ["forbidden_layer_edge", "numbers", "evaluation"],
-    ["forbidden_layer_edge", "numbers", "logic"],
-    ["forbidden_layer_edge", "numbers", "modules"],
-    ["forbidden_layer_edge", "numbers", "analysis"],
-    ["forbidden_layer_edge", "types", "evaluation"],
-    ["forbidden_layer_edge", "types", "logic"],
-    ["forbidden_layer_edge", "types", "modules"],
-    ["forbidden_layer_edge", "types", "analysis"],
-    ["pure_kernel_file", "packages/core/src/numbers/exact.ts"],
-    ["pure_kernel_file", "packages/core/src/numbers/exact-math.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/certificate.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/certificate-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/sat.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/euf.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/euf-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/polynomial.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/ltl.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/ltl-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/trace-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/transport-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/calc.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/calc-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/calc-ops.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/proof-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/polynomial-ops.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/quorum-core.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/sat-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/smt-theory-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/temporal-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/simp-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/calm-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/dpll-t-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/invariant-cert-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/sos-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/evaluation/edit-distance-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/evaluation/wire-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/evaluation/sandbox-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/aggregate-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/envelope-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/journal-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/magic-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/ontology-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/pdr-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/prolly-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/query-options-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/search-index-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/spine-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/weights-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/modules/graph-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/modules/quantity-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/numbers/calendar-kernel.ts"],
-    ["pure_kernel_file", "packages/core/src/logic/solver.ts"],
-    ["complexity_ceiling", 14],
-    ["spec_coverage_floor", 37, 379, 110],
-    ["mutation_stale_ceiling", 93],
-    ["legacy_friction_ceiling", 46],
-    ["friction_cluster_default_ceiling", 3],
-    ["friction_surface_ceiling", "packages/history/src/plan.ts", 4]
-  ],
-  [
     "rule",
     [
       "policy_violation",
@@ -1477,457 +1744,6 @@
     ["reach_isolation_violation", "?test", "?reached"]
   ],
   [
-    "fact",
-    [
-      "policy_hint",
-      "auto-recoverable-mutations",
-      "run `bun run mutate --reanchor --write` to apply auto-recoverable formatting-drift anchors"
-    ],
-    [
-      "policy_hint",
-      "chained-vitest-test-script",
-      "keep scripts.test ending with \"vitest run\" (move post-test checks into a separate script) so CLI file filters forward to Vitest"
-    ],
-    [
-      "policy_hint",
-      "core-complexity-ceiling",
-      "simplify {subject} ({detail}) below complexity_ceiling in specs/*.lion.json and run `bun run extract --changed`"
-    ],
-    [
-      "policy_hint",
-      "core-workspace-import",
-      "remove workspace import {detail} from {subject}; @lionlang/core must remain dependency-free from outer packages"
-    ],
-    [
-      "policy_hint",
-      "duplicate-friction-lesson",
-      "deduplicate friction_lesson id \"{subject}\" across policy/friction.json and policy/friction/*.json"
-    ],
-    [
-      "policy_hint",
-      "forbidden-io",
-      "remove host I/O import {detail} from {subject}; @lionlang/core must stay pure in-memory"
-    ],
-    [
-      "policy_hint",
-      "guarantee-error-drift",
-      "update docs-model/pages/reference/guarantees.json to match runtime error {subject} ({detail}) and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "guarantee-limit-drift",
-      "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "invalid-friction-lesson",
-      "fix friction_lesson \"{subject}\" ({detail}) to use source in [human, agent] and status in [open, promoted, wontfix]"
-    ],
-    [
-      "policy_hint",
-      "invalid-spec-tier",
-      "set tier in {subject} ({detail}) to one of verified-kernel, pure-spec, or effectful-shell"
-    ],
-    [
-      "policy_hint",
-      "layer-violation",
-      "remove forbidden upward import {detail} from {subject} to preserve @lionlang/core layer boundaries"
-    ],
-    [
-      "policy_hint",
-      "lockfile-workspace-drift",
-      "run `bun install` (or align {subject} package.json with bun.lock: {detail})"
-    ],
-    [
-      "policy_hint",
-      "manifest-duplicate-key",
-      "remove duplicate JSON key \"{detail}\" from {subject}"
-    ],
-    [
-      "policy_hint",
-      "missing-core-export",
-      "export {subject} in packages/core/package.json exports map"
-    ],
-    [
-      "policy_hint",
-      "missing-policy-hint",
-      "add [\"policy_hint\", \"{subject}\", \"<actionable remediation template>\"] to policy/repo-invariants.json"
-    ],
-    [
-      "policy_hint",
-      "missing-stdlib-arity",
-      "declare arity entry for {subject} in packages/core/src/analysis/arity-specs"
-    ],
-    [
-      "policy_hint",
-      "missing-vitest-project-config",
-      "add {detail} importing sharedVitestTestConfig from ../../vitest.shared.ts"
-    ],
-    [
-      "policy_hint",
-      "module-import-cycle",
-      "break the module import cycle involving {subject} ({detail}) by extracting shared types/helpers into a leaf module"
-    ],
-    [
-      "policy_hint",
-      "package-dep-cycle",
-      "break the workspace dependency cycle involving {subject} in packages/*/package.json"
-    ],
-    [
-      "policy_hint",
-      "pure-kernel-boundary",
-      "remove forbidden Effect/host import {detail} from pure kernel {subject}"
-    ],
-    [
-      "policy_hint",
-      "spec-coverage-ratchet",
-      "restore {subject} ({detail}) at or above spec_coverage_floor by adding verified theorems/functions in specs/*.lion.json"
-    ],
-    [
-      "policy_hint",
-      "stale-core-export",
-      "remove stale export {subject} from packages/core/package.json or restore its target module"
-    ],
-    [
-      "policy_hint",
-      "stale-guarantee-error",
-      "remove stale error {subject} from docs-model/pages/reference/guarantees.json and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "stale-guarantee-limit",
-      "remove stale limit {subject} from docs-model/pages/reference/guarantees.json and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "stale-mutation-ratchet",
-      "re-anchor or update stale mutations in packages/metrics/src/mutations.ts ({detail}) via `bun run mutate --reanchor --write` or `--suggest`"
-    ],
-    [
-      "policy_hint",
-      "turbo-build-hashes-tests",
-      "exclude test files (!src/**/tests/**, !**/*.test.*) from {subject} inputs in turbo.json"
-    ],
-    [
-      "policy_hint",
-      "turbo-duplicate-key",
-      "remove duplicate JSON key \"{subject}\" from turbo.json"
-    ],
-    [
-      "policy_hint",
-      "unbacked-friction-gate",
-      "ensure gate \"{detail}\" exists as a file path, \"policy:<kind>\" invariant, or \"probe:<case>\" probe (or set status to \"open\")"
-    ],
-    [
-      "policy_hint",
-      "undocumented-cli-subcommand",
-      "document CLI subcommand \"{subject}\" in docs-model/ and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "undocumented-http-route",
-      "document HTTP route \"{subject}\" in docs-model/ and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "undocumented-mcp-tool",
-      "document MCP tool \"{subject}\" in docs-model/ and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "undocumented-release",
-      "document release {detail} for {subject} in docs-model/ and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "undocumented-stdlib-fn",
-      "document stdlib function \"{subject}\" in docs-model/pages/reference/standard-library.json and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "unread-message-rule",
-      "add [\"reads\", [\"quote\", {subject_json}], [\"quote\", \"<rule-name>\"]] to packages/metrics/src/message-rules.json"
-    ],
-    [
-      "policy_hint",
-      "vacuous-spec-theorem",
-      "replace trivial/vacuous theorem {detail} in {subject} with a grounded property over its function"
-    ],
-    [
-      "policy_hint",
-      "verified-kernel-runtime-only",
-      "remove runtimeOnly functions from verified-kernel spec {subject} ({detail}) or move them to an effectful shell"
-    ],
-    [
-      "policy_hint",
-      "friction-symptom-cluster",
-      "surface \"{subject}\" hit its friction cluster ceiling ({detail}): address the repeating root-cause class instead of adding another symptom patch"
-    ],
-    [
-      "policy_hint",
-      "legacy-friction-append",
-      "move new friction_lesson entries into policy/friction/<topic>.json instead of appending to frozen legacy policy/friction.json"
-    ],
-    [
-      "policy_hint",
-      "missing-gitattributes-driver",
-      "add \"{subject}\" ({detail}) to .gitattributes or update policy/generated-artifacts.json"
-    ],
-    [
-      "policy_hint",
-      "reach-isolation-violation",
-      "decouple test \"{subject}\" from reaching \"{detail}\" (then refresh with `bun run affected --map --only {subject}`)"
-    ],
-    [
-      "policy_hint",
-      "raw-git-union-merge",
-      "replace `{subject} merge=union` in .gitattributes with a keyed entry in SEMANTIC_UNION_MERGERS + `merge=lion-generated`"
-    ],
-    [
-      "policy_hint",
-      "unregistered-semantic-union-driver",
-      "add `{subject} merge=lion-generated` to .gitattributes so git routes it through SEMANTIC_UNION_MERGERS"
-    ],
-    [
-      "policy_hint",
-      "version-drift",
-      "align {subject} version declarations ({detail}) to a single consistent version"
-    ]
-  ],
-  [
-    "relation",
-    "semantic_merge_target",
-    ["pattern"],
-    {
-      "certified": true,
-      "description": "Gitattributes pattern declared in SEMANTIC_MERGE_RULES requiring merge=lion-generated",
-      "key": ["pattern"]
-    }
-  ],
-  [
-    "relation",
-    "gitattributes_merge_driver",
-    ["pattern", "driver"],
-    {
-      "certified": true,
-      "description": "Merge driver mapping declared in .gitattributes",
-      "key": ["pattern"]
-    }
-  ],
-  [
-    "fact",
-    [
-      "policy_hint",
-      "auto-recoverable-mutations",
-      "run `bun run mutate --reanchor --write` to apply auto-recoverable formatting-drift anchors"
-    ],
-    [
-      "policy_hint",
-      "chained-vitest-test-script",
-      "keep scripts.test ending with \"vitest run\" (move post-test checks into a separate script) so CLI file filters forward to Vitest"
-    ],
-    [
-      "policy_hint",
-      "core-complexity-ceiling",
-      "simplify {subject} ({detail}) below complexity_ceiling in specs/*.lion.json and run `bun run extract --changed`"
-    ],
-    [
-      "policy_hint",
-      "core-workspace-import",
-      "remove workspace import {detail} from {subject}; @lionlang/core must remain dependency-free from outer packages"
-    ],
-    [
-      "policy_hint",
-      "duplicate-friction-lesson",
-      "deduplicate friction_lesson id \"{subject}\" across policy/friction.json and policy/friction/*.json"
-    ],
-    [
-      "policy_hint",
-      "forbidden-io",
-      "remove host I/O import {detail} from {subject}; @lionlang/core must stay pure in-memory"
-    ],
-    [
-      "policy_hint",
-      "guarantee-error-drift",
-      "update docs-model/pages/reference/guarantees.json to match runtime error {subject} ({detail}) and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "guarantee-limit-drift",
-      "update docs-model/pages/reference/guarantees.json to match the runtime constant and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "invalid-friction-lesson",
-      "fix friction_lesson \"{subject}\" ({detail}) to use source in [human, agent] and status in [open, promoted, wontfix]"
-    ],
-    [
-      "policy_hint",
-      "invalid-spec-tier",
-      "set tier in {subject} ({detail}) to one of verified-kernel, pure-spec, or effectful-shell"
-    ],
-    [
-      "policy_hint",
-      "layer-violation",
-      "remove forbidden upward import {detail} from {subject} to preserve @lionlang/core layer boundaries"
-    ],
-    [
-      "policy_hint",
-      "lockfile-workspace-drift",
-      "run `bun install` (or align {subject} package.json with bun.lock: {detail})"
-    ],
-    [
-      "policy_hint",
-      "manifest-duplicate-key",
-      "remove duplicate JSON key \"{detail}\" from {subject}"
-    ],
-    [
-      "policy_hint",
-      "missing-core-export",
-      "export {subject} in packages/core/package.json exports map"
-    ],
-    [
-      "policy_hint",
-      "missing-policy-hint",
-      "add [\"policy_hint\", \"{subject}\", \"<actionable remediation template>\"] to policy/repo-invariants.json"
-    ],
-    [
-      "policy_hint",
-      "missing-stdlib-arity",
-      "declare arity entry for {subject} in packages/core/src/analysis/arity-specs"
-    ],
-    [
-      "policy_hint",
-      "missing-vitest-project-config",
-      "add {detail} importing sharedVitestTestConfig from ../../vitest.shared.ts"
-    ],
-    [
-      "policy_hint",
-      "module-import-cycle",
-      "break the module import cycle involving {subject} ({detail}) by extracting shared types/helpers into a leaf module"
-    ],
-    [
-      "policy_hint",
-      "package-dep-cycle",
-      "break the workspace dependency cycle involving {subject} in packages/*/package.json"
-    ],
-    [
-      "policy_hint",
-      "pure-kernel-boundary",
-      "remove forbidden Effect/host import {detail} from pure kernel {subject}"
-    ],
-    [
-      "policy_hint",
-      "spec-coverage-ratchet",
-      "restore {subject} ({detail}) at or above spec_coverage_floor by adding verified theorems/functions in specs/*.lion.json"
-    ],
-    [
-      "policy_hint",
-      "stale-core-export",
-      "remove stale export {subject} from packages/core/package.json or restore its target module"
-    ],
-    [
-      "policy_hint",
-      "stale-guarantee-error",
-      "remove stale error {subject} from docs-model/pages/reference/guarantees.json and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "stale-guarantee-limit",
-      "remove stale limit {subject} from docs-model/pages/reference/guarantees.json and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "stale-mutation-ratchet",
-      "re-anchor or update stale mutations in packages/metrics/src/mutations.ts ({detail}) via `bun run mutate --reanchor --write` or `--suggest`"
-    ],
-    [
-      "policy_hint",
-      "turbo-build-hashes-tests",
-      "exclude test files (!src/**/tests/**, !**/*.test.*) from {subject} inputs in turbo.json"
-    ],
-    [
-      "policy_hint",
-      "turbo-duplicate-key",
-      "remove duplicate JSON key \"{subject}\" from turbo.json"
-    ],
-    [
-      "policy_hint",
-      "unbacked-friction-gate",
-      "ensure gate \"{detail}\" exists as a file path, \"policy:<kind>\" invariant, or \"probe:<case>\" probe (or set status to \"open\")"
-    ],
-    [
-      "policy_hint",
-      "undocumented-cli-subcommand",
-      "document CLI subcommand \"{subject}\" in docs-model/ and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "undocumented-http-route",
-      "document HTTP route \"{subject}\" in docs-model/ and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "undocumented-mcp-tool",
-      "document MCP tool \"{subject}\" in docs-model/ and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "undocumented-release",
-      "document release {detail} for {subject} in docs-model/ and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "undocumented-stdlib-fn",
-      "document stdlib function \"{subject}\" in docs-model/pages/reference/standard-library.json and run `bun run docs`"
-    ],
-    [
-      "policy_hint",
-      "unread-message-rule",
-      "add [\"reads\", [\"quote\", {subject_json}], [\"quote\", \"<rule-name>\"]] to packages/metrics/src/message-rules.json"
-    ],
-    [
-      "policy_hint",
-      "vacuous-spec-theorem",
-      "replace trivial/vacuous theorem {detail} in {subject} with a grounded property over its function"
-    ],
-    [
-      "policy_hint",
-      "verified-kernel-runtime-only",
-      "remove runtimeOnly functions from verified-kernel spec {subject} ({detail}) or move them to an effectful shell"
-    ],
-    [
-      "policy_hint",
-      "raw-git-union-merge",
-      "replace `{subject} merge=union` in .gitattributes with a keyed entry in SEMANTIC_UNION_MERGERS + `merge=lion-generated`"
-    ],
-    [
-      "policy_hint",
-      "unregistered-semantic-union-driver",
-      "add `{subject} merge=lion-generated` to .gitattributes so git routes it through SEMANTIC_UNION_MERGERS"
-    ],
-    [
-      "policy_hint",
-      "version-drift",
-      "align {subject} version declarations ({detail}) to a single consistent version"
-    ],
-    [
-      "policy_hint",
-      "unregistered-semantic-merge-target",
-      "add `{subject} merge=lion-generated` to .gitattributes"
-    ],
-    [
-      "policy_hint",
-      "scope-owner-overlap",
-      "narrow reads_scope for {subject} in packages/metrics/src/affected.json ({detail}) to list only paths owned by that generator"
-    ],
-    [
-      "policy_hint",
-      "unscaled-wall-clock-assertion",
-      "replace raw wall-clock literal in {subject} ({detail}) with loadScaledBudgetMs(...) from vitest.shared.ts"
-    ]
-  ],
-  [
     "rule",
     [
       "policy_violation",
@@ -1937,5 +1753,22 @@
     ],
     ["semantic_merge_target", "?pattern"],
     ["not", ["gitattributes_merge_driver", "?pattern", "lion-generated"]]
+  ],
+  [
+    "rule",
+    ["policy_violation", "raw-test-timeout-override", "?file", "?detail"],
+    ["raw_test_timeout", "?file", "?line", "?ms"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "line ",
+        ["number/toString", "?line"],
+        ": timeout: ",
+        ["number/toString", "?ms"],
+        "ms"
+      ]
+    ]
   ]
 ]

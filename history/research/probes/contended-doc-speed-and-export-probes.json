@@ -1,0 +1,84 @@
+[
+  {
+    "case": "contended-doc-example-speed-budget",
+    "area": "docs",
+    "program": [
+      "begin",
+      ["define", "spd", ["repo/read", "packages/site-runtime/src/example-speed.ts"]],
+      ["define", "bld", ["repo/read", "packages/site-runtime/build-docs.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "spd", "export const MAX_SLOW_EXAMPLE_RETRIES"],
+            ["string/includes", "spd", "export const slowExampleRetryDelayMs"],
+            ["string/includes", "spd", "export const formatSlowExampleDetail"],
+            ["string/includes", "bld", ["quote", "proof/prove"]],
+            ["string/includes", "bld", "slowExampleRetryDelayMs"]
+          ],
+          ["quote", "resilient"]
+        ],
+        ["else", ["quote", "flaky"]]
+      ]
+    ]
+  },
+  {
+    "case": "export-aware-repo-probe-builtin",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "repo", ["repo/read", "packages/history/src/repo.ts"]],
+      ["define", "cache", ["repo/read", "packages/history/src/cache.ts"]],
+      ["define", "risk", ["repo/read", "packages/metrics/src/at-risk.ts"]],
+      ["define", "docp", ["repo/read", "packages/site-runtime/src/doc-probes.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "repo", "export const extractTsExports"],
+            ["string/includes", "repo", "export const REPO_FILE_OPS"],
+            ["string/includes", "repo", "\"repo/exports\""],
+            [
+              "or",
+              ["string/includes", "cache", "REPO_FILE_OPS"],
+              ["string/includes", "cache", "REPO_PATH_OPS"]
+            ],
+            ["string/includes", "risk", "AT_RISK_READ_OPS"],
+            ["string/includes", "docp", "DOC_PROBE_FILE_OPS"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-repo-probe-ops-parity",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "policy/invariants"]],
+      ["define", "exts", ["repo/read", "packages/metrics/src/policy/extensions.ts"]],
+      ["define", "plugin", ["repo/read", "packages/metrics/src/policy/repo-probe-ops.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "files", "policy/invariants/repo-probe-ops-parity.json"],
+            ["string/includes", "plugin", "repoProbeOpsParityExtension"],
+            [
+              "or",
+              ["string/includes", "exts", "repoProbeOpsParityExtension"],
+              ["string/includes", "exts", "discoverPolicyExtensionFiles"]
+            ]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "unchecked"]]
+      ]
+    ]
+  }
+]

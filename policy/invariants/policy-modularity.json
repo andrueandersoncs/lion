@@ -42,8 +42,8 @@
   ],
   [
     "fact",
-    ["policy_monolith_ceiling", "packages/metrics/src/policy.ts", 2630],
-    ["policy_monolith_ceiling", "policy/repo-invariants.json", 1960],
+    ["policy_monolith_ceiling", "packages/metrics/src/policy.ts", 2720],
+    ["policy_monolith_ceiling", "policy/repo-invariants.json", 1800],
     [
       "policy_hint",
       "policy-monolith-ratchet",

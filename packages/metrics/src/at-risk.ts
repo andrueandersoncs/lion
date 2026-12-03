@@ -11,7 +11,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const READS = new Set(["repo/read", "repo/json", "repo/files", "repo/run"]);
+/** Path-reading `repo/*` probe ops tracked for at-risk rule impact analysis. */
+export const AT_RISK_READ_OPS = [
+  "repo/exports",
+  "repo/files",
+  "repo/json",
+  "repo/read",
+  "repo/run",
+] as const;
+
+const READS = new Set<string>(AT_RISK_READ_OPS);
 const GLOB_CHARS_RE = /[*?]/;
 /** What a probe that reads nothing of the repository checks: Lion itself. */
 export const LION = "packages/core/src";

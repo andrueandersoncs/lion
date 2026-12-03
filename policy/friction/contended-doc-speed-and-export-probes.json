@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "build-docs-parallel-cpu-spike-flake",
+      "agent",
+      "build",
+      "promoted",
+      "packages/site-runtime/build-docs.ts",
+      "probe:contended-doc-example-speed-budget"
+    ],
+    [
+      "friction_lesson",
+      "brittle-private-callsite-probes-and-op-drift",
+      "agent",
+      "history",
+      "promoted",
+      "packages/history/src/repo.ts",
+      "policy:repo-probe-op-drift"
+    ]
+  ]
+]

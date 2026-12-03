@@ -1261,6 +1261,13 @@ describe("conflict-resilient spec targets and message-rules.json 3-way union mer
         "node_modules",
         ".vite"
       );
+      const pkgVitestCache = join(
+        root,
+        "packages",
+        pkgName,
+        "node_modules",
+        ".vitest-cache"
+      );
       try {
         mkdirSync(gitDir, { recursive: true });
         writeFileSync(join(root, "bun.lock"), `lock-v1-${seed}\n`);
@@ -1271,8 +1278,10 @@ describe("conflict-resilient spec targets and message-rules.json 3-way union mer
         // Create caches after baseline is recorded.
         mkdirSync(rootVitestCache, { recursive: true });
         mkdirSync(pkgViteCache, { recursive: true });
+        mkdirSync(pkgVitestCache, { recursive: true });
         writeFileSync(join(rootVitestCache, "stale.json"), "{}");
         writeFileSync(join(pkgViteCache, "results.json"), "{}");
+        writeFileSync(join(pkgVitestCache, "module.json"), "{}");
 
         if (lockChanged) {
           writeFileSync(join(root, "bun.lock"), `lock-v2-${seed}\n`);
@@ -1280,15 +1289,17 @@ describe("conflict-resilient spec targets and message-rules.json 3-way union mer
 
         const synced = syncVitestCacheWithLockfile(root, gitDir);
         expect(synced.lockChanged).toBe(lockChanged);
-        expect(synced.cleared.length === 2).toBe(lockChanged);
+        expect(synced.cleared.length === 3).toBe(lockChanged);
         expect(existsSync(rootVitestCache)).toBe(!lockChanged);
         expect(existsSync(pkgViteCache)).toBe(!lockChanged);
+        expect(existsSync(pkgVitestCache)).toBe(!lockChanged);
 
         // Direct clearStaleVitestCaches removes any remaining caches cleanly.
         const remainingCleared = clearStaleVitestCaches(root);
-        expect(remainingCleared.length === 2).toBe(!lockChanged);
+        expect(remainingCleared.length === 3).toBe(!lockChanged);
         expect(existsSync(rootVitestCache)).toBe(false);
         expect(existsSync(pkgViteCache)).toBe(false);
+        expect(existsSync(pkgVitestCache)).toBe(false);
       } finally {
         rmSync(root, { force: true, recursive: true });
       }

@@ -1,0 +1,138 @@
+{
+  "title": "Root-level probe AST binding soundness, modular dead-probe-file policy, supersession-aware expectation resolution, deleted-test pruning, and unified dist freshness",
+  "context": "Auditing the root causes behind recurring cross-branch regressions revealed four structural flaws: (1) `probeInputPaths` in `packages/history/src/cache.ts` and `probePathsOf` in `packages/history/src/plan.ts` treated bare string arguments like `file` inside `[\"lambda\", [\"file\"], [\"repo/read\", \"file\"]]` as static literal file paths instead of tracking lexical bindings (`lambda`, `define`, `let`, `let*`, `?var`), causing `cache.ts` to mis-cache dynamic-path probes and `at-risk` to miss them, while no modular policy invariant caught dead static `repo/read`/`repo/json` file references; (2) `collectExpectedByProbeKey` in `packages/history/src/plan.ts` overwrote expectations in alphabetical filename order while ignoring `holds: false` rule retirements and `was:` behavior supersession chains, and duplicated probe evaluation loops across `evaluateDirectAtRiskProbes` and `evaluateAtRiskProbes`; (3) `planPackageRuns` in `packages/metrics/src/affected-cli.ts` passed deleted test files from a stale reach map directly to `bunx vitest run`, risking `No test files found` crashes whenever tests are deleted or renamed; and (4) concurrent merges left duplicate `dist/` freshness scanners across `packages/history/src/dist-freshness.ts` and `packages/history/src/cache.ts` plus double `ensureBuiltPackagesFresh` calls in `packages/history/history.ts`.",
+  "decision": "Fix all four root causes structurally in reusable, modular units: (1) export lexical-binding-aware `extractStaticRepoCalls` from `packages/history/src/repo.ts`, adopt it in both `packages/history/src/cache.ts` (`probeInputPaths`) and `packages/history/src/plan.ts` (`probePathsOf`), and add a modular `PolicyExtension` (`packages/metrics/src/policy/probe-path-existence.ts` + `policy/invariants/probe-path-existence.json`, registered in `packages/metrics/src/policy/extensions.ts`) enforcing `dead-probe-file-ref` with kernel-verified `why` proofs; (2) export supersession- and retirement-aware `resolveActiveProbeExpectations` in `packages/history/src/plan.ts` (dropping predictions from `holds: false` rules and values superseded by `was:` regardless of note filename order) and unify direct and general at-risk probe evaluation through one shared helper; (3) extend `planPackageRuns` in `packages/metrics/src/affected-cli.ts` with an optional `fileExists` filter wired to `existsSync(join(REPOSITORY, rel))` so deleted test files are pruned before invoking Vitest; and (4) unify dynamic `discoverDistBuiltPackages` and `findStaleBuiltPackages` into leaf `packages/history/src/dist-freshness.ts` (with thin delegates in `cache.ts` for API compatibility and single-pass `withFreshDist` in `packages/history/history.ts`).",
+  "consequences": "Dynamic-path probes are never mis-cached under variable names like `file` and are always traced accurately by `at-risk`; any move, rename, or deletion of a file read by a static probe fails `bun run policy` in under a second with a kernel-checked `why` proof via modular `policy/invariants/probe-path-existence.json`; retiring rules or superseding behaviors works deterministically regardless of note filename order; deleting or renaming tests never breaks `affected --run`; and `packages/history` runs a single dynamic `dist/` freshness engine across all commands.",
+  "alternatives": [
+    {
+      "option": "Add `dead-probe-file-ref` directly to monolithic `policy/repo-invariants.json` and `packages/metrics/src/policy.ts`",
+      "rejected": "Worsens concurrent merge conflicts in already-large monolithic files instead of using Lion's modular `policy/invariants/*.json` + `PolicyExtension` architecture."
+    },
+    {
+      "option": "Keep alphabetical filename ordering in `collectExpectedByProbeKey` and name retirement notes starting with `retire-`",
+      "rejected": "Fragile naming convention that silently breaks whenever a superseding note's filename sorts before the note it supersedes."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "export lexical-binding-aware `extractStaticRepoCalls` from `packages/history/src/repo.ts`, adopt it in both `packages/history/src/cache.ts` (`probeInputPaths`) and `packages/history/src/plan.ts` (`probePathsOf`), and add a modular `PolicyExtension` (`packages/metrics/src/policy/probe-path-existence.ts` + `policy/invariants/probe-path-existence.json`, registered in `packages/metrics/src/policy/extensions.ts`) enforcing `dead-probe-file-ref` with kernel-verified `why` proofs",
+      "says": {
+        "decision": "lexical-static-repo-calls-and-modular-probe-path-policy",
+        "chose": "lexical-binding-ast-extractor-plus-modular-policy-extension",
+        "over": ["naive-string-literal-check-in-monolithic-policy"],
+        "area": "record",
+        "because": "tracking lambda/define/let bindings distinguishes real static file paths from bound variables, fixing cache soundness and enabling zero-false-positive dead-probe-file-ref enforcement in modular policy/invariants"
+      }
+    },
+    {
+      "quote": "export supersession- and retirement-aware `resolveActiveProbeExpectations` in `packages/history/src/plan.ts` (dropping predictions from `holds: false` rules and values superseded by `was:` regardless of note filename order) and unify direct and general at-risk probe evaluation through one shared helper",
+      "says": {
+        "decision": "supersession-aware-probe-expectation-resolution",
+        "chose": "retirement-and-was-graph-resolution-independent-of-filename-order",
+        "over": ["alphabetical-filename-overwrite"],
+        "area": "record",
+        "because": "respecting holds: false rule retirements and was: behavior transitions eliminates silent at-risk false failures regardless of how note files are named"
+      }
+    },
+    {
+      "quote": "extend `planPackageRuns` in `packages/metrics/src/affected-cli.ts` with an optional `fileExists` filter wired to `existsSync(join(REPOSITORY, rel))` so deleted test files are pruned before invoking Vitest",
+      "says": {
+        "decision": "prune-deleted-test-files-from-affected-plan",
+        "chose": "filter-missing-tests-in-plan-package-runs",
+        "over": ["pass-stale-reach-map-paths-to-vitest"],
+        "area": "metrics",
+        "because": "pruning deleted or renamed test files before invoking vitest prevents stale reach maps from breaking pre-commit with No test files found"
+      }
+    },
+    {
+      "quote": "unify dynamic `discoverDistBuiltPackages` and `findStaleBuiltPackages` into leaf `packages/history/src/dist-freshness.ts` (with thin delegates in `cache.ts` for API compatibility and single-pass `withFreshDist` in `packages/history/history.ts`)",
+      "says": {
+        "decision": "unified-dynamic-dist-freshness-engine",
+        "chose": "single-dynamic-freshness-module-with-cache-delegates",
+        "over": ["duplicate-core-cli-and-dynamic-scanners"],
+        "area": "record",
+        "because": "one dynamically discovered dist freshness engine eliminates duplicate filesystem walks and hardcoded package lists across all history commands"
+      }
+    },
+    {
+      "quote": "export lexical-binding-aware `extractStaticRepoCalls` from `packages/history/src/repo.ts`, adopt it in both `packages/history/src/cache.ts` (`probeInputPaths`) and `packages/history/src/plan.ts` (`probePathsOf`), and add a modular `PolicyExtension` (`packages/metrics/src/policy/probe-path-existence.ts` + `policy/invariants/probe-path-existence.json`, registered in `packages/metrics/src/policy/extensions.ts`) enforcing `dead-probe-file-ref` with kernel-verified `why` proofs",
+      "says": {
+        "rule": "static-repo-calls-respect-lexical-bindings-and-policy-checks-existence",
+        "holds": true,
+        "statement": "extractStaticRepoCalls tracks lexical bindings for cache.ts and plan.ts while modular policy/invariants/probe-path-existence.json enforces dead-probe-file-ref across all static repo/read and repo/json probe paths",
+        "area": "record",
+        "predicts": [
+          { "behavior": "lexical-repo-calls-and-dead-probe-policy", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "export supersession- and retirement-aware `resolveActiveProbeExpectations` in `packages/history/src/plan.ts` (dropping predictions from `holds: false` rules and values superseded by `was:` regardless of note filename order)",
+      "says": {
+        "rule": "at-risk-expectations-honor-retirements-and-was-supersession",
+        "holds": true,
+        "statement": "resolveActiveProbeExpectations drops retired holds: false rule predictions and was:-superseded values independently of note filename order",
+        "area": "record",
+        "predicts": [
+          { "behavior": "supersession-aware-probe-expectations", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "extend `planPackageRuns` in `packages/metrics/src/affected-cli.ts` with an optional `fileExists` filter wired to `existsSync(join(REPOSITORY, rel))` so deleted test files are pruned before invoking Vitest",
+      "says": {
+        "rule": "affected-prunes-deleted-test-files-before-vitest",
+        "holds": true,
+        "statement": "planPackageRuns filters out deleted test files via fileExists before emitting bunx vitest run invocations",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "affected-prunes-deleted-test-files", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "unify dynamic `discoverDistBuiltPackages` and `findStaleBuiltPackages` into leaf `packages/history/src/dist-freshness.ts` (with thin delegates in `cache.ts` for API compatibility and single-pass `withFreshDist` in `packages/history/history.ts`)",
+      "says": {
+        "rule": "single-dynamic-dist-freshness-engine-in-history",
+        "holds": true,
+        "statement": "dist-freshness.ts is the single dynamic dist/ freshness scanner shared by cache.ts and single-pass withFreshDist in history.ts",
+        "area": "record",
+        "predicts": [
+          { "behavior": "unified-dist-freshness-engine", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "modular `PolicyExtension` (`packages/metrics/src/policy/probe-path-existence.ts` + `policy/invariants/probe-path-existence.json`, registered in `packages/metrics/src/policy/extensions.ts`) enforcing `dead-probe-file-ref`",
+      "says": {
+        "behavior": "lexical-repo-calls-and-dead-probe-policy",
+        "is": "supported",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "export supersession- and retirement-aware `resolveActiveProbeExpectations` in `packages/history/src/plan.ts`",
+      "says": {
+        "behavior": "supersession-aware-probe-expectations",
+        "is": "supported",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "extend `planPackageRuns` in `packages/metrics/src/affected-cli.ts` with an optional `fileExists` filter",
+      "says": {
+        "behavior": "affected-prunes-deleted-test-files",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "unify dynamic `discoverDistBuiltPackages` and `findStaleBuiltPackages` into leaf `packages/history/src/dist-freshness.ts`",
+      "says": {
+        "behavior": "unified-dist-freshness-engine",
+        "is": "supported",
+        "area": "record"
+      }
+    }
+  ]
+}

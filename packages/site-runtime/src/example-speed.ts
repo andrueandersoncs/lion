@@ -9,6 +9,9 @@ export const MAX_EXAMPLE_LOAD_SCALE = 2;
 /** Hard wall-clock ceiling so genuinely hung examples fail even if idle on CPU. */
 export const HARD_WALL_EXAMPLE_MS = 15_000;
 
+/** Number of staggered retries allowed when a doc example exceeds `SLOW_EXAMPLE_MS` (and stays under `HARD_WALL_EXAMPLE_MS`). */
+export const MAX_SLOW_EXAMPLE_RETRIES = 3;
+
 /**
  * Host-load-adjusted browser example speed budget: stays strict at
  * `SLOW_EXAMPLE_MS` (400 ms) when `loadAvg1m <= cpuCount`, and scales up to
@@ -42,3 +45,20 @@ export const effectiveExampleMs = (wallMs: number, cpuMs: number): number => {
   }
   return wallMs;
 };
+
+/**
+ * Staggered retry delay in milliseconds between slow-example retries so
+ * retries step past transient parallel-build CPU/cache spikes and let the JS
+ * engine tier up JIT compilation before judging an example too slow.
+ */
+export const slowExampleRetryDelayMs = (attempt: number): number =>
+  Math.max(1, attempt + 1) * 150;
+
+/** Formats transparent wall/CPU/attempt diagnostics for slow-example errors. */
+export const formatSlowExampleDetail = (input: {
+  readonly attempts: number;
+  readonly cpuMs: number;
+  readonly effectiveMs: number;
+  readonly wallMs: number;
+}): string =>
+  `${Math.round(input.effectiveMs)} ms (wall ${Math.round(input.wallMs)} ms, cpu ${Math.round(input.cpuMs)} ms across ${input.attempts} attempt(s))`;

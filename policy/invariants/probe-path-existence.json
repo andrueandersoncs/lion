@@ -1,0 +1,26 @@
+[
+  "begin",
+  [
+    "relation",
+    "probe_file_ref",
+    ["probe", "path", "exists"],
+    {
+      "certified": true,
+      "description": "Whether a static repo/read or repo/json file path referenced by a history probe exists on disk",
+      "key": ["probe", "path"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "dead-probe-file-ref",
+      "update or remove stale static repo/read or repo/json path {detail} in probe {subject} (a referenced file was moved, renamed, or deleted)"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "dead-probe-file-ref", "?probe", "?path"],
+    ["probe_file_ref", "?probe", "?path", false]
+  ]
+]
