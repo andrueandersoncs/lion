@@ -290,7 +290,7 @@ export const countUiPrimitives = (): number =>
   Object.keys(makeUiBindings()).length;
 
 export const siteNavLinksFor = (
-  page: "changelog" | "docs" | "index"
+  page: "changelog" | "docs" | "index" | "research"
 ): readonly SiteNavLink[] => {
   const prefix = page === "index" ? "" : "index.html";
   const anchorLinks: SiteNavLink[] = [
@@ -303,6 +303,7 @@ export const siteNavLinksFor = (
     { href: "playground.html", label: "Studio" },
     ...anchorLinks,
     { current: page === "docs", href: "docs.html", label: "Docs" },
+    { current: page === "research", href: "research.html", label: "Research" },
     {
       ...(page === "index" ? { className: "nav-llms" } : {}),
       href: "llms.txt",

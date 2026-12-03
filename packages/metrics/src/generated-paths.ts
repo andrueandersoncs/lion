@@ -56,7 +56,10 @@ export const DOCS_OUTPUT_FILES = [
 export const DOCS_OUTPUT_PREFIXES: readonly string[] = ["guidelines/"];
 
 /** Standalone interactive artifact pages rewritten by `build-artifacts.ts`. */
-export const ARTIFACT_OUTPUT_FILES = ["docs/playground.html"] as const;
+export const ARTIFACT_OUTPUT_FILES = [
+  "docs/playground.html",
+  "docs/research.html",
+] as const;
 
 /** Directory prefixes rewritten by `build-artifacts.ts`. */
 export const ARTIFACT_OUTPUT_PREFIXES: readonly string[] = ["docs/artifacts/"];

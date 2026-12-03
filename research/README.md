@@ -12,6 +12,7 @@ research/
   notes/       what each batch of sources said, as plain JSON, one file per step
   sources/     the text of every source, as it was read: <source id>.txt
   probes/      the Lion programs whose output is a source, and run.mjs to run them
+    capabilities/  live executable boolean capability probes (<run>.json) evaluated at HEAD during replay (`live_lion_has`)
   checks.json  the standing questions, asked after every batch
   runs/<run>/  each run's report.md and page.json; readers/ keeps what subagents returned
   model.json   built from steps/ by the replay; never edited, not committed
@@ -61,7 +62,7 @@ Each line after those names a source, the commit it ran at, and how many answers
 | `{"lion measured": workload, "ms"/"s": number}` | how long Lion took on a workload |
 | `{"lion grows": workload, "power": number}` | how Lion's time grows with the size of a workload |
 
-What a program run on Lion says about what Lion has overrules what its docs say: where the publisher `Lion probes` gives one value and the docs another, only the probes' value is `stated`.
+What a program run on Lion says about what Lion has overrules what its docs say: where the publisher `Lion probes` gives one value and the docs another, only the probes' value is `stated`. In addition, live executable capability probes in `probes/capabilities/*.json` are evaluated automatically against `HEAD` during replay (`live_lion_has(feature, has, probe_id)`), overruling stale static `backing` so implemented features flip `to_build` → `Lion does this already` with zero manual edits; `probe_contradiction(feature)` flags any unresolved same-timestamp `true`/`false` tie in static `Lion probes` (checked by `checks.json` and `bun run policy`).
 
 It also holds the rules that judge an idea for Lion:
 - A `candidate` is a proposed change to Lion, with the techniques it `uses` and the features it `offers`. `weighed_in` names the runs that weighed it, so a run's page can keep to its own.

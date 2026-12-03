@@ -336,10 +336,11 @@ describe("the unified site navigation and generated landing page", () => {
         expect(html).toContain(`playground.html#preset=${block.id}`);
       }
 
-      for (const page of ["docs", "changelog"] as const) {
+      for (const page of ["docs", "changelog", "research"] as const) {
         const navLinks = siteNavLinksFor(page);
         expect(navLinks.some((l) => l.href === "playground.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "docs.html")).toBe(true);
+        expect(navLinks.some((l) => l.href === "research.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "llms.txt")).toBe(true);
         expect(navLinks.some((l) => l.href === "changelog.html")).toBe(true);
         for (const link of navLinks) {

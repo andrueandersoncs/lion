@@ -10,6 +10,11 @@ import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
 import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
+  buildResearchPageHtml,
+  buildResearchViewerProgram,
+  loadResearchCorpus,
+} from "./src/research-viewer.ts";
+import {
   ARTIFACT_SPECS,
   type ArtifactSpec,
   GITHUB_REPO_URL,
@@ -355,6 +360,7 @@ const buildPlaygroundHtml = (
       <span class="pg-brand-sub">Artifact Gallery &amp; Live Studio</span>
       <nav aria-label="Site navigation">
         <a href="./docs.html">Docs</a>
+        <a href="./research.html">Research</a>
         <a href="./llms.txt">llms.txt</a>
         <a href="./changelog.html">Changelog</a>
         <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>
@@ -650,6 +656,26 @@ for (const preset of presets) {
   }
 }
 
+const researchCorpus = await loadResearchCorpus(REPOSITORY);
+const researchProgram = buildResearchViewerProgram(researchCorpus);
+const { verification: researchVerification } = await Effect.runPromise(
+  verifyUiProgram(researchProgram, {
+    id: "research-runs-viewer",
+    title: "Lion Research Runs",
+  })
+);
+if (!researchVerification.hardPassed) {
+  verificationFailures += 1;
+  console.error(
+    `UI/UX verification failed for research runs viewer (${researchVerification.violations.length} violation(s)):`
+  );
+  for (const violation of researchVerification.violations) {
+    console.error(
+      `  - [${violation.rule}] ${violation.nodeId}: ${violation.message}`
+    );
+  }
+}
+
 if (verificationFailures > 0) {
   console.error(
     `${verificationFailures} artifact(s) failed formal UI/UX verification.`
@@ -688,6 +714,19 @@ const outputs: { readonly content: string; readonly path: string }[] = [
   {
     content: buildPlaygroundHtml(uiCss, presets),
     path: join(DOCS_DIR, "playground.html"),
+  },
+  {
+    content: buildResearchPageHtml({
+      corpus: researchCorpus,
+      css: uiCss,
+      program: researchProgram,
+      verification: {
+        passed: researchVerification.hardPassed,
+        skillLabel: "unified-craft",
+        violationCount: researchVerification.violations.length,
+      },
+    }),
+    path: join(DOCS_DIR, "research.html"),
   },
 ];
 

@@ -169,13 +169,69 @@
 
 .lion-ui-text {
   margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.55;
+  font-size: 0.92rem;
+  line-height: 1.65;
   color: var(--lion-ui-fg);
 }
 
 .lion-ui-text.is-muted {
   color: var(--lion-ui-muted);
+}
+
+.lion-ui-heading {
+  margin: 0.25rem 0 0;
+  font-family: var(--lion-ui-font-sans);
+  font-weight: 650;
+  line-height: var(--lion-ui-line-height-heading);
+  color: var(--lion-ui-fg);
+  letter-spacing: -0.015em;
+}
+
+.lion-ui-heading.level-1 {
+  font-family: var(--lion-ui-font-display);
+  font-size: clamp(1.9rem, 2.8vw, 2.4rem);
+  font-weight: 400;
+}
+
+.lion-ui-heading.level-2 {
+  font-family: var(--lion-ui-font-display);
+  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  font-weight: 400;
+}
+
+.lion-ui-heading.level-3 {
+  font-size: 1.08rem;
+}
+
+.lion-ui-heading.level-4 {
+  font-size: 0.94rem;
+  color: var(--lion-ui-fg-subtle);
+}
+
+.lion-ui-code {
+  padding: 0.85rem 1rem;
+  margin: 0;
+  overflow-x: auto;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--lion-ui-fg-subtle);
+  background: var(--lion-ui-surface-inset);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: var(--lion-ui-radius-sm);
+}
+
+.lion-ui-code code {
+  font-family: inherit;
+  white-space: pre-wrap;
+}
+
+.lion-ui-divider {
+  width: 100%;
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--lion-ui-border);
+  border: 0;
 }
 
 .lion-ui-badge {
@@ -535,6 +591,27 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
+.lion-ui-button.is-primary {
+  color: #0b0c10;
+  background: linear-gradient(180deg, #fbbf24, #f59e0b);
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.lion-ui-button.is-primary:hover {
+  filter: brightness(1.06);
+}
+
+.lion-ui-button.is-ghost {
+  color: var(--lion-ui-muted);
+  background: transparent;
+  border-color: var(--lion-ui-border);
+}
+
+.lion-ui-button.is-ghost:hover {
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface);
+}
+
 .lion-ui-button:active {
   transform: scale(0.98);
 }
@@ -868,6 +945,18 @@
   height: 100%;
   background: var(--lion-ui-accent, #2563eb);
   border-radius: 999px;
+}
+
+.lion-ui-chart-fill.is-ok {
+  background: var(--lion-ui-ok-border);
+}
+
+.lion-ui-chart-fill.is-error {
+  background: var(--lion-ui-error-border);
+}
+
+.lion-ui-chart-fill.is-muted {
+  background: var(--lion-ui-muted-strong);
 }
 
 .lion-ui-timeline-list {

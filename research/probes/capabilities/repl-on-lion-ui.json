@@ -1,0 +1,32 @@
+[
+  {
+    "feature": "opaque host-owned ui/island subtree preservation in verified vdom.ts",
+    "id": "cap-ru-opaque-island",
+    "program": [
+      "begin",
+      ["define", "vdom", ["repo/read", "packages/ui/src/vdom.ts"]],
+      ["string/includes", "vdom", "preserveChildren"]
+    ],
+    "run": "repl-on-lion-ui"
+  },
+  {
+    "feature": "native modal <dialog>.showModal() with focus trap/restore in @lionlang/ui",
+    "id": "cap-ru-native-dialog",
+    "program": [
+      "begin",
+      ["define", "rich", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      ["string/includes", "rich", "showModal"]
+    ],
+    "run": "repl-on-lion-ui"
+  },
+  {
+    "feature": "zero unused shadcn components and single-route non-Nitro REPL shell",
+    "id": "cap-ru-prune-shadcn",
+    "program": [
+      "begin",
+      ["define", "shadcn", ["repo/files", "packages/repl/src/components/ui/*.tsx"]],
+      ["number/lessThan", ["array/length", "shadcn"], 25]
+    ],
+    "run": "repl-on-lion-ui"
+  }
+]

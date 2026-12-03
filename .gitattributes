@@ -14,6 +14,7 @@ docs/docs.html merge=lion-generated
 docs/llms.txt merge=lion-generated
 docs/llms-full.txt merge=lion-generated
 docs/playground.html merge=lion-generated
+docs/research.html merge=lion-generated
 docs/artifacts/*.html merge=lion-generated
 docs/lion-worker.js merge=lion-generated
 docs/lion-artifact-runtime.js merge=lion-generated

@@ -1,0 +1,32 @@
+[
+  {
+    "feature": "recursive multi-package spec discovery under specs/<pkg>/**/*.lion.json",
+    "id": "cap-se-recursive-specs",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "specs/*/*.lion.json"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "declarative per-package host-boundary classification and monotonic extraction ratchet for outer packages",
+    "id": "cap-se-outer-ratchet",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "policy/invariants/*host-boundary*.json"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "direct Lion Datalog policy queries over spec JSON facts replacing bespoke TypeScript AST reverse-parsers",
+    "id": "cap-se-spec-native-policy",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "policy/invariants/*spec-native*.json"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "full-repo-spec-extraction"
+  }
+]

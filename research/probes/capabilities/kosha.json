@@ -1,0 +1,203 @@
+[
+  {
+    "feature": "global-statistics hybrid lexical-and-vector retrieval via Reciprocal Rank Fusion (RRF)",
+    "id": "cap-ko-rrf",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/search-index.ts"]],
+      ["and", ["array/includes?", "ex", "fuseRrfLists"], ["array/includes?", "ex", "DEFAULT_RRF_K"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "inverted-index BM25 lexical search with block-max WAND pruning and typo-tolerant fuzzy term matching",
+    "id": "cap-ko-bm25-wand-fuzzy",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/search-index.ts"]],
+      ["and", ["array/includes?", "ex", "SearchIndex"], ["array/includes?", "ex", "PostingBlock"], ["array/includes?", "ex", "levenshteinOsa"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "explicit not-yet-measured discipline prohibiting unbacked latency or durability claims in documentation",
+    "id": "cap-ko-not-yet-measured",
+    "program": [
+      "begin",
+      ["define", "doc", ["repo/read", "docs-model/pages/reference/guarantees.json"]],
+      ["string/includes", "doc", "not yet measured"]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "machine-verified operational guarantees page binding documented limits, defaults, and retryability to runtime source constants",
+    "id": "cap-ko-guarantees-page",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "docs-model/pages/reference/guarantees.json"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "non-authoritative local disk read-through cache in front of remote object storage",
+    "id": "cap-ko-disk-cache",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/cli/src/storage.ts"]],
+      ["array/includes?", "ex", "DiskCachedObjectStore"]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "per-tenant fair cache quotas and active-read pinning against mid-query eviction",
+    "id": "cap-ko-cache-pinning",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/core/src/logic/prolly.ts"]],
+      ["and", ["string/includes", "src", "CachedBlockStore"], ["string/includes", "src", "pin"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "scan-resistant cache eviction (SIEVE or S3-FIFO) preventing cold scans from thrashing hot blocks",
+    "id": "cap-ko-sieve-eviction",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/core/src/logic/prolly.ts"]],
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/prolly.ts"]],
+      ["and", ["array/includes?", "ex", "BlockCachePolicy"], ["string/includes", "src", "sieve"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "byte-mutation and truncation decoder property tests guaranteeing typed errors instead of uncaught crashes",
+    "id": "cap-ko-decoder-fuzz",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/logic/tests/*.test.ts"]],
+      ["array/some?", "files", ["lambda", ["f"], ["string/includes", ["repo/read", "f"], "armFailpoint"]]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "named write-path crash-point failpoint matrix verifying zero acknowledged-write loss across crash boundaries",
+    "id": "cap-ko-failpoints",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/object-store.ts"]],
+      ["and", ["array/includes?", "ex", "armFailpoint"], ["array/includes?", "ex", "clearFailpoints"], ["array/includes?", "ex", "failpointHits"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "seeded randomized concurrency interleaving schedules over flush, compaction, and mutation paths",
+    "id": "cap-ko-seeded-interleaving",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/logic/tests/*.test.ts"]],
+      ["array/some?", "files", ["lambda", ["f"], ["and", ["string/includes", ["repo/read", "f"], "armFailpoint"], ["string/includes", ["repo/read", "f"], "compact"]]]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "deficit-round-robin per-tenant fair admission control with drop-from-longest-queue load shedding",
+    "id": "cap-ko-fair-semaphore",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/cli/src/admission.ts"]],
+      ["and", ["array/includes?", "ex", "FairSemaphore"], ["array/includes?", "ex", "DEFAULT_MAX_TENANT_QUEUE_DEPTH"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "fail-closed scoped tenant-bound hashed API keys with overlap rotation and non-escalating delegation",
+    "id": "cap-ko-api-keys",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/cli/src/admission.ts"]],
+      ["and", ["array/includes?", "ex", "ApiKeyRegistry"], ["array/includes?", "ex", "ApiKeyScope"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "unified machine-readable HTTP error contract with stable codes, retryable flags, Retry-After, and unknown-outcome guards",
+    "id": "cap-ko-error-contract",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/cli/src/admission.ts"]],
+      ["and", ["array/includes?", "ex", "ERROR_CODES"], ["array/includes?", "ex", "toErrorBody"], ["array/includes?", "ex", "DEFAULT_RETRY_AFTER_MS"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "grace-windowed object-store garbage collection with manifest retirement records and orphan protection",
+    "id": "cap-ko-safe-gc",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/object-store.ts"]],
+      ["and", ["array/includes?", "ex", "DEFAULT_GC_GRACE_MS"], ["array/includes?", "ex", "RetiredObject"], ["array/includes?", "ex", "SnapshotPin"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "read-time cryptographic content-hash verification on stored Prolly blocks and WAL records",
+    "id": "cap-ko-content-hash",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+      ["and", ["string/includes", "src", "ObjectStoreBlockStore"], ["string/includes", "src", "sha256"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "two-phase commit-marker durability verification before treating multi-object uploads as complete",
+    "id": "cap-ko-commit-marker",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/object-store.ts"]],
+      ["and", ["array/includes?", "ex", "COMMIT_MARKER_NAME"], ["array/includes?", "ex", "writeCommitMarker"], ["array/includes?", "ex", "verifyCommitMarker"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "per-run Bloom filters skipping non-matching LSM spine runs with zero block reads",
+    "id": "cap-ko-spine-blooms",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/core/src/logic/spine.ts"]],
+      ["and", ["string/includes", "src", "SpineRunMeta"], ["string/includes", "src", "bloom"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "per-run column min/max zone maps pruning non-overlapping runs before hydration",
+    "id": "cap-ko-spine-zone-maps",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/spine.ts"]],
+      ["array/includes?", "ex", "SpineZoneMap"]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "graceful last-known-good serving with explicit staleness and consistency-fallback diagnostics",
+    "id": "cap-ko-replica-staleness",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/journal.ts"]],
+      ["and", ["array/includes?", "ex", "ReplicaReadResult"], ["array/includes?", "ex", "ReadConsistency"]]
+    ],
+    "run": "kosha"
+  },
+  {
+    "feature": "per-request strong read-your-writes and max-staleness consistency controls on SWMR read replicas",
+    "id": "cap-ko-replica-consistency",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/core/src/logic/journal.ts"]],
+      ["and", ["array/includes?", "ex", "ReplicaReadOptions"], ["array/includes?", "ex", "ReadReplica"]]
+    ],
+    "run": "kosha"
+  }
+]

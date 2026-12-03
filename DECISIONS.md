@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 456 questions have been decided, 236 records explain them, and of what the records assert, 1228 hold when Lion is run, 0 are broken, 628 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 458 questions have been decided, 238 records explain them, and of what the records assert, 1237 hold when Lion is run, 0 are broken, 630 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -462,6 +462,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity`](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) | `snapshot-invariant-db-as-of-grid-row-sound-new-file-consumer-scoping-and-single-policy-modularity-extension` | [Eliminate db/as-of snapshot pair surprise, scope new_file blast radius in affected, and consolidate overlapping policy modularity extensions](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) |
 | 2026-12-03 | [`policy-modularity-vitest-shared-config-and-playbook`](#policy-modularity-vitest-shared-config-and-playbook) | `modular-ast-policy-gates-and-canonical-playbook` | [Enforce modular policy architecture, AST-verified shared Vitest configs, and canonical anti-recurrence agent playbook](#policy-modularity-vitest-shared-config-and-playbook) |
 | 2026-12-03 | [`research-core-parity-and-history-day-cache`](#research-core-parity-and-history-day-cache) | `sync-research-core-parity-local-day-cache-and-spec-first-guideline` | [Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule](#research-core-parity-and-history-day-cache) |
+| 2026-12-03 | [`research-live-capability-probes`](#research-live-capability-probes) | `live-executable-research-capability-probes` | [Live Executable Capability Probes for Research Runs](#research-live-probes) |
+| 2026-12-03 | [`research-runs-viewer-architecture`](#research-runs-viewer-architecture) | `lion-ui-research-runs-viewer` | [Research Runs Viewer on Lion UI](#research-runs-viewer) |
 
 <a id="program-representation"></a>
 
@@ -10657,3 +10659,70 @@ Recorded 2026-12-03 in `history/notes/research-core-parity-and-history-day-cache
 - Holds when Lion is run: `history-fingerprint-keys-working-tree-local-day` is `keyed`. "Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4)."
 - Holds when Lion is run: rule `guidelines-spec-first-anti-workaround-rule` holds. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
 - Holds when Lion is run: `guidelines-codify-spec-first-anti-workaround` is `documented`. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
+
+<a id="research-live-capability-probes"></a>
+
+## research-live-capability-probes
+
+Now: `live-executable-research-capability-probes`.
+
+- 2026-12-03 `research-live-capability-probes`: `live-executable-research-capability-probes` over `static-only-lion-probe-quotes`, `heavy-benchmark-replay-on-every-build`: "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json." (`research-live-probes.json`)
+
+<a id="research-live-probes"></a>
+
+### Live Executable Capability Probes for Research Runs
+
+Recorded 2026-12-03 in `history/notes/research-live-probes.json`.
+
+**Context.** In manual spot-checking of docs/research.html, runs whose adoptions had already shipped on main (such as bitter-lesson-agent-memory, kosha, scaling, alexnot, full-repo-spec-extraction, and set-theory-type-theory) still derived open/to_build verdicts because research/ recorded current Lion capabilities only as static text quotes with coarse YYYYMMDD dates rather than live executable HEAD probes.
+
+**Decision.** Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json.
+
+**Consequences.** Every research capability claim with a probe in research/probes/capabilities/*.json evaluates live against HEAD during replay.mjs, docs/research.html generation, and bun run policy, preventing stale built/open verdicts and same-day Lion probe timestamp ties.
+
+**Alternatives considered.**
+
+- Keep recording lion-has claims only as frozen text quotes in research/steps/*.json and manually author *-built.json steps after every feature. Guaranteed drift: implemented runs (bitter-lesson-agent-memory, kosha, scaling, full-repo-spec-extraction, repl-on-lion-ui) silently stay to_build forever, partial feature lists miss offers(c, f) strings, and same-day integer dates (alexnot 20261202) create unresolved true+false ties.
+- Re-run heavy shell benchmarks and live API probes on every replay and site build. Breaks offline determinism and slows builds; fast pure-Lion / repo/* capability probes must stay strictly separated from heavy timing benchmarks and network probes.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-live-capability-probes`: `live-executable-research-capability-probes`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `research-lion-claims-live-probed` holds. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-frame-rules` is `present`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-capability-files` is `present`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-skill-updated` is `documented`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-policy-invariant` is `enforced`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+
+<a id="research-runs-viewer-architecture"></a>
+
+## research-runs-viewer-architecture
+
+Now: `lion-ui-research-runs-viewer`.
+
+- 2026-12-03 `research-runs-viewer-architecture`: `lion-ui-research-runs-viewer` over `static-markdown-viewer`, `per-run-standalone-explorers`: "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration." (`research-runs-viewer.json`)
+
+<a id="research-runs-viewer"></a>
+
+### Research Runs Viewer on Lion UI
+
+Recorded 2026-12-03 in `history/notes/research-runs-viewer.json`.
+
+**Context.** Lion keeps 26+ cumulative research runs in research/ (reports, steps, candidates, verdicts, sources, and claims), but visitors and developers had no visual, searchable interface on lionlang.dev to browse and read them.
+
+**Decision.** Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration.
+
+**Consequences.** Every research run in research/runs/ is automatically indexed, parsed into structured @lionlang/ui reading blocks, paired with live verdicts from research/steps/, formally verified by verifyUiProgram, and published to docs/research.html on bun run build.
+
+**Alternatives considered.**
+
+- Static hand-written HTML/JS page reading raw Markdown blobs without Lion UI. Violates Lion's dogfooding goal, skips formal UI/UX verification (`verifyUiProgram`), and loses live Datalog filtering over the research model's candidates and verdicts.
+- One standalone explorer.html per run built by build-explorer.mjs without a unified searchable index. Fragments the 26 research runs across separate pages with no cross-run search, topic filtering, or unified reading layout on lionlang.dev.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-runs-viewer-architecture`: `lion-ui-research-runs-viewer`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: rule `research-viewer-stays-synced-with-corpus` holds. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-generated-page` is `present`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-site-navigation` is `wired`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-manifest-coverage` is `registered`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."

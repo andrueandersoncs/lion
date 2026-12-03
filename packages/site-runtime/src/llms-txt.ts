@@ -286,6 +286,7 @@ export const renderLlmsTxt = (
 
 Full reference in one file: ${SITE_URL}/llms-full.txt
 Interactive documentation: ${SITE_URL}/docs.html
+Research runs archive: ${SITE_URL}/research.html
 Changelog: ${SITE_URL}/changelog.html
 Repository: ${REPO_URL}
 

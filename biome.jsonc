@@ -60,6 +60,7 @@
       "!docs/index.html",
       "!docs/docs.html",
       "!docs/playground.html",
+      "!docs/research.html",
       "!docs/artifacts",
       // Written by the model of Lion's development from history/outputs.json.
       "!docs/changelog.html",
