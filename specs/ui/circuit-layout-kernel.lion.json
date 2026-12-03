@@ -1,0 +1,297 @@
+{
+  "module": "ui-circuit-layout-kernel",
+  "target": "packages/ui/src/circuit-layout-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified pure geometry, zoom clamping, chamfered polygon, cubic wire, repetition bracket, and axis-lock matching kernel for Neural Circuit Diagrams in @lionlang/ui.",
+  "functions": [
+    {
+      "name": "clampNumber",
+      "doc": "Clamps value into the inclusive interval [minVal, maxVal].",
+      "params": [
+        ["value", "number"],
+        ["minVal", "number"],
+        ["maxVal", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "value", "minVal"], "minVal"],
+        [["number/greaterThan", "value", "maxVal"], "maxVal"],
+        ["else", "value"]
+      ]
+    },
+    {
+      "name": "computeFitScale",
+      "doc": "Computes a clamped zoom scale fitting content (contentW x contentH) inside viewport (viewW x viewH) with padding.",
+      "params": [
+        ["contentW", "number"],
+        ["contentH", "number"],
+        ["viewW", "number"],
+        ["viewH", "number"],
+        ["minScale", "number"],
+        ["maxScale", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "contentW", 0],
+            ["number/lessThanOrEqualTo", "contentH", 0],
+            ["number/lessThanOrEqualTo", "viewW", 0],
+            ["number/lessThanOrEqualTo", "viewH", 0]
+          ],
+          "minScale"
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "sx", ["number/divide", "viewW", "contentW"]],
+            ["define", "sy", ["number/divide", "viewH", "contentH"]],
+            [
+              "define",
+              "raw",
+              ["cond", [["number/lessThan", "sx", "sy"], "sx"], ["else", "sy"]]
+            ],
+            ["clampNumber", "raw", "minScale", "maxScale"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "axisMatchesLock",
+      "doc": "Returns true iff lockedAxis is non-empty and matches wireAxis exactly.",
+      "params": [
+        ["wireAxis", "string"],
+        ["lockedAxis", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", ["value/equals?", "lockedAxis", ""]],
+        ["value/equals?", "wireAxis", "lockedAxis"]
+      ]
+    },
+    {
+      "name": "boxContainsBox",
+      "doc": "Returns true iff outer box (ox, oy, ow, oh) fully encloses inner box (ix, iy, iw, ih).",
+      "params": [
+        ["ox", "number"],
+        ["oy", "number"],
+        ["ow", "number"],
+        ["oh", "number"],
+        ["ix", "number"],
+        ["iy", "number"],
+        ["iw", "number"],
+        ["ih", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/lessThanOrEqualTo", "ox", "ix"],
+        ["number/lessThanOrEqualTo", "oy", "iy"],
+        [
+          "number/lessThanOrEqualTo",
+          ["number/add", "ix", "iw"],
+          ["number/add", "ox", "ow"]
+        ],
+        [
+          "number/lessThanOrEqualTo",
+          ["number/add", "iy", "ih"],
+          ["number/add", "oy", "oh"]
+        ]
+      ]
+    },
+    {
+      "name": "boxesOverlap",
+      "doc": "Returns true iff two axis-aligned boxes strictly overlap in both X and Y.",
+      "params": [
+        ["ax", "number"],
+        ["ay", "number"],
+        ["aw", "number"],
+        ["ah", "number"],
+        ["bx", "number"],
+        ["by", "number"],
+        ["bw", "number"],
+        ["bh", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/lessThan", "ax", ["number/add", "bx", "bw"]],
+        ["number/lessThan", "bx", ["number/add", "ax", "aw"]],
+        ["number/lessThan", "ay", ["number/add", "by", "bh"]],
+        ["number/lessThan", "by", ["number/add", "ay", "ah"]]
+      ]
+    },
+    {
+      "name": "chamferCutSize",
+      "doc": "Computes a safe chamfer cut size bounded to at most one-third of the box's smaller dimension.",
+      "params": [
+        ["w", "number"],
+        ["h", "number"],
+        ["desired", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "small", ["cond", [["number/lessThan", "w", "h"], "w"], ["else", "h"]]],
+        ["define", "limit", ["number/divide", "small", 3]],
+        [
+          "cond",
+          [["number/lessThanOrEqualTo", "limit", 0], 0],
+          ["else", ["clampNumber", "desired", 0, "limit"]]
+        ]
+      ]
+    },
+    {
+      "name": "portYPosition",
+      "doc": "Distributes port index (0-based) evenly across total ports inside [y, y + h] with vertical padding.",
+      "params": [
+        ["y", "number"],
+        ["h", "number"],
+        ["index", "number"],
+        ["total", "number"],
+        ["pad", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          ["number/lessThanOrEqualTo", "total", 1],
+          ["number/add", "y", ["number/divide", "h", 2]]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "usable", ["number/subtract", "h", ["number/multiply", 2, "pad"]]],
+            ["define", "span", ["cond", [["number/lessThan", "usable", 0], 0], ["else", "usable"]]],
+            [
+              "define",
+              "step",
+              ["number/divide", "span", ["number/subtract", "total", 1]]
+            ],
+            [
+              "number/add",
+              ["number/add", "y", "pad"],
+              ["number/multiply", "index", "step"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "cubicWireControlOffset",
+      "doc": "Computes horizontal cubic Bezier handle offset for a wire spanning dx = x2 - x1.",
+      "params": [
+        ["dx", "number"],
+        ["minHandle", "number"],
+        ["maxHandle", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "absDx",
+          ["cond", [["number/lessThan", "dx", 0], ["number/subtract", 0, "dx"]], ["else", "dx"]]
+        ],
+        ["clampNumber", ["number/multiply", "absDx", 0.45], "minHandle", "maxHandle"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampNumber always stays within [minVal, maxVal] whenever minVal <= maxVal",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?v", "?lo", "?hi"],
+          [
+            "and",
+            ["schema/fits?", "?v", "value/integer?"],
+            ["schema/fits?", "?lo", "value/integer?"],
+            ["schema/fits?", "?hi", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?lo", "?hi"],
+            [
+              "or",
+              ["number/lessThan", ["clampNumber", "?v", "?lo", "?hi"], "?lo"],
+              ["number/greaterThan", ["clampNumber", "?v", "?lo", "?hi"], "?hi"]
+            ]
+          ]
+        ]
+      ],
+      "witness": {
+        "call": ["clampNumber", 150, 25, 200],
+        "expected": 150
+      }
+    },
+    {
+      "name": "axisMatchesLock is false for empty lock and true for matching non-empty axis",
+      "goal": [
+        "and",
+        ["=", ["axisMatchesLock", "m", ""], false],
+        ["=", ["axisMatchesLock", "w", "w"], true],
+        ["=", ["axisMatchesLock", "m", "w"], false]
+      ],
+      "witness": {
+        "call": ["axisMatchesLock", "w", "w"],
+        "expected": true
+      }
+    },
+    {
+      "name": "boxContainsBox is reflexive for all non-negative dimensions",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?x", "?y", "?w", "?h"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?y", "value/integer?"],
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?h", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?w", 0],
+            ["number/greaterThanOrEqualTo", "?h", 0],
+            ["not", ["=", ["boxContainsBox", "?x", "?y", "?w", "?h", "?x", "?y", "?w", "?h"], true]]
+          ]
+        ]
+      ],
+      "witness": {
+        "call": ["boxContainsBox", 10, 20, 100, 60, 10, 20, 100, 60],
+        "expected": true
+      }
+    },
+    {
+      "name": "chamferCutSize is always non-negative and never exceeds desired for non-negative desired",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?w", "?h", "?d"],
+          [
+            "and",
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?h", "value/integer?"],
+            ["schema/fits?", "?d", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?d", 0],
+            [
+              "or",
+              ["number/lessThan", ["chamferCutSize", "?w", "?h", "?d"], 0],
+              ["number/greaterThan", ["chamferCutSize", "?w", "?h", "?d"], "?d"]
+            ]
+          ]
+        ]
+      ],
+      "witness": {
+        "call": ["chamferCutSize", 74, 40, 10],
+        "expected": 10
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 465 questions have been decided, 245 records explain them, and of what the records assert, 1291 hold when Lion is run, 0 are broken, 637 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 466 questions have been decided, 246 records explain them, and of what the records assert, 1294 hold when Lion is run, 0 are broken, 638 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -471,6 +471,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`turbo-docs-cache-policy`](#turbo-docs-cache-policy) | `turbo-docs-cache-invariant` | [DevEx and anti-recurrence improvements from leanncd Stage-1](#leanncd-devex-improvements) |
 | 2026-12-03 | [`functional-core-imperative-shell-split-design`](#functional-core-imperative-shell-split-design) | `functional-core-imperative-shell-split` | [Split pure functional cores out of mixed outer host-io modules into verified Lion specs](#functional-core-imperative-shell-split) |
 | 2026-12-03 | [`extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design) | `root-level-extract-merge-tsdown-and-spec-dsl-fixes` | [Decouple extract from policy startup, add marker-block 3-way merge, enforce tsdown asset exports, and add spec DSL scaffolding & hints](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl) |
+| 2026-12-03 | [`neural-circuit-diagram-architecture`](#neural-circuit-diagram-architecture) | `declarative-circuit-scene-and-island` | [Declarative Neural Circuit Diagram compiler and <lion-circuit-diagram> island](#neural-circuit-diagram) |
 
 <a id="program-representation"></a>
 
@@ -10990,3 +10991,35 @@ Recorded 2026-12-03 in `history/notes/extract-bootstrap-marker-merge-tsdown-and-
 - Holds when Lion is run: `tsdown-asset-exports-policy` is `supported`. "modular policy/invariants/tsdown-asset-exports.json enforces that every tsdown package with non-TS asset exports or cross-package asset imports preserves them via customExports"
 - Holds when Lion is run: rule `extract-spec-dsl-scaffolding-and-hints-invariant` holds. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
 - Holds when Lion is run: `extract-spec-dsl-scaffold-and-hints` is `supported`. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
+
+<a id="neural-circuit-diagram-architecture"></a>
+
+## neural-circuit-diagram-architecture
+
+Now: `declarative-circuit-scene-and-island`.
+
+- 2026-12-03 `neural-circuit-diagram-architecture`: `declarative-circuit-scene-and-island` over `core-circuit-primitives`, `hardcoded-model-scene`: "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui." (`neural-circuit-diagram.json`)
+
+<a id="neural-circuit-diagram"></a>
+
+### Declarative Neural Circuit Diagram compiler and <lion-circuit-diagram> island
+
+Recorded 2026-12-03 in `history/notes/neural-circuit-diagram.json`.
+
+**Context.** Built-in ui/graph renders flat single-port layered DAGs and cannot express hierarchical multi-wire neural circuit diagrams (nested dashed containers, repetition brackets, parallel axis wires with independence dividers, chamfered morphisms, and drill-down sub-diagrams).
+
+**Decision.** Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui.
+
+**Consequences.** Any Lion program can emit declarative multi-row neural circuit trees (rows, nested dashed groups, repetition brackets, gated residuals, and expandable sub-diagrams) and export standalone offline HTML artifacts with lion artifact while keeping zero changes in @lionlang/core.
+
+**Alternatives considered.**
+
+- Extend @lionlang/core with tensor/circuit diagram primitives. Violates Goal #2 complexity discipline; diagram layout and interactive SVG rendering belong in @lionlang/ui and outer Lion programs.
+- Hardcode Amazon Ergo's 4-row topology inside circuit-scene.ts. Prevents other Lion programs (e.g. Mixtral-8x7B, custom attention pipelines) from composing arbitrary multi-row circuits with nested groups, repetition brackets, and custom sub-diagrams declaratively.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `neural-circuit-diagram-architecture`: `declarative-circuit-scene-and-island`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
+- Holds when Lion is run: rule `neural-circuit-diagram-declarative-invariant` holds. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
+- Holds when Lion is run: `declarative-neural-circuit-diagram` is `supported`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
+- Holds when Lion is run: `ui-island-data-and-action-bridge` is `supported`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."

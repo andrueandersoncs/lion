@@ -484,7 +484,13 @@ export const lowerIsland: RichLowerer = (node, ctx) => {
   const rawAttrs = (((typeof node.props.attrs) === "object") && (node.props.attrs !== null)) && !(Array.isArray(node.props.attrs)) ? (node.props.attrs as Readonly<
           Record<string, string | number | boolean | undefined>
         >) : undefined;
-  return h(tag, { "attrs": rawAttrs, "className": nodeClass(ctx, "island", "lion-ui-island", node), "dataset": { ...((opaque ? { "opaqueIsland": "true" } : {  })), "uiKey": key, "uiKind": "island", "unverified": "true", "unverifiedReason": str(node.props.reason, "Unverified custom UI island") }, key, "preserveChildren": opaque }, node.children.map(ctx.lowerChild));
+  const islandData = node.props.data === undefined ? undefined : JSON.stringify(node.props.data);
+  return h(tag, { "attrs": rawAttrs, "className": nodeClass(ctx, "island", "lion-ui-island", node), "dataset": { ...((opaque ? { "opaqueIsland": "true" } : {  })), ...((islandData !== undefined ? { islandData } : {  })), "uiKey": key, "uiKind": "island", "unverified": "true", "unverifiedReason": str(node.props.reason, "Unverified custom UI island") }, "events": (ctx.onAction ? { "lion-island-action": ((event) => {
+  const detail = ((event as CustomEvent<{ readonly action?: unknown; readonly value?: unknown }>)).detail;
+  if (detail && (detail.action !== undefined)) {
+    (ctx.onAction)?.(detail.action, detail.value);
+  }
+}) } : undefined), key, "preserveChildren": opaque }, node.children.map(ctx.lowerChild));
 };
 
 export const lowerPopover: RichLowerer = (node, ctx) => {
