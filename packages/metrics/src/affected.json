@@ -18,8 +18,231 @@
   ["relation", "mutation_test", ["mutation", "test"]],
   ["relation", "new_file", ["file"]],
   ["relation", "non_runtime_root_file", ["file"]],
-
   ["relation", "in_package", ["change", "file", "package"]],
+  ["relation", "reached", ["change", "file"]],
+  ["relation", "unmapped", ["change", "file"]],
+  ["relation", "picked", ["change", "test"]],
+  ["relation", "non_runtime_root", ["file"]],
+  ["relation", "scoped_root", ["change", "file"]],
+  ["relation", "scoped_root_package", ["change", "file", "package"]],
+  ["relation", "touched", ["change", "file"]],
+  ["relation", "function_change", ["change", "file", "name"]],
+  ["relation", "reaches_function", ["test", "file", "name"]],
+  ["relation", "at_risk", ["change", "rule"]],
+  ["relation", "picked_mutation", ["change", "mutation"]],
+  ["relation", "unsound", ["mutation", "test"]],
+  ["relation", "merge_change", ["merge", "conflict", "head", "other"]],
+  ["relation", "package_test_file", ["file"]],
+  ["relation", "scoped_new_file", ["change", "file"]],
+  ["relation", "new_file_consumer", ["change", "file", "consumer"]],
+  [
+    "fact",
+    [
+      "reads_scope",
+      ["quote", "packages/history/src/tests/repository.test.ts"],
+      ["quote", "history"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history/src/tests/repository.test.ts"],
+      ["quote", "packages/history"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history/src/tests/repository.test.ts"],
+      ["quote", "packages/core"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history/src/tests/repository.test.ts"],
+      ["quote", "skills/lion-research"]
+    ],
+    ["runs_probes", ["quote", "packages/history: bun run history.ts check"]],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "history"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "packages/history"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "packages/core"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "skills/lion-research"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "CHANGELOG.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "DECISIONS.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "docs/changelog.html"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "README.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "AGENTS.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "CLAUDE.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/history: bun run history.ts check"],
+      ["quote", "guidelines"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "packages/site-runtime"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "packages/examples"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "packages/ui"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "packages/core/src"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "packages/core/package.json"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "docs/artifacts"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"],
+      ["quote", "docs/playground.html"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "docs-model"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "packages/site-runtime"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "packages/core"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "packages/cli"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "packages/ui/package.json"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "packages/typesafe-ai/package.json"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "history/releases"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "docs/index.html"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "docs/docs.html"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "docs/llms.txt"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "docs/llms-full.txt"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "README.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "packages/core/README.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "AGENTS.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "CLAUDE.md"]
+    ],
+    [
+      "reads_scope",
+      ["quote", "packages/site-runtime: bun run build-docs.ts --check"],
+      ["quote", "guidelines"]
+    ]
+  ],
+  [
+    "fact",
+    ["non_runtime_root", ["quote", "biome.jsonc"]],
+    ["non_runtime_root", ["quote", ".editorconfig"]],
+    ["non_runtime_root", ["quote", ".gitattributes"]],
+    ["non_runtime_root", ["quote", ".gitignore"]],
+    ["non_runtime_root", ["quote", ".mcp.json"]],
+    ["non_runtime_root", ["quote", ".npmrc"]],
+    ["non_runtime_root", ["quote", ".prettierignore"]],
+    ["non_runtime_root", ["quote", ".vscodeignore"]],
+    ["non_runtime_root", ["quote", "LICENSE"]],
+    ["non_runtime_root", ["quote", "skills-lock.json"]],
+    ["non_runtime_root", ["quote", "vitest.config.ts"]]
+  ],
   [
     "rule",
     ["in_package", "?c", "?f", "?p"],
@@ -27,21 +250,6 @@
     ["package", "?p"],
     ["string/startsWith", "?f", ["string/concat", "?p", "/"]]
   ],
-
-  ["relation", "package_test_file", ["file"]],
-  [
-    "rule",
-    ["package_test_file", "?f"],
-    ["in_package", "?_", "?f", "?_"],
-    [
-      "or",
-      ["string/endsWith", "?f", ".test.ts"],
-      ["string/endsWith", "?f", ".test.tsx"],
-      ["string/includes", "?f", "/tests/"]
-    ]
-  ],
-
-  ["relation", "reached", ["change", "file"]],
   [
     "rule",
     ["reached", "?c", "?f"],
@@ -50,27 +258,10 @@
   ],
   [
     "rule",
-    ["reached", "?c", "?f"],
-    ["in_package", "?c", "?f", "?p"],
-    ["not", ["package_test_file", "?f"]],
-    ["reaches_package", "?_", "?p"]
-  ],
-
-  ["relation", "unmapped", ["change", "file"]],
-  [
-    "rule",
     ["unmapped", "?c", "?f"],
     ["changed", "?c", "?f"],
     ["not", ["reached", "?c", "?f"]]
   ],
-  [
-    "rule",
-    ["unmapped", "?c", "?f"],
-    ["changed", "?c", "?f"],
-    ["new_file", "?f"]
-  ],
-
-  ["relation", "picked", ["change", "test"]],
   [
     "rule",
     ["picked", "?c", "?t"],
@@ -79,77 +270,13 @@
   ],
   [
     "rule",
-    ["picked", "?c", "?t"],
-    ["in_package", "?c", "?f", "?p"],
-    ["not", ["package_test_file", "?f"]],
-    ["reaches_package", "?t", "?p"]
-  ],
-  [
-    "rule",
     ["reads_scope", "?t", "?p"],
     ["runs_probes", "?t"],
     ["probe_reads", "?_", "?p"]
   ],
-  [
-    "rule",
-    ["has_scope", "?t"],
-    ["reads_scope", "?t", "?_"]
-  ],
-  [
-    "rule",
-    ["path_watched", "?p"],
-    ["protects", "?_", "?p"]
-  ],
-  [
-    "rule",
-    ["path_watched", "?p"],
-    ["reads_scope", "?_", "?p"]
-  ],
-  [
-    "fact",
-    ["reads_scope", ["quote", "packages/history/src/tests/repository.test.ts"], ["quote", "history"]],
-    ["reads_scope", ["quote", "packages/history/src/tests/repository.test.ts"], ["quote", "packages/history"]],
-    ["reads_scope", ["quote", "packages/history/src/tests/repository.test.ts"], ["quote", "packages/core"]],
-    ["reads_scope", ["quote", "packages/history/src/tests/repository.test.ts"], ["quote", "skills/lion-research"]],
-
-    ["runs_probes", ["quote", "packages/history: bun run history.ts check"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "history"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "packages/history"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "packages/core"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "skills/lion-research"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "CHANGELOG.md"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "DECISIONS.md"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "docs/changelog.html"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "README.md"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "AGENTS.md"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "CLAUDE.md"]],
-    ["reads_scope", ["quote", "packages/history: bun run history.ts check"], ["quote", "guidelines"]],
-
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/site-runtime"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/examples"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/ui"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/core/src"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "packages/core/package.json"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "docs/artifacts"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-artifacts.ts --check"], ["quote", "docs/playground.html"]],
-
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs-model"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/site-runtime"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/core"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/cli"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/ui/package.json"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/typesafe-ai/package.json"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "history/releases"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs/index.html"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs/docs.html"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs/llms.txt"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "docs/llms-full.txt"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "README.md"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "packages/core/README.md"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "AGENTS.md"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "CLAUDE.md"]],
-    ["reads_scope", ["quote", "packages/site-runtime: bun run build-docs.ts --check"], ["quote", "guidelines"]]
-  ],
+  ["rule", ["has_scope", "?t"], ["reads_scope", "?t", "?_"]],
+  ["rule", ["path_watched", "?p"], ["protects", "?_", "?p"]],
+  ["rule", ["path_watched", "?p"], ["reads_scope", "?_", "?p"]],
   [
     "rule",
     ["picked", "?c", "?t"],
@@ -177,23 +304,6 @@
     ["in_package", "?c", "?f", "?p"],
     ["test", "?t", "?p", "?_"]
   ],
-  ["relation", "non_runtime_root", ["file"]],
-  ["relation", "scoped_root", ["change", "file"]],
-  ["relation", "scoped_root_package", ["change", "file", "package"]],
-  [
-    "fact",
-    ["non_runtime_root", ["quote", "biome.jsonc"]],
-    ["non_runtime_root", ["quote", ".editorconfig"]],
-    ["non_runtime_root", ["quote", ".gitattributes"]],
-    ["non_runtime_root", ["quote", ".gitignore"]],
-    ["non_runtime_root", ["quote", ".mcp.json"]],
-    ["non_runtime_root", ["quote", ".npmrc"]],
-    ["non_runtime_root", ["quote", ".prettierignore"]],
-    ["non_runtime_root", ["quote", ".vscodeignore"]],
-    ["non_runtime_root", ["quote", "LICENSE"]],
-    ["non_runtime_root", ["quote", "skills-lock.json"]],
-    ["non_runtime_root", ["quote", "vitest.config.ts"]]
-  ],
   [
     "rule",
     ["picked", "?c", "?t"],
@@ -210,10 +320,6 @@
     ["scoped_root_package", "?c", "?_", "?p"],
     ["test", "?t", "?p", "?_"]
   ],
-
-  ["relation", "touched", ["change", "file"]],
-  ["relation", "function_change", ["change", "file", "name"]],
-  ["relation", "reaches_function", ["test", "file", "name"]],
   [
     "rule",
     ["in_package", "?c", "?f", "?p"],
@@ -232,12 +338,6 @@
     ["unmapped", "?c", "?f"],
     ["touched", "?c", "?f"],
     ["not", ["reached", "?c", "?f"]]
-  ],
-  [
-    "rule",
-    ["unmapped", "?c", "?f"],
-    ["touched", "?c", "?f"],
-    ["new_file", "?f"]
   ],
   [
     "rule",
@@ -265,7 +365,6 @@
     ["touched", "?c", "?t"],
     ["test", "?t", "?_", "?_"]
   ],
-
   [
     "rule",
     ["protects", "?r", "?p"],
@@ -296,15 +395,12 @@
       ["string/startsWith", "?f", ["string/concat", "?p", "/"]]
     ]
   ],
-  ["relation", "at_risk", ["change", "rule"]],
   [
     "rule",
     ["at_risk", "?c", "?r"],
     ["under", "?c", "?_", "?p"],
     ["protects", "?r", "?p"]
   ],
-  ["relation", "picked_mutation", ["change", "mutation"]],
-
   [
     "rule",
     ["picked_mutation", "?c", "?m"],
@@ -323,8 +419,6 @@
     ["picked", "?c", "?t"],
     ["mutation_test", "?m", "?t"]
   ],
-
-  ["relation", "unsound", ["mutation", "test"]],
   [
     "rule",
     ["unsound", "?m", "?t"],
@@ -341,8 +435,6 @@
     ["mutation_test", "?m", "?t"],
     ["not", ["picked", "?m", "?t"]]
   ],
-
-  ["relation", "merge_change", ["merge", "conflict", "head", "other"]],
   [
     "rule",
     ["picked", "?m", "?t"],
@@ -387,5 +479,57 @@
     ["unmapped", "?m", "?f"],
     ["merge_change", "?m", "?c", "?_", "?_"],
     ["unmapped", "?c", "?f"]
+  ],
+  [
+    "rule",
+    ["package_test_file", "?f"],
+    ["in_package", "?_", "?f", "?_"],
+    [
+      "or",
+      ["string/endsWith", "?f", ".test.ts"],
+      ["string/endsWith", "?f", ".test.tsx"],
+      ["string/includes", "?f", "/tests/"]
+    ]
+  ],
+  [
+    "rule",
+    ["reached", "?c", "?f"],
+    ["in_package", "?c", "?f", "?p"],
+    ["not", ["package_test_file", "?f"]],
+    ["reaches_package", "?_", "?p"]
+  ],
+  [
+    "rule",
+    ["picked", "?c", "?t"],
+    ["in_package", "?c", "?f", "?p"],
+    ["not", ["package_test_file", "?f"]],
+    ["reaches_package", "?t", "?p"]
+  ],
+  ["rule", ["reached", "?c", "?f"], ["scoped_new_file", "?c", "?f"]],
+  [
+    "rule",
+    ["unmapped", "?c", "?f"],
+    ["changed", "?c", "?f"],
+    ["new_file", "?f"],
+    ["not", ["scoped_new_file", "?c", "?f"]]
+  ],
+  [
+    "rule",
+    ["picked", "?c", "?t"],
+    ["new_file_consumer", "?c", "?_", "?consumer"],
+    ["reaches", "?t", "?consumer"]
+  ],
+  [
+    "rule",
+    ["unmapped", "?c", "?f"],
+    ["touched", "?c", "?f"],
+    ["new_file", "?f"],
+    ["not", ["scoped_new_file", "?c", "?f"]]
+  ],
+  [
+    "rule",
+    ["picked", "?c", "?t"],
+    ["new_file_consumer", "?c", "?_", "?t"],
+    ["test", "?t", "?_", "?_"]
   ]
 ]
