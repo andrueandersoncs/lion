@@ -22642,6 +22642,688 @@
       ]
     },
     {
+      "name": "barrelEntryKey",
+      "doc": "Canonical sort key for deterministic declarative ESM barrel entries.",
+      "export": false,
+      "params": [
+        [
+          "entry",
+          "unknown"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "string/concat",
+        [
+          "object/get",
+          "entry",
+          "from",
+          ""
+        ],
+        "\u0000",
+        [
+          "object/get",
+          "entry",
+          "registry",
+          ""
+        ],
+        "\u0000",
+        [
+          "object/get",
+          "entry",
+          "key",
+          ""
+        ],
+        "\u0000",
+        [
+          "object/get",
+          "entry",
+          "export",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "emitBarrelRegistry",
+      "doc": "Emits a single static ESM array or record registry export for a declarative barrel.",
+      "export": false,
+      "params": [
+        [
+          "reg",
+          "unknown"
+        ],
+        [
+          "regEntries",
+          "unknown"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "regName",
+          [
+            "object/get",
+            "reg",
+            "name",
+            ""
+          ]
+        ],
+        [
+          "define",
+          "matched",
+          [
+            "array/filter",
+            "regEntries",
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                "value/equals?",
+                [
+                  "object/get",
+                  [
+                    "object/get",
+                    "item",
+                    "entry",
+                    {}
+                  ],
+                  "registry",
+                  ""
+                ],
+                "regName"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawDoc",
+          [
+            "object/get",
+            "reg",
+            "doc",
+            ""
+          ]
+        ],
+        [
+          "define",
+          "docStr",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "rawDoc"
+                ],
+                0
+              ],
+              [
+                "string/concat",
+                "/** ",
+                "rawDoc",
+                " */\n"
+              ]
+            ],
+            [
+              "else",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawType",
+          [
+            "object/get",
+            "reg",
+            "type",
+            ""
+          ]
+        ],
+        [
+          "define",
+          "typeAnn",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "rawType"
+                ],
+                0
+              ],
+              [
+                "string/concat",
+                ": ",
+                "rawType"
+              ]
+            ],
+            [
+              "else",
+              ""
+            ]
+          ]
+        ],
+        [
+          "cond",
+          [
+            [
+              "value/equals?",
+              [
+                "object/get",
+                "reg",
+                "kind",
+                "array"
+              ],
+              "record"
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "body",
+                [
+                  "string/join",
+                  [
+                    "array/map",
+                    "matched",
+                    [
+                      "lambda",
+                      [
+                        "item"
+                      ],
+                      [
+                        "begin",
+                        [
+                          "define",
+                          "ent",
+                          [
+                            "object/get",
+                            "item",
+                            "entry",
+                            {}
+                          ]
+                        ],
+                        [
+                          "define",
+                          "k",
+                          [
+                            "object/get",
+                            "ent",
+                            "key",
+                            [
+                              "object/get",
+                              "ent",
+                              "export",
+                              ""
+                            ]
+                          ]
+                        ],
+                        [
+                          "string/concat",
+                          [
+                            "object/json-stringify",
+                            "k"
+                          ],
+                          ": ",
+                          [
+                            "object/get",
+                            "item",
+                            "alias",
+                            ""
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ", "
+                ]
+              ],
+              [
+                "define",
+                "obj",
+                [
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        "string/length",
+                        "body"
+                      ],
+                      0
+                    ],
+                    [
+                      "string/concat",
+                      "{ ",
+                      "body",
+                      " }"
+                    ]
+                  ],
+                  [
+                    "else",
+                    "{}"
+                  ]
+                ]
+              ],
+              [
+                "string/concat",
+                "docStr",
+                "export const ",
+                "regName",
+                "typeAnn",
+                " = ",
+                "obj",
+                ";"
+              ]
+            ]
+          ],
+          [
+            "else",
+            [
+              "string/concat",
+              "docStr",
+              "export const ",
+              "regName",
+              "typeAnn",
+              " = [",
+              [
+                "string/join",
+                [
+                  "array/map",
+                  "matched",
+                  [
+                    "lambda",
+                    [
+                      "item"
+                    ],
+                    [
+                      "object/get",
+                      "item",
+                      "alias",
+                      ""
+                    ]
+                  ]
+                ],
+                ", "
+              ],
+              "];"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitBarrel",
+      "doc": "Synthesizes deterministic static ESM imports, re-exports, and array/record registries from a LionBarrelSpec.",
+      "export": false,
+      "params": [
+        [
+          "barrel",
+          "unknown"
+        ]
+      ],
+      "returns": "Record<string, unknown>",
+      "body": [
+        "cond",
+        [
+          [
+            "not",
+            [
+              "value/object?",
+              "barrel"
+            ]
+          ],
+          {
+            "imports": [
+              "array/make"
+            ],
+            "reExports": [
+              "array/make"
+            ],
+            "registries": [
+              "array/make"
+            ]
+          }
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "sorted",
+              [
+                "array/sort",
+                [
+                  "object/get",
+                  "barrel",
+                  "entries",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "a",
+                    "b"
+                  ],
+                  [
+                    "importKeyBefore",
+                    [
+                      "barrelEntryKey",
+                      "a"
+                    ],
+                    [
+                      "barrelEntryKey",
+                      "b"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "regRaw",
+              [
+                "array/filter",
+                "sorted",
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    "and",
+                    [
+                      "number/greaterThan",
+                      [
+                        "string/length",
+                        [
+                          "object/get",
+                          "e",
+                          "export",
+                          ""
+                        ]
+                      ],
+                      0
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        "string/length",
+                        [
+                          "object/get",
+                          "e",
+                          "registry",
+                          ""
+                        ]
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "indexed",
+              [
+                "array/reduce",
+                "regRaw",
+                {
+                  "idx": 0,
+                  "items": [
+                    "array/make"
+                  ]
+                },
+                [
+                  "lambda",
+                  [
+                    "acc",
+                    "entry"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "i",
+                      [
+                        "object/get",
+                        "acc",
+                        "idx",
+                        0
+                      ]
+                    ],
+                    {
+                      "idx": [
+                        "number/add",
+                        "i",
+                        1
+                      ],
+                      "items": [
+                        "array/concat",
+                        [
+                          "object/get",
+                          "acc",
+                          "items",
+                          [
+                            "array/make"
+                          ]
+                        ],
+                        [
+                          "array/make",
+                          {
+                            "alias": [
+                              "string/concat",
+                              "__barrel_",
+                              [
+                                "number/toString",
+                                "i"
+                              ]
+                            ],
+                            "entry": "entry"
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "regEntries",
+              [
+                "object/get",
+                "indexed",
+                "items",
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "impLines",
+              [
+                "array/map",
+                "regEntries",
+                [
+                  "lambda",
+                  [
+                    "item"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "ent",
+                      [
+                        "object/get",
+                        "item",
+                        "entry",
+                        {}
+                      ]
+                    ],
+                    [
+                      "emitImportLine",
+                      {
+                        "from": [
+                          "object/get",
+                          "ent",
+                          "from",
+                          ""
+                        ],
+                        "names": [
+                          "array/make",
+                          [
+                            "string/concat",
+                            [
+                              "object/get",
+                              "ent",
+                              "export",
+                              ""
+                            ],
+                            " as ",
+                            [
+                              "object/get",
+                              "item",
+                              "alias",
+                              ""
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "reExpLines",
+              [
+                "array/map",
+                [
+                  "array/filter",
+                  "sorted",
+                  [
+                    "lambda",
+                    [
+                      "e"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        "number/add",
+                        [
+                          "array/length",
+                          [
+                            "object/get",
+                            "e",
+                            "reExportNames",
+                            [
+                              "array/make"
+                            ]
+                          ]
+                        ],
+                        [
+                          "array/length",
+                          [
+                            "object/get",
+                            "e",
+                            "reExportTypeNames",
+                            [
+                              "array/make"
+                            ]
+                          ]
+                        ]
+                      ],
+                      0
+                    ]
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    "emitReExportLine",
+                    {
+                      "from": [
+                        "object/get",
+                        "e",
+                        "from",
+                        ""
+                      ],
+                      "names": [
+                        "object/get",
+                        "e",
+                        "reExportNames",
+                        [
+                          "array/make"
+                        ]
+                      ],
+                      "typeNames": [
+                        "object/get",
+                        "e",
+                        "reExportTypeNames",
+                        [
+                          "array/make"
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "regBlocks",
+              [
+                "array/map",
+                [
+                  "object/get",
+                  "barrel",
+                  "registries",
+                  [
+                    "array/make"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "reg"
+                  ],
+                  [
+                    "emitBarrelRegistry",
+                    "reg",
+                    "regEntries"
+                  ]
+                ]
+              ]
+            ],
+            {
+              "imports": "impLines",
+              "reExports": "reExpLines",
+              "registries": "regBlocks"
+            }
+          ]
+        ]
+      ]
+    },
+    {
       "name": "emitModuleRaw",
       "doc": "Self-hosted compiler entrypoint: compiles a verified LionModuleSpec into TypeScript source.",
       "params": [
@@ -22918,6 +23600,48 @@
         ],
         [
           "define",
+          "barrelSec",
+          [
+            "emitBarrel",
+            [
+              "object/get",
+              "spec",
+              "barrel",
+              null
+            ]
+          ]
+        ],
+        [
+          "define",
+          "allImpLines",
+          [
+            "array/concat",
+            [
+              "array/map",
+              "imps",
+              [
+                "lambda",
+                [
+                  "i"
+                ],
+                [
+                  "emitImportLine",
+                  "i"
+                ]
+              ]
+            ],
+            [
+              "object/get",
+              "barrelSec",
+              "imports",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "impBlocks",
           [
             "cond",
@@ -22926,7 +23650,7 @@
                 "number/greaterThan",
                 [
                   "array/length",
-                  "imps"
+                  "allImpLines"
                 ],
                 0
               ],
@@ -22934,26 +23658,42 @@
                 "array/make",
                 [
                   "string/join",
-                  [
-                    "array/map",
-                    "imps",
-                    [
-                      "lambda",
-                      [
-                        "i"
-                      ],
-                      [
-                        "emitImportLine",
-                        "i"
-                      ]
-                    ]
-                  ],
+                  "allImpLines",
                   "\n"
                 ]
               ]
             ],
             [
               "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "allReExpLines",
+          [
+            "array/concat",
+            [
+              "array/map",
+              "reExps",
+              [
+                "lambda",
+                [
+                  "r"
+                ],
+                [
+                  "emitReExportLine",
+                  "r"
+                ]
+              ]
+            ],
+            [
+              "object/get",
+              "barrelSec",
+              "reExports",
               [
                 "array/make"
               ]
@@ -22970,7 +23710,7 @@
                 "number/greaterThan",
                 [
                   "array/length",
-                  "reExps"
+                  "allReExpLines"
                 ],
                 0
               ],
@@ -22978,20 +23718,7 @@
                 "array/make",
                 [
                   "string/join",
-                  [
-                    "array/map",
-                    "reExps",
-                    [
-                      "lambda",
-                      [
-                        "r"
-                      ],
-                      [
-                        "emitReExportLine",
-                        "r"
-                      ]
-                    ]
-                  ],
+                  "allReExpLines",
                   "\n"
                 ]
               ]
@@ -23001,6 +23728,18 @@
               [
                 "array/make"
               ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "barrelRegBlocks",
+          [
+            "object/get",
+            "barrelSec",
+            "registries",
+            [
+              "array/make"
             ]
           ]
         ],
@@ -23606,6 +24345,7 @@
               "lateClassBlocks",
               "lateConstBlocks",
               "stmtBlocks",
+              "barrelRegBlocks",
               "expNamesBlock"
             ],
             "\n\n"
@@ -24309,6 +25049,102 @@
                   "?n"
                 ]
               ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "emitBarrel synthesizes deterministic sorted static ESM imports, re-exports, and array/record registries",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "emitBarrel",
+            [
+              "quote",
+              {
+                "entries": [
+                  {
+                    "from": "./b.ts",
+                    "export": "beta",
+                    "registry": "ITEMS",
+                    "key": "b",
+                    "reExportNames": [
+                      "beta"
+                    ]
+                  },
+                  {
+                    "from": "./a.ts",
+                    "export": "alpha",
+                    "registry": "ITEMS",
+                    "key": "a",
+                    "reExportTypeNames": [
+                      "Alpha"
+                    ]
+                  }
+                ],
+                "registries": [
+                  {
+                    "name": "ITEMS",
+                    "kind": "array",
+                    "type": "readonly unknown[]"
+                  }
+                ]
+              }
+            ]
+          ],
+          [
+            "quote",
+            {
+              "imports": [
+                "import { alpha as __barrel_0 } from \"./a.ts\";",
+                "import { beta as __barrel_1 } from \"./b.ts\";"
+              ],
+              "reExports": [
+                "export type { Alpha } from \"./a.ts\";",
+                "export { beta } from \"./b.ts\";"
+              ],
+              "registries": [
+                "export const ITEMS: readonly unknown[] = [__barrel_0, __barrel_1];"
+              ]
+            }
+          ]
+        ],
+        [
+          "=",
+          [
+            "object/get",
+            [
+              "emitBarrel",
+              [
+                "quote",
+                {
+                  "entries": [
+                    {
+                      "from": "./z.ts",
+                      "export": "zeta",
+                      "registry": "MAP",
+                      "key": "z"
+                    }
+                  ],
+                  "registries": [
+                    {
+                      "name": "MAP",
+                      "kind": "record"
+                    }
+                  ]
+                }
+              ]
+            ],
+            "registries",
+            []
+          ],
+          [
+            "quote",
+            [
+              "export const MAP = { \"z\": __barrel_0 };"
             ]
           ]
         ]

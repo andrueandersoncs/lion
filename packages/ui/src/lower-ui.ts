@@ -1,31 +1,12 @@
+// Generated from specs/ui/lower-ui.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Pure `UiNode → DomVNode` lowering for all 40 `@lionlang/ui` kinds.
+ * Pure UiNode to DomVNode lowering across all UI_KINDS for @lionlang/ui.
  *
- * Contains ZERO browser DOM calls (`document.createElement`, `querySelector`,
- * `replaceChild`, etc.). Shared by:
- * - `@lionlang/ui/dom` (browser rendering via the single verified `patchDom` kernel)
- * - `@lionlang/site-runtime` (SSR via `vnodeToHtml`)
- * - `@lionlang/ui/verify` (post-lowering HTML/ARIA Datalog verification)
+ * Formally verified in Lion (`proof/valid?` = true):
  */
+
 import { lowerProof, lowerWhy } from "./lower-proof.ts";
-import {
-  lowerAccordion,
-  lowerCheckbox,
-  lowerDialog,
-  lowerForm,
-  lowerGraph,
-  lowerHero,
-  lowerIsland,
-  lowerKv,
-  lowerLink,
-  lowerList,
-  lowerNav,
-  lowerSection,
-  lowerSplit,
-  lowerTabs,
-  lowerTextarea,
-  type RichLowerer,
-} from "./render-rich.ts";
+import { lowerAccordion, lowerCheckbox, lowerDialog, lowerForm, lowerGraph, lowerHero, lowerIsland, lowerKv, lowerLink, lowerList, lowerMenu, lowerNav, lowerPalette, lowerPopover, lowerSection, lowerSplit, lowerTabs, lowerTextarea, lowerToast, lowerTooltip, type RichLowerer } from "./render-rich.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 
@@ -51,24 +32,24 @@ type NodeLowerer = (node: UiNode, ctx: LowerContext) => DomVNode;
 const TONES = new Set(["ok", "warn", "error", "muted", "accent"]);
 
 const str = (value: unknown, fallback = ""): string => {
-  if (typeof value === "string") {
+  if ((typeof value) === "string") {
     return value;
   }
-  if (typeof value === "number" || typeof value === "boolean") {
+  if (((typeof value) === "number") || ((typeof value) === "boolean")) {
     return String(value);
   }
   return fallback;
 };
 
 const num = (value: unknown, fallback: number): number =>
-  typeof value === "number" && Number.isFinite(value) ? value : fallback;
+  ((typeof value) === "number") && Number.isFinite(value) ? value : fallback;
 
 const bool = (value: unknown, fallback = false): boolean =>
-  typeof value === "boolean" ? value : fallback;
+  (typeof value) === "boolean" ? value : fallback;
 
 const keyOf = (node: UiNode): string => {
-  const key = node.props.key ?? node.props.id ?? node.props.label;
-  return typeof key === "string" || typeof key === "number" ? String(key) : "";
+  const key = (node.props.key ?? node.props.id) ?? node.props.label;
+  return ((typeof key) === "string") || ((typeof key) === "number") ? String(key) : "";
 };
 
 const toneClass = (tone: unknown): string => {
@@ -76,14 +57,9 @@ const toneClass = (tone: unknown): string => {
   return TONES.has(value) ? `is-${value}` : "";
 };
 
-const cx = (
-  ctx: LowerContext,
-  slot: string,
-  base: string,
-  extra?: string
-): string => {
+const cx = (ctx: LowerContext, slot: string, base: string, extra?: string): string => {
   const parts: string[] = [];
-  if (!ctx.unstyled && base) {
+  if (!(ctx.unstyled) && base) {
     parts.push(base);
   }
   const custom = ctx.classes?.[slot];
@@ -93,536 +69,182 @@ const cx = (
   if (extra) {
     parts.push(extra);
   }
-  return parts.join(" ").trim();
+  return (parts.join(" ")).trim();
 };
 
-const nodeClass = (
-  ctx: LowerContext,
-  slot: string,
-  base: string,
-  node: UiNode,
-  extra?: string
-): string => {
+const nodeClass = (ctx: LowerContext, slot: string, base: string, node: UiNode, extra?: string): string => {
   const propClass = str(node.props.className);
-  const combinedExtra = [extra, propClass].filter(Boolean).join(" ");
+  const combinedExtra = (([extra, propClass]).filter(Boolean)).join(" ");
   return cx(ctx, slot, base, combinedExtra);
 };
 
 const lowerChild = (child: UiChild, ctx: LowerContext): DomVChild =>
   isUiNode(child) ? lowerElement(child, ctx) : String(child);
 
-const lowerChildren = (
-  children: readonly UiChild[],
-  ctx: LowerContext
-): DomVChild[] => children.map((c) => lowerChild(c, ctx));
+const lowerChildren = (children: readonly UiChild[], ctx: LowerContext): DomVChild[] =>
+  children.map(((c) => lowerChild(c, ctx)));
 
-// ---------------------------------------------------------------------------
-// Interactive controls
-// ---------------------------------------------------------------------------
+const normalizeOptions = (raw: unknown) => {
+  if (!(Array.isArray(raw))) {
+    return [];
+  }
+  return raw.map(((opt) => ((typeof opt) === "object") && (opt !== null) ? { "label": str(((opt as Record<string, unknown>)).label), "value": str(((opt as Record<string, unknown>)).value) } : { "label": str(opt), "value": str(opt) }));
+};
+
+const buildInputAttrs = (kind: "input" | "number" | "slider", props: Readonly<Record<string, unknown>>, minVal: number): Record<string, string | number | undefined> => {
+  if (kind === "slider") {
+    return { "max": String(num(props.max, 100)), "min": String(minVal), "step": String(num(props.step, 1)) };
+  }
+  if (kind === "number") {
+    return { ...((props.max === undefined ? {  } : { "max": String(num(props.max, 100)) })), ...((props.min === undefined ? {  } : { "min": String(num(props.min, 0)) })), ...((props.step === undefined ? {  } : { "step": String(num(props.step, 1)) })) };
+  }
+  return props.placeholder === undefined ? {  } : { "placeholder": str(props.placeholder) };
+};
+
+const lowerInputControl = (kind: "input" | "number" | "slider"): NodeLowerer =>
+  (node, ctx) => {
+  const key = keyOf(node);
+  const action = node.props.onChange ?? node.props.action;
+  const isSlider = kind === "slider";
+  const isNumeric = isSlider || (kind === "number");
+  const minVal = num(node.props.min, 0);
+  const currentNum = num(node.props.value, minVal);
+  const inputValue = isSlider ? String(currentNum) : str(node.props.value);
+  const inputAttrs = buildInputAttrs(kind, node.props, minVal);
+  const events = (action !== undefined) && ctx.onAction ? { "input": ((_ev: Event, el: Element) => {
+  const raw = ((el as HTMLInputElement)).value;
+  if (!(isNumeric)) {
+    {
+      (ctx.onAction)?.(action, raw);
+      return;
+    }
+  }
+  const parsed = Number(raw);
+  if (Number.isFinite(parsed)) {
+    (ctx.onAction)?.(action, parsed);
+  }
+}) } : undefined;
+  return h("label", { "className": nodeClass(ctx, "field", `lion-ui-field is-${kind}`, node), "dataset": { "uiKey": key, "uiKind": kind }, key }, h("span", { "className": "lion-ui-field-head", "key": "head" }, h("span", { "className": "lion-ui-field-label" }, str(node.props.label)), (isSlider ? h("span", { "className": "lion-ui-field-value" }, `${str(node.props.prefix)}${currentNum}${str(node.props.suffix)}`) : null)), h("input", { "attrs": inputAttrs, "className": cx(ctx, kind, (isSlider ? "lion-ui-slider" : "lion-ui-input")), events, "key": "input", "skipValueWhenFocused": !(isSlider), "type": INPUT_TYPE_BY_KIND[kind], "value": inputValue }));
+};
+
+const lowerLayout = (kind: "stack" | "row" | "grid"): NodeLowerer =>
+  (node, ctx) => {
+  const key = keyOf(node);
+  const gap = str(node.props.gap, "md");
+  const align = str(node.props.align);
+  const extra = (([`gap-${gap}`, (align ? `align-${align}` : "")]).filter(Boolean)).join(" ");
+  return h("div", { "className": nodeClass(ctx, kind, `lion-ui-${kind}`, node, extra), "dataset": { "uiKey": key, "uiKind": kind }, key, ...((kind === "grid" ? { "style": { "--ui-cols": String(num((node.props.columns ?? node.props.cols), 2)) } } : {  })) }, lowerChildren(node.children, ctx));
+};
+
+const tableColumnLabel = (col: unknown): string =>
+  (((typeof col) === "object") && (col !== null)) && ("label" in col) ? str(((col as Record<string, unknown>)).label) : str(col);
+
+const tableColumnKey = (col: unknown): string =>
+  (((typeof col) === "object") && (col !== null)) && ("key" in col) ? str(((col as Record<string, unknown>)).key) : str(col);
+
+const tableRowCells = (row: unknown, columnKeys: readonly string[]): readonly unknown[] => {
+  if (Array.isArray(row)) {
+    return row;
+  }
+  if ((((typeof row) === "object") && (row !== null)) && !(isUiNode(row))) {
+    {
+      const rec = row as Record<string, unknown>;
+      return columnKeys.length > 0 ? columnKeys.map(((k) => rec[k])) : Object.values(rec);
+    }
+  }
+  return [row];
+};
+
+const rowKeyValue = (row: unknown, rowKey: string, firstCell: unknown): string => {
+  if (((((rowKey !== "") && ((typeof row) === "object")) && (row !== null)) && !(Array.isArray(row))) && (rowKey in row)) {
+    return str(((row as Record<string, unknown>))[rowKey]);
+  }
+  return str(firstCell);
+};
+
+const lowerSimple = (tag: string, slot: string, baseClass: string): NodeLowerer =>
+  (node, ctx) => {
+  const key = keyOf(node);
+  return h(tag, { "className": nodeClass(ctx, slot, baseClass, node, toneClass(node.props.tone)), "dataset": { "uiKey": key, "uiKind": node.$ui }, key }, lowerChildren(node.children, ctx));
+};
+
+const wrapRich = (fn: RichLowerer): NodeLowerer =>
+  (node, ctx) => fn(node, { "classes": ctx.classes, "lowerChild": ((child) => lowerChild(child, ctx)), "onAction": ctx.onAction, "unstyled": ctx.unstyled });
+
+const lowerElement = (node: UiNode, ctx: LowerContext): DomVNode =>
+  LOWERERS[node.$ui](node, ctx);
+
+export const lowerUiToVNode = (node: UiNode, options: LowerUiOptions = {  }): DomVNode =>
+  lowerElement(node, { "classes": options.classes, "onAction": options.onAction, "onSelectClose": options.onSelectClose, "onSelectToggle": options.onSelectToggle, "unstyled": (options.unstyled ?? false) });
 
 const lowerButton: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
-  const label = str(node.props.label, node.children.length > 0 ? "" : "Action");
+  const label = str(node.props.label, (node.children.length > 0 ? "" : "Action"));
   const action = node.props.onClick ?? node.props.action;
-  const variant =
-    node.props.variant === "primary" || node.props.variant === "ghost"
-      ? `is-${node.props.variant}`
-      : "";
-  return h(
-    "button",
-    {
-      className: nodeClass(
-        ctx,
-        "button",
-        "lion-ui-button",
-        node,
-        [variant, toneClass(node.props.tone)].filter(Boolean).join(" ")
-      ),
-      dataset: { uiKey: key, uiKind: "button" },
-      disabled: bool(node.props.disabled),
-      events:
-        action !== undefined && ctx.onAction
-          ? { click: () => ctx.onAction?.(action, true) }
-          : undefined,
-      key,
-      type: "button",
-    },
-    node.children.length > 0 ? lowerChildren(node.children, ctx) : [label]
-  );
+  const variant = (node.props.variant === "primary") || (node.props.variant === "ghost") ? `is-${node.props.variant}` : "";
+  return h("button", { "className": nodeClass(ctx, "button", "lion-ui-button", node, (([variant, toneClass(node.props.tone)]).filter(Boolean)).join(" ")), "dataset": { "uiKey": key, "uiKind": "button" }, "disabled": bool(node.props.disabled), "events": ((action !== undefined) && ctx.onAction ? { "click": (() => (ctx.onAction)?.(action, true)) } : undefined), key, "type": "button" }, (node.children.length > 0 ? lowerChildren(node.children, ctx) : [label]));
 };
 
 const lowerToggle: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const action = node.props.onChange ?? node.props.action;
-  return h(
-    "label",
-    {
-      className: nodeClass(ctx, "toggle", "lion-ui-toggle", node),
-      dataset: { uiKey: key, uiKind: "toggle" },
-      key,
-    },
-    h("input", {
-      checked: bool(node.props.checked ?? node.props.value),
-      className: "lion-ui-toggle-input",
-      events:
-        action !== undefined && ctx.onAction
-          ? {
-              change: (_ev, el) =>
-                ctx.onAction?.(action, (el as HTMLInputElement).checked),
-            }
-          : undefined,
-      key: "input",
-      type: "checkbox",
-    }),
-    h("span", { className: "lion-ui-toggle-track", key: "track" }),
-    h(
-      "span",
-      { className: "lion-ui-toggle-label", key: "label" },
-      str(node.props.label)
-    )
-  );
-};
-
-const normalizeOptions = (raw: unknown) => {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  return raw.map((opt) =>
-    typeof opt === "object" && opt !== null
-      ? {
-          label: str((opt as Record<string, unknown>).label),
-          value: str((opt as Record<string, unknown>).value),
-        }
-      : { label: str(opt), value: str(opt) }
-  );
+  return h("label", { "className": nodeClass(ctx, "toggle", "lion-ui-toggle", node), "dataset": { "uiKey": key, "uiKind": "toggle" }, key }, h("input", { "checked": bool((node.props.checked ?? node.props.value)), "className": "lion-ui-toggle-input", "events": ((action !== undefined) && ctx.onAction ? { "change": ((_ev, el) => (ctx.onAction)?.(action, ((el as HTMLInputElement)).checked)) } : undefined), "key": "input", "type": "checkbox" }), h("span", { "className": "lion-ui-toggle-track", "key": "track" }), h("span", { "className": "lion-ui-toggle-label", "key": "label" }, str(node.props.label)));
 };
 
 const lowerSelect: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const options = normalizeOptions(node.props.options);
   const currentValue = str(node.props.value);
-  const currentOption = options.find((opt) => opt.value === currentValue);
+  const currentOption = options.find(((opt) => opt.value === currentValue));
   const action = node.props.onChange ?? node.props.action;
-  return h(
-    "div",
-    {
-      className: nodeClass(ctx, "field", "lion-ui-field is-select", node),
-      dataset: { uiKey: key, uiKind: "select" },
-      key,
-    },
-    h(
-      "span",
-      { className: "lion-ui-field-head", key: "head" },
-      h("span", { className: "lion-ui-field-label" }, str(node.props.label))
-    ),
-    h(
-      "div",
-      {
-        className: cx(ctx, "select", "lion-ui-select-root"),
-        dataset: { selectRoot: "" },
-        key: "root",
-      },
-      h(
-        "button",
-        {
-          attrs: { "aria-expanded": "false", "aria-haspopup": "listbox" },
-          className: cx(ctx, "selectTrigger", "lion-ui-select-trigger"),
-          dataset: { selectTrigger: "" },
-          events: ctx.onSelectToggle
-            ? {
-                click: (_ev, el) => {
-                  const root = el.parentElement;
-                  if (root) {
-                    ctx.onSelectToggle?.(root);
-                  }
-                },
-              }
-            : undefined,
-          key: "trigger",
-          type: "button",
-        },
-        h(
-          "span",
-          { className: "lion-ui-select-value", dataset: { selectValue: "" } },
-          currentOption?.label ?? currentValue
-        ),
-        svgEl(
-          "svg",
-          {
-            "aria-hidden": "true",
-            class: "lion-ui-select-chevron",
-            fill: "none",
-            height: 14,
-            stroke: "currentColor",
-            "stroke-linecap": "round",
-            "stroke-linejoin": "round",
-            "stroke-width": 2,
-            viewBox: "0 0 24 24",
-            width: 14,
-          },
-          svgEl("polyline", { points: "6 9 12 15 18 9" })
-        )
-      ),
-      h(
-        "div",
-        {
-          attrs: { role: "listbox" },
-          className: cx(ctx, "selectMenu", "lion-ui-select-menu"),
-          dataset: { selectMenu: "" },
-          hidden: true,
-          key: "menu",
-        },
-        options.map((opt) => {
-          const selected = opt.value === currentValue;
-          return h(
-            "button",
-            {
-              attrs: {
-                "aria-selected": String(selected),
-                role: "option",
-              },
-              className: cx(
-                ctx,
-                "selectOption",
-                "lion-ui-select-option",
-                selected ? "is-selected" : ""
-              ),
-              events: {
-                click: (_ev, el) => {
-                  const root = el.parentElement?.parentElement;
-                  if (root) {
-                    ctx.onSelectClose?.(root);
-                  }
-                  if (action !== undefined) {
-                    ctx.onAction?.(action, opt.value);
-                  }
-                },
-              },
-              key: opt.value,
-              type: "button",
-            },
-            h("span", { className: "lion-ui-select-option-label" }, opt.label),
-            h(
-              "span",
-              { className: "lion-ui-select-check" },
-              selected ? "✓" : ""
-            )
-          );
-        })
-      )
-    )
-  );
-};
-
-const buildInputAttrs = (
-  kind: "input" | "number" | "slider",
-  props: Readonly<Record<string, unknown>>,
-  minVal: number
-): Record<string, string | number | undefined> => {
-  if (kind === "slider") {
-    return {
-      max: String(num(props.max, 100)),
-      min: String(minVal),
-      step: String(num(props.step, 1)),
-    };
+  return h("div", { "className": nodeClass(ctx, "field", "lion-ui-field is-select", node), "dataset": { "uiKey": key, "uiKind": "select" }, key }, h("span", { "className": "lion-ui-field-head", "key": "head" }, h("span", { "className": "lion-ui-field-label" }, str(node.props.label))), h("div", { "className": cx(ctx, "select", "lion-ui-select-root"), "dataset": { "selectRoot": "" }, "key": "root" }, h("button", { "attrs": { "aria-expanded": "false", "aria-haspopup": "listbox" }, "className": cx(ctx, "selectTrigger", "lion-ui-select-trigger"), "dataset": { "selectTrigger": "" }, "events": (ctx.onSelectToggle ? { "click": ((_ev, el) => {
+  const root = el.parentElement;
+  if (root) {
+    (ctx.onSelectToggle)?.(root);
   }
-  if (kind === "number") {
-    return {
-      ...(props.max === undefined ? {} : { max: String(num(props.max, 100)) }),
-      ...(props.min === undefined ? {} : { min: String(num(props.min, 0)) }),
-      ...(props.step === undefined ? {} : { step: String(num(props.step, 1)) }),
-    };
+}) } : undefined), "key": "trigger", "type": "button" }, h("span", { "className": "lion-ui-select-value", "dataset": { "selectValue": "" } }, (currentOption?.label ?? currentValue)), svgEl("svg", { "aria-hidden": "true", "class": "lion-ui-select-chevron", "fill": "none", "height": 14, "stroke": "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": 2, "viewBox": "0 0 24 24", "width": 14 }, svgEl("polyline", { "points": "6 9 12 15 18 9" }))), h("div", { "attrs": { "role": "listbox" }, "className": cx(ctx, "selectMenu", "lion-ui-select-menu"), "dataset": { "selectMenu": "" }, "hidden": true, "key": "menu" }, options.map(((opt) => {
+  const selected = opt.value === currentValue;
+  return h("button", { "attrs": { "aria-selected": String(selected), "role": "option" }, "className": cx(ctx, "selectOption", "lion-ui-select-option", (selected ? "is-selected" : "")), "events": { "click": ((_ev, el) => {
+  const root = el.parentElement?.parentElement;
+  if (root) {
+    (ctx.onSelectClose)?.(root);
   }
-  return props.placeholder === undefined
-    ? {}
-    : { placeholder: str(props.placeholder) };
+  if (action !== undefined) {
+    (ctx.onAction)?.(action, opt.value);
+  }
+}) }, "key": opt.value, "type": "button" }, h("span", { "className": "lion-ui-select-option-label" }, opt.label), h("span", { "className": "lion-ui-select-check" }, (selected ? "✓" : "")));
+})))));
 };
 
 const INPUT_TYPE_BY_KIND: Readonly<
   Record<"input" | "number" | "slider", string>
-> = {
-  input: "text",
-  number: "number",
-  slider: "range",
-};
-
-const lowerInputControl =
-  (kind: "input" | "number" | "slider"): NodeLowerer =>
-  (node, ctx) => {
-    const key = keyOf(node);
-    const action = node.props.onChange ?? node.props.action;
-    const isSlider = kind === "slider";
-    const isNumeric = isSlider || kind === "number";
-    const minVal = num(node.props.min, 0);
-    const currentNum = num(node.props.value, minVal);
-    const inputValue = isSlider ? String(currentNum) : str(node.props.value);
-    const inputAttrs = buildInputAttrs(kind, node.props, minVal);
-    const events =
-      action !== undefined && ctx.onAction
-        ? {
-            input: (_ev: Event, el: Element) => {
-              const raw = (el as HTMLInputElement).value;
-              if (!isNumeric) {
-                ctx.onAction?.(action, raw);
-                return;
-              }
-              const parsed = Number(raw);
-              if (Number.isFinite(parsed)) {
-                ctx.onAction?.(action, parsed);
-              }
-            },
-          }
-        : undefined;
-
-    return h(
-      "label",
-      {
-        className: nodeClass(ctx, "field", `lion-ui-field is-${kind}`, node),
-        dataset: { uiKey: key, uiKind: kind },
-        key,
-      },
-      h(
-        "span",
-        { className: "lion-ui-field-head", key: "head" },
-        h("span", { className: "lion-ui-field-label" }, str(node.props.label)),
-        isSlider
-          ? h(
-              "span",
-              { className: "lion-ui-field-value" },
-              `${str(node.props.prefix)}${currentNum}${str(node.props.suffix)}`
-            )
-          : null
-      ),
-      h("input", {
-        attrs: inputAttrs,
-        className: cx(ctx, kind, isSlider ? "lion-ui-slider" : "lion-ui-input"),
-        events,
-        key: "input",
-        skipValueWhenFocused: !isSlider,
-        type: INPUT_TYPE_BY_KIND[kind],
-        value: inputValue,
-      })
-    );
-  };
-
-// ---------------------------------------------------------------------------
-// Layout & presentation elements
-// ---------------------------------------------------------------------------
-
-const lowerLayout =
-  (kind: "stack" | "row" | "grid"): NodeLowerer =>
-  (node, ctx) => {
-    const key = keyOf(node);
-    const gap = str(node.props.gap, "md");
-    const align = str(node.props.align);
-    const extra = [`gap-${gap}`, align ? `align-${align}` : ""]
-      .filter(Boolean)
-      .join(" ");
-    return h(
-      "div",
-      {
-        className: nodeClass(ctx, kind, `lion-ui-${kind}`, node, extra),
-        dataset: { uiKey: key, uiKind: kind },
-        key,
-        ...(kind === "grid"
-          ? {
-              style: {
-                "--ui-cols": String(
-                  num(node.props.columns ?? node.props.cols, 2)
-                ),
-              },
-            }
-          : {}),
-      },
-      lowerChildren(node.children, ctx)
-    );
-  };
+> = { "input": "text", "number": "number", "slider": "range" };
 
 const lowerCard: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const title = str(node.props.title);
   const subtitle = str(node.props.subtitle);
-  return h(
-    "section",
-    {
-      className: nodeClass(
-        ctx,
-        "card",
-        "lion-ui-card",
-        node,
-        toneClass(node.props.tone)
-      ),
-      dataset: { uiKey: key, uiKind: "card" },
-      key,
-    },
-    title || subtitle
-      ? h(
-          "header",
-          { className: "lion-ui-card-head", key: "head" },
-          title ? h("h4", { className: "lion-ui-card-title" }, title) : null,
-          subtitle
-            ? h("p", { className: "lion-ui-card-subtitle" }, subtitle)
-            : null
-        )
-      : null,
-    h(
-      "div",
-      { className: "lion-ui-card-body", key: "body" },
-      lowerChildren(node.children, ctx)
-    )
-  );
+  return h("section", { "className": nodeClass(ctx, "card", "lion-ui-card", node, toneClass(node.props.tone)), "dataset": { "uiKey": key, "uiKind": "card" }, key }, (title || subtitle ? h("header", { "className": "lion-ui-card-head", "key": "head" }, (title ? h("h4", { "className": "lion-ui-card-title" }, title) : null), (subtitle ? h("p", { "className": "lion-ui-card-subtitle" }, subtitle) : null)) : null), h("div", { "className": "lion-ui-card-body", "key": "body" }, lowerChildren(node.children, ctx)));
 };
 
 const lowerMetric: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
-  const hasDelta =
-    node.props.delta !== undefined &&
-    node.props.delta !== null &&
-    node.props.delta !== "";
-  const hasCaption =
-    node.props.caption !== undefined &&
-    node.props.caption !== null &&
-    node.props.caption !== "";
-  return h(
-    "div",
-    {
-      className: nodeClass(
-        ctx,
-        "metric",
-        "lion-ui-metric",
-        node,
-        toneClass(node.props.tone)
-      ),
-      dataset: { uiKey: key, uiKind: "metric" },
-      key,
-    },
-    h("span", { className: "lion-ui-metric-label" }, str(node.props.label)),
-    h("strong", { className: "lion-ui-metric-value" }, str(node.props.value)),
-    hasDelta
-      ? h("span", { className: "lion-ui-metric-delta" }, str(node.props.delta))
-      : null,
-    hasCaption
-      ? h(
-          "span",
-          { className: "lion-ui-metric-caption" },
-          str(node.props.caption)
-        )
-      : null
-  );
+  const hasDelta = ((node.props.delta !== undefined) && (node.props.delta !== null)) && (node.props.delta !== "");
+  const hasCaption = ((node.props.caption !== undefined) && (node.props.caption !== null)) && (node.props.caption !== "");
+  return h("div", { "className": nodeClass(ctx, "metric", "lion-ui-metric", node, toneClass(node.props.tone)), "dataset": { "uiKey": key, "uiKind": "metric" }, key }, h("span", { "className": "lion-ui-metric-label" }, str(node.props.label)), h("strong", { "className": "lion-ui-metric-value" }, str(node.props.value)), (hasDelta ? h("span", { "className": "lion-ui-metric-delta" }, str(node.props.delta)) : null), (hasCaption ? h("span", { "className": "lion-ui-metric-caption" }, str(node.props.caption)) : null));
 };
 
 const lowerAlert: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
-  return h(
-    "div",
-    {
-      className: nodeClass(
-        ctx,
-        "alert",
-        "lion-ui-alert",
-        node,
-        toneClass(node.props.tone)
-      ),
-      dataset: { uiKey: key, uiKind: "alert" },
-      key,
-    },
-    node.props.title
-      ? h(
-          "strong",
-          { className: "lion-ui-alert-title", key: "title" },
-          str(node.props.title)
-        )
-      : null,
-    node.children.length > 0
-      ? h(
-          "div",
-          { className: "lion-ui-alert-body", key: "body" },
-          lowerChildren(node.children, ctx)
-        )
-      : null
-  );
+  return h("div", { "className": nodeClass(ctx, "alert", "lion-ui-alert", node, toneClass(node.props.tone)), "dataset": { "uiKey": key, "uiKind": "alert" }, key }, (node.props.title ? h("strong", { "className": "lion-ui-alert-title", "key": "title" }, str(node.props.title)) : null), (node.children.length > 0 ? h("div", { "className": "lion-ui-alert-body", "key": "body" }, lowerChildren(node.children, ctx)) : null));
 };
 
 const lowerProgress: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const value = num(node.props.value, 0);
   const max = Math.max(1, num(node.props.max, 100));
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
-  return h(
-    "div",
-    {
-      className: nodeClass(
-        ctx,
-        "progress",
-        "lion-ui-progress",
-        node,
-        toneClass(node.props.tone)
-      ),
-      dataset: { uiKey: key, uiKind: "progress" },
-      key,
-    },
-    h(
-      "div",
-      { className: "lion-ui-progress-head" },
-      h("span", { className: "lion-ui-progress-label" }, str(node.props.label)),
-      h(
-        "span",
-        { className: "lion-ui-progress-value" },
-        str(node.props.display, `${Math.round(pct)}%`)
-      )
-    ),
-    h(
-      "div",
-      { className: "lion-ui-progress-track" },
-      h("div", {
-        className: "lion-ui-progress-fill",
-        style: { width: `${pct}%` },
-      })
-    )
-  );
-};
-
-const tableColumnLabel = (col: unknown): string =>
-  typeof col === "object" && col !== null && "label" in col
-    ? str((col as Record<string, unknown>).label)
-    : str(col);
-
-const tableColumnKey = (col: unknown): string =>
-  typeof col === "object" && col !== null && "key" in col
-    ? str((col as Record<string, unknown>).key)
-    : str(col);
-
-const tableRowCells = (
-  row: unknown,
-  columnKeys: readonly string[]
-): readonly unknown[] => {
-  if (Array.isArray(row)) {
-    return row;
-  }
-  if (typeof row === "object" && row !== null && !isUiNode(row)) {
-    const rec = row as Record<string, unknown>;
-    return columnKeys.length > 0
-      ? columnKeys.map((k) => rec[k])
-      : Object.values(rec);
-  }
-  return [row];
-};
-
-const rowKeyValue = (
-  row: unknown,
-  rowKey: string,
-  firstCell: unknown
-): string => {
-  if (
-    rowKey !== "" &&
-    typeof row === "object" &&
-    row !== null &&
-    !Array.isArray(row) &&
-    rowKey in row
-  ) {
-    return str((row as Record<string, unknown>)[rowKey]);
-  }
-  return str(firstCell);
+  const pct = Math.max(0, Math.min(100, ((value / max) * 100)));
+  return h("div", { "className": nodeClass(ctx, "progress", "lion-ui-progress", node, toneClass(node.props.tone)), "dataset": { "uiKey": key, "uiKind": "progress" }, key }, h("div", { "className": "lion-ui-progress-head" }, h("span", { "className": "lion-ui-progress-label" }, str(node.props.label)), h("span", { "className": "lion-ui-progress-value" }, str(node.props.display, `${Math.round(pct)}%`))), h("div", { "className": "lion-ui-progress-track" }, h("div", { "className": "lion-ui-progress-fill", "style": { "width": `${pct}%` } })));
 };
 
 const lowerTable: NodeLowerer = (node, ctx) => {
@@ -633,348 +255,70 @@ const lowerTable: NodeLowerer = (node, ctx) => {
   const selectedRow = str(node.props.selected);
   const rowKey = str(node.props.rowKey, "id");
   const columnKeys = columns.map(tableColumnKey);
-  return h(
-    "div",
-    {
-      className: nodeClass(ctx, "tableWrap", "lion-ui-table-wrap", node),
-      dataset: { uiKey: key, uiKind: "table" },
-      key,
-    },
-    node.props.title
-      ? h("div", { className: "lion-ui-table-title" }, str(node.props.title))
-      : null,
-    h(
-      "table",
-      { className: cx(ctx, "table", "lion-ui-table") },
-      columns.length > 0
-        ? h(
-            "thead",
-            {},
-            h(
-              "tr",
-              {},
-              columns.map((col) => h("th", {}, tableColumnLabel(col)))
-            )
-          )
-        : null,
-      h(
-        "tbody",
-        {},
-        rows.map((row) => {
-          const cells = tableRowCells(row, columnKeys);
-          const idVal = rowKeyValue(row, rowKey, cells[0]);
-          const classes: string[] = [];
-          if (selectedRow !== "" && idVal === selectedRow) {
-            classes.push("is-selected");
-          }
-          const clickable = selectAction !== undefined && Boolean(ctx.onAction);
-          if (clickable) {
-            classes.push("is-clickable");
-          }
-          return h(
-            "tr",
-            {
-              className: classes.join(" "),
-              events: clickable
-                ? { click: () => ctx.onAction?.(selectAction, idVal) }
-                : undefined,
-              key: idVal,
-            },
-            cells.map((cell) =>
-              h("td", {}, isUiNode(cell) ? lowerElement(cell, ctx) : str(cell))
-            )
-          );
-        })
-      )
-    )
-  );
+  return h("div", { "className": nodeClass(ctx, "tableWrap", "lion-ui-table-wrap", node), "dataset": { "uiKey": key, "uiKind": "table" }, key }, (node.props.title ? h("div", { "className": "lion-ui-table-title" }, str(node.props.title)) : null), h("table", { "className": cx(ctx, "table", "lion-ui-table") }, (columns.length > 0 ? h("thead", {  }, h("tr", {  }, columns.map(((col) => h("th", {  }, tableColumnLabel(col)))))) : null), h("tbody", {  }, rows.map(((row) => {
+  const cells = tableRowCells(row, columnKeys);
+  const idVal = rowKeyValue(row, rowKey, cells[0]);
+  const classes: string[] = [];
+  if ((selectedRow !== "") && (idVal === selectedRow)) {
+    classes.push("is-selected");
+  }
+  const clickable = (selectAction !== undefined) && Boolean(ctx.onAction);
+  if (clickable) {
+    classes.push("is-clickable");
+  }
+  return h("tr", { "className": classes.join(" "), "events": (clickable ? { "click": (() => (ctx.onAction)?.(selectAction, idVal)) } : undefined), "key": idVal }, cells.map(((cell) => h("td", {  }, (isUiNode(cell) ? lowerElement(cell, ctx) : str(cell))))));
+})))));
 };
-
-const lowerSimple =
-  (tag: string, slot: string, baseClass: string): NodeLowerer =>
-  (node, ctx) => {
-    const key = keyOf(node);
-    return h(
-      tag,
-      {
-        className: nodeClass(
-          ctx,
-          slot,
-          baseClass,
-          node,
-          toneClass(node.props.tone)
-        ),
-        dataset: { uiKey: key, uiKind: node.$ui },
-        key,
-      },
-      lowerChildren(node.children, ctx)
-    );
-  };
 
 const lowerHeading: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const level = Math.min(4, Math.max(1, num(node.props.level, 3)));
-  return h(
-    `h${level}`,
-    {
-      className: nodeClass(
-        ctx,
-        "heading",
-        "lion-ui-heading",
-        node,
-        `level-${level}`
-      ),
-      dataset: { uiKey: key, uiKind: "heading" },
-      key,
-    },
-    lowerChildren(node.children, ctx)
-  );
+  return h(`h${level}`, { "className": nodeClass(ctx, "heading", "lion-ui-heading", node, `level-${level}`), "dataset": { "uiKey": key, "uiKind": "heading" }, key }, lowerChildren(node.children, ctx));
 };
 
-const lowerCode: NodeLowerer = (node, ctx) =>
-  h(
-    "pre",
-    {
-      className: nodeClass(ctx, "code", "lion-ui-code", node),
-      dataset: { uiKind: "code" },
-      key: keyOf(node),
-    },
-    h("code", {}, node.children.map((child) => str(child)).join(""))
-  );
+const lowerCode: NodeLowerer = (node, ctx) => h("pre", { "className": nodeClass(ctx, "code", "lion-ui-code", node), "dataset": { "uiKind": "code" }, "key": keyOf(node) }, h("code", {  }, (node.children.map(((child) => str(child)))).join("")));
 
-const lowerDivider: NodeLowerer = (node, ctx) =>
-  h("hr", {
-    className: nodeClass(ctx, "divider", "lion-ui-divider", node),
-    dataset: { uiKind: "divider" },
-    key: keyOf(node),
-  });
+const lowerDivider: NodeLowerer = (node, ctx) => h("hr", { "className": nodeClass(ctx, "divider", "lion-ui-divider", node), "dataset": { "uiKind": "divider" }, "key": keyOf(node) });
 
 const lowerChart: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
-  const rows = Array.isArray(node.props.data)
-    ? (node.props.data as readonly Record<string, unknown>[])
-    : [];
-  const maxVal = Math.max(
-    1,
-    ...rows.map((r) => Math.abs(num(r.max ?? r.value, 0)))
-  );
-  return h(
-    "div",
-    {
-      className: nodeClass(ctx, "chart", "lion-ui-chart", node),
-      dataset: { uiKey: key, uiKind: "chart" },
-      key,
-    },
-    node.props.title
-      ? h("div", { className: "lion-ui-chart-title" }, str(node.props.title))
-      : null,
-    h(
-      "div",
-      { className: "lion-ui-chart-bars" },
-      rows.map((row) => {
-        const val = num(row.value, 0);
-        const pct = Math.min(100, Math.max(0, (Math.abs(val) / maxVal) * 100));
-        return h(
-          "div",
-          { className: "lion-ui-chart-row" },
-          h("span", { className: "lion-ui-chart-label" }, str(row.label)),
-          h(
-            "div",
-            { className: "lion-ui-chart-track" },
-            h("div", {
-              className: `lion-ui-chart-fill ${toneClass(row.tone)}`.trim(),
-              style: { width: `${pct}%` },
-            })
-          ),
-          h(
-            "span",
-            { className: "lion-ui-chart-value" },
-            str(row.display ?? val)
-          )
-        );
-      })
-    )
-  );
+  const rows = Array.isArray(node.props.data) ? (node.props.data as readonly Record<string, unknown>[]) : [];
+  const maxVal = Math.max(1, ...(rows.map(((r) => Math.abs(num((r.max ?? r.value), 0))))));
+  return h("div", { "className": nodeClass(ctx, "chart", "lion-ui-chart", node), "dataset": { "uiKey": key, "uiKind": "chart" }, key }, (node.props.title ? h("div", { "className": "lion-ui-chart-title" }, str(node.props.title)) : null), h("div", { "className": "lion-ui-chart-bars" }, rows.map(((row) => {
+  const val = num(row.value, 0);
+  const pct = Math.min(100, Math.max(0, ((Math.abs(val) / maxVal) * 100)));
+  return h("div", { "className": "lion-ui-chart-row" }, h("span", { "className": "lion-ui-chart-label" }, str(row.label)), h("div", { "className": "lion-ui-chart-track" }, h("div", { "className": (`lion-ui-chart-fill ${toneClass(row.tone)}`).trim(), "style": { "width": `${pct}%` } })), h("span", { "className": "lion-ui-chart-value" }, str((row.display ?? val))));
+}))));
 };
 
 const lowerTimeline: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
-  const items = Array.isArray(node.props.items)
-    ? (node.props.items as readonly Record<string, unknown>[])
-    : [];
-  return h(
-    "div",
-    {
-      className: nodeClass(ctx, "timeline", "lion-ui-timeline", node),
-      dataset: { uiKey: key, uiKind: "timeline" },
-      key,
-    },
-    node.props.title
-      ? h("div", { className: "lion-ui-timeline-title" }, str(node.props.title))
-      : null,
-    h(
-      "ol",
-      { className: "lion-ui-timeline-list" },
-      items.map((entry) =>
-        h(
-          "li",
-          {
-            className: `lion-ui-timeline-item ${toneClass(entry.tone)}`.trim(),
-          },
-          entry.time === undefined
-            ? null
-            : h(
-                "time",
-                { className: "lion-ui-timeline-time" },
-                str(entry.time)
-              ),
-          h("div", { className: "lion-ui-timeline-heading" }, str(entry.title)),
-          entry.detail === undefined
-            ? null
-            : h(
-                "p",
-                { className: "lion-ui-timeline-detail" },
-                str(entry.detail)
-              )
-        )
-      )
-    )
-  );
+  const items = Array.isArray(node.props.items) ? (node.props.items as readonly Record<string, unknown>[]) : [];
+  return h("div", { "className": nodeClass(ctx, "timeline", "lion-ui-timeline", node), "dataset": { "uiKey": key, "uiKind": "timeline" }, key }, (node.props.title ? h("div", { "className": "lion-ui-timeline-title" }, str(node.props.title)) : null), h("ol", { "className": "lion-ui-timeline-list" }, items.map(((entry) => h("li", { "className": (`lion-ui-timeline-item ${toneClass(entry.tone)}`).trim() }, (entry.time === undefined ? null : h("time", { "className": "lion-ui-timeline-time" }, str(entry.time))), h("div", { "className": "lion-ui-timeline-heading" }, str(entry.title)), (entry.detail === undefined ? null : h("p", { "className": "lion-ui-timeline-detail" }, str(entry.detail))))))));
 };
 
 const lowerDiff: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
   const removed = Array.isArray(node.props.removed) ? node.props.removed : [];
   const added = Array.isArray(node.props.added) ? node.props.added : [];
-  return h(
-    "div",
-    {
-      className: nodeClass(ctx, "diff", "lion-ui-diff", node),
-      dataset: { uiKey: key, uiKind: "diff" },
-      key,
-    },
-    node.props.title
-      ? h("div", { className: "lion-ui-diff-title" }, str(node.props.title))
-      : null,
-    removed.map((item) =>
-      h(
-        "div",
-        { className: "lion-ui-diff-line is-removed" },
-        `- ${typeof item === "string" ? item : JSON.stringify(item)}`
-      )
-    ),
-    added.map((item) =>
-      h(
-        "div",
-        { className: "lion-ui-diff-line is-added" },
-        `+ ${typeof item === "string" ? item : JSON.stringify(item)}`
-      )
-    )
-  );
+  return h("div", { "className": nodeClass(ctx, "diff", "lion-ui-diff", node), "dataset": { "uiKey": key, "uiKind": "diff" }, key }, (node.props.title ? h("div", { "className": "lion-ui-diff-title" }, str(node.props.title)) : null), removed.map(((item) => h("div", { "className": "lion-ui-diff-line is-removed" }, `- ${(typeof item) === "string" ? item : JSON.stringify(item)}`))), added.map(((item) => h("div", { "className": "lion-ui-diff-line is-added" }, `+ ${(typeof item) === "string" ? item : JSON.stringify(item)}`))));
 };
 
 const lowerSource: NodeLowerer = (node, ctx) => {
   const key = keyOf(node);
-  const header = [str(node.props.publisher), str(node.props.title)]
-    .filter(Boolean)
-    .join(" — ");
+  const header = (([str(node.props.publisher), str(node.props.title)]).filter(Boolean)).join(" — ");
   const text = str(node.props.text);
   const quote = str(node.props.quote);
   let bodyChildren: DomVChild[];
   if (quote && text.includes(quote)) {
-    const at = text.indexOf(quote);
-    bodyChildren = [
-      text.slice(0, at),
-      h("mark", { className: "lion-ui-source-quote" }, quote),
-      text.slice(at + quote.length),
-    ];
-  } else {
-    bodyChildren = [text || quote];
-  }
-  return h(
-    "blockquote",
     {
-      className: nodeClass(ctx, "source", "lion-ui-source", node),
-      dataset: { uiKey: key, uiKind: "source" },
-      key,
-    },
-    header ? h("div", { className: "lion-ui-source-header" }, header) : null,
-    h("p", { className: "lion-ui-source-body" }, bodyChildren)
-  );
+      const at = text.indexOf(quote);
+      bodyChildren = [text.slice(0, at), h("mark", { "className": "lion-ui-source-quote" }, quote), text.slice((at + quote.length))];
+    }
+  } else {
+    bodyChildren = [(text || quote)];
+  }
+  return h("blockquote", { "className": nodeClass(ctx, "source", "lion-ui-source", node), "dataset": { "uiKey": key, "uiKind": "source" }, key }, (header ? h("div", { "className": "lion-ui-source-header" }, header) : null), h("p", { "className": "lion-ui-source-body" }, bodyChildren));
 };
 
-const wrapRich =
-  (fn: RichLowerer): NodeLowerer =>
-  (node, ctx) =>
-    fn(node, {
-      classes: ctx.classes,
-      lowerChild: (child) => lowerChild(child, ctx),
-      onAction: ctx.onAction,
-      unstyled: ctx.unstyled,
-    });
-
-const LOWERERS: Readonly<Record<UiKind, NodeLowerer>> = {
-  accordion: wrapRich(lowerAccordion),
-  alert: lowerAlert,
-  badge: lowerSimple("span", "badge", "lion-ui-badge"),
-  button: lowerButton,
-  card: lowerCard,
-  chart: lowerChart,
-  checkbox: wrapRich(lowerCheckbox),
-  code: lowerCode,
-  dialog: wrapRich(lowerDialog),
-  diff: lowerDiff,
-  divider: lowerDivider,
-  form: wrapRich(lowerForm),
-  graph: wrapRich(lowerGraph),
-  grid: lowerLayout("grid"),
-  heading: lowerHeading,
-  hero: wrapRich(lowerHero),
-  input: lowerInputControl("input"),
-  island: wrapRich(lowerIsland),
-  kv: wrapRich(lowerKv),
-  link: wrapRich(lowerLink),
-  list: wrapRich(lowerList),
-  metric: lowerMetric,
-  nav: wrapRich(lowerNav),
-  number: lowerInputControl("number"),
-  progress: lowerProgress,
-  proof: (node, ctx) =>
-    lowerProof(
-      node,
-      nodeClass(ctx, "proof", "lion-ui-proof", node),
-      (tone) => cx(ctx, "badge", "lion-ui-badge", tone),
-      keyOf(node)
-    ),
-  row: lowerLayout("row"),
-  section: wrapRich(lowerSection),
-  select: lowerSelect,
-  slider: lowerInputControl("slider"),
-  source: lowerSource,
-  split: wrapRich(lowerSplit),
-  stack: lowerLayout("stack"),
-  table: lowerTable,
-  tabs: wrapRich(lowerTabs),
-  text: lowerSimple("p", "text", "lion-ui-text"),
-  textarea: wrapRich(lowerTextarea),
-  timeline: lowerTimeline,
-  toggle: lowerToggle,
-  why: (node, ctx) =>
-    lowerWhy(node, nodeClass(ctx, "why", "lion-ui-why", node), keyOf(node)),
-};
-
-const lowerElement = (node: UiNode, ctx: LowerContext): DomVNode =>
-  LOWERERS[node.$ui](node, ctx);
-
-/** Purely lowers any `@lionlang/ui` `UiNode` tree into a `DomVNode` tree. */
-export const lowerUiToVNode = (
-  node: UiNode,
-  options: LowerUiOptions = {}
-): DomVNode =>
-  lowerElement(node, {
-    classes: options.classes,
-    onAction: options.onAction,
-    onSelectClose: options.onSelectClose,
-    onSelectToggle: options.onSelectToggle,
-    unstyled: options.unstyled ?? false,
-  });
+const LOWERERS: Readonly<Record<UiKind, NodeLowerer>> = { "accordion": wrapRich(lowerAccordion), "alert": lowerAlert, "badge": lowerSimple("span", "badge", "lion-ui-badge"), "button": lowerButton, "card": lowerCard, "chart": lowerChart, "checkbox": wrapRich(lowerCheckbox), "code": lowerCode, "dialog": wrapRich(lowerDialog), "diff": lowerDiff, "divider": lowerDivider, "form": wrapRich(lowerForm), "graph": wrapRich(lowerGraph), "grid": lowerLayout("grid"), "heading": lowerHeading, "hero": wrapRich(lowerHero), "input": lowerInputControl("input"), "island": wrapRich(lowerIsland), "kv": wrapRich(lowerKv), "link": wrapRich(lowerLink), "list": wrapRich(lowerList), "menu": wrapRich(lowerMenu), "metric": lowerMetric, "nav": wrapRich(lowerNav), "number": lowerInputControl("number"), "palette": wrapRich(lowerPalette), "popover": wrapRich(lowerPopover), "progress": lowerProgress, "proof": ((node, ctx) => lowerProof(node, nodeClass(ctx, "proof", "lion-ui-proof", node), ((tone) => cx(ctx, "badge", "lion-ui-badge", tone)), keyOf(node))), "row": lowerLayout("row"), "section": wrapRich(lowerSection), "select": lowerSelect, "slider": lowerInputControl("slider"), "source": lowerSource, "split": wrapRich(lowerSplit), "stack": lowerLayout("stack"), "table": lowerTable, "tabs": wrapRich(lowerTabs), "text": lowerSimple("p", "text", "lion-ui-text"), "textarea": wrapRich(lowerTextarea), "timeline": lowerTimeline, "toast": wrapRich(lowerToast), "toggle": lowerToggle, "tooltip": wrapRich(lowerTooltip), "why": ((node, ctx) => lowerWhy(node, nodeClass(ctx, "why", "lion-ui-why", node), keyOf(node))) };

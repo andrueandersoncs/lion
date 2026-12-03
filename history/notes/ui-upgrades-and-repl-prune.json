@@ -1,0 +1,118 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep all 53 vendored shadcn/ui components and build custom React-only wrappers for the REPL",
+      "rejected": "Carries 31 completely unused shadcn files (4,383 lines) and 24 unused UI/Radix dependencies while leaving @lionlang/ui without native modal dialog focus restoration, Popover API primitives, opaque island preservation, or typed async browser ports."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui",
+      "says": {
+        "area": "editor",
+        "because": "Closing the four empirical @lionlang/ui gaps and deleting dead shadcn/Radix weight prepares @lionlang/repl to migrate cleanly onto @lionlang/ui without regressions.",
+        "chose": "ui-upgrades-and-repl-prune",
+        "decision": "ui-upgrades-and-repl-prune-design",
+        "over": [
+          "keep-unused-shadcn-and-div-dialog"
+        ]
+      }
+    },
+    {
+      "quote": "Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "repl-unused-shadcn-pruned",
+            "is": "supported"
+          }
+        ],
+        "rule": "repl-unused-shadcn-pruned-invariant",
+        "statement": "packages/repl/src/components/ui has at most the 22 used shadcn files and none of the 24 unused Radix/chart/carousel/form dependencies remain in packages/repl/package.json."
+      }
+    },
+    {
+      "quote": "adds formally verified opaque island child preservation",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ui-opaque-island-preserved",
+            "is": "supported"
+          }
+        ],
+        "rule": "ui-opaque-island-preserved-invariant",
+        "statement": "specs/ui-vdom-kernel.lion.json exports and proves shouldPatchChildren and packages/ui/src/vdom.ts skips child patching for reused opaque ui/island nodes."
+      }
+    },
+    {
+      "quote": "native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast)",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ui-native-dialog-and-popover",
+            "is": "supported"
+          }
+        ],
+        "rule": "ui-native-dialog-and-popover-invariant",
+        "statement": "lowerDialog emits native <dialog> elements with showModal() and focus restoration, and UI_KINDS includes popover, menu, tooltip, palette, and toast."
+      }
+    },
+    {
+      "quote": "typed async browser host ports + global keyboard shortcuts",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ui-browser-async-ports-and-shortcuts",
+            "is": "supported"
+          }
+        ],
+        "rule": "ui-browser-async-ports-and-shortcuts-invariant",
+        "statement": "packages/ui/src/browser-runtime.ts exports typed async browser host port bridge helpers and global keyboard shortcut bindings."
+      }
+    },
+    {
+      "quote": "Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl",
+      "says": {
+        "area": "editor",
+        "behavior": "repl-unused-shadcn-pruned",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "adds formally verified opaque island child preservation",
+      "says": {
+        "area": "editor",
+        "behavior": "ui-opaque-island-preserved",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast)",
+      "says": {
+        "area": "editor",
+        "behavior": "ui-native-dialog-and-popover",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "typed async browser host ports + global keyboard shortcuts",
+      "says": {
+        "area": "editor",
+        "behavior": "ui-browser-async-ports-and-shortcuts",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl, ratchets repl's host ceiling down by 31 files, and adds formally verified opaque island child preservation, native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast), and typed async browser host ports + global keyboard shortcuts to @lionlang/ui.",
+  "context": "Stage 1 of repl-on-lion-ui: prune 31 unused shadcn/ui files and unused Radix/chart/form deps from @lionlang/repl, and close the four @lionlang/ui capability gaps identified in research/runs/repl-on-lion-ui/report.md before migrating the REPL onto @lionlang/ui.",
+  "decision": "We will prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui via its Lion specs (specs/ui-vdom-kernel.lion.json, specs/ui/types.lion.json, specs/ui/vdom.lion.json, specs/ui/render-rich.lion.json, specs/ui/lower-ui.lion.json) plus packages/ui/src/browser-runtime.ts, verified by property-based tests and Lion probes.",
+  "title": "Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps"
+}

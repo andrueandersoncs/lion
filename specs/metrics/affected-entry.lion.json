@@ -1,0 +1,240 @@
+{
+  "module": "metrics-affected-entry",
+  "target": "packages/metrics/affected.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for bun run affected.",
+  "imports": [
+    {
+      "from": "./src/affected-cli.ts",
+      "names": [
+        "runAffectedCli"
+      ],
+      "typeNames": [
+        "AffectedCliOptions"
+      ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "readArguments"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseAffectedArgs",
+      "export": true,
+      "params": [
+        [
+          "argv",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "AffectedCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "array/make",
+              [
+                "quote",
+                "against"
+              ],
+              [
+                "quote",
+                "only"
+              ],
+              [
+                "quote",
+                "replay"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "against": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "against"
+              ]
+            ],
+            "changed": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "changed"
+              ]
+            ],
+            "check": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "check"
+              ]
+            ],
+            "map": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "map"
+              ]
+            ],
+            "noCache": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "no-cache"
+              ]
+            ],
+            "only": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "only"
+              ]
+            ],
+            "replay": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "replay"
+              ]
+            ],
+            "resume": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "resume"
+              ]
+            ],
+            "run": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "run"
+              ]
+            ],
+            "spine": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "spine"
+              ]
+            ],
+            "status": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "status"
+              ]
+            ],
+            "stragglers": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "stragglers"
+              ]
+            ],
+            "unmapped": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "unmapped"
+              ]
+            ],
+            "untraced": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "untraced"
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [
+        ".",
+        [
+          "global",
+          "import.meta"
+        ],
+        "main"
+      ],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "ts/await",
+              [
+                "runAffectedCli",
+                [
+                  "parseAffectedArgs",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "argv"
+                    ],
+                    "slice",
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

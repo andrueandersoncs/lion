@@ -1,6 +1,6 @@
 /**
- * Browser runtime bootstrap for standalone public Lion UI artifacts
- * (`@lionlang/ui/browser-runtime`).
+ * Browser runtime bootstrap, typed async browser host ports, and declarative
+ * global keyboard shortcuts for Lion UI applications (`@lionlang/ui/browser-runtime`).
  */
 import { Effect } from "effect";
 import {
@@ -16,14 +16,342 @@ export const buildPublicArtifactHtml = (
   options: PublicArtifactOptions
 ): string => buildArtifactHtml(options);
 
+// ---------------------------------------------------------------------------
+// Declarative global keyboard shortcuts
+// ---------------------------------------------------------------------------
+
+export interface KeyboardShortcutEventLike {
+  readonly altKey?: boolean;
+  readonly ctrlKey?: boolean;
+  readonly key: string;
+  readonly metaKey?: boolean;
+  readonly preventDefault?: () => void;
+  readonly shiftKey?: boolean;
+  readonly target?: unknown;
+}
+
+export interface KeyboardShortcutSpec {
+  readonly action: unknown;
+  /** When true, fires even while focus is inside `<input>`, `<textarea>`, or `contentEditable`. */
+  readonly allowInInput?: boolean;
+  readonly alt?: boolean;
+  readonly ctrl?: boolean;
+  readonly key: string;
+  readonly meta?: boolean;
+  /** Cross-platform primary modifier: Cmd (`metaKey`) on macOS, Ctrl (`ctrlKey`) elsewhere. */
+  readonly mod?: boolean;
+  readonly preventDefault?: boolean;
+  readonly shift?: boolean;
+  readonly value?: unknown;
+}
+
+const isEditableTarget = (target: unknown): boolean => {
+  if (typeof target !== "object" || target === null) {
+    return false;
+  }
+  const el = target as {
+    readonly isContentEditable?: boolean;
+    readonly tagName?: string;
+  };
+  if (el.isContentEditable === true) {
+    return true;
+  }
+  const tag = (el.tagName ?? "").toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+};
+
+/** Pure predicate checking whether a keyboard event matches a declarative shortcut spec. */
+export const matchesKeyboardShortcut = (
+  event: KeyboardShortcutEventLike,
+  spec: KeyboardShortcutSpec,
+  isMac = false
+): boolean => {
+  if (event.key.toLowerCase() !== spec.key.toLowerCase()) {
+    return false;
+  }
+  const hasMod = spec.mod === true;
+  const wantMeta = hasMod ? isMac : spec.meta === true;
+  const wantCtrl = hasMod ? !isMac : spec.ctrl === true;
+  const wantAlt = spec.alt === true;
+  const wantShift = spec.shift === true;
+
+  if (
+    Boolean(event.metaKey) !== wantMeta ||
+    Boolean(event.ctrlKey) !== wantCtrl ||
+    Boolean(event.altKey) !== wantAlt ||
+    Boolean(event.shiftKey) !== wantShift
+  ) {
+    return false;
+  }
+  const bypassesInputGuard =
+    spec.allowInInput === true ||
+    hasMod ||
+    wantMeta ||
+    wantCtrl ||
+    spec.key.toLowerCase() === "escape";
+  if (!bypassesInputGuard && isEditableTarget(event.target)) {
+    return false;
+  }
+  return true;
+};
+
+export interface ShortcutTarget {
+  readonly addEventListener: (
+    type: string,
+    listener: (event: KeyboardShortcutEventLike) => void
+  ) => void;
+  readonly removeEventListener: (
+    type: string,
+    listener: (event: KeyboardShortcutEventLike) => void
+  ) => void;
+}
+
+const MAC_PLATFORM_RE = /mac|iphone|ipad/i;
+
+const detectMacPlatform = (): boolean =>
+  typeof navigator !== "undefined" &&
+  MAC_PLATFORM_RE.test(navigator.platform ?? navigator.userAgent ?? "");
+
+/**
+ * Registers declarative global keyboard shortcuts on a window/document target
+ * and returns a disposal callback.
+ */
+export const bindKeyboardShortcuts = (
+  target: ShortcutTarget,
+  shortcuts: readonly KeyboardShortcutSpec[],
+  onDispatch: (action: unknown, value?: unknown) => void,
+  isMac = detectMacPlatform()
+): (() => void) => {
+  if (shortcuts.length === 0) {
+    return () => {
+      // noop
+    };
+  }
+  const listener = (event: KeyboardShortcutEventLike) => {
+    for (const spec of shortcuts) {
+      if (matchesKeyboardShortcut(event, spec, isMac)) {
+        if (spec.preventDefault !== false) {
+          event.preventDefault?.();
+        }
+        onDispatch(spec.action, spec.value ?? true);
+        return;
+      }
+    }
+  };
+  target.addEventListener("keydown", listener);
+  return () => {
+    target.removeEventListener("keydown", listener);
+  };
+};
+
+// ---------------------------------------------------------------------------
+// Typed async browser host ports (Elm-style commands & subscriptions)
+// ---------------------------------------------------------------------------
+
+export interface BrowserPortContext {
+  readonly emit: (action: unknown, value?: unknown) => void;
+  readonly signal: AbortSignal;
+}
+
+export type BrowserPortHandler<TPayload = unknown, TResult = unknown> = (
+  payload: TPayload,
+  ctx: BrowserPortContext
+) => Promise<TResult> | TResult | undefined;
+
+export type BrowserPortSubscription = (
+  ctx: BrowserPortContext
+) => (() => void) | undefined;
+
+export interface BrowserPortAction {
+  readonly $port: string;
+  readonly onError?: unknown;
+  readonly onSuccess?: unknown;
+  readonly payload?: unknown;
+}
+
+export const isBrowserPortAction = (
+  value: unknown
+): value is BrowserPortAction =>
+  typeof value === "object" &&
+  value !== null &&
+  "$port" in value &&
+  typeof (value as { $port?: unknown }).$port === "string";
+
+export interface BrowserHostBridgeOptions {
+  readonly onDispatch: (action: unknown, value?: unknown) => void;
+  readonly onError?: (portName: string, error: unknown) => void;
+  readonly onResult?: (portName: string, result: unknown) => void;
+  readonly ports?: Readonly<Record<string, BrowserPortHandler>>;
+  readonly shortcuts?: readonly KeyboardShortcutSpec[];
+  readonly shortcutTarget?: ShortcutTarget | null;
+  readonly subscriptions?: readonly BrowserPortSubscription[];
+}
+
+export interface BrowserHostBridge {
+  readonly dispose: () => void;
+  readonly invokePort: (
+    portName: string,
+    payload?: unknown,
+    callbacks?: { readonly onError?: unknown; readonly onSuccess?: unknown }
+  ) => Promise<unknown>;
+  readonly registerPort: (name: string, handler: BrowserPortHandler) => void;
+  readonly tryHandleAction: (action: unknown, value?: unknown) => boolean;
+}
+
+const resolveShortcutTarget = (
+  override: ShortcutTarget | null | undefined
+): ShortcutTarget | null => {
+  if (override !== undefined) {
+    return override;
+  }
+  return typeof window === "undefined"
+    ? null
+    : (window as unknown as ShortcutTarget);
+};
+
+/**
+ * Creates a typed async browser host bridge for Web Workers, HTTP/SSE streams,
+ * File System Access API, clipboard, and global keyboard shortcuts.
+ */
+export const createBrowserHostBridge = (
+  options: BrowserHostBridgeOptions
+): BrowserHostBridge => {
+  const controller = new AbortController();
+  const registry = new Map<string, BrowserPortHandler>(
+    Object.entries(options.ports ?? {})
+  );
+  const cleanups: (() => void)[] = [];
+
+  const ctx: BrowserPortContext = {
+    emit: (action, value) => {
+      if (!controller.signal.aborted) {
+        options.onDispatch(action, value);
+      }
+    },
+    signal: controller.signal,
+  };
+
+  for (const sub of options.subscriptions ?? []) {
+    const unsub = sub(ctx);
+    if (typeof unsub === "function") {
+      cleanups.push(unsub);
+    }
+  }
+
+  const reportPortError = (
+    portName: string,
+    err: unknown,
+    onErrorAction: unknown
+  ): void => {
+    if (controller.signal.aborted) {
+      return;
+    }
+    options.onError?.(portName, err);
+    if (onErrorAction !== undefined) {
+      const msg = err instanceof Error ? err.message : String(err);
+      ctx.emit(onErrorAction, msg);
+    }
+  };
+
+  const invokePort = async (
+    portName: string,
+    payload?: unknown,
+    callbacks?: { readonly onError?: unknown; readonly onSuccess?: unknown }
+  ): Promise<unknown> => {
+    const handler = registry.get(portName);
+    if (!handler) {
+      const err = new Error(`Unknown browser host port "${portName}"`);
+      reportPortError(portName, err, callbacks?.onError);
+      throw err;
+    }
+    try {
+      const result = await handler(payload, ctx);
+      if (!controller.signal.aborted) {
+        options.onResult?.(portName, result);
+        if (callbacks?.onSuccess !== undefined) {
+          ctx.emit(callbacks.onSuccess, result);
+        }
+      }
+      return result;
+    } catch (err) {
+      reportPortError(portName, err, callbacks?.onError);
+      throw err;
+    }
+  };
+
+  const tryHandleAction = (action: unknown, value?: unknown): boolean => {
+    if (!isBrowserPortAction(action)) {
+      return false;
+    }
+    const payload = action.payload === undefined ? value : action.payload;
+    invokePort(action.$port, payload, {
+      onError: action.onError,
+      onSuccess: action.onSuccess,
+    }).catch(() => {
+      // Handled via onError callback and port error hook.
+    });
+    return true;
+  };
+
+  if (options.shortcuts && options.shortcuts.length > 0) {
+    const target = resolveShortcutTarget(options.shortcutTarget);
+    if (target) {
+      cleanups.push(
+        bindKeyboardShortcuts(target, options.shortcuts, (action, value) => {
+          if (!tryHandleAction(action, value)) {
+            ctx.emit(action, value);
+          }
+        })
+      );
+    }
+  }
+
+  const registerPort = (name: string, handler: BrowserPortHandler): void => {
+    registry.set(name, handler);
+  };
+
+  const dispose = (): void => {
+    if (controller.signal.aborted) {
+      return;
+    }
+    controller.abort();
+    for (const cleanup of cleanups) {
+      try {
+        cleanup();
+      } catch {
+        // Ignore cleanup errors on teardown.
+      }
+    }
+    cleanups.length = 0;
+  };
+
+  return {
+    dispose,
+    invokePort,
+    registerPort,
+    tryHandleAction,
+  };
+};
+
+// ---------------------------------------------------------------------------
+// Artifact mounter
+// ---------------------------------------------------------------------------
+
 export interface MountArtifactOptions extends RenderUiOptions {
   readonly onError?: (message: string) => void;
+  readonly onPortError?: (portName: string, error: unknown) => void;
+  readonly onPortResult?: (portName: string, result: unknown) => void;
   readonly onProgramLoaded?: (source: string) => void;
+  readonly ports?: Readonly<Record<string, BrowserPortHandler>>;
+  readonly shortcuts?: readonly KeyboardShortcutSpec[];
+  readonly shortcutTarget?: ShortcutTarget | null;
+  readonly subscriptions?: readonly BrowserPortSubscription[];
 }
 
 /**
  * Mounts a live, interactive Lion program into `container` entirely in the
- * browser using `createUiSession` + `renderUi`.
+ * browser using `createUiSession` + `renderUi`, with optional typed async
+ * browser host ports and global keyboard shortcuts.
  */
 export const mountLionArtifact = (
   container: HTMLElement,
@@ -43,6 +371,27 @@ export const mountLionArtifact = (
   let inFlight = false;
   let queued: { readonly action: unknown; readonly value: unknown } | null =
     null;
+
+  const enqueueDispatch = (action: unknown, value: unknown) => {
+    queued = { action, value };
+    flushDispatch();
+  };
+
+  const bridge = createBrowserHostBridge({
+    onDispatch: (action, value) => enqueueDispatch(action, value),
+    onError: (portName, err) => {
+      options.onPortError?.(portName, err);
+    },
+    onResult: (portName, res) => {
+      options.onPortResult?.(portName, res);
+    },
+    ...(options.ports ? { ports: options.ports } : {}),
+    ...(options.shortcuts ? { shortcuts: options.shortcuts } : {}),
+    ...(options.shortcutTarget === undefined
+      ? {}
+      : { shortcutTarget: options.shortcutTarget }),
+    ...(options.subscriptions ? { subscriptions: options.subscriptions } : {}),
+  });
 
   const flushDispatch = () => {
     if (inFlight || queued === null) {
@@ -67,8 +416,9 @@ export const mountLionArtifact = (
       renderUi(value, container, {
         ...options,
         onAction: (action, val) => {
-          queued = { action, value: val };
-          flushDispatch();
+          if (!bridge.tryHandleAction(action, val)) {
+            enqueueDispatch(action, val);
+          }
         },
       });
       return;
@@ -92,7 +442,12 @@ export const mountLionArtifact = (
       .catch(showError);
 
   load(program);
-  return { load, session };
+  return {
+    bridge,
+    dispose: () => bridge.dispose(),
+    load,
+    session,
+  };
 };
 
 /** Auto-boots standalone HTML pages generated by `buildPublicArtifactHtml`. */

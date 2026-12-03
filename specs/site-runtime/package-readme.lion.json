@@ -1,0 +1,909 @@
+{
+  "module": "site-runtime-package-readme",
+  "target": "packages/site-runtime/src/package-readme.ts",
+  "tier": "compiled-module",
+  "description": "Pure @lionlang/core npm README generator from root README.md.",
+  "interfaces": {
+    "private:Line": "{\n  /** Whether the line is part of a fenced block, its fences included. */\n  readonly code: boolean;\n  readonly text: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "REPOSITORY",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "https://github.com/andrueandersoncs/lion"
+      ]
+    },
+    {
+      "name": "LANGUAGE",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "Basic Usage"
+        ],
+        [
+          "quote",
+          "Custom Environment"
+        ],
+        [
+          "quote",
+          "Expression Model"
+        ],
+        [
+          "quote",
+          "Special Forms"
+        ],
+        [
+          "quote",
+          "Logic"
+        ],
+        [
+          "quote",
+          "Schemas"
+        ],
+        [
+          "quote",
+          "Standard Library"
+        ],
+        [
+          "quote",
+          "Host Interop"
+        ]
+      ]
+    },
+    {
+      "name": "NOTE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "<!-- Written from the repository's README.md by `bun run --cwd packages/site-runtime docs`. Edit README.md, not this file. -->"
+      ]
+    },
+    {
+      "name": "FENCE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "```"
+      ]
+    },
+    {
+      "name": "SECTION",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "## "
+      ]
+    },
+    {
+      "name": "HEADING",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^#{1,6} (.*)$",
+        ""
+      ]
+    },
+    {
+      "name": "LINK",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\]\\(([^)\\s]+)\\)",
+        "g"
+      ]
+    },
+    {
+      "name": "ADDRESS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^[a-z][a-z0-9+.-]*:",
+        "i"
+      ]
+    },
+    {
+      "name": "NOT_IN_ANCHOR",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "[^\\p{L}\\p{N}_\\- ]",
+        "gu"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "linesOf",
+      "export": false,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "readonly Line[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "fenced",
+          false
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              "text",
+              "split",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "line",
+                  ""
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "fence",
+                  [
+                    ".call",
+                    "line",
+                    "startsWith",
+                    "FENCE"
+                  ]
+                ],
+                [
+                  "define",
+                  "code",
+                  [
+                    "or",
+                    "fenced",
+                    "fence"
+                  ]
+                ],
+                [
+                  "set!",
+                  "fenced",
+                  [
+                    "cond",
+                    [
+                      "fence",
+                      [
+                        "not",
+                        "fenced"
+                      ]
+                    ],
+                    [
+                      "else",
+                      "fenced"
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "code": "code",
+                    "text": "line"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "anchorOf",
+      "export": true,
+      "params": [
+        [
+          "heading",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          ".call",
+          [
+            ".call",
+            "heading",
+            "toLowerCase"
+          ],
+          "replace",
+          "NOT_IN_ANCHOR",
+          [
+            "quote",
+            ""
+          ]
+        ],
+        "replaceAll",
+        [
+          "quote",
+          " "
+        ],
+        [
+          "quote",
+          "-"
+        ]
+      ]
+    },
+    {
+      "name": "sectionOf",
+      "export": false,
+      "params": [
+        [
+          "line",
+          "Line"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "not",
+              [
+                ".",
+                "line",
+                "code"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "line",
+                "text"
+              ],
+              "startsWith",
+              "SECTION"
+            ]
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "line",
+              "text"
+            ],
+            "slice",
+            [
+              ".",
+              "SECTION",
+              "length"
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "leads",
+      "export": false,
+      "params": [
+        [
+          "anchors",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        "lambda",
+        [
+          [
+            "target",
+            "string"
+          ]
+        ],
+        [
+          "begin",
+          [
+            "if",
+            [
+              ".call",
+              "ADDRESS",
+              "test",
+              "target"
+            ],
+            [
+              "return",
+              "target"
+            ]
+          ],
+          [
+            "if",
+            [
+              ".call",
+              "target",
+              "startsWith",
+              [
+                "quote",
+                "#"
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    "anchors",
+                    "has",
+                    [
+                      ".call",
+                      "target",
+                      "slice",
+                      1
+                    ]
+                  ],
+                  "target"
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    "REPOSITORY",
+                    "target"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "template",
+              "REPOSITORY",
+              [
+                "quote",
+                "/blob/main/"
+              ],
+              "target"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "relinked",
+      "export": false,
+      "params": [
+        [
+          "text",
+          "string"
+        ],
+        [
+          "to",
+          "(target: string) => string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          ".call",
+          [
+            ".call",
+            "text",
+            "split",
+            [
+              "quote",
+              "`"
+            ]
+          ],
+          "map",
+          [
+            "lambda",
+            [
+              [
+                "part",
+                ""
+              ],
+              [
+                "index",
+                ""
+              ]
+            ],
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    "number/remainder",
+                    "index",
+                    2
+                  ],
+                  0
+                ],
+                [
+                  ".call",
+                  "part",
+                  "replace",
+                  "LINK",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "_",
+                        ""
+                      ],
+                      [
+                        "target",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "]("
+                      ],
+                      [
+                        "to",
+                        "target"
+                      ],
+                      [
+                        "quote",
+                        ")"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                "part"
+              ]
+            ]
+          ]
+        ],
+        "join",
+        [
+          "quote",
+          "`"
+        ]
+      ]
+    },
+    {
+      "name": "packageReadme",
+      "export": true,
+      "params": [
+        [
+          "readme",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "kept",
+          [
+            "array/make"
+          ],
+          "Line[]"
+        ],
+        [
+          "define",
+          "left",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "let",
+          "keeping",
+          true
+        ],
+        [
+          "for-of",
+          "line",
+          [
+            "linesOf",
+            "readme"
+          ],
+          [
+            "define",
+            "title",
+            [
+              "sectionOf",
+              "line"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "title",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "block",
+              [
+                "set!",
+                "keeping",
+                [
+                  ".call",
+                  "LANGUAGE",
+                  "includes",
+                  "title"
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "left",
+                  "push",
+                  [
+                    "spread",
+                    [
+                      "cond",
+                      [
+                        "keeping",
+                        [
+                          "array/make"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "array/make",
+                          "title"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "kept",
+              "push",
+              [
+                "spread",
+                [
+                  "cond",
+                  [
+                    "keeping",
+                    [
+                      "array/make",
+                      "line"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "anchors",
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              "kept",
+              "flatMap",
+              [
+                "lambda",
+                [
+                  [
+                    "line",
+                    ""
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "heading",
+                    [
+                      "cond",
+                      [
+                        [
+                          ".",
+                          "line",
+                          "code"
+                        ],
+                        [
+                          "null"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          ".call",
+                          "HEADING",
+                          "exec",
+                          [
+                            ".",
+                            "line",
+                            "text"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          "heading",
+                          [
+                            "null"
+                          ]
+                        ],
+                        [
+                          "array/make"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "array/make",
+                          [
+                            "anchorOf",
+                            [
+                              "??",
+                              [
+                                "index",
+                                "heading",
+                                1
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "to",
+          [
+            "leads",
+            "anchors"
+          ]
+        ],
+        [
+          "define",
+          "body",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                "kept",
+                "map",
+                [
+                  "lambda",
+                  [
+                    [
+                      "line",
+                      ""
+                    ]
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        ".",
+                        "line",
+                        "code"
+                      ],
+                      [
+                        ".",
+                        "line",
+                        "text"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "relinked",
+                        [
+                          ".",
+                          "line",
+                          "text"
+                        ],
+                        "to"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "join",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            "trimEnd"
+          ]
+        ],
+        [
+          "define",
+          "more",
+          [
+            "array/make",
+            [
+              "quote",
+              "## More"
+            ],
+            [
+              "quote",
+              ""
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "This page is the language part of [the README of Lion's repository]("
+              ],
+              "REPOSITORY",
+              [
+                "quote",
+                "#readme). That README goes on to:"
+              ]
+            ],
+            [
+              "quote",
+              ""
+            ],
+            [
+              "spread",
+              [
+                ".call",
+                "left",
+                "map",
+                [
+                  "lambda",
+                  [
+                    [
+                      "title",
+                      ""
+                    ]
+                  ],
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "- ["
+                    ],
+                    "title",
+                    [
+                      "quote",
+                      "]("
+                    ],
+                    "REPOSITORY",
+                    [
+                      "quote",
+                      "#"
+                    ],
+                    [
+                      "anchorOf",
+                      "title"
+                    ],
+                    [
+                      "quote",
+                      ")"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              ".call",
+              [
+                "array/make",
+                "NOTE",
+                [
+                  "quote",
+                  ""
+                ],
+                "body",
+                [
+                  "quote",
+                  ""
+                ],
+                [
+                  "spread",
+                  "more"
+                ]
+              ],
+              "join",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

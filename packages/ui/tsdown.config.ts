@@ -3,6 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: [
     "src/index.ts",
+    "src/barrel.ts",
     "src/dom.ts",
     "src/vdom.ts",
     "src/lower-ui.ts",

@@ -1,10 +1,10 @@
+// Generated from specs/ui/dom.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Zero-dependency, XSS-safe DOM renderer (`@lionlang/ui/dom`).
+ * DOM mounting and SSR entry helpers for @lionlang/ui.
  *
- * All 40 `ui/*` kinds are lowered purely into `DomVNode` trees by
- * `lowerUiToVNode()` and patched into the live DOM by ONE single verified
- * `patchDom()` reconciler (`./vdom.ts` backed by `specs/ui-vdom-kernel.lion.json`).
+ * Formally verified in Lion (`proof/valid?` = true):
  */
+
 import { lowerUiToVNode } from "./lower-ui.ts";
 import type { UiNode } from "./types.ts";
 import { patchDom } from "./vdom.ts";
@@ -21,13 +21,12 @@ export interface RenderUiOptions {
 }
 
 const OPEN_SELECTS = new Set<HTMLElement>();
+
 const OUTSIDE_WIRED = new WeakSet<Document>();
 
 const closeSelect = (root: HTMLElement): void => {
   root.classList.remove("is-open");
-  const trigger = root.querySelector<HTMLButtonElement>(
-    "[data-select-trigger]"
-  );
+  const trigger = root.querySelector<HTMLButtonElement>("[data-select-trigger]");
   const menu = root.querySelector<HTMLElement>("[data-select-menu]");
   trigger?.setAttribute("aria-expanded", "false");
   if (menu) {
@@ -37,20 +36,18 @@ const closeSelect = (root: HTMLElement): void => {
 };
 
 const toggleSelect = (root: HTMLElement): void => {
-  const trigger = root.querySelector<HTMLButtonElement>(
-    "[data-select-trigger]"
-  );
+  const trigger = root.querySelector<HTMLButtonElement>("[data-select-trigger]");
   const menu = root.querySelector<HTMLElement>("[data-select-menu]");
-  if (!(trigger && menu)) {
+  if (!((trigger && menu))) {
     return;
   }
   const opening = menu.hidden;
-  for (const other of [...OPEN_SELECTS]) {
+  for (const other of [...(OPEN_SELECTS)]) {
     if (other !== root) {
       closeSelect(other);
     }
   }
-  menu.hidden = !opening;
+  menu.hidden = !(opening);
   root.classList.toggle("is-open", opening);
   trigger.setAttribute("aria-expanded", String(opening));
   if (opening) {
@@ -61,46 +58,32 @@ const toggleSelect = (root: HTMLElement): void => {
 };
 
 const ensureOutsideDismiss = (doc: Document): void => {
-  if (OUTSIDE_WIRED.has(doc) || typeof doc.addEventListener !== "function") {
+  if (OUTSIDE_WIRED.has(doc) || ((typeof doc.addEventListener) !== "function")) {
     return;
   }
   OUTSIDE_WIRED.add(doc);
-  doc.addEventListener("pointerdown", (event) => {
-    const target = event.target as Node | null;
-    for (const root of [...OPEN_SELECTS]) {
-      if (!(target && root.contains(target))) {
-        closeSelect(root);
-      }
+  doc.addEventListener("pointerdown", ((event) => {
+  const target = event.target as Node | null;
+  for (const root of [...(OPEN_SELECTS)]) {
+    if (!((target && root.contains(target)))) {
+      closeSelect(root);
     }
-  });
-  doc.addEventListener("keydown", (event) => {
-    if ((event as KeyboardEvent).key === "Escape") {
-      for (const root of [...OPEN_SELECTS]) {
-        closeSelect(root);
-      }
+  }
+}));
+  doc.addEventListener("keydown", ((event) => {
+  if (((event as KeyboardEvent)).key === "Escape") {
+    for (const root of [...(OPEN_SELECTS)]) {
+      closeSelect(root);
     }
-  });
+  }
+}));
 };
 
-/**
- * Renders (or patches in place) a Lion UI node into `container` via pure
- * `lowerUiToVNode` + the single verified `patchDom` kernel.
- */
-export const renderUi = (
-  node: UiNode,
-  container: HTMLElement,
-  options: RenderUiOptions = {}
-): void => {
+export const renderUi = (node: UiNode, container: HTMLElement, options: RenderUiOptions = {  }): void => {
   if (options.theme) {
     container.dataset.lionTheme = options.theme;
   }
   ensureOutsideDismiss(container.ownerDocument);
-  const vnode = lowerUiToVNode(node, {
-    ...(options.classes ? { classes: options.classes } : {}),
-    ...(options.onAction ? { onAction: options.onAction } : {}),
-    onSelectClose: closeSelect,
-    onSelectToggle: toggleSelect,
-    ...(options.unstyled === undefined ? {} : { unstyled: options.unstyled }),
-  });
+  const vnode = lowerUiToVNode(node, { ...((options.classes ? { "classes": options.classes } : {  })), ...((options.onAction ? { "onAction": options.onAction } : {  })), "onSelectClose": closeSelect, "onSelectToggle": toggleSelect, ...((options.unstyled === undefined ? {  } : { "unstyled": options.unstyled })) });
   patchDom(container, vnode);
 };

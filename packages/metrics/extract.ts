@@ -20,6 +20,7 @@ import { load } from "./src/lion.ts";
 import { findStaleMutations } from "./src/mutation.ts";
 import { MUTATIONS } from "./src/mutations.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
+import { syncSpecTargetManifest } from "./src/spec-manifest.ts";
 
 const runBootstrap = (lion: Parameters<typeof verifyBootstrapFixedPoint>[0]) =>
   Effect.gen(function* () {
@@ -134,6 +135,11 @@ const main = Effect.gen(function* () {
 
   const selectedSpecs = selectSpecs(process.argv.slice(2), changedOnly);
   if (selectedSpecs !== undefined && selectedSpecs.length === 0) {
+    const manifestSync = syncSpecTargetManifest(REPOSITORY, checkOnly);
+    if (!manifestSync.ok) {
+      reportExtractionResults([], manifestSync.drift, checkOnly, false);
+      return;
+    }
     console.log(
       "Lion verified extraction CHECK PASSED (0 changed specs to verify)"
     );
@@ -146,7 +152,17 @@ const main = Effect.gen(function* () {
     checkOnly,
     selectedSpecs
   );
-  reportExtractionResults(results, drift, checkOnly, ok);
+  const combinedDrift = [...drift];
+  if (selectedSpecs !== undefined && ok && changedOnly) {
+    const manifestSync = syncSpecTargetManifest(REPOSITORY, checkOnly);
+    combinedDrift.push(...manifestSync.drift);
+  }
+  reportExtractionResults(
+    results,
+    combinedDrift,
+    checkOnly,
+    ok && combinedDrift.length === 0
+  );
 });
 
 if (import.meta.main) {

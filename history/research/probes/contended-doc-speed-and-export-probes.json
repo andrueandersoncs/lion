@@ -4,16 +4,16 @@
     "area": "docs",
     "program": [
       "begin",
-      ["define", "spd", ["repo/read", "packages/site-runtime/src/example-speed.ts"]],
+      ["define", "spdExports", ["repo/exports", "packages/site-runtime/src/example-speed.ts"]],
       ["define", "bld", ["repo/read", "packages/site-runtime/build-docs.ts"]],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "spd", "export const MAX_SLOW_EXAMPLE_RETRIES"],
-            ["string/includes", "spd", "export const slowExampleRetryDelayMs"],
-            ["string/includes", "spd", "export const formatSlowExampleDetail"],
+            ["array/includes?", "spdExports", "MAX_SLOW_EXAMPLE_RETRIES"],
+            ["array/includes?", "spdExports", "slowExampleRetryDelayMs"],
+            ["array/includes?", "spdExports", "formatSlowExampleDetail"],
             ["string/includes", "bld", ["quote", "proof/prove"]],
             ["string/includes", "bld", "slowExampleRetryDelayMs"]
           ],

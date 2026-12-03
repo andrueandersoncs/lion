@@ -1,0 +1,84 @@
+{
+  "module": "metrics-reach-health-kernel",
+  "target": "packages/metrics/src/reach-health-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified pure straggler threshold and command-test classification kernel for @lionlang/metrics.",
+  "functions": [
+    {
+      "name": "isCommandTestName",
+      "doc": "Returns true for command-style reach-map entries containing ': '.",
+      "params": [["testName", "string"]],
+      "returns": "boolean",
+      "body": ["string/includes", "testName", ": "]
+    },
+    {
+      "name": "isDurationStraggler",
+      "doc": "True iff test wall-clock duration meets or exceeds maxSeconds.",
+      "params": [
+        ["seconds", "number"],
+        ["maxSeconds", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/greaterThanOrEqualTo", "seconds", "maxSeconds"]
+    },
+    {
+      "name": "isShareStraggler",
+      "doc": "True iff package total meets minPkgSeconds and test share meets or exceeds maxShare.",
+      "params": [
+        ["pkgTotal", "number"],
+        ["minPkgSeconds", "number"],
+        ["seconds", "number"],
+        ["maxShare", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "pkgTotal", 0],
+        ["number/greaterThanOrEqualTo", "pkgTotal", "minPkgSeconds"],
+        ["number/greaterThanOrEqualTo", "seconds", ["number/multiply", "pkgTotal", "maxShare"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isDurationStraggler is monotone in duration and isShareStraggler is always false below minPkgSeconds",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?s1", "?s2", "?max", "?pkgTotal", "?minPkg"],
+          [
+            "and",
+            ["schema/fits?", "?s1", "value/integer?"],
+            ["schema/fits?", "?s2", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            ["schema/fits?", "?pkgTotal", "value/integer?"],
+            ["schema/fits?", "?minPkg", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?s1", "?s2"],
+                ["isDurationStraggler", "?s1", "?max"],
+                ["not", ["isDurationStraggler", "?s2", "?max"]]
+              ],
+              [
+                "and",
+                ["number/lessThan", "?pkgTotal", "?minPkg"],
+                ["isShareStraggler", "?pkgTotal", "?minPkg", "?s1", 1]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isCommandTestName identifies command checks vs file test paths",
+      "goal": [
+        "and",
+        ["=", ["isCommandTestName", "packages/history: history check"], true],
+        ["=", ["isCommandTestName", "packages/core/src/logic/tests/model.test.ts"], false]
+      ]
+    }
+  ]
+}

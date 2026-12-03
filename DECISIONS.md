@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 457 questions have been decided, 237 records explain them, and of what the records assert, 1238 hold when Lion is run, 0 are broken, 629 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 460 questions have been decided, 240 records explain them, and of what the records assert, 1254 hold when Lion is run, 0 are broken, 632 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -462,7 +462,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity`](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) | `snapshot-invariant-db-as-of-grid-row-sound-new-file-consumer-scoping-and-single-policy-modularity-extension` | [Eliminate db/as-of snapshot pair surprise, scope new_file blast radius in affected, and consolidate overlapping policy modularity extensions](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) |
 | 2026-12-03 | [`policy-modularity-vitest-shared-config-and-playbook`](#policy-modularity-vitest-shared-config-and-playbook) | `modular-ast-policy-gates-and-canonical-playbook` | [Enforce modular policy architecture, AST-verified shared Vitest configs, and canonical anti-recurrence agent playbook](#policy-modularity-vitest-shared-config-and-playbook) |
 | 2026-12-03 | [`research-core-parity-and-history-day-cache`](#research-core-parity-and-history-day-cache) | `sync-research-core-parity-local-day-cache-and-spec-first-guideline` | [Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule](#research-core-parity-and-history-day-cache) |
+| 2026-12-03 | [`multi-package-spec-extraction-design`](#multi-package-spec-extraction-design) | `multi-package-spec-extraction-and-declarative-esm-barrels` | [Multi-package recursive spec extraction, declarative ESM barrels, and host-boundary ratchet](#multi-package-spec-extraction) |
+| 2026-12-03 | [`outer-pure-spec-extraction-design`](#outer-pure-spec-extraction-design) | `outer-pure-spec-extraction-and-spec-native-policy` | [Extract pure zero-I/O outer modules as verified Lion specs and add spec-native Datalog policy](#outer-pure-spec-extraction) |
 | 2026-12-03 | [`freehand-stage1-agent-harness`](#freehand-stage1-agent-harness) | `declarative-freehand-stage1-harness` | [Implement Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics](#freehand-stage1-agent-harness) |
+| 2026-12-03 | [`ui-upgrades-and-repl-prune-design`](#ui-upgrades-and-repl-prune-design) | `ui-upgrades-and-repl-prune` | [Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps](#ui-upgrades-and-repl-prune) |
 
 <a id="program-representation"></a>
 
@@ -10659,6 +10662,71 @@ Recorded 2026-12-03 in `history/notes/research-core-parity-and-history-day-cache
 - Holds when Lion is run: rule `guidelines-spec-first-anti-workaround-rule` holds. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
 - Holds when Lion is run: `guidelines-codify-spec-first-anti-workaround` is `documented`. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
 
+<a id="multi-package-spec-extraction-design"></a>
+
+## multi-package-spec-extraction-design
+
+Now: `multi-package-spec-extraction-and-declarative-esm-barrels`.
+
+- 2026-12-03 `multi-package-spec-extraction-design`: `multi-package-spec-extraction-and-declarative-esm-barrels` over `flat-specs-and-manual-exclusions`, `runtime-dynamic-import-auto-discovery`: "Extend bun run extract to recursively discover specs/<pkg>/**/*.lion.json (preserving --changed and transitive fromSpec tracking), drive .gitattributes merge=lion-generated and biome.jsonc exclusions from a single policy/spec-targets.json manifest, synthesize declarative static ESM barrels and registries in extract-ts-core.ts and specs/lion-compiler.lion.json (verified by Stage 1 === Stage 2 === Stage 0 bootstrap), and enforce a per-package thin host-boundary ratchet with acyclic staged bootstrap in policy/invariants/outer-host-boundary.json." (`multi-package-spec-extraction.json`)
+
+<a id="multi-package-spec-extraction"></a>
+
+### Multi-package recursive spec extraction, declarative ESM barrels, and host-boundary ratchet
+
+Recorded 2026-12-03 in `history/notes/multi-package-spec-extraction.json`.
+
+**Context.** Before Milestone 1 of full-repo-spec-extraction, listSpecFiles only read flat specs/*.lion.json, .gitattributes did not mark spec-generated .ts targets as merge=lion-generated, biome.jsonc required manual exclusions for each non-core target, LionModuleSpec lacked declarative static ESM barrel/registry synthesis, and no policy invariant ratcheted outer-package host boundaries or staged bootstrap acyclicity.
+
+**Decision.** Extend bun run extract to recursively discover specs/<pkg>/**/*.lion.json (preserving --changed and transitive fromSpec tracking), drive .gitattributes merge=lion-generated and biome.jsonc exclusions from a single policy/spec-targets.json manifest, synthesize declarative static ESM barrels and registries in extract-ts-core.ts and specs/lion-compiler.lion.json (verified by Stage 1 === Stage 2 === Stage 0 bootstrap), and enforce a per-package thin host-boundary ratchet with acyclic staged bootstrap in policy/invariants/outer-host-boundary.json. Recursive specs/<pkg>/**/*.lion.json discovery and single policy/spec-targets.json manifest sync drive .gitattributes merge=lion-generated and biome.jsonc generated-target exclusions automatically. Declarative static ESM barrel and registry synthesis in extract-ts-core.ts and specs/lion-compiler.lion.json emits deterministic sorted ESM imports, re-exports, and array/record registries across outer packages. Per-package thin host-boundary policy ratchet in policy/invariants/outer-host-boundary.json enforces per-package pure/host ceilings and acyclic staged bootstrap across all 10 packages.
+
+**Consequences.** Every extracted TypeScript target across all 10 packages auto-resolves on git merge via merge=lion-generated, stays excluded from Biome without manual edits, supports declarative static ESM barrel synthesis with Stage 1 === Stage 2 === Stage 0 fixed-point parity, and is governed by a ratcheted per-package host-boundary policy invariant.
+
+**Alternatives considered.**
+
+- Keep flat specs/*.lion.json discovery and manual biome.jsonc / .gitattributes exclusions. Breaks down across 10 workspace packages, requires manual Biome/gitattributes edits per spec, and leaves handwritten outer barrels prone to merge conflicts.
+- Use runtime dynamic import() directory auto-discovery for all outer registries. 8 of 10 Lion workspace packages (80%) are statically bundled with tsdown, Vite, or bun build, which cannot bundle dynamic runtime import(variable) expressions.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `multi-package-spec-extraction-design`: `multi-package-spec-extraction-and-declarative-esm-barrels`. "Extend bun run extract to recursively discover specs/<pkg>/**/*.lion.json (preserving --changed and transitive fromSpec tracking), drive .gitattributes merge=lion-generated and biome.jsonc exclusions from a single policy/spec-targets.json manifest, synthesize declarative static ESM barrels and registries in extract-ts-core.ts and specs/lion-compiler.lion.json (verified by Stage 1 === Stage 2 === Stage 0 bootstrap), and enforce a per-package thin host-boundary ratchet with acyclic staged bootstrap in policy/invariants/outer-host-boundary.json."
+- Holds when Lion is run: rule `spec-target-manifest-single-source` holds. "Recursive specs/<pkg>/**/*.lion.json discovery and single policy/spec-targets.json manifest sync drive .gitattributes merge=lion-generated and biome.jsonc generated-target exclusions automatically."
+- Holds when Lion is run: `spec-target-manifest-sync` is `synced`. "Recursive specs/<pkg>/**/*.lion.json discovery and single policy/spec-targets.json manifest sync drive .gitattributes merge=lion-generated and biome.jsonc generated-target exclusions automatically."
+- Holds when Lion is run: `declarative-esm-barrel-synthesis` is `supported`. "Declarative static ESM barrel and registry synthesis in extract-ts-core.ts and specs/lion-compiler.lion.json emits deterministic sorted ESM imports, re-exports, and array/record registries across outer packages."
+- Holds when Lion is run: `outer-host-boundary-policy-ratchet` is `enforced`. "Per-package thin host-boundary policy ratchet in policy/invariants/outer-host-boundary.json enforces per-package pure/host ceilings and acyclic staged bootstrap across all 10 packages."
+
+<a id="outer-pure-spec-extraction-design"></a>
+
+## outer-pure-spec-extraction-design
+
+Now: `outer-pure-spec-extraction-and-spec-native-policy`.
+
+- 2026-12-03 `outer-pure-spec-extraction-design`: `outer-pure-spec-extraction-and-spec-native-policy` over `handwritten-outer-pure-ts`: "Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json." (`outer-pure-spec-extraction.json`)
+
+<a id="outer-pure-spec-extraction"></a>
+
+### Extract pure zero-I/O outer modules as verified Lion specs and add spec-native Datalog policy
+
+Recorded 2026-12-03 in `history/notes/outer-pure-spec-extraction.json`.
+
+**Context.** After Milestone 1 established recursive specs/<pkg>/**/*.lion.json discovery, single-manifest sync, declarative ESM barrels, and per-package host-boundary ratchets, 37 pure zero-I/O outer modules remained handwritten across ui, site-runtime, repl, cli, history, and metrics.
+
+**Decision.** Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json. Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0. kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation. policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json.
+
+**Consequences.** All pure zero-I/O outer modules are formally generated from declarative Lion specs, outer verified-kernel functions are checked by both proof/valid? theorems and differential property tests, and structural invariants over extracted modules run directly as Lion Datalog queries over specs/**/*.lion.json.
+
+**Alternatives considered.**
+
+- Leave outer-package pure zero-I/O modules as handwritten TypeScript and keep scanning them via TS-AST policy extensions. Leaves outer-package spec coverage below 1%, forgoes formal proof/valid? kernel theorems and differential property testing on pure outer algorithms, and keeps redundant TypeScript AST policy scanners.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `outer-pure-spec-extraction-design`: `outer-pure-spec-extraction-and-spec-native-policy`. "Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json."
+- Holds when Lion is run: rule `outer-pure-modules-spec-extracted` holds. "Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0."
+- Holds when Lion is run: `outer-pure-ceiling-zero` is `ratcheted-zero`. "Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0."
+- Holds when Lion is run: `outer-kernel-differential-testing` is `enabled`. "kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation."
+- Holds when Lion is run: `spec-native-policy-queries` is `enforced`. "policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json."
+
 <a id="freehand-stage1-agent-harness"></a>
 
 ## freehand-stage1-agent-harness
@@ -10698,3 +10766,39 @@ Recorded 2026-12-03 in `history/notes/freehand-stage1-agent-harness.json`.
 - Holds when Lion is run: rule `agent-declarative-curation-lossless-invariant` holds. "declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode"
 - Holds when Lion is run: `freehand-middle-truncation-and-spill` is `supported`. "uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file"
 - Holds when Lion is run: rule `agent-uniform-middle-truncation-with-spill` holds. "uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file"
+
+<a id="ui-upgrades-and-repl-prune-design"></a>
+
+## ui-upgrades-and-repl-prune-design
+
+Now: `ui-upgrades-and-repl-prune`.
+
+- 2026-12-03 `ui-upgrades-and-repl-prune-design`: `ui-upgrades-and-repl-prune` over `keep-unused-shadcn-and-div-dialog`: "prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui" (`ui-upgrades-and-repl-prune.json`)
+
+<a id="ui-upgrades-and-repl-prune"></a>
+
+### Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps
+
+Recorded 2026-12-03 in `history/notes/ui-upgrades-and-repl-prune.json`.
+
+**Context.** Stage 1 of repl-on-lion-ui: prune 31 unused shadcn/ui files and unused Radix/chart/form deps from @lionlang/repl, and close the four @lionlang/ui capability gaps identified in research/runs/repl-on-lion-ui/report.md before migrating the REPL onto @lionlang/ui.
+
+**Decision.** We will prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui via its Lion specs (specs/ui-vdom-kernel.lion.json, specs/ui/types.lion.json, specs/ui/vdom.lion.json, specs/ui/render-rich.lion.json, specs/ui/lower-ui.lion.json) plus packages/ui/src/browser-runtime.ts, verified by property-based tests and Lion probes.
+
+**Consequences.** Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl, ratchets repl's host ceiling down by 31 files, and adds formally verified opaque island child preservation, native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast), and typed async browser host ports + global keyboard shortcuts to @lionlang/ui.
+
+**Alternatives considered.**
+
+- Keep all 53 vendored shadcn/ui components and build custom React-only wrappers for the REPL. Carries 31 completely unused shadcn files (4,383 lines) and 24 unused UI/Radix dependencies while leaving @lionlang/ui without native modal dialog focus restoration, Popover API primitives, opaque island preservation, or typed async browser ports.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-upgrades-and-repl-prune-design`: `ui-upgrades-and-repl-prune`. "prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui"
+- Holds when Lion is run: rule `repl-unused-shadcn-pruned-invariant` holds. "Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl"
+- Holds when Lion is run: rule `ui-opaque-island-preserved-invariant` holds. "adds formally verified opaque island child preservation"
+- Holds when Lion is run: rule `ui-native-dialog-and-popover-invariant` holds. "native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast)"
+- Holds when Lion is run: rule `ui-browser-async-ports-and-shortcuts-invariant` holds. "typed async browser host ports + global keyboard shortcuts"
+- Holds when Lion is run: `repl-unused-shadcn-pruned` is `supported`. "Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl"
+- Holds when Lion is run: `ui-opaque-island-preserved` is `supported`. "adds formally verified opaque island child preservation"
+- Holds when Lion is run: `ui-native-dialog-and-popover` is `supported`. "native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast)"
+- Holds when Lion is run: `ui-browser-async-ports-and-shortcuts` is `supported`. "typed async browser host ports + global keyboard shortcuts"

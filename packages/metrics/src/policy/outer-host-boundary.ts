@@ -1,0 +1,466 @@
+/**
+ * Modular policy extension enforcing:
+ * 1. Per-package thin host-boundary ratchets across all 10 workspace packages
+ *    (classifying every non-test `.ts`/`.tsx` file into generated-from-lion-spec,
+ *    pure-extractable, host-io, ts-ast-tooling, ui-jsx, stage0-seed, or
+ *    generated-external, and ratcheting pure-extractable and host-boundary counts).
+ * 2. Acyclic staged bootstrap stratification: Stage-0 compiler seed files
+ *    (`extract-ts-core.ts`, `extract-ts-barrel.ts`) must never be spec-generated
+ *    and must never import `lion-compiler.ts`, `extract-ts.ts`, or outer spec
+ *    targets; runtime imports across bootstrap layers must form a DAG (0 cycles).
+ * 3. Single spec-target manifest synchronization (`policy/spec-targets.json`,
+ *    `.gitattributes`, and `biome.jsonc` stay in sync with `specs/**\/*.lion.json`).
+ */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import ts from "typescript";
+import {
+  SPEC_TARGETS_MANIFEST_FILE,
+  syncSpecTargetManifest,
+} from "../spec-manifest.ts";
+import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
+
+export type HostBoundaryRole =
+  | "generated-external"
+  | "generated-from-lion-spec"
+  | "host-io"
+  | "pure-extractable"
+  | "stage0-seed"
+  | "ts-ast-tooling"
+  | "ui-jsx";
+
+export interface PackageBoundaryCounts {
+  readonly externalGen: number;
+  readonly generated: number;
+  readonly hostIo: number;
+  readonly pkg: string;
+  readonly pureExtractable: number;
+  readonly stage0Seed: number;
+  readonly total: number;
+  readonly tsAst: number;
+  readonly uiJsx: number;
+}
+
+export interface BootstrapEdge {
+  readonly from: string;
+  readonly to: string;
+}
+
+export interface Stage0SeedAudit {
+  readonly importsSpecTarget: boolean;
+  readonly isGenerated: boolean;
+  readonly path: string;
+}
+
+export const STAGE0_SEED_FILES: ReadonlySet<string> = new Set([
+  "packages/metrics/src/extract-ts-core.ts",
+  "packages/metrics/src/extract-ts-barrel.ts",
+]);
+
+const HOST_IMPORT_PREFIXES = [
+  "node:",
+  "bun:",
+  "bun",
+  "effect",
+  "@effect/",
+  "react",
+  "@tanstack/",
+  "vite",
+  "vitest",
+  "@playwright/",
+  "playwright",
+  "ai",
+  "@ai-sdk/",
+  "hono",
+  "zod",
+  "typescript",
+  "@xyflow/",
+  "lucide-react",
+  "elkjs",
+  "tailwindcss",
+  "cloudflare:",
+] as const;
+
+const CONFIG_ENTRY_FILES = new Set([
+  "vitest.config.ts",
+  "tsdown.config.ts",
+  "vite.config.ts",
+  "playwright.config.ts",
+]);
+
+const isTestSourceRel = (rel: string): boolean =>
+  rel.endsWith(".test.ts") ||
+  rel.endsWith(".test.tsx") ||
+  rel.includes("/tests/") ||
+  rel.includes("/e2e/");
+
+const walkPackageSources = (dir: string, out: string[]): void => {
+  if (!existsSync(dir)) {
+    return;
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name)
+  )) {
+    if (
+      entry.name === "node_modules" ||
+      entry.name === "dist" ||
+      entry.name === ".output" ||
+      entry.name.startsWith(".")
+    ) {
+      continue;
+    }
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkPackageSources(full, out);
+    } else if (
+      entry.isFile() &&
+      (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) &&
+      !entry.name.endsWith(".d.ts")
+    ) {
+      out.push(full);
+    }
+  }
+};
+
+const extractRuntimeImportSpecifiers = (
+  rel: string,
+  source: string
+): readonly string[] => {
+  const sf = ts.createSourceFile(
+    rel,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    rel.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  );
+  const out: string[] = [];
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      stmt.importClause?.isTypeOnly !== true
+    ) {
+      out.push(stmt.moduleSpecifier.text);
+    } else if (
+      ts.isExportDeclaration(stmt) &&
+      stmt.moduleSpecifier !== undefined &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      !stmt.isTypeOnly
+    ) {
+      out.push(stmt.moduleSpecifier.text);
+    }
+  }
+  return out;
+};
+
+/** Classifies a single non-test `.ts`/`.tsx` source file into its host-boundary role. */
+export const classifySourceHostRole = (
+  rel: string,
+  source: string
+): HostBoundaryRole => {
+  if (STAGE0_SEED_FILES.has(rel)) {
+    return "stage0-seed";
+  }
+  if (source.startsWith("// Generated from specs/")) {
+    return "generated-from-lion-spec";
+  }
+  if (rel.endsWith("routeTree.gen.ts")) {
+    return "generated-external";
+  }
+  if (rel.endsWith(".tsx")) {
+    return "ui-jsx";
+  }
+  const imports = extractRuntimeImportSpecifiers(rel, source);
+  if (imports.includes("typescript")) {
+    return "ts-ast-tooling";
+  }
+  const hasHostImport = imports.some((spec) =>
+    HOST_IMPORT_PREFIXES.some(
+      (prefix) => spec === prefix || spec.startsWith(prefix)
+    )
+  );
+  return hasHostImport ? "host-io" : "pure-extractable";
+};
+
+const listPackageNonTestFiles = (
+  repoRoot: string,
+  pkgDir: string
+): readonly string[] => {
+  const files: string[] = [];
+  walkPackageSources(join(pkgDir, "src"), files);
+  if (existsSync(pkgDir)) {
+    for (const entry of readdirSync(pkgDir, { withFileTypes: true }).sort(
+      (a, b) => a.name.localeCompare(b.name)
+    )) {
+      if (
+        entry.isFile() &&
+        entry.name.endsWith(".ts") &&
+        !entry.name.endsWith(".d.ts") &&
+        !CONFIG_ENTRY_FILES.has(entry.name)
+      ) {
+        files.push(join(pkgDir, entry.name));
+      }
+    }
+  }
+  return files.filter(
+    (abs) => !isTestSourceRel(relative(repoRoot, abs).replaceAll("\\", "/"))
+  );
+};
+
+const ROLE_FIELD_MAP: Readonly<
+  Record<HostBoundaryRole, keyof Omit<PackageBoundaryCounts, "pkg" | "total">>
+> = {
+  "generated-external": "externalGen",
+  "generated-from-lion-spec": "generated",
+  "host-io": "hostIo",
+  "pure-extractable": "pureExtractable",
+  "stage0-seed": "stage0Seed",
+  "ts-ast-tooling": "tsAst",
+  "ui-jsx": "uiJsx",
+};
+
+const countPackageRoles = (
+  repoRoot: string,
+  pkgDir: string,
+  pkg: string
+): PackageBoundaryCounts => {
+  const counts = {
+    externalGen: 0,
+    generated: 0,
+    hostIo: 0,
+    pureExtractable: 0,
+    stage0Seed: 0,
+    total: 0,
+    tsAst: 0,
+    uiJsx: 0,
+  };
+  for (const abs of listPackageNonTestFiles(repoRoot, pkgDir)) {
+    const rel = relative(repoRoot, abs).replaceAll("\\", "/");
+    const role = classifySourceHostRole(rel, readFileSync(abs, "utf8"));
+    counts.total += 1;
+    counts[ROLE_FIELD_MAP[role]] += 1;
+  }
+  return { pkg, ...counts };
+};
+
+/** Computes per-package host-boundary classification counts across all workspace packages. */
+export const collectPackageBoundaryCounts = (
+  repoRoot: string
+): readonly PackageBoundaryCounts[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const pkgNames = readdirSync(packagesDir, { withFileTypes: true })
+    .filter(
+      (e) =>
+        e.isDirectory() && existsSync(join(packagesDir, e.name, "package.json"))
+    )
+    .map((e) => e.name)
+    .sort();
+  return pkgNames.map((pkg) =>
+    countPackageRoles(repoRoot, join(packagesDir, pkg), pkg)
+  );
+};
+
+const resolveRelativeImport = (
+  repoRoot: string,
+  fromRel: string,
+  specifier: string
+): string | undefined => {
+  if (!specifier.startsWith(".")) {
+    return undefined;
+  }
+  const stripped = specifier.endsWith(".js")
+    ? specifier.slice(0, -3)
+    : specifier;
+  const base = resolve(dirname(join(repoRoot, fromRel)), stripped);
+  const candidates = [base, `${base}.ts`, join(base, "index.ts")];
+  const hit = candidates.find((c) => existsSync(c));
+  return hit === undefined
+    ? undefined
+    : relative(repoRoot, hit).replaceAll("\\", "/");
+};
+
+const bootstrapLayerOf = (
+  rel: string,
+  specTargets: ReadonlySet<string>
+): string | undefined => {
+  if (STAGE0_SEED_FILES.has(rel)) {
+    return "stage0-seed";
+  }
+  if (rel === "packages/metrics/src/lion-compiler.ts") {
+    return "lion-compiler";
+  }
+  if (rel === "packages/metrics/src/extract-ts.ts") {
+    return "extract-ts";
+  }
+  if (rel === "packages/metrics/src/extract-batch.ts") {
+    return "extract-batch";
+  }
+  if (rel === "packages/metrics/src/spec-manifest.ts") {
+    return "spec-manifest";
+  }
+  if (rel.startsWith("packages/core/src/")) {
+    return "core";
+  }
+  if (specTargets.has(rel)) {
+    return "outer-spec-target";
+  }
+  return undefined;
+};
+
+const inspectBootstrapFile = (
+  repoRoot: string,
+  rel: string,
+  specTargets: ReadonlySet<string>,
+  edgeSet: Set<string>,
+  edges: BootstrapEdge[]
+): Stage0SeedAudit | undefined => {
+  const abs = join(repoRoot, rel);
+  if (!existsSync(abs)) {
+    return undefined;
+  }
+  const source = readFileSync(abs, "utf8");
+  const fromLayer = bootstrapLayerOf(rel, specTargets);
+  let importsSpecTarget = false;
+  for (const spec of extractRuntimeImportSpecifiers(rel, source)) {
+    const targetRel = resolveRelativeImport(repoRoot, rel, spec);
+    if (targetRel === undefined) {
+      continue;
+    }
+    if (specTargets.has(targetRel)) {
+      importsSpecTarget = true;
+    }
+    const toLayer = bootstrapLayerOf(targetRel, specTargets);
+    if (
+      fromLayer !== undefined &&
+      toLayer !== undefined &&
+      fromLayer !== toLayer
+    ) {
+      const key = `${fromLayer}->${toLayer}`;
+      if (!edgeSet.has(key)) {
+        edgeSet.add(key);
+        edges.push({ from: fromLayer, to: toLayer });
+      }
+    }
+  }
+  return STAGE0_SEED_FILES.has(rel)
+    ? {
+        importsSpecTarget,
+        isGenerated: source.startsWith("// Generated from specs/"),
+        path: rel,
+      }
+    : undefined;
+};
+
+/** Audits bootstrap layer runtime edges and Stage-0 seed independence. */
+export const auditBootstrapStratification = (
+  repoRoot: string,
+  specTargets: ReadonlySet<string>
+): {
+  readonly edges: readonly BootstrapEdge[];
+  readonly stage0Audits: readonly Stage0SeedAudit[];
+} => {
+  const inspectedFiles = [
+    ...STAGE0_SEED_FILES,
+    "packages/metrics/src/lion-compiler.ts",
+    "packages/metrics/src/extract-ts.ts",
+    "packages/metrics/src/extract-batch.ts",
+    "packages/metrics/src/spec-manifest.ts",
+  ];
+  const edgeSet = new Set<string>();
+  const edges: BootstrapEdge[] = [];
+  const stage0Audits: Stage0SeedAudit[] = [];
+
+  for (const rel of inspectedFiles) {
+    const audit = inspectBootstrapFile(
+      repoRoot,
+      rel,
+      specTargets,
+      edgeSet,
+      edges
+    );
+    if (audit !== undefined) {
+      stage0Audits.push(audit);
+    }
+  }
+  return { edges, stage0Audits };
+};
+
+const q = (value: string): readonly ["quote", string] => ["quote", value];
+
+export const collectOuterHostBoundaryAtoms = (
+  repoRoot: string
+): readonly unknown[] => {
+  const atoms: unknown[] = [];
+  const manifestSync = syncSpecTargetManifest(repoRoot, true);
+  const specTargets = new Set<string>(manifestSync.manifest.targets);
+
+  for (const c of collectPackageBoundaryCounts(repoRoot)) {
+    const hostBoundaryCount = c.hostIo + c.tsAst + c.uiJsx + c.externalGen;
+    atoms.push([
+      "package_host_boundary",
+      q(c.pkg),
+      c.generated,
+      c.pureExtractable,
+      hostBoundaryCount,
+      c.stage0Seed,
+      c.total,
+    ]);
+  }
+
+  const { edges, stage0Audits } = auditBootstrapStratification(
+    repoRoot,
+    specTargets
+  );
+  for (const edge of edges) {
+    atoms.push(["bootstrap_edge", q(edge.from), q(edge.to)]);
+  }
+  for (const audit of stage0Audits) {
+    atoms.push([
+      "stage0_seed_status",
+      q(audit.path),
+      audit.isGenerated,
+      audit.importsSpecTarget,
+    ]);
+  }
+
+  const driftSet = new Set(manifestSync.drift);
+  const trackedManifestFiles = [
+    SPEC_TARGETS_MANIFEST_FILE,
+    ".gitattributes",
+    "biome.jsonc",
+  ];
+  for (const artifact of trackedManifestFiles) {
+    if (existsSync(join(repoRoot, artifact))) {
+      atoms.push(["spec_manifest_sync", q(artifact), !driftSet.has(artifact)]);
+    }
+  }
+
+  return atoms;
+};
+
+export const outerHostBoundaryExtension: PolicyExtensionSpec = {
+  collectAtoms: (repoRoot: string): readonly unknown[] =>
+    collectOuterHostBoundaryAtoms(repoRoot),
+  formatHint: (violation: PolicyViolationHintInput): string | undefined => {
+    if (violation.kind === "outer-pure-ceiling-exceeded") {
+      return `extract pure zero-I/O modules in packages/${violation.subject} into specs/${violation.subject}/*.lion.json (${violation.detail})`;
+    }
+    if (violation.kind === "outer-host-ceiling-exceeded") {
+      return `keep the host boundary thin in packages/${violation.subject} instead of adding handwritten host/UI modules (${violation.detail})`;
+    }
+    if (violation.kind === "bootstrap-cycle-violation") {
+      return `break the circular runtime dependency across bootstrap layer "${violation.subject}" so Stage-0 -> lion-compiler -> extract-ts -> outer specs stays acyclic`;
+    }
+    if (violation.kind === "stage0-seed-self-dependency") {
+      return `keep Stage-0 seed ${violation.subject} handwritten and free of spec-generated runtime imports (${violation.detail})`;
+    }
+    if (violation.kind === "spec-manifest-drift") {
+      return `run \`bun run extract\` to resynchronize ${violation.subject} from specs/**/*.lion.json (${violation.detail})`;
+    }
+    return undefined;
+  },
+  name: "outer-host-boundary",
+};

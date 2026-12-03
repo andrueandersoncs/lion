@@ -1,0 +1,98 @@
+[
+  {
+    "area": "editor",
+    "case": "repl-unused-shadcn-pruned",
+    "program": [
+      "begin",
+      ["define", "uiFiles", ["repo/files", "packages/repl/src/components/ui"]],
+      ["define", "pkgText", ["repo/read", "packages/repl/package.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["array/length", "uiFiles"], 22],
+            ["boolean/not", ["string/includes", "pkgText", "\"recharts\""]],
+            ["boolean/not", ["string/includes", "pkgText", "\"embla-carousel-react\""]],
+            ["boolean/not", ["string/includes", "pkgText", "\"@radix-ui/react-accordion\""]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "ui-opaque-island-preserved",
+    "program": [
+      "begin",
+      ["define", "kernelExports", ["repo/exports", "packages/ui/src/vdom-kernel.ts"]],
+      ["define", "vdomText", ["repo/read", "packages/ui/src/vdom.ts"]],
+      ["define", "richText", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "kernelExports", "shouldPatchChildren"],
+            ["string/includes", "vdomText", "shouldPatchChildren"],
+            ["string/includes", "vdomText", "preserveChildren"],
+            ["string/includes", "richText", "preserveChildren"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "ui-native-dialog-and-popover",
+    "program": [
+      "begin",
+      ["define", "typesText", ["repo/read", "packages/ui/src/types.ts"]],
+      ["define", "vdomText", ["repo/read", "packages/ui/src/vdom.ts"]],
+      ["define", "richText", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "vdomText", "showModal"],
+            ["string/includes", "vdomText", "showPopover"],
+            ["string/includes", "richText", "\"dialog\""],
+            ["string/includes", "typesText", "\"popover\""],
+            ["string/includes", "typesText", "\"menu\""],
+            ["string/includes", "typesText", "\"tooltip\""],
+            ["string/includes", "typesText", "\"palette\""],
+            ["string/includes", "typesText", "\"toast\""]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "ui-browser-async-ports-and-shortcuts",
+    "program": [
+      "begin",
+      ["define", "exports", ["repo/exports", "packages/ui/src/browser-runtime.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "exports", "createBrowserHostBridge"],
+            ["array/includes?", "exports", "bindKeyboardShortcuts"],
+            ["array/includes?", "exports", "matchesKeyboardShortcut"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

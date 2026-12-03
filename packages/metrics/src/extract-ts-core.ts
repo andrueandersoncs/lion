@@ -11,6 +11,19 @@
  * - Full pure stdlib lowering (`array/*`, `string/*`, `object/*`, `value/*`, `number/*`, `boolean/*`)
  */
 
+import {
+  emitBarrel,
+  type LionBarrelSpec,
+  type LionRegisterInSpec,
+} from "./extract-ts-barrel.ts";
+
+export type {
+  LionBarrelEntrySpec,
+  LionBarrelRegistrySpec,
+  LionBarrelSpec,
+  LionRegisterInSpec,
+} from "./extract-ts-barrel.ts";
+
 export interface LionImportSpec {
   readonly from: string;
   readonly fromSpec?: string;
@@ -102,6 +115,7 @@ export interface LionReExportSpec {
 }
 
 export interface LionModuleSpec {
+  readonly barrel?: LionBarrelSpec;
   readonly classes?: readonly LionClassSpec[];
   readonly constants?: readonly LionConstantSpec[];
   readonly description: string;
@@ -114,6 +128,7 @@ export interface LionModuleSpec {
   readonly module: string;
   readonly numericMode?: "bigint" | "number";
   readonly reExports?: readonly LionReExportSpec[];
+  readonly registerIn?: readonly LionRegisterInSpec[];
   readonly statements?: readonly unknown[];
   readonly target: string;
   readonly theorems: readonly LionTheoremSpec[];
@@ -2641,8 +2656,19 @@ export const emitModuleRaw = (
   ]);
   const imported = collectImportedSet(spec.imports);
   const header = emitModuleHeader(spec, specRelPath, theorems);
-  const importBlocks = (spec.imports ?? []).map(emitImportLine);
-  const reExportBlocks = (spec.reExports ?? []).map(emitReExportLine);
+  const barrel = emitBarrel(spec.barrel, {
+    compareKey: compareImportKey,
+    emitImport: emitImportLine,
+    emitReExport: emitReExportLine,
+  });
+  const importBlocks = [
+    ...(spec.imports ?? []).map(emitImportLine),
+    ...barrel.imports,
+  ];
+  const reExportBlocks = [
+    ...(spec.reExports ?? []).map(emitReExportLine),
+    ...barrel.reExports,
+  ];
   const typeDeclBlocks = emitTypeDeclBlocks(spec);
   const constBlocks = (spec.constants ?? [])
     .filter((c) => c.afterFunctions !== true)
@@ -2720,6 +2746,7 @@ export const emitModuleRaw = (
     ...lateClassBlocks,
     ...lateConstBlocks,
     ...stmtBlocks,
+    ...barrel.registries,
     ...exportNamesBlock,
   ];
   return `${sections.join("\n\n")}\n`;
