@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 486 questions have been decided, 256 records explain them, and of what the records assert, 1335 hold when Lion is run, 0 are broken, 658 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 488 questions have been decided, 257 records explain them, and of what the records assert, 1338 hold when Lion is run, 0 are broken, 660 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -490,6 +490,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`recursive-define-lambda-binding`](#recursive-define-lambda-binding) | `recursive-define-lambda-binding` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
 | 2026-12-03 | [`extract-spec-ast-validator-into-spec-grammar-rules`](#extract-spec-ast-validator-into-spec-grammar-rules) | `lion-extracted-spec-ast-validator` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
 | 2026-12-03 | [`extract-stage0-presync-before-stage1`](#extract-stage0-presync-before-stage1) | `stage0-presync-drifted-bootstrap-specs` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
+| 2026-12-03 | [`self-refreshing-extract-bootstrap`](#self-refreshing-extract-bootstrap) | `self-refreshing-extract-bootstrap` | [Self-refreshing single-command extract --bootstrap and Stage-0 extract-ts-core modular split](#self-refreshing-bootstrap-and-stage0-split) |
+| 2026-12-03 | [`stage0-extract-core-split-and-ratchet`](#stage0-extract-core-split-and-ratchet) | `stage0-extract-core-split-and-ratchet` | [Self-refreshing single-command extract --bootstrap and Stage-0 extract-ts-core modular split](#self-refreshing-bootstrap-and-stage0-split) |
 | 2026-12-03 | [`docs-model-repo-semantic-3way-merge`](#docs-model-repo-semantic-3way-merge) | `lion-extracted-docs-model-semantic-merge` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 | 2026-12-03 | [`guideline-bullet-length-and-merge-safety-policy`](#guideline-bullet-length-and-merge-safety-policy) | `modular-docs-model-merge-safety-policy` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 
@@ -11414,6 +11416,46 @@ Recorded 2026-12-03 in `history/notes/root-stage0-presync-and-spec-ast-extractio
 Now: `stage0-presync-drifted-bootstrap-specs`.
 
 - 2026-12-03 `extract-stage0-presync-before-stage1`: `stage0-presync-drifted-bootstrap-specs` over `manual-two-step-extract-spec-sequencing`: "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only" (`root-stage0-presync-and-spec-ast-extraction.json`)
+
+<a id="self-refreshing-extract-bootstrap"></a>
+
+## self-refreshing-extract-bootstrap
+
+Now: `self-refreshing-extract-bootstrap`.
+
+- 2026-12-03 `self-refreshing-extract-bootstrap`: `self-refreshing-extract-bootstrap` over `two-step-manual-compiler-bootstrap`: "bun run extract --bootstrap verifies specs/lion-compiler.lion.json via Stage 0, refreshes packages/metrics/src/lion-compiler.ts if stale (unless --check is passed), and re-execs in a fresh process to prove Stage 1 === Stage 2 === Stage 0 in a single command." (`self-refreshing-bootstrap-and-stage0-split.json`)
+
+<a id="self-refreshing-bootstrap-and-stage0-split"></a>
+
+### Self-refreshing single-command extract --bootstrap and Stage-0 extract-ts-core modular split
+
+Recorded 2026-12-03 in `history/notes/self-refreshing-bootstrap-and-stage0-split.json`.
+
+**Context.** Editing extract-ts-core.ts and specs/lion-compiler.lion.json followed by bun run extract --bootstrap failed against stale or --stage0 theorem-header-less on-disk lion-compiler.ts until running a separate extract command first; meanwhile extract-ts-core.ts grew to 2,779/2,780 lines.
+
+**Decision.** Self-refreshing extract --bootstrap and the Stage-0 extract-ts-core split keep single-command compiler bootstrapping reliable and ratchet extract-ts-core.ts below 2600 lines. bun run extract --bootstrap verifies specs/lion-compiler.lion.json via Stage 0, refreshes packages/metrics/src/lion-compiler.ts if stale (unless --check is passed), and re-execs in a fresh process to prove Stage 1 === Stage 2 === Stage 0 in a single command. Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file.
+
+**Consequences.** Eliminates spurious two-step Stage-1 bootstrap failures after compiler edits, preserves strict read-only CI checks under --bootstrap --check, unifies escapeJsDoc in Stage-0 extract-ts-barrel.ts, and reclaims ~220 lines of headroom in extract-ts-core.ts while ratcheting its ceiling down by 180 lines.
+
+**Alternatives considered.**
+
+- Keep two-step manual extract + bootstrap and raise extract-ts-core.ts's line ceiling. Running bun run extract --bootstrap after editing extract-ts-core.ts or specs/lion-compiler.lion.json falsely fails against stale or theorem-header-less on-disk lion-compiler.ts, and raising extract-ts-core.ts's ceiling weakens the tooling-file-size-ceiling ratchet.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `self-refreshing-extract-bootstrap`: `self-refreshing-extract-bootstrap`. "bun run extract --bootstrap verifies specs/lion-compiler.lion.json via Stage 0, refreshes packages/metrics/src/lion-compiler.ts if stale (unless --check is passed), and re-execs in a fresh process to prove Stage 1 === Stage 2 === Stage 0 in a single command."
+- Stated, not checked by running Lion: decided `stage0-extract-core-split-and-ratchet`: `stage0-extract-core-split-and-ratchet`. "Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file."
+- Holds when Lion is run: rule `self-refreshing-bootstrap-and-stage0-split-invariant` holds. "Self-refreshing extract --bootstrap and the Stage-0 extract-ts-core split keep single-command compiler bootstrapping reliable and ratchet extract-ts-core.ts below 2600 lines."
+- Holds when Lion is run: `self-refreshing-extract-bootstrap` is `supported`. "bun run extract --bootstrap verifies specs/lion-compiler.lion.json via Stage 0, refreshes packages/metrics/src/lion-compiler.ts if stale (unless --check is passed), and re-execs in a fresh process to prove Stage 1 === Stage 2 === Stage 0 in a single command."
+- Holds when Lion is run: `stage0-extract-core-split-and-ratchet` is `supported`. "Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file."
+
+<a id="stage0-extract-core-split-and-ratchet"></a>
+
+## stage0-extract-core-split-and-ratchet
+
+Now: `stage0-extract-core-split-and-ratchet`.
+
+- 2026-12-03 `stage0-extract-core-split-and-ratchet`: `stage0-extract-core-split-and-ratchet` over `raise-extract-ts-core-ceiling`: "Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file." (`self-refreshing-bootstrap-and-stage0-split.json`)
 
 <a id="docs-model-repo-semantic-3way-merge"></a>
 

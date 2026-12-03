@@ -215,6 +215,7 @@ packages/metrics/src/cli-args-kernel.ts merge=lion-generated
 packages/metrics/src/codelet-credit-kernel.ts merge=lion-generated
 packages/metrics/src/codelet-credit.ts merge=lion-generated
 packages/metrics/src/docs-model-merge.ts merge=lion-generated
+packages/metrics/src/extract-bootstrap-kernel.ts merge=lion-generated
 packages/metrics/src/git-spawn-env-kernel.ts merge=lion-generated
 packages/metrics/src/grid-cases.ts merge=lion-generated
 packages/metrics/src/harness-stats-kernel.ts merge=lion-generated

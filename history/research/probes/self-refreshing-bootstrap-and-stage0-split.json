@@ -1,0 +1,52 @@
+[
+  {
+    "area": "metrics",
+    "case": "self-refreshing-extract-bootstrap",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/metrics"]],
+      ["define", "batch", ["repo/read", "packages/metrics/src/extract-batch.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specs", ["quote", "specs/metrics/extract-bootstrap-kernel.lion.json"]],
+            ["value/equals?", ["object/get", ["repo/json", "specs/metrics/extract-bootstrap-kernel.lion.json"], "tier"], ["quote", "verified-kernel"]],
+            ["number/greaterThan", ["array/length", ["object/get", ["repo/json", "specs/metrics/extract-bootstrap-kernel.lion.json"], "theorems"]], 0],
+            ["string/includes", "batch", ["quote", "refreshStage1CompilerForBootstrap"]],
+            ["string/includes", "cli", ["quote", "refreshStage1CompilerForBootstrap"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage0-extract-core-split-and-ratchet",
+    "program": [
+      "begin",
+      ["define", "barrel", ["repo/read", "packages/metrics/src/extract-ts-barrel.ts"]],
+      ["define", "core", ["repo/read", "packages/metrics/src/extract-ts-core.ts"]],
+      ["define", "ceilings", ["repo/read", "packages/metrics/src/policy/tooling-file-size-ceiling.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "barrel", ["quote", "export const escapeJsDoc"]],
+            ["string/includes", "barrel", ["quote", "export const emitModuleHeader"]],
+            ["string/includes", "barrel", ["quote", "export interface LionModuleSpec"]],
+            ["number/lessThan", ["array/length", ["string/split", "core", ["quote", "\n"]]], 2600],
+            ["string/matches?", "ceilings", ["quote", "\"packages/metrics/src/extract-ts-core\\.ts\":\\s*2600\\b"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

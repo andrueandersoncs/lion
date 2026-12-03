@@ -792,7 +792,7 @@
           "",
           "1. Update Stage 0 (`packages/metrics/src/extract-ts-core.ts`) and Stage 1 (`specs/lion-compiler.lion.json`) in lockstep.",
           "2. Prefix new compiler interop expression heads with `ts/*` (e.g. `ts/call`, `ts/await`) so they never collide with user function names.",
-          "3. Run `bun run extract` to regenerate `packages/metrics/src/lion-compiler.ts` and any affected targets, then run `bun run extract --bootstrap` to confirm exact byte-for-byte `Stage 1 === Stage 2 === Stage 0` equivalence across all specs.",
+          "3. Run `bun run extract --bootstrap` (which automatically refreshes stale `packages/metrics/src/lion-compiler.ts` from verified Stage 0 and re-execs to prove exact byte-for-byte `Stage 1 === Stage 2 === Stage 0` equivalence across all specs; pass `--bootstrap --check` in read-only CI).",
           "4. Run `bun run policy`, `bun run typecheck`, and `bun run test`.",
           "",
           "## Prefer Lion Spec Extraction Over Single-File Workarounds",

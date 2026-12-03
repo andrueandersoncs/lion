@@ -3,9 +3,14 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { measureSource } from "../code.ts";
 import {
+  bootstrapPassed,
+  needsBootstrapCompilerRefresh,
+} from "../extract-bootstrap-kernel.ts";
+import {
   validateEmittedTypeScript,
   validateSpecExpressions,
 } from "../extract-ts.ts";
+import { emitImportLine, escapeJsDoc } from "../extract-ts-barrel.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
@@ -725,5 +730,38 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
       expect(cb0).not.toContain(`"${fnName}"`);
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "extract-bootstrap-kernel never refreshes under --check, refreshes stale Stage-1 in write mode, and requires fixed-point + Stage-0 parity",
+    {
+      allMatchStage0: Schema.Boolean,
+      checkOnly: Schema.Boolean,
+      onDiskMatches: Schema.Boolean,
+      selfFixedPoint: Schema.Boolean,
+      specCount: Schema.Int.check(
+        Schema.isBetween({ maximum: 500, minimum: 0 })
+      ),
+    },
+    ({
+      allMatchStage0,
+      checkOnly,
+      onDiskMatches,
+      selfFixedPoint,
+      specCount,
+    }) => {
+      expect(needsBootstrapCompilerRefresh(onDiskMatches, true)).toBe(false);
+      expect(needsBootstrapCompilerRefresh(onDiskMatches, checkOnly)).toBe(
+        !(onDiskMatches || checkOnly)
+      );
+      expect(bootstrapPassed(selfFixedPoint, allMatchStage0, specCount)).toBe(
+        selfFixedPoint && allMatchStage0 && specCount > 0
+      );
+      expect(escapeJsDoc("a/*/b*/c")).toBe("a/*\\/b*\\/c");
+      expect(
+        emitImportLine({ from: "./x.ts", names: ["z", "a"], typeNames: ["B"] })
+      ).toBe('import { a, type B, z } from "./x.ts";');
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

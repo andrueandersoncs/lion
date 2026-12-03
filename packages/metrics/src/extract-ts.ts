@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import ts from "typescript";
 import { measureSource } from "./code.ts";
+import { definitionsForSpec, specTierOf } from "./extract-ts-barrel.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
@@ -293,24 +294,6 @@ export const emitModuleTs = (
     )
   );
 
-const definitionsForSpec = (spec: LionModuleSpec): readonly unknown[] => {
-  const fnDefs = spec.functions
-    .filter((fn) => fn.runtimeOnly !== true)
-    .map((fn) => [
-      "define",
-      fn.name,
-      [
-        "lambda",
-        fn.params.map(([p]) => (p.endsWith("?") ? p.slice(0, -1) : p)),
-        fn.body,
-      ],
-    ]);
-  const constDefs = (spec.constants ?? [])
-    .filter((c) => c.runtimeOnly !== true)
-    .map((c) => ["define", c.name, c.value]);
-  return [...fnDefs, ...constDefs];
-};
-
 const collectSpecDefinitions = (
   spec: LionModuleSpec,
   repoRoot: string | undefined,
@@ -396,23 +379,30 @@ const verifySingleTheorem = (
     };
   });
 
-const specTierOf = (
-  spec: LionModuleSpec
-): "verified-kernel" | "compiled-module" => {
-  const tier = (spec as { readonly tier?: unknown }).tier;
-  if (tier === "verified-kernel" || tier === "compiled-module") {
-    return tier;
-  }
-  return (spec.functions ?? []).some((fn) => fn.runtimeOnly === true)
-    ? "compiled-module"
-    : "verified-kernel";
-};
-
 const normalizeSpec = (spec: LionModuleSpec): LionModuleSpec => ({
   ...spec,
   functions: spec.functions ?? [],
   theorems: spec.theorems ?? [],
 });
+
+const emitVerifiedCode = (
+  normalizedSpec: LionModuleSpec,
+  specRelPath: string,
+  theorems: readonly TheoremVerificationSummary[],
+  useStage0: boolean
+): { readonly code?: string; readonly error?: string } => {
+  try {
+    return {
+      code: useStage0
+        ? normalizeTrailingNewline(
+            emitStage0Raw(normalizedSpec, specRelPath, theorems)
+          )
+        : emitModuleTs(normalizedSpec, specRelPath, theorems),
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+};
 
 /**
  * Verifies every theorem in `spec` using Lion's prover + trusted `proof/valid?`
@@ -422,7 +412,8 @@ export const verifyAndExtractSpec = (
   lion: Lion,
   spec: LionModuleSpec,
   specRelPath: string,
-  repoRoot?: string
+  repoRoot?: string,
+  options?: { readonly useStage0?: boolean }
 ): Effect.Effect<ExtractionResult> =>
   Effect.gen(function* () {
     const normalizedSpec = normalizeSpec(spec);
@@ -471,13 +462,17 @@ export const verifyAndExtractSpec = (
       };
     }
 
-    let code: string;
-    try {
-      code = emitModuleTs(normalizedSpec, specRelPath, theorems);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+    const emitted = emitVerifiedCode(
+      normalizedSpec,
+      specRelPath,
+      theorems,
+      options?.useStage0 === true
+    );
+    if (emitted.code === undefined) {
       return {
-        diagnostics: [`${normalizedSpec.target}: compiler error: ${message}`],
+        diagnostics: [
+          `${normalizedSpec.target}: compiler error: ${emitted.error ?? "unknown"}`,
+        ],
         module: normalizedSpec.module,
         ok: false,
         specPath: specRelPath,
@@ -485,13 +480,14 @@ export const verifyAndExtractSpec = (
         theorems,
       };
     }
+    const code = emitted.code;
     const syntaxErrors = validateEmittedTypeScript(code, normalizedSpec.target);
     const complexityErrors =
       syntaxErrors.length === 0
         ? checkCoreComplexityCeiling(code, normalizedSpec.target)
         : [];
     const parityErrors =
-      syntaxErrors.length === 0
+      syntaxErrors.length === 0 && options?.useStage0 !== true
         ? checkStage0Parity(normalizedSpec, specRelPath, theorems, code)
         : [];
     const diagnostics = [...parityErrors, ...syntaxErrors, ...complexityErrors];
