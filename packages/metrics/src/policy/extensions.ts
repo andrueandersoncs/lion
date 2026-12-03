@@ -1,48 +1,79 @@
 /**
- * Zero-registration directory auto-discovery for modular repository policy
- * collector extensions (`packages/metrics/src/policy/<topic>.ts`).
+ * Auto-discovered registry of modular repository policy collector extensions.
  *
- * Adding a new policy invariant requires ONLY adding:
- *   1. `policy/invariants/<topic>.json`
- *   2. `packages/metrics/src/policy/<topic>.ts` exporting a `PolicyExtensionSpec`
- *
- * Neither `policy/repo-invariants.json`, `packages/metrics/src/policy.ts`, nor
- * this file needs to be edited — eliminating append-only merge conflicts across
- * concurrent branches permanently.
+ * Adding a new policy invariant requires ONLY dropping a standalone
+ * `policy/invariants/<topic>.json` file and a collector module under
+ * `packages/metrics/src/policy/<topic>.ts` exporting a `PolicyExtensionSpec` —
+ * zero edits to `extensions.ts`, `policy.ts`, or `policy/repo-invariants.json`.
  */
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { PolicyExtensionSpec } from "./types.ts";
 
-const IGNORED_POLICY_FILES = new Set(["extensions.ts", "types.ts"]);
+const EXCLUDED_EXTENSION_FILES = new Set(["extensions.ts", "types.ts"]);
 
-/** Runtime type guard for exported `PolicyExtensionSpec` objects. */
-export const isPolicyExtensionSpec = (
-  value: unknown
-): value is PolicyExtensionSpec =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as { readonly name?: unknown }).name === "string" &&
-  (value as { readonly name: string }).name.length > 0 &&
-  typeof (value as { readonly collectAtoms?: unknown }).collectAtoms ===
-    "function";
-
-/** Returns sorted collector `.ts` filenames under `dir` (excluding infrastructure and tests). */
+/** Returns sorted plugin `.ts` filenames in `dir`, excluding registry, type, and test files. */
 export const discoverPolicyExtensionFiles = (
   dir: string = import.meta.dirname
-): readonly string[] =>
-  readdirSync(dir)
+): string[] => {
+  if (!existsSync(dir)) {
+    return [];
+  }
+  return readdirSync(dir)
     .filter(
       (file) =>
         file.endsWith(".ts") &&
         !file.endsWith(".test.ts") &&
         !file.endsWith(".d.ts") &&
-        !IGNORED_POLICY_FILES.has(file)
+        !EXCLUDED_EXTENSION_FILES.has(file)
     )
     .sort();
+};
 
-/** Auto-discovers and loads every exported `PolicyExtensionSpec` in `dir`, sorted by `name`. */
+/** Runtime type guard identifying exported `PolicyExtensionSpec` objects. */
+export const isPolicyExtensionSpec = (
+  value: unknown
+): value is PolicyExtensionSpec => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.name === "string" &&
+    candidate.name.length > 0 &&
+    typeof candidate.collectAtoms === "function"
+  );
+};
+
+/**
+ * Dynamically imports every discovered plugin file in `dir` and returns all
+ * exported `PolicyExtensionSpec` instances in deterministic name order.
+ */
+export const loadPolicyExtensionsFromDir = async (
+  dir: string = import.meta.dirname
+): Promise<readonly PolicyExtensionSpec[]> => {
+  const files = discoverPolicyExtensionFiles(dir);
+  const byName = new Map<string, PolicyExtensionSpec>();
+  for (const file of files) {
+    const mod = (await import(pathToFileURL(join(dir, file)).href)) as Record<
+      string,
+      unknown
+    >;
+    for (const exported of Object.values(mod)) {
+      if (isPolicyExtensionSpec(exported)) {
+        byName.set(exported.name, exported);
+      }
+    }
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+};
+
+/**
+ * Synchronously discovers and loads every exported `PolicyExtensionSpec` in
+ * `dir` in deterministic name order (throwing on duplicate names).
+ */
 export const discoverPolicyExtensions = (
   dir: string = import.meta.dirname
 ): readonly PolicyExtensionSpec[] => {
@@ -67,4 +98,4 @@ export const discoverPolicyExtensions = (
 };
 
 export const POLICY_EXTENSIONS: readonly PolicyExtensionSpec[] =
-  discoverPolicyExtensions();
+  await loadPolicyExtensionsFromDir(import.meta.dirname);

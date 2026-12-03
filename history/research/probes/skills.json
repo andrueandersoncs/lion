@@ -1908,7 +1908,7 @@
         "cond",
         [
           [
-            "boolean/and",
+            "and",
             [
               "boolean/and",
               [
@@ -6094,7 +6094,7 @@
         "cond",
         [
           [
-            "boolean/and",
+            "and",
             [
               "boolean/and",
               [
@@ -6327,7 +6327,7 @@
         "cond",
         [
           [
-            "boolean/and",
+            "and",
             [
               "boolean/and",
               [
@@ -14635,7 +14635,7 @@
         "cond",
         [
           [
-            "boolean/and",
+            "and",
             [
               "boolean/and",
               [
@@ -15366,9 +15366,9 @@
         "cond",
         [
           [
-            "boolean/and",
+            "and",
             [
-              "boolean/and",
+              "and",
               [
                 "boolean/and",
                 [
@@ -16759,7 +16759,7 @@
         "cond",
         [
           [
-            "boolean/and",
+            "and",
             [
               "boolean/and",
               [
@@ -18531,13 +18531,43 @@
       [
         [
           "and",
-          ["string/includes", ["repo/read", "skills/lion-research/scripts/record.mjs"], "normalizePublished"],
-          ["string/includes", ["repo/read", "skills/lion-research/scripts/replay.mjs"], "batch"],
-          ["string/includes", ["repo/read", "research/steps/01-frame.src.json"], "currently_violated"]
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "skills/lion-research/scripts/record.mjs"
+            ],
+            "normalizePublished"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "skills/lion-research/scripts/replay.mjs"
+            ],
+            "batch"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "research/steps/01-frame.src.json"
+            ],
+            "currently_violated"
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   }
 ]

@@ -1,0 +1,73 @@
+[
+  {
+    "case": "probe-strict-boolean-guard-policy",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "invs", ["repo/files", "policy/invariants"]],
+      ["define", "exts", ["repo/files", "packages/metrics/src/policy"]],
+      ["define", "tests", ["repo/files", "packages/metrics/src/tests"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invs", ["quote", "policy/invariants/probe-strict-boolean-guard.json"]],
+            ["array/includes?", "exts", ["quote", "packages/metrics/src/policy/probe-strict-boolean-guard.ts"]],
+            ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/policy-probe-strict-boolean-guard.test.ts"]],
+            ["string/includes", ["repo/read", "policy/invariants/probe-strict-boolean-guard.json"], ["quote", "probe-strict-boolean-guard"]],
+            ["string/includes", ["repo/read", "packages/metrics/src/policy/probe-strict-boolean-guard.ts"], ["quote", "export const findStrictBooleanGuards"]]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "regen-and-merge-driver-tests-split",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "tests", ["repo/files", "packages/metrics/src/tests"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/regen.test.ts"]],
+            ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/merge-driver-json.test.ts"]]
+          ],
+          ["quote", "split"]
+        ],
+        ["else", ["quote", "monolithic"]]
+      ]
+    ]
+  },
+  {
+    "case": "tooling-file-size-ceiling-policy",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "invs", ["repo/files", "policy/invariants"]],
+      ["define", "exts", ["repo/files", "packages/metrics/src/policy"]],
+      ["define", "tests", ["repo/files", "packages/metrics/src/tests"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invs", ["quote", "policy/invariants/tooling-file-size-ceiling.json"]],
+            ["array/includes?", "exts", ["quote", "packages/metrics/src/policy/tooling-file-size-ceiling.ts"]],
+            ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/policy-tooling-file-size-ceiling.test.ts"]],
+            ["string/includes", ["repo/read", "policy/invariants/tooling-file-size-ceiling.json"], ["quote", "tooling-file-size-ceiling"]],
+            ["string/includes", ["repo/read", "policy/invariants/tooling-file-size-ceiling.json"], ["quote", "stale-tooling-file-ceiling"]],
+            ["string/includes", ["repo/read", "packages/metrics/src/policy/tooling-file-size-ceiling.ts"], ["quote", "export const DEFAULT_TOOLING_FILE_LINE_CEILING"]]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -2,7 +2,7 @@
   "begin",
   [
     "relation",
-    "policy_extension_module",
+    "policy_extension_ast_export",
     ["path", "exports_spec"],
     {
       "certified": true,
@@ -26,6 +26,6 @@
       "?path",
       "missing PolicyExtensionSpec export"
     ],
-    ["policy_extension_module", "?path", false]
+    ["policy_extension_ast_export", "?path", false]
   ]
 ]

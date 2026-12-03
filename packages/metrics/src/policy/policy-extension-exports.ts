@@ -117,7 +117,7 @@ export const moduleExportsPolicyExtension = (source: string): boolean => {
   return false;
 };
 
-/** Collects `policy_extension_module(path, exports_spec)` atoms for `repoRoot`. */
+/** Collects `policy_extension_ast_export(path, exports_spec)` atoms for `repoRoot`. */
 export const collectPolicyExtensionExportAtoms = (
   repoRoot: string
 ): readonly unknown[] => {
@@ -138,7 +138,7 @@ export const collectPolicyExtensionExportAtoms = (
     const rel = `${POLICY_EXT_DIR}/${file}`;
     const source = readFileSync(join(dir, file), "utf8");
     return [
-      "policy_extension_module",
+      "policy_extension_ast_export",
       ["quote", rel],
       moduleExportsPolicyExtension(source),
     ];

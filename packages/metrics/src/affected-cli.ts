@@ -409,17 +409,25 @@ export interface PackageRunPlan {
 /** Purely groups picked tests/checks by package into ordered runnable command invocations. */
 export const planPackageRuns = (
   tests: readonly Reached[],
-  options?: { readonly maxWorkers?: number }
+  options?: {
+    readonly fileExists?: (repoRelPath: string) => boolean;
+    readonly maxWorkers?: number;
+  }
 ): PackageRunPlan[] => {
   const workerArgs =
     options?.maxWorkers !== undefined && options.maxWorkers >= 1
       ? [`--maxWorkers=${Math.floor(options.maxWorkers)}`]
       : [];
+  const fileExists = options?.fileExists;
   const folders = [...new Set(tests.map((t) => t.package))].sort();
   return folders.flatMap((folder) => {
     const mine = tests.filter((t) => t.package === folder);
     const files = mine
-      .filter((t) => !t.test.includes(": "))
+      .filter(
+        (t) =>
+          !t.test.includes(": ") &&
+          (fileExists === undefined || fileExists(t.test))
+      )
       .map((t) => t.test.slice(folder.length + 1));
     const shellCommands = mine
       .filter((t) => t.test.includes(": "))
@@ -687,6 +695,35 @@ export const formatAffectedTimingSummary = (
   return `Affected summary: ${timings.length} check(s) ${status} in ${totalSeconds.toFixed(1)}s (${executed.length} ran${cacheNote})${slowNote}`;
 };
 
+/**
+ * Canonicalizes an `affected --run` check identifier for clean-tree telemetry
+ * caching by stripping volatile execution-tuning flags (`--maxWorkers=...` or
+ * `--maxWorkers <n>`) so retries under different host load still hit cache.
+ */
+export const canonicalCheckKey = (
+  folder: string,
+  program: string,
+  words: readonly string[]
+): string => {
+  const normalized: string[] = [];
+  let skipNext = false;
+  for (const word of words) {
+    if (skipNext) {
+      skipNext = false;
+      continue;
+    }
+    if (word.startsWith("--maxWorkers=")) {
+      continue;
+    }
+    if (word === "--maxWorkers") {
+      skipNext = true;
+      continue;
+    }
+    normalized.push(word);
+  }
+  return `${folder}: ${[program, ...normalized].join(" ")}`;
+};
+
 interface PickedCommandResult {
   readonly failure?: FailedCheckSummary;
   readonly timing: AffectedCheckTiming;
@@ -715,7 +752,8 @@ const runPickedCommand = async (input: {
     words,
   } = input;
   const check = `${folder}: ${[program, ...words].join(" ")}`;
-  if (cachedPasses.has(check)) {
+  const cacheKey = canonicalCheckKey(folder, program, words);
+  if (cachedPasses.has(cacheKey) || cachedPasses.has(check)) {
     console.log(
       buffered
         ? formatParallelProgress("cached", {
@@ -764,7 +802,7 @@ const runPickedCommand = async (input: {
     }
   }
   logCheck({
-    check,
+    check: cacheKey,
     passed,
     seconds: elapsed,
     tree,
@@ -840,10 +878,10 @@ const runNormalPicked = async (
     timeoutScale === undefined
       ? undefined
       : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
-  const plans = planPackageRuns(
-    normal,
-    maxWorkers === undefined ? undefined : { maxWorkers }
-  );
+  const plans = planPackageRuns(normal, {
+    fileExists: (rel) => existsSync(join(REPOSITORY, rel)),
+    ...(maxWorkers === undefined ? {} : { maxWorkers }),
+  });
   const totalCommands = plans.reduce(
     (sum, plan) => sum + plan.commands.length,
     0

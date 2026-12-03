@@ -292,6 +292,86 @@ const resolveThreeWayItem = <T>(
   return { ok: false };
 };
 
+const formatCompactInline = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return `[${value.map(formatCompactInline).join(", ")}]`;
+  }
+  if (typeof value === "object" && value !== null) {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) {
+      return "{}";
+    }
+    return `{ ${entries
+      .map(([k, v]) => `${JSON.stringify(k)}: ${formatCompactInline(v)}`)
+      .join(", ")} }`;
+  }
+  return JSON.stringify(value);
+};
+
+const shouldExpandLionArray = (
+  arr: readonly unknown[],
+  depth: number
+): boolean => {
+  if (depth === 0 && arr[0] === "begin") {
+    return true;
+  }
+  return arr[0] === "fact" && arr.length > 2;
+};
+
+const formatCompactNode = (
+  value: unknown,
+  indent: number,
+  maxInlineWidth: number,
+  depth: number
+): string => {
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      return "[]";
+    }
+    if (!shouldExpandLionArray(value, depth)) {
+      const inline = formatCompactInline(value);
+      if (indent + inline.length <= maxInlineWidth) {
+        return inline;
+      }
+    }
+    const pad = " ".repeat(indent + 2);
+    const closePad = " ".repeat(indent);
+    const items = value.map((item) =>
+      formatCompactNode(item, indent + 2, maxInlineWidth, depth + 1)
+    );
+    return `[\n${items.map((item) => `${pad}${item}`).join(",\n")}\n${closePad}]`;
+  }
+  if (typeof value === "object" && value !== null) {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0) {
+      return "{}";
+    }
+    const inline = formatCompactInline(value);
+    if (indent + inline.length <= maxInlineWidth) {
+      return inline;
+    }
+    const pad = " ".repeat(indent + 2);
+    const closePad = " ".repeat(indent);
+    const props = entries.map(
+      ([k, v]) =>
+        `${pad}${JSON.stringify(k)}: ${formatCompactNode(v, indent + 2, maxInlineWidth, depth + 1)}`
+    );
+    return `{\n${props.join(",\n")}\n${closePad}}`;
+  }
+  return JSON.stringify(value);
+};
+
+/**
+ * Formats a Lion JSON program compactly (matching Biome's 80-column style):
+ * short arrays and objects stay inline, while top-level `["begin", ...]` and
+ * multi-atom `["fact", ...]` blocks keep one entry per line without the 2x
+ * line explosion produced by `JSON.stringify(doc, null, 2)`.
+ */
+export const formatCompactLionJson = (
+  value: unknown,
+  maxInlineWidth = 80
+): string => `${formatCompactNode(value, 0, maxInlineWidth, 0)}\n`;
+
 /**
  * Generic 3-way semantic union-merger for Lion `["begin", ...prefix, ["fact", ...]]`
  * JSON documents. Reconciles declaration/rule prefixes and merges fact atoms by
@@ -378,7 +458,7 @@ export const mergeLionFactDocJson = (
   const mergedDoc = ["begin", ...resolvedPrefix.item, ["fact", ...mergedFacts]];
   return {
     conflicts: [],
-    merged: `${JSON.stringify(mergedDoc, null, 2)}\n`,
+    merged: formatCompactLionJson(mergedDoc),
     ok: true,
   };
 };
@@ -1024,7 +1104,7 @@ export const mergeLionProgramJson = (
   ];
   return {
     conflicts: [],
-    merged: `${JSON.stringify(mergedDoc, null, 2)}\n`,
+    merged: formatCompactLionJson(mergedDoc),
     ok: true,
   };
 };
@@ -1228,7 +1308,10 @@ export const clearStaleVitestCaches = (repoRoot: string): readonly string[] => {
   if (existsSync(packagesDir)) {
     for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
-        candidates.push(join(packagesDir, entry.name, "node_modules", ".vite"));
+        candidates.push(
+          join(packagesDir, entry.name, "node_modules", ".vitest-cache"),
+          join(packagesDir, entry.name, "node_modules", ".vite")
+        );
       }
     }
   }

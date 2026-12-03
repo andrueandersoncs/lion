@@ -97,6 +97,172 @@ export const globBaseDir = (pattern: string): string => {
   return base.length === 0 ? "." : base.join("/");
 };
 
+export type RepoPathOp = (typeof REPO_PATH_OPS)[number];
+
+export interface StaticRepoCall {
+  readonly arg: string | undefined;
+  readonly op: RepoPathOp;
+}
+
+const REPO_PATH_OP_SET: ReadonlySet<string> = new Set(REPO_PATH_OPS);
+
+const staticPathArg = (
+  term: unknown,
+  bound: ReadonlySet<string>
+): string | undefined => {
+  if (
+    Array.isArray(term) &&
+    term.length === 2 &&
+    term[0] === "quote" &&
+    typeof term[1] === "string"
+  ) {
+    return term[1];
+  }
+  if (typeof term === "string" && !bound.has(term) && !term.startsWith("?")) {
+    return term;
+  }
+  return undefined;
+};
+
+const addLambdaParams = (
+  params: unknown,
+  bound: ReadonlySet<string>
+): Set<string> => {
+  const next = new Set(bound);
+  if (typeof params === "string") {
+    next.add(params);
+  } else if (Array.isArray(params)) {
+    for (const p of params) {
+      if (typeof p === "string") {
+        next.add(p);
+      }
+    }
+  }
+  return next;
+};
+
+const defineTargetName = (target: unknown): string | undefined => {
+  if (typeof target === "string") {
+    return target;
+  }
+  return Array.isArray(target) && typeof target[0] === "string"
+    ? target[0]
+    : undefined;
+};
+
+const visitLetForm = (
+  form: readonly unknown[],
+  bound: ReadonlySet<string>,
+  sequential: boolean,
+  visit: (node: unknown, env: ReadonlySet<string>) => void
+): void => {
+  const bindings = form[1];
+  const next = new Set(bound);
+  if (Array.isArray(bindings)) {
+    for (const pair of bindings) {
+      if (Array.isArray(pair) && pair.length >= 2) {
+        visit(pair[1], sequential ? next : bound);
+        if (typeof pair[0] === "string") {
+          next.add(pair[0]);
+        }
+      }
+    }
+  }
+  for (const bodyForm of form.slice(2)) {
+    visit(bodyForm, next);
+  }
+};
+
+const visitBeginForm = (
+  forms: readonly unknown[],
+  bound: ReadonlySet<string>,
+  visit: (node: unknown, env: ReadonlySet<string>) => void
+): void => {
+  const next = new Set(bound);
+  for (const form of forms) {
+    visit(form, next);
+    if (Array.isArray(form) && form[0] === "define") {
+      const name = defineTargetName(form[1]);
+      if (name !== undefined) {
+        next.add(name);
+      }
+    }
+  }
+};
+
+const visitSpecialForm = (
+  term: readonly unknown[],
+  bound: ReadonlySet<string>,
+  visit: (node: unknown, env: ReadonlySet<string>) => void
+): boolean => {
+  const head = term[0];
+  if (head === "quote") {
+    return true;
+  }
+  if (head === "lambda") {
+    const inner = addLambdaParams(term[1], bound);
+    for (const bodyForm of term.slice(2)) {
+      visit(bodyForm, inner);
+    }
+    return true;
+  }
+  if (head === "let" || head === "let*") {
+    visitLetForm(term, bound, head === "let*", visit);
+    return true;
+  }
+  if (head === "begin") {
+    visitBeginForm(term.slice(1), bound, visit);
+    return true;
+  }
+  if (head === "define") {
+    const inner = Array.isArray(term[1])
+      ? addLambdaParams(term[1].slice(1), bound)
+      : bound;
+    for (const bodyForm of term.slice(2)) {
+      visit(bodyForm, inner);
+    }
+    return true;
+  }
+  return false;
+};
+
+/**
+ * Extracts every `repo/*` path/command call in a Lion probe AST while tracking
+ * lexical bindings (`lambda`, `define`, `let`, `let*`, and `?var` logic vars).
+ * Bound variable arguments yield `arg: undefined` (dynamic) so caches never
+ * hash fake filenames like `"file"` and `at-risk` never misses dynamic reads.
+ */
+export const extractStaticRepoCalls = (
+  program: unknown
+): readonly StaticRepoCall[] => {
+  const calls: StaticRepoCall[] = [];
+  const visit = (term: unknown, bound: ReadonlySet<string>): void => {
+    if (!Array.isArray(term)) {
+      if (typeof term === "object" && term !== null) {
+        for (const value of Object.values(term)) {
+          visit(value, bound);
+        }
+      }
+      return;
+    }
+    if (visitSpecialForm(term, bound, visit)) {
+      return;
+    }
+    const head = term[0];
+    if (typeof head === "string" && REPO_PATH_OP_SET.has(head)) {
+      calls.push({
+        arg: staticPathArg(term[1], bound),
+        op: head as RepoPathOp,
+      });
+    }
+    for (const child of term) {
+      visit(child, bound);
+    }
+  };
+  visit(program, new Set());
+  return calls;
+};
+
 /**
  * Normalizes whitespace in source text so repository probes stay resilient
  * across formatter line wraps and indentation changes while preserving

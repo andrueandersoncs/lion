@@ -1,0 +1,77 @@
+[
+  {
+    "case": "lexical-repo-calls-and-dead-probe-policy",
+    "area": "record",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/history/src/repo.ts"], "export const extractStaticRepoCalls"],
+          ["string/includes", ["repo/read", "packages/history/src/cache.ts"], "extractStaticRepoCalls"],
+          ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "extractStaticRepoCalls"],
+          ["array/includes?", ["repo/files", "policy/invariants"], "policy/invariants/probe-path-existence.json"],
+          ["string/includes", ["repo/read", "policy/invariants/probe-path-existence.json"], "dead-probe-file-ref"],
+          ["string/includes", ["repo/read", "packages/metrics/src/policy/probe-path-existence.ts"], "probePathExistenceExtension"],
+          [
+            "or",
+            ["string/includes", ["repo/read", "packages/metrics/src/policy/extensions.ts"], "probePathExistenceExtension"],
+            ["string/includes", ["repo/read", "packages/metrics/src/policy/extensions.ts"], "discoverPolicyExtensionFiles"]
+          ]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "supersession-aware-probe-expectations",
+    "area": "record",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "export const resolveActiveProbeExpectations"],
+          ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "evaluateLocatedAtRiskProbes"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "affected-prunes-deleted-test-files",
+    "area": "metrics",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/metrics/src/affected-cli.ts"], "fileExists"],
+          ["string/includes", ["repo/read", "packages/metrics/src/affected-cli.ts"], "existsSync(join(REPOSITORY"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "unified-dist-freshness-engine",
+    "area": "record",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/history/src/dist-freshness.ts"], "export const discoverDistBuiltPackages"],
+          ["string/includes", ["repo/read", "packages/history/src/dist-freshness.ts"], "export const findStaleBuiltPackages"],
+          ["string/includes", ["repo/read", "packages/history/src/cache.ts"], "./dist-freshness.ts"],
+          ["boolean/not", ["string/includes", ["repo/read", "packages/history/src/cache.ts"], "const treeFreshness"]]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  }
+]

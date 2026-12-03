@@ -24,6 +24,13 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import {
+  buildStandingConstraints,
+  collectStandingConstraintsByProbeKey as collectStandingConstraintsFromNotes,
+  collectTargetPathsFromProbes,
+  formatPlanReportText,
+  type StandingConstraint as PlanStandingConstraint,
+} from "./plan-constraints.ts";
 import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
 import {
   claimsOf,
@@ -34,8 +41,12 @@ import {
   preludeOf,
   stemOf,
 } from "./record.ts";
-import { globBaseDir, REPO_PATH_OPS, readCommands } from "./repo.ts";
+import { extractStaticRepoCalls, globBaseDir, readCommands } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
+
+export type StandingConstraint = PlanStandingConstraint;
+export const collectStandingConstraintsByProbeKey =
+  collectStandingConstraintsFromNotes;
 
 export interface PlanAssertion {
   readonly expected: boolean | string;
@@ -49,14 +60,6 @@ export interface PendingAssertion {
   readonly hint?: string | undefined;
   readonly kind: "behavior" | "feature";
   readonly subject: string;
-}
-
-export interface StandingConstraint {
-  readonly file: string;
-  readonly probeKey: string;
-  readonly rule?: string | undefined;
-  readonly statement?: string | undefined;
-  readonly targetPaths: readonly string[];
 }
 
 export interface PlanReport {
@@ -1041,75 +1044,13 @@ export const resolvePlanPath = (
   return join(repository, "history", "notes", stem);
 };
 
-const formatStandingConstraintLines = (
-  report: PlanReport
-): readonly string[] => {
-  const standingConstraints = report.standingConstraints ?? [];
-  if (standingConstraints.length === 0) {
-    return [];
-  }
-  if (report.complete) {
-    return [
-      `[CONSTRAINT] ${standingConstraints.length} standing rule(s) protect this plan's target files (0 regressions).`,
-    ];
-  }
-  return standingConstraints.map((item) => {
-    const label =
-      item.rule === undefined
-        ? item.probeKey
-        : `${item.rule} (${item.probeKey})`;
-    const detail =
-      item.statement === undefined ? "" : `: ${item.statement.slice(0, 140)}`;
-    return `[CONSTRAINT] ${label}${detail} [${item.targetPaths.join(", ")}]`;
-  });
-};
-
 /** Formats a plan evaluation report for CLI output. */
-export const formatPlanReport = (topic: string, report: PlanReport): string => {
-  const lines: string[] = [];
-  for (const item of report.satisfied) {
-    lines.push(
-      `[PASS] ${item.kind} ${item.subject} = ${String(item.expected)}`
-    );
-  }
-  for (const item of report.pending) {
-    lines.push(
-      `[TODO] ${item.kind} ${item.subject}: expected ${String(item.expected)}, got ${item.actual}`
-    );
-    if (item.hint !== undefined) {
-      lines.push(`  hint: ${item.hint}`);
-    }
-  }
-  for (const item of report.unprobed) {
-    lines.push(
-      `[UNPROBED] ${item.kind} ${item.subject}: add a probe to history/research/probes/<area>.json`
-    );
-  }
-  for (const quote of report.quoteErrors) {
-    lines.push(
-      `[QUOTE] claim quote not found in note prose: ${quote.slice(0, 80)}`
-    );
-  }
-  for (const err of report.schemaErrors) {
-    lines.push(`[SCHEMA] ${err}`);
-  }
-  const atRiskErrors = report.atRiskErrors ?? [];
-  for (const err of atRiskErrors) {
-    lines.push(`[AT-RISK] ${err}`);
-  }
-  lines.push(...formatStandingConstraintLines(report));
-  const total =
-    report.satisfied.length + report.pending.length + report.unprobed.length;
-  const status = report.complete ? "COMPLETE" : "INCOMPLETE";
-  const atRiskSummary =
-    atRiskErrors.length > 0
-      ? `, ${atRiskErrors.length} at-risk regressions`
-      : "";
-  lines.push(
-    `Plan ${topic}: ${status} (${report.satisfied.length}/${total} satisfied, ${report.pending.length} pending, ${report.unprobed.length} unprobed, ${report.quoteErrors.length} quote errors, ${report.schemaErrors.length} schema errors${atRiskSummary})`
-  );
-  return lines.join("\n");
-};
+export const formatPlanReport = (topic: string, report: PlanReport): string =>
+  formatPlanReportText(topic, report, {
+    atRisk: "[AT-RISK]",
+    constraint: "[CONSTRAINT]",
+    schema: "[SCHEMA]",
+  });
 
 const FRICTION_SOURCES = new Set(["human", "agent"]);
 const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
@@ -1645,25 +1586,11 @@ export const writePlanScaffold = (
   };
 };
 
-const REPO_PATH_OP_SET = new Set<string>(REPO_PATH_OPS);
-
-const literalPathArg = (term: unknown): string | undefined => {
-  if (typeof term === "string") {
-    return term;
-  }
-  return Array.isArray(term) &&
-    term[0] === "quote" &&
-    typeof term[1] === "string"
-    ? term[1]
-    : undefined;
-};
-
 const pathForRepoCall = (
   op: string,
-  rawArg: unknown,
+  arg: string | undefined,
   commands: Readonly<Record<string, { readonly cwd?: string }>>
 ): string => {
-  const arg = literalPathArg(rawArg);
   if (arg === undefined) {
     return ".";
   }
@@ -1679,23 +1606,9 @@ export const probePathsOf = (
   commands: Readonly<Record<string, { readonly cwd?: string }>> = {}
 ): readonly string[] => {
   const found = new Set<string>();
-  const visit = (term: unknown): void => {
-    if (Array.isArray(term)) {
-      if (typeof term[0] === "string" && REPO_PATH_OP_SET.has(term[0])) {
-        found.add(pathForRepoCall(term[0], term[1], commands));
-      }
-      for (const child of term) {
-        visit(child);
-      }
-      return;
-    }
-    if (isRecord(term)) {
-      for (const value of Object.values(term)) {
-        visit(value);
-      }
-    }
-  };
-  visit(program);
+  for (const call of extractStaticRepoCalls(program)) {
+    found.add(pathForRepoCall(call.op, call.arg, commands));
+  }
   return [...found].sort();
 };
 
@@ -1762,6 +1675,164 @@ export const findDirectAtRiskProbes = (
   return out;
 };
 
+const collectRetiredRuleNames = (
+  notesList: readonly Notes[]
+): ReadonlySet<string> => {
+  const retired = new Set<string>();
+  for (const notes of notesList) {
+    for (const claim of notes.claims ?? []) {
+      const says = claim.says;
+      if (
+        isRecord(says) &&
+        typeof says.rule === "string" &&
+        says.holds === false
+      ) {
+        retired.add(says.rule);
+      }
+    }
+  }
+  return retired;
+};
+
+const recordCandidate = (
+  candidates: Map<string, (boolean | string)[]>,
+  key: string,
+  value: boolean | string
+): void => {
+  const list = candidates.get(key);
+  if (list === undefined) {
+    candidates.set(key, [value]);
+  } else {
+    list.push(value);
+  }
+};
+
+const recordSuperseded = (
+  superseded: Map<string, Set<boolean | string>>,
+  key: string,
+  oldValue: boolean | string
+): void => {
+  const set = superseded.get(key);
+  if (set === undefined) {
+    superseded.set(key, new Set([oldValue]));
+  } else {
+    set.add(oldValue);
+  }
+};
+
+const collectClaimExpectations = (
+  says: Record<string, unknown>,
+  retiredRules: ReadonlySet<string>,
+  candidates: Map<string, (boolean | string)[]>,
+  superseded: Map<string, Set<boolean | string>>
+): void => {
+  if (typeof says.behavior === "string" && typeof says.is === "string") {
+    const key = `behavior:${says.behavior}`;
+    recordCandidate(candidates, key, says.is);
+    if (typeof says.was === "string") {
+      recordSuperseded(superseded, key, says.was);
+    }
+    return;
+  }
+  if (typeof says.feature === "string" && typeof says.present === "boolean") {
+    const key = `feature:${says.feature}`;
+    recordCandidate(candidates, key, says.present);
+    if (says.present === false && typeof says.replaced_by === "string") {
+      recordSuperseded(superseded, key, true);
+    }
+    return;
+  }
+  if (
+    typeof says.rule === "string" &&
+    says.holds === true &&
+    !retiredRules.has(says.rule) &&
+    Array.isArray(says.predicts)
+  ) {
+    for (const pred of says.predicts) {
+      if (
+        isRecord(pred) &&
+        typeof pred.behavior === "string" &&
+        typeof pred.is === "string"
+      ) {
+        recordCandidate(candidates, `behavior:${pred.behavior}`, pred.is);
+      }
+    }
+  }
+};
+
+/**
+ * Resolves the active expected value per `behavior:<case>` / `feature:<name>`
+ * across all notes, dropping predictions from rules retired with `holds: false`
+ * and values superseded by `was:` or `replaced_by:` regardless of note order.
+ */
+export const resolveActiveProbeExpectations = (
+  notesList: readonly Notes[]
+): ReadonlyMap<string, boolean | string> => {
+  const retiredRules = collectRetiredRuleNames(notesList);
+  const candidates = new Map<string, (boolean | string)[]>();
+  const superseded = new Map<string, Set<boolean | string>>();
+  for (const notes of notesList) {
+    for (const claim of notes.claims ?? []) {
+      if (isRecord(claim.says)) {
+        collectClaimExpectations(
+          claim.says,
+          retiredRules,
+          candidates,
+          superseded
+        );
+      }
+    }
+  }
+  const expected = new Map<string, boolean | string>();
+  for (const [key, values] of candidates) {
+    const dropped = superseded.get(key);
+    const active =
+      dropped === undefined
+        ? values
+        : values.filter((value) => !dropped.has(value));
+    const chosen = active.at(-1);
+    if (chosen !== undefined) {
+      expected.set(key, chosen);
+    }
+  }
+  return expected;
+};
+
+const evaluateLocatedAtRiskProbes = (
+  repository: string,
+  located: readonly LocatedProbe[],
+  env: Record<string, unknown>,
+  formatFailure: (
+    key: string,
+    file: string,
+    expected: boolean | string,
+    actual: unknown
+  ) => string
+): Effect.Effect<readonly string[], unknown> =>
+  Effect.gen(function* () {
+    if (located.length === 0) {
+      return [];
+    }
+    const expectedMap = collectExpectedByProbeKey(repository);
+    const errors: string[] = [];
+    for (const { file, probe } of located) {
+      const key = probeKey(probe);
+      const expected = expectedMap.get(key);
+      if (expected === undefined) {
+        continue;
+      }
+      const obs = yield* observe(probe, env);
+      const actual =
+        "feature" in probe && isRecord(obs.says) && "present" in obs.says
+          ? obs.says.present
+          : obs.is;
+      if (actual !== expected) {
+        errors.push(formatFailure(key, file, expected, actual));
+      }
+    }
+    return errors;
+  });
+
 const evaluateDirectAtRiskProbes = (
   repository: string,
   excludeKeys: ReadonlySet<string>,
@@ -1774,29 +1845,13 @@ const evaluateDirectAtRiskProbes = (
       changed,
       excludeKeys
     );
-    if (direct.length === 0) {
-      return [];
-    }
-    const expectedMap = collectExpectedByProbeKey(repository);
-    const errors: string[] = [];
-    for (const { file, probe } of direct) {
-      const key = probeKey(probe);
-      const expected = expectedMap.get(key);
-      if (expected === undefined) {
-        continue;
-      }
-      const obs = yield* observe(probe, env);
-      const actual =
-        "feature" in probe && isRecord(obs.says) && "present" in obs.says
-          ? obs.says.present
-          : obs.is;
-      if (actual !== expected) {
-        errors.push(
-          `${key} (${file}): expected ${String(expected)}, got ${String(actual)} (update probe if refactored intentionally, or fix regression)`
-        );
-      }
-    }
-    return errors;
+    return yield* evaluateLocatedAtRiskProbes(
+      repository,
+      direct,
+      env,
+      (key, file, expected, actual) =>
+        `${key} (${file}): expected ${String(expected)}, got ${String(actual)} (update probe if refactored intentionally, or fix regression)`
+    ).pipe(Effect.orDie);
   });
 
 const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
@@ -1818,104 +1873,17 @@ const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
   return out;
 };
 
-/**
- * Extracts sorted unique direct repository file paths targeted by the probes
- * corresponding to `notes`'s assertions (excluding repo-wide `"."` globs).
- */
+/** Extracts sorted unique direct repository file paths targeted by `notes`'s probes. */
 export const planTargetPathsOf = (
   notes: Notes,
   probes: readonly Probe[]
-): readonly string[] => {
-  const wanted = new Set(
-    extractAssertions(notes).map((a) => `${a.kind}:${a.subject}`)
+): readonly string[] =>
+  collectTargetPathsFromProbes(
+    new Set(extractAssertions(notes).map((a) => `${a.kind}:${a.subject}`)),
+    probes,
+    probeKey,
+    probePathsOf
   );
-  const paths = new Set<string>();
-  for (const probe of probes) {
-    if (!wanted.has(probeKey(probe))) {
-      continue;
-    }
-    for (const p of probePathsOf(probe.program)) {
-      if (p !== ".") {
-        paths.add(p);
-      }
-    }
-  }
-  return [...paths].sort();
-};
-
-const predictionProbeKey = (pred: unknown): string | undefined => {
-  if (typeof pred !== "object" || pred === null) {
-    return undefined;
-  }
-  const p = pred as Record<string, unknown>;
-  if (typeof p.behavior === "string") {
-    return `behavior:${p.behavior}`;
-  }
-  if (typeof p.feature === "string") {
-    return `feature:${p.feature}`;
-  }
-  return undefined;
-};
-
-const indexStandingRulesFromNote = (
-  notes: Notes,
-  byKey: Map<string, { readonly rule: string; readonly statement?: string }>
-): void => {
-  for (const claim of notes.claims ?? []) {
-    if (typeof claim.says !== "object" || claim.says === null) {
-      continue;
-    }
-    const record = claim.says as Record<string, unknown>;
-    if (
-      typeof record.rule !== "string" ||
-      record.holds !== true ||
-      !Array.isArray(record.predicts)
-    ) {
-      continue;
-    }
-    const statement =
-      typeof record.statement === "string" ? record.statement : undefined;
-    for (const pred of record.predicts) {
-      const key = predictionProbeKey(pred);
-      if (key !== undefined) {
-        byKey.set(key, {
-          rule: record.rule,
-          ...(statement === undefined ? {} : { statement }),
-        });
-      }
-    }
-  }
-};
-
-/**
- * Maps each `probeKey` (`behavior:<case>` / `feature:<name>`) to its standing
- * rule name and statement from `history/notes/*.json`, enabling pre-edit
- * constraint discovery in `bun run history plan <topic>`.
- */
-export const collectStandingConstraintsByProbeKey = (
-  repository: string
-): ReadonlyMap<
-  string,
-  { readonly rule: string; readonly statement?: string }
-> => {
-  const notesDir = join(repository, "history", "notes");
-  const byKey = new Map<
-    string,
-    { readonly rule: string; readonly statement?: string }
-  >();
-  if (!existsSync(notesDir)) {
-    return byKey;
-  }
-  for (const name of readdirSync(notesDir)
-    .filter((f) => f.endsWith(".json"))
-    .sort()) {
-    const notes = JSON.parse(
-      readFileSync(join(notesDir, name), "utf8")
-    ) as Notes;
-    indexStandingRulesFromNote(notes, byKey);
-  }
-  return byKey;
-};
 
 const findPlanStandingConstraints = (
   repository: string,
@@ -1927,29 +1895,16 @@ const findPlanStandingConstraints = (
   if (targets.length === 0) {
     return [];
   }
-  const targetSet = new Set(targets);
-  const direct = findDirectAtRiskProbes(
-    readLocatedProbes(repository),
+  return buildStandingConstraints({
+    directProbes: findDirectAtRiskProbes(
+      readLocatedProbes(repository),
+      targets,
+      planProbeKeys
+    ),
+    keyOf: probeKey,
+    pathsOf: probePathsOf,
+    repository,
     targets,
-    planProbeKeys
-  );
-  if (direct.length === 0) {
-    return [];
-  }
-  const rulesByKey = collectStandingConstraintsByProbeKey(repository);
-  return direct.map(({ file, probe }) => {
-    const key = probeKey(probe);
-    const meta = rulesByKey.get(key);
-    const matchingPaths = probePathsOf(probe.program).filter((p) =>
-      targetSet.has(p)
-    );
-    return {
-      file,
-      probeKey: key,
-      ...(meta === undefined ? {} : { rule: meta.rule }),
-      ...(meta?.statement === undefined ? {} : { statement: meta.statement }),
-      targetPaths: matchingPaths,
-    };
   });
 };
 
@@ -1957,24 +1912,16 @@ const collectExpectedByProbeKey = (
   repository: string
 ): ReadonlyMap<string, boolean | string> => {
   const notesDir = join(repository, "history", "notes");
-  const expected = new Map<string, boolean | string>();
   if (!existsSync(notesDir)) {
-    return expected;
+    return new Map();
   }
-  for (const name of readdirSync(notesDir)
+  const notesList = readdirSync(notesDir)
     .filter((f) => f.endsWith(".json"))
-    .sort()) {
-    const notes = JSON.parse(
-      readFileSync(join(notesDir, name), "utf8")
-    ) as Notes;
-    for (const assertion of extractAssertions(notes)) {
-      expected.set(
-        `${assertion.kind}:${assertion.subject}`,
-        assertion.expected
-      );
-    }
-  }
-  return expected;
+    .sort()
+    .map(
+      (name) => JSON.parse(readFileSync(join(notesDir, name), "utf8")) as Notes
+    );
+  return resolveActiveProbeExpectations(notesList);
 };
 
 export type AtRiskMode =
@@ -2033,29 +1980,13 @@ const evaluateAtRiskProbes = (
   repository: string,
   atRisk: readonly LocatedProbe[]
 ): Effect.Effect<readonly string[], unknown> =>
-  Effect.gen(function* () {
-    const expectedMap = collectExpectedByProbeKey(repository);
-    const env = probeEnvironment(repository);
-    const failures: string[] = [];
-    for (const { file, probe } of atRisk) {
-      const key = probeKey(probe);
-      const expected = expectedMap.get(key);
-      if (expected === undefined) {
-        continue;
-      }
-      const obs = yield* observe(probe, env);
-      const actual =
-        "feature" in probe && isRecord(obs.says) && "present" in obs.says
-          ? obs.says.present
-          : obs.is;
-      if (actual !== expected) {
-        failures.push(
-          `[AT-RISK FAIL] ${key} (${file}): expected ${String(expected)}, got ${String(actual)}`
-        );
-      }
-    }
-    return failures;
-  });
+  evaluateLocatedAtRiskProbes(
+    repository,
+    atRisk,
+    probeEnvironment(repository),
+    (key, file, expected, actual) =>
+      `[AT-RISK FAIL] ${key} (${file}): expected ${String(expected)}, got ${String(actual)}`
+  );
 
 /**
  * Sub-second preflight: evaluates only existing probes whose `repo/*` paths
