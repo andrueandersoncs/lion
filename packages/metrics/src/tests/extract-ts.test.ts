@@ -824,7 +824,7 @@ describe("verified Lion -> TypeScript extractor", () => {
       ).toBe(true);
       expect(SUPPORTED_SPEC_OPERATORS.includes("number/remainder")).toBe(true);
     },
-    { arbitrary: { runs: 25 } }
+    { arbitrary: { runs: 30 } }
   );
 
   it.effect.prop(

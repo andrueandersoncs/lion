@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "probe-undelimited-negated-numeric-substring",
+      "agent",
+      "record",
+      "promoted",
+      "policy/invariants/probe-brittle-patterns.json",
+      "policy:probe-brittle-substring"
+    ],
+    [
+      "friction_lesson",
+      "extract-cli-static-generated-import-bootstrap-deadlock",
+      "agent",
+      "build",
+      "promoted",
+      "packages/metrics/extract.ts",
+      "policy:extract-cli-bootstrap-hazard"
+    ]
+  ]
+]

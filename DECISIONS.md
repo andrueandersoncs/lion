@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 468 questions have been decided, 247 records explain them, and of what the records assert, 1298 hold when Lion is run, 0 are broken, 640 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 470 questions have been decided, 248 records explain them, and of what the records assert, 1302 hold when Lion is run, 0 are broken, 642 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -474,6 +474,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`merge-main-spec-manifest-sync-design`](#merge-main-spec-manifest-sync-design) | `merge-main-auto-sync-spec-manifest` | [Auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc during merge-main](#merge-main-spec-manifest-sync) |
 | 2026-12-03 | [`spec-grammar-whole-class-validation`](#spec-grammar-whole-class-validation) | `whole-class-spec-grammar-validator` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
 | 2026-12-03 | [`unify-policy-test-repo-facts`](#unify-policy-test-repo-facts) | `canonical-policy-test-fixtures-invariant` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
+| 2026-12-03 | [`extract-cli-stage0-bootstrap-safety`](#extract-cli-stage0-bootstrap-safety) | `stage0-clean-extract-cli-and-auto-recovery` | [Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety](#root-probe-soundness-and-extractor-bootstrap) |
+| 2026-12-03 | [`probe-brittle-substring-guard`](#probe-brittle-substring-guard) | `whole-class-probe-brittle-patterns-policy` | [Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety](#root-probe-soundness-and-extractor-bootstrap) |
 
 <a id="program-representation"></a>
 
@@ -11065,3 +11067,44 @@ Recorded 2026-12-03 in `history/notes/root-spec-validator-and-policy-fixtures.js
 Now: `canonical-policy-test-fixtures-invariant`.
 
 - 2026-12-03 `unify-policy-test-repo-facts`: `canonical-policy-test-fixtures-invariant` over `per-file-empty-facts-stubs`: "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant" (`root-spec-validator-and-policy-fixtures.json`)
+
+<a id="extract-cli-stage0-bootstrap-safety"></a>
+
+## extract-cli-stage0-bootstrap-safety
+
+Now: `stage0-clean-extract-cli-and-auto-recovery`.
+
+- 2026-12-03 `extract-cli-stage0-bootstrap-safety`: `stage0-clean-extract-cli-and-auto-recovery` over `manual-stage0-one-liner-recovery`: "decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant" (`root-probe-soundness-and-extractor-bootstrap.json`)
+
+<a id="root-probe-soundness-and-extractor-bootstrap"></a>
+
+### Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety
+
+Recorded 2026-12-03 in `history/notes/root-probe-soundness-and-extractor-bootstrap.json`.
+
+**Context.** Two recurring root-level failure classes surfaced during spec-extractor and probe work: (1) history/research/probes/build.json#extract-test-single-pass negated string/includes on undelimited "runs: 3" which collided with { arbitrary: { runs: 30 } }, and (2) packages/metrics/extract.ts statically imported Stage-1 and 5 spec-generated targets (mutations.ts, spec-dsl-hints.ts, merge-file-sets.ts, lion-compiler.ts, spec-grammar-rules.ts), causing ESM load-time deadlocks whenever an extractor-imported spec added a new export before bun run extract ran.
+
+**Decision.** We will replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant, and decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant.
+
+**Consequences.** Eliminates two systemic DevEx failure classes across the entire repository: (1) negated undelimited numeric substring traps in history probes are prevented permanently by policy/invariants/probe-brittle-patterns.json, and (2) ESM load-time bootstrap deadlocks in bun run extract are eliminated permanently by Stage-0-clean dynamic handoff, --stage0 recovery, and policy/invariants/extract-bootstrap-safety.json.
+
+**Alternatives considered.**
+
+- Work around extract-test-single-pass with runs: 25 in tests and manually run Stage-0 one-liners whenever extractor-imported specs add exports. Leaves negated undelimited numeric substring probes free to false-positive across history/research/probes/*.json and leaves packages/metrics/extract.ts exposed to ESM module-load deadlocks whenever any extractor-imported spec adds exports or its target is missing.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `probe-brittle-substring-guard`: `whole-class-probe-brittle-patterns-policy`. "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant"
+- Holds when Lion is run: rule `probes-ban-undelimited-negated-numeric-substrings` holds. "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant"
+- Holds when Lion is run: `probe-brittle-patterns-guarded` is `supported`. "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant"
+- Stated, not checked by running Lion: decided `extract-cli-stage0-bootstrap-safety`: `stage0-clean-extract-cli-and-auto-recovery`. "decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant"
+- Holds when Lion is run: rule `extract-cli-never-statically-imports-generated-specs` holds. "decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant"
+- Holds when Lion is run: `extract-cli-stage0-bootstrap-safe` is `supported`. "decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant"
+
+<a id="probe-brittle-substring-guard"></a>
+
+## probe-brittle-substring-guard
+
+Now: `whole-class-probe-brittle-patterns-policy`.
+
+- 2026-12-03 `probe-brittle-substring-guard`: `whole-class-probe-brittle-patterns-policy` over `ad-hoc-test-number-workarounds`: "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant" (`root-probe-soundness-and-extractor-bootstrap.json`)

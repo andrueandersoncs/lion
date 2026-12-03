@@ -272,6 +272,8 @@
 - normalize optional spec arrays such as theorems, functions, and constants across extract-ts so compiled-module specs never throw TypeError when omitting optional arrays (`extract-optional-spec-arrays-safe` is `supported`)
 - validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions (`extract-whole-class-spec-grammar-guards` is `supported`)
 - unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (`policy-test-fixtures-deduplicated-and-guarded` is `supported`)
+- decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant (`extract-cli-stage0-bootstrap-safe` is `supported`)
+- replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (`probe-brittle-patterns-guarded` is `supported`)
 
 ### Fixed
 
@@ -509,6 +511,8 @@
 - auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs (`merge-main-spec-manifest-sync-design`: `merge-main-auto-sync-spec-manifest` over `manual-extract-on-parallel-spec-merge`)
 - validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions (`spec-grammar-whole-class-validation`: `whole-class-spec-grammar-validator` over `ad-hoc-operator-denylist`)
 - unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (`unify-policy-test-repo-facts`: `canonical-policy-test-fixtures-invariant` over `per-file-empty-facts-stubs`)
+- decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant (`extract-cli-stage0-bootstrap-safety`: `stage0-clean-extract-cli-and-auto-recovery` over `manual-stage0-one-liner-recovery`)
+- replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (`probe-brittle-substring-guard`: `whole-class-probe-brittle-patterns-policy` over `ad-hoc-test-number-workarounds`)
 
 ### Rules
 
@@ -827,6 +831,8 @@
 - auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs (rule `merge-main-auto-syncs-spec-manifest-invariant`)
 - validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions (rule `extract-validates-whole-spec-grammar`)
 - unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (rule `policy-tests-use-canonical-empty-facts`)
+- decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant (rule `extract-cli-never-statically-imports-generated-specs`)
+- replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (rule `probes-ban-undelimited-negated-numeric-substrings`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

@@ -697,8 +697,16 @@
       "target": "packages/metrics/src/outer-boundary-kernel.ts"
     },
     {
+      "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
+      "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
+    },
+    {
       "spec": "specs/metrics/policy-test-fixtures.lion.json",
       "target": "packages/metrics/src/policy/policy-test-fixtures.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-probe-brittle-patterns.lion.json",
+      "target": "packages/metrics/src/policy/probe-brittle-patterns.ts"
     },
     {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
@@ -1084,7 +1092,9 @@
     "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
+    "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
+    "packages/metrics/src/policy/probe-brittle-patterns.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
