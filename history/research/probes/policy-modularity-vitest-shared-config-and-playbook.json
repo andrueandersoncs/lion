@@ -11,7 +11,7 @@
       [
         "cond",
         [
-          ["and", "hasExt", "hasInv", "hasTest", ["string/includes", "reg", ["quote", "policyModularityExtension"]]],
+          ["and", "hasExt", "hasInv", "hasTest", ["string/includes", "reg", ["quote", "POLICY_EXTENSIONS"]]],
           [
             "begin",
             ["define", "inv", ["repo/read", "policy/invariants/policy-modularity.json"]],
@@ -45,7 +45,7 @@
       [
         "cond",
         [
-          ["and", "hasExt", "hasInv", "hasTest", ["string/includes", "reg", ["quote", "vitestSharedConfigExtension"]]],
+          ["and", "hasExt", "hasInv", "hasTest", ["string/includes", "reg", ["quote", "POLICY_EXTENSIONS"]]],
           [
             "begin",
             ["define", "inv", ["repo/read", "policy/invariants/vitest-shared-config.json"]],

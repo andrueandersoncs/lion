@@ -12,7 +12,12 @@
           ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "extractStaticRepoCalls"],
           ["array/includes?", ["repo/files", "policy/invariants"], "policy/invariants/probe-path-existence.json"],
           ["string/includes", ["repo/read", "policy/invariants/probe-path-existence.json"], "dead-probe-file-ref"],
-          ["string/includes", ["repo/read", "packages/metrics/src/policy/extensions.ts"], "probePathExistenceExtension"]
+          ["string/includes", ["repo/read", "packages/metrics/src/policy/probe-path-existence.ts"], "probePathExistenceExtension"],
+          [
+            "or",
+            ["string/includes", ["repo/read", "packages/metrics/src/policy/extensions.ts"], "probePathExistenceExtension"],
+            ["string/includes", ["repo/read", "packages/metrics/src/policy/extensions.ts"], "discoverPolicyExtensionFiles"]
+          ]
         ],
         ["quote", "supported"]
       ],

@@ -3,17 +3,24 @@
   [
     "relation",
     "policy_extension_registration",
-    ["path", "registered"],
+    [
+      "path",
+      "registered"
+    ],
     {
       "certified": true,
       "description": "Whether a collector module under packages/metrics/src/policy/*.ts is imported and registered in POLICY_EXTENSIONS",
-      "key": ["path"]
+      "key": [
+        "path"
+      ]
     }
   ],
   [
     "relation",
     "monolithic_policy_rule_count",
-    ["count"],
+    [
+      "count"
+    ],
     {
       "certified": true,
       "description": "Number of policy_violation rules declared directly inside monolithic policy/repo-invariants.json"
@@ -22,15 +29,80 @@
   [
     "relation",
     "monolithic_policy_rule_ceiling",
-    ["max_count"],
+    [
+      "max_count"
+    ],
     {
       "certified": true,
       "description": "Monotonic upper bound freezing monolithic policy/repo-invariants.json so new invariants live in policy/invariants/<topic>.json"
     }
   ],
   [
+    "relation",
+    "policy_monolith_lines",
+    [
+      "file",
+      "lines"
+    ],
+    {
+      "certified": true,
+      "description": "Current line count of a monolithic policy file guarded against unbounded growth",
+      "key": [
+        "file"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "policy_monolith_ceiling",
+    [
+      "file",
+      "max_lines"
+    ],
+    {
+      "certified": true,
+      "description": "Monotonic upper bound on lines in monolithic policy files; add new checks as modular policy/invariants/<topic>.json + packages/metrics/src/policy/<topic>.ts plugins instead",
+      "key": [
+        "file"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "policy_extension_module",
+    [
+      "file",
+      "valid"
+    ],
+    {
+      "certified": true,
+      "description": "Whether a module under packages/metrics/src/policy/*.ts exports a valid PolicyExtensionSpec for auto-discovery",
+      "key": [
+        "file"
+      ]
+    }
+  ],
+  [
+    "relation",
+    "policy_invariant_file",
+    [
+      "file",
+      "valid"
+    ],
+    {
+      "certified": true,
+      "description": "Whether a modular file under policy/invariants/*.json parses as a valid Lion begin program",
+      "key": [
+        "file"
+      ]
+    }
+  ],
+  [
     "fact",
-    ["monolithic_policy_rule_ceiling", 54],
+    [
+      "monolithic_policy_rule_ceiling",
+      54
+    ],
     [
       "policy_hint",
       "unregistered-policy-extension",
@@ -43,6 +115,34 @@
     ]
   ],
   [
+    "fact",
+    [
+      "policy_monolith_ceiling",
+      "packages/metrics/src/policy.ts",
+      2720
+    ],
+    [
+      "policy_monolith_ceiling",
+      "policy/repo-invariants.json",
+      1800
+    ],
+    [
+      "policy_hint",
+      "policy-monolith-ratchet",
+      "move new policy checks into modular policy/invariants/<topic>.json + packages/metrics/src/policy/<topic>.ts plugins (auto-discovered with zero shared edits) instead of growing {subject} ({detail})"
+    ],
+    [
+      "policy_hint",
+      "orphan-policy-extension",
+      "export a PolicyExtensionSpec (with `name` and `collectAtoms`) from {subject} or remove the unused file so auto-discovery loads it"
+    ],
+    [
+      "policy_hint",
+      "malformed-policy-invariant-file",
+      "fix {subject} so it is valid JSON starting with `[\"begin\", ...]`"
+    ]
+  ],
+  [
     "rule",
     [
       "policy_violation",
@@ -50,7 +150,11 @@
       "?path",
       "packages/metrics/src/policy/extensions.ts"
     ],
-    ["policy_extension_registration", "?path", false]
+    [
+      "policy_extension_registration",
+      "?path",
+      false
+    ]
   ],
   [
     "rule",
@@ -60,18 +164,103 @@
       "policy/repo-invariants.json",
       "?detail"
     ],
-    ["monolithic_policy_rule_count", "?count"],
-    ["monolithic_policy_rule_ceiling", "?max"],
-    ["number/greaterThan", "?count", "?max"],
+    [
+      "monolithic_policy_rule_count",
+      "?count"
+    ],
+    [
+      "monolithic_policy_rule_ceiling",
+      "?max"
+    ],
+    [
+      "number/greaterThan",
+      "?count",
+      "?max"
+    ],
     [
       "=",
       "?detail",
       [
         "string/concat",
-        ["number/toString", "?count"],
+        [
+          "number/toString",
+          "?count"
+        ],
         " rules > ceiling ",
-        ["number/toString", "?max"]
+        [
+          "number/toString",
+          "?max"
+        ]
       ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "policy-monolith-ratchet",
+      "?file",
+      "?detail"
+    ],
+    [
+      "policy_monolith_lines",
+      "?file",
+      "?lines"
+    ],
+    [
+      "policy_monolith_ceiling",
+      "?file",
+      "?max"
+    ],
+    [
+      "number/greaterThan",
+      "?lines",
+      "?max"
+    ],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        [
+          "number/toString",
+          "?lines"
+        ],
+        " > ",
+        [
+          "number/toString",
+          "?max"
+        ],
+        " lines"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "orphan-policy-extension",
+      "?file",
+      "exports no PolicyExtensionSpec for auto-discovery"
+    ],
+    [
+      "policy_extension_module",
+      "?file",
+      false
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "malformed-policy-invariant-file",
+      "?file",
+      "not a valid Lion [\"begin\", ...] JSON program"
+    ],
+    [
+      "policy_invariant_file",
+      "?file",
+      false
     ]
   ]
 ]
