@@ -278,6 +278,9 @@
 - Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps. (`monotone-cross-worktree-reach-sync` is `supported`)
 - The mutate CLI combines repeated --in options via optionAll and fails fast on unknown flags. (`mutate-cli-repeatable-in-option` is `supported`)
 - Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs. (`strict-multi-value-cli-args` is `supported`)
+- Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get. (`complete-probe-dialect-hints` is `supported`)
+- Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant. (`metrics-cli-flag-validation-policy` is `supported`)
+- A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option. (`unsanitized-git-spawn-policy` is `supported`)
 
 ### Fixed
 
@@ -519,6 +522,9 @@
 - replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (`probe-brittle-substring-guard`: `whole-class-probe-brittle-patterns-policy` over `ad-hoc-test-number-workarounds`)
 - Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps. (`monotone-cross-worktree-reach-sync`: `monotone-cross-worktree-reach-sync` over `single-worktree-pruning-shared-map`)
 - Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs. (`strict-multi-value-cli-args`: `strict-multi-value-cli-args` over `silent-drop-single-value-cli-parser`)
+- Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant. (`metrics-cli-flag-validation-policy`: `metrics-cli-flag-validation-policy` over `opt-in-per-cli-flag-checks`)
+- Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get. (`spec-extracted-complete-probe-hints`: `spec-extracted-complete-probe-hints` over `partial-inline-probe-cheatsheet`)
+- A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option. (`unsanitized-git-spawn-policy`: `unsanitized-git-spawn-policy` over `manual-review-of-git-spawns`)
 
 ### Rules
 
@@ -840,6 +846,7 @@
 - decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant (rule `extract-cli-never-statically-imports-generated-specs`)
 - replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (rule `probes-ban-undelimited-negated-numeric-substrings`)
 - Extract verified-kernel specs specs/metrics/reach-map-merge-kernel.lion.json and specs/metrics/cli-args-kernel.lion.json, make shared reach-map sync additive with lock-guarded read-union-write and local+shared union on read, upgrade readArguments to support --opt=value, --, optionAll, flags, and unknownFlags, and enforce strict multi-target parsing in affected and mutate CLIs. (rule `cross-worktree-reach-and-cli-args-invariant`)
+- Enforce sanitized git spawn environments, universal metrics CLI flag validation, and spec-extracted complete probe dialect hints across the monorepo. (rule `git-spawn-cli-flags-and-probe-hints-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

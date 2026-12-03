@@ -42,6 +42,7 @@ import {
   shouldCacheProbeObservation,
   writeProbeCache,
 } from "./cache.ts";
+import { ownEnvironment } from "./git.ts";
 import { readCommands, repositoryFunctions } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
@@ -290,6 +291,7 @@ const readGitJsonProbes = (
   const ran = spawnSync("git", ["show", `${ref}:${relPath}`], {
     cwd: repository,
     encoding: "utf8",
+    env: ownEnvironment(),
     maxBuffer: 64 * 1024 * 1024,
   });
   if (ran.status !== 0) {
@@ -321,6 +323,7 @@ export const mergeProbesFromRef = (
     spawnSync("git", ["merge-base", "HEAD", ref], {
       cwd: repository,
       encoding: "utf8",
+      env: ownEnvironment(),
     }).stdout.trim();
   const baseProbes =
     mergeBase.length > 0

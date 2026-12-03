@@ -825,6 +825,7 @@ export const mapReachChanged = (
       : spawnSync("git", ["rev-parse", "HEAD"], {
           cwd: root,
           encoding: "utf8",
+          env: gitEnvForCwd(root),
         }).stdout.trim();
   const pruneMissing = shouldPruneOnRefresh(
     options?.preserveCommit === true,
@@ -963,6 +964,7 @@ export const mapReach = (
   const commit = spawnSync("git", ["rev-parse", "HEAD"], {
     cwd: root,
     encoding: "utf8",
+    env: gitEnvForCwd(root),
   }).stdout.trim();
   const specs: PackageTestSpec[] = [];
   for (const name of readdirSync(join(root, "packages")).sort()) {

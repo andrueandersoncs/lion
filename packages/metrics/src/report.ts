@@ -107,3 +107,14 @@ export const readArguments = (words: readonly string[], options: readonly string
   const sortedFlags = ([...(flags)]).sort();
   return { "flag": ((name) => flags.has(name)), "flags": sortedFlags, "option": ((name) => values.get(name)), "optionAll": ((name) => allValues.get(name) ?? ([] as readonly string[])), rest, "unknownFlags": ((knownFlags) => sortedFlags.filter(((name) => !(isKnownFlagName(name, knownFlags))))) };
 };
+
+/** Fails fast with an actionable error message if any parsed CLI flag is not listed in knownFlags. */
+export const assertKnownFlags = (cliName: string, args: Arguments, knownFlags: readonly string[]): void => {
+  const unknown = args.unknownFlags(knownFlags);
+  if (unknown.length > 0) {
+    {
+      const formatted = (unknown.map(((flag) => `--${flag}`))).join(", ");
+      throw new Error(`Unknown flag(s) for ${cliName}: ${formatted}`);
+    }
+  }
+};

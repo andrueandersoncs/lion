@@ -13,11 +13,12 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import { ownEnvironment } from "./git.ts";
 import {
   buildStandingConstraints,
   collectStandingConstraintsByProbeKey as collectStandingConstraintsFromNotes,
@@ -28,6 +29,11 @@ import {
 } from "./plan-constraints.ts";
 import { isPlanReportComplete } from "./plan-kernel.ts";
 import { writePlanScaffoldFiles } from "./plan-scaffold-io.ts";
+import {
+  PROBE_ALIAS_SUGGESTIONS as PROBE_ALIAS_SUGGESTIONS_IMPL,
+  PROBE_BUILTIN_CHEATSHEET as PROBE_BUILTIN_CHEATSHEET_IMPL,
+  probeFailureHint as probeFailureHintImpl,
+} from "./probe-hints.ts";
 import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
 import {
   claimsOf,
@@ -334,112 +340,13 @@ const containsFormHead = (expr: unknown, head: string): boolean => {
 };
 
 /** Canonical probe builtins printed by `history new-note` and on unbound-name probe errors. */
-export const PROBE_BUILTIN_CHEATSHEET =
-  'Probe builtins: ["cond", [test, then], ["else", fallback]] (no "if"), repo/exports, repo/read, repo/json, repo/files, repo/includes-normalized?, ["repo/includes-tokens?", text, ["quote", ["tok1", "tok2"]]], string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
+export const PROBE_BUILTIN_CHEATSHEET = PROBE_BUILTIN_CHEATSHEET_IMPL;
 
-/** Common Scheme/kebab-case probe operator mistakes mapped to canonical Lion stdlib names. */
-export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
-  "<": "number/lessThan",
-  "<=": "number/lessThanOrEqualTo",
-  ">": "number/greaterThan",
-  ">=": "number/greaterThanOrEqualTo",
-  "array/contains": "array/includes?",
-  "array/get": "array/at",
-  if: "cond",
-  "number/<": "number/lessThan",
-  "number/<=": "number/lessThanOrEqualTo",
-  "number/>": "number/greaterThan",
-  "number/>=": "number/greaterThanOrEqualTo",
-  "number/greater-than": "number/greaterThan",
-  "number/less-than": "number/lessThan",
-  "repo/list": "repo/files",
-  "string/contains": "string/includes",
-  "string/ends-with": "string/endsWith",
-  "string/index-of": "string/indexOf",
-  "string/starts-with": "string/startsWith",
-  "value/equals": "value/equals?",
-};
+/** Common Scheme/kebab-case/dialect probe operator mistakes mapped to canonical Lion stdlib names. */
+export const PROBE_ALIAS_SUGGESTIONS = PROBE_ALIAS_SUGGESTIONS_IMPL;
 
-const firstAliasInValues = (
-  values: readonly unknown[]
-): readonly [mistake: string, replacement: string] | undefined => {
-  for (const value of values) {
-    const nested = findProbeAliasMistake(value);
-    if (nested !== undefined) {
-      return nested;
-    }
-  }
-  return undefined;
-};
-
-const findProbeAliasMistake = (
-  expr: unknown
-): readonly [mistake: string, replacement: string] | undefined => {
-  if (Array.isArray(expr)) {
-    const head = expr[0];
-    if (expr.length === 0 || head === "quote") {
-      return undefined;
-    }
-    const replacement =
-      typeof head === "string" && Object.hasOwn(PROBE_ALIAS_SUGGESTIONS, head)
-        ? PROBE_ALIAS_SUGGESTIONS[head]
-        : undefined;
-    return replacement === undefined
-      ? firstAliasInValues(expr.slice(1))
-      : [head as string, replacement];
-  }
-  return isRecord(expr) ? firstAliasInValues(Object.values(expr)) : undefined;
-};
-
-/**
- * Formats an actionable diagnostic hint for a pending plan probe:
- * - When a probe throws (`actual === "error"`), surfaces the observed error line
- *   enriched with concrete Lion stdlib rewrite hints for binary boolean arity,
- *   common Scheme/kebab-case operator mistakes, or the builtin cheatsheet.
- * - When a failing file-reading probe uses `string/matches?`, reminds the author
- *   to prefer `string/includes` for literal substring checks on files.
- */
-export const probeFailureHint = (
-  probe: Probe,
-  actual: string,
-  observedLine?: string
-): string | undefined => {
-  if (
-    actual === "error" &&
-    observedLine !== undefined &&
-    observedLine.length > 0
-  ) {
-    if (
-      observedLine.includes('"boolean/and" takes 2 arguments') ||
-      observedLine.includes('"boolean/or" takes 2 arguments')
-    ) {
-      return `${observedLine} — boolean/and and boolean/or are binary; use variadic special form ["and", ...] or ["or", ...]`;
-    }
-    if (
-      observedLine.includes('"repo/includes-tokens?" takes a list of strings')
-    ) {
-      return `${observedLine} — pass a quoted string list as arg 2, e.g. ["repo/includes-tokens?", text, ["quote", ["export", "const", "name"]]]`;
-    }
-    const alias = findProbeAliasMistake(probe.program);
-    if (alias !== undefined) {
-      return `${observedLine} — did you mean "${alias[1]}" instead of "${alias[0]}"?`;
-    }
-    if (
-      observedLine.includes("is not a call") ||
-      observedLine.includes("Nothing is bound to")
-    ) {
-      return `${observedLine} — ${PROBE_BUILTIN_CHEATSHEET}`;
-    }
-    return observedLine;
-  }
-  if (
-    containsFormHead(probe.program, "repo/read") &&
-    containsFormHead(probe.program, "string/matches?")
-  ) {
-    return 'prefer ["string/includes", text, literal] for literal substring checks on files (string/matches? uses regex syntax)';
-  }
-  return undefined;
-};
+/** Formats an actionable diagnostic hint for a pending plan probe. */
+export const probeFailureHint = probeFailureHintImpl;
 
 const observeNeededProbes = (
   neededKeys: ReadonlySet<string>,
@@ -886,7 +793,7 @@ export const checkUnclaimedCommits = (
   const logRes = spawnSync(
     "git",
     ["log", "--no-merges", "--format=%H\t%s", range],
-    { cwd: repository, encoding: "utf8" }
+    { cwd: repository, encoding: "utf8", env: ownEnvironment() }
   );
   if (logRes.status !== 0) {
     return {
@@ -907,7 +814,7 @@ export const checkUnclaimedCommits = (
   const noteLogRes = spawnSync(
     "git",
     ["log", "--no-merges", "--format=%H", range, "--", "history/notes/"],
-    { cwd: repository, encoding: "utf8" }
+    { cwd: repository, encoding: "utf8", env: ownEnvironment() }
   );
   const noteTouched = new Set(
     noteLogRes.status === 0
@@ -1947,7 +1854,15 @@ export const parseAtRiskArgs = (args: readonly string[]): AtRiskMode =>
     : { kind: "ref", ref: args[0] ?? "HEAD" };
 
 const runGitLines = (repository: string, args: readonly string[]): string[] => {
-  const res = spawnSync("git", args, { cwd: repository, encoding: "utf8" });
+  const env =
+    resolve(repository) === resolve(process.cwd())
+      ? process.env
+      : ownEnvironment();
+  const res = spawnSync("git", args, {
+    cwd: repository,
+    encoding: "utf8",
+    env,
+  });
   return res.status === 0
     ? res.stdout
         .split("\n")

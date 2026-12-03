@@ -1,0 +1,68 @@
+{
+  "module": "metrics-git-spawn-env-kernel",
+  "target": "packages/metrics/src/git-spawn-env-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified decision kernel determining when a git child-process spawn must pass an explicit sanitized env option to prevent hook GIT_DIR / core.bare=true corruption.",
+  "functions": [
+    {
+      "name": "requiresExplicitGitEnv",
+      "doc": "Returns true iff a git spawn targets a dynamic/non-REPOSITORY cwd or invokes a repo-mutating subcommand (init/clone/worktree), requiring explicit env sanitization.",
+      "params": [
+        ["isDynamicCwd", "boolean"],
+        ["isRepoInitSubcommand", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["or", "isDynamicCwd", "isRepoInitSubcommand"]
+    },
+    {
+      "name": "gitSpawnEnvSafe",
+      "doc": "Returns true iff a git spawn either does not require explicit env sanitization or explicitly passes an env option.",
+      "params": [
+        ["isDynamicCwd", "boolean"],
+        ["isRepoInitSubcommand", "boolean"],
+        ["hasEnvOption", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["not", ["requiresExplicitGitEnv", "isDynamicCwd", "isRepoInitSubcommand"]],
+        "hasEnvOption"
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "dynamic cwd or repo-init git spawns without env are always unsafe",
+      "goal": [
+        "and",
+        ["=", ["gitSpawnEnvSafe", true, false, false], false],
+        ["=", ["gitSpawnEnvSafe", false, true, false], false],
+        ["=", ["gitSpawnEnvSafe", true, true, false], false]
+      ]
+    },
+    {
+      "name": "passing an explicit env option always satisfies the git-spawn safety invariant",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?dyn", "?init"],
+          [
+            "and",
+            ["in", "?dyn", ["quote", [true, false]]],
+            ["in", "?init", ["quote", [true, false]]],
+            ["=", ["gitSpawnEnvSafe", "?dyn", "?init", true], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "fixed repo-root read-only git spawns remain safe without overriding hook env",
+      "goal": [
+        "=",
+        ["gitSpawnEnvSafe", false, false, false],
+        true
+      ]
+    }
+  ]
+}

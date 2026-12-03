@@ -24,6 +24,7 @@ import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
 } from "./extract-ts-core.ts";
+import { gitEnvForCwd } from "./git-env.ts";
 import type { Lion } from "./lion.ts";
 import { classifyMergeFiles, type MergeFileSets } from "./merge-file-sets.ts";
 import {
@@ -58,7 +59,11 @@ export const listSpecFiles = (repoRoot: string): readonly string[] =>
 
 const gitLinesSafe = (repoRoot: string, args: readonly string[]): string[] => {
   try {
-    return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" })
+    return execFileSync("git", args, {
+      cwd: repoRoot,
+      encoding: "utf8",
+      env: gitEnvForCwd(repoRoot),
+    })
       .split("\n")
       .map((s) => s.trim())
       .filter((s) => s.length > 0);

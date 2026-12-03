@@ -14,6 +14,7 @@ import {
   findStaleBuiltPackages,
   refreshStaleBuiltPackages,
 } from "./src/dist-freshness.ts";
+import { gitEnvForCwd } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   findSemanticMergeRule,
@@ -49,7 +50,7 @@ const headParentCount = (root: string): number => {
   const parentsOut = spawnSync(
     "git",
     ["rev-list", "--parents", "-n", "1", "HEAD"],
-    { cwd: root, encoding: "utf8" }
+    { cwd: root, encoding: "utf8", env: gitEnvForCwd(root) }
   );
   return parentsOut.status === 0 ? parseHeadParentCount(parentsOut.stdout) : 2;
 };
@@ -145,6 +146,7 @@ const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
     const status = spawnSync("git", ["status", "--porcelain=v1"], {
       cwd: root,
       encoding: "utf8",
+      env: gitEnvForCwd(root),
     });
     const modified = status.stdout
       .split("\n")

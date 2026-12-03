@@ -1,0 +1,398 @@
+{
+  "module": "metrics-policy-unsanitized-git-spawn",
+  "target": "packages/metrics/src/policy/unsanitized-git-spawn.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension scanning TypeScript ASTs under packages/ for git child-process spawns on dynamic cwd or init/clone/worktree subcommands that omit an explicit env option.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "relative"]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "forEachChild",
+        "isArrayLiteralExpression",
+        "isCallExpression",
+        "isIdentifier",
+        "isObjectLiteralExpression",
+        "isPropertyAccessExpression",
+        "isPropertyAssignment",
+        "isShorthandPropertyAssignment",
+        "isSpreadAssignment",
+        "isStringLiteral",
+        "ScriptKind",
+        "ScriptTarget"
+      ],
+      "typeNames": ["Node"]
+    },
+    {
+      "from": "../git-spawn-env-kernel.ts",
+      "names": ["gitSpawnEnvSafe"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "GitSpawnAudit": "{\n  readonly file: string;\n  readonly line: number;\n  readonly safe: boolean;\n}"
+  },
+  "constants": [
+    {
+      "name": "SPAWN_CALLEES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "spawnSync"],
+          ["quote", "spawn"],
+          ["quote", "execFileSync"],
+          ["quote", "execFile"]
+        ]
+      ]
+    },
+    {
+      "name": "REPO_INIT_SUBCOMMANDS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "init"],
+          ["quote", "clone"],
+          ["quote", "worktree"]
+        ]
+      ]
+    },
+    {
+      "name": "unsanitizedGitSpawnExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectUnsanitizedGitSpawnAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatUnsanitizedGitSpawnHint",
+        "name": ["quote", "unsanitized-git-spawn"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "walkTsFiles",
+      "export": false,
+      "params": [
+        ["dir", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dir"]], ["return"]],
+        [
+          "for-of",
+          "entry",
+          ["readdirSync", "dir", { "withFileTypes": true }],
+          [
+            "block",
+            ["define", "name", [".", "entry", "name"]],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "name", ["quote", "node_modules"]],
+                ["value/equals?", "name", ["quote", "dist"]],
+                [".call", "name", "startsWith", ["quote", "."]]
+              ],
+              ["continue"]
+            ],
+            ["define", "full", ["join", "dir", "name"]],
+            [
+              "if",
+              [".call", "entry", "isDirectory"],
+              ["walkTsFiles", "full", "out"],
+              [
+                "if",
+                [
+                  "and",
+                  [".call", "entry", "isFile"],
+                  [
+                    "or",
+                    [".call", "name", "endsWith", ["quote", ".ts"]],
+                    [".call", "name", "endsWith", ["quote", ".tsx"]]
+                  ],
+                  ["not", [".call", "name", "endsWith", ["quote", ".d.ts"]]]
+                ],
+                [".call", "out", "push", "full"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditGitSpawnsInSource",
+      "export": true,
+      "doc": "Scans a TypeScript source string for git child-process spawns and reports whether each satisfies explicit env sanitization rules.",
+      "params": [
+        ["relPath", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "readonly GitSpawnAudit[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "kind",
+          [
+            "cond",
+            [[".call", "relPath", "endsWith", ["quote", ".tsx"]], [".", "ScriptKind", "TSX"]],
+            ["else", [".", "ScriptKind", "TS"]]
+          ]
+        ],
+        [
+          "define",
+          "sf",
+          ["createSourceFile", "relPath", "sourceText", [".", "ScriptTarget", "Latest"], true, "kind"]
+        ],
+        ["define", "results", ["as", ["array/make"], "GitSpawnAudit[]"]],
+        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "stack", "length"], 0],
+          [
+            "block",
+            ["define", "node", [".call", "stack", "pop"]],
+            ["if", ["=", "node", ["undefined"]], ["continue"]],
+            [
+              "if",
+              ["isCallExpression", "node"],
+              [
+                "block",
+                ["define", "expr", [".", "node", "expression"]],
+                [
+                  "define",
+                  "calleeName",
+                  [
+                    "cond",
+                    [["isIdentifier", "expr"], [".", "expr", "text"]],
+                    [["isPropertyAccessExpression", "expr"], [".", [".", "expr", "name"], "text"]],
+                    ["else", ["quote", ""]]
+                  ]
+                ],
+                ["define", "arg0", ["index", [".", "node", "arguments"], 0]],
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", "SPAWN_CALLEES", "has", "calleeName"],
+                    ["not", ["=", "arg0", ["undefined"]]],
+                    ["isStringLiteral", "arg0"],
+                    ["value/equals?", [".", "arg0", "text"], ["quote", "git"]]
+                  ],
+                  [
+                    "block",
+                    ["define", "arg1", ["index", [".", "node", "arguments"], 1]],
+                    ["let", "isRepoInit", false],
+                    [
+                      "if",
+                      ["and", ["not", ["=", "arg1", ["undefined"]]], ["isArrayLiteralExpression", "arg1"]],
+                      [
+                        "block",
+                        ["define", "firstElem", ["index", [".", "arg1", "elements"], 0]],
+                        [
+                          "if",
+                          [
+                            "and",
+                            ["not", ["=", "firstElem", ["undefined"]]],
+                            ["isStringLiteral", "firstElem"],
+                            [".call", "REPO_INIT_SUBCOMMANDS", "has", [".", "firstElem", "text"]]
+                          ],
+                          ["assign", "isRepoInit", "=", true]
+                        ]
+                      ]
+                    ],
+                    ["define", "arg2", ["index", [".", "node", "arguments"], 2]],
+                    ["let", "isDynamicCwd", false],
+                    ["let", "hasEnv", false],
+                    [
+                      "if",
+                      ["and", ["not", ["=", "arg2", ["undefined"]]], ["isObjectLiteralExpression", "arg2"]],
+                      [
+                        "for-of",
+                        "prop",
+                        [".", "arg2", "properties"],
+                        [
+                          "block",
+                          [
+                            "if",
+                            ["isSpreadAssignment", "prop"],
+                            ["block", ["assign", "hasEnv", "=", true], ["continue"]]
+                          ],
+                          [
+                            "if",
+                            ["isShorthandPropertyAssignment", "prop"],
+                            [
+                              "block",
+                              ["define", "pName", [".", [".", "prop", "name"], "text"]],
+                              ["if", ["value/equals?", "pName", ["quote", "env"]], ["assign", "hasEnv", "=", true]],
+                              ["if", ["value/equals?", "pName", ["quote", "cwd"]], ["assign", "isDynamicCwd", "=", true]],
+                              ["continue"]
+                            ]
+                          ],
+                          [
+                            "if",
+                            ["isPropertyAssignment", "prop"],
+                            [
+                              "block",
+                              ["define", "pNode", [".", "prop", "name"]],
+                              [
+                                "define",
+                                "pName",
+                                [
+                                  "cond",
+                                  [["or", ["isIdentifier", "pNode"], ["isStringLiteral", "pNode"]], [".", "pNode", "text"]],
+                                  ["else", ["quote", ""]]
+                                ]
+                              ],
+                              ["if", ["value/equals?", "pName", ["quote", "env"]], ["assign", "hasEnv", "=", true]],
+                              [
+                                "if",
+                                ["value/equals?", "pName", ["quote", "cwd"]],
+                                [
+                                  "block",
+                                  ["define", "init", [".", "prop", "initializer"]],
+                                  [
+                                    "if",
+                                    ["not", ["and", ["isIdentifier", "init"], ["value/equals?", [".", "init", "text"], ["quote", "REPOSITORY"]]]],
+                                    ["assign", "isDynamicCwd", "=", true]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["define", "pos", [".call", "sf", "getLineAndCharacterOfPosition", [".call", "node", "getStart", "sf"]]],
+                    ["define", "line", ["number/add", [".", "pos", "line"], 1]],
+                    ["define", "safe", ["gitSpawnEnvSafe", "isDynamicCwd", "isRepoInit", "hasEnv"]],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "results",
+                        "push",
+                        { "file": "relPath", "line": "line", "safe": "safe" }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                "forEachChild",
+                "node",
+                ["lambda", [["child", "Node"]], ["begin", ["stmt", [".call", "stack", "push", "child"]]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "results"]
+      ]
+    },
+    {
+      "name": "collectUnsanitizedGitSpawnAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "packagesDir", ["join", "repoRoot", ["quote", "packages"]]],
+        ["define", "files", ["as", ["array/make"], "string[]"]],
+        ["walkTsFiles", "packagesDir", "files"],
+        ["stmt", [".call", "files", "sort"]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "absPath",
+          "files",
+          [
+            "block",
+            ["define", "relPath", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+            ["define", "text", ["readFileSync", "absPath", ["quote", "utf8"]]],
+            [
+              "if",
+              ["not", [".call", "text", "includes", ["quote", "\"git\""]]],
+              ["continue"]
+            ],
+            [
+              "for-of",
+              "audit",
+              ["auditGitSpawnsInSource", "relPath", "text"],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "atoms",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "git_spawn_env"],
+                    ["array/make", ["quote", "quote"], [".", "audit", "file"]],
+                    [".", "audit", "line"],
+                    [".", "audit", "safe"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatUnsanitizedGitSpawnHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "unsanitized-git-spawn"]],
+          [
+            "template",
+            ["quote", "pass `env: cleanGitEnv()` / `gitEnvForCwd(cwd)` / `ownEnvironment()` on git spawn in "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

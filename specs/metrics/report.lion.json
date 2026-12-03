@@ -870,6 +870,52 @@
           }
         ]
       ]
+    },
+    {
+      "name": "assertKnownFlags",
+      "export": true,
+      "doc": "Fails fast with an actionable error message if any parsed CLI flag is not listed in knownFlags.",
+      "params": [
+        ["cliName", "string"],
+        ["args", "Arguments"],
+        ["knownFlags", "readonly string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "unknown", [".call", "args", "unknownFlags", "knownFlags"]],
+        [
+          "if",
+          ["number/greaterThan", [".", "unknown", "length"], 0],
+          [
+            "block",
+            [
+              "define",
+              "formatted",
+              [
+                ".call",
+                [
+                  ".call",
+                  "unknown",
+                  "map",
+                  ["lambda", [["flag", ""]], ["template", ["quote", "--"], "flag"]]
+                ],
+                "join",
+                ["quote", ", "]
+              ]
+            ],
+            [
+              "throw",
+              [
+                "new",
+                "Error",
+                ["template", ["quote", "Unknown flag(s) for "], "cliName", ["quote", ": "], "formatted"]
+              ]
+            ]
+          ]
+        ]
+      ]
     }
   ],
   "theorems": []

@@ -16,7 +16,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
-import { assertWorktreeGitHealthy } from "./src/git-env.ts";
+import { assertWorktreeGitHealthy, gitEnvForCwd } from "./src/git-env.ts";
 import {
   consumeMergedGeneratedPaths,
   installMergeDriver,
@@ -63,7 +63,11 @@ const sleepMs = (ms: number): void => {
 };
 
 const gitOut = (cwd: string, gitArgs: readonly string[]): string =>
-  spawnSync("git", gitArgs, { cwd, encoding: "utf8" }).stdout.trim();
+  spawnSync("git", gitArgs, {
+    cwd,
+    encoding: "utf8",
+    env: gitEnvForCwd(cwd),
+  }).stdout.trim();
 
 const gitLines = (cwd: string, gitArgs: readonly string[]): readonly string[] =>
   gitOut(cwd, gitArgs)
@@ -87,6 +91,7 @@ const isAncestor = (
 ): boolean =>
   spawnSync("git", ["merge-base", "--is-ancestor", ancestor, descendant], {
     cwd,
+    env: gitEnvForCwd(cwd),
     stdio: "ignore",
   }).status === 0;
 
