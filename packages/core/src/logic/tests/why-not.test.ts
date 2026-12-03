@@ -291,7 +291,7 @@ const canGive = (rule: Form, [relation, ...values]: Form) =>
     );
   });
 
-const RUNS = { timeout: 120_000, arbitrary: { runs: 150 } };
+const RUNS = { arbitrary: { runs: 150 } };
 
 /**
  * Expects `why` to tell every row that holds, and each fact asked about,
@@ -333,7 +333,7 @@ const tellsAlike = (
  */
 const PASSED_ON = ["everyone has a parent", "a link passes a parent on"];
 
-const MORE = { timeout: 120_000, arbitrary: { runs: 300 } };
+const MORE = { arbitrary: { runs: 300 } };
 
 describe("why", () => {
   it.effect.prop(

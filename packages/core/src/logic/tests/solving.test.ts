@@ -21,7 +21,7 @@ import { stdlib } from "@/modules";
 import { attempt, element, type Outcome, oneOf } from "./programs";
 import { keyOf } from "./shapes";
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 250 } };
+const OPTIONS = { arbitrary: { runs: 250 } };
 
 /** The box the listed variables come from. */
 const BOX = 3;
@@ -701,7 +701,7 @@ describe("solving for a variable a schema types", () => {
               }
         );
       }),
-    { timeout: 120_000, arbitrary: { runs: 60 } }
+    { arbitrary: { runs: 60 } }
   );
 });
 

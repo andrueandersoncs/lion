@@ -92,7 +92,6 @@ describe("a watched query", () => {
             removed: sorted(removed),
           }))
         ).toEqual(expected);
-      }),
-    { timeout: 120_000 }
+      })
   );
 });

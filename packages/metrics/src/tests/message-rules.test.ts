@@ -159,7 +159,6 @@ describe("the messages grouped by rule", () => {
             }))
           )
         );
-      }),
-    { timeout: 120_000 }
+      })
   );
 });

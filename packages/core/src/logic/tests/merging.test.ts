@@ -11,7 +11,7 @@ import { attempt, element, type Outcome } from "./programs";
 
 type Form = unknown;
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 200 } };
+const OPTIONS = { arbitrary: { runs: 200 } };
 
 const MODES = [true, false];
 

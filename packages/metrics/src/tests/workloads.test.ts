@@ -33,8 +33,7 @@ describe("a workload", () => {
         if (workload.gives !== undefined) {
           expect(last).toBe(workload.gives(n));
         }
-      }),
-    { timeout: 120_000 }
+      })
   );
 });
 

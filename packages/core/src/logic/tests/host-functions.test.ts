@@ -68,7 +68,7 @@ const CALLS: Record<string, { call: unknown; model: (x: number) => unknown }> =
     },
   };
 
-const OPTIONS = { timeout: 120_000 };
+const OPTIONS = {};
 
 const each = (values: readonly unknown[]) => ["in", "?x", ["quote", values]];
 

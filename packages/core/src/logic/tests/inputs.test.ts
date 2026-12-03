@@ -60,7 +60,7 @@ const fromEach = (facts: readonly unknown[], from: readonly string[]) =>
     return rows;
   });
 
-const OPTIONS = { timeout: 120_000 };
+const OPTIONS = {};
 
 describe("an algorithm input bound by another goal", () => {
   it.effect.prop(

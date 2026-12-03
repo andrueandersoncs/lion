@@ -4,6 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
+import {
+  computeSharedVitestConfig,
+  scaledVitestTimeout,
+} from "../../../../vitest.shared.ts";
 import { runMergeMain } from "../../merge-main.ts";
 import { cleanGitEnv } from "../git-env.ts";
 import {
@@ -16,6 +20,7 @@ import {
   inspectWorktreeGitState,
   isTransientMainBlocker,
   type MergeBlockerCode,
+  parseMergeMainArgs,
   parseUnclaimedCommitsOutput,
   parseWorktreeList,
   type WorktreeGitState,
@@ -386,6 +391,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       expect(has("bun run docs")).toBe(needsDocs);
       expect(has("bun run history write")).toBe(needsHistory);
       expect(steps.at(-1)).toContain("git commit --no-edit");
+      expect(steps.at(-1)).toContain("bun run merge-main --continue");
       if (needsInstall && needsBuild) {
         expect(joined.indexOf("bun install --frozen-lockfile")).toBeLessThan(
           joined.indexOf("bun run build")
@@ -398,5 +404,75 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       }
     },
     { arbitrary: { runs: 64 } }
+  );
+
+  it.prop(
+    "merge-main --continue parses cleanly and permits dirty resolved files iff a merge is in progress with clean main",
+    {
+      currentDirty: bool,
+      currentOp: int(0, 3),
+      mainDirty: bool,
+      passContinue: bool,
+    },
+    ({ currentDirty, currentOp, mainDirty, passContinue }) => {
+      const parsed = parseMergeMainArgs(
+        passContinue ? ["--continue", "--check"] : ["--check"]
+      );
+      expect(parsed.continueMerge).toBe(passContinue);
+      expect(parsed.checkOnly).toBe(true);
+
+      const ops: readonly (InProgressGitOp | undefined)[] = [
+        undefined,
+        "merge",
+        "rebase",
+        "cherry-pick",
+      ];
+      const op = ops[currentOp];
+      const current: WorktreeGitState = {
+        branch: "feature-branch",
+        dirtyFiles: currentDirty ? ["M  packages/metrics/src/x.ts"] : [],
+        indexLocked: false,
+        inProgressOp: op,
+        path: "/tmp/wt-feature",
+      };
+      const main: WorktreeGitState = {
+        branch: "main",
+        dirtyFiles: mainDirty ? ["M  README.md"] : [],
+        indexLocked: false,
+        path: "/tmp/wt-main",
+      };
+
+      const res = evaluateMergeReadiness({
+        continueMerge: true,
+        current,
+        main,
+      });
+      const expectedReady = op === "merge" && !mainDirty;
+      expect(res.ready).toBe(expectedReady);
+      expect(
+        res.blockers.some((b) => b.code === "current-in-progress-op")
+      ).toBe(op !== "merge");
+      expect(res.blockers.some((b) => b.code === "current-dirty")).toBe(false);
+    },
+    { arbitrary: { runs: 48 } }
+  );
+
+  it.prop(
+    "vitest.shared.ts isolates fsModuleCachePath per package and scaledVitestTimeout scales monotonically above base",
+    {
+      baseMs: int(15_000, 300_000),
+      cpuCount: int(1, 32),
+      load1m: int(0, 64),
+    },
+    ({ baseMs, cpuCount, load1m }) => {
+      const cfg = computeSharedVitestConfig(load1m, cpuCount);
+      expect(cfg.fsModuleCachePath).toBe("node_modules/.vitest-cache");
+      expect(cfg.testTimeout).toBeGreaterThanOrEqual(120_000);
+      expect(
+        computeSharedVitestConfig(load1m, cpuCount, baseMs).testTimeout
+      ).toBeGreaterThanOrEqual(baseMs);
+      expect(scaledVitestTimeout(baseMs)).toBeGreaterThanOrEqual(baseMs);
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

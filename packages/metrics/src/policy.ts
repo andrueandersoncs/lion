@@ -129,6 +129,12 @@ export interface ManifestDuplicateKeyFact {
   readonly key: string;
 }
 
+export interface RawTestTimeoutFact {
+  readonly file: string;
+  readonly line: number;
+  readonly ms: number;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -151,6 +157,7 @@ export interface RepoFacts {
   readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
+  readonly rawTestTimeouts?: readonly RawTestTimeoutFact[];
   readonly readMessages?: readonly string[];
   readonly runtimeImports?: readonly RuntimeImportFact[];
   readonly sourceFiles: readonly SourceFileFact[];
@@ -1401,6 +1408,80 @@ export const collectManifestDuplicateKeys = (
   return out;
 };
 
+const RAW_TIMEOUT_MIN_MS = 15_000;
+const RAW_TIMEOUT_RE = /\btimeout\s*:\s*([0-9][0-9_]*)\b/g;
+const COMMENT_OR_STRING_RE =
+  /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g;
+const TEST_FILE_EXT_RE = /\.test\.tsx?$/;
+
+/**
+ * Finds raw numeric `timeout: <n>` overrides (`>= 15_000` ms) in a Vitest test
+ * source file (ignoring comments and string literals) so hardcoded timeouts
+ * cannot silently bypass `vitest.shared.ts` load-scaled timeouts.
+ */
+export const findRawTestTimeouts = (
+  source: string
+): readonly { readonly line: number; readonly ms: number }[] => {
+  const masked = source.replace(COMMENT_OR_STRING_RE, (match) =>
+    match.replace(/[^\n]/g, " ")
+  );
+  const lines = masked.split("\n");
+  const hits: { readonly line: number; readonly ms: number }[] = [];
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    const lineText = lines[idx] ?? "";
+    RAW_TIMEOUT_RE.lastIndex = 0;
+    for (const match of lineText.matchAll(RAW_TIMEOUT_RE)) {
+      const raw = match[1];
+      if (raw === undefined) {
+        continue;
+      }
+      const ms = Number(raw.replaceAll("_", ""));
+      if (Number.isFinite(ms) && ms >= RAW_TIMEOUT_MIN_MS) {
+        hits.push({ line: idx + 1, ms });
+      }
+    }
+  }
+  return hits;
+};
+
+const walkTestFiles = (dir: string, out: string[]): void => {
+  if (!existsSync(dir)) {
+    return;
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkTestFiles(full, out);
+    } else if (TEST_FILE_EXT_RE.test(entry.name)) {
+      out.push(full);
+    }
+  }
+};
+
+const collectRawTestTimeouts = (
+  repoRoot: string
+): readonly RawTestTimeoutFact[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const files: string[] = [];
+  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      walkTestFiles(join(packagesDir, entry.name, "src"), files);
+    }
+  }
+  files.sort();
+  const out: RawTestTimeoutFact[] = [];
+  for (const full of files) {
+    const rel = relative(repoRoot, full).replaceAll("\\", "/");
+    for (const hit of findRawTestTimeouts(readFileSync(full, "utf8"))) {
+      out.push({ file: rel, line: hit.line, ms: hit.ms });
+    }
+  }
+  return out;
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1417,6 +1498,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   );
   const turboData = collectTurboConfigData(repoRoot);
   const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
+  const rawTestTimeouts = collectRawTestTimeouts(repoRoot);
   const stdlibFns = Object.keys(lion.stdlib).filter(
     (key) => typeof lion.stdlib[key] === "function"
   );
@@ -1443,6 +1525,7 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     manifestDuplicateKeys,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
+    rawTestTimeouts,
     readMessages: collectReadMessages(repoRoot),
     runtimeImports: collectToolingRuntimeImports(repoRoot),
     sourceFiles: srcData.sourceFiles,
@@ -1526,6 +1609,9 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   for (const task of facts.turboBuildTasks ?? []) {
     atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
+  }
+  for (const hit of facts.rawTestTimeouts ?? []) {
+    atoms.push(["raw_test_timeout", q(hit.file), hit.line, hit.ms]);
   }
 };
 

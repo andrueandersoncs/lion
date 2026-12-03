@@ -113,8 +113,7 @@ describe("Lion workspace MCP brain (mcp:repo)", () => {
         expect(bundle["ontology.yaml"]).toContain("session_verification");
         const imported = importOssieBundle(bundle);
         expect(imported.relations.length).toBeGreaterThan(20);
-      }),
-    { timeout: 30_000 }
+      })
   );
 
   it.effect.prop(
@@ -191,6 +190,6 @@ describe("Lion workspace MCP brain (mcp:repo)", () => {
           { choice: "lsm-spine", id: "d2", topic: "storage" },
         ]);
       }),
-    { arbitrary: { runs: 10 }, timeout: 30_000 }
+    { arbitrary: { runs: 10 } }
   );
 });

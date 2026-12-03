@@ -11,7 +11,7 @@ import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
 import { stdlib } from "@/modules";
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 300 } };
+const OPTIONS = { arbitrary: { runs: 300 } };
 
 const integer = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));

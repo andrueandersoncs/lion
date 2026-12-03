@@ -41,7 +41,7 @@ const lists = (items: readonly (readonly unknown[])[]) => [
   ["fact", ...items.map((list, id) => ["item", id, ["quote", list]])],
 ];
 
-const OPTIONS = { timeout: 120_000 };
+const OPTIONS = {};
 
 describe("an aggregate call outside a rule head", () => {
   it.effect.prop(

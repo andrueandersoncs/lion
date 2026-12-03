@@ -32,6 +32,7 @@ import {
 } from "../affected.ts";
 import {
   type AffectedCheckTiming,
+  canonicalCheckKey,
   extractFailureHighlights,
   findRuntimeFilesMissingDocs,
   formatAffectedTimingSummary,
@@ -2383,5 +2384,48 @@ describe("knownFilesForMap preserves incremental --map --only scope", () => {
       }
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "canonicalCheckKey is invariant to volatile --maxWorkers flags while preserving folder, program, and test targets",
+    {
+      folder: element([
+        "packages/core",
+        "packages/metrics",
+        "packages/history",
+      ]),
+      targets: oneOrMore([
+        "src/tests/a.test.ts",
+        "src/tests/b.test.ts",
+        "src/tests/c.test.ts",
+      ]),
+      workersA: between(1, 16),
+      workersB: between(1, 16),
+    },
+    ({ folder, targets, workersA, workersB }) => {
+      const base = canonicalCheckKey(folder, "bunx", [
+        "vitest",
+        "run",
+        ...targets,
+      ]);
+      const eqFlag = canonicalCheckKey(folder, "bunx", [
+        "vitest",
+        "run",
+        `--maxWorkers=${workersA}`,
+        ...targets,
+      ]);
+      const splitFlag = canonicalCheckKey(folder, "bunx", [
+        "vitest",
+        "run",
+        "--maxWorkers",
+        String(workersB),
+        ...targets,
+      ]);
+      expect(eqFlag).toBe(base);
+      expect(splitFlag).toBe(base);
+      expect(base).toBe(`${folder}: bunx vitest run ${targets.join(" ")}`);
+      expect(base).not.toContain("--maxWorkers");
+    },
+    { arbitrary: { runs: 50 } }
   );
 });

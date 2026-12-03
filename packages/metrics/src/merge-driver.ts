@@ -555,7 +555,10 @@ export const clearStaleVitestCaches = (repoRoot: string): readonly string[] => {
   if (existsSync(packagesDir)) {
     for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
-        candidates.push(join(packagesDir, entry.name, "node_modules", ".vite"));
+        candidates.push(
+          join(packagesDir, entry.name, "node_modules", ".vitest-cache"),
+          join(packagesDir, entry.name, "node_modules", ".vite")
+        );
       }
     }
   }

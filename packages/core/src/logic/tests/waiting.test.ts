@@ -21,7 +21,7 @@ import { element, exactSum, type Outcome } from "./programs";
 const ANY = { saveable: false };
 const SAVEABLE = { saveable: true };
 
-const OPTIONS = { timeout: 120_000 };
+const OPTIONS = {};
 
 /** Every value of `?x`, given to the expression by `in`. */
 const each = (inputs: readonly number[]) => ["in", "?x", ["quote", inputs]];

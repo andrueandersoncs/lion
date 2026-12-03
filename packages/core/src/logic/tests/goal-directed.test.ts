@@ -366,7 +366,7 @@ describe("goal-directed queries", () => {
   );
 });
 
-const OPTIONS = { timeout: 120_000 };
+const OPTIONS = {};
 
 const questions = Arbitrary.array(ask, { minLength: 1, maxLength: 6 });
 

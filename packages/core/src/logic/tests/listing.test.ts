@@ -31,7 +31,7 @@ import {
   valueFor,
 } from "./shapes";
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 300 } };
+const OPTIONS = { arbitrary: { runs: 300 } };
 
 /** Listings the model can work out quickly; larger ones are left out. */
 const MOST_IN_A_RUN = 5000;
@@ -322,7 +322,7 @@ describe("a schema that stands for each value it allows", () => {
         ]);
         expect(outcome).toEqual({ ok: true, value: [[1, 2]] });
       }),
-    { timeout: 120_000, arbitrary: { runs: 8 } }
+    { arbitrary: { runs: 8 } }
   );
 
   it.effect.prop(
@@ -353,6 +353,6 @@ describe("a schema that stands for each value it allows", () => {
           ),
         });
       }),
-    { timeout: 120_000, arbitrary: { runs: 4 } }
+    { arbitrary: { runs: 4 } }
   );
 });

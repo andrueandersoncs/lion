@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
+import { scaledVitestTimeout } from "../../../../vitest.shared.ts";
 import {
   mergeProbeSets,
   observe,
@@ -392,7 +393,7 @@ describe("a probe that runs a command", () => {
           );
         })
       ),
-    { arbitrary: { runs: 60 }, timeout: 300_000 }
+    { arbitrary: { runs: 60 }, timeout: scaledVitestTimeout(300_000) }
   );
 });
 
@@ -519,7 +520,7 @@ describe("the observations of a build", () => {
           }
         })
       ),
-    { arbitrary: { runs: 60 }, timeout: 300_000 }
+    { arbitrary: { runs: 60 }, timeout: scaledVitestTimeout(300_000) }
   );
 
   it.prop(

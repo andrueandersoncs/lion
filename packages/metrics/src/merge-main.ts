@@ -59,6 +59,7 @@ const DEFAULT_WAIT_SECONDS = 120;
 
 export interface MergeMainCliOptions {
   readonly checkOnly: boolean;
+  readonly continueMerge: boolean;
   readonly maxRetries: number;
   readonly waitSeconds: number;
 }
@@ -90,36 +91,67 @@ const parseRetryValue = (raw: string | undefined, fallback: number): number => {
     : fallback;
 };
 
-/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--wait [seconds]`, `--retries N`). */
+const parseFlagWithValue = (
+  argv: readonly string[],
+  index: number,
+  flag: string
+):
+  | { readonly consumed: number; readonly value: string | undefined }
+  | undefined => {
+  const arg = argv[index] ?? "";
+  if (arg === flag) {
+    const next = argv[index + 1];
+    const hasSeparateValue = next !== undefined && !next.startsWith("--");
+    return {
+      consumed: hasSeparateValue ? 2 : 1,
+      value: hasSeparateValue ? next : undefined,
+    };
+  }
+  const prefix = `${flag}=`;
+  if (arg.startsWith(prefix)) {
+    return { consumed: 1, value: arg.slice(prefix.length) };
+  }
+  return undefined;
+};
+
+/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--continue`, `--wait [seconds]`, `--retries N`). */
 export const parseMergeMainArgs = (
   argv: readonly string[]
 ): MergeMainCliOptions => {
   let checkOnly = false;
+  let continueMerge = false;
   let maxRetries = DEFAULT_MERGE_RETRIES;
   let waitSeconds = 0;
-  for (let i = 0; i < argv.length; i += 1) {
+  let i = 0;
+  while (i < argv.length) {
     const arg = argv[i] ?? "";
     if (arg === "--check" || arg === "--dry-run") {
       checkOnly = true;
-    } else if (arg === "--wait") {
-      const next = argv[i + 1];
-      waitSeconds = parseWaitValue(next);
-      if (next !== undefined && !next.startsWith("--")) {
-        i += 1;
-      }
-    } else if (arg.startsWith("--wait=")) {
-      waitSeconds = parseWaitValue(arg.slice("--wait=".length));
-    } else if (arg === "--retries") {
-      const next = argv[i + 1];
-      if (next !== undefined) {
-        maxRetries = parseRetryValue(next, maxRetries);
-        i += 1;
-      }
-    } else if (arg.startsWith("--retries=")) {
-      maxRetries = parseRetryValue(arg.slice("--retries=".length), maxRetries);
+      i += 1;
+      continue;
     }
+    if (arg === "--continue") {
+      continueMerge = true;
+      i += 1;
+      continue;
+    }
+    const waitMatch = parseFlagWithValue(argv, i, "--wait");
+    if (waitMatch !== undefined) {
+      waitSeconds = parseWaitValue(waitMatch.value);
+      i += waitMatch.consumed;
+      continue;
+    }
+    const retriesMatch = parseFlagWithValue(argv, i, "--retries");
+    if (retriesMatch !== undefined) {
+      if (retriesMatch.value !== undefined) {
+        maxRetries = parseRetryValue(retriesMatch.value, maxRetries);
+      }
+      i += retriesMatch.consumed;
+      continue;
+    }
+    i += 1;
   }
-  return { checkOnly, maxRetries, waitSeconds };
+  return { checkOnly, continueMerge, maxRetries, waitSeconds };
 };
 
 /**
@@ -258,9 +290,25 @@ export const findAccidentalBareMainWorktree = (
 
 const collectWorktreeBlockers = (
   prefix: "current" | "main",
-  state: WorktreeGitState
+  state: WorktreeGitState,
+  allowCurrentMergeContinue = false
 ): readonly MergeBlocker[] => {
   const blockers: MergeBlocker[] = [];
+  if (allowCurrentMergeContinue && prefix === "current") {
+    if (state.inProgressOp !== "merge") {
+      blockers.push({
+        code: "current-in-progress-op",
+        detail: `Current worktree (${state.path}) has no active merge to continue (--continue requires MERGE_HEAD).`,
+      });
+    }
+    if (state.indexLocked) {
+      blockers.push({
+        code: "current-index-locked",
+        detail: `current worktree (${state.path}) has an active git index.lock.`,
+      });
+    }
+    return blockers;
+  }
   if (state.inProgressOp !== undefined) {
     const extra =
       state.inProgressOp === "merge" && state.mergeHead !== undefined
@@ -302,6 +350,7 @@ export const parseUnclaimedCommitsOutput = (text: string): readonly string[] =>
  */
 export const evaluateMergeReadiness = (input: {
   readonly bareMainPath?: string | undefined;
+  readonly continueMerge?: boolean | undefined;
   readonly current: WorktreeGitState;
   readonly main: WorktreeGitState | undefined;
   readonly mainBranch?: string;
@@ -322,7 +371,13 @@ export const evaluateMergeReadiness = (input: {
     });
   }
 
-  blockers.push(...collectWorktreeBlockers("current", input.current));
+  blockers.push(
+    ...collectWorktreeBlockers(
+      "current",
+      input.current,
+      input.continueMerge === true
+    )
+  );
 
   if (
     input.unclaimedCommits !== undefined &&
@@ -638,7 +693,7 @@ export const formatConflictRecoveryChecklist = (
     );
   }
   actions.push(
-    "Stage resolved and regenerated files, run `git commit --no-edit`, then re-run `bun run merge-main`"
+    "Stage resolved files and run `bun run merge-main --continue` (or run `git commit --no-edit` and re-run `bun run merge-main`)"
   );
   return actions.map((step, index) => `${index + 1}. ${step}`);
 };

@@ -17,6 +17,7 @@ import {
   extractPolicyViolationKinds,
   type FrictionLessonFact,
   findDuplicateJsonKeys,
+  findRawTestTimeouts,
   formatPolicyHint,
   loadPolicyProgram,
   mergeFrictionLessonSources,
@@ -1137,5 +1138,70 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "findRawTestTimeouts and raw-test-timeout-override catch raw numeric test timeouts >= 15_000 while ignoring comments, strings, short waits, and scaledVitestTimeout",
+    {
+      fileStem: identArb,
+      inComment: Schema.Boolean,
+      pkg: Arbitrary.schema(
+        Schema.Literals(["core", "history", "metrics", "cli"])
+      ),
+      timeoutMs: Arbitrary.schema(
+        Schema.Literals([5000, 10_000, 15_000, 30_000, 60_000, 300_000])
+      ),
+      useHelper: Schema.Boolean,
+      useUnderscore: Schema.Boolean,
+    },
+    ({ fileStem, inComment, pkg, timeoutMs, useHelper, useUnderscore }) =>
+      Effect.gen(function* () {
+        const lit = useUnderscore
+          ? timeoutMs.toLocaleString("en-US").replaceAll(",", "_")
+          : String(timeoutMs);
+        let snippet: string;
+        if (inComment) {
+          snippet = `// timeout: ${lit}\nconst s = "timeout: ${lit}";\n`;
+        } else if (useHelper) {
+          snippet = `it("runs", () => {}, { timeout: scaledVitestTimeout(${lit}) });\n`;
+        } else {
+          snippet = `it("runs", () => {}, { timeout: ${lit} });\n`;
+        }
+
+        const hits = findRawTestTimeouts(snippet);
+        const shouldFlag = !(inComment || useHelper) && timeoutMs >= 15_000;
+        expect(hits).toEqual(shouldFlag ? [{ line: 1, ms: timeoutMs }] : []);
+
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const filePath = `packages/${pkg}/src/tests/${fileStem}.test.ts`;
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          rawTestTimeouts: hits.map((hit) => ({
+            file: filePath,
+            line: hit.line,
+            ms: hit.ms,
+          })),
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const violation = report.violations.find(
+          (v) =>
+            v.kind === "raw-test-timeout-override" && v.subject === filePath
+        );
+        if (shouldFlag) {
+          expect(report.ok).toBe(false);
+          expect(violation).toBeDefined();
+          if (violation !== undefined) {
+            expect(violation.detail).toContain(String(timeoutMs));
+            expect(violation.proofValid).toBe(true);
+            expect(formatPolicyHint(violation)).toContain(
+              "scaledVitestTimeout"
+            );
+          }
+        } else {
+          expect(violation).toBeUndefined();
+          expect(report.ok).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 25 } }
   );
 });

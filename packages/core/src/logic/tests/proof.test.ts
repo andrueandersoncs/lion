@@ -25,7 +25,7 @@ import {
 import { ratio } from "@/numbers/exact";
 import { attempt } from "./programs";
 
-const OPTIONS = { timeout: 120_000 };
+const OPTIONS = {};
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));

@@ -132,7 +132,7 @@ const program = (...body: readonly Expression[]) => [
   ...body,
 ];
 
-const MORE = { timeout: 120_000, arbitrary: { runs: 200 } };
+const MORE = { arbitrary: { runs: 200 } };
 
 describe("the compiled evaluator", () => {
   it.effect.prop(
@@ -250,7 +250,7 @@ describe("calls of any depth", () => {
         const result = yield* run([...LOOPS, call], stdlib);
         expect(result).toBe(how === "sum" ? (n * (n + 1)) / 2 : n);
       }),
-    { timeout: 120_000, arbitrary: { runs: 12 } }
+    { arbitrary: { runs: 12 } }
   );
 });
 
@@ -306,6 +306,6 @@ describe("a call in tail position", () => {
         // more; what the collector has not freed yet moves this by 30 MB.
         expect(held).toBeLessThan(64_000_000);
       }),
-    { timeout: 120_000, arbitrary: { runs: 4 } }
+    { arbitrary: { runs: 4 } }
   );
 });

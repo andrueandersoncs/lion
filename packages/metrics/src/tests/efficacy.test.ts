@@ -45,6 +45,6 @@ describe("research-KB efficacy benchmark", () => {
         expect(summary.passedCount).toBe(KB_TASKS.length);
         expect(summary.nativeCount).toBe(KB_TASKS.length);
       }),
-    { timeout: 60_000, arbitrary: { runs: 1 } }
+    { arbitrary: { runs: 1 } }
   );
 });

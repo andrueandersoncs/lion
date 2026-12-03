@@ -101,7 +101,7 @@ const FORMS: Record<
   }),
 };
 
-const OPTIONS = { timeout: 120_000 };
+const OPTIONS = {};
 
 describe("a query that knows where a recursive relation starts", () => {
   it.effect.prop(
