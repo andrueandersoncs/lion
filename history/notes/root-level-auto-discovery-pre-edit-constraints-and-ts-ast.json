@@ -1,0 +1,69 @@
+{
+  "title": "Eliminate central policy/extensions.ts merge conflicts via directory auto-discovery, surface standing constraints proactively in history plan before edits, and replace remaining regex TS parsers with TypeScript AST traversal",
+  "context": "Three root-level structural friction classes remained on main: (1) although modular policy/invariants/*.json eliminated monolithic policy/repo-invariants.json conflicts, every new TypeScript collector still had to append an import and array element to packages/metrics/src/policy/extensions.ts, reproducing the exact same append-only merge conflict across concurrent worktrees; (2) bun run history plan <topic> only evaluated direct at-risk probes for files already modified in git diff (after code was written), giving zero pre-edit warning about standing recorded rules/decisions (such as docs-speed-check-uses-cpu-time) protecting the files targeted by a plan before coding starts; and (3) extractTsExports() in packages/history/src/repo.ts and extractConstStringArray() in packages/metrics/src/policy/repo-probe-ops.ts still parsed TypeScript with regexes instead of the TypeScript compiler AST (ts.createSourceFile) used across the rest of @lionlang/metrics.",
+  "decision": "Fix all three at the root level without touching @lionlang/core or monolithic policy/repo-invariants.json. First, upgrade packages/metrics/src/policy/extensions.ts to auto-discover every sibling collector module in packages/metrics/src/policy/*.ts via discoverPolicyExtensionFiles(), isPolicyExtensionSpec(), and discoverPolicyExtensions(), and dogfood it by adding policy/invariants/policy-extension-exports.json and packages/metrics/src/policy/policy-extension-exports.ts (auto-discovered with zero edits to extensions.ts) enforcing policy-extension-missing-export. Second, export planTargetPathsOf() and collectStandingConstraintsByProbeKey() in packages/history/src/plan.ts and render pre-edit [CONSTRAINT] notices in formatPlanReport() / checkPlan() for every existing standing rule protecting files targeted by a plan's probes before edits begin. Third, upgrade extractTsExports() in packages/history/src/repo.ts and extractConstStringArray() / extractCanonicalOps() / extractCacheOps() in packages/metrics/src/policy/repo-probe-ops.ts to parse TypeScript with ts.createSourceFile().",
+  "consequences": "Concurrent branches adding new modular policy extensions never edit a shared registry file and never conflict on packages/metrics/src/policy/extensions.ts; missing extension exports are caught automatically by policy-extension-missing-export; running bun run history plan <topic> before coding proactively reveals standing recorded constraints protecting planned target files; and TypeScript export and constant-array extraction is immune to comments, strings, destructuring, and formatting via ts.createSourceFile().",
+  "alternatives": [
+    {
+      "option": "Keep hand-registering collectors in packages/metrics/src/policy/extensions.ts, wait for post-edit git diff at-risk checks, and keep regex TS scanners in repo.ts and repo-probe-ops.ts",
+      "rejected": "Leaves an append-only merge conflict hotspot in extensions.ts, lets agents discover standing decisions only after writing contradictory code, and keeps regex fragility in new TS analyzers."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Fix all three at the root level without touching @lionlang/core or monolithic policy/repo-invariants.json. First, upgrade packages/metrics/src/policy/extensions.ts to auto-discover every sibling collector module in packages/metrics/src/policy/*.ts via discoverPolicyExtensionFiles(), isPolicyExtensionSpec(), and discoverPolicyExtensions(), and dogfood it by adding policy/invariants/policy-extension-exports.json and packages/metrics/src/policy/policy-extension-exports.ts (auto-discovered with zero edits to extensions.ts) enforcing policy-extension-missing-export. Second, export planTargetPathsOf() and collectStandingConstraintsByProbeKey() in packages/history/src/plan.ts and render pre-edit [CONSTRAINT] notices in formatPlanReport() / checkPlan() for every existing standing rule protecting files targeted by a plan's probes before edits begin. Third, upgrade extractTsExports() in packages/history/src/repo.ts and extractConstStringArray() / extractCanonicalOps() / extractCacheOps() in packages/metrics/src/policy/repo-probe-ops.ts to parse TypeScript with ts.createSourceFile().",
+      "says": {
+        "decision": "root-level-auto-discovery-pre-edit-constraints-and-ts-ast",
+        "chose": "zero-edit-policy-extension-autodiscovery-pre-edit-plan-constraints-and-ts-ast-scanners",
+        "over": ["hand-maintained-extensions-array-post-edit-only-checks-and-regex-ts-scanners"],
+        "area": "process",
+        "because": "directory auto-discovery eliminates append-only extension merge conflicts permanently, pre-edit plan constraints prevent violating recorded decisions before code is written, and ts.createSourceFile removes regex parser fragility"
+      }
+    },
+    {
+      "quote": "First, upgrade packages/metrics/src/policy/extensions.ts to auto-discover every sibling collector module in packages/metrics/src/policy/*.ts via discoverPolicyExtensionFiles(), isPolicyExtensionSpec(), and discoverPolicyExtensions(), and dogfood it by adding policy/invariants/policy-extension-exports.json and packages/metrics/src/policy/policy-extension-exports.ts (auto-discovered with zero edits to extensions.ts) enforcing policy-extension-missing-export.",
+      "says": {
+        "rule": "policy-extensions-auto-discover-sibling-collectors",
+        "holds": true,
+        "statement": "packages/metrics/src/policy/extensions.ts auto-discovers sibling collector modules via discoverPolicyExtensions() with zero hardcoded per-extension imports, and policy/invariants/policy-extension-exports.json enforces policy-extension-missing-export.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "policy-extensions-auto-discovery",
+            "is": "automated"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, export planTargetPathsOf() and collectStandingConstraintsByProbeKey() in packages/history/src/plan.ts and render pre-edit [CONSTRAINT] notices in formatPlanReport() / checkPlan() for every existing standing rule protecting files targeted by a plan's probes before edits begin.",
+      "says": {
+        "rule": "history-plan-surfaces-pre-edit-standing-constraints",
+        "holds": true,
+        "statement": "packages/history/src/plan.ts exports planTargetPathsOf() and collectStandingConstraintsByProbeKey() and reports [CONSTRAINT] standing rules protecting a plan's target files before edits begin.",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-plan-pre-edit-constraints",
+            "is": "proactive"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, upgrade extractTsExports() in packages/history/src/repo.ts and extractConstStringArray() / extractCanonicalOps() / extractCacheOps() in packages/metrics/src/policy/repo-probe-ops.ts to parse TypeScript with ts.createSourceFile().",
+      "says": {
+        "rule": "repo-exports-and-probe-ops-use-ts-ast",
+        "holds": true,
+        "statement": "packages/history/src/repo.ts and packages/metrics/src/policy/repo-probe-ops.ts parse TypeScript source using ts.createSourceFile() rather than regex scanners.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "ts-ast-repo-exports-and-probe-ops",
+            "is": "ast-backed"
+          }
+        ]
+      }
+    }
+  ]
+}

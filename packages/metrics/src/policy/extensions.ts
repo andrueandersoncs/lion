@@ -7,6 +7,7 @@
  * zero edits to `extensions.ts`, `policy.ts`, or `policy/repo-invariants.json`.
  */
 import { existsSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { PolicyExtensionSpec } from "./types.ts";
@@ -88,7 +89,7 @@ export const loadPolicyExtensions = async (
  * exported `PolicyExtensionSpec` instances in deterministic name order.
  */
 export const loadPolicyExtensionsFromDir = async (
-  dir: string
+  dir: string = import.meta.dirname
 ): Promise<readonly PolicyExtensionSpec[]> => {
   const files = discoverPolicyExtensionFiles(dir);
   const byName = new Map<string, PolicyExtensionSpec>();
@@ -104,6 +105,33 @@ export const loadPolicyExtensionsFromDir = async (
     }
   }
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+};
+
+/**
+ * Synchronously discovers and loads every exported `PolicyExtensionSpec` in
+ * `dir` in deterministic name order (throwing on duplicate names).
+ */
+export const discoverPolicyExtensions = (
+  dir: string = import.meta.dirname
+): readonly PolicyExtensionSpec[] => {
+  const req = createRequire(join(dir, "extensions.ts"));
+  const found: PolicyExtensionSpec[] = [];
+  const seenNames = new Set<string>();
+  for (const file of discoverPolicyExtensionFiles(dir)) {
+    const mod = req(`./${file}`) as Record<string, unknown>;
+    for (const value of Object.values(mod)) {
+      if (isPolicyExtensionSpec(value)) {
+        if (seenNames.has(value.name)) {
+          throw new Error(
+            `Duplicate PolicyExtensionSpec name "${value.name}" discovered in ${file}`
+          );
+        }
+        seenNames.add(value.name);
+        found.push(value);
+      }
+    }
+  }
+  return found.sort((a, b) => a.name.localeCompare(b.name));
 };
 
 export const POLICY_EXTENSIONS: readonly PolicyExtensionSpec[] =

@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "policy-extensions-central-registry-merge-conflicts",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/src/policy/extensions.ts",
+      "policy:policy-extension-missing-export"
+    ],
+    [
+      "friction_lesson",
+      "history-plan-blind-to-pre-edit-standing-constraints",
+      "agent",
+      "history",
+      "promoted",
+      "packages/history/src/plan.ts",
+      "probe:history-plan-pre-edit-constraints"
+    ],
+    [
+      "friction_lesson",
+      "regex-ts-scanners-in-repo-exports-and-probe-ops",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/history/src/repo.ts",
+      "probe:ts-ast-repo-exports-and-probe-ops"
+    ]
+  ]
+]
