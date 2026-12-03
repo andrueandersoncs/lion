@@ -12,6 +12,7 @@
  * - [prove] addCallCounts preserves non-negativity and commutes across all non-negative integer tail/nonTail call counts (proved: true, proof/valid?: true)
  * - [prove] addCallCounts has zero identity { tail: 0, nonTail: 0 } for all integer call counts (proved: true, proof/valid?: true)
  * - [prove] emitBarrel synthesizes deterministic sorted static ESM imports, re-exports, and array/record registries (proved: true, proof/valid?: true)
+ * - [prove] escapeJsDoc neutralizes comment-closing globs and isLambdaExpr recognizes closures (proved: true, proof/valid?: true)
  */
 
 const IDENT_START: string = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$";
@@ -28,6 +29,14 @@ const __get = (o: unknown, k: string, fb: unknown): unknown =>
   Object.hasOwn(o as Record<string, unknown>, k)
     ? (o as Record<string, unknown>)[k]
     : fb;
+
+/** Escapes comment-closing sequences in emitted JSDoc text so globs never break TS parsing. */
+export const escapeJsDoc = (text: string): string =>
+  (text).replaceAll("*/", "*\\/");
+
+/** Returns true iff a Lion expression is a lambda or ts/async-lambda closure form. */
+const isLambdaExpr = (form: unknown): boolean =>
+  Array.isArray(form) && ((((form as unknown as readonly unknown[])).at(0) === "lambda") || (((form as unknown as readonly unknown[])).at(0) === "ts/async-lambda"));
 
 /** Whether a string is a valid JS/TS identifier (pure Lion, zero regex). */
 export const isValidIdent = (text: unknown): boolean =>
@@ -1562,7 +1571,8 @@ const emitBindingStep = (st: unknown, form: unknown, initEnv: unknown, indent: u
   const kw = head === "let" ? "let" : "const";
   const hasTy = ((form as unknown as readonly unknown[])).length === 4;
   const tyAnn = hasTy ? `${": "}${(((form as unknown as readonly unknown[])).at(3) ?? "")}` : "";
-  const line = `${indent}${kw}${" "}${varName}${tyAnn}${" = "}${stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(2), cEnv))}${";"}`;
+  const rhsEnv = isLambdaExpr(((form as unknown as readonly unknown[])).at(2)) ? { ...((cEnv as unknown as Record<string, unknown>)), locals: { ...((__get(cEnv, "locals", {  }) as unknown as Record<string, unknown>)), [(varName as unknown as string)]: true } } : cEnv;
+  const line = `${indent}${kw}${" "}${varName}${tyAnn}${" = "}${stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(2), rhsEnv))}${";"}`;
   const nextLocals = { ...((__get(cEnv, "locals", {  }) as unknown as Record<string, unknown>)), [(varName as unknown as string)]: true };
   const valTy = hasTy ? (((form as unknown as readonly unknown[])).at(3) ?? "unknown") : inferExprType(((form as unknown as readonly unknown[])).at(2), cEnv);
   const nextParamTypes = { ...((__get(cEnv, "paramTypes", {  }) as unknown as Record<string, unknown>)), [(varName as unknown as string)]: (valTy === undefined ? "unknown" : valTy) };
@@ -1953,7 +1963,7 @@ const emitTailRecursiveFunction = (fn: unknown, env: unknown): string => {
   return `${pName}${": "}${pType}`;
 })) as unknown as readonly unknown[])).join(", ");
   const exp = __get(fn, "export", true) === false ? "" : "export ";
-  const docStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "doc") ? `${"/** "}${__get(fn, "doc", "")}${" */\n"}` : "";
+  const docStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "doc") ? `${"/** "}${escapeJsDoc((__get(fn, "doc", "") as unknown as string))}${" */\n"}` : "";
   const tpStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "typeParams") ? `${"<"}${__get(fn, "typeParams", "")}${">"}` : "";
   const header = `${docStr}${exp}${"const "}${fnName}${" = "}${tpStr}${"("}${paramsTs}${"): "}${__get(fn, "returns", "unknown")}${" =>"}`;
   const initLets = (((paramNames).filter(((p: unknown) => Object.hasOwn(mutated, (p as unknown as string)))) as unknown as readonly unknown[])).map(((p: unknown) => `${"  let "}${p}${" = __init_"}${p}${";"}`));
@@ -1992,7 +2002,7 @@ const emitParam = (p: unknown, env: unknown): string => {
 const emitFunctionHeader = (fn: unknown, fnParams: unknown, env: unknown): string => {
   const paramsTs = ((((fnParams as unknown as readonly unknown[])).map(((p: unknown) => emitParam(p, env))) as unknown as readonly unknown[])).join(", ");
   const exp = __get(fn, "export", true) === false ? "" : "export ";
-  const docStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "doc") ? `${"/** "}${__get(fn, "doc", "")}${" */\n"}` : "";
+  const docStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "doc") ? `${"/** "}${escapeJsDoc((__get(fn, "doc", "") as unknown as string))}${" */\n"}` : "";
   const tpStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "typeParams") ? `${"<"}${__get(fn, "typeParams", "")}${">"}` : "";
   const asyncPre = __get(fn, "async", false) === true ? "async " : "";
   const fnRet = __get(fn, "returns", "unknown");
@@ -2043,7 +2053,7 @@ const emitCondFunction = (fn: unknown, fnBody: unknown, header: unknown, env: un
 const emitFuncDecl = (fn: unknown, fnParams: unknown, fnBody: unknown, env: unknown): string => {
   const paramsTs = ((((fnParams as unknown as readonly unknown[])).map(((p: unknown) => emitParam(p, env))) as unknown as readonly unknown[])).join(", ");
   const exp = __get(fn, "export", true) === false ? "" : "export ";
-  const docStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "doc") ? `${"/** "}${__get(fn, "doc", "")}${" */\n"}` : "";
+  const docStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "doc") ? `${"/** "}${escapeJsDoc((__get(fn, "doc", "") as unknown as string))}${" */\n"}` : "";
   const tpStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "typeParams") ? `${"<"}${__get(fn, "typeParams", "")}${">"}` : "";
   const asyncKw = __get(fn, "async", false) === true ? "async " : "";
   const star = __get(fn, "generator", false) === true ? "*" : "";
@@ -2132,7 +2142,7 @@ const emitReExportLine = (re: unknown): string =>
 const emitConstant = (c: unknown, siblings: unknown, imported: unknown, modNumMode: unknown): string => {
   const env = { "dynamicTypes": false, imported, "locals": {  }, "nullAsUndefined": false, "numericMode": __get(c, "numericMode", modNumMode), siblings };
   const exp = __get(c, "export", true) === false ? "" : "export ";
-  const docStr = Object.hasOwn((c as unknown as Record<string, unknown>), "doc") ? `${"/** "}${__get(c, "doc", "")}${" */\n"}` : "";
+  const docStr = Object.hasOwn((c as unknown as Record<string, unknown>), "doc") ? `${"/** "}${escapeJsDoc((__get(c, "doc", "") as unknown as string))}${" */\n"}` : "";
   const kw = __get(c, "mutable", false) === true ? "let" : "const";
   const typeAnn = Object.hasOwn((c as unknown as Record<string, unknown>), "type") ? `${": "}${__get(c, "type", "")}` : "";
   if (!(Object.hasOwn((c as unknown as Record<string, unknown>), "value"))) {
@@ -2143,7 +2153,7 @@ const emitConstant = (c: unknown, siblings: unknown, imported: unknown, modNumMo
 
 /** Emits a single field declaration inside a TypeScript class. */
 const emitClassField = (f: unknown, env: unknown): string => {
-  const docStr = Object.hasOwn((f as unknown as Record<string, unknown>), "doc") ? `${"  /** "}${__get(f, "doc", "")}${" */\n"}` : "";
+  const docStr = Object.hasOwn((f as unknown as Record<string, unknown>), "doc") ? `${"  /** "}${escapeJsDoc((__get(f, "doc", "") as unknown as string))}${" */\n"}` : "";
   const mods = Object.hasOwn((f as unknown as Record<string, unknown>), "modifiers") ? `${__get(f, "modifiers", "")}${" "}` : "";
   const opt = __get(f, "optional", false) === true ? "?" : "";
   const typeAnn = Object.hasOwn((f as unknown as Record<string, unknown>), "type") ? `${": "}${__get(f, "type", "")}` : "";
@@ -2204,7 +2214,7 @@ const emitClassMethod = (m: unknown, baseEnv: unknown): string => {
   const isVoid = (mKind === "constructor") || (mKind === "set") || (__get(m, "returns", "") === "void");
   const envBase = { ...(({ ...((baseEnv as unknown as Record<string, unknown>)), locals: mLocals } as unknown as Record<string, unknown>)), paramTypes: mParamTypes };
   const env = attachMethodReturn(envBase, m, isVoid);
-  const docStr = Object.hasOwn((m as unknown as Record<string, unknown>), "doc") ? `${"  /** "}${__get(m, "doc", "")}${" */\n"}` : "";
+  const docStr = Object.hasOwn((m as unknown as Record<string, unknown>), "doc") ? `${"  /** "}${escapeJsDoc((__get(m, "doc", "") as unknown as string))}${" */\n"}` : "";
   const paramsTs = ((((mParams as unknown as readonly unknown[])).map(((p: unknown) => emitParam(p, env))) as unknown as readonly unknown[])).join(", ");
   const sig = emitMethodSig(m, paramsTs);
   const mBody = __get(m, "body", undefined);
@@ -2215,7 +2225,7 @@ const emitClassMethod = (m: unknown, baseEnv: unknown): string => {
 /** Compiles a `LionClassSpec` into a TypeScript class declaration. */
 const emitClass = (cls: unknown, siblings: unknown, imported: unknown, modNumMode: unknown, dynTypes: unknown, fnReturns: unknown, fnParamTypes: unknown): string => {
   const baseEnv = { "dynamicTypes": dynTypes, fnParamTypes, fnReturns, imported, "locals": { "super": true, "this": true }, "nullAsUndefined": false, "numericMode": modNumMode, siblings };
-  const docStr = Object.hasOwn((cls as unknown as Record<string, unknown>), "doc") ? `${"/** "}${__get(cls, "doc", "")}${" */\n"}` : "";
+  const docStr = Object.hasOwn((cls as unknown as Record<string, unknown>), "doc") ? `${"/** "}${escapeJsDoc((__get(cls, "doc", "") as unknown as string))}${" */\n"}` : "";
   const exp = __get(cls, "export", true) === false ? "" : "export ";
   const absKw = __get(cls, "abstract", false) === true ? "abstract " : "";
   const tpStr = Object.hasOwn((cls as unknown as Record<string, unknown>), "typeParams") ? `${"<"}${__get(cls, "typeParams", "")}${">"}` : "";
@@ -2240,7 +2250,7 @@ const emitBarrelRegistry = (reg: unknown, regEntries: unknown): string => {
   const regName = __get(reg, "name", "");
   const matched = ((regEntries as unknown as readonly unknown[])).filter(((item: unknown) => __get(__get(item, "entry", {  }), "registry", "") === regName));
   const rawDoc = __get(reg, "doc", "");
-  const docStr = ((rawDoc as unknown as string)).length > 0 ? `${"/** "}${rawDoc}${" */\n"}` : "";
+  const docStr = ((rawDoc as unknown as string)).length > 0 ? `${"/** "}${escapeJsDoc((rawDoc as unknown as string))}${" */\n"}` : "";
   const rawType = __get(reg, "type", "");
   const typeAnn = ((rawType as unknown as string)).length > 0 ? `${": "}${rawType}` : "";
   if (__get(reg, "kind", "array") === "record") {
@@ -2287,8 +2297,8 @@ export const emitModuleRaw = (spec: Record<string, unknown>, specRelPath: string
   const reExps = __get(spec, "reExports", []);
   const siblings = (([...((fns as unknown as readonly unknown[])), ...((consts as unknown as readonly unknown[])), ...((clsList as unknown as readonly unknown[]))] as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, item: unknown) => ({ ...((acc as unknown as Record<string, unknown>)), [(__get(item, "name", "") as unknown as string)]: true })), {  });
   const imported = ((imps as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, imp: unknown) => ((__get(imp, "names", []) as unknown as readonly unknown[])).reduce<unknown>(((inner: unknown, n: unknown) => ({ ...((inner as unknown as Record<string, unknown>)), [(importLocalName(n) as unknown as string)]: true })), acc)), {  });
-  const thmLines = (theorems).map(((t: unknown) => `${" * - ["}${__get(t, "kind", "prove")}${"] "}${__get(t, "name", "")}${" (proved: "}${__get(t, "proved", false)}${", proof/valid?: "}${__get(t, "proofValid", false)}${")"}`));
-  const header = (([`${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`, ...((__get(spec, "fileDirectives", []) as unknown as readonly unknown[])), "/**", `${" * "}${__get(spec, "description", "")}`, " *", " * Formally verified in Lion (`proof/valid?` = true):", ...(thmLines), " */"] as unknown as readonly unknown[])).join("\n");
+  const thmLines = (theorems).map(((t: unknown) => `${" * - ["}${__get(t, "kind", "prove")}${"] "}${escapeJsDoc((__get(t, "name", "") as unknown as string))}${" (proved: "}${__get(t, "proved", false)}${", proof/valid?: "}${__get(t, "proofValid", false)}${")"}`));
+  const header = (([`${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`, ...((__get(spec, "fileDirectives", []) as unknown as readonly unknown[])), "/**", `${" * "}${escapeJsDoc((__get(spec, "description", "") as unknown as string))}`, " *", " * Formally verified in Lion (`proof/valid?` = true):", ...(thmLines), " */"] as unknown as readonly unknown[])).join("\n");
   const barrelSec = emitBarrel(__get(spec, "barrel", null));
   const allImpLines = [...((((imps as unknown as readonly unknown[])).map(((i: unknown) => emitImportLine(i))) as unknown as readonly unknown[])), ...((__get(barrelSec, "imports", []) as unknown as readonly unknown[]))];
   const impBlocks = (allImpLines).length > 0 ? [(allImpLines).join("\n")] : [];

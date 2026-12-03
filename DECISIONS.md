@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 479 questions have been decided, 252 records explain them, and of what the records assert, 1319 hold when Lion is run, 0 are broken, 651 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 484 questions have been decided, 255 records explain them, and of what the records assert, 1331 hold when Lion is run, 0 are broken, 656 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -471,6 +471,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`turbo-docs-cache-policy`](#turbo-docs-cache-policy) | `turbo-docs-cache-invariant` | [DevEx and anti-recurrence improvements from leanncd Stage-1](#leanncd-devex-improvements) |
 | 2026-12-03 | [`functional-core-imperative-shell-split-design`](#functional-core-imperative-shell-split-design) | `functional-core-imperative-shell-split` | [Split pure functional cores out of mixed outer host-io modules into verified Lion specs](#functional-core-imperative-shell-split) |
 | 2026-12-03 | [`extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design) | `root-level-extract-merge-tsdown-and-spec-dsl-fixes` | [Decouple extract from policy startup, add marker-block 3-way merge, enforce tsdown asset exports, and add spec DSL scaffolding & hints](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl) |
+| 2026-12-03 | [`research-live-capability-probes`](#research-live-capability-probes) | `live-executable-research-capability-probes` | [Live Executable Capability Probes for Research Runs](#research-live-probes) |
+| 2026-12-03 | [`research-runs-viewer-architecture`](#research-runs-viewer-architecture) | `lion-ui-research-runs-viewer` | [Research Runs Viewer on Lion UI](#research-runs-viewer) |
 | 2026-12-03 | [`merge-main-spec-manifest-sync-design`](#merge-main-spec-manifest-sync-design) | `merge-main-auto-sync-spec-manifest` | [Auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc during merge-main](#merge-main-spec-manifest-sync) |
 | 2026-12-03 | [`spec-grammar-whole-class-validation`](#spec-grammar-whole-class-validation) | `whole-class-spec-grammar-validator` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
 | 2026-12-03 | [`unify-policy-test-repo-facts`](#unify-policy-test-repo-facts) | `canonical-policy-test-fixtures-invariant` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
@@ -483,6 +485,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`metrics-cli-flag-validation-policy`](#metrics-cli-flag-validation-policy) | `metrics-cli-flag-validation-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 | 2026-12-03 | [`spec-extracted-complete-probe-hints`](#spec-extracted-complete-probe-hints) | `spec-extracted-complete-probe-hints` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 | 2026-12-03 | [`unsanitized-git-spawn-policy`](#unsanitized-git-spawn-policy) | `unsanitized-git-spawn-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
+| 2026-12-03 | [`compiler-jsdoc-escaping`](#compiler-jsdoc-escaping) | `compiler-jsdoc-escaping` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
+| 2026-12-03 | [`probe-cond-unquoted-binding-scan`](#probe-cond-unquoted-binding-scan) | `probe-cond-unquoted-binding-scan` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
+| 2026-12-03 | [`recursive-define-lambda-binding`](#recursive-define-lambda-binding) | `recursive-define-lambda-binding` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
 | 2026-12-03 | [`extract-spec-ast-validator-into-spec-grammar-rules`](#extract-spec-ast-validator-into-spec-grammar-rules) | `lion-extracted-spec-ast-validator` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
 | 2026-12-03 | [`extract-stage0-presync-before-stage1`](#extract-stage0-presync-before-stage1) | `stage0-presync-drifted-bootstrap-specs` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
 
@@ -11005,6 +11010,73 @@ Recorded 2026-12-03 in `history/notes/extract-bootstrap-marker-merge-tsdown-and-
 - Holds when Lion is run: rule `extract-spec-dsl-scaffolding-and-hints-invariant` holds. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
 - Holds when Lion is run: `extract-spec-dsl-scaffold-and-hints` is `supported`. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
 
+<a id="research-live-capability-probes"></a>
+
+## research-live-capability-probes
+
+Now: `live-executable-research-capability-probes`.
+
+- 2026-12-03 `research-live-capability-probes`: `live-executable-research-capability-probes` over `static-only-lion-probe-quotes`, `heavy-benchmark-replay-on-every-build`: "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json." (`research-live-probes.json`)
+
+<a id="research-live-probes"></a>
+
+### Live Executable Capability Probes for Research Runs
+
+Recorded 2026-12-03 in `history/notes/research-live-probes.json`.
+
+**Context.** In manual spot-checking of docs/research.html, runs whose adoptions had already shipped on main (such as bitter-lesson-agent-memory, kosha, scaling, alexnot, full-repo-spec-extraction, and set-theory-type-theory) still derived open/to_build verdicts because research/ recorded current Lion capabilities only as static text quotes with coarse YYYYMMDD dates rather than live executable HEAD probes.
+
+**Decision.** Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json.
+
+**Consequences.** Every research capability claim with a probe in research/probes/capabilities/*.json evaluates live against HEAD during replay.mjs, docs/research.html generation, and bun run policy, preventing stale built/open verdicts and same-day Lion probe timestamp ties.
+
+**Alternatives considered.**
+
+- Keep recording lion-has claims only as frozen text quotes in research/steps/*.json and manually author *-built.json steps after every feature. Guaranteed drift: implemented runs (bitter-lesson-agent-memory, kosha, scaling, full-repo-spec-extraction, repl-on-lion-ui) silently stay to_build forever, partial feature lists miss offers(c, f) strings, and same-day integer dates (alexnot 20261202) create unresolved true+false ties.
+- Re-run heavy shell benchmarks and live API probes on every replay and site build. Breaks offline determinism and slows builds; fast pure-Lion / repo/* capability probes must stay strictly separated from heavy timing benchmarks and network probes.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-live-capability-probes`: `live-executable-research-capability-probes`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `research-lion-claims-live-probed` holds. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-frame-rules` is `present`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-capability-files` is `present`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-skill-updated` is `documented`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-policy-invariant` is `enforced`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+
+<a id="research-runs-viewer-architecture"></a>
+
+## research-runs-viewer-architecture
+
+Now: `lion-ui-research-runs-viewer`.
+
+- 2026-12-03 `research-runs-viewer-architecture`: `lion-ui-research-runs-viewer` over `static-markdown-viewer`, `per-run-standalone-explorers`: "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration." (`research-runs-viewer.json`)
+
+<a id="research-runs-viewer"></a>
+
+### Research Runs Viewer on Lion UI
+
+Recorded 2026-12-03 in `history/notes/research-runs-viewer.json`.
+
+**Context.** Lion keeps 26+ cumulative research runs in research/ (reports, steps, candidates, verdicts, sources, and claims), but visitors and developers had no visual, searchable interface on lionlang.dev to browse and read them.
+
+**Decision.** Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration.
+
+**Consequences.** Every research run in research/runs/ is automatically indexed, parsed into structured @lionlang/ui reading blocks, paired with live verdicts from research/steps/, formally verified by verifyUiProgram, and published to docs/research.html on bun run build.
+
+**Alternatives considered.**
+
+- Static hand-written HTML/JS page reading raw Markdown blobs without Lion UI. Violates Lion's dogfooding goal, skips formal UI/UX verification (`verifyUiProgram`), and loses live Datalog filtering over the research model's candidates and verdicts.
+- One standalone explorer.html per run built by build-explorer.mjs without a unified searchable index. Fragments the 26 research runs across separate pages with no cross-run search, topic filtering, or unified reading layout on lionlang.dev.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-runs-viewer-architecture`: `lion-ui-research-runs-viewer`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: rule `research-viewer-stays-synced-with-corpus` holds. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-generated-page` is `present`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-site-navigation` is `wired`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-manifest-coverage` is `registered`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+
 <a id="merge-main-spec-manifest-sync-design"></a>
 
 ## merge-main-spec-manifest-sync-design
@@ -11250,6 +11322,55 @@ Now: `spec-extracted-complete-probe-hints`.
 Now: `unsanitized-git-spawn-policy`.
 
 - 2026-12-03 `unsanitized-git-spawn-policy`: `unsanitized-git-spawn-policy` over `manual-review-of-git-spawns`: "A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option." (`git-spawn-env-cli-flags-and-probe-hints.json`)
+
+<a id="compiler-jsdoc-escaping"></a>
+
+## compiler-jsdoc-escaping
+
+Now: `compiler-jsdoc-escaping`.
+
+- 2026-12-03 `compiler-jsdoc-escaping`: `compiler-jsdoc-escaping` over `unescaped-jsdoc-interpolation`: "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc." (`compiler-jsdoc-recursive-define-and-probe-cond-lint.json`)
+
+<a id="compiler-jsdoc-recursive-define-and-probe-cond-lint"></a>
+
+### Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings
+
+Recorded 2026-12-03 in `history/notes/compiler-jsdoc-recursive-define-and-probe-cond-lint.json`.
+
+**Context.** Authoring specs and probes surfaced three root-level compiler/lint blind spots: glob strings like packages/**/*.ts in spec descriptions closed /** ... */ comments early, recursive local lambdas bound via define emitted their own name as a string literal, and scanUnquotedBindings dropped expr[0] of every cond clause [test, then] so unquoted stdlib names like object/get inside cond conditions bypassed static linting.
+
+**Decision.** Escape JSDoc comments and pre-bind self-recursive define lambdas in both Stage-0 and self-hosted Lion spec compilers, and scan cond test clauses for unquoted probe bindings. Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc. Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda. findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected.
+
+**Consequences.** Eliminates JSDoc comment termination syntax errors from glob paths in spec metadata, enables idiomatic self-recursive local lambdas in Lion specs with Stage 1 === Stage 2 === Stage 0 parity, and ensures findUnquotedProbeBindingErrors catches unquoted stdlib or repo bindings inside cond test clauses before probes run.
+
+**Alternatives considered.**
+
+- Manually avoid glob patterns in spec descriptions, avoid recursive local lambdas in specs, and leave cond test clauses unscanned by findUnquotedProbeBindingErrors. Any spec mentioning packages/**/*.ts in a doc/description breaks TypeScript parsing with a cryptic syntax error, any local recursive define-lambda silently emits its own name as a string literal, and unquoted stdlib names inside cond test clauses bypass static probe linting.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `compiler-jsdoc-escaping`: `compiler-jsdoc-escaping`. "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc."
+- Stated, not checked by running Lion: decided `recursive-define-lambda-binding`: `recursive-define-lambda-binding`. "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda."
+- Stated, not checked by running Lion: decided `probe-cond-unquoted-binding-scan`: `probe-cond-unquoted-binding-scan`. "findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected."
+- Holds when Lion is run: rule `compiler-jsdoc-recursive-define-and-probe-cond-lint-invariant` holds. "Escape JSDoc comments and pre-bind self-recursive define lambdas in both Stage-0 and self-hosted Lion spec compilers, and scan cond test clauses for unquoted probe bindings."
+- Holds when Lion is run: `compiler-jsdoc-escaping-and-recursive-define` is `supported`. "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc."
+- Holds when Lion is run: `probe-cond-unquoted-binding-scan` is `supported`. "findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected."
+
+<a id="probe-cond-unquoted-binding-scan"></a>
+
+## probe-cond-unquoted-binding-scan
+
+Now: `probe-cond-unquoted-binding-scan`.
+
+- 2026-12-03 `probe-cond-unquoted-binding-scan`: `probe-cond-unquoted-binding-scan` over `skip-cond-test-clauses-in-probe-lint`: "findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected." (`compiler-jsdoc-recursive-define-and-probe-cond-lint.json`)
+
+<a id="recursive-define-lambda-binding"></a>
+
+## recursive-define-lambda-binding
+
+Now: `recursive-define-lambda-binding`.
+
+- 2026-12-03 `recursive-define-lambda-binding`: `recursive-define-lambda-binding` over `post-hoc-define-binding-only`: "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda." (`compiler-jsdoc-recursive-define-and-probe-cond-lint.json`)
 
 <a id="extract-spec-ast-validator-into-spec-grammar-rules"></a>
 

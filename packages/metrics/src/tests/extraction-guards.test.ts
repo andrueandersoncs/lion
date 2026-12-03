@@ -27,6 +27,8 @@ import {
 } from "../regen.ts";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../..");
+const REC_FN_NAME_RE = /^[a-z][a-zA-Z]{2,8}$/;
+const REC_PKG_NAME_RE = /^[a-z]{2,8}$/;
 
 const invalidOpArb = Schema.Literals([
   "!=",
@@ -614,6 +616,113 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
       expect(validateSpecExpressions(makeSpec(["begin", goodLoop]))).toEqual(
         []
       );
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "Stage-0 and Stage-1 escape */ globs in JSDoc comments and pre-bind self-recursive define lambdas identically",
+    {
+      fnName: Schema.String.check(Schema.isPattern(REC_FN_NAME_RE)),
+      pkg: Schema.String.check(Schema.isPattern(REC_PKG_NAME_RE)),
+    },
+    ({ fnName, pkg }) => {
+      const glob = `packages/${pkg}/**/*.ts`;
+      const spec: LionModuleSpec = {
+        constants: [
+          {
+            doc: `Tracks ${glob} files`,
+            name: "GLOB_TAG",
+            runtimeOnly: true,
+            value: ["quote", pkg],
+          },
+        ],
+        description: `Scans ${glob} modules safely.`,
+        functions: [
+          {
+            body: [
+              "begin",
+              [
+                "define",
+                fnName,
+                [
+                  "lambda",
+                  [["n", "number"]],
+                  [
+                    "cond",
+                    [["number/lessThanOrEqualTo", "n", 0], 0],
+                    ["else", [fnName, ["number/subtract", "n", 1]]],
+                  ],
+                ],
+              ],
+              ["return", [fnName, "start"]],
+            ],
+            doc: `Recursively walks ${glob} down from start.`,
+            name: "runCountdown",
+            params: [["start", "number"]],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+        module: `jsdoc-rec-${pkg}`,
+        target: `packages/${pkg}/src/jsdoc-rec.ts`,
+        theorems: [],
+      };
+      const thms = [
+        {
+          kind: "prove" as const,
+          name: `handles ${glob} safely`,
+          proofValid: true,
+          proved: true,
+        },
+      ];
+      const out0 = emitStage0Raw(
+        spec,
+        `specs/${pkg}/jsdoc-rec.lion.json`,
+        thms
+      );
+      const out1 = emitStage1Raw(
+        spec as unknown as Record<string, unknown>,
+        `specs/${pkg}/jsdoc-rec.lion.json`,
+        thms
+      );
+      expect(out1).toBe(out0);
+      expect(validateEmittedTypeScript(spec.target, out0)).toEqual([]);
+      expect(out0).toContain(`packages/${pkg}/**\\/*.ts`);
+      expect(out0).toContain(`${fnName}((n - 1))`);
+      expect(out0).not.toContain(`"${fnName}"`);
+
+      // Also verify self-reference in argument position (e.g. callback passed to another fn)
+      const cbSpec: LionModuleSpec = {
+        ...spec,
+        functions: [
+          {
+            body: [
+              "begin",
+              [
+                "define",
+                fnName,
+                ["lambda", [["x", "number"]], ["array/make", "x", fnName]],
+              ],
+              ["return", [fnName, 1]],
+            ],
+            name: "runCallback",
+            params: [],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+      };
+      const cb0 = emitStage0Raw(cbSpec, `specs/${pkg}/cb.lion.json`, []);
+      const cb1 = emitStage1Raw(
+        cbSpec as unknown as Record<string, unknown>,
+        `specs/${pkg}/cb.lion.json`,
+        []
+      );
+      expect(cb1).toBe(cb0);
+      expect(validateEmittedTypeScript(cbSpec.target, cb0)).toEqual([]);
+      expect(cb0).toContain(`[x, ${fnName}]`);
+      expect(cb0).not.toContain(`"${fnName}"`);
     },
     { arbitrary: { runs: 25 } }
   );

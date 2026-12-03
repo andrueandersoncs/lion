@@ -12,6 +12,7 @@
 // each "@utc-minutes" and "@utc-text" in it replaced by the function of that
 // name from this skill's assets, so a frame can use the time functions without
 // holding a copy of them. Runs under node or bun.
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   readdirSync,
@@ -21,7 +22,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lion } from "./lion.mjs";
 
@@ -132,8 +133,38 @@ const main = () => {
     console.error("There are no step files in steps/.");
     process.exit(1);
   }
+  let liveStepPath;
+  const capDir = join("probes", "capabilities");
+  const liveRunner = join(
+    dirname(fileURLToPath(import.meta.url)),
+    "live-probes.mjs"
+  );
+  if (
+    existsSync(capDir) &&
+    existsSync(liveRunner) &&
+    readdirSync(capDir).some((file) => file.endsWith(".json"))
+  ) {
+    liveStepPath = "live-probes.building.json";
+    const repoRoot = resolve(process.cwd(), "..");
+    const probed = spawnSync(
+      "bun",
+      [liveRunner, "--repo", repoRoot, "--out", liveStepPath],
+      { encoding: "utf8" }
+    );
+    if (probed.status !== 0) {
+      rmSync(liveStepPath, { force: true });
+      console.error(
+        probed.stderr || probed.stdout || "Live capability probes failed."
+      );
+      process.exit(1);
+    }
+    stepPaths.push(liveStepPath);
+  }
   const building = "model.building.json";
   const result = replaySteps(stepPaths, building);
+  if (liveStepPath) {
+    rmSync(liveStepPath, { force: true });
+  }
   if (!result.ok) {
     console.error(result.output);
     console.error(`Stopped at ${result.step}. model.json is as it was.`);

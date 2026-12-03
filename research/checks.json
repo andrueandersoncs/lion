@@ -3,6 +3,11 @@
     "query",
     ["disputed", "?question", "?values"]
   ],
+  "Which Lion probes contradict themselves on the same feature?": [
+    "find",
+    "?feature",
+    ["probe_contradiction", "?feature"]
+  ],
   "What rests on one publisher's word?": [
     "query",
     ["single_origin", "?question", "?value", "?publisher"]

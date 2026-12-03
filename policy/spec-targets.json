@@ -725,6 +725,10 @@
       "target": "packages/metrics/src/policy/probe-brittle-patterns.ts"
     },
     {
+      "spec": "specs/metrics/policy-research-live-probes.lion.json",
+      "target": "packages/metrics/src/policy/research-live-probes.ts"
+    },
+    {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
     },
@@ -879,6 +883,18 @@
     {
       "spec": "specs/site-runtime/render-ui-html.lion.json",
       "target": "packages/site-runtime/src/render-ui-html.ts"
+    },
+    {
+      "spec": "specs/site-runtime/research-live-probes.lion.json",
+      "target": "packages/site-runtime/src/research-live-probes.ts"
+    },
+    {
+      "spec": "specs/site-runtime/research-markdown.lion.json",
+      "target": "packages/site-runtime/src/research-markdown.ts"
+    },
+    {
+      "spec": "specs/site-runtime/research-viewer.lion.json",
+      "target": "packages/site-runtime/src/research-viewer.ts"
     },
     {
       "spec": "specs/site-runtime/site-catalog.lion.json",
@@ -1127,6 +1143,7 @@
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/probe-brittle-patterns.ts",
+    "packages/metrics/src/policy/research-live-probes.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
@@ -1166,6 +1183,9 @@
     "packages/site-runtime/src/package-readme.ts",
     "packages/site-runtime/src/render-index.ts",
     "packages/site-runtime/src/render-ui-html.ts",
+    "packages/site-runtime/src/research-live-probes.ts",
+    "packages/site-runtime/src/research-markdown.ts",
+    "packages/site-runtime/src/research-viewer.ts",
     "packages/site-runtime/src/site-catalog.ts",
     "packages/typesafe-ai/src/binding-kernel.ts",
     "packages/ui/src/artifact.ts",
