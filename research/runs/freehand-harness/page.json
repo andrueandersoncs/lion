@@ -1,0 +1,238 @@
+{
+  "title": "Freehand (arXiv:2612.02442v1) Evaluated in the Context of Lion",
+  "summary": [
+    "string/concat",
+    "Auditing Freehand (arXiv:2612.02442v1 and microsoft/FreeHand @ 2d62ab6124) against ",
+    ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
+    " for Lion: Freehand's core aggregate frontier claims hold (+",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "Freehand vs first-party harnesses (11 frontier settings)", "measure": "macro-averaged score gain (pp)", "bound": "average", "unit": "percent"}, "?p"]]]],
+    " pp score, -",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "Freehand vs first-party harnesses (11 frontier settings)", "measure": "aggregate mean per-task cost reduction", "bound": "average", "unit": "percent"}, "?p"]]]],
+    "% mean cost, +",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "Crutch-to-Cage DiD interaction (TB4, Claude + GPT-6 pooled)", "measure": "pooled capability x harness reversal (pp)", "bound": "average", "unit": "percent"}, "?p"]]]],
+    " pp pooled crutch-to-cage reversal), but only ",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "Freehand paper statistical audit", "measure": "primary first-party Holm-Bonferroni score survival percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "% of primary first-party score comparisons survive Holm-Bonferroni, its lockstep runtime validation covers only ",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "Freehand paper statistical audit", "measure": "lockstep validation task coverage percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "% of benchmark tasks (slower than first-party on ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh lockstep cells where Freehand is slower than first-party"}, "?n"]]]],
+    " of 10 cells), and Lion's exact solver proves prefix-busting transcript edits need at least ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh cache10 prune50 min turns"}, "?n"]]]],
+    " remaining turns at 50% prune under 10x cache discounts (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh anthropic prune50 min turns"}, "?n"]]]],
+    " under Anthropic 24x write/read pricing). Live @lionlang/agent probes find ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh unexposed implemented agent tools"}, "?n"]]]],
+    " implemented retrieval tools missing from AGENT_TOOL_SCHEMAS and uncapped read-file outputs (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh uncapped read-file stored chars"}, "?n"]]]],
+    " chars). The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "freehand-harness"]], ["to_build", "?c"]]]], "Stage-1 adoption", "Stage-1 adoptions"],
+    " strictly outside @lionlang/core (unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "freehand-harness"]], ["unexamined_adoption", "?c"]]]]],
+    ") while deferring destructive transcript.json mutation and unsandboxed ambient host bash and rejecting mandatory shell runtime in core."
+  ],
+  "names": {
+    "sandboxed-general-exec-and-timeout-control": "Fix AGENT_TOOL_SCHEMAS drift, add sandboxed lion-eval & opt-in policy-gated shell-exec with timeout_s",
+    "per-turn-resource-meter-and-descriptive-prompt": "Tail-positioned per-turn resource meter & concise (~200-word) descriptive runtime prompt",
+    "declarative-context-curation-view": "Declarative lossless context_omit/context_replace view with invariant tool-pair safety & overflow compaction",
+    "agent-harness-tier-profiles": "Capability-tier harness profiles (frontier-minimal vs guided-scaffold) & paired permutation/TOST eval stats",
+    "output-spill-and-middle-truncation": "Uniform head+tail middle output truncation with spill pointers across all agent tools (incl. read-file)",
+    "destructive-in-place-transcript-file": "Destructive in-place mutable transcript.json edited via bash (deferred: breaks composability)",
+    "unsandboxed-ambient-host-bash": "Unsandboxed ambient-credential host bash without policy invariants (deferred: breaks composability)",
+    "mandatory-shell-runtime-in-core": "Mandatory POSIX bash subprocess runtime in @lionlang/core (rejected: conflicts with in-memory guarantee)",
+    "verified-declarative-journal-harness": "Declarative Datalog harness, lossless journal, sandboxed queryMemory, policy invariants & proof/refines (baseline)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "freehand-harness"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Freehand macro cost cut (11 frontier settings)",
+              "value": [
+                "string/concat",
+                "-",
+                ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "Freehand vs first-party harnesses (11 frontier settings)", "measure": "aggregate mean per-task cost reduction", "bound": "average", "unit": "percent"}, "?p"]]]],
+                "%"
+              ],
+              "note": [
+                "string/concat",
+                "Holds strongly (",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"result": "Freehand vs all baselines (42 comparisons)", "measure": "pairwise comparisons surviving 42-test Holm Wilcoxon cost correction", "bound": "exact", "unit": "count"}, "?n"]]]],
+                " Wilcoxon Holm-significant pairwise comparisons)"
+              ]
+            },
+            {
+              "label": "Primary score tests surviving Holm-Bonferroni",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "Freehand paper statistical audit", "measure": "primary first-party Holm-Bonferroni score survival percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+                "%"
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"result": "Freehand vs first-party harnesses (11 frontier settings)", "measure": "first-party comparisons surviving 11-test Holm score correction", "bound": "exact", "unit": "count"}, "?n"]]]],
+                " primary first-party (",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"result": "Freehand vs all baselines (42 comparisons)", "measure": "pairwise comparisons surviving 42-test Holm score correction", "bound": "exact", "unit": "count"}, "?n"]]]],
+                " overall); lockstep covers ",
+                ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "Freehand paper statistical audit", "measure": "lockstep validation task coverage percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+                "% of tasks"
+              ]
+            },
+            {
+              "label": "Unexposed @lionlang/agent tools at HEAD",
+              "value": ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh unexposed implemented agent tools"}, "?n"]]]],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh exposed schema agent tools"}, "?n"]]]],
+                " exposed in AGENT_TOOL_SCHEMAS vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh implemented runtime agent tools"}, "?n"]]]],
+                " implemented in runTool"
+              ]
+            },
+            {
+              "label": "KV cache breakeven turns (50% prune, 10x / 24x)",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh cache10 prune50 min turns"}, "?n"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "fh anthropic prune50 min turns"}, "?n"]]]]
+              ],
+              "note": "Exact integer proof/bounds (proof/valid? = true) under ten-fold vs Anthropic write/read cache pricing"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Architectural options weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand-harness"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Recommended Stage-1 adoptions (zero @lionlang/core spec bloat)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand-harness"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?global_rank"]
+            ],
+            { "order": ["stage", "global_rank", "candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "fh-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required gates and caveats for recommended adoptions",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand-harness"]],
+              ["to_build", "?candidate"],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Deferred or rejected Freehand patterns and Lion alternatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "freehand-harness"]],
+              ["passed_over", "?candidate", "?reason", "?detail"],
+              ["alternative_in_lion", "?candidate", "?alternative"]
+            ],
+            { "order": ["candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by paper audit, repo inspection, and Lion probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "fh-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "fh-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [
+        { "type": "trust" }
+      ]
+    },
+    {
+      "name": "Sources",
+      "blocks": [
+        { "type": "sources" }
+      ]
+    }
+  ]
+}
