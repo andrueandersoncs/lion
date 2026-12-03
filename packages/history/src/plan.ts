@@ -326,7 +326,7 @@ const containsFormHead = (expr: unknown, head: string): boolean => {
 
 /** Canonical probe builtins printed by `history new-note` and on unbound-name probe errors. */
 export const PROBE_BUILTIN_CHEATSHEET =
-  'Probe builtins: repo/read, repo/json, repo/files, repo/includes-normalized?, repo/includes-tokens?, string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
+  'Probe builtins: repo/exports, repo/read, repo/json, repo/files, repo/includes-normalized?, repo/includes-tokens?, string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
 
 /** Common Scheme/kebab-case probe operator mistakes mapped to canonical Lion stdlib names. */
 export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
