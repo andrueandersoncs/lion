@@ -1,0 +1,70 @@
+[
+  {
+    "case": "policy-extensions-dynamic-discovery",
+    "area": "metrics",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/metrics/src/policy/extensions.ts"], "export const discoverPolicyExtensionFiles"],
+          ["string/includes", ["repo/read", "packages/metrics/src/policy/extensions.ts"], "export const loadPolicyExtensions"],
+          ["boolean/not", ["string/includes", ["repo/read", "packages/metrics/src/policy/extensions.ts"], "composite-vitest-tsconfig.ts"]]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "shared-metrics-probe-ast-and-exports-ref",
+    "area": "metrics",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["array/includes?", ["repo/files", "packages/metrics/src"], "packages/metrics/src/probe-ast.ts"],
+          ["string/includes", ["repo/read", "packages/metrics/src/probe-ast.ts"], "export const extractStaticProbeCalls"],
+          ["string/includes", ["repo/read", "packages/metrics/src/at-risk.ts"], "extractStaticProbeCalls"],
+          ["string/includes", ["repo/read", "packages/metrics/src/policy/probe-path-existence.ts"], "extractStaticProbeCalls"],
+          ["string/includes", ["repo/read", "packages/metrics/src/policy/probe-path-existence.ts"], "\"repo/exports\""]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "repo-probe-ops-ts-ast-parser",
+    "area": "metrics",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/metrics/src/policy/repo-probe-ops.ts"], "createSourceFile"],
+          ["boolean/not", ["string/includes", ["repo/read", "packages/metrics/src/policy/repo-probe-ops.ts"], "new RegExp"]]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  },
+  {
+    "case": "single-pass-history-dist-guard",
+    "area": "record",
+    "program": [
+      "cond",
+      [
+        [
+          "and",
+          ["string/includes", ["repo/read", "packages/history/history.ts"], "export const shouldCheckDistFreshnessInCommand"],
+          ["string/includes", ["repo/read", "packages/history/history.ts"], "checkBuiltDistFreshness"]
+        ],
+        ["quote", "supported"]
+      ],
+      ["else", ["quote", "missing"]]
+    ]
+  }
+]
