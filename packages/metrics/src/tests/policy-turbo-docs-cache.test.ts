@@ -8,34 +8,9 @@ import {
   auditTurboDocsTask,
   collectTurboDocsCacheAtoms,
 } from "../policy/turbo-docs-cache.ts";
-import {
-  evaluateRepoPolicy,
-  formatPolicyHint,
-  loadPolicyProgram,
-  type RepoFacts,
-} from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
-
-const policyProgram = loadPolicyProgram(REPOSITORY);
-
-const emptyFacts = (): RepoFacts => ({
-  arityEntries: [],
-  coreExports: [],
-  coreModules: [],
-  fileImports: [],
-  sourceFiles: [],
-  stdlibFns: [],
-  versionSources: [],
-  workspaceDeps: [],
-  workspacePkgs: [
-    {
-      dir: "packages/core",
-      isPublic: true,
-      name: "@lionlang/core",
-      version: "0.25.0",
-    },
-  ],
-});
+import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
 describe("turbo-docs-cache modular policy invariant", () => {
   it.prop(

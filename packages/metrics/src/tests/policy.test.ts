@@ -111,8 +111,7 @@ describe("declarative Lion repo policy gate", () => {
         const pkgA = `@lionlang/${name}a`;
         const pkgB = `@lionlang/${name}b`;
 
-        const facts: RepoFacts = {
-          arityEntries: [],
+        const facts: RepoFacts = emptyFacts({
           coreExports: [`./logic/stale_${name}`],
           coreModules: [`./logic/missing_${name}`],
           fileImports: [
@@ -150,7 +149,7 @@ describe("declarative Lion repo policy gate", () => {
               version: "1.0.0",
             },
           ],
-        };
+        });
 
         const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
         expect(report.ok).toBe(false);

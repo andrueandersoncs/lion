@@ -47,6 +47,7 @@ Policy rules (`bun run policy`) enforce:
 - **No vacuous theorems:** every theorem must reference at least one function or constant defined in the spec or its `fromSpec` imports (no constant-only tautologies).
 - **Monotonic coverage ratchets (`spec_coverage_floor`):** the counts of `verified-kernel` specs, verifiable functions, and universal theorems must never decrease.
 - **Pure kernel layer boundaries (`pure_kernel_file`):** trusted proof-kernel and exact-math modules must never import `evaluation`, `analysis`, or `modules`.
+- **Whole-class pre-emit spec validation (`validateSpecExpressions`):** `bun run extract` validates statement-only forms (`STATEMENT_ONLY_FORMS`) in expression position, unshadowed JS reserved keyword heads (`var`, `const`, `function`, etc.), and unknown slash-qualified operators against `extract-ts-core`'s canonical `SUPPORTED_SPEC_OPERATORS` table (with edit-distance suggestions via `nearestNameInSorted`) before emitting TypeScript, while normalizing omitted optional arrays (`theorems`, `functions`) on `compiled-module` specs.
 
 ## Changing the Self-Hosted Compiler
 

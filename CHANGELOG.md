@@ -264,6 +264,9 @@
 - outer imperative host shells delegate pure decision logic directly to their extracted verified kernels (`functional-core-shell-splits-wired` is `supported`)
 - policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings (`outer-policy-ratchet-enforced` is `supported`)
 - at least 21 outer verified-kernel specs carry grounded theorems with zero runtimeOnly escape hatches (`outer-verified-kernels-expanded` is `supported`)
+- normalize optional spec arrays such as theorems, functions, and constants across extract-ts so compiled-module specs never throw TypeError when omitting optional arrays (`extract-optional-spec-arrays-safe` is `supported`)
+- validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions (`extract-whole-class-spec-grammar-guards` is `supported`)
+- unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (`policy-test-fixtures-deduplicated-and-guarded` is `supported`)
 
 ### Fixed
 
@@ -497,6 +500,8 @@
 - replace the React, TanStack Start, Nitro, shadcn/ui, and @xyflow/react stack in @lionlang/repl with @lionlang/ui views verified by verifyUiTree on a plain Vite entry plus a <lion-semantic-graph> Custom Element inside an opaque ui/island (`repl-on-lion-ui-migration`: `repl-on-lion-ui` over `keep-react-tanstack-repl`, `pure-json-pan-zoom-canvas`)
 - enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs (`turbo-docs-cache-policy`: `turbo-docs-cache-invariant` over `manual-turbo-force`)
 - split pure functional cores out of mixed outer host-io modules into verified Lion specs across all 10 workspace packages without wrapping raw host FFI in runtimeOnly blobs (`functional-core-imperative-shell-split-design`: `functional-core-imperative-shell-split` over `wrap-host-ffi-in-runtime-only`, `monolithic-host-io-modules`)
+- validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions (`spec-grammar-whole-class-validation`: `whole-class-spec-grammar-validator` over `ad-hoc-operator-denylist`)
+- unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (`unify-policy-test-repo-facts`: `canonical-policy-test-fixtures-invariant` over `per-file-empty-facts-stubs`)
 
 ### Rules
 
@@ -808,6 +813,8 @@
 - enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs (rule `turbo-docs-cache-inputs-required`)
 - every one of the 10 workspace packages has at least one spec-extracted module in policy/spec-targets.json (rule `all-10-packages-spec-coverage-invariant`)
 - policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings (rule `outer-host-loc-and-generated-floor-invariant`)
+- validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions (rule `extract-validates-whole-spec-grammar`)
+- unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (rule `policy-tests-use-canonical-empty-facts`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

@@ -14,33 +14,20 @@ import {
   extractConstStringArray,
   repoProbeOpsParityExtension,
 } from "../policy/repo-probe-ops.ts";
-import {
-  evaluateRepoPolicy,
-  formatPolicyHint,
-  loadPolicyProgram,
-  type RepoFacts,
-} from "../policy.ts";
+import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import {
+  emptyFacts as baseEmptyFacts,
+  policyProgram,
+} from "./policy-test-helpers.ts";
 
 const OP_SUFFIX_RE = /^[a-z][a-z0-9-]{1,8}$/;
 const opSuffixArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(OP_SUFFIX_RE))
 );
 
-const emptyFacts = (extraAtoms: readonly unknown[]): RepoFacts => ({
-  arityEntries: [],
-  coreExports: [],
-  coreModules: [],
-  extraAtoms,
-  fileImports: [],
-  sourceFiles: [],
-  stdlibFns: [],
-  versionSources: [],
-  workspaceDeps: [],
-  workspacePkgs: [],
-});
-
-const policyProgram = loadPolicyProgram(REPOSITORY);
+const emptyFacts = (extraAtoms: readonly unknown[]) =>
+  baseEmptyFacts({ extraAtoms, workspacePkgs: [] });
 
 describe("modular repo-probe-ops-parity policy extension", () => {
   it.effect.prop(

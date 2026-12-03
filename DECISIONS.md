@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 464 questions have been decided, 244 records explain them, and of what the records assert, 1283 hold when Lion is run, 0 are broken, 636 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 466 questions have been decided, 245 records explain them, and of what the records assert, 1288 hold when Lion is run, 0 are broken, 638 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -470,6 +470,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`repl-on-lion-ui-migration`](#repl-on-lion-ui-migration) | `repl-on-lion-ui` | [Migrate @lionlang/repl onto @lionlang/ui with <lion-semantic-graph> Custom Element and plain Vite](#repl-on-lion-ui) |
 | 2026-12-03 | [`turbo-docs-cache-policy`](#turbo-docs-cache-policy) | `turbo-docs-cache-invariant` | [DevEx and anti-recurrence improvements from leanncd Stage-1](#leanncd-devex-improvements) |
 | 2026-12-03 | [`functional-core-imperative-shell-split-design`](#functional-core-imperative-shell-split-design) | `functional-core-imperative-shell-split` | [Split pure functional cores out of mixed outer host-io modules into verified Lion specs](#functional-core-imperative-shell-split) |
+| 2026-12-03 | [`spec-grammar-whole-class-validation`](#spec-grammar-whole-class-validation) | `whole-class-spec-grammar-validator` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
+| 2026-12-03 | [`unify-policy-test-repo-facts`](#unify-policy-test-repo-facts) | `canonical-policy-test-fixtures-invariant` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
 
 <a id="program-representation"></a>
 
@@ -10951,3 +10953,45 @@ Recorded 2026-12-03 in `history/notes/functional-core-imperative-shell-split.jso
 - Holds when Lion is run: rule `outer-host-loc-and-generated-floor-invariant` holds. "policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings"
 - Holds when Lion is run: `outer-policy-ratchet-enforced` is `supported`. "policy/invariants/outer-host-boundary.json enforces per-package generated floors and host-boundary LOC ceilings"
 - Holds when Lion is run: `functional-core-shell-splits-wired` is `supported`. "outer imperative host shells delegate pure decision logic directly to their extracted verified kernels"
+
+<a id="spec-grammar-whole-class-validation"></a>
+
+## spec-grammar-whole-class-validation
+
+Now: `whole-class-spec-grammar-validator`.
+
+- 2026-12-03 `spec-grammar-whole-class-validation`: `whole-class-spec-grammar-validator` over `ad-hoc-operator-denylist`: "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions" (`root-spec-validator-and-policy-fixtures.json`)
+
+<a id="root-spec-validator-and-policy-fixtures"></a>
+
+### Whole-class spec grammar validation and unified policy RepoFacts fixtures
+
+Recorded 2026-12-03 in `history/notes/root-spec-validator-and-policy-fixtures.json`.
+
+**Context.** Authoring new outer Lion specs and modular policy tests revealed two systemic failure classes: (1) extract-ts.ts checked only ad-hoc point-fix traps rather than validating statement-only forms in expression position, JS reserved keyword call heads, unknown slash-qualified operators against extract-ts-core's canonical dispatch tables, and omitted optional spec arrays like spec.theorems; (2) 11 separate policy test files duplicated inline RepoFacts literals instead of sharing policy-test-helpers.ts.
+
+**Decision.** We will validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions, normalize optional spec arrays such as theorems, functions, and constants across extract-ts so compiled-module specs never throw TypeError when omitting optional arrays, and unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant.
+
+**Consequences.** Eliminates two recurring failure classes at their root: (1) all spec grammar/operator/optional-array authoring mistakes fail fast with exact canonical hints before TS emission, and (2) all policy tests share one canonical emptyFacts(overrides?) fixture enforced by a Lion-extracted modular policy invariant.
+
+**Alternatives considered.**
+
+- Add point-fix string checks only for var, expression-if, and number/modulo and keep per-file emptyFacts stubs in policy tests. Leaves every other statement-in-expression form, JS keyword head, unknown slash-qualified operator, omitted spec array, and duplicate RepoFacts test literal free to recur in new locations.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-grammar-whole-class-validation`: `whole-class-spec-grammar-validator`. "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions"
+- Holds when Lion is run: rule `extract-validates-whole-spec-grammar` holds. "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions"
+- Holds when Lion is run: `extract-whole-class-spec-grammar-guards` is `supported`. "validate the entire class of statement-only forms in expression position, JS reserved keyword call heads, and unknown slash-qualified spec operators against extract-ts-core canonical operator tables with edit-distance suggestions"
+- Holds when Lion is run: `extract-optional-spec-arrays-safe` is `supported`. "normalize optional spec arrays such as theorems, functions, and constants across extract-ts so compiled-module specs never throw TypeError when omitting optional arrays"
+- Stated, not checked by running Lion: decided `unify-policy-test-repo-facts`: `canonical-policy-test-fixtures-invariant`. "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant"
+- Holds when Lion is run: rule `policy-tests-use-canonical-empty-facts` holds. "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant"
+- Holds when Lion is run: `policy-test-fixtures-deduplicated-and-guarded` is `supported`. "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant"
+
+<a id="unify-policy-test-repo-facts"></a>
+
+## unify-policy-test-repo-facts
+
+Now: `canonical-policy-test-fixtures-invariant`.
+
+- 2026-12-03 `unify-policy-test-repo-facts`: `canonical-policy-test-fixtures-invariant` over `per-file-empty-facts-stubs`: "unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant" (`root-spec-validator-and-policy-fixtures.json`)

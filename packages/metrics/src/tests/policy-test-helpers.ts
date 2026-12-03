@@ -24,7 +24,7 @@ export const layerPairArb = Arbitrary.schema(
   ])
 );
 
-export const emptyFacts = (): RepoFacts => ({
+export const emptyFacts = (overrides?: Partial<RepoFacts>): RepoFacts => ({
   arityEntries: [],
   coreExports: [],
   coreModules: [],
@@ -41,6 +41,7 @@ export const emptyFacts = (): RepoFacts => ({
       version: "0.23.0",
     },
   ],
+  ...overrides,
 });
 
 export const policyProgram = loadPolicyProgram(REPOSITORY);

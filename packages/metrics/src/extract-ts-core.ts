@@ -200,6 +200,21 @@ const STATEMENT_FORMS = new Set([
   "set-index!",
 ]);
 
+/** Canonical set of all statement-only Lion spec forms (invalid in expression position). */
+export const STATEMENT_ONLY_FORMS: ReadonlySet<string> = new Set([
+  ...STATEMENT_FORMS,
+  "assign",
+  "block",
+  "break",
+  "continue",
+  "define",
+  "define-destr",
+  "let",
+  "let-decl",
+  "let-destr",
+  "stmt",
+]);
+
 const isStatementForm = (expr: unknown): boolean =>
   Array.isArray(expr) &&
   typeof expr[0] === "string" &&
@@ -1207,6 +1222,23 @@ const compileInteropCall = (
   }
 };
 
+const EXTRA_SLASH_OPERATORS =
+  "array/pop! array/push! array/set! array/sort-by bigint/from effect/fail effect/flatMap effect/forEach effect/gen effect/gen-self effect/map effect/succeed effect/suspend effect/sync effect/try effect/void map/clear! map/delete! map/entries map/from map/get map/has? map/keys map/new map/set! map/size map/values number/fromBigint number/isFinite number/isSafeInteger object/spread set/add! set/delete! set/from set/has? set/new set/size set/values ts/async-lambda ts/await ts/bigint ts/call ts/call-t ts/fn ts/gen ts/inst ts/opt-call ts/opt-index ts/opt-mcall ts/satisfies weakmap/new".split(
+    " "
+  );
+
+/** Sorted canonical list of every slash-qualified operator compiled by extract-ts-core. */
+export const SUPPORTED_SPEC_OPERATORS: readonly string[] = [
+  ...new Set(
+    [
+      ...Object.keys(BINARY_OPS),
+      ...Object.keys(UNARY_CALLS),
+      ...Object.keys(SPECIAL_CALLS),
+      ...EXTRA_SLASH_OPERATORS,
+    ].filter((op) => op.includes("/"))
+  ),
+].sort();
+
 const compileCall = (
   head: string,
   args: readonly unknown[],
@@ -1648,26 +1680,10 @@ const emitCondStatements = (
 
 const isExplicitStmtForm = (form: unknown): boolean =>
   Array.isArray(form) &&
-  (form[0] === "if" ||
-    form[0] === "while" ||
-    form[0] === "for" ||
-    form[0] === "for-of" ||
-    form[0] === "for-range" ||
-    form[0] === "switch" ||
-    form[0] === "try" ||
-    form[0] === "return" ||
-    form[0] === "throw" ||
-    form[0] === "continue" ||
-    form[0] === "break" ||
-    form[0] === "set!" ||
-    form[0] === "set-prop!" ||
-    form[0] === "set-index!" ||
-    form[0] === "assign" ||
-    form[0] === "block" ||
-    form[0] === "stmt" ||
-    form[0] === "let-decl" ||
-    form[0] === "define-destr" ||
-    form[0] === "let-destr");
+  typeof form[0] === "string" &&
+  STATEMENT_ONLY_FORMS.has(form[0]) &&
+  form[0] !== "define" &&
+  form[0] !== "let";
 
 const isBindingForm = (form: unknown): form is readonly unknown[] =>
   Array.isArray(form) &&

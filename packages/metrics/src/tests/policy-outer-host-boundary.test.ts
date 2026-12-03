@@ -12,7 +12,7 @@ import {
   collectOuterHostBoundaryAtoms,
   collectPackageBoundaryCounts,
 } from "../policy/outer-host-boundary.ts";
-import { evaluateRepoPolicy, loadPolicyProgram } from "../policy.ts";
+import { evaluateRepoPolicy } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   buildSpecTargetManifest,
@@ -21,6 +21,7 @@ import {
   syncBiomeSpecTargets,
   syncGitattributesSpecTargets,
 } from "../spec-manifest.ts";
+import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
 
 const IDENT_RE = /^[a-z][a-z0-9]{1,8}$/;
 const SHORT_NAME_RE = /^[a-z][a-z0-9]{1,6}$/;
@@ -284,51 +285,46 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
     ({ excess, pkg }) =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
-        const policyProgram = loadPolicyProgram(REPOSITORY);
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
-          arityEntries: [],
-          coreExports: [],
-          coreModules: [],
-          extraAtoms: [
-            [
-              "package_host_boundary",
-              ["quote", pkg],
-              0,
-              100 + excess,
-              100 + excess,
-              0,
-              200,
+        const report = yield* evaluateRepoPolicy(
+          lion,
+          policyProgram,
+          emptyFacts({
+            extraAtoms: [
+              [
+                "package_host_boundary",
+                ["quote", pkg],
+                0,
+                100 + excess,
+                100 + excess,
+                0,
+                200,
+              ],
+              ["package_host_loc", ["quote", pkg], 999_999 + excess],
+              [
+                "bootstrap_edge",
+                ["quote", "stage0-seed"],
+                ["quote", "lion-compiler"],
+              ],
+              [
+                "bootstrap_edge",
+                ["quote", "lion-compiler"],
+                ["quote", "stage0-seed"],
+              ],
+              [
+                "stage0_seed_status",
+                ["quote", "packages/metrics/src/extract-ts-core.ts"],
+                false,
+                true,
+              ],
+              [
+                "spec_manifest_sync",
+                ["quote", "policy/spec-targets.json"],
+                false,
+              ],
             ],
-            ["package_host_loc", ["quote", pkg], 999_999 + excess],
-            [
-              "bootstrap_edge",
-              ["quote", "stage0-seed"],
-              ["quote", "lion-compiler"],
-            ],
-            [
-              "bootstrap_edge",
-              ["quote", "lion-compiler"],
-              ["quote", "stage0-seed"],
-            ],
-            [
-              "stage0_seed_status",
-              ["quote", "packages/metrics/src/extract-ts-core.ts"],
-              false,
-              true,
-            ],
-            [
-              "spec_manifest_sync",
-              ["quote", "policy/spec-targets.json"],
-              false,
-            ],
-          ],
-          fileImports: [],
-          sourceFiles: [],
-          stdlibFns: [],
-          versionSources: [],
-          workspaceDeps: [],
-          workspacePkgs: [],
-        });
+            workspacePkgs: [],
+          })
+        );
         const kinds = new Set(report.violations.map((v) => v.kind));
         expect(kinds.has("outer-pure-ceiling-exceeded")).toBe(true);
         expect(kinds.has("outer-host-ceiling-exceeded")).toBe(true);
