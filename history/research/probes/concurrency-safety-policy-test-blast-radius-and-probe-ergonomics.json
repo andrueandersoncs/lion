@@ -47,9 +47,17 @@
               ["quote", ["export", "const", "findUnisolatedProcessGlobalTests"]]
             ],
             [
-              "string/includes",
-              "extensionsSrc",
-              ["quote", "unisolatedProcessGlobalTestExtension"]
+              "or",
+              [
+                "string/includes",
+                "extensionsSrc",
+                ["quote", "unisolatedProcessGlobalTestExtension"]
+              ],
+              [
+                "string/includes",
+                "extensionsSrc",
+                ["quote", "loadPolicyExtensionsFromDir"]
+              ]
             ],
             [
               "string/includes",

@@ -1,0 +1,41 @@
+[
+  "begin",
+  [
+    "relation",
+    "tooling_symbol_def",
+    ["file", "symbol"],
+    {
+      "certified": true,
+      "description": "Non-delegating exported function definition in a non-generated tooling source module under packages/history/src, packages/metrics/src, or packages/site-runtime/src",
+      "key": ["file", "symbol"]
+    }
+  ],
+  [
+    "relation",
+    "allowed_shared_tooling_export",
+    ["symbol"],
+    {
+      "certified": true,
+      "description": "Explicitly approved domain-builder function names intentionally shared across separate tooling packages",
+      "key": ["symbol"]
+    }
+  ],
+  [
+    "fact",
+    ["allowed_shared_tooling_export", "programOf"],
+    [
+      "policy_hint",
+      "duplicate-tooling-export",
+      "consolidate duplicate tooling export \"{subject}\" ({detail}) into one canonical module and delegate via a thin forwarding wrapper if backward compatibility is required"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "duplicate-tooling-export", "?symbol", "?detail"],
+    ["tooling_symbol_def", "?file_a", "?symbol"],
+    ["tooling_symbol_def", "?file_b", "?symbol"],
+    ["=", -1, ["value/compare", "?file_a", "?file_b"]],
+    ["not", ["allowed_shared_tooling_export", "?symbol"]],
+    ["=", "?detail", ["string/concat", "?file_a", " vs ", "?file_b"]]
+  ]
+]

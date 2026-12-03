@@ -59,6 +59,7 @@ const DEFAULT_WAIT_SECONDS = 120;
 
 export interface MergeMainCliOptions {
   readonly checkOnly: boolean;
+  readonly continueMerge: boolean;
   readonly maxRetries: number;
   readonly traceUnmapped: boolean;
   readonly waitSeconds: number;
@@ -110,11 +111,12 @@ const readNamedOption = (
   return undefined;
 };
 
-/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--wait [seconds]`, `--retries N`, `--trace-unmapped`). */
+/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--continue`, `--wait [seconds]`, `--retries N`, `--trace-unmapped`). */
 export const parseMergeMainArgs = (
   argv: readonly string[]
 ): MergeMainCliOptions => {
   let checkOnly = false;
+  let continueMerge = false;
   let maxRetries = DEFAULT_MERGE_RETRIES;
   let traceUnmapped = false;
   let waitSeconds = 0;
@@ -122,6 +124,10 @@ export const parseMergeMainArgs = (
     const arg = argv[i] ?? "";
     if (arg === "--check" || arg === "--dry-run") {
       checkOnly = true;
+      continue;
+    }
+    if (arg === "--continue") {
+      continueMerge = true;
       continue;
     }
     if (arg === "--trace-unmapped") {
@@ -140,7 +146,7 @@ export const parseMergeMainArgs = (
       i += retryOpt.advance;
     }
   }
-  return { checkOnly, maxRetries, traceUnmapped, waitSeconds };
+  return { checkOnly, continueMerge, maxRetries, traceUnmapped, waitSeconds };
 };
 
 /** Formats an advisory warning when disk test files are missing from the reach map. */
@@ -292,9 +298,25 @@ export const findAccidentalBareMainWorktree = (
 
 const collectWorktreeBlockers = (
   prefix: "current" | "main",
-  state: WorktreeGitState
+  state: WorktreeGitState,
+  allowCurrentMergeContinue = false
 ): readonly MergeBlocker[] => {
   const blockers: MergeBlocker[] = [];
+  if (allowCurrentMergeContinue && prefix === "current") {
+    if (state.inProgressOp !== "merge") {
+      blockers.push({
+        code: "current-in-progress-op",
+        detail: `Current worktree (${state.path}) has no active merge to continue (--continue requires MERGE_HEAD).`,
+      });
+    }
+    if (state.indexLocked) {
+      blockers.push({
+        code: "current-index-locked",
+        detail: `current worktree (${state.path}) has an active git index.lock.`,
+      });
+    }
+    return blockers;
+  }
   if (state.inProgressOp !== undefined) {
     const extra =
       state.inProgressOp === "merge" && state.mergeHead !== undefined
@@ -336,6 +358,7 @@ export const parseUnclaimedCommitsOutput = (text: string): readonly string[] =>
  */
 export const evaluateMergeReadiness = (input: {
   readonly bareMainPath?: string | undefined;
+  readonly continueMerge?: boolean | undefined;
   readonly current: WorktreeGitState;
   readonly main: WorktreeGitState | undefined;
   readonly mainBranch?: string;
@@ -356,7 +379,13 @@ export const evaluateMergeReadiness = (input: {
     });
   }
 
-  blockers.push(...collectWorktreeBlockers("current", input.current));
+  blockers.push(
+    ...collectWorktreeBlockers(
+      "current",
+      input.current,
+      input.continueMerge === true
+    )
+  );
 
   if (
     input.unclaimedCommits !== undefined &&
@@ -672,7 +701,7 @@ export const formatConflictRecoveryChecklist = (
     );
   }
   actions.push(
-    "Stage resolved and regenerated files, run `git commit --no-edit`, then re-run `bun run merge-main`"
+    "Stage resolved files and run `bun run merge-main --continue` (or run `git commit --no-edit` and re-run `bun run merge-main`)"
   );
   return actions.map((step, index) => `${index + 1}. ${step}`);
 };

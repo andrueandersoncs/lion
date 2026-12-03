@@ -5,6 +5,7 @@ export const MAX_LOAD_SCALE = 3;
 
 export interface SharedVitestConfig {
   readonly fsModuleCache: true;
+  readonly fsModuleCachePath: "node_modules/.vitest-cache";
   readonly maxWorkers?: number;
   readonly testTimeout: number;
 }
@@ -32,7 +33,8 @@ export const loadScaledBudgetMs = (
 
 /**
  * Computes shared Vitest test options from host CPU load and logical core count:
- * - Persists transformed modules on disk across runs (`fsModuleCache: true`).
+ * - Persists transformed modules per package root (`fsModuleCachePath: "node_modules/.vitest-cache"`)
+ *   so parallel `affected --run` Vitest processes never collide on a single shared root cache.
  * - Scales down `maxWorkers` when `loadAvg1m / cpuCount > 1.5` so concurrent
  *   worktrees do not thrash into CPU contention.
  * - Scales `testTimeout` upward monotonically (up to `maxTimeoutScale`x) when
@@ -63,6 +65,7 @@ export const computeSharedVitestConfig = (
   );
   return {
     fsModuleCache: true,
+    fsModuleCachePath: "node_modules/.vitest-cache",
     ...(maxWorkers === undefined ? {} : { maxWorkers }),
     testTimeout: Math.ceil(scaledBase * safeTraceScale),
   };
@@ -87,6 +90,9 @@ export const scaledTestTimeoutMs = (
     Number.isFinite(envScale) && envScale > 1 ? envScale : 1
   ).testTimeout;
 };
+
+/** Alias of `scaledTestTimeoutMs` for callers importing `scaledVitestTimeout`. */
+export const scaledVitestTimeout = scaledTestTimeoutMs;
 
 /**
  * Shared Vitest test options for all Lion workspaces.

@@ -1,0 +1,77 @@
+{
+  "title": "Auto-discover modular POLICY_EXTENSIONS without manual registration, enforce policy-monolith-ratchet and orphan-policy-extension invariants, and emit compact Biome-aligned Lion JSON from semantic merges",
+  "commits": ["f50f6f20"],
+  "context": "Three root-level sources of recurring merge conflicts and monolithic growth remained in the policy and semantic-merge pipeline: (1) packages/metrics/src/policy/extensions.ts maintained a manual append-only array of PolicyExtensionSpec imports, guaranteeing merge conflicts whenever two concurrent worktrees add modular policy extensions; (2) monolithic packages/metrics/src/policy.ts (2,626 lines) and policy/repo-invariants.json (3,582 lines) had no automated ceiling or orphan-extension invariant forcing new policy checks into conflict-free packages/metrics/src/policy/<topic>.ts + policy/invariants/<topic>.json modules; and (3) packages/metrics/src/merge-driver.ts serialized merged Lion programs with plain JSON.stringify(doc, null, 2), inflating compact ~1,750-line Lion JSON programs like policy/repo-invariants.json to 3,582 lines on every semantic merge and causing Biome formatting churn.",
+  "decision": "Eliminate all three classes at the root level. First, replace the manual import array in packages/metrics/src/policy/extensions.ts with deterministic directory auto-discovery (discoverPolicyExtensionFiles, isPolicyExtensionSpec, loadPolicyExtensionsFromDir) so adding a new policy extension requires dropping only packages/metrics/src/policy/<topic>.ts and policy/invariants/<topic>.json with zero edits to any shared registry file. Second, add a zero-touch modular policy extension packages/metrics/src/policy/policy-modularity.ts paired with policy/invariants/policy-modularity.json enforcing policy-monolith-ratchet (monotonic line ceilings on packages/metrics/src/policy.ts and policy/repo-invariants.json), orphan-policy-extension (every plugin file in packages/metrics/src/policy/*.ts must export a valid PolicyExtensionSpec), and malformed-policy-invariant-file (every policy/invariants/*.json must be a valid Lion begin program). Third, export formatCompactLionJson() in packages/metrics/src/merge-driver.ts and use it across mergeLionFactDocJson and mergeLionProgramJson so semantic merges emit compact Biome-compatible Lion JSON without line-count blowups, and re-compact policy/repo-invariants.json from 3,582 lines down below 1,900 lines. Record all three promoted lessons in policy/friction/auto-policy-extensions-and-compact-merge.json.",
+  "consequences": "Concurrent worktrees can add independent policy invariants with zero edits to extensions.ts, policy.ts, or policy/repo-invariants.json; policy-monolith-ratchet blocks future monolithic growth in policy.ts and policy/repo-invariants.json with kernel-verified why proofs; orphan-policy-extension catches broken or non-exported extension files immediately; and semantic Lion merges preserve compact formatting without 2x line-count inflation.",
+  "alternatives": [
+    {
+      "option": "Keep manually listing extensions in packages/metrics/src/policy/extensions.ts and rely on alphabetical sorting",
+      "rejected": "Still causes adjacent-line merge conflicts in extensions.ts whenever concurrent worktrees add modular policy plugins."
+    },
+    {
+      "option": "Run bunx biome format as a subprocess inside merge-driver.ts",
+      "rejected": "Adds subprocess latency and external binary coupling inside git's in-memory merge driver, whereas a pure formatCompactLionJson serializer is instant, deterministic, and dependency-free."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Eliminate all three classes at the root level. First, replace the manual import array in packages/metrics/src/policy/extensions.ts with deterministic directory auto-discovery (discoverPolicyExtensionFiles, isPolicyExtensionSpec, loadPolicyExtensionsFromDir) so adding a new policy extension requires dropping only packages/metrics/src/policy/<topic>.ts and policy/invariants/<topic>.json with zero edits to any shared registry file. Second, add a zero-touch modular policy extension packages/metrics/src/policy/policy-modularity.ts paired with policy/invariants/policy-modularity.json enforcing policy-monolith-ratchet (monotonic line ceilings on packages/metrics/src/policy.ts and policy/repo-invariants.json), orphan-policy-extension (every plugin file in packages/metrics/src/policy/*.ts must export a valid PolicyExtensionSpec), and malformed-policy-invariant-file (every policy/invariants/*.json must be a valid Lion begin program). Third, export formatCompactLionJson() in packages/metrics/src/merge-driver.ts and use it across mergeLionFactDocJson and mergeLionProgramJson so semantic merges emit compact Biome-compatible Lion JSON without line-count blowups, and re-compact policy/repo-invariants.json from 3,582 lines down below 1,900 lines. Record all three promoted lessons in policy/friction/auto-policy-extensions-and-compact-merge.json.",
+      "says": {
+        "decision": "auto-discovered-policy-extensions-monolith-ratchet-and-compact-lion-merge",
+        "chose": "zero-touch-auto-discovered-extensions-monolith-ratchet-and-compact-lion-serializer",
+        "over": [
+          "sorted-manual-extensions-registry",
+          "subprocess-biome-in-merge-driver"
+        ],
+        "area": "metrics",
+        "because": "directory auto-discovery removes the last shared registry conflict hotspot for policy plugins, monolith/orphan invariants prevent backsliding, and pure compact Lion JSON serialization eliminates semantic-merge formatting blowups"
+      }
+    },
+    {
+      "quote": "First, replace the manual import array in packages/metrics/src/policy/extensions.ts with deterministic directory auto-discovery (discoverPolicyExtensionFiles, isPolicyExtensionSpec, loadPolicyExtensionsFromDir) so adding a new policy extension requires dropping only packages/metrics/src/policy/<topic>.ts and policy/invariants/<topic>.json with zero edits to any shared registry file.",
+      "says": {
+        "rule": "policy-extensions-auto-discover-from-directory",
+        "holds": true,
+        "statement": "packages/metrics/src/policy/extensions.ts exports discoverPolicyExtensionFiles, isPolicyExtensionSpec, and loadPolicyExtensionsFromDir to auto-discover POLICY_EXTENSIONS without manual registration.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "policy-extensions-zero-touch-discovery",
+            "is": "auto-discovered"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, add a zero-touch modular policy extension packages/metrics/src/policy/policy-modularity.ts paired with policy/invariants/policy-modularity.json enforcing policy-monolith-ratchet (monotonic line ceilings on packages/metrics/src/policy.ts and policy/repo-invariants.json), orphan-policy-extension (every plugin file in packages/metrics/src/policy/*.ts must export a valid PolicyExtensionSpec), and malformed-policy-invariant-file (every policy/invariants/*.json must be a valid Lion begin program).",
+      "says": {
+        "rule": "policy-modularity-ratchet-and-orphan-check",
+        "holds": true,
+        "statement": "packages/metrics/src/policy/policy-modularity.ts and policy/invariants/policy-modularity.json enforce policy-monolith-ratchet, orphan-policy-extension, and malformed-policy-invariant-file via auto-discovery.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "policy-modularity-invariants-enforced",
+            "is": "enforced"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Third, export formatCompactLionJson() in packages/metrics/src/merge-driver.ts and use it across mergeLionFactDocJson and mergeLionProgramJson so semantic merges emit compact Biome-compatible Lion JSON without line-count blowups, and re-compact policy/repo-invariants.json from 3,582 lines down below 1,900 lines.",
+      "says": {
+        "rule": "semantic-lion-merge-emits-compact-json",
+        "holds": true,
+        "statement": "packages/metrics/src/merge-driver.ts exports formatCompactLionJson() used by mergeLionFactDocJson and mergeLionProgramJson, keeping policy/repo-invariants.json compact without JSON.stringify line inflation.",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "semantic-merge-compact-lion-json",
+            "is": "compact"
+          }
+        ]
+      }
+    }
+  ]
+}

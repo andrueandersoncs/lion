@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "manual-policy-extensions-registry-conflicts",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/src/policy/extensions.ts",
+      "probe:policy-extensions-zero-touch-discovery"
+    ],
+    [
+      "friction_lesson",
+      "unbounded-policy-monolith-growth",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/src/policy/policy-modularity.ts",
+      "policy:policy-monolith-ratchet"
+    ],
+    [
+      "friction_lesson",
+      "semantic-merge-json-line-explosion",
+      "agent",
+      "merge",
+      "promoted",
+      "packages/metrics/src/merge-driver.ts",
+      "probe:semantic-merge-compact-lion-json"
+    ]
+  ]
+]

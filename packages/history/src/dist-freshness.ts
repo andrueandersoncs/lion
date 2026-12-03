@@ -1,13 +1,16 @@
 /**
- * Fast (<5ms) freshness guard for built workspace `dist/` directories
- * (`@lionlang/core` and `@lionlang/cli`).
- *
- * Prevents `bun run history write|check|plan|at-risk` from silently evaluating
- * probes against stale compiled `dist/` after merging or editing `src/` files
- * without running `bun run build`.
+ * Fast (<5ms) freshness guard for built workspace `dist/` directories,
+ * delegating recursive file scanning and package discovery to the single
+ * canonical engine in `packages/metrics/src/dist-freshness.ts`.
  */
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import {
+  discoverDistBuiltPackageNames,
+  findStaleDistBuiltPackageNames,
+  scanDistTree,
+} from "../../metrics/src/dist-freshness.ts";
 
 export interface DistTarget {
   readonly distDir: string;
@@ -28,6 +31,12 @@ export interface DistFreshnessResult {
   readonly stale: readonly string[];
 }
 
+export interface TreeFreshnessInfo {
+  readonly count: number;
+  readonly maxMtimeMs: number;
+  readonly newestFile?: string | undefined;
+}
+
 export const DEFAULT_DIST_TARGETS: readonly DistTarget[] = [
   {
     distDir: "packages/core/dist",
@@ -41,53 +50,100 @@ export const DEFAULT_DIST_TARGETS: readonly DistTarget[] = [
   },
 ];
 
-const isNonTestSourceFile = (name: string): boolean =>
-  (name.endsWith(".ts") || name.endsWith(".tsx")) &&
-  !name.endsWith(".test.ts") &&
-  !name.endsWith(".test.tsx") &&
-  !name.endsWith(".d.ts");
+/**
+ * Dynamically discovers every workspace package under `packages/` whose
+ * `package.json` declares a `scripts.build` producing a `dist/` output
+ * (thin delegation to `packages/metrics/src/dist-freshness.ts`).
+ */
+export const discoverDistBuiltPackages = (
+  repoRoot: string
+): readonly string[] => discoverDistBuiltPackageNames(repoRoot);
 
-const isBuiltOutputFile = (name: string): boolean =>
-  name.endsWith(".mjs") || name.endsWith(".js");
+/**
+ * Returns sorted names of `dist/`-producing workspace packages whose `dist/` is
+ * missing/empty or older than non-test `src/` or `package.json`
+ * (thin delegation to `packages/metrics/src/dist-freshness.ts`).
+ */
+export const findStaleBuiltPackages = (repoRoot: string): readonly string[] =>
+  findStaleDistBuiltPackageNames(repoRoot);
 
-const newestMtimeIn = (
+/**
+ * Counts files and returns newest mtime/path under `dir` using the canonical
+ * `scanDistTree` walker in `packages/metrics/src/dist-freshness.ts`.
+ */
+export const treeFreshness = (
   dir: string,
-  repoRoot: string,
-  predicate: (fileName: string) => boolean,
-  skipTests: boolean
-): { readonly file?: string; readonly mtimeMs: number | undefined } => {
-  if (!existsSync(dir)) {
-    return { mtimeMs: undefined };
+  skipTests: boolean,
+  repoRoot?: string
+): TreeFreshnessInfo => {
+  const scanned = scanDistTree(
+    dir,
+    repoRoot === undefined ? { skipTests } : { repoRoot, skipTests }
+  );
+  return scanned.newestFile === undefined
+    ? { count: scanned.count, maxMtimeMs: scanned.maxMtimeMs ?? 0 }
+    : {
+        count: scanned.count,
+        maxMtimeMs: scanned.maxMtimeMs ?? 0,
+        newestFile: scanned.newestFile,
+      };
+};
+
+/**
+ * Fast SHA-256 digest of file counts and latest mtimes across all compiled
+ * workspace `dist/` directories so `historyFingerprint` invalidates across
+ * rebuilds and branch switches.
+ */
+export const distFreshnessDigest = (repository: string): string => {
+  const pkgs = new Set<string>([
+    "cli",
+    "core",
+    ...discoverDistBuiltPackages(repository),
+  ]);
+  const hash = createHash("sha256");
+  for (const pkg of [...pkgs].sort()) {
+    const info = treeFreshness(
+      join(repository, "packages", pkg, "dist"),
+      false
+    );
+    hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
   }
-  let bestMs: number | undefined;
-  let bestFile: string | undefined;
-  const visit = (current: string): void => {
-    for (const entry of readdirSync(current, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        if (
-          entry.name === "node_modules" ||
-          (skipTests && entry.name === "tests")
-        ) {
-          continue;
-        }
-        visit(join(current, entry.name));
-        continue;
-      }
-      if (!(entry.isFile() && predicate(entry.name))) {
-        continue;
-      }
-      const full = join(current, entry.name);
-      const mtimeMs = statSync(full).mtimeMs;
-      if (bestMs === undefined || mtimeMs > bestMs) {
-        bestMs = mtimeMs;
-        bestFile = relative(repoRoot, full).replaceAll("\\", "/");
-      }
-    }
-  };
-  visit(dir);
-  return bestFile === undefined
-    ? { mtimeMs: bestMs }
-    : { file: bestFile, mtimeMs: bestMs };
+  return hash.digest("hex");
+};
+
+const readPackageDisplayName = (repoRoot: string, pkgDir: string): string => {
+  const pkgPath = join(repoRoot, "packages", pkgDir, "package.json");
+  if (!existsSync(pkgPath)) {
+    return pkgDir;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+      readonly name?: unknown;
+    };
+    return typeof parsed.name === "string" && parsed.name.length > 0
+      ? parsed.name
+      : pkgDir;
+  } catch {
+    return pkgDir;
+  }
+};
+
+const resolveTargets = (
+  repoRoot: string,
+  explicitTargets: readonly DistTarget[] | undefined
+): readonly DistTarget[] => {
+  if (explicitTargets !== undefined) {
+    return explicitTargets;
+  }
+  const discovered = discoverDistBuiltPackages(repoRoot);
+  if (discovered.length === 0) {
+    return DEFAULT_DIST_TARGETS;
+  }
+  return discovered.map((pkgDir) => ({
+    distDir: `packages/${pkgDir}/dist`,
+    name: readPackageDisplayName(repoRoot, pkgDir),
+    srcDir: `packages/${pkgDir}/src`,
+  }));
 };
 
 /**
@@ -122,32 +178,43 @@ export const evaluateDistFreshness = (
   };
 };
 
-/** Checks that built `dist/` outputs are at least as fresh as non-test `src/` files. */
+/**
+ * Checks that built `dist/` outputs are at least as fresh as non-test `src/`
+ * files and `package.json`. When `targets` is omitted, dynamically discovers
+ * every `dist/`-producing workspace package under `packages/`.
+ */
 export const checkBuiltDistFreshness = (
   repoRoot: string,
-  targets: readonly DistTarget[] = DEFAULT_DIST_TARGETS
+  targets?: readonly DistTarget[]
 ): DistFreshnessResult => {
   if (process.env.LION_ALLOW_STALE_DIST === "1") {
     return { ok: true, stale: [] };
   }
-  const samples: DistSample[] = targets.map((target) => {
-    const src = newestMtimeIn(
-      join(repoRoot, target.srcDir),
-      repoRoot,
-      isNonTestSourceFile,
-      true
-    );
-    const dist = newestMtimeIn(
-      join(repoRoot, target.distDir),
-      repoRoot,
-      isBuiltOutputFile,
-      false
-    );
+  const activeTargets = resolveTargets(repoRoot, targets);
+  const samples: DistSample[] = activeTargets.map((target) => {
+    const src = treeFreshness(join(repoRoot, target.srcDir), true, repoRoot);
+    const dist = treeFreshness(join(repoRoot, target.distDir), false);
+    let srcMtimeMs = src.count > 0 ? src.maxMtimeMs : undefined;
+    let newestSrcFile = src.newestFile;
+    if (srcMtimeMs !== undefined) {
+      const pkgJsonPath = join(
+        repoRoot,
+        dirname(target.srcDir),
+        "package.json"
+      );
+      if (existsSync(pkgJsonPath)) {
+        const pkgMtime = statSync(pkgJsonPath).mtimeMs;
+        if (pkgMtime > srcMtimeMs) {
+          srcMtimeMs = pkgMtime;
+          newestSrcFile = relative(repoRoot, pkgJsonPath).replaceAll("\\", "/");
+        }
+      }
+    }
     return {
-      distMtimeMs: dist.mtimeMs,
+      distMtimeMs: dist.count > 0 ? dist.maxMtimeMs : undefined,
       name: target.name,
-      newestSrcFile: src.file,
-      srcMtimeMs: src.mtimeMs,
+      newestSrcFile,
+      srcMtimeMs,
     };
   });
   return evaluateDistFreshness(samples);

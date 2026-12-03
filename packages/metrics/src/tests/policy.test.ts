@@ -1,83 +1,36 @@
 /**
- * Property-based tests for Lion's declarative repo architecture & release policy gate.
+ * Property-based tests for Lion's core declarative repo architecture & release
+ * policy gate. Domain-specific workspace, friction/reach, and per-extension
+ * policy tests live in dedicated `policy-*.test.ts` suites.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
-import { scaledTestTimeoutMs } from "../../../../vitest.shared.ts";
 import { load } from "../lion.ts";
-import { checkCompositeVitestTsconfig } from "../policy/composite-vitest-tsconfig.ts";
 import {
-  findUnisolatedProcessGlobalTests,
-  vitestConfigEnablesConcurrency,
-} from "../policy/unisolated-process-global-test.ts";
-import { findUnscaledTestTimeouts } from "../policy/unscaled-test-timeout.ts";
-import {
-  collectFrictionLedgerFiles,
   collectManifestDuplicateKeys,
   collectPolicyProgramFiles,
   collectRepoFacts,
-  collectWorkspaceRuntimeImports,
-  countFrictionSurfaces,
   diffRepoPolicy,
   evaluateRepoPolicy,
-  extractModuleImports,
-  extractPolicyHints,
-  extractPolicyViolationKinds,
-  type FrictionLessonFact,
-  findDuplicateJsonKeys,
+  findRawTestTimeouts,
   formatPolicyHint,
   loadPolicyProgram,
-  mergeFrictionLessonSources,
   mergePolicyPrograms,
-  parseGitattributesDrivers,
-  parseGitattributesMergeDrivers,
-  parseGitattributesMerges,
-  parseJsonWithTrailingCommas,
   type RepoFacts,
   readPolicyThresholds,
 } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
-
-const SEMVER_RANGE_RE = /^\^[0-9]\.[0-9]\.[0-9]$/;
-const identSchema = Schema.String.check(
-  Schema.isPattern(/^[a-z][a-z0-9]{1,8}$/)
-);
-const identArb = Arbitrary.schema(identSchema);
-const ioTargetArb = Arbitrary.schema(
-  Schema.Literals(["node:fs", "node:http", "bun:sqlite", "fs", "child_process"])
-);
-const layerPairArb = Arbitrary.schema(
-  Schema.Literals([
-    "evaluation->analysis",
-    "logic->analysis",
-    "numbers->logic",
-    "types->evaluation",
-  ])
-);
-
-const emptyFacts = (): RepoFacts => ({
-  arityEntries: [],
-  coreExports: [],
-  coreModules: [],
-  fileImports: [],
-  sourceFiles: [],
-  stdlibFns: [],
-  versionSources: [],
-  workspaceDeps: [],
-  workspacePkgs: [
-    {
-      dir: "packages/core",
-      isPublic: true,
-      name: "@lionlang/core",
-      version: "0.23.0",
-    },
-  ],
-});
-
-const policyProgram = loadPolicyProgram(REPOSITORY);
+import {
+  emptyFacts,
+  identArb,
+  identSchema,
+  ioTargetArb,
+  layerPairArb,
+  policyProgram,
+} from "./policy-test-helpers.ts";
 
 describe("declarative Lion repo policy gate", () => {
   it.effect("passes on the live Lion monorepo with zero violations", () =>
@@ -382,14 +335,14 @@ describe("declarative Lion repo policy gate", () => {
   it.effect.prop(
     "enforces the monotonic stale-mutation ceiling with kernel-verified why proofs",
     {
-      stale: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
-      ),
       extraLive: Arbitrary.schema(
         Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
       ),
+      stale: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 500 }))
+      ),
     },
-    ({ stale, extraLive }) =>
+    ({ extraLive, stale }) =>
       Effect.gen(function* () {
         const lion = yield* load(join(REPOSITORY, CORE));
         const facts: RepoFacts = {
@@ -416,6 +369,45 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "flags auto-recoverable-mutations with kernel-verified why proofs iff autoRecoverable > 0",
+    {
+      autoRecoverable: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 12 }))
+      ),
+    },
+    ({ autoRecoverable }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          mutationCatalog: {
+            autoRecoverable,
+            stale: autoRecoverable,
+            total: 200,
+          },
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) => v.kind === "auto-recoverable-mutations"
+        );
+        if (autoRecoverable > 0) {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain(
+              "bun run mutate --reanchor --write"
+            );
+          }
+        } else {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        }
+      }),
+    { arbitrary: { runs: 15 } }
   );
 
   it.prop(
@@ -459,154 +451,6 @@ describe("declarative Lion repo policy gate", () => {
     }
   );
 
-  it.prop(
-    "parseJsonWithTrailingCommas strips trailing commas outside strings without altering string payloads",
-    {
-      key: identArb,
-      tricky: Arbitrary.schema(
-        Schema.Literals([
-          "^1.0.0, }",
-          "a, ]",
-          'quoted \\"val\\", }',
-          "workspace:*",
-          "catalog:",
-        ])
-      ),
-      version: Arbitrary.schema(
-        Schema.String.check(Schema.isPattern(SEMVER_RANGE_RE))
-      ),
-    },
-    ({ key, tricky, version }) => {
-      const expected = {
-        arr: [tricky, version],
-        workspaces: {
-          "": { dependencies: { [key]: version } },
-          [`packages/${key}`]: { devDependencies: { dep: tricky } },
-        },
-      };
-      const withTrailing = `{
-        "arr": [${JSON.stringify(tricky)}, ${JSON.stringify(version)},],
-        "workspaces": {
-          "": { "dependencies": { ${JSON.stringify(key)}: ${JSON.stringify(version)}, }, },
-          ${JSON.stringify(`packages/${key}`)}: { "devDependencies": { "dep": ${JSON.stringify(tricky)}, }, },
-        },
-      }`;
-      expect(parseJsonWithTrailingCommas(withTrailing)).toEqual(expected);
-    },
-    { arbitrary: { runs: 40 } }
-  );
-
-  it.effect.prop(
-    "catches missing, stale, and mismatched bun.lock workspace dependencies with kernel-verified why proofs",
-    {
-      mode: Arbitrary.schema(
-        Schema.Literals(["match", "missing", "stale", "mismatch"])
-      ),
-      pkgName: identArb,
-      section: Arbitrary.schema(
-        Schema.Literals([
-          "dependencies",
-          "devDependencies",
-          "peerDependencies",
-          "optionalDependencies",
-        ])
-      ),
-      wsName: identArb,
-    },
-    ({ mode, pkgName, section, wsName }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const dir = `packages/${wsName}`;
-        const declared =
-          mode === "stale"
-            ? []
-            : [{ dir, pkg: pkgName, range: "^1.0.0", section }];
-        const locked =
-          mode === "missing"
-            ? []
-            : [
-                {
-                  dir,
-                  pkg: pkgName,
-                  range: mode === "mismatch" ? "^2.0.0" : "^1.0.0",
-                  section,
-                },
-              ];
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          lockfileWorkspaceDeps: locked,
-          workspaceDeclaredDeps: declared,
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const hit = report.violations.find(
-          (v) => v.kind === "lockfile-workspace-drift" && v.subject === dir
-        );
-        if (mode === "match") {
-          expect(hit).toBeUndefined();
-          expect(report.ok).toBe(true);
-        } else {
-          expect(report.ok).toBe(false);
-          expect(hit).toBeDefined();
-          expect(hit?.proofValid).toBe(true);
-        }
-      }),
-    { arbitrary: { runs: 20 } }
-  );
-
-  it.effect.prop(
-    "validates friction_lesson source/status and ensures promoted gates exist with kernel-verified why proofs",
-    {
-      gateBacked: Schema.Boolean,
-      id: identArb,
-      source: Arbitrary.schema(Schema.Literals(["human", "agent", "unknown"])),
-      status: Arbitrary.schema(
-        Schema.Literals(["open", "promoted", "wontfix", "archived"])
-      ),
-    },
-    ({ gateBacked, id, source, status }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const gateRef = `policy:${id}`;
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          frictionLessons: [
-            {
-              category: "review",
-              gateRef,
-              id,
-              source,
-              status,
-              surface: "AGENTS.md",
-            },
-          ],
-          verifiedGates: gateBacked ? [gateRef] : [],
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const validSource = source === "human" || source === "agent";
-        const validStatus =
-          status === "open" || status === "promoted" || status === "wontfix";
-        const invalidHit = report.violations.find(
-          (v) => v.kind === "invalid-friction-lesson" && v.subject === id
-        );
-        const unbackedHit = report.violations.find(
-          (v) => v.kind === "unbacked-friction-gate" && v.subject === id
-        );
-        if (validSource && validStatus) {
-          expect(invalidHit).toBeUndefined();
-        } else {
-          expect(invalidHit).toBeDefined();
-          expect(invalidHit?.proofValid).toBe(true);
-        }
-        if (status === "promoted" && !gateBacked) {
-          expect(unbackedHit).toBeDefined();
-          expect(unbackedHit?.proofValid).toBe(true);
-        } else {
-          expect(unbackedHit).toBeUndefined();
-        }
-      }),
-    { arbitrary: { runs: 25 } }
-  );
-
   it.effect.prop(
     "flags undocumented-stdlib-fn iff a stdlib_fn is missing from doc_stdlib_entry with a kernel-checked why proof",
     {
@@ -637,414 +481,6 @@ describe("declarative Lion repo policy gate", () => {
             "docs-model/pages/reference/standard-library.json"
           );
           expect(hit?.proofValid).toBe(true);
-        }
-      }),
-    { arbitrary: { runs: 20 } }
-  );
-
-  it.prop(
-    "formatPolicyHint emits actionable copy-paste snippets for unread-message-rule, unbacked-friction-gate, and guarantee-limit-drift",
-    {
-      detail: identArb,
-      msg: Arbitrary.schema(
-        Schema.Literals([
-          "Corrupt Prolly block: hash mismatch",
-          'db/search expects a "relation" name',
-          "Expected a number",
-        ])
-      ),
-    },
-    ({ detail, msg }) => {
-      const msgHint = formatPolicyHint({
-        detail: "packages/metrics/src/message-rules.json",
-        kind: "unread-message-rule",
-        subject: msg,
-      });
-      expect(msgHint).toBeDefined();
-      expect(msgHint).toContain(JSON.stringify(msg));
-      expect(msgHint).toContain("packages/metrics/src/message-rules.json");
-
-      const frictionHint = formatPolicyHint({
-        detail: `probe:${detail}`,
-        kind: "unbacked-friction-gate",
-        subject: detail,
-      });
-      expect(frictionHint).toContain(`probe:${detail}`);
-
-      const duplicateHint = formatPolicyHint({
-        detail: "defined in multiple friction ledger files",
-        kind: "duplicate-friction-lesson",
-        subject: detail,
-      });
-      expect(duplicateHint).toContain(detail);
-      expect(duplicateHint).toContain("policy/friction/*.json");
-
-      const guaranteeHint = formatPolicyHint({
-        detail: "100 vs 200",
-        kind: "guarantee-limit-drift",
-        subject: detail,
-      });
-      expect(guaranteeHint).toContain(
-        "docs-model/pages/reference/guarantees.json"
-      );
-
-      const forbiddenIoHint = formatPolicyHint({
-        detail,
-        kind: "forbidden-io",
-        subject: "packages/core/src/x.ts",
-      });
-      expect(forbiddenIoHint).toContain(detail);
-      expect(forbiddenIoHint).toContain("packages/core/src/x.ts");
-
-      expect(
-        formatPolicyHint({
-          detail,
-          kind: "unregistered-violation-kind",
-          subject: "packages/core/src/x.ts",
-        })
-      ).toBeUndefined();
-    },
-    { arbitrary: { runs: 20 } }
-  );
-
-  it.prop(
-    "findDuplicateJsonKeys detects duplicate keys inside any JSON object while ignoring identical keys in sibling objects or string values",
-    {
-      dupKey: identArb,
-      hasDuplicate: Arbitrary.schema(Schema.Boolean),
-      otherKey: identArb,
-    },
-    ({ dupKey, hasDuplicate, otherKey }) => {
-      const safeOther = otherKey === dupKey ? `${otherKey}x` : otherKey;
-      const body = hasDuplicate
-        ? `{"tasks":{"${dupKey}":{"cache":false},"${safeOther}":{"dependsOn":["${dupKey}"]},"${dupKey}":{"cache":true}},"sibling":{"${dupKey}":1}}`
-        : `{"tasks":{"${dupKey}":{"cache":false},"${safeOther}":{"dependsOn":["${dupKey}"]}},"sibling":{"${dupKey}":1}}`;
-      expect(findDuplicateJsonKeys(body)).toEqual(hasDuplicate ? [dupKey] : []);
-    },
-    { arbitrary: { runs: 60 } }
-  );
-
-  it.effect.prop(
-    "flags turbo-duplicate-key and turbo-build-hashes-tests violations with kernel-verified why proofs",
-    {
-      dupKey: identArb,
-      excludesTests: Arbitrary.schema(Schema.Boolean),
-      hasDup: Arbitrary.schema(Schema.Boolean),
-      taskName: Arbitrary.schema(
-        Schema.Literals(["build", "@lionlang/site-runtime#build"])
-      ),
-    },
-    ({ dupKey, excludesTests, hasDup, taskName }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          turboBuildTasks: [{ excludesTests, task: taskName }],
-          turboDuplicateKeys: hasDup ? [dupKey] : [],
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const dupHit = report.violations.find(
-          (v) => v.kind === "turbo-duplicate-key" && v.subject === dupKey
-        );
-        const buildHit = report.violations.find(
-          (v) => v.kind === "turbo-build-hashes-tests" && v.subject === taskName
-        );
-        if (hasDup) {
-          expect(dupHit).toBeDefined();
-          expect(dupHit?.proofValid).toBe(true);
-        } else {
-          expect(dupHit).toBeUndefined();
-        }
-        if (excludesTests) {
-          expect(buildHit).toBeUndefined();
-        } else {
-          expect(buildHit).toBeDefined();
-          expect(buildHit?.proofValid).toBe(true);
-        }
-      }),
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.prop(
-    "collectFrictionLedgerFiles returns optional legacy policy/friction.json followed by sorted policy/friction/*.json files only",
-    {
-      hasLegacy: Schema.Boolean,
-      names: Schema.Array(identSchema).check(Schema.isMaxLength(6)),
-    },
-    ({ hasLegacy, names }) => {
-      const root = mkdtempSync(join(tmpdir(), "lion-friction-ledger-"));
-      try {
-        mkdirSync(join(root, "policy/friction/nested"), { recursive: true });
-        if (hasLegacy) {
-          writeFileSync(join(root, "policy/friction.json"), '["begin"]\n');
-        }
-        const uniqueNames = [...new Set(names)].sort();
-        for (const name of uniqueNames) {
-          writeFileSync(
-            join(root, "policy/friction", `${name}.json`),
-            '["begin"]\n'
-          );
-        }
-        writeFileSync(join(root, "policy/friction/README.md"), "# ignored\n");
-        writeFileSync(join(root, "policy/friction/notes.txt"), "ignored\n");
-
-        const collected = collectFrictionLedgerFiles(root);
-        const expected = [
-          ...(hasLegacy ? [join(root, "policy/friction.json")] : []),
-          ...uniqueNames.map((name) =>
-            join(root, "policy/friction", `${name}.json`)
-          ),
-        ];
-        expect(collected).toEqual(expected);
-      } finally {
-        rmSync(root, { force: true, recursive: true });
-      }
-
-      const liveFiles = collectFrictionLedgerFiles(REPOSITORY);
-      expect(liveFiles).toContain(join(REPOSITORY, "policy/friction.json"));
-      expect(liveFiles).toContain(
-        join(REPOSITORY, "policy/friction/per-file-friction-ledger.json")
-      );
-    },
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.prop(
-    "mergeFrictionLessonSources produces deterministic sorted union, order-invariant for disjoint sources, and reports exact duplicate IDs",
-    {
-      idsA: Schema.Array(identSchema).check(Schema.isMaxLength(6)),
-      idsB: Schema.Array(identSchema).check(Schema.isMaxLength(6)),
-    },
-    ({ idsA, idsB }) => {
-      const makeLesson = (id: string, suffix: string): FrictionLessonFact => ({
-        category: "merge",
-        gateRef: `probe:${id}`,
-        id,
-        source: "agent",
-        status: "promoted",
-        surface: `policy/friction/${suffix}.json`,
-      });
-      const sourceA = idsA.map((id) => makeLesson(id, "a"));
-      const sourceB = idsB.map((id) => makeLesson(id, "b"));
-
-      const merged = mergeFrictionLessonSources([sourceA, sourceB]);
-      const counts = new Map<string, number>();
-      for (const id of [...idsA, ...idsB]) {
-        counts.set(id, (counts.get(id) ?? 0) + 1);
-      }
-      const expectedUnique = [...counts.keys()].sort((a, b) =>
-        a.localeCompare(b)
-      );
-      const expectedDuplicates = [...counts.entries()]
-        .filter(([, count]) => count > 1)
-        .map(([id]) => id)
-        .sort();
-
-      expect(merged.lessons.map((lesson) => lesson.id)).toEqual(expectedUnique);
-      expect(merged.duplicates).toEqual(expectedDuplicates);
-
-      const disjointA = [...new Set(idsA)].map((id) =>
-        makeLesson(`a-${id}`, "a")
-      );
-      const disjointB = [...new Set(idsB)].map((id) =>
-        makeLesson(`b-${id}`, "b")
-      );
-      expect(mergeFrictionLessonSources([disjointA, disjointB])).toEqual(
-        mergeFrictionLessonSources([disjointB, disjointA])
-      );
-    },
-    { arbitrary: { runs: 30 } }
-  );
-
-  it.effect.prop(
-    "flags duplicate-friction-lesson with kernel-verified why proofs when an ID appears in multiple ledger files",
-    {
-      duplicated: Schema.Boolean,
-      id: identArb,
-    },
-    ({ duplicated, id }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          duplicateFrictionLessons: duplicated ? [id] : [],
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const hit = report.violations.find(
-          (v) => v.kind === "duplicate-friction-lesson" && v.subject === id
-        );
-        if (duplicated) {
-          expect(report.ok).toBe(false);
-          expect(hit).toBeDefined();
-          expect(hit?.proofValid).toBe(true);
-        } else {
-          expect(hit).toBeUndefined();
-          expect(report.ok).toBe(true);
-        }
-      }),
-    { arbitrary: { runs: 20 } }
-  );
-
-  it.effect.prop(
-    "enforces frozen legacy policy/friction.json ceiling (legacy-friction-append) and actionable hints",
-    {
-      count: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 55 })),
-    },
-    ({ count }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
-          ...emptyFacts(),
-          legacyFrictionCount: count,
-        });
-        const hit = report.violations.find(
-          (v) => v.kind === "legacy-friction-append"
-        );
-        if (count > 46) {
-          expect(hit).toBeDefined();
-          if (hit !== undefined) {
-            expect(hit.proofValid).toBe(true);
-            expect(formatPolicyHint(hit)).toContain(
-              "policy/friction/<topic>.json"
-            );
-          }
-        } else {
-          expect(hit).toBeUndefined();
-        }
-      }),
-    { arbitrary: { runs: 20 } }
-  );
-
-  it.effect.prop(
-    "enforces friction-symptom-cluster ceilings per surface with kernel-verified why proofs",
-    {
-      count: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 })),
-      isPlanSurface: Schema.Boolean,
-      surfaceName: identArb,
-    },
-    ({ count, isPlanSurface, surfaceName }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const surface = isPlanSurface
-          ? "packages/history/src/plan.ts"
-          : `packages/metrics/src/${surfaceName}.ts`;
-        const lessons: FrictionLessonFact[] = Array.from(
-          { length: count },
-          (_, i) => ({
-            category: "metrics",
-            gateRef: `probe:g-${i}`,
-            id: `l-${i}`,
-            source: "agent",
-            status: "open",
-            surface,
-          })
-        );
-        const counts = countFrictionSurfaces(lessons);
-        expect(counts).toEqual([{ count, surface }]);
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
-          ...emptyFacts(),
-          frictionSurfaceCounts: counts,
-        });
-        const hit = report.violations.find(
-          (v) => v.kind === "friction-symptom-cluster" && v.subject === surface
-        );
-        const ceiling = isPlanSurface ? 4 : 3;
-        if (count > ceiling) {
-          expect(hit).toBeDefined();
-          if (hit !== undefined) {
-            expect(hit.proofValid).toBe(true);
-            expect(formatPolicyHint(hit)).toContain("root-cause class");
-          }
-        } else {
-          expect(hit).toBeUndefined();
-        }
-      }),
-    { arbitrary: { runs: 20 } }
-  );
-
-  it.effect.prop(
-    "enforces missing-gitattributes-driver and reach-isolation-violation with verified proofs",
-    {
-      hasDriver: Schema.Boolean,
-      hasReachLeak: Schema.Boolean,
-      name: identArb,
-    },
-    ({ hasDriver, hasReachLeak, name }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const pattern = `docs/${name}.html`;
-        const gitattrText = hasDriver
-          ? `# comment\n${pattern} merge=lion-generated\n`
-          : "# empty\n";
-        const parsed = parseGitattributesDrivers(gitattrText);
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
-          ...emptyFacts(),
-          gitattributesDrivers: parsed,
-          manifestArtifacts: [{ driver: "lion-generated", pattern }],
-          reachIsolationViolations: hasReachLeak
-            ? [
-                {
-                  reached: `packages/metrics/src/${name}.ts`,
-                  test: "packages/core/src/tests/sample.test.ts",
-                },
-              ]
-            : [],
-        });
-        const driverHit = report.violations.find(
-          (v) =>
-            v.kind === "missing-gitattributes-driver" && v.subject === pattern
-        );
-        const reachHit = report.violations.find(
-          (v) => v.kind === "reach-isolation-violation"
-        );
-        expect(driverHit !== undefined).toBe(!hasDriver);
-        if (driverHit !== undefined) {
-          expect(driverHit.proofValid).toBe(true);
-          expect(formatPolicyHint(driverHit)).toContain(".gitattributes");
-        }
-        expect(reachHit !== undefined).toBe(hasReachLeak);
-        if (reachHit !== undefined) {
-          expect(reachHit.proofValid).toBe(true);
-          expect(formatPolicyHint(reachHit)).toContain("affected --map --only");
-        }
-      }),
-    { arbitrary: { runs: 20 } }
-  );
-
-  it.effect.prop(
-    "flags module-import-cycle with kernel-checked why proofs iff runtimeImports form a cycle",
-    {
-      cyclic: Schema.Boolean,
-      modA: identArb,
-      modB: identArb,
-      modC: identArb,
-    },
-    ({ cyclic, modA, modB, modC }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const a = `packages/metrics/src/${modA}_a.ts`;
-        const b = `packages/metrics/src/${modB}_b.ts`;
-        const c = `packages/metrics/src/${modC}_c.ts`;
-        const runtimeImports = [
-          { from: a, to: b },
-          { from: b, to: c },
-          ...(cyclic ? [{ from: c, to: a }] : []),
-        ];
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          runtimeImports,
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const hits = report.violations.filter(
-          (v) => v.kind === "module-import-cycle"
-        );
-        if (cyclic) {
-          expect(report.ok).toBe(false);
-          expect(hits.map((h) => h.subject).sort()).toEqual([a, b, c].sort());
-          expect(hits.every((h) => h.proofValid)).toBe(true);
-        } else {
-          expect(hits).toEqual([]);
-          expect(report.ok).toBe(true);
         }
       }),
     { arbitrary: { runs: 20 } }
@@ -1112,166 +548,6 @@ describe("declarative Lion repo policy gate", () => {
     { arbitrary: { runs: 25 } }
   );
 
-  it.effect.prop(
-    "flags auto-recoverable-mutations with kernel-verified why proofs iff autoRecoverable > 0",
-    {
-      autoRecoverable: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 12 }))
-      ),
-    },
-    ({ autoRecoverable }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          mutationCatalog: {
-            autoRecoverable,
-            stale: autoRecoverable,
-            total: 200,
-          },
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const hit = report.violations.find(
-          (v) => v.kind === "auto-recoverable-mutations"
-        );
-        if (autoRecoverable > 0) {
-          expect(report.ok).toBe(false);
-          expect(hit).toBeDefined();
-          if (hit !== undefined) {
-            expect(hit.proofValid).toBe(true);
-            expect(formatPolicyHint(hit)).toContain(
-              "bun run mutate --reanchor --write"
-            );
-          }
-        } else {
-          expect(hit).toBeUndefined();
-          expect(report.ok).toBe(true);
-        }
-      }),
-    { arbitrary: { runs: 15 } }
-  );
-
-  it.effect.prop(
-    "enforces missing-vitest-project-config and chained-vitest-test-script across all workspace packages with kernel-verified why proofs",
-    {
-      allowlisted: Schema.Boolean,
-      chainedPostVitest: Schema.Boolean,
-      hasTests: Schema.Boolean,
-      hasVitestConfig: Schema.Boolean,
-      suffix: identArb,
-    },
-    ({ allowlisted, chainedPostVitest, hasTests, hasVitestConfig, suffix }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const pkg = allowlisted
-          ? "@lionlang/history"
-          : `@lionlang/pkg-${suffix}`;
-        const dir = allowlisted ? "packages/history" : `packages/${suffix}`;
-        const testScript = chainedPostVitest
-          ? "vitest run && bun run extra-check.ts"
-          : "vitest run";
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          workspaceTestConfigs: [
-            { dir, hasTests, hasVitestConfig, pkg, testScript },
-          ],
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const missingHit = report.violations.find(
-          (v) => v.kind === "missing-vitest-project-config" && v.subject === pkg
-        );
-        const chainedHit = report.violations.find(
-          (v) => v.kind === "chained-vitest-test-script" && v.subject === pkg
-        );
-
-        if (hasTests && !hasVitestConfig) {
-          expect(missingHit).toBeDefined();
-          expect(missingHit?.proofValid).toBe(true);
-          expect(
-            formatPolicyHint({
-              detail: missingHit?.detail ?? "",
-              kind: "missing-vitest-project-config",
-              subject: pkg,
-            })
-          ).toContain("vitest.config.ts");
-        } else {
-          expect(missingHit).toBeUndefined();
-        }
-
-        if (chainedPostVitest && !allowlisted) {
-          expect(chainedHit).toBeDefined();
-          expect(chainedHit?.proofValid).toBe(true);
-          expect(
-            formatPolicyHint({
-              detail: chainedHit?.detail ?? "",
-              kind: "chained-vitest-test-script",
-              subject: pkg,
-            })
-          ).toContain("vitest run");
-        } else {
-          expect(chainedHit).toBeUndefined();
-        }
-      }),
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.effect.prop(
-    "collectWorkspaceRuntimeImports discovers cycles across arbitrary non-core packages and top-level CLI scripts",
-    {
-      cyclic: Schema.Boolean,
-      pkgName: identArb,
-    },
-    ({ cyclic, pkgName }) =>
-      Effect.gen(function* () {
-        const root = mkdtempSync(join(tmpdir(), "lion-ws-cycles-"));
-        try {
-          const pkg = `ws${pkgName}`;
-          mkdirSync(join(root, "packages", pkg, "src"), { recursive: true });
-          writeFileSync(
-            join(root, "packages", pkg, "cli.ts"),
-            'import { a } from "./src/a.js";\nexport const run = () => a;\n'
-          );
-          writeFileSync(
-            join(root, "packages", pkg, "src", "a.ts"),
-            'import "./b";\nexport const a = 1;\n'
-          );
-          writeFileSync(
-            join(root, "packages", pkg, "src", "b.ts"),
-            cyclic
-              ? 'import { run } from "../cli";\nexport const b = run;\n'
-              : "export const b = 2;\n"
-          );
-          const runtimeImports = collectWorkspaceRuntimeImports(root);
-          expect(runtimeImports.length).toBe(cyclic ? 3 : 2);
-          const lion = yield* load(join(REPOSITORY, CORE));
-          const report = yield* evaluateRepoPolicy(lion, policyProgram, {
-            ...emptyFacts(),
-            runtimeImports,
-          });
-          const hits = report.violations.filter(
-            (v) => v.kind === "module-import-cycle"
-          );
-          if (cyclic) {
-            expect(report.ok).toBe(false);
-            expect(hits.map((h) => h.subject).sort()).toEqual(
-              [
-                `packages/${pkg}/cli.ts`,
-                `packages/${pkg}/src/a.ts`,
-                `packages/${pkg}/src/b.ts`,
-              ].sort()
-            );
-            expect(hits.every((h) => h.proofValid)).toBe(true);
-          } else {
-            expect(hits).toEqual([]);
-            expect(report.ok).toBe(true);
-          }
-        } finally {
-          rmSync(root, { force: true, recursive: true });
-        }
-      }),
-    { arbitrary: { runs: 12 } }
-  );
-
   it.prop(
     "collectPolicyProgramFiles and mergePolicyPrograms load policy/repo-invariants.json followed by sorted policy/invariants/*.json only",
     {
@@ -1334,512 +610,67 @@ describe("declarative Lion repo policy gate", () => {
   );
 
   it.effect.prop(
-    "detects composite-tsconfig-missing-vitest-shared via modular policy/invariants and PolicyExtension with kernel-verified why proofs",
+    "findRawTestTimeouts and raw-test-timeout-override catch raw numeric test timeouts >= 15_000 while ignoring comments, strings, short waits, and scaledVitestTimeout",
     {
-      composite: Schema.Boolean,
-      excludesVitest: Schema.Boolean,
-      importsShared: Schema.Boolean,
-      includesShared: Schema.Boolean,
-      suffix: identArb,
-    },
-    ({ composite, excludesVitest, importsShared, includesShared, suffix }) =>
-      Effect.gen(function* () {
-        const root = mkdtempSync(join(tmpdir(), "lion-composite-vitest-"));
-        let missing = false;
-        try {
-          writeFileSync(
-            join(root, "vitest.config.ts"),
-            importsShared
-              ? 'import { sharedVitestTestConfig } from "../../vitest.shared.ts";\nexport default { test: sharedVitestTestConfig() };\n'
-              : "export default { test: {} };\n"
-          );
-          writeFileSync(
-            join(root, "tsconfig.json"),
-            JSON.stringify({
-              compilerOptions: { composite },
-              ...(excludesVitest ? { exclude: ["vitest.config.ts"] } : {}),
-              include: includesShared
-                ? ["src", "*.config.ts", "../../vitest.shared.ts"]
-                : ["src", "*.config.ts"],
-            })
-          );
-          missing = checkCompositeVitestTsconfig(root);
-        } finally {
-          rmSync(root, { force: true, recursive: true });
-        }
-
-        const expectedMissing =
-          importsShared && composite && !excludesVitest && !includesShared;
-        expect(missing).toBe(expectedMissing);
-
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const pkg = `@lionlang/pkg-${suffix}`;
-        const dir = `packages/${suffix}`;
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          extraAtoms: [
-            [
-              "workspace_vitest_tsconfig",
-              ["quote", pkg],
-              ["quote", dir],
-              missing,
-            ],
-          ],
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const hit = report.violations.find(
-          (v) =>
-            v.kind === "composite-tsconfig-missing-vitest-shared" &&
-            v.subject === pkg
-        );
-        if (expectedMissing) {
-          expect(report.ok).toBe(false);
-          expect(hit).toBeDefined();
-          expect(hit?.proofValid).toBe(true);
-          expect(
-            formatPolicyHint({
-              detail: hit?.detail ?? "",
-              kind: "composite-tsconfig-missing-vitest-shared",
-              subject: pkg,
-            })
-          ).toContain("../../vitest.shared.ts");
-        } else {
-          expect(hit).toBeUndefined();
-          expect(report.ok).toBe(true);
-        }
-      }),
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.effect.prop(
-    "enforces unregistered-semantic-union-driver and raw-git-union-merge with kernel-verified why proofs and parses .gitattributes cleanly",
-    {
-      driver: Arbitrary.schema(
-        Schema.Literals(["lion-generated", "union", "missing"])
+      fileStem: identArb,
+      inComment: Schema.Boolean,
+      pkg: Arbitrary.schema(
+        Schema.Literals(["core", "history", "metrics", "cli"])
       ),
-      id: identArb,
-      suffix: identArb,
-    },
-    ({ driver, id, suffix }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const pattern = `data/${suffix}.json`;
-        const attrsText = [
-          "# comment line",
-          driver === "missing" ? "" : `${pattern} merge=${driver}`,
-          "other.md text",
-        ].join("\n");
-        const parsed = parseGitattributesMerges(attrsText);
-        if (driver === "missing") {
-          expect(parsed).toEqual([]);
-        } else {
-          expect(parsed).toEqual([{ driver, pattern }]);
-        }
-
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          gitattributeMerges: parsed,
-          semanticUnionPatterns: [{ id, pattern }],
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const unregisteredHit = report.violations.find(
-          (v) =>
-            v.kind === "unregistered-semantic-union-driver" &&
-            v.subject === pattern
-        );
-        const rawUnionHit = report.violations.find(
-          (v) => v.kind === "raw-git-union-merge" && v.subject === pattern
-        );
-
-        if (driver === "lion-generated") {
-          expect(unregisteredHit).toBeUndefined();
-        } else {
-          expect(unregisteredHit).toBeDefined();
-          expect(unregisteredHit?.proofValid).toBe(true);
-          expect(
-            formatPolicyHint({
-              detail: unregisteredHit?.detail ?? "",
-              kind: "unregistered-semantic-union-driver",
-              subject: pattern,
-            })
-          ).toContain("merge=lion-generated");
-        }
-
-        if (driver === "union") {
-          expect(rawUnionHit).toBeDefined();
-          expect(rawUnionHit?.proofValid).toBe(true);
-          expect(
-            formatPolicyHint({
-              detail: rawUnionHit?.detail ?? "",
-              kind: "raw-git-union-merge",
-              subject: pattern,
-            })
-          ).toContain("SEMANTIC_UNION_MERGERS");
-        } else {
-          expect(rawUnionHit).toBeUndefined();
-        }
-      }),
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.effect.prop(
-    "enforces declarative policy_hint completeness via missing-policy-hint with kernel-verified why proofs and renders placeholders generically",
-    {
-      detail: identArb,
-      hasHint: Schema.Boolean,
-      kindSuffix: identArb,
-      subject: identArb,
-    },
-    ({ detail, hasHint, kindSuffix, subject }) =>
-      Effect.gen(function* () {
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const customKind = `custom-rule-${kindSuffix}`;
-        const syntheticProgram = [
-          ...(policyProgram as readonly unknown[]),
-          [
-            "rule",
-            ["policy_violation", customKind, "?p", "synthetic"],
-            ["duplicate_friction_lesson", "?p"],
-          ],
-          ...(hasHint
-            ? [
-                [
-                  "fact",
-                  [
-                    "policy_hint",
-                    customKind,
-                    "fix {subject} ({detail}) via {subject_json}",
-                  ],
-                ],
-              ]
-            : []),
-        ];
-        const report = yield* evaluateRepoPolicy(
-          lion,
-          syntheticProgram,
-          emptyFacts()
-        );
-        const hit = report.violations.find(
-          (v) => v.kind === "missing-policy-hint" && v.subject === customKind
-        );
-        const hints = extractPolicyHints(syntheticProgram);
-        if (hasHint) {
-          expect(hit).toBeUndefined();
-          expect(
-            formatPolicyHint({ detail, kind: customKind, subject }, hints)
-          ).toBe(`fix ${subject} (${detail}) via ${JSON.stringify(subject)}`);
-        } else {
-          expect(report.ok).toBe(false);
-          expect(hit).toBeDefined();
-          if (hit !== undefined) {
-            expect(hit.proofValid).toBe(true);
-            expect(formatPolicyHint(hit, hints)).toContain(customKind);
-          }
-        }
-
-        const liveKinds = extractPolicyViolationKinds(policyProgram);
-        const liveHints = extractPolicyHints(policyProgram);
-        expect(liveKinds.length).toBeGreaterThanOrEqual(35);
-        for (const kind of liveKinds) {
-          expect(liveHints.has(kind), kind).toBe(true);
-        }
-      }),
-    { arbitrary: { runs: 15 } }
-  );
-
-  it.prop(
-    "extractModuleImports parses TypeScript AST imports accurately without regex cross-line bleed, comment/template false positives, or type-only misclassification",
-    {
-      modA: identArb,
-      modB: identArb,
-      modC: identArb,
-      modD: identArb,
-    },
-    ({ modA, modB, modC, modD }) => {
-      const source = [
-        'import { existsSync } from "node:fs";',
-        `import type { OnlyType } from "./${modA}.ts";`,
-        `import { type InlineTypeA, type InlineTypeB } from "./${modB}-types.ts";`,
-        `import { type MixedType, realValue } from "./${modC}-mixed.ts";`,
-        `import "./${modD}-side.ts";`,
-        `export type { ExportedType } from "./${modA}-exp-type.ts";`,
-        `export { type InlineExpType } from "./${modB}-exp-inline.ts";`,
-        `export { realValue as reexported } from "./${modC}-exp-val.ts";`,
-        `/* import { fromComment } from "./fake-block-comment.ts"; */`,
-        `// import { fromLineComment } from "./fake-line-comment.ts";`,
-        'const tpl = `import { fromTemplate } from "./fake-template.ts";`;',
-      ].join("\n");
-
-      const extracted = extractModuleImports(source, "sample.ts");
-      const bySpec = new Map(
-        extracted.map((imp) => [imp.specifier, imp.isTypeOnly])
-      );
-
-      expect(bySpec.get("node:fs")).toBe(false);
-      expect(bySpec.get(`./${modA}.ts`)).toBe(true);
-      expect(bySpec.get(`./${modB}-types.ts`)).toBe(true);
-      expect(bySpec.get(`./${modC}-mixed.ts`)).toBe(false);
-      expect(bySpec.get(`./${modD}-side.ts`)).toBe(false);
-      expect(bySpec.get(`./${modA}-exp-type.ts`)).toBe(true);
-      expect(bySpec.get(`./${modB}-exp-inline.ts`)).toBe(true);
-      expect(bySpec.get(`./${modC}-exp-val.ts`)).toBe(false);
-
-      expect(bySpec.has("./fake-block-comment.ts")).toBe(false);
-      expect(bySpec.has("./fake-line-comment.ts")).toBe(false);
-      expect(bySpec.has("./fake-template.ts")).toBe(false);
-    },
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.effect.prop(
-    "flags unregistered-semantic-merge-target with kernel-verified why proofs iff a semantic merge pattern lacks merge=lion-generated in .gitattributes",
-    {
-      driver: Arbitrary.schema(
-        Schema.Literals(["lion-generated", "union", "missing"])
+      timeoutMs: Arbitrary.schema(
+        Schema.Literals([5000, 10_000, 15_000, 30_000, 60_000, 300_000])
       ),
-      slug: identArb,
+      useHelper: Schema.Boolean,
+      useUnderscore: Schema.Boolean,
     },
-    ({ driver, slug }) =>
+    ({ fileStem, inComment, pkg, timeoutMs, useHelper, useUnderscore }) =>
       Effect.gen(function* () {
+        const lit = useUnderscore
+          ? timeoutMs.toLocaleString("en-US").replaceAll(",", "_")
+          : String(timeoutMs);
+        let snippet: string;
+        if (inComment) {
+          snippet = `// timeout: ${lit}\nconst s = "timeout: ${lit}";\n`;
+        } else if (useHelper) {
+          snippet = `it("runs", () => {}, { timeout: scaledVitestTimeout(${lit}) });\n`;
+        } else {
+          snippet = `it("runs", () => {}, { timeout: ${lit} });\n`;
+        }
+
+        const hits = findRawTestTimeouts(snippet);
+        const shouldFlag = !(inComment || useHelper) && timeoutMs >= 15_000;
+        expect(hits).toEqual(shouldFlag ? [{ line: 1, ms: timeoutMs }] : []);
+
         const lion = yield* load(join(REPOSITORY, CORE));
-        const pattern = `policy/${slug}.json`;
-        const parsed = parseGitattributesMergeDrivers(
-          driver === "missing" ? "# comment\n" : `${pattern} merge=${driver}\n`
-        );
+        const filePath = `packages/${pkg}/src/tests/${fileStem}.test.ts`;
         const facts: RepoFacts = {
           ...emptyFacts(),
-          gitattributesMergeDrivers: parsed,
-          semanticMergeTargets: [pattern],
+          rawTestTimeouts: hits.map((hit) => ({
+            file: filePath,
+            line: hit.line,
+            ms: hit.ms,
+          })),
         };
         const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const hit = report.violations.find(
+        const violation = report.violations.find(
           (v) =>
-            v.kind === "unregistered-semantic-merge-target" &&
-            v.subject === pattern
+            v.kind === "raw-test-timeout-override" && v.subject === filePath
         );
-        if (driver === "lion-generated") {
-          expect(hit).toBeUndefined();
-          expect(report.ok).toBe(true);
-        } else {
+        if (shouldFlag) {
           expect(report.ok).toBe(false);
-          expect(hit).toBeDefined();
-          if (hit !== undefined) {
-            expect(hit.proofValid).toBe(true);
-            expect(formatPolicyHint(hit)).toContain(
-              `${pattern} merge=lion-generated`
+          expect(violation).toBeDefined();
+          if (violation !== undefined) {
+            expect(violation.detail).toContain(String(timeoutMs));
+            expect(violation.proofValid).toBe(true);
+            expect(formatPolicyHint(violation)).toContain(
+              "scaledVitestTimeout"
             );
           }
-        }
-      }),
-    { arbitrary: { runs: 15 } }
-  );
-
-  it.prop(
-    "scaledTestTimeoutMs stays exact on idle untraced hosts and scales monotonically with host load and LION_TRACE_TIMEOUT_SCALE",
-    {
-      baseMs: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 1000, maximum: 300_000 }))
-      ),
-      cpuCount: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 32 }))
-      ),
-      extraLoad: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4 }))
-      ),
-      traceScale: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 6 }))
-      ),
-    },
-    ({ baseMs, cpuCount, extraLoad, traceScale }) => {
-      const idle = scaledTestTimeoutMs(baseMs, cpuCount * 0.5, cpuCount, {});
-      expect(idle).toBe(baseMs);
-      const loaded = scaledTestTimeoutMs(
-        baseMs,
-        cpuCount * (1 + extraLoad * 0.5),
-        cpuCount,
-        {}
-      );
-      expect(loaded).toBeGreaterThanOrEqual(idle);
-      const traced = scaledTestTimeoutMs(baseMs, cpuCount * 0.5, cpuCount, {
-        LION_TRACE_TIMEOUT_SCALE: String(traceScale),
-      });
-      expect(traced).toBe(baseMs * traceScale);
-    },
-    { arbitrary: { runs: 40 } }
-  );
-
-  it.effect.prop(
-    "flags unscaled-test-timeout via modular AST PolicyExtension with kernel-verified why proofs while allowing scaled helpers, tiny sub-second timeouts, and non-Vitest APIs",
-    {
-      callForm: Arbitrary.schema(
-        Schema.Literals(["it-inline", "it-prop-const", "beforeAll-positional"])
-      ),
-      rawMs: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 1000, maximum: 300_000 }))
-      ),
-      slug: identArb,
-      tinyMs: Arbitrary.schema(
-        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 999 }))
-      ),
-      useScaled: Schema.Boolean,
-    },
-    ({ callForm, rawMs, slug, tinyMs, useScaled }) =>
-      Effect.gen(function* () {
-        const timeoutExpr = useScaled
-          ? `scaledTestTimeoutMs(${rawMs})`
-          : String(rawMs);
-        let snippet: string;
-        if (callForm === "it-inline") {
-          snippet = `it("case", () => {}, { timeout: ${timeoutExpr} });`;
-        } else if (callForm === "it-prop-const") {
-          snippet = `const OPTIONS = { arbitrary: { runs: 10 }, timeout: ${timeoutExpr} };\nit.prop("case", {}, () => {}, OPTIONS);`;
         } else {
-          snippet = `beforeAll(() => {}, ${timeoutExpr});`;
-        }
-        const source = [
-          `await page.waitForFunction("true", undefined, { timeout: ${rawMs} });`,
-          `spawnSync("echo", ["hi"], { timeout: ${rawMs} });`,
-          `it("tiny", () => {}, { timeout: ${tinyMs} });`,
-          snippet,
-        ].join("\n");
-
-        const findings = findUnscaledTestTimeouts(source, `${slug}.test.ts`);
-        if (useScaled) {
-          expect(findings).toHaveLength(0);
-        } else {
-          expect(findings).toHaveLength(1);
-          expect(findings[0]?.ms).toBe(rawMs);
-        }
-
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const relPath = `packages/${slug}/src/tests/${slug}.test.ts`;
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          extraAtoms: findings.map((hit) => [
-            "unscaled_test_timeout",
-            ["quote", relPath],
-            ["quote", `line ${hit.line}: ${hit.snippet}`],
-          ]),
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const hit = report.violations.find(
-          (v) => v.kind === "unscaled-test-timeout" && v.subject === relPath
-        );
-        if (useScaled) {
-          expect(hit).toBeUndefined();
-          expect(report.ok).toBe(true);
-        } else {
-          expect(report.ok).toBe(false);
-          expect(hit).toBeDefined();
-          if (hit !== undefined) {
-            expect(hit.proofValid).toBe(true);
-            expect(formatPolicyHint(hit)).toContain("scaledTestTimeoutMs");
-          }
-        }
-      }),
-    { arbitrary: { runs: 20 } }
-  );
-
-  it.effect.prop(
-    "flags unisolated-process-global-test via modular AST PolicyExtension with kernel-verified why proofs iff process-global state is used inside an active concurrent scope",
-    {
-      concurrentMode: Arbitrary.schema(
-        Schema.Literals([
-          "config-concurrent",
-          "describe-concurrent",
-          "sequential",
-        ])
-      ),
-      hazardKind: Arbitrary.schema(
-        Schema.Literals([
-          "memoryUsage",
-          "helperMemoryUsage",
-          "chdir",
-          "envAssign",
-          "envDelete",
-          "exitCode",
-          "failpoint",
-          "viStubEnv",
-        ])
-      ),
-      isolated: Schema.Boolean,
-      slug: identArb,
-    },
-    ({ concurrentMode, hazardKind, isolated, slug }) =>
-      Effect.gen(function* () {
-        const configSrc =
-          concurrentMode === "config-concurrent"
-            ? "export default { test: { sequence: { concurrent: true } } };\n"
-            : "export default { test: { include: ['src/**/*.test.ts'] } };\n";
-        const defaultConcurrent = vitestConfigEnablesConcurrency(configSrc);
-        expect(defaultConcurrent).toBe(concurrentMode === "config-concurrent");
-
-        const helperDecl =
-          hazardKind === "helperMemoryUsage"
-            ? "const readHeap = () => process.memoryUsage().heapUsed;\n"
-            : "";
-        const bodyExprMap: Record<typeof hazardKind, string> = {
-          chdir: 'process.chdir("/tmp");',
-          envAssign: 'process.env.LION_DEMO = "1";',
-          envDelete: "delete process.env.LION_DEMO;",
-          exitCode: "process.exitCode = 1;",
-          failpoint: 'armFailpoint("gc.before_delete", 1);',
-          helperMemoryUsage: "const used = readHeap();",
-          memoryUsage: "const used = process.memoryUsage().heapUsed;",
-          viStubEnv: 'vi.stubEnv("LION_DEMO", "1");',
-        };
-        let describeHeader: string;
-        if (isolated) {
-          describeHeader = 'describe("suite", { concurrent: false }, () => {';
-        } else if (concurrentMode === "describe-concurrent") {
-          describeHeader = 'describe.concurrent("suite", () => {';
-        } else {
-          describeHeader = 'describe("suite", () => {';
-        }
-        const source = [
-          "const readOnlyEnv = process.env.LION_RUNS;",
-          helperDecl,
-          describeHeader,
-          '  it("checks", () => {',
-          `    ${bodyExprMap[hazardKind]}`,
-          "  });",
-          "});",
-        ].join("\n");
-
-        const findings = findUnisolatedProcessGlobalTests(source, {
-          defaultConcurrent,
-          fileName: `${slug}.test.ts`,
-        });
-        const expectFlagged = !isolated && concurrentMode !== "sequential";
-        expect(findings.length > 0).toBe(expectFlagged);
-
-        const lion = yield* load(join(REPOSITORY, CORE));
-        const relPath = `packages/${slug}/src/tests/${slug}.test.ts`;
-        const facts: RepoFacts = {
-          ...emptyFacts(),
-          extraAtoms: findings.map((hit) => [
-            "unisolated_process_global_test",
-            ["quote", relPath],
-            ["quote", `line ${hit.line}: ${hit.hazard}`],
-          ]),
-        };
-        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-        const hit = report.violations.find(
-          (v) =>
-            v.kind === "unisolated-process-global-test" && v.subject === relPath
-        );
-        if (expectFlagged) {
-          expect(report.ok).toBe(false);
-          expect(hit).toBeDefined();
-          if (hit !== undefined) {
-            expect(hit.proofValid).toBe(true);
-            expect(formatPolicyHint(hit)).toContain("{ concurrent: false }");
-          }
-        } else {
-          expect(hit).toBeUndefined();
+          expect(violation).toBeUndefined();
           expect(report.ok).toBe(true);
         }
       }),
-    { arbitrary: { runs: 24 } }
+    { arbitrary: { runs: 25 } }
   );
 });

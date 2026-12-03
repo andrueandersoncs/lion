@@ -521,4 +521,49 @@ describe("history CLI helpers, scaffolding, friction ledgers, and unclaimed comm
     },
     { arbitrary: { runs: 20 } }
   );
+
+  it.prop(
+    "checkBuiltDistFreshness dynamically discovers all dist-producing packages and flags stale package.json manifests",
+    {
+      pkgName: Arbitrary.schema(
+        Schema.Literals(["alpha", "beta", "sdk-runtime"])
+      ),
+      staleManifest: flagArb,
+    },
+    ({ pkgName, staleManifest }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-dist-dynamic-"));
+      try {
+        const baseSec = 1_700_000_000;
+        const pkgDir = join(root, "packages", pkgName);
+        mkdirSync(join(pkgDir, "src"), { recursive: true });
+        mkdirSync(join(pkgDir, "dist"), { recursive: true });
+        const pkgJson = join(pkgDir, "package.json");
+        const srcFile = join(pkgDir, "src/index.ts");
+        const distFile = join(pkgDir, "dist/index.mjs");
+        writeFileSync(
+          pkgJson,
+          JSON.stringify({
+            name: `@lionlang/${pkgName}`,
+            scripts: { build: "tsdown" },
+          })
+        );
+        writeFileSync(srcFile, "export const v = 1;\n");
+        writeFileSync(distFile, "export const v = 1;\n");
+        utimesSync(srcFile, baseSec, baseSec);
+        utimesSync(distFile, baseSec + 10, baseSec + 10);
+        const manifestSec = staleManifest ? baseSec + 20 : baseSec;
+        utimesSync(pkgJson, manifestSec, manifestSec);
+
+        const result = checkBuiltDistFreshness(root);
+        expect(result.ok).toBe(!staleManifest);
+        if (staleManifest) {
+          expect(result.stale.join("\n")).toContain(`@lionlang/${pkgName}`);
+          expect(result.stale.join("\n")).toContain("package.json");
+        }
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 16 } }
+  );
 });

@@ -1,0 +1,73 @@
+[
+  "begin",
+  [
+    "relation",
+    "tooling_file_lines",
+    ["path", "actual", "ceiling", "is_legacy"],
+    {
+      "certified": true,
+      "description": "Measured line count of every .ts/.tsx file under packages/{metrics,history,cli}/src compared against its default (1000) or ratcheted legacy ceiling",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "tooling_default_line_ceiling",
+    ["lines"],
+    {
+      "certified": true,
+      "description": "Default universal line-count ceiling for non-legacy tooling files under packages/{cli,history,metrics}/src",
+      "key": ["lines"]
+    }
+  ],
+  [
+    "fact",
+    ["tooling_default_line_ceiling", 1000],
+    [
+      "policy_hint",
+      "tooling-file-size-ceiling",
+      "split new logic or tests into a focused sibling module instead of growing {subject} past its line ceiling ({detail})"
+    ],
+    [
+      "policy_hint",
+      "stale-tooling-file-ceiling",
+      "remove retired legacy ceiling entry for {subject} in packages/metrics/src/policy/tooling-file-size-ceiling.ts now that it fits under the 1000-line default ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "tooling-file-size-ceiling", "?path", "?detail"],
+    ["tooling_file_lines", "?path", "?actual", "?ceiling", "?is_legacy"],
+    ["number/greaterThan", "?actual", "?ceiling"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?actual"],
+        " lines exceeds ceiling ",
+        ["number/toString", "?ceiling"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "stale-tooling-file-ceiling", "?path", "?detail"],
+    ["tooling_file_lines", "?path", "?actual", "?ceiling", true],
+    ["tooling_default_line_ceiling", "?default"],
+    ["number/lessThanOrEqualTo", "?actual", "?default"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?actual"],
+        " lines <= default ",
+        ["number/toString", "?default"],
+        " (legacy ceiling ",
+        ["number/toString", "?ceiling"],
+        ")"
+      ]
+    ]
+  ]
+]

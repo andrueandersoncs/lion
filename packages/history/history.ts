@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
+import { buildFilteredTurboDirArgs } from "../metrics/src/dist-freshness.ts";
 import {
   checkCachedPages,
   findStaleBuiltPackages,
@@ -57,22 +58,27 @@ interface Outcome {
   readonly text: string;
 }
 
+let distVerifiedThisRun = false;
+
 const withFreshDist = (
   runCommand: () => Effect.Effect<Outcome, unknown>
 ): Effect.Effect<Outcome, unknown> => {
-  const rebuilt = ensureBuiltPackagesFresh(REPOSITORY);
-  if (!rebuilt.ok) {
-    return Effect.succeed({
-      ok: false,
-      text: `Failed to rebuild stale workspace package(s): ${rebuilt.rebuilt.join(", ")}`,
-    });
-  }
-  const freshness = checkBuiltDistFreshness(REPOSITORY);
-  if (!freshness.ok) {
-    return Effect.succeed({
-      ok: false,
-      text: freshness.message ?? "Built dist/ is stale. Run: bun run build",
-    });
+  if (!distVerifiedThisRun) {
+    const rebuilt = ensureBuiltPackagesFresh(REPOSITORY);
+    if (!rebuilt.ok) {
+      return Effect.succeed({
+        ok: false,
+        text: `Failed to rebuild stale workspace package(s): ${rebuilt.rebuilt.join(", ")}`,
+      });
+    }
+    const freshness = checkBuiltDistFreshness(REPOSITORY);
+    if (!freshness.ok) {
+      return Effect.succeed({
+        ok: false,
+        text: freshness.message ?? "Built dist/ is stale. Run: bun run build",
+      });
+    }
+    distVerifiedThisRun = true;
   }
   return runCommand();
 };
@@ -186,15 +192,14 @@ const cachedCheckOutcome = (
 };
 
 /**
- * Automatically runs `bun run build` whenever any `dist/`-producing workspace
- * package is missing `dist/` or older than its non-test `src/` or `package.json`
- * files so history commands never evaluate stale compiled outputs. Set
- * `LION_SKIP_AUTO_BUILD=1` to bypass.
+ * Automatically rebuilds only stale `dist/`-producing workspace packages via
+ * filtered Turbo (`--filter=./packages/<pkg>`) whenever any `dist/` is missing
+ * or older than non-test `src/` or `package.json`, keeping tracked docs files
+ * untouched. Set `LION_SKIP_AUTO_BUILD=1` to bypass.
  */
 export const ensureBuiltPackagesFresh = (
   repository: string,
-  runBuild: (cwd: string) => boolean = (cwd) =>
-    spawnSync("bun", ["run", "build"], { cwd, stdio: "inherit" }).status === 0
+  runBuild?: (cwd: string, stale: readonly string[]) => boolean
 ): { readonly ok: boolean; readonly rebuilt: readonly string[] } => {
   if (
     process.env.LION_SKIP_AUTO_BUILD === "1" ||
@@ -211,7 +216,14 @@ export const ensureBuiltPackagesFresh = (
   console.error(
     `[history] Rebuilding ${stale.length} stale workspace package(s) (${stale.join(", ")}) before evaluating the model...`
   );
-  return { ok: runBuild(repository), rebuilt: stale };
+  const ok =
+    runBuild === undefined
+      ? spawnSync("bun", [...buildFilteredTurboDirArgs(stale)], {
+          cwd: repository,
+          stdio: "inherit",
+        }).status === 0
+      : runBuild(repository, stale);
+  return { ok, rebuilt: stale };
 };
 
 const cachedWriteOutcome = (
@@ -409,6 +421,15 @@ const runCli = async (): Promise<void> => {
       process.exitCode = reexec.status ?? 1;
       return;
     }
+    const freshness = checkBuiltDistFreshness(REPOSITORY);
+    if (!freshness.ok) {
+      console.error(
+        freshness.message ?? "Built dist/ is stale. Run: bun run build"
+      );
+      process.exitCode = 1;
+      return;
+    }
+    distVerifiedThisRun = true;
   }
   const exit = await Effect.runPromiseExit(chosen(args));
   if (Exit.isSuccess(exit)) {
