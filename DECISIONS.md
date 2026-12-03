@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 465 questions have been decided, 245 records explain them, and of what the records assert, 1291 hold when Lion is run, 0 are broken, 637 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 466 questions have been decided, 246 records explain them, and of what the records assert, 1293 hold when Lion is run, 0 are broken, 638 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -471,6 +471,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`turbo-docs-cache-policy`](#turbo-docs-cache-policy) | `turbo-docs-cache-invariant` | [DevEx and anti-recurrence improvements from leanncd Stage-1](#leanncd-devex-improvements) |
 | 2026-12-03 | [`functional-core-imperative-shell-split-design`](#functional-core-imperative-shell-split-design) | `functional-core-imperative-shell-split` | [Split pure functional cores out of mixed outer host-io modules into verified Lion specs](#functional-core-imperative-shell-split) |
 | 2026-12-03 | [`extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design) | `root-level-extract-merge-tsdown-and-spec-dsl-fixes` | [Decouple extract from policy startup, add marker-block 3-way merge, enforce tsdown asset exports, and add spec DSL scaffolding & hints](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl) |
+| 2026-12-03 | [`merge-main-spec-manifest-sync-design`](#merge-main-spec-manifest-sync-design) | `merge-main-auto-sync-spec-manifest` | [Auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc during merge-main](#merge-main-spec-manifest-sync) |
 
 <a id="program-representation"></a>
 
@@ -10990,3 +10991,33 @@ Recorded 2026-12-03 in `history/notes/extract-bootstrap-marker-merge-tsdown-and-
 - Holds when Lion is run: `tsdown-asset-exports-policy` is `supported`. "modular policy/invariants/tsdown-asset-exports.json enforces that every tsdown package with non-TS asset exports or cross-package asset imports preserves them via customExports"
 - Holds when Lion is run: rule `extract-spec-dsl-scaffolding-and-hints-invariant` holds. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
 - Holds when Lion is run: `extract-spec-dsl-scaffold-and-hints` is `supported`. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
+
+<a id="merge-main-spec-manifest-sync-design"></a>
+
+## merge-main-spec-manifest-sync-design
+
+Now: `merge-main-auto-sync-spec-manifest`.
+
+- 2026-12-03 `merge-main-spec-manifest-sync-design`: `merge-main-auto-sync-spec-manifest` over `manual-extract-on-parallel-spec-merge`: "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs" (`merge-main-spec-manifest-sync.json`)
+
+<a id="merge-main-spec-manifest-sync"></a>
+
+### Auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc during merge-main
+
+Recorded 2026-12-03 in `history/notes/merge-main-spec-manifest-sync.json`.
+
+**Context.** Even with marker-block 3-way semantic merging on .gitattributes and biome.jsonc, `policy/spec-targets.json` uses `merge=lion-generated` (keep-ours during git merge-ort) and requires `syncSpecTargetManifest(repoRoot, false)` on the merged `specs/` tree before pre-commit's `extract --changed --check` runs.
+
+**Decision.** We will auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs.
+
+**Consequences.** Parallel branches adding Lion specs now merge and fast-forward into main with zero manual `bun run extract` or `.gitattributes`/`biome.jsonc`/`policy/spec-targets.json` conflict steps.
+
+**Alternatives considered.**
+
+- Require manual `bun run extract` + `bun run merge-main --continue` when parallel branches both add specs. Leaves a recurring manual interruption during parallel spec merges even after .gitattributes and biome.jsonc auto-merge cleanly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-main-spec-manifest-sync-design`: `merge-main-auto-sync-spec-manifest`. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"
+- Holds when Lion is run: rule `merge-main-auto-syncs-spec-manifest-invariant` holds. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"
+- Holds when Lion is run: `merge-main-syncs-spec-manifest` is `supported`. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"

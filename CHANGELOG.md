@@ -268,6 +268,7 @@
 - bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems (`extract-spec-dsl-scaffold-and-hints` is `supported`)
 - SEMANTIC_MERGE_RULES registers 3-way marker-block semantic merging for .gitattributes and biome.jsonc via marker-block-merge.ts while failing closed on handwritten conflicts outside managed markers (`marker-block-semantic-merge` is `supported`)
 - modular policy/invariants/tsdown-asset-exports.json enforces that every tsdown package with non-TS asset exports or cross-package asset imports preserves them via customExports (`tsdown-asset-exports-policy` is `supported`)
+- auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs (`merge-main-syncs-spec-manifest` is `supported`)
 
 ### Fixed
 
@@ -502,6 +503,7 @@
 - enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs (`turbo-docs-cache-policy`: `turbo-docs-cache-invariant` over `manual-turbo-force`)
 - split pure functional cores out of mixed outer host-io modules into verified Lion specs across all 10 workspace packages without wrapping raw host FFI in runtimeOnly blobs (`functional-core-imperative-shell-split-design`: `functional-core-imperative-shell-split` over `wrap-host-ffi-in-runtime-only`, `monolithic-host-io-modules`)
 - decouple extract from policy startup, add marker-block 3-way semantic merge, enforce tsdown asset export preservation in policy, and add verified-kernel scaffolding and DSL failure hints to bun run extract (`extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`: `root-level-extract-merge-tsdown-and-spec-dsl-fixes` over `manual-stage0-workarounds`, `manual-marker-conflict-resolution`, `prose-only-tsdown-and-dsl-notes`)
+- auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs (`merge-main-spec-manifest-sync-design`: `merge-main-auto-sync-spec-manifest` over `manual-extract-on-parallel-spec-merge`)
 
 ### Rules
 
@@ -817,6 +819,7 @@
 - bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems (rule `extract-spec-dsl-scaffolding-and-hints-invariant`)
 - SEMANTIC_MERGE_RULES registers 3-way marker-block semantic merging for .gitattributes and biome.jsonc via marker-block-merge.ts while failing closed on handwritten conflicts outside managed markers (rule `marker-block-three-way-merge-invariant`)
 - modular policy/invariants/tsdown-asset-exports.json enforces that every tsdown package with non-TS asset exports or cross-package asset imports preserves them via customExports (rule `tsdown-asset-exports-preservation-invariant`)
+- auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs (rule `merge-main-auto-syncs-spec-manifest-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

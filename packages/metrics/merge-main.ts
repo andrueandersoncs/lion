@@ -48,6 +48,10 @@ import {
   resolveFrictionConflictsInRepo,
 } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
+import {
+  SPEC_TARGETS_MANIFEST_FILE,
+  syncSpecTargetManifest,
+} from "./src/spec-manifest.ts";
 
 const mainBranch = "main";
 const LINE_SPLIT_RE = /\r?\n/;
@@ -304,6 +308,26 @@ const finalizeStagedMerge = (): {
     return { conflictKind, ok: false };
   }
   const toStage = new Set<string>(plan.generatedPathsToStage);
+  const touchesSpecManifest = [
+    ...changedFiles,
+    ...sentinelPaths,
+    ...plan.generatedPathsToStage,
+  ].some(
+    (file) =>
+      file.startsWith("specs/") ||
+      file === SPEC_TARGETS_MANIFEST_FILE ||
+      file === ".gitattributes" ||
+      file === "biome.jsonc"
+  );
+  if (touchesSpecManifest) {
+    console.log(
+      "Synchronizing policy/spec-targets.json, .gitattributes, and biome.jsonc before merge commit..."
+    );
+    syncSpecTargetManifest(REPOSITORY, false);
+    toStage.add(SPEC_TARGETS_MANIFEST_FILE);
+    toStage.add(".gitattributes");
+    toStage.add("biome.jsonc");
+  }
   if (plan.needsReanchor) {
     toStage.add("packages/metrics/src/mutations.ts");
   }
