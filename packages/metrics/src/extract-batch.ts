@@ -16,6 +16,10 @@ import {
 import { dirname, join, relative } from "node:path";
 import { Effect } from "effect";
 import {
+  bootstrapPassed,
+  needsBootstrapCompilerRefresh,
+} from "./extract-bootstrap-kernel.ts";
+import {
   type ExtractionResult,
   normalizeTrailingNewline,
   verifyAndExtractSpec,
@@ -378,6 +382,50 @@ export const runAllExtractions = (
     };
   });
 
+export interface BootstrapRefreshResult {
+  readonly diagnostics?: readonly string[];
+  readonly ok: boolean;
+  readonly refreshed: boolean;
+  readonly target: string;
+}
+
+/**
+ * Verifies `specs/lion-compiler.lion.json` via Stage 0 and atomically refreshes
+ * `packages/metrics/src/lion-compiler.ts` when stale and `checkOnly` is false.
+ */
+export const refreshStage1CompilerForBootstrap = (
+  lion: Lion,
+  repoRoot: string,
+  checkOnly: boolean
+): Effect.Effect<BootstrapRefreshResult> =>
+  Effect.gen(function* () {
+    const relPath = "specs/lion-compiler.lion.json";
+    const absPath = join(repoRoot, relPath);
+    const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
+    const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot, {
+      useStage0: true,
+    });
+    if (!res.ok || res.code === undefined) {
+      return {
+        ...(res.diagnostics === undefined
+          ? {}
+          : { diagnostics: res.diagnostics }),
+        ok: false,
+        refreshed: false,
+        target: spec.target,
+      };
+    }
+    const targetAbs = join(repoRoot, spec.target);
+    const existing = existsSync(targetAbs)
+      ? readFileSync(targetAbs, "utf8")
+      : "";
+    if (needsBootstrapCompilerRefresh(existing === res.code, checkOnly)) {
+      applyExtractedOutput(repoRoot, spec.target, res.code, false, []);
+      return { ok: true, refreshed: true, target: spec.target };
+    }
+    return { ok: true, refreshed: false, target: spec.target };
+  });
+
 /**
  * Verifies the 3-stage self-hosting bootstrap fixed point:
  * - Stage 1 (lion-compiler.ts, compiled from specs/lion-compiler.lion.json)
@@ -423,7 +471,7 @@ export const verifyBootstrapFixedPoint = (
     return {
       allSpecsMatchStage0,
       mismatchedSpecs,
-      ok: selfFixedPoint && allSpecsMatchStage0 && files.length > 0,
+      ok: bootstrapPassed(selfFixedPoint, allSpecsMatchStage0, files.length),
       selfFixedPoint,
       specCount: files.length,
       stage1Bytes,

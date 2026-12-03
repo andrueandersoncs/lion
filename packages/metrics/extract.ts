@@ -366,11 +366,45 @@ const reportExtractionResults = (
   }
 };
 
+const BOOTSTRAP_REEXEC_ENV = "LION_BOOTSTRAP_REEXEC";
+
 const runBootstrap = (
   stage1: Stage1Modules,
-  lion: Parameters<Stage1Modules["batch"]["verifyBootstrapFixedPoint"]>[0]
+  lion: Parameters<Stage1Modules["batch"]["verifyBootstrapFixedPoint"]>[0],
+  checkOnly: boolean
 ) =>
   Effect.gen(function* () {
+    const refresh = yield* stage1.batch.refreshStage1CompilerForBootstrap(
+      lion,
+      REPOSITORY,
+      checkOnly
+    );
+    if (!refresh.ok) {
+      console.error(
+        "[BOOTSTRAP] Stage-0 verification of specs/lion-compiler.lion.json failed."
+      );
+      for (const diag of refresh.diagnostics ?? []) {
+        console.error(`  ERROR ${diag}`);
+      }
+      process.exitCode = 1;
+      return;
+    }
+    if (refresh.refreshed && process.env[BOOTSTRAP_REEXEC_ENV] !== "1") {
+      console.log(
+        `[BOOTSTRAP] Refreshed Stage-1 ${refresh.target} from verified Stage-0; re-running 3-stage fixed-point verification...`
+      );
+      const retry = spawnSync(
+        process.execPath,
+        ["run", import.meta.filename, "--bootstrap", "--check"],
+        {
+          cwd: process.cwd(),
+          env: { ...process.env, [BOOTSTRAP_REEXEC_ENV]: "1" },
+          stdio: "inherit",
+        }
+      );
+      process.exitCode = retry.status ?? 1;
+      return;
+    }
     const report = yield* stage1.batch.verifyBootstrapFixedPoint(
       lion,
       REPOSITORY
@@ -473,7 +507,7 @@ const main = Effect.gen(function* () {
   const lion = yield* stage1.lionMod.load(join(REPOSITORY, CORE));
 
   if (bootstrap) {
-    yield* runBootstrap(stage1, lion);
+    yield* runBootstrap(stage1, lion, checkOnly);
     return;
   }
 

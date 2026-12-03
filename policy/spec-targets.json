@@ -669,6 +669,10 @@
       "target": "packages/metrics/src/codelet-credit.ts"
     },
     {
+      "spec": "specs/metrics/extract-bootstrap-kernel.lion.json",
+      "target": "packages/metrics/src/extract-bootstrap-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/git-spawn-env-kernel.lion.json",
       "target": "packages/metrics/src/git-spawn-env-kernel.ts"
     },
@@ -1129,6 +1133,7 @@
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
+    "packages/metrics/src/extract-bootstrap-kernel.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/harness-stats-kernel.ts",

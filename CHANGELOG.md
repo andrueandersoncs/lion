@@ -286,6 +286,8 @@
 - A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option. (`unsanitized-git-spawn-policy` is `supported`)
 - Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc. (`compiler-jsdoc-escaping-and-recursive-define` is `supported`)
 - findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected. (`probe-cond-unquoted-binding-scan` is `supported`)
+- bun run extract --bootstrap verifies specs/lion-compiler.lion.json via Stage 0, refreshes packages/metrics/src/lion-compiler.ts if stale (unless --check is passed), and re-execs in a fresh process to prove Stage 1 === Stage 2 === Stage 0 in a single command. (`self-refreshing-extract-bootstrap` is `supported`)
+- Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file. (`stage0-extract-core-split-and-ratchet` is `supported`)
 
 ### Fixed
 
@@ -538,6 +540,8 @@
 - Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc. (`compiler-jsdoc-escaping`: `compiler-jsdoc-escaping` over `unescaped-jsdoc-interpolation`)
 - findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected. (`probe-cond-unquoted-binding-scan`: `probe-cond-unquoted-binding-scan` over `skip-cond-test-clauses-in-probe-lint`)
 - Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda. (`recursive-define-lambda-binding`: `recursive-define-lambda-binding` over `post-hoc-define-binding-only`)
+- bun run extract --bootstrap verifies specs/lion-compiler.lion.json via Stage 0, refreshes packages/metrics/src/lion-compiler.ts if stale (unless --check is passed), and re-execs in a fresh process to prove Stage 1 === Stage 2 === Stage 0 in a single command. (`self-refreshing-extract-bootstrap`: `self-refreshing-extract-bootstrap` over `two-step-manual-compiler-bootstrap`)
+- Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file. (`stage0-extract-core-split-and-ratchet`: `stage0-extract-core-split-and-ratchet` over `raise-extract-ts-core-ceiling`)
 
 ### Rules
 
@@ -865,6 +869,7 @@
 - extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json (rule `probes-quote-canonical-binding-string-needles`)
 - Enforce sanitized git spawn environments, universal metrics CLI flag validation, and spec-extracted complete probe dialect hints across the monorepo. (rule `git-spawn-cli-flags-and-probe-hints-invariant`)
 - Escape JSDoc comments and pre-bind self-recursive define lambdas in both Stage-0 and self-hosted Lion spec compilers, and scan cond test clauses for unquoted probe bindings. (rule `compiler-jsdoc-recursive-define-and-probe-cond-lint-invariant`)
+- Self-refreshing extract --bootstrap and the Stage-0 extract-ts-core split keep single-command compiler bootstrapping reliable and ratchet extract-ts-core.ts below 2600 lines. (rule `self-refreshing-bootstrap-and-stage0-split-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 
