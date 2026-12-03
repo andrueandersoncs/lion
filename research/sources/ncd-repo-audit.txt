@@ -1,0 +1,15 @@
+Static audit of https://github.com/mit-zardini-lab/leanncd at commit 6aa9079 (2026-12-03).
+lean_files: 112
+total_loc: 31441
+validation_files: 33
+sorry_or_admit_in_code: 0
+custom_axiom_declarations: 0
+print_axioms_checks: 7
+explicit_conjecture_defs: 6
+conjectures_list:
+  algebra/LiftFin.lean:423: def SymmetricReindexingConjecture (C : Type u') [Category.{v'} C] [MonoidalCategory C]
+  algebra/LiftFin.lean:472: def InjectiveReindexingConjecture (C : Type u') [Category.{v'} C]
+  graphs/processing/TransferReadings.lean:375: def PartialGraphsAreCutsConjecture (M Chain : Type*) [DecidableEq Chain] : Prop :=
+  para/algebra/Cut.lean:448: def CutsTieConjecture : Prop :=
+  para/algebra/TapedSymmetric.lean:820: def ChainProductBraidedConjecture : Prop :=
+  para/algebra/TransferMove.lean:696: def TransferMoveComplete (I : Type w) [DecidableEq I] (C : Type u) [Category.{v} C]

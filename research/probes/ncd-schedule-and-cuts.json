@@ -1,0 +1,78 @@
+[
+  "begin",
+  ["relation", "chain_dir", ["chain", "dir"]],
+  ["relation", "preorder_edge", ["a", "b"]],
+  ["relation", "reaches", ["a", "b"]],
+  ["rule", ["reaches", "?a", "?b"], ["preorder_edge", "?a", "?b"]],
+  ["rule", ["reaches", "?a", "?c"], ["reaches", "?a", "?b"], ["preorder_edge", "?b", "?c"]],
+  ["relation", "equiv_chain", ["a", "b"]],
+  ["rule", ["equiv_chain", "?a", "?b"], ["reaches", "?a", "?b"], ["reaches", "?b", "?a"]],
+  ["relation", "phase_direction_conflict", ["a", "b"]],
+  [
+    "rule",
+    ["phase_direction_conflict", "?a", "?b"],
+    ["equiv_chain", "?a", "?b"],
+    ["chain_dir", "?a", "?da"],
+    ["chain_dir", "?b", "?db"],
+    ["not", ["=", "?da", "?db"]]
+  ],
+  [
+    "fact",
+    ["chain_dir", "params", "forward"],
+    ["chain_dir", "seeds", "forward"],
+    ["chain_dir", "main", "forward"],
+    ["chain_dir", "backprop", "reverse"],
+    ["preorder_edge", "params", "main"],
+    ["preorder_edge", "seeds", "main"],
+    ["preorder_edge", "main", "backprop"]
+  ],
+  ["define", "valid_conflicts", ["find", {"a": "?a", "b": "?b"}, ["phase_direction_conflict", "?a", "?b"]]],
+  ["define", "valid_cycles", ["find", "?c", ["graph/cycles", "preorder_edge", "?_", "?c"]]],
+  [
+    "define",
+    "bad_phase_conflicts",
+    [
+      "assuming",
+      ["fact", ["preorder_edge", "backprop", "main"]],
+      ["find", {"a": "?a", "b": "?b"}, ["phase_direction_conflict", "?a", "?b"]]
+    ]
+  ],
+  ["relation", "hyperedge", ["expr", "id", "label", "dom", "cod"]],
+  ["relation", "transfer_eq", ["expr", "from_uid", "to_uid"]],
+  ["relation", "canon_uid", ["expr", "u", "c"]],
+  ["rule", ["canon_uid", "?e", "?u", "?v"], ["transfer_eq", "?e", "?u", "?v"]],
+  [
+    "rule",
+    ["canon_uid", "?e", "?u", "?u"],
+    ["hyperedge", "?e", "?_", "?_", "?u", "?_"],
+    ["not", ["transfer_eq", "?e", "?u", "?_"]]
+  ],
+  [
+    "rule",
+    ["canon_uid", "?e", "?u", "?u"],
+    ["hyperedge", "?e", "?_", "?_", "?_", "?u"],
+    ["not", ["transfer_eq", "?e", "?u", "?_"]]
+  ],
+  ["relation", "unified_edge", ["expr", "label", "dom", "cod"]],
+  [
+    "rule",
+    ["unified_edge", "?e", "?lbl", "?cd", "?cc"],
+    ["hyperedge", "?e", "?_", "?lbl", "?d", "?c"],
+    ["canon_uid", "?e", "?d", "?cd"],
+    ["canon_uid", "?e", "?c", "?cc"]
+  ],
+  [
+    "fact",
+    ["hyperedge", "before", "e1", "score", "u", "v"],
+    ["transfer_eq", "before", "w", "v"],
+    ["hyperedge", "after", "e1", "score", "v", "w"],
+    ["transfer_eq", "after", "v", "u"]
+  ],
+  {
+    "valid_schedule_conflicts": ["array/length", "valid_conflicts"],
+    "valid_schedule_cycles": ["array/length", "valid_cycles"],
+    "cyclic_opposite_dir_conflicts": ["array/length", "bad_phase_conflicts"],
+    "unified_before": ["query", ["unified_edge", "before", "?label", "?dom", "?cod"]],
+    "unified_after": ["query", ["unified_edge", "after", "?label", "?dom", "?cod"]]
+  }
+]
