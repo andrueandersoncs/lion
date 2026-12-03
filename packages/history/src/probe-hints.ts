@@ -62,6 +62,9 @@ export const probeFailureHint = (probe: Probe, actual: string, observedLine: str
       if (observedLine.includes("\"repo/includes-tokens?\" takes a list of strings")) {
         return `${observedLine} — pass a quoted string list as arg 2, e.g. ["repo/includes-tokens?", text, ["quote", ["export", "const", "name"]]]`;
       }
+      if (observedLine.includes("takes a string as argument")) {
+        return `${observedLine} — wrap string literals that match a stdlib/repo binding (such as object/get or repo/read) in ["quote", "..."]`;
+      }
       const alias = findProbeAliasMistake(probe.program);
       if (alias !== undefined) {
         return `${observedLine} — did you mean "${alias[1]}" instead of "${alias[0]}"?`;

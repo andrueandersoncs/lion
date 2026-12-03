@@ -581,6 +581,11 @@ const STRING_ARG_OPS = new Set([
   "repo/includes-tokens?",
   "string/endsWith",
   "string/includes",
+  "string/indexOf",
+  "string/matches?",
+  "string/replace",
+  "string/replaceAll",
+  "string/split",
   "string/startsWith",
 ]);
 
@@ -660,6 +665,23 @@ const scanCallArgs = (
   }
 };
 
+const scanCondClauses = (
+  clauses: readonly unknown[],
+  locals: ReadonlySet<string>,
+  env: Readonly<Record<string, unknown>>,
+  subject: string,
+  errors: string[]
+): void => {
+  for (const clause of clauses) {
+    if (!Array.isArray(clause)) {
+      continue;
+    }
+    for (const part of clause) {
+      scanUnquotedBindings(part, locals, env, subject, errors);
+    }
+  }
+};
+
 const scanUnquotedBindings = (
   expr: unknown,
   locals: ReadonlySet<string>,
@@ -685,12 +707,19 @@ const scanUnquotedBindings = (
     }
     return;
   }
+  if (op === "cond") {
+    scanCondClauses(expr.slice(1), locals, env, subject, errors);
+    return;
+  }
   if (op === "lambda") {
     const bodyLocals = new Set([...locals, ...extractParamNames(expr[1])]);
     for (const form of expr.slice(2)) {
       scanUnquotedBindings(form, bodyLocals, env, subject, errors);
     }
     return;
+  }
+  if (Array.isArray(op)) {
+    scanUnquotedBindings(op, locals, env, subject, errors);
   }
   scanCallArgs(op, expr.slice(1), locals, env, subject, errors);
 };

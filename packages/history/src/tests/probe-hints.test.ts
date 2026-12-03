@@ -66,6 +66,17 @@ describe("history probe-hints dialect diagnostics", () => {
 
       const quotedProgram = ["quote", [mistake, noise]];
       expect(findProbeAliasMistake(quotedProgram)).toBeUndefined();
+
+      const stringArgHint = probeFailureHint(
+        {
+          area: "record",
+          case: `case-${noise}`,
+          program: ["string/includes", "s", "object/get"],
+        },
+        "error",
+        'error: "string/includes" takes a string as argument 2 but got "object/get".'
+      );
+      expect(stringArgHint).toContain('["quote", "..."]');
     },
     { arbitrary: { runs: 20 } }
   );

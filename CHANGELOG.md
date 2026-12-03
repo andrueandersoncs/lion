@@ -281,6 +281,8 @@
 - Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get. (`complete-probe-dialect-hints` is `supported`)
 - Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant. (`metrics-cli-flag-validation-policy` is `supported`)
 - A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option. (`unsanitized-git-spawn-policy` is `supported`)
+- Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc. (`compiler-jsdoc-escaping-and-recursive-define` is `supported`)
+- findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected. (`probe-cond-unquoted-binding-scan` is `supported`)
 
 ### Fixed
 
@@ -525,6 +527,9 @@
 - Every metrics CLI calling readArguments validates unknown flags via assertKnownFlags or unknownFlags, enforced permanently by a modular policy invariant. (`metrics-cli-flag-validation-policy`: `metrics-cli-flag-validation-policy` over `opt-in-per-cli-flag-checks`)
 - Probe failure hints and the builtin cheatsheet live in a spec-extracted history module that explicitly guides authors away from let and record/get toward begin+define and object/get. (`spec-extracted-complete-probe-hints`: `spec-extracted-complete-probe-hints` over `partial-inline-probe-cheatsheet`)
 - A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option. (`unsanitized-git-spawn-policy`: `unsanitized-git-spawn-policy` over `manual-review-of-git-spawns`)
+- Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc. (`compiler-jsdoc-escaping`: `compiler-jsdoc-escaping` over `unescaped-jsdoc-interpolation`)
+- findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected. (`probe-cond-unquoted-binding-scan`: `probe-cond-unquoted-binding-scan` over `skip-cond-test-clauses-in-probe-lint`)
+- Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda. (`recursive-define-lambda-binding`: `recursive-define-lambda-binding` over `post-hoc-define-binding-only`)
 
 ### Rules
 
@@ -847,6 +852,7 @@
 - replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (rule `probes-ban-undelimited-negated-numeric-substrings`)
 - Extract verified-kernel specs specs/metrics/reach-map-merge-kernel.lion.json and specs/metrics/cli-args-kernel.lion.json, make shared reach-map sync additive with lock-guarded read-union-write and local+shared union on read, upgrade readArguments to support --opt=value, --, optionAll, flags, and unknownFlags, and enforce strict multi-target parsing in affected and mutate CLIs. (rule `cross-worktree-reach-and-cli-args-invariant`)
 - Enforce sanitized git spawn environments, universal metrics CLI flag validation, and spec-extracted complete probe dialect hints across the monorepo. (rule `git-spawn-cli-flags-and-probe-hints-invariant`)
+- Escape JSDoc comments and pre-bind self-recursive define lambdas in both Stage-0 and self-hosted Lion spec compilers, and scan cond test clauses for unquoted probe bindings. (rule `compiler-jsdoc-recursive-define-and-probe-cond-lint-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

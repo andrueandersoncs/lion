@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 475 questions have been decided, 250 records explain them, and of what the records assert, 1311 hold when Lion is run, 0 are broken, 647 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 478 questions have been decided, 251 records explain them, and of what the records assert, 1314 hold when Lion is run, 0 are broken, 650 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -481,6 +481,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`metrics-cli-flag-validation-policy`](#metrics-cli-flag-validation-policy) | `metrics-cli-flag-validation-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 | 2026-12-03 | [`spec-extracted-complete-probe-hints`](#spec-extracted-complete-probe-hints) | `spec-extracted-complete-probe-hints` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 | 2026-12-03 | [`unsanitized-git-spawn-policy`](#unsanitized-git-spawn-policy) | `unsanitized-git-spawn-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
+| 2026-12-03 | [`compiler-jsdoc-escaping`](#compiler-jsdoc-escaping) | `compiler-jsdoc-escaping` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
+| 2026-12-03 | [`probe-cond-unquoted-binding-scan`](#probe-cond-unquoted-binding-scan) | `probe-cond-unquoted-binding-scan` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
+| 2026-12-03 | [`recursive-define-lambda-binding`](#recursive-define-lambda-binding) | `recursive-define-lambda-binding` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
 
 <a id="program-representation"></a>
 
@@ -11205,3 +11208,52 @@ Now: `spec-extracted-complete-probe-hints`.
 Now: `unsanitized-git-spawn-policy`.
 
 - 2026-12-03 `unsanitized-git-spawn-policy`: `unsanitized-git-spawn-policy` over `manual-review-of-git-spawns`: "A modular policy invariant backed by a verified kernel scans TypeScript ASTs across all packages and rejects any dynamic-cwd or test-file git child-process spawn lacking an explicit env option." (`git-spawn-env-cli-flags-and-probe-hints.json`)
+
+<a id="compiler-jsdoc-escaping"></a>
+
+## compiler-jsdoc-escaping
+
+Now: `compiler-jsdoc-escaping`.
+
+- 2026-12-03 `compiler-jsdoc-escaping`: `compiler-jsdoc-escaping` over `unescaped-jsdoc-interpolation`: "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc." (`compiler-jsdoc-recursive-define-and-probe-cond-lint.json`)
+
+<a id="compiler-jsdoc-recursive-define-and-probe-cond-lint"></a>
+
+### Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings
+
+Recorded 2026-12-03 in `history/notes/compiler-jsdoc-recursive-define-and-probe-cond-lint.json`.
+
+**Context.** Authoring specs and probes surfaced three root-level compiler/lint blind spots: glob strings like packages/**/*.ts in spec descriptions closed /** ... */ comments early, recursive local lambdas bound via define emitted their own name as a string literal, and scanUnquotedBindings dropped expr[0] of every cond clause [test, then] so unquoted stdlib names like object/get inside cond conditions bypassed static linting.
+
+**Decision.** Escape JSDoc comments and pre-bind self-recursive define lambdas in both Stage-0 and self-hosted Lion spec compilers, and scan cond test clauses for unquoted probe bindings. Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc. Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda. findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected.
+
+**Consequences.** Eliminates JSDoc comment termination syntax errors from glob paths in spec metadata, enables idiomatic self-recursive local lambdas in Lion specs with Stage 1 === Stage 2 === Stage 0 parity, and ensures findUnquotedProbeBindingErrors catches unquoted stdlib or repo bindings inside cond test clauses before probes run.
+
+**Alternatives considered.**
+
+- Manually avoid glob patterns in spec descriptions, avoid recursive local lambdas in specs, and leave cond test clauses unscanned by findUnquotedProbeBindingErrors. Any spec mentioning packages/**/*.ts in a doc/description breaks TypeScript parsing with a cryptic syntax error, any local recursive define-lambda silently emits its own name as a string literal, and unquoted stdlib names inside cond test clauses bypass static probe linting.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `compiler-jsdoc-escaping`: `compiler-jsdoc-escaping`. "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc."
+- Stated, not checked by running Lion: decided `recursive-define-lambda-binding`: `recursive-define-lambda-binding`. "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda."
+- Stated, not checked by running Lion: decided `probe-cond-unquoted-binding-scan`: `probe-cond-unquoted-binding-scan`. "findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected."
+- Holds when Lion is run: rule `compiler-jsdoc-recursive-define-and-probe-cond-lint-invariant` holds. "Escape JSDoc comments and pre-bind self-recursive define lambdas in both Stage-0 and self-hosted Lion spec compilers, and scan cond test clauses for unquoted probe bindings."
+- Holds when Lion is run: `compiler-jsdoc-escaping-and-recursive-define` is `supported`. "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json escape literal */ sequences inside all emitted JSDoc comments via escapeJsDoc."
+- Holds when Lion is run: `probe-cond-unquoted-binding-scan` is `supported`. "findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected."
+
+<a id="probe-cond-unquoted-binding-scan"></a>
+
+## probe-cond-unquoted-binding-scan
+
+Now: `probe-cond-unquoted-binding-scan`.
+
+- 2026-12-03 `probe-cond-unquoted-binding-scan`: `probe-cond-unquoted-binding-scan` over `skip-cond-test-clauses-in-probe-lint`: "findUnquotedProbeBindingErrors scans cond test clauses and array-headed expressions across all string-expecting probe builtins, and probeFailureHint explicitly suggests quoting bound functions passed where strings are expected." (`compiler-jsdoc-recursive-define-and-probe-cond-lint.json`)
+
+<a id="recursive-define-lambda-binding"></a>
+
+## recursive-define-lambda-binding
+
+Now: `recursive-define-lambda-binding`.
+
+- 2026-12-03 `recursive-define-lambda-binding`: `recursive-define-lambda-binding` over `post-hoc-define-binding-only`: "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda." (`compiler-jsdoc-recursive-define-and-probe-cond-lint.json`)

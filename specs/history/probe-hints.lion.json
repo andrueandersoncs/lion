@@ -229,6 +229,14 @@
                 ["template", "observedLine", ["quote", " — pass a quoted string list as arg 2, e.g. [\"repo/includes-tokens?\", text, [\"quote\", [\"export\", \"const\", \"name\"]]]"]]
               ]
             ],
+            [
+              "if",
+              [".call", "observedLine", "includes", ["quote", "takes a string as argument"]],
+              [
+                "return",
+                ["template", "observedLine", ["quote", " — wrap string literals that match a stdlib/repo binding (such as object/get or repo/read) in [\"quote\", \"...\"]"]]
+              ]
+            ],
             ["define", "alias", ["findProbeAliasMistake", [".", "probe", "program"]]],
             [
               "if",

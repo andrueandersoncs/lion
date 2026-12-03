@@ -83,7 +83,7 @@ export const emitBarrel = (
     const matched = regEntries.filter(
       ({ entry }) => entry.registry === reg.name
     );
-    const doc = reg.doc ? `/** ${reg.doc} */\n` : "";
+    const doc = reg.doc ? `/** ${reg.doc.replaceAll("*/", "*\\/")} */\n` : "";
     const typeAnn = reg.type ? `: ${reg.type}` : "";
     if (reg.kind === "record") {
       const body = matched

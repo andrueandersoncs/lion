@@ -1698,6 +1698,10 @@ const isBindingForm = (form: unknown): form is readonly unknown[] =>
       Array.isArray(form[2]) &&
       (form.length === 4 || form.length === 5)));
 
+const isLambdaExpr = (form: unknown): boolean =>
+  Array.isArray(form) &&
+  (form[0] === "lambda" || form[0] === "ts/async-lambda");
+
 const emitBindingLine = (
   form: readonly unknown[],
   blockLocals: Set<string>,
@@ -1728,7 +1732,10 @@ const emitBindingLine = (
   const kw = form[0] === "let" ? "let" : "const";
   const name = String(form[1]);
   const tyAnn = form.length === 4 ? `: ${String(form[3])}` : "";
-  const line = `${indent}${kw} ${name}${tyAnn} = ${stripOuterParens(compileExpr(form[2], blockEnv))};`;
+  const rhsEnv = isLambdaExpr(form[2])
+    ? { ...blockEnv, locals: new Set([...blockEnv.locals, name]) }
+    : blockEnv;
+  const line = `${indent}${kw} ${name}${tyAnn} = ${stripOuterParens(compileExpr(form[2], rhsEnv))};`;
   blockLocals.add(name);
   blockParamTypes[name] =
     form.length === 4
@@ -2382,6 +2389,9 @@ const emitArrowFunctionBody = (
   return `${header}\n  ${safeExpr};`;
 };
 
+export const escapeJsDoc = (text: string): string =>
+  text.replaceAll("*/", "*\\/");
+
 const emitFunction = (
   fn: LionFunctionSpec,
   siblings: ReadonlySet<string>,
@@ -2415,7 +2425,7 @@ const emitFunction = (
   };
   const paramsTs = fn.params.map((p) => emitParam(p, env)).join(", ");
   const exp = fn.export === false ? "" : "export ";
-  const doc = fn.doc ? `/** ${fn.doc} */\n` : "";
+  const doc = fn.doc ? `/** ${escapeJsDoc(fn.doc)} */\n` : "";
   const typeParams = fn.typeParams ? `<${fn.typeParams}>` : "";
   const retAnn = fn.returns === "" ? "" : `: ${fn.returns}`;
   if (fn.generator === true || fn.functionDecl === true) {
@@ -2487,7 +2497,7 @@ const emitConstant = (
     siblings,
   };
   const exp = c.export === false ? "" : "export ";
-  const doc = c.doc ? `/** ${c.doc} */\n` : "";
+  const doc = c.doc ? `/** ${escapeJsDoc(c.doc)} */\n` : "";
   const kw = c.mutable === true ? "let" : "const";
   const typeAnn = c.type ? `: ${c.type}` : "";
   if (!Object.hasOwn(c, "value")) {
@@ -2497,7 +2507,7 @@ const emitConstant = (
 };
 
 const emitClassField = (f: LionClassFieldSpec, env: CompileEnv): string => {
-  const doc = f.doc ? `  /** ${f.doc} */\n` : "";
+  const doc = f.doc ? `  /** ${escapeJsDoc(f.doc)} */\n` : "";
   const mods = f.modifiers ? `${f.modifiers} ` : "";
   const opt = f.optional === true ? "?" : "";
   const typeAnn = f.type ? `: ${f.type}` : "";
@@ -2560,7 +2570,7 @@ const emitClassMethod = (
     paramTypes,
     ...(retTy === undefined ? {} : { returnType: retTy }),
   };
-  const doc = m.doc ? `  /** ${m.doc} */\n` : "";
+  const doc = m.doc ? `  /** ${escapeJsDoc(m.doc)} */\n` : "";
   const paramsTs = m.params.map((p) => emitParam(p, env)).join(", ");
   const sig = emitMethodSig(m, paramsTs);
   let bodyTs: string;
@@ -2593,7 +2603,7 @@ const emitClass = (
     numericMode: moduleNumericMode,
     siblings,
   };
-  const doc = cls.doc ? `/** ${cls.doc} */\n` : "";
+  const doc = cls.doc ? `/** ${escapeJsDoc(cls.doc)} */\n` : "";
   const exp = cls.export === false ? "" : "export ";
   const abs = cls.abstract === true ? "abstract " : "";
   const typeParams = cls.typeParams ? `<${cls.typeParams}>` : "";
@@ -2629,13 +2639,13 @@ const emitModuleHeader = (
 ): string => {
   const theoremLines = theorems.map(
     (t) =>
-      ` * - [${t.kind}] ${t.name} (proved: ${t.proved}, proof/valid?: ${t.proofValid})`
+      ` * - [${t.kind}] ${escapeJsDoc(t.name)} (proved: ${t.proved}, proof/valid?: ${t.proofValid})`
   );
   return [
     `// Generated from ${specRelPath} by \`bun run extract\`. Do not edit by hand.`,
     ...(spec.fileDirectives ?? []),
     "/**",
-    ` * ${spec.description}`,
+    ` * ${escapeJsDoc(spec.description)}`,
     " *",
     " * Formally verified in Lion (`proof/valid?` = true):",
     ...theoremLines,
