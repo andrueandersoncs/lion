@@ -17,6 +17,7 @@ import {
   countFrictionSurfaces,
   diffRepoPolicy,
   evaluateRepoPolicy,
+  extractModuleImports,
   extractPolicyHints,
   extractPolicyViolationKinds,
   type FrictionLessonFact,
@@ -1538,6 +1539,50 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "extractModuleImports parses TypeScript AST imports accurately without regex cross-line bleed, comment/template false positives, or type-only misclassification",
+    {
+      modA: identArb,
+      modB: identArb,
+      modC: identArb,
+      modD: identArb,
+    },
+    ({ modA, modB, modC, modD }) => {
+      const source = [
+        'import { existsSync } from "node:fs";',
+        `import type { OnlyType } from "./${modA}.ts";`,
+        `import { type InlineTypeA, type InlineTypeB } from "./${modB}-types.ts";`,
+        `import { type MixedType, realValue } from "./${modC}-mixed.ts";`,
+        `import "./${modD}-side.ts";`,
+        `export type { ExportedType } from "./${modA}-exp-type.ts";`,
+        `export { type InlineExpType } from "./${modB}-exp-inline.ts";`,
+        `export { realValue as reexported } from "./${modC}-exp-val.ts";`,
+        `/* import { fromComment } from "./fake-block-comment.ts"; */`,
+        `// import { fromLineComment } from "./fake-line-comment.ts";`,
+        'const tpl = `import { fromTemplate } from "./fake-template.ts";`;',
+      ].join("\n");
+
+      const extracted = extractModuleImports(source, "sample.ts");
+      const bySpec = new Map(
+        extracted.map((imp) => [imp.specifier, imp.isTypeOnly])
+      );
+
+      expect(bySpec.get("node:fs")).toBe(false);
+      expect(bySpec.get(`./${modA}.ts`)).toBe(true);
+      expect(bySpec.get(`./${modB}-types.ts`)).toBe(true);
+      expect(bySpec.get(`./${modC}-mixed.ts`)).toBe(false);
+      expect(bySpec.get(`./${modD}-side.ts`)).toBe(false);
+      expect(bySpec.get(`./${modA}-exp-type.ts`)).toBe(true);
+      expect(bySpec.get(`./${modB}-exp-inline.ts`)).toBe(true);
+      expect(bySpec.get(`./${modC}-exp-val.ts`)).toBe(false);
+
+      expect(bySpec.has("./fake-block-comment.ts")).toBe(false);
+      expect(bySpec.has("./fake-line-comment.ts")).toBe(false);
+      expect(bySpec.has("./fake-template.ts")).toBe(false);
+    },
+    { arbitrary: { runs: 25 } }
   );
 
   it.effect.prop(

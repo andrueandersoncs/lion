@@ -17,10 +17,6 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Cause, Effect, Exit } from "effect";
 import {
-  findStaleBuiltPackages as findStaleDistPackages,
-  refreshStaleBuiltPackages,
-} from "../metrics/src/dist-freshness.ts";
-import {
   checkCachedPages,
   findStaleBuiltPackages,
   historyFingerprint,
@@ -127,6 +123,35 @@ const warmShippedClaimsCache = (built: {
     writeQueryCache(REPOSITORY, entries);
   });
 
+export const EVALUATOR_COMMANDS: ReadonlySet<string> = new Set([
+  "ask",
+  "at-risk",
+  "check",
+  "plan",
+  "write",
+]);
+
+export const REEXEC_ENV_VAR = "LION_HISTORY_REEXECED";
+
+/** True when a `history` CLI subcommand evaluates Lion probes/models against built `dist/`. */
+export const needsFreshDistForCommand = (command: string): boolean =>
+  EVALUATOR_COMMANDS.has(command);
+
+/**
+ * Returns `true` when an evaluator command just rebuilt one or more stale
+ * workspace packages and must re-exec in a fresh process so Bun loads the
+ * newly compiled `@lionlang/core/dist` instead of stale in-memory ESM exports.
+ */
+export const shouldReexecAfterAutoBuild = (
+  command: string,
+  rebuilt: readonly string[],
+  env: NodeJS.ProcessEnv = process.env
+): boolean =>
+  EVALUATOR_COMMANDS.has(command) &&
+  rebuilt.length > 0 &&
+  env[REEXEC_ENV_VAR] !== "1" &&
+  env.LION_DIST_REFRESHED !== "1";
+
 const cachedCheckOutcome = (
   fingerprint: string | undefined
 ): Outcome | undefined => {
@@ -162,16 +187,21 @@ const cachedCheckOutcome = (
 
 /**
  * Automatically runs `bun run build` whenever any `dist/`-producing workspace
- * package is missing `dist/` or older than its non-test `src/` files so
- * `history write` and `history check` never emit false findings from stale
- * compiled outputs. Set `LION_SKIP_AUTO_BUILD=1` to bypass.
+ * package is missing `dist/` or older than its non-test `src/` or `package.json`
+ * files so history commands never evaluate stale compiled outputs. Set
+ * `LION_SKIP_AUTO_BUILD=1` to bypass.
  */
 export const ensureBuiltPackagesFresh = (
   repository: string,
   runBuild: (cwd: string) => boolean = (cwd) =>
     spawnSync("bun", ["run", "build"], { cwd, stdio: "inherit" }).status === 0
 ): { readonly ok: boolean; readonly rebuilt: readonly string[] } => {
-  if (process.env.LION_SKIP_AUTO_BUILD === "1") {
+  if (
+    process.env.LION_SKIP_AUTO_BUILD === "1" ||
+    process.env.LION_AUTO_BUILD_DIST === "0" ||
+    process.env[REEXEC_ENV_VAR] === "1" ||
+    process.env.LION_DIST_REFRESHED === "1"
+  ) {
     return { ok: true, rebuilt: [] };
   }
   const stale = findStaleBuiltPackages(repository);
@@ -229,13 +259,6 @@ const COMMANDS: Record<
   check: () =>
     withFreshDist(() =>
       Effect.gen(function* () {
-        const fresh = ensureBuiltPackagesFresh(REPOSITORY);
-        if (!fresh.ok) {
-          return {
-            ok: false,
-            text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
-          };
-        }
         const fingerprint = isHistoryCacheDisabled()
           ? undefined
           : historyFingerprint(REPOSITORY);
@@ -291,13 +314,6 @@ const COMMANDS: Record<
   write: () =>
     withFreshDist(() =>
       Effect.gen(function* () {
-        const fresh = ensureBuiltPackagesFresh(REPOSITORY);
-        if (!fresh.ok) {
-          return {
-            ok: false,
-            text: `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`,
-          };
-        }
         const fingerprint = isHistoryCacheDisabled()
           ? undefined
           : historyFingerprint(REPOSITORY);
@@ -353,59 +369,48 @@ export const unexpectedNoArgCommandError = (
   return undefined;
 };
 
-const DIST_SENSITIVE_COMMANDS = new Set([
-  "ask",
-  "at-risk",
-  "check",
-  "plan",
-  "write",
-]);
-
-/** True when a `history` CLI subcommand evaluates Lion probes/models against built `dist/`. */
-export const needsFreshDistForCommand = (command: string): boolean =>
-  DIST_SENSITIVE_COMMANDS.has(command);
-
-if (import.meta.main) {
+const runCli = async (): Promise<void> => {
   const [command = "", ...args] = process.argv.slice(2);
   const extraError = unexpectedNoArgCommandError(command, args);
   const chosen = COMMANDS[command];
-  if (
-    extraError === undefined &&
-    chosen !== undefined &&
-    needsFreshDistForCommand(command) &&
-    process.env.LION_DIST_REFRESHED !== "1" &&
-    process.env.LION_AUTO_BUILD_DIST !== "0"
-  ) {
-    const stale = findStaleDistPackages(REPOSITORY);
-    if (stale.length > 0) {
-      console.log(
-        `[history] Rebuilding ${stale.length} stale dist package(s) before "${command}": ${stale.map((p) => p.name).join(", ")}...`
+  if (extraError !== undefined) {
+    console.error(extraError);
+    process.exitCode = 1;
+    return;
+  }
+  if (chosen === undefined) {
+    console.error(USAGE);
+    process.exitCode = 1;
+    return;
+  }
+  if (needsFreshDistForCommand(command)) {
+    const fresh = ensureBuiltPackagesFresh(REPOSITORY);
+    if (!fresh.ok) {
+      console.error(
+        `Failed to rebuild stale workspace package(s): ${fresh.rebuilt.join(", ")}`
       );
-      const refreshed = refreshStaleBuiltPackages(REPOSITORY, stale);
-      if (!refreshed.ok) {
-        console.error(
-          `Failed to rebuild stale built packages (${stale.map((p) => p.name).join(", ")}). Run \`bun run build\` and retry.`
-        );
-        process.exit(1);
-      }
-      const rerun = spawnSync(process.execPath, process.argv.slice(1), {
-        cwd: process.cwd(),
-        env: { ...process.env, LION_DIST_REFRESHED: "1" },
-        stdio: "inherit",
-      });
-      process.exit(rerun.status ?? 1);
+      process.exitCode = 1;
+      return;
+    }
+    if (shouldReexecAfterAutoBuild(command, fresh.rebuilt)) {
+      const reexec = spawnSync(
+        "bun",
+        ["run", import.meta.filename, ...process.argv.slice(2)],
+        {
+          cwd: process.cwd(),
+          env: {
+            ...process.env,
+            LION_DIST_REFRESHED: "1",
+            [REEXEC_ENV_VAR]: "1",
+          },
+          stdio: "inherit",
+        }
+      );
+      process.exitCode = reexec.status ?? 1;
+      return;
     }
   }
-  let effect: Effect.Effect<Outcome, unknown>;
-  if (extraError !== undefined) {
-    effect = Effect.succeed({ ok: false, text: extraError });
-  } else if (chosen === undefined) {
-    effect = Effect.succeed({ ok: false, text: USAGE });
-  } else {
-    effect = chosen(args);
-  }
-  const exit = await Effect.runPromiseExit(effect);
-
+  const exit = await Effect.runPromiseExit(chosen(args));
   if (Exit.isSuccess(exit)) {
     (exit.value.ok ? console.log : console.error)(exit.value.text);
     process.exitCode = exit.value.ok ? 0 : 1;
@@ -414,4 +419,8 @@ if (import.meta.main) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   }
+};
+
+if (import.meta.main) {
+  await runCli();
 }

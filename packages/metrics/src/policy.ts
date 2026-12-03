@@ -10,6 +10,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
+import ts from "typescript";
 import { measureSource } from "./code.ts";
 import {
   ARTIFACT_OUTPUT_FILES,
@@ -271,11 +272,89 @@ export interface PolicyDiffReport {
   readonly resolvedViolations: readonly PolicyViolation[];
 }
 
-const IMPORT_RE =
-  /^\s*(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+["']([^"']+)["']/gm;
-const VALUE_RELATIVE_IMPORT_RE =
-  /^\s*(?:import|export)\s+(?!type\b)[\s\S]*?\bfrom\s+["'](\.[^"']+)["']/gm;
-const SIDE_EFFECT_RELATIVE_IMPORT_RE = /^\s*import\s+["'](\.[^"']+)["']/gm;
+export interface ModuleImport {
+  readonly isTypeOnly: boolean;
+  readonly specifier: string;
+}
+
+const isImportClauseTypeOnly = (
+  clause: ts.ImportClause | undefined
+): boolean => {
+  if (clause === undefined) {
+    return false;
+  }
+  if (clause.isTypeOnly) {
+    return true;
+  }
+  if (
+    clause.name === undefined &&
+    clause.namedBindings !== undefined &&
+    ts.isNamedImports(clause.namedBindings) &&
+    clause.namedBindings.elements.length > 0
+  ) {
+    return clause.namedBindings.elements.every((el) => el.isTypeOnly);
+  }
+  return false;
+};
+
+const isExportDeclTypeOnly = (stmt: ts.ExportDeclaration): boolean => {
+  if (stmt.isTypeOnly) {
+    return true;
+  }
+  if (
+    stmt.exportClause !== undefined &&
+    ts.isNamedExports(stmt.exportClause) &&
+    stmt.exportClause.elements.length > 0
+  ) {
+    return stmt.exportClause.elements.every((el) => el.isTypeOnly);
+  }
+  return false;
+};
+
+/**
+ * Extracts all static `import` and re-exporting `export ... from` module
+ * specifiers from TypeScript/TSX source using TypeScript's AST parser,
+ * classifying type-only declarations (`import type`, `export type`, and
+ * all-`type` named bindings) accurately without regex cross-line bleed or
+ * comment/string false positives.
+ */
+export const extractModuleImports = (
+  source: string,
+  fileName = "module.ts"
+): readonly ModuleImport[] => {
+  const scriptKind = fileName.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    scriptKind
+  );
+  const imports: ModuleImport[] = [];
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      imports.push({
+        isTypeOnly: isImportClauseTypeOnly(stmt.importClause),
+        specifier: stmt.moduleSpecifier.text,
+      });
+    } else if (
+      ts.isExportDeclaration(stmt) &&
+      stmt.moduleSpecifier !== undefined &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      imports.push({
+        isTypeOnly: isExportDeclTypeOnly(stmt),
+        specifier: stmt.moduleSpecifier.text,
+      });
+    }
+  }
+  return imports;
+};
 const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
 const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
 const TAKES_BLOCK_RE = /const\s+TAKES\b[\s\S]*?=\s*\{([\s\S]*?)\n\};/;
@@ -485,26 +564,37 @@ const resolveRelativeTsModule = (
   );
 };
 
-const extractRelativeValueSpecs = (text: string): string[] => {
-  const specs: string[] = [];
-  for (const match of text.matchAll(VALUE_RELATIVE_IMPORT_RE)) {
-    if (match[1]) {
-      specs.push(match[1]);
+const collectFileRuntimeImports = (
+  repoRoot: string,
+  absPath: string,
+  rel: string
+): RuntimeImportFact[] => {
+  const text = readFileSync(absPath, "utf8");
+  const seen = new Set<string>();
+  const edges: RuntimeImportFact[] = [];
+  for (const imp of extractModuleImports(text, rel)) {
+    if (imp.isTypeOnly || !imp.specifier.startsWith(".")) {
+      continue;
+    }
+    const hit = resolveRelativeTsModule(absPath, imp.specifier);
+    if (hit === undefined) {
+      continue;
+    }
+    const targetRel = relative(repoRoot, hit).replaceAll("\\", "/");
+    if (targetRel !== rel && !seen.has(targetRel)) {
+      seen.add(targetRel);
+      edges.push({ from: rel, to: targetRel });
     }
   }
-  for (const match of text.matchAll(SIDE_EFFECT_RELATIVE_IMPORT_RE)) {
-    if (match[1]) {
-      specs.push(match[1]);
-    }
-  }
-  return specs;
+  return edges;
 };
 
 /**
  * Dynamically scans every non-core workspace package under `packages/*`
  * (including top-level CLI scripts and `src/` modules, excluding tests and
- * `.gen.ts`) for relative runtime value imports so `module-import-cycle` covers
- * the entire monorepo without maintaining a hardcoded package list.
+ * `.gen.ts`) for relative runtime value imports using TypeScript's AST parser
+ * so `module-import-cycle` covers the entire monorepo accurately without
+ * maintaining a hardcoded package list.
  */
 export const collectWorkspaceRuntimeImports = (
   repoRoot: string
@@ -524,20 +614,7 @@ export const collectWorkspaceRuntimeImports = (
       if (!isRuntimeCycleCandidate(rel)) {
         continue;
       }
-      const seen = new Set<string>();
-      for (const spec of extractRelativeValueSpecs(
-        readFileSync(absPath, "utf8")
-      )) {
-        const hit = resolveRelativeTsModule(absPath, spec);
-        if (hit === undefined) {
-          continue;
-        }
-        const targetRel = relative(repoRoot, hit).replaceAll("\\", "/");
-        if (targetRel !== rel && !seen.has(targetRel)) {
-          seen.add(targetRel);
-          edges.push({ from: rel, to: targetRel });
-        }
-      }
+      edges.push(...collectFileRuntimeImports(repoRoot, absPath, rel));
     }
   }
   return edges;
@@ -572,8 +649,8 @@ const collectCoreSourceData = (repoRoot: string) => {
       }
     }
     const seen = new Set<string>();
-    for (const match of text.matchAll(IMPORT_RE)) {
-      const target = match[1];
+    for (const imp of extractModuleImports(text, rel)) {
+      const target = imp.specifier;
       if (!target || seen.has(target)) {
         continue;
       }
