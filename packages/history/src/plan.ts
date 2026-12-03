@@ -24,6 +24,13 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import {
+  buildStandingConstraints,
+  collectStandingConstraintsByProbeKey as collectStandingConstraintsFromNotes,
+  collectTargetPathsFromProbes,
+  formatPlanReportText,
+  type StandingConstraint as PlanStandingConstraint,
+} from "./plan-constraints.ts";
 import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
 import {
   claimsOf,
@@ -36,6 +43,10 @@ import {
 } from "./record.ts";
 import { extractStaticRepoCalls, globBaseDir, readCommands } from "./repo.ts";
 import { RESEARCH } from "./research.ts";
+
+export type StandingConstraint = PlanStandingConstraint;
+export const collectStandingConstraintsByProbeKey =
+  collectStandingConstraintsFromNotes;
 
 export interface PlanAssertion {
   readonly expected: boolean | string;
@@ -58,6 +69,7 @@ export interface PlanReport {
   readonly quoteErrors: readonly string[];
   readonly satisfied: readonly PlanAssertion[];
   readonly schemaErrors: readonly string[];
+  readonly standingConstraints?: readonly StandingConstraint[] | undefined;
   readonly unprobed: readonly {
     readonly kind: "behavior" | "feature";
     readonly subject: string;
@@ -1033,50 +1045,12 @@ export const resolvePlanPath = (
 };
 
 /** Formats a plan evaluation report for CLI output. */
-export const formatPlanReport = (topic: string, report: PlanReport): string => {
-  const lines: string[] = [];
-  for (const item of report.satisfied) {
-    lines.push(
-      `[PASS] ${item.kind} ${item.subject} = ${String(item.expected)}`
-    );
-  }
-  for (const item of report.pending) {
-    lines.push(
-      `[TODO] ${item.kind} ${item.subject}: expected ${String(item.expected)}, got ${item.actual}`
-    );
-    if (item.hint !== undefined) {
-      lines.push(`  hint: ${item.hint}`);
-    }
-  }
-  for (const item of report.unprobed) {
-    lines.push(
-      `[UNPROBED] ${item.kind} ${item.subject}: add a probe to history/research/probes/<area>.json`
-    );
-  }
-  for (const quote of report.quoteErrors) {
-    lines.push(
-      `[QUOTE] claim quote not found in note prose: ${quote.slice(0, 80)}`
-    );
-  }
-  for (const err of report.schemaErrors) {
-    lines.push(`[SCHEMA] ${err}`);
-  }
-  const atRiskErrors = report.atRiskErrors ?? [];
-  for (const err of atRiskErrors) {
-    lines.push(`[AT-RISK] ${err}`);
-  }
-  const total =
-    report.satisfied.length + report.pending.length + report.unprobed.length;
-  const status = report.complete ? "COMPLETE" : "INCOMPLETE";
-  const atRiskSummary =
-    atRiskErrors.length > 0
-      ? `, ${atRiskErrors.length} at-risk regressions`
-      : "";
-  lines.push(
-    `Plan ${topic}: ${status} (${report.satisfied.length}/${total} satisfied, ${report.pending.length} pending, ${report.unprobed.length} unprobed, ${report.quoteErrors.length} quote errors, ${report.schemaErrors.length} schema errors${atRiskSummary})`
-  );
-  return lines.join("\n");
-};
+export const formatPlanReport = (topic: string, report: PlanReport): string =>
+  formatPlanReportText(topic, report, {
+    atRisk: "[AT-RISK]",
+    constraint: "[CONSTRAINT]",
+    schema: "[SCHEMA]",
+  });
 
 const FRICTION_SOURCES = new Set(["human", "agent"]);
 const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
@@ -1373,18 +1347,30 @@ export const checkPlan = (
     const planProbeKeys = new Set(
       extractAssertions(notes).map((a) => `${a.kind}:${a.subject}`)
     );
+    const standingConstraints = findPlanStandingConstraints(
+      repository,
+      notes,
+      probes,
+      planProbeKeys
+    );
     const atRiskErrors = yield* evaluateDirectAtRiskProbes(
       repository,
       planProbeKeys,
       env
     );
     const report: PlanReport =
-      frictionErrors.length === 0 && atRiskErrors.length === 0
+      frictionErrors.length === 0 &&
+      atRiskErrors.length === 0 &&
+      standingConstraints.length === 0
         ? rawReport
         : {
             ...rawReport,
             ...(atRiskErrors.length > 0 ? { atRiskErrors } : {}),
-            complete: false,
+            ...(standingConstraints.length > 0 ? { standingConstraints } : {}),
+            complete:
+              rawReport.complete &&
+              frictionErrors.length === 0 &&
+              atRiskErrors.length === 0,
             schemaErrors: [...rawReport.schemaErrors, ...frictionErrors],
           };
     return {
@@ -1885,6 +1871,41 @@ const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
     }
   }
   return out;
+};
+
+/** Extracts sorted unique direct repository file paths targeted by `notes`'s probes. */
+export const planTargetPathsOf = (
+  notes: Notes,
+  probes: readonly Probe[]
+): readonly string[] =>
+  collectTargetPathsFromProbes(
+    new Set(extractAssertions(notes).map((a) => `${a.kind}:${a.subject}`)),
+    probes,
+    probeKey,
+    probePathsOf
+  );
+
+const findPlanStandingConstraints = (
+  repository: string,
+  notes: Notes,
+  probes: readonly Probe[],
+  planProbeKeys: ReadonlySet<string>
+): readonly StandingConstraint[] => {
+  const targets = planTargetPathsOf(notes, probes);
+  if (targets.length === 0) {
+    return [];
+  }
+  return buildStandingConstraints({
+    directProbes: findDirectAtRiskProbes(
+      readLocatedProbes(repository),
+      targets,
+      planProbeKeys
+    ),
+    keyOf: probeKey,
+    pathsOf: probePathsOf,
+    repository,
+    targets,
+  });
 };
 
 const collectExpectedByProbeKey = (

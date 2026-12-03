@@ -96,7 +96,7 @@ describe("modular repo-probe-ops-parity policy extension", () => {
 
           expect(
             extractConstStringArray(
-              `export const X = ${JSON.stringify(fileOps)} as const;`,
+              `// const X = ["repo/commented"];\nexport const X = ${JSON.stringify(fileOps)} as const;`,
               "X"
             )
           ).toEqual([...fileOps].sort());

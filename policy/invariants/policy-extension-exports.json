@@ -1,0 +1,31 @@
+[
+  "begin",
+  [
+    "relation",
+    "policy_extension_ast_export",
+    ["path", "exports_spec"],
+    {
+      "certified": true,
+      "description": "Whether a modular collector file under packages/metrics/src/policy/*.ts exports at least one PolicyExtensionSpec for zero-edit auto-discovery",
+      "key": ["path"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "policy-extension-missing-export",
+      "export a `PolicyExtensionSpec` object (`{ collectAtoms, name }`) from {subject} so `discoverPolicyExtensions()` auto-loads it (or remove the unused module)"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "policy-extension-missing-export",
+      "?path",
+      "missing PolicyExtensionSpec export"
+    ],
+    ["policy_extension_ast_export", "?path", false]
+  ]
+]
