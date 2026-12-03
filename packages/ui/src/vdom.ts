@@ -1,11 +1,11 @@
 // Generated from specs/ui/vdom.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Virtual DOM reconciler and XSS-safe HTML serializer for @lionlang/ui.
+ * Virtual DOM reconciler with verified opaque island preservation, native <dialog>.showModal() focus restoration, Popover API sync, and XSS-safe HTML serializer for @lionlang/ui.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { isVoidHtmlTag, reconcileOp, shouldSyncInputValue } from "./vdom-kernel.ts";
+import { isVoidHtmlTag, reconcileOp, shouldPatchChildren, shouldSyncInputValue } from "./vdom-kernel.ts";
 
 export interface DomElementVNode {
   readonly attrs?:
@@ -23,7 +23,13 @@ export interface DomElementVNode {
   /** Applied only when mounting a new `<details>` element so user toggles persist. */
   readonly initialOpen?: boolean | undefined;
   readonly key?: string | undefined;
+  /** Controls native `<dialog>.showModal()` / `.close()` with focus restoration on close. */
+  readonly modalOpen?: boolean | undefined;
   readonly ns?: "html" | "svg" | undefined;
+  /** Controls native Popover API `showPopover()` / `hidePopover()` visibility. */
+  readonly popoverOpen?: boolean | undefined;
+  /** When true (e.g. opaque `ui/island`), host-managed children are preserved across re-renders. */
+  readonly preserveChildren?: boolean | undefined;
   /** When true, value sync is skipped while this element has focus (text/number/textarea). */
   readonly skipValueWhenFocused?: boolean | undefined;
   readonly style?: Readonly<Record<string, string | undefined>> | undefined;
@@ -51,6 +57,10 @@ export type DomVChild = DomElementVNode | string | null | undefined | false;
 export type DomVNode = DomElementVNode | string;
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
+
+const META = new WeakMap<Element, NodeMeta>();
+
+const DIALOG_PREV_FOCUS = new WeakMap<Element, Element | null>();
 
 export const isDomElementVNode = (value: unknown): value is DomElementVNode =>
   ((((typeof value) === "object") && (value !== null)) && ("tag" in value)) && ((typeof ((value as { tag?: unknown })).tag) === "string");
@@ -166,7 +176,120 @@ const syncDatasetAndStyle = (el: Element, meta: NodeMeta, vnode: DomElementVNode
   syncStyle(htmlEl, meta, vnode);
 };
 
-const syncDomProps = (el: Element, vnode: DomElementVNode, doc: Document, isNew: boolean): void => {
+const syncDialogModal = (el: Element, wantOpen: boolean, doc: Document): void => {
+  const dialogEl = el as HTMLDialogElement & {
+    close?: () => void;
+    isConnected?: boolean;
+    open?: boolean;
+    showModal?: () => void;
+  };
+  if (wantOpen) {
+    {
+      if (!(dialogEl.open)) {
+        {
+          DIALOG_PREV_FOCUS.set(el, (doc.activeElement ?? null));
+          if ((dialogEl.isConnected !== false) && ((typeof dialogEl.showModal) === "function")) {
+            try {
+              dialogEl.showModal();
+            } catch {
+              dialogEl.open = true;
+            }
+          } else {
+            dialogEl.open = true;
+          }
+        }
+      }
+      return;
+    }
+  }
+  if (dialogEl.open) {
+    {
+      if ((typeof dialogEl.close) === "function") {
+        try {
+          dialogEl.close();
+        } catch {
+          dialogEl.open = false;
+        }
+      } else {
+        dialogEl.open = false;
+      }
+      const prev = DIALOG_PREV_FOCUS.get(el);
+      DIALOG_PREV_FOCUS.delete(el);
+      if (prev && ((typeof ((prev as HTMLElement)).focus) === "function")) {
+        try {
+          ((prev as HTMLElement)).focus();
+        } catch {
+          {
+
+          }
+        }
+      }
+    }
+  }
+};
+
+const isPopoverCurrentlyOpen = (el: Element): boolean => {
+  if ((typeof el.matches) === "function") {
+    try {
+      if (el.matches(":popover-open")) {
+        return true;
+      }
+    } catch {
+      {
+
+      }
+    }
+  }
+  return (((el as HTMLElement)).dataset)?.popoverOpen === "true";
+};
+
+const syncPopoverState = (el: Element, wantOpen: boolean): void => {
+  const htmlEl = el as HTMLElement & {
+    hidePopover?: () => void;
+    isConnected?: boolean;
+    showPopover?: () => void;
+  };
+  const currentlyOpen = isPopoverCurrentlyOpen(el);
+  if (wantOpen) {
+    {
+      if (!(currentlyOpen)) {
+        {
+          if ((htmlEl.isConnected !== false) && ((typeof htmlEl.showPopover) === "function")) {
+            try {
+              htmlEl.showPopover();
+            } catch {
+              {
+
+              }
+            }
+          }
+          if (htmlEl.dataset) {
+            htmlEl.dataset.popoverOpen = "true";
+          }
+        }
+      }
+      return;
+    }
+  }
+  if (currentlyOpen) {
+    {
+      if ((typeof htmlEl.hidePopover) === "function") {
+        try {
+          htmlEl.hidePopover();
+        } catch {
+          {
+
+          }
+        }
+      }
+      if (htmlEl.dataset) {
+        htmlEl.dataset.popoverOpen = "false";
+      }
+    }
+  }
+};
+
+const syncDomProps = (el: Element, vnode: DomElementVNode, doc: Document, isNew: boolean, postAttach: (() => void)[]): void => {
   const htmlEl = el as HTMLElement & {
     checked?: boolean;
     disabled?: boolean;
@@ -201,6 +324,18 @@ const syncDomProps = (el: Element, vnode: DomElementVNode, doc: Document, isNew:
       }
     }
   }
+  if (vnode.modalOpen !== undefined) {
+    {
+      const wantOpen = vnode.modalOpen;
+      postAttach.push((() => syncDialogModal(el, wantOpen, doc)));
+    }
+  }
+  if (vnode.popoverOpen !== undefined) {
+    {
+      const wantPopover = vnode.popoverOpen;
+      postAttach.push((() => syncPopoverState(el, wantPopover)));
+    }
+  }
 };
 
 const syncEvents = (el: Element, meta: NodeMeta, vnode: DomElementVNode): void => {
@@ -221,7 +356,7 @@ const syncEvents = (el: Element, meta: NodeMeta, vnode: DomElementVNode): void =
   }
 };
 
-const patchChildList = (parent: Element, children: readonly DomVChild[], doc: Document): void => {
+const patchChildList = (parent: Element, children: readonly DomVChild[], doc: Document, postAttach: (() => void)[]): void => {
   const live = children.filter(((c): c is DomVNode => ((c !== null) && (c !== undefined)) && (c !== false)));
   for (let i = 0; i < live.length; i += 1) {
     const child = live[i];
@@ -229,7 +364,7 @@ const patchChildList = (parent: Element, children: readonly DomVChild[], doc: Do
       continue;
     }
     const existing = parent.childNodes[i];
-    const next = patchNode(child, doc, existing);
+    const next = patchNode(child, doc, existing, postAttach);
     if (!(existing)) {
       parent.append(next);
     } else if (next !== existing) {
@@ -241,7 +376,7 @@ const patchChildList = (parent: Element, children: readonly DomVChild[], doc: Do
   }
 };
 
-const patchNode = (vnode: DomVNode, doc: Document, existing?: ChildNode): Node => {
+const patchNode = (vnode: DomVNode, doc: Document, existing: ChildNode | undefined, postAttach: (() => void)[]): Node => {
   if ((typeof vnode) === "string") {
     {
       if (existing?.nodeType === 3) {
@@ -267,18 +402,21 @@ const patchNode = (vnode: DomVNode, doc: Document, existing?: ChildNode): Node =
     {
       syncAttributes(el, meta, vnode);
       syncDatasetAndStyle(el, meta, vnode);
-      syncDomProps(el, vnode, doc, isNew);
+      syncDomProps(el, vnode, doc, isNew, postAttach);
       syncEvents(el, meta, vnode);
     }
   }
-  patchChildList(el, (vnode.children ?? []), doc);
+  if (shouldPatchChildren((vnode.preserveChildren ?? false), isNew)) {
+    patchChildList(el, (vnode.children ?? []), doc, postAttach);
+  }
   return el;
 };
 
 export const patchDom = (container: HTMLElement, vnode: DomVNode): void => {
   const doc = container.ownerDocument;
   const existing = container.firstElementChild ?? undefined;
-  const next = patchNode(vnode, doc, existing);
+  const postAttach: (() => void)[] = [];
+  const next = patchNode(vnode, doc, existing, postAttach);
   if (!(existing)) {
     container.replaceChildren(next);
   } else if (next !== existing) {
@@ -286,6 +424,9 @@ export const patchDom = (container: HTMLElement, vnode: DomVNode): void => {
   }
   while (container.children.length > 1) {
     container.lastElementChild?.remove();
+  }
+  for (const runHook of postAttach) {
+    runHook();
   }
 };
 
@@ -324,7 +465,7 @@ const pushSsrCoreAttrs = (vnode: DomElementVNode, parts: string[]): void => {
   if (vnode.hidden) {
     parts.push("hidden");
   }
-  if (vnode.initialOpen) {
+  if (vnode.initialOpen || vnode.modalOpen) {
     parts.push("open");
   }
   if (vnode.tabIndex !== undefined) {
@@ -367,5 +508,3 @@ export const vnodeToHtml = (vnode: DomVChild): string => {
   const inner = (vnode.tag === "textarea") && (vnode.value !== undefined) ? escapeHtml(vnode.value) : (((vnode.children ?? [])).map(vnodeToHtml)).join("");
   return `<${vnode.tag}${attrStr}>${inner}</${vnode.tag}>`;
 };
-
-const META = new WeakMap<Element, NodeMeta>();

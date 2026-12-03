@@ -14,6 +14,7 @@
         "isSafeHrefProtocol",
         "isVoidHtmlTag",
         "reconcileOp",
+        "shouldPatchChildren",
         "shouldSyncInputValue"
       ]
     }
@@ -98,6 +99,16 @@
         ["string/startsWith", "href", "/"],
         ["string/startsWith", "href", "#"]
       ]
+    },
+    {
+      "name": "shouldPatchChildren",
+      "doc": "Returns true iff patchDom should reconcile children of an element: always true for normal nodes, true on initial mount of an opaque island, and false when reusing an opaque host-owned island so host-managed children are never clobbered.",
+      "params": [
+        ["preserveChildren", "boolean"],
+        ["isNew", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["or", ["not", "preserveChildren"], "isNew"]
     },
     {
       "name": "isVoidHtmlTag",
@@ -208,6 +219,26 @@
         ["=", ["isSafeHrefProtocol", "data:text/html,<script>alert(1)</script>"], false],
         ["=", ["isSafeHrefProtocol", "vbscript:msgbox(1)"], false],
         ["=", ["isSafeHrefProtocol", ""], false]
+      ]
+    },
+    {
+      "name": "shouldPatchChildren preserves reused opaque island children and patches normal or newly mounted nodes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?isNew"],
+          [
+            "and",
+            ["in", "?isNew", ["quote", [true, false]]],
+            [
+              "or",
+              ["not", ["=", ["shouldPatchChildren", false, "?isNew"], true]],
+              ["not", ["=", ["shouldPatchChildren", true, false], false]],
+              ["not", ["=", ["shouldPatchChildren", true, true], true]]
+            ]
+          ]
+        ]
       ]
     },
     {

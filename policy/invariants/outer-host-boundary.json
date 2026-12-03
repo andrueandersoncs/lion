@@ -88,7 +88,7 @@
     ["package_host_ceiling", "examples", 5],
     ["package_host_ceiling", "history", 13],
     ["package_host_ceiling", "metrics", 79],
-    ["package_host_ceiling", "repl", 67],
+    ["package_host_ceiling", "repl", 36],
     ["package_host_ceiling", "site-runtime", 8],
     ["package_host_ceiling", "typesafe-ai", 1],
     ["package_host_ceiling", "ui", 7],

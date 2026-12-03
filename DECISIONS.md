@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 458 questions have been decided, 238 records explain them, and of what the records assert, 1236 hold when Lion is run, 0 are broken, 630 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 459 questions have been decided, 239 records explain them, and of what the records assert, 1244 hold when Lion is run, 0 are broken, 631 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -464,6 +464,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`research-core-parity-and-history-day-cache`](#research-core-parity-and-history-day-cache) | `sync-research-core-parity-local-day-cache-and-spec-first-guideline` | [Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule](#research-core-parity-and-history-day-cache) |
 | 2026-12-03 | [`multi-package-spec-extraction-design`](#multi-package-spec-extraction-design) | `multi-package-spec-extraction-and-declarative-esm-barrels` | [Multi-package recursive spec extraction, declarative ESM barrels, and host-boundary ratchet](#multi-package-spec-extraction) |
 | 2026-12-03 | [`outer-pure-spec-extraction-design`](#outer-pure-spec-extraction-design) | `outer-pure-spec-extraction-and-spec-native-policy` | [Extract pure zero-I/O outer modules as verified Lion specs and add spec-native Datalog policy](#outer-pure-spec-extraction) |
+| 2026-12-03 | [`ui-upgrades-and-repl-prune-design`](#ui-upgrades-and-repl-prune-design) | `ui-upgrades-and-repl-prune` | [Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps](#ui-upgrades-and-repl-prune) |
 
 <a id="program-representation"></a>
 
@@ -10724,3 +10725,39 @@ Recorded 2026-12-03 in `history/notes/outer-pure-spec-extraction.json`.
 - Holds when Lion is run: `outer-pure-ceiling-zero` is `ratcheted-zero`. "Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0."
 - Holds when Lion is run: `outer-kernel-differential-testing` is `enabled`. "kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation."
 - Holds when Lion is run: `spec-native-policy-queries` is `enforced`. "policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json."
+
+<a id="ui-upgrades-and-repl-prune-design"></a>
+
+## ui-upgrades-and-repl-prune-design
+
+Now: `ui-upgrades-and-repl-prune`.
+
+- 2026-12-03 `ui-upgrades-and-repl-prune-design`: `ui-upgrades-and-repl-prune` over `keep-unused-shadcn-and-div-dialog`: "prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui" (`ui-upgrades-and-repl-prune.json`)
+
+<a id="ui-upgrades-and-repl-prune"></a>
+
+### Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps
+
+Recorded 2026-12-03 in `history/notes/ui-upgrades-and-repl-prune.json`.
+
+**Context.** Stage 1 of repl-on-lion-ui: prune 31 unused shadcn/ui files and unused Radix/chart/form deps from @lionlang/repl, and close the four @lionlang/ui capability gaps identified in research/runs/repl-on-lion-ui/report.md before migrating the REPL onto @lionlang/ui.
+
+**Decision.** We will prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui via its Lion specs (specs/ui-vdom-kernel.lion.json, specs/ui/types.lion.json, specs/ui/vdom.lion.json, specs/ui/render-rich.lion.json, specs/ui/lower-ui.lion.json) plus packages/ui/src/browser-runtime.ts, verified by property-based tests and Lion probes.
+
+**Consequences.** Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl, ratchets repl's host ceiling down by 31 files, and adds formally verified opaque island child preservation, native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast), and typed async browser host ports + global keyboard shortcuts to @lionlang/ui.
+
+**Alternatives considered.**
+
+- Keep all 53 vendored shadcn/ui components and build custom React-only wrappers for the REPL. Carries 31 completely unused shadcn files (4,383 lines) and 24 unused UI/Radix dependencies while leaving @lionlang/ui without native modal dialog focus restoration, Popover API primitives, opaque island preservation, or typed async browser ports.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ui-upgrades-and-repl-prune-design`: `ui-upgrades-and-repl-prune`. "prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui"
+- Holds when Lion is run: rule `repl-unused-shadcn-pruned-invariant` holds. "Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl"
+- Holds when Lion is run: rule `ui-opaque-island-preserved-invariant` holds. "adds formally verified opaque island child preservation"
+- Holds when Lion is run: rule `ui-native-dialog-and-popover-invariant` holds. "native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast)"
+- Holds when Lion is run: rule `ui-browser-async-ports-and-shortcuts-invariant` holds. "typed async browser host ports + global keyboard shortcuts"
+- Holds when Lion is run: `repl-unused-shadcn-pruned` is `supported`. "Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl"
+- Holds when Lion is run: `ui-opaque-island-preserved` is `supported`. "adds formally verified opaque island child preservation"
+- Holds when Lion is run: `ui-native-dialog-and-popover` is `supported`. "native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast)"
+- Holds when Lion is run: `ui-browser-async-ports-and-shortcuts` is `supported`. "typed async browser host ports + global keyboard shortcuts"

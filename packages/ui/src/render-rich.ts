@@ -1,6 +1,6 @@
 // Generated from specs/ui/render-rich.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Rich data visualization (chart, graph, timeline, diff, source) lowering for @lionlang/ui.
+ * Rich UI, native <dialog>, opaque ui/island, and Popover API (popover, menu, tooltip, palette, toast) lowering for @lionlang/ui.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -454,17 +454,123 @@ export const lowerDialog: RichLowerer = (node, ctx) => {
   const titleText = str((node.props.title ?? node.props.label));
   const titleId = `lion-dialog-title-${key || "modal"}`;
   const closeAction = node.props.onClose ?? node.props.closeAction;
-  return h("div", { "className": nodeClass(ctx, "dialog", "lion-ui-dialog-backdrop", node, (open ? "is-open" : "is-closed")), "dataset": { "open": (open ? "true" : "false"), "uiKey": key, "uiKind": "dialog" }, "hidden": !(open), key }, h("div", { "attrs": { "aria-modal": "true", "role": "dialog", ...((titleText ? { "aria-labelledby": titleId } : {  })) }, "className": "lion-ui-dialog", "events": (closeAction === undefined ? undefined : { "keydown": ((event) => {
+  const dismiss = () => {
+  if (closeAction !== undefined) {
+    (ctx.onAction)?.(closeAction, false);
+  }
+};
+  return h("dialog", { "attrs": { "aria-modal": "true", "role": "dialog", ...((titleText ? { "aria-labelledby": titleId } : {  })) }, "className": nodeClass(ctx, "dialog", "lion-ui-dialog", node, (open ? "is-open" : "is-closed")), "dataset": { "open": (open ? "true" : "false"), "uiKey": key, "uiKind": "dialog" }, "events": (closeAction === undefined ? undefined : { "cancel": ((event) => {
+  event.preventDefault();
+  dismiss();
+}), "click": ((event, el) => {
+  if (event.target === el) {
+    dismiss();
+  }
+}), "keydown": ((event) => {
   if (((event as KeyboardEvent)).key === "Escape") {
     {
       event.preventDefault();
-      (ctx.onAction)?.(closeAction, false);
+      dismiss();
     }
   }
-}) }), "key": "panel", "tabIndex": -1 }, h("div", { "className": "lion-ui-dialog-head", "dataset": { "dialogHead": "" }, "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-dialog-title", "dataset": { "dialogTitle": "" } }, titleText), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": str(node.props.closeLabel, "Close dialog") }, "className": "lion-ui-dialog-close", "dataset": { "dialogClose": "" }, "events": { "click": (() => (ctx.onAction)?.(closeAction, false)) }, "type": "button" }, "×"))), h("div", { "className": "lion-ui-dialog-body", "dataset": { "dialogBody": "" }, "key": "body" }, node.children.map(ctx.lowerChild))));
+}) }), key, "modalOpen": open }, h("div", { "className": "lion-ui-dialog-surface", "key": "surface" }, h("div", { "className": "lion-ui-dialog-head", "dataset": { "dialogHead": "" }, "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-dialog-title", "dataset": { "dialogTitle": "" } }, titleText), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": str(node.props.closeLabel, "Close dialog") }, "className": "lion-ui-dialog-close", "dataset": { "dialogClose": "" }, "events": { "click": (() => dismiss()) }, "type": "button" }, "×"))), h("div", { "className": "lion-ui-dialog-body", "dataset": { "dialogBody": "" }, "key": "body" }, node.children.map(ctx.lowerChild))));
 };
 
 export const lowerIsland: RichLowerer = (node, ctx) => {
   const key = keyOf(node);
-  return h("div", { "className": nodeClass(ctx, "island", "lion-ui-island", node), "dataset": { "uiKey": key, "uiKind": "island", "unverified": "true", "unverifiedReason": str(node.props.reason, "Unverified custom UI island") }, key }, node.children.map(ctx.lowerChild));
+  const opaque = (node.props.opaque === true) || (node.props.preserveChildren === true);
+  const rawEl = (typeof node.props.element) === "string" ? node.props.element.trim() : "";
+  const tag = rawEl.includes("-") ? rawEl : "div";
+  const rawAttrs = (((typeof node.props.attrs) === "object") && (node.props.attrs !== null)) && !(Array.isArray(node.props.attrs)) ? (node.props.attrs as Readonly<
+          Record<string, string | number | boolean | undefined>
+        >) : undefined;
+  return h(tag, { "attrs": rawAttrs, "className": nodeClass(ctx, "island", "lion-ui-island", node), "dataset": { ...((opaque ? { "opaqueIsland": "true" } : {  })), "uiKey": key, "uiKind": "island", "unverified": "true", "unverifiedReason": str(node.props.reason, "Unverified custom UI island") }, key, "preserveChildren": opaque }, node.children.map(ctx.lowerChild));
+};
+
+export const lowerPopover: RichLowerer = (node, ctx) => {
+  const key = keyOf(node);
+  const mode = node.props.mode === "manual" ? "manual" : "auto";
+  const open = node.props.open === true;
+  const popoverId = str(node.props.popoverId, (key ? `lion-popover-${key}` : "lion-popover"));
+  const triggerLabel = str((node.props.triggerLabel ?? node.props.label));
+  const toggleAction = node.props.onToggle ?? node.props.action;
+  return h("div", { "className": nodeClass(ctx, "popoverWrap", "lion-ui-popover-wrap", node), "dataset": { "uiKey": key, "uiKind": "popover" }, key }, (triggerLabel ? h("button", { "attrs": { "aria-expanded": String(open), "aria-haspopup": "dialog", "popovertarget": popoverId }, "className": "lion-ui-button lion-ui-popover-trigger", "events": ((toggleAction !== undefined) && ctx.onAction ? { "click": (() => (ctx.onAction)?.(toggleAction, !(open))) } : undefined), "key": "trigger", "type": "button" }, triggerLabel) : null), h("div", { "attrs": { ...((triggerLabel ? { "aria-label": triggerLabel } : {  })), "id": popoverId, "popover": mode }, "className": nodeClass(ctx, "popover", "lion-ui-popover", node, (open ? "is-open" : "")), "dataset": { "open": (open ? "true" : "false"), "popoverMode": mode }, "key": "panel", "popoverOpen": open }, node.children.map(ctx.lowerChild)));
+};
+
+export const lowerMenu: RichLowerer = (node, ctx) => {
+  const key = keyOf(node);
+  const open = node.props.open === true;
+  const menuId = str(node.props.popoverId, (key ? `lion-menu-${key}` : "lion-menu"));
+  const triggerLabel = str((node.props.label ?? node.props.title), "Menu");
+  const action = node.props.onSelect ?? node.props.action;
+  const toggleAction = node.props.onToggle;
+  const items = Array.isArray(node.props.items) ? (node.props.items as readonly Record<string, unknown>[]) : [];
+  return h("div", { "className": nodeClass(ctx, "menuWrap", "lion-ui-menu-wrap", node), "dataset": { "uiKey": key, "uiKind": "menu" }, key }, h("button", { "attrs": { "aria-expanded": String(open), "aria-haspopup": "menu", "popovertarget": menuId }, "className": "lion-ui-button lion-ui-menu-trigger", "events": ((toggleAction !== undefined) && ctx.onAction ? { "click": (() => (ctx.onAction)?.(toggleAction, !(open))) } : undefined), "key": "trigger", "type": "button" }, triggerLabel), h("div", { "attrs": { "aria-label": triggerLabel, "id": menuId, "popover": "auto", "role": "menu" }, "className": nodeClass(ctx, "menu", "lion-ui-menu", node, (open ? "is-open" : "")), "dataset": { "open": (open ? "true" : "false") }, "key": "menu", "popoverOpen": open }, items.map(((item) => {
+  const itemId = str(((item.id ?? item.value) ?? item.label));
+  const itemLabel = str(item.label, itemId);
+  const shortcut = str(item.shortcut);
+  const itemAction = item.onClick ?? action;
+  return h("button", { "attrs": { "role": "menuitem" }, "className": (`lion-ui-menu-item ${toneClass(item.tone)}`).trim(), "disabled": (item.disabled === true), "events": ((itemAction !== undefined) && ctx.onAction ? { "click": (() => (ctx.onAction)?.(itemAction, itemId)) } : undefined), "key": itemId, "type": "button" }, h("span", { "className": "lion-ui-menu-item-label" }, itemLabel), (shortcut ? h("kbd", { "className": "lion-ui-kbd" }, shortcut) : null));
+})), node.children.map(ctx.lowerChild)));
+};
+
+export const lowerTooltip: RichLowerer = (node, ctx) => {
+  const key = keyOf(node);
+  const open = node.props.open === true;
+  const tipId = str(node.props.popoverId, (key ? `lion-tooltip-${key}` : "lion-tooltip"));
+  const content = str(((node.props.content ?? node.props.text) ?? node.props.label));
+  return h("span", { "className": nodeClass(ctx, "tooltipWrap", "lion-ui-tooltip-wrap", node), "dataset": { "uiKey": key, "uiKind": "tooltip" }, key }, node.children.map(ctx.lowerChild), h("span", { "attrs": { "id": tipId, "popover": "auto", "role": "tooltip" }, "className": nodeClass(ctx, "tooltip", "lion-ui-tooltip", node, (open ? "is-open" : "")), "dataset": { "open": (open ? "true" : "false") }, "key": "tip", "popoverOpen": open }, content));
+};
+
+export const lowerPalette: RichLowerer = (node, ctx) => {
+  const key = keyOf(node);
+  const open = node.props.open === true;
+  const titleText = str((node.props.title ?? node.props.label), "Command Palette");
+  const titleId = `lion-palette-title-${key || "cmd"}`;
+  const placeholder = str(node.props.placeholder, "Type a command or search...");
+  const query = str(node.props.query);
+  const queryAction = node.props.onQuery;
+  const selectAction = node.props.onSelect ?? node.props.action;
+  const closeAction = node.props.onClose ?? node.props.closeAction;
+  const items = Array.isArray(node.props.items) ? (node.props.items as readonly Record<string, unknown>[]) : [];
+  const lowerQ = (query.trim()).toLowerCase();
+  const filtered = lowerQ ? items.filter(((it) => {
+  const hay = (`${str(it.label)} ${str(it.group)} ${str(it.keywords)}`).toLowerCase();
+  return hay.includes(lowerQ);
+})) : items;
+  const dismiss = () => {
+  if (closeAction !== undefined) {
+    (ctx.onAction)?.(closeAction, false);
+  }
+};
+  return h("dialog", { "attrs": { "aria-labelledby": titleId, "aria-modal": "true", "role": "dialog" }, "className": nodeClass(ctx, "palette", "lion-ui-dialog lion-ui-palette", node, (open ? "is-open" : "is-closed")), "dataset": { "open": (open ? "true" : "false"), "uiKey": key, "uiKind": "palette" }, "events": (closeAction === undefined ? undefined : { "cancel": ((event) => {
+  event.preventDefault();
+  dismiss();
+}), "click": ((event, el) => {
+  if (event.target === el) {
+    dismiss();
+  }
+}), "keydown": ((event) => {
+  if (((event as KeyboardEvent)).key === "Escape") {
+    {
+      event.preventDefault();
+      dismiss();
+    }
+  }
+}) }), key, "modalOpen": open }, h("div", { "className": "lion-ui-dialog-surface lion-ui-palette-surface", "key": "surface" }, h("div", { "className": "lion-ui-palette-head", "key": "head" }, h("h2", { "attrs": { "id": titleId }, "className": "lion-ui-sr-only" }, titleText), h("input", { "attrs": { "aria-label": titleText, placeholder }, "className": "lion-ui-input lion-ui-palette-input", "events": ((queryAction !== undefined) && ctx.onAction ? { "input": ((_ev, el) => (ctx.onAction)?.(queryAction, ((el as HTMLInputElement)).value)) } : undefined), "key": "search", "skipValueWhenFocused": true, "type": "search", "value": query }), (closeAction === undefined ? null : h("button", { "attrs": { "aria-label": "Close command palette" }, "className": "lion-ui-dialog-close", "events": { "click": (() => dismiss()) }, "type": "button" }, "×"))), h("div", { "attrs": { "aria-label": titleText, "role": "listbox" }, "className": "lion-ui-palette-list", "key": "list" }, (filtered.length > 0 ? filtered.map(((item) => {
+  const itemId = str(((item.id ?? item.value) ?? item.label));
+  const shortcut = str(item.shortcut);
+  const group = str(item.group);
+  const itemAction = item.onClick ?? selectAction;
+  return h("button", { "attrs": { "role": "option" }, "className": "lion-ui-palette-item", "events": ((itemAction !== undefined) && ctx.onAction ? { "click": (() => (ctx.onAction)?.(itemAction, itemId)) } : undefined), "key": itemId, "type": "button" }, h("span", { "className": "lion-ui-palette-item-main" }, h("span", { "className": "lion-ui-palette-item-label" }, str(item.label, itemId)), (group ? h("span", { "className": "lion-ui-palette-item-group" }, group) : null)), (shortcut ? h("kbd", { "className": "lion-ui-kbd" }, shortcut) : null));
+})) : [h("div", { "className": "lion-ui-palette-empty", "key": "empty" }, str(node.props.emptyText, "No matching commands."))])), (node.children.length > 0 ? h("div", { "className": "lion-ui-palette-extra", "key": "extra" }, node.children.map(ctx.lowerChild)) : null)));
+};
+
+export const lowerToast: RichLowerer = (node, ctx) => {
+  const key = keyOf(node);
+  const open = node.props.open !== false;
+  const toastId = str(node.props.popoverId, (key ? `lion-toast-${key}` : "lion-toast"));
+  const titleText = str(node.props.title);
+  const dismissAction = (node.props.onDismiss ?? node.props.onClose) ?? node.props.closeAction;
+  return h("div", { "attrs": { "aria-live": (node.props.tone === "error" ? "assertive" : "polite"), "id": toastId, "popover": "manual", "role": "status" }, "className": nodeClass(ctx, "toast", "lion-ui-toast", node, (`${toneClass(node.props.tone)} ${open ? "is-open" : "is-closed"}`).trim()), "dataset": { "open": (open ? "true" : "false"), "uiKey": key, "uiKind": "toast" }, key, "popoverOpen": open }, h("div", { "className": "lion-ui-toast-body", "key": "body" }, (titleText ? h("strong", { "className": "lion-ui-toast-title" }, titleText) : null), (node.children.length > 0 ? h("div", { "className": "lion-ui-toast-text" }, node.children.map(ctx.lowerChild)) : null)), (dismissAction === undefined ? null : h("button", { "attrs": { "aria-label": str(node.props.closeLabel, "Dismiss notification") }, "className": "lion-ui-toast-close", "events": { "click": (() => (ctx.onAction)?.(dismissAction, false)) }, "type": "button" }, "×")));
 };

@@ -345,6 +345,9 @@ const INTERACTIVE_KINDS: ReadonlySet<UiKind> = new Set<UiKind>([
   "checkbox",
   "link",
   "dialog",
+  "popover",
+  "menu",
+  "palette",
 ]);
 
 export const parseHexColor = (

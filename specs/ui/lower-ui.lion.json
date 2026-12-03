@@ -24,11 +24,16 @@
         "lowerKv",
         "lowerLink",
         "lowerList",
+        "lowerMenu",
         "lowerNav",
+        "lowerPalette",
+        "lowerPopover",
         "lowerSection",
         "lowerSplit",
         "lowerTabs",
-        "lowerTextarea"
+        "lowerTextarea",
+        "lowerToast",
+        "lowerTooltip"
       ],
       "typeNames": [
         "RichLowerer"
@@ -4563,6 +4568,10 @@
           "wrapRich",
           "lowerList"
         ],
+        "menu": [
+          "wrapRich",
+          "lowerMenu"
+        ],
         "metric": "lowerMetric",
         "nav": [
           "wrapRich",
@@ -4574,6 +4583,14 @@
             "quote",
             "number"
           ]
+        ],
+        "palette": [
+          "wrapRich",
+          "lowerPalette"
+        ],
+        "popover": [
+          "wrapRich",
+          "lowerPopover"
         ],
         "progress": "lowerProgress",
         "proof": [
@@ -4688,7 +4705,15 @@
           "lowerTextarea"
         ],
         "timeline": "lowerTimeline",
+        "toast": [
+          "wrapRich",
+          "lowerToast"
+        ],
         "toggle": "lowerToggle",
+        "tooltip": [
+          "wrapRich",
+          "lowerTooltip"
+        ],
         "why": [
           "lambda",
           [

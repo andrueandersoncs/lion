@@ -11,7 +11,7 @@ import { reconcileOp as __barrel_1 } from "./vdom-kernel.ts";
 export { makeUiBindings } from "./bindings.ts";
 export { renderUi, type RenderUiOptions } from "./dom.ts";
 export { isPropsRecord, isUiNode, normalizeChildren, UI_KINDS, type UiChild, type UiKind, type UiNode, type UiProps } from "./types.ts";
-export { canReuseDomNode, isSafeHrefProtocol, isVoidHtmlTag, reconcileOp, shouldSyncInputValue } from "./vdom-kernel.ts";
+export { canReuseDomNode, isSafeHrefProtocol, isVoidHtmlTag, reconcileOp, shouldPatchChildren, shouldSyncInputValue } from "./vdom-kernel.ts";
 
 /** Static ESM registry of verified kernel entry points registered via `registerIn`. */
 export const UI_KERNEL_EXPORTS: Readonly<Record<string, unknown>> = { "reconcileOp": __barrel_1 };

@@ -7,6 +7,7 @@
  * - [prove] reconcileOp replaces when tag, namespace, or key differs and mounts when absent (proved: true, proof/valid?: true)
  * - [prove] shouldSyncInputValue never clobbers a focused text input and always syncs range sliders when value changes (proved: true, proof/valid?: true)
  * - [prove] isSafeHrefProtocol accepts safe URLs and rejects javascript:, data:, and vbscript: schemes (proved: true, proof/valid?: true)
+ * - [prove] shouldPatchChildren preserves reused opaque island children and patches normal or newly mounted nodes (proved: true, proof/valid?: true)
  * - [prove] isVoidHtmlTag classifies HTML5 void elements vs container elements (proved: true, proof/valid?: true)
  */
 
@@ -32,6 +33,10 @@ export const shouldSyncInputValue = (skipWhenFocused: boolean, isFocused: boolea
 /** Fail-closed allowlist for hyperlink hrefs: accepts only https://, http://, root-relative /, and fragment # targets. */
 export const isSafeHrefProtocol = (href: string): boolean =>
   (href).startsWith("https://") || (href).startsWith("http://") || (href).startsWith("/") || (href).startsWith("#");
+
+/** Returns true iff patchDom should reconcile children of an element: always true for normal nodes, true on initial mount of an opaque island, and false when reusing an opaque host-owned island so host-managed children are never clobbered. */
+export const shouldPatchChildren = (preserveChildren: boolean, isNew: boolean): boolean =>
+  !(preserveChildren) || isNew;
 
 /** Returns true for HTML5 void elements that must not emit a closing tag during SSR serialization. */
 export const isVoidHtmlTag = (tag: string): boolean =>

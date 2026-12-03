@@ -238,6 +238,10 @@
 - kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation. (`outer-kernel-differential-testing` is `enabled`)
 - Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0. (`outer-pure-ceiling-zero` is `ratcheted-zero`)
 - policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json. (`spec-native-policy-queries` is `enforced`)
+- Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl (`repl-unused-shadcn-pruned` is `supported`)
+- typed async browser host ports + global keyboard shortcuts (`ui-browser-async-ports-and-shortcuts` is `supported`)
+- native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast) (`ui-native-dialog-and-popover` is `supported`)
+- adds formally verified opaque island child preservation (`ui-opaque-island-preserved` is `supported`)
 
 ### Fixed
 
@@ -465,6 +469,7 @@
 - Sync research/steps/00-core.json with skills/lion-research/assets/core.json by adding obligation, closed_obligation, and open_obligation (with certified ontology metadata, the closed-obligation status invariant, and the open_obligation rule), and enforce permanent parity via a standalone modular policy invariant in policy/invariants/research-core-parity.json and packages/metrics/src/policy/research-core-parity.ts. Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4). Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json. (`research-core-parity-and-history-day-cache`: `sync-research-core-parity-local-day-cache-and-spec-first-guideline` over `run-scoped-obligation-duplication`, `unkeyed-midnight-history-cache`, `ephemeral-chat-lessons`)
 - Extend bun run extract to recursively discover specs/<pkg>/**/*.lion.json (preserving --changed and transitive fromSpec tracking), drive .gitattributes merge=lion-generated and biome.jsonc exclusions from a single policy/spec-targets.json manifest, synthesize declarative static ESM barrels and registries in extract-ts-core.ts and specs/lion-compiler.lion.json (verified by Stage 1 === Stage 2 === Stage 0 bootstrap), and enforce a per-package thin host-boundary ratchet with acyclic staged bootstrap in policy/invariants/outer-host-boundary.json. (`multi-package-spec-extraction-design`: `multi-package-spec-extraction-and-declarative-esm-barrels` over `flat-specs-and-manual-exclusions`, `runtime-dynamic-import-auto-discovery`)
 - Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json. (`outer-pure-spec-extraction-design`: `outer-pure-spec-extraction-and-spec-native-policy` over `handwritten-outer-pure-ts`)
+- prune the 31 unused shadcn files and 24 unused deps from @lionlang/repl and upgrade @lionlang/ui (`ui-upgrades-and-repl-prune-design`: `ui-upgrades-and-repl-prune` over `keep-unused-shadcn-and-div-dialog`)
 
 ### Rules
 
@@ -755,6 +760,10 @@
 - enforce permanent parity via a standalone modular policy invariant in policy/invariants/research-core-parity.json and packages/metrics/src/policy/research-core-parity.ts. (rule `research-core-relation-parity`)
 - Recursive specs/<pkg>/**/*.lion.json discovery and single policy/spec-targets.json manifest sync drive .gitattributes merge=lion-generated and biome.jsonc generated-target exclusions automatically. (rule `spec-target-manifest-single-source`)
 - Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0. (rule `outer-pure-modules-spec-extracted`)
+- Deletes 31 unused shadcn components (4,383 lines) and 24 unused dependencies from @lionlang/repl (rule `repl-unused-shadcn-pruned-invariant`)
+- typed async browser host ports + global keyboard shortcuts (rule `ui-browser-async-ports-and-shortcuts-invariant`)
+- native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast) (rule `ui-native-dialog-and-popover-invariant`)
+- adds formally verified opaque island child preservation (rule `ui-opaque-island-preserved-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

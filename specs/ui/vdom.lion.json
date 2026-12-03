@@ -2,19 +2,20 @@
   "module": "ui-vdom",
   "target": "packages/ui/src/vdom.ts",
   "tier": "compiled-module",
-  "description": "Virtual DOM reconciler and XSS-safe HTML serializer for @lionlang/ui.",
+  "description": "Virtual DOM reconciler with verified opaque island preservation, native <dialog>.showModal() focus restoration, Popover API sync, and XSS-safe HTML serializer for @lionlang/ui.",
   "imports": [
     {
       "from": "./vdom-kernel.ts",
       "names": [
         "isVoidHtmlTag",
         "reconcileOp",
+        "shouldPatchChildren",
         "shouldSyncInputValue"
       ]
     }
   ],
   "interfaces": {
-    "DomElementVNode": "{\n  readonly attrs?:\n    | Readonly<Record<string, string | number | boolean | undefined>>\n    | undefined;\n  readonly checked?: boolean | undefined;\n  readonly children?: readonly DomVChild[] | undefined;\n  readonly className?: string | undefined;\n  readonly dataset?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly disabled?: boolean | undefined;\n  readonly events?:\n    | Readonly<Record<string, DomEventHandler | undefined>>\n    | undefined;\n  readonly hidden?: boolean | undefined;\n  /** Applied only when mounting a new `<details>` element so user toggles persist. */\n  readonly initialOpen?: boolean | undefined;\n  readonly key?: string | undefined;\n  readonly ns?: \"html\" | \"svg\" | undefined;\n  /** When true, value sync is skipped while this element has focus (text/number/textarea). */\n  readonly skipValueWhenFocused?: boolean | undefined;\n  readonly style?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly tabIndex?: number | undefined;\n  readonly tag: string;\n  readonly type?: string | undefined;\n  readonly value?: string | undefined;\n}",
+    "DomElementVNode": "{\n  readonly attrs?:\n    | Readonly<Record<string, string | number | boolean | undefined>>\n    | undefined;\n  readonly checked?: boolean | undefined;\n  readonly children?: readonly DomVChild[] | undefined;\n  readonly className?: string | undefined;\n  readonly dataset?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly disabled?: boolean | undefined;\n  readonly events?:\n    | Readonly<Record<string, DomEventHandler | undefined>>\n    | undefined;\n  readonly hidden?: boolean | undefined;\n  /** Applied only when mounting a new `<details>` element so user toggles persist. */\n  readonly initialOpen?: boolean | undefined;\n  readonly key?: string | undefined;\n  /** Controls native `<dialog>.showModal()` / `.close()` with focus restoration on close. */\n  readonly modalOpen?: boolean | undefined;\n  readonly ns?: \"html\" | \"svg\" | undefined;\n  /** Controls native Popover API `showPopover()` / `hidePopover()` visibility. */\n  readonly popoverOpen?: boolean | undefined;\n  /** When true (e.g. opaque `ui/island`), host-managed children are preserved across re-renders. */\n  readonly preserveChildren?: boolean | undefined;\n  /** When true, value sync is skipped while this element has focus (text/number/textarea). */\n  readonly skipValueWhenFocused?: boolean | undefined;\n  readonly style?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly tabIndex?: number | undefined;\n  readonly tag: string;\n  readonly type?: string | undefined;\n  readonly value?: string | undefined;\n}",
     "private:NodeMeta": "{\n  attrs: Set<string>;\n  dataset: Set<string>;\n  events: Map<string, DomEventHandler>;\n  key: string;\n  ns: \"html\" | \"svg\";\n  styles: Set<string>;\n  tag: string;\n  wiredEvents: Set<string>;\n}"
   },
   "types": {
@@ -39,8 +40,16 @@
       "value": [
         "new",
         "WeakMap<Element, NodeMeta>"
-      ],
-      "afterFunctions": true
+      ]
+    },
+    {
+      "name": "DIALOG_PREV_FOCUS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "WeakMap<Element, Element | null>"
+      ]
     }
   ],
   "functions": [
@@ -1120,6 +1129,521 @@
       ]
     },
     {
+      "name": "syncDialogModal",
+      "export": false,
+      "params": [
+        [
+          "el",
+          "Element"
+        ],
+        [
+          "wantOpen",
+          "boolean"
+        ],
+        [
+          "doc",
+          "Document"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "dialogEl",
+          [
+            "as",
+            "el",
+            "HTMLDialogElement & {\n    close?: () => void;\n    isConnected?: boolean;\n    open?: boolean;\n    showModal?: () => void;\n  }"
+          ]
+        ],
+        [
+          "if",
+          "wantOpen",
+          [
+            "block",
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".",
+                  "dialogEl",
+                  "open"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "DIALOG_PREV_FOCUS",
+                    "set",
+                    "el",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "doc",
+                        "activeElement"
+                      ],
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "dialogEl",
+                          "isConnected"
+                        ],
+                        false
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          ".",
+                          "dialogEl",
+                          "showModal"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "function"
+                      ]
+                    ]
+                  ],
+                  [
+                    "try",
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "dialogEl",
+                        "showModal"
+                      ]
+                    ],
+                    "",
+                    [
+                      "set-prop!",
+                      "dialogEl",
+                      "open",
+                      true
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "dialogEl",
+                    "open",
+                    true
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "dialogEl",
+            "open"
+          ],
+          [
+            "block",
+            [
+              "if",
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "dialogEl",
+                    "close"
+                  ]
+                ],
+                [
+                  "quote",
+                  "function"
+                ]
+              ],
+              [
+                "try",
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "dialogEl",
+                    "close"
+                  ]
+                ],
+                "",
+                [
+                  "set-prop!",
+                  "dialogEl",
+                  "open",
+                  false
+                ]
+              ],
+              [
+                "set-prop!",
+                "dialogEl",
+                "open",
+                false
+              ]
+            ],
+            [
+              "define",
+              "prev",
+              [
+                ".call",
+                "DIALOG_PREV_FOCUS",
+                "get",
+                "el"
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "DIALOG_PREV_FOCUS",
+                "delete",
+                "el"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                "prev",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      [
+                        "as",
+                        "prev",
+                        "HTMLElement"
+                      ],
+                      "focus"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "function"
+                  ]
+                ]
+              ],
+              [
+                "try",
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    [
+                      "as",
+                      "prev",
+                      "HTMLElement"
+                    ],
+                    "focus"
+                  ]
+                ],
+                "",
+                [
+                  "block"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isPopoverCurrentlyOpen",
+      "export": false,
+      "params": [
+        [
+          "el",
+          "Element"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              [
+                ".",
+                "el",
+                "matches"
+              ]
+            ],
+            [
+              "quote",
+              "function"
+            ]
+          ],
+          [
+            "try",
+            [
+              "if",
+              [
+                ".call",
+                "el",
+                "matches",
+                [
+                  "quote",
+                  ":popover-open"
+                ]
+              ],
+              [
+                "return",
+                true
+              ]
+            ],
+            "",
+            [
+              "block"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "=",
+            [
+              "?.",
+              [
+                ".",
+                [
+                  "as",
+                  "el",
+                  "HTMLElement"
+                ],
+                "dataset"
+              ],
+              "popoverOpen"
+            ],
+            [
+              "quote",
+              "true"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "syncPopoverState",
+      "export": false,
+      "params": [
+        [
+          "el",
+          "Element"
+        ],
+        [
+          "wantOpen",
+          "boolean"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "htmlEl",
+          [
+            "as",
+            "el",
+            "HTMLElement & {\n    hidePopover?: () => void;\n    isConnected?: boolean;\n    showPopover?: () => void;\n  }"
+          ]
+        ],
+        [
+          "define",
+          "currentlyOpen",
+          [
+            "isPopoverCurrentlyOpen",
+            "el"
+          ]
+        ],
+        [
+          "if",
+          "wantOpen",
+          [
+            "block",
+            [
+              "if",
+              [
+                "not",
+                "currentlyOpen"
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "htmlEl",
+                          "isConnected"
+                        ],
+                        false
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          ".",
+                          "htmlEl",
+                          "showPopover"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "function"
+                      ]
+                    ]
+                  ],
+                  [
+                    "try",
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "htmlEl",
+                        "showPopover"
+                      ]
+                    ],
+                    "",
+                    [
+                      "block"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "htmlEl",
+                    "dataset"
+                  ],
+                  [
+                    "set-prop!",
+                    [
+                      ".",
+                      "htmlEl",
+                      "dataset"
+                    ],
+                    "popoverOpen",
+                    [
+                      "quote",
+                      "true"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          "currentlyOpen",
+          [
+            "block",
+            [
+              "if",
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "htmlEl",
+                    "hidePopover"
+                  ]
+                ],
+                [
+                  "quote",
+                  "function"
+                ]
+              ],
+              [
+                "try",
+                [
+                  "stmt",
+                  [
+                    ".call",
+                    "htmlEl",
+                    "hidePopover"
+                  ]
+                ],
+                "",
+                [
+                  "block"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".",
+                "htmlEl",
+                "dataset"
+              ],
+              [
+                "set-prop!",
+                [
+                  ".",
+                  "htmlEl",
+                  "dataset"
+                ],
+                "popoverOpen",
+                [
+                  "quote",
+                  "false"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "syncDomProps",
       "export": false,
       "params": [
@@ -1138,6 +1662,10 @@
         [
           "isNew",
           "boolean"
+        ],
+        [
+          "postAttach",
+          "(() => void)[]"
         ]
       ],
       "returns": "void",
@@ -1437,6 +1965,99 @@
               ]
             ]
           ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "vnode",
+                "modalOpen"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "wantOpen",
+              [
+                ".",
+                "vnode",
+                "modalOpen"
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "postAttach",
+                "push",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "syncDialogModal",
+                    "el",
+                    "wantOpen",
+                    "doc"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "vnode",
+                "popoverOpen"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "wantPopover",
+              [
+                ".",
+                "vnode",
+                "popoverOpen"
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "postAttach",
+                "push",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "syncPopoverState",
+                    "el",
+                    "wantPopover"
+                  ]
+                ]
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -1613,6 +2234,10 @@
         [
           "doc",
           "Document"
+        ],
+        [
+          "postAttach",
+          "(() => void)[]"
         ]
       ],
       "returns": "void",
@@ -1736,7 +2361,8 @@
               "patchNode",
               "child",
               "doc",
-              "existing"
+              "existing",
+              "postAttach"
             ]
           ],
           [
@@ -1824,8 +2450,12 @@
           "Document"
         ],
         [
-          "existing?",
-          "ChildNode"
+          "existing",
+          "ChildNode | undefined"
+        ],
+        [
+          "postAttach",
+          "(() => void)[]"
         ]
       ],
       "returns": "Node",
@@ -2128,7 +2758,8 @@
                 "el",
                 "vnode",
                 "doc",
-                "isNew"
+                "isNew",
+                "postAttach"
               ]
             ],
             [
@@ -2143,22 +2774,39 @@
           ]
         ],
         [
-          "stmt",
+          "if",
           [
-            "patchChildList",
-            "el",
+            "shouldPatchChildren",
             [
               "??",
               [
                 ".",
                 "vnode",
-                "children"
+                "preserveChildren"
               ],
-              [
-                "array/make"
-              ]
+              false
             ],
-            "doc"
+            "isNew"
+          ],
+          [
+            "stmt",
+            [
+              "patchChildList",
+              "el",
+              [
+                "??",
+                [
+                  ".",
+                  "vnode",
+                  "children"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              "doc",
+              "postAttach"
+            ]
           ]
         ],
         [
@@ -2210,12 +2858,21 @@
         ],
         [
           "define",
+          "postAttach",
+          [
+            "array/make"
+          ],
+          "(() => void)[]"
+        ],
+        [
+          "define",
           "next",
           [
             "patchNode",
             "vnode",
             "doc",
-            "existing"
+            "existing",
+            "postAttach"
           ]
         ],
         [
@@ -2280,6 +2937,17 @@
                 "lastElementChild"
               ],
               "remove"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "runHook",
+          "postAttach",
+          [
+            "stmt",
+            [
+              "runHook"
             ]
           ]
         ]
@@ -2734,9 +3402,17 @@
         [
           "if",
           [
-            ".",
-            "vnode",
-            "initialOpen"
+            "or",
+            [
+              ".",
+              "vnode",
+              "initialOpen"
+            ],
+            [
+              ".",
+              "vnode",
+              "modalOpen"
+            ]
           ],
           [
             "stmt",
