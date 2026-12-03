@@ -1181,9 +1181,11 @@ export const EXPRESSIONS: readonly Expression[] = [
   },
   {
     name: "db/as-of temporal view",
+    // Cutoff >= all prelude/setup transactions so the row is invariant under
+    // `snapshot` single-batch compaction while exercising `viewDatabaseAsOf`.
     form: [
       "db/as-of",
-      1,
+      100,
       [
         "lambda",
         [],

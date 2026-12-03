@@ -1,8 +1,9 @@
 /**
- * Modular TypeScript-AST policy extension enforcing parity between canonical
- * `REPO_FILE_OPS` / `REPO_PATH_OPS` in `packages/history/src/repo.ts` and every
- * static probe-op consumer (`packages/history/src/cache.ts`,
- * `packages/metrics/src/at-risk.ts`, `packages/site-runtime/src/doc-probes.ts`).
+ * Modular policy extension enforcing parity between canonical `REPO_FILE_OPS` /
+ * `REPO_PATH_OPS` in `packages/history/src/repo.ts` and every static probe-op
+ * consumer (`packages/history/src/cache.ts`, `packages/metrics/src/at-risk.ts`,
+ * `packages/site-runtime/src/doc-probes.ts`), parsed via the TypeScript
+ * compiler AST (`ts.createSourceFile`) rather than regexes.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,18 +16,17 @@ const AT_RISK_SRC_PATH = "packages/metrics/src/at-risk.ts";
 const DOC_PROBES_SRC_PATH = "packages/site-runtime/src/doc-probes.ts";
 
 const unwrapExpression = (expr: ts.Expression): ts.Expression => {
-  let cur = expr;
-  while (
-    ts.isAsExpression(cur) ||
-    ts.isSatisfiesExpression(cur) ||
-    ts.isParenthesizedExpression(cur)
+  if (
+    ts.isAsExpression(expr) ||
+    ts.isSatisfiesExpression(expr) ||
+    ts.isParenthesizedExpression(expr)
   ) {
-    cur = cur.expression;
+    return unwrapExpression(expr.expression);
   }
-  return cur;
+  return expr;
 };
 
-const findVariableInitializer = (
+const findConstInitializer = (
   sf: ts.SourceFile,
   constName: string
 ): ts.Expression | undefined => {
@@ -47,78 +47,56 @@ const findVariableInitializer = (
   return undefined;
 };
 
-const collectStringLiteralsFromArray = (
-  arr: ts.ArrayLiteralExpression
-): {
-  readonly literals: readonly string[];
-  readonly spreads: readonly string[];
-} => {
-  const literals: string[] = [];
-  const spreads: string[] = [];
-  for (const el of arr.elements) {
-    const inner = unwrapExpression(el);
-    if (
-      ts.isStringLiteral(inner) ||
-      ts.isNoSubstitutionTemplateLiteral(inner)
-    ) {
-      literals.push(inner.text);
-    } else if (ts.isSpreadElement(inner)) {
-      const target = unwrapExpression(inner.expression);
-      if (ts.isIdentifier(target)) {
-        spreads.push(target.text);
+const extractArrayElements = (
+  expr: ts.Expression
+): { readonly literals: string[]; readonly spreads: string[] } => {
+  const unwrapped = unwrapExpression(expr);
+  if (ts.isArrayLiteralExpression(unwrapped)) {
+    const literals: string[] = [];
+    const spreads: string[] = [];
+    for (const element of unwrapped.elements) {
+      if (ts.isStringLiteralLike(element)) {
+        literals.push(element.text);
+      } else if (
+        ts.isSpreadElement(element) &&
+        ts.isIdentifier(element.expression)
+      ) {
+        spreads.push(element.expression.text);
       }
     }
-  }
-  return { literals, spreads };
-};
-
-const extractArrayOrSetElements = (
-  expr: ts.Expression | undefined
-): {
-  readonly literals: readonly string[];
-  readonly spreads: readonly string[];
-} => {
-  if (expr === undefined) {
-    return { literals: [], spreads: [] };
-  }
-  const inner = unwrapExpression(expr);
-  if (ts.isArrayLiteralExpression(inner)) {
-    return collectStringLiteralsFromArray(inner);
+    return { literals, spreads };
   }
   if (
-    ts.isNewExpression(inner) &&
-    ts.isIdentifier(inner.expression) &&
-    inner.expression.text === "Set" &&
-    inner.arguments !== undefined &&
-    inner.arguments.length === 1
+    ts.isNewExpression(unwrapped) &&
+    ts.isIdentifier(unwrapped.expression) &&
+    unwrapped.expression.text === "Set" &&
+    unwrapped.arguments?.[0] !== undefined
   ) {
-    const arg = inner.arguments[0];
-    if (arg !== undefined) {
-      const unwrappedArg = unwrapExpression(arg);
-      if (ts.isArrayLiteralExpression(unwrappedArg)) {
-        return collectStringLiteralsFromArray(unwrappedArg);
-      }
-    }
+    return extractArrayElements(unwrapped.arguments[0]);
   }
   return { literals: [], spreads: [] };
 };
 
 /**
- * Extracts sorted unique string literals declared inside `const <name> = [...]`
- * (or `new Set([...])`) via the TypeScript compiler AST (`ts.createSourceFile`).
+ * Extracts quoted string literals declared inside `const <name> = [...]`
+ * (or `new Set([...])`) in a TypeScript source file using `ts.createSourceFile`.
  */
 export const extractConstStringArray = (
   source: string,
   constName: string
 ): readonly string[] => {
   const sf = ts.createSourceFile(
-    "probe-ops.ts",
+    "source.ts",
     source,
     ts.ScriptTarget.Latest,
     true
   );
-  const init = findVariableInitializer(sf, constName);
-  return [...new Set(extractArrayOrSetElements(init).literals)].sort();
+  const init = findConstInitializer(sf, constName);
+  if (init === undefined) {
+    return [];
+  }
+  const { literals } = extractArrayElements(init);
+  return [...new Set(literals)].sort();
 };
 
 const readIfPresent = (
@@ -141,82 +119,81 @@ const extractCanonicalOps = (
     ts.ScriptTarget.Latest,
     true
   );
-  const fileInfo = extractArrayOrSetElements(
-    findVariableInitializer(sf, "REPO_FILE_OPS")
-  );
-  const fileOps = [...new Set(fileInfo.literals)].sort();
-  const pathInfo = extractArrayOrSetElements(
-    findVariableInitializer(sf, "REPO_PATH_OPS")
-  );
-  const spreadsFileOps = pathInfo.spreads.includes("REPO_FILE_OPS");
+  const fileInit = findConstInitializer(sf, "REPO_FILE_OPS");
+  const pathInit = findConstInitializer(sf, "REPO_PATH_OPS");
+  const fileOps =
+    fileInit === undefined
+      ? []
+      : [...new Set(extractArrayElements(fileInit).literals)].sort();
+  const pathParts =
+    pathInit === undefined
+      ? { literals: [], spreads: [] }
+      : extractArrayElements(pathInit);
+  const spreadsFileOps = pathParts.spreads.includes("REPO_FILE_OPS");
   const pathOps = [
-    ...new Set([...(spreadsFileOps ? fileOps : []), ...pathInfo.literals]),
+    ...new Set([...(spreadsFileOps ? fileOps : []), ...pathParts.literals]),
   ].sort();
   return { fileOps, pathOps };
 };
 
-const importsRepoOpConstant = (
-  sf: ts.SourceFile,
-  symbol: "REPO_FILE_OPS" | "REPO_PATH_OPS"
-): boolean => {
+const importsRepoCanonicalOps = (sf: ts.SourceFile): boolean => {
   for (const stmt of sf.statements) {
     if (
-      ts.isImportDeclaration(stmt) &&
-      ts.isStringLiteral(stmt.moduleSpecifier) &&
-      stmt.moduleSpecifier.text === "./repo.ts" &&
-      stmt.importClause?.namedBindings !== undefined &&
-      ts.isNamedImports(stmt.importClause.namedBindings)
+      !(
+        ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)
+      ) ||
+      stmt.moduleSpecifier.text !== "./repo.ts"
     ) {
-      for (const el of stmt.importClause.namedBindings.elements) {
-        if ((el.propertyName ?? el.name).text === symbol) {
-          return true;
-        }
+      continue;
+    }
+    const bindings = stmt.importClause?.namedBindings;
+    if (bindings === undefined || !ts.isNamedImports(bindings)) {
+      continue;
+    }
+    for (const spec of bindings.elements) {
+      const imported = spec.propertyName?.text ?? spec.name.text;
+      if (imported === "REPO_FILE_OPS" || imported === "REPO_PATH_OPS") {
+        return true;
       }
     }
   }
   return false;
 };
 
-const isSetFromCanonicalRepoOps = (
-  init: ts.Expression | undefined,
-  importsFileOps: boolean,
-  importsPathOps: boolean
-): boolean => {
-  if (init === undefined) {
-    return false;
-  }
-  const inner = unwrapExpression(init);
-  if (
-    !(
-      ts.isNewExpression(inner) &&
-      ts.isIdentifier(inner.expression) &&
-      inner.expression.text === "Set" &&
-      inner.arguments !== undefined &&
-      inner.arguments.length === 1
-    )
-  ) {
-    return false;
-  }
-  const arg = inner.arguments[0];
-  if (arg === undefined) {
-    return false;
-  }
-  const unwrappedArg = unwrapExpression(arg);
-  if (
-    importsFileOps &&
-    ts.isIdentifier(unwrappedArg) &&
-    unwrappedArg.text === "REPO_FILE_OPS"
-  ) {
+const isCanonicalSetArg = (arg: ts.Expression): boolean => {
+  const unwrapped = unwrapExpression(arg);
+  if (ts.isIdentifier(unwrapped) && unwrapped.text === "REPO_FILE_OPS") {
     return true;
   }
   return (
-    importsPathOps &&
-    ts.isCallExpression(unwrappedArg) &&
-    ts.isPropertyAccessExpression(unwrappedArg.expression) &&
-    ts.isIdentifier(unwrappedArg.expression.expression) &&
-    unwrappedArg.expression.expression.text === "REPO_PATH_OPS" &&
-    unwrappedArg.expression.name.text === "filter"
+    ts.isCallExpression(unwrapped) &&
+    ts.isPropertyAccessExpression(unwrapped.expression) &&
+    ts.isIdentifier(unwrapped.expression.expression) &&
+    unwrapped.expression.expression.text === "REPO_PATH_OPS" &&
+    unwrapped.expression.name.text === "filter"
   );
+};
+
+const constructsSetFromCanonicalOps = (sf: ts.SourceFile): boolean => {
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) {
+      return;
+    }
+    if (
+      ts.isNewExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "Set" &&
+      node.arguments?.[0] !== undefined &&
+      isCanonicalSetArg(node.arguments[0])
+    ) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return found;
 };
 
 const extractCacheOps = (
@@ -229,15 +206,10 @@ const extractCacheOps = (
     ts.ScriptTarget.Latest,
     true
   );
-  const importsFileOps = importsRepoOpConstant(sf, "REPO_FILE_OPS");
-  const importsPathOps = importsRepoOpConstant(sf, "REPO_PATH_OPS");
-  const init =
-    findVariableInitializer(sf, "CACHE_READ_OPS") ??
-    findVariableInitializer(sf, "READ_OPS");
-  if (isSetFromCanonicalRepoOps(init, importsFileOps, importsPathOps)) {
+  if (importsRepoCanonicalOps(sf) && constructsSetFromCanonicalOps(sf)) {
     return canonicalFileOps;
   }
-  return [...new Set(extractArrayOrSetElements(init).literals)].sort();
+  return extractConstStringArray(cacheSource, "READ_OPS");
 };
 
 /** Collects `canonical_repo_probe_op`, `repo_probe_op_consumer`, and `consumer_repo_probe_op` atoms. */

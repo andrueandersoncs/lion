@@ -21,14 +21,16 @@ export const discoverPolicyExtensionFiles = (
   if (!existsSync(dir)) {
     return [];
   }
-  return readdirSync(dir)
+  return readdirSync(dir, { withFileTypes: true })
     .filter(
-      (file) =>
-        file.endsWith(".ts") &&
-        !file.endsWith(".test.ts") &&
-        !file.endsWith(".d.ts") &&
-        !EXCLUDED_EXTENSION_FILES.has(file)
+      (entry) =>
+        entry.isFile() &&
+        entry.name.endsWith(".ts") &&
+        !entry.name.endsWith(".test.ts") &&
+        !entry.name.endsWith(".d.ts") &&
+        !EXCLUDED_EXTENSION_FILES.has(entry.name)
     )
+    .map((entry) => entry.name)
     .sort();
 };
 
@@ -45,6 +47,41 @@ export const isPolicyExtensionSpec = (
     candidate.name.length > 0 &&
     typeof candidate.collectAtoms === "function"
   );
+};
+
+/**
+ * Strictly imports every discovered policy extension module in `dir`,
+ * validating that each exports at least one `PolicyExtensionSpec` and that all
+ * extension names are unique.
+ */
+export const loadPolicyExtensions = async (
+  dir: string = import.meta.dirname
+): Promise<readonly PolicyExtensionSpec[]> => {
+  const files = discoverPolicyExtensionFiles(dir);
+  const loaded: PolicyExtensionSpec[] = [];
+  const seenNames = new Set<string>();
+  for (const file of files) {
+    const mod = (await import(pathToFileURL(join(dir, file)).href)) as Record<
+      string,
+      unknown
+    >;
+    const specs = Object.values(mod).filter(isPolicyExtensionSpec);
+    if (specs.length === 0) {
+      throw new Error(
+        `Policy extension module ${file} exports no PolicyExtensionSpec object.`
+      );
+    }
+    for (const spec of specs) {
+      if (seenNames.has(spec.name)) {
+        throw new Error(
+          `Duplicate PolicyExtensionSpec name "${spec.name}" exported by ${file}.`
+        );
+      }
+      seenNames.add(spec.name);
+      loaded.push(spec);
+    }
+  }
+  return loaded.sort((a, b) => a.name.localeCompare(b.name));
 };
 
 /**

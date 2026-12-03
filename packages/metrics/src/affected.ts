@@ -63,6 +63,8 @@ export interface Change {
   readonly files: readonly string[];
   readonly functions?: readonly (readonly [string, string])[];
   readonly id: string;
+  /** New files inside packages whose static/directory consumers are fully mapped. */
+  readonly scopedNewFiles?: readonly (readonly [string, readonly string[]])[];
   /** Root JSON config files whose diff is scoped to specific workspace packages instead of every test. */
   readonly scopedRoot?: readonly (readonly [string, readonly string[]])[];
   readonly whole?: readonly string[];
@@ -922,6 +924,18 @@ export const programOf = (
     ...fact(
       "new_file",
       newFiles.map((f) => [f])
+    ),
+    ...fact(
+      "scoped_new_file",
+      asked.flatMap((c) => (c.scopedNewFiles ?? []).map(([f]) => [c.id, f]))
+    ),
+    ...fact(
+      "new_file_consumer",
+      asked.flatMap((c) =>
+        (c.scopedNewFiles ?? []).flatMap(([f, consumers]) =>
+          consumers.map((consumer) => [c.id, f, consumer])
+        )
+      )
     ),
     ...fact(
       "non_runtime_root_file",

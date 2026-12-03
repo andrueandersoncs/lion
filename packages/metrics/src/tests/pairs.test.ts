@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect } from "effect";
+import { Arbitrary, Effect, Schema } from "effect";
 import { type Cell, runGrid } from "../grid.ts";
 import { EXPRESSIONS, X } from "../grid-cases.ts";
 import { evaluate, load } from "../lion.ts";
@@ -148,6 +148,52 @@ describe("pairs of the grid's rows", () => {
         expect(isData(value)).toBe(writes);
         expect(isData([value, { v: value }])).toBe(writes);
       })
+  );
+
+  it.effect.prop(
+    "db/* temporal and filtered views compose with relation-reading expressions without snapshot surprises",
+    {
+      dbRow: element(
+        EXPRESSIONS.filter((e) =>
+          [
+            "db/pull projection",
+            "db/as-of temporal view",
+            "db/filter predicate view",
+            "range-indexed find",
+          ].includes(e.name)
+        )
+      ),
+      relRow: element(
+        EXPRESSIONS.filter((e) =>
+          [
+            "aggregate of a find",
+            "find",
+            "assuming",
+            "goal",
+            "weighted graph influence",
+          ].includes(e.name)
+        )
+      ),
+      swap: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ dbRow, relRow, swap }) =>
+      Effect.gen(function* () {
+        const [outer, inner] = swap ? [relRow, dbRow] : [dbRow, relRow];
+        const cells = yield* pairOf(
+          yield* Effect.promise(() => lion),
+          outer,
+          inner
+        );
+        const known = yield* Effect.promise(() => singles);
+        expect(
+          cells
+            .filter((cell) => isSurprise(cell, known))
+            .map(
+              (cell) => `${cell.expression} in ${cell.position}: ${cell.detail}`
+            )
+        ).toStrictEqual([]);
+      }),
+    { arbitrary: { runs: 25 } }
   );
 
   it.effect.prop(

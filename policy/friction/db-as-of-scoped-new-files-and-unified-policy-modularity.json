@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "db-as-of-grid-row-tx1-snapshot-surprise",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/tests/pairs.test.ts",
+      "probe:db-as-of-snapshot-pair-interop"
+    ],
+    [
+      "friction_lesson",
+      "new-file-full-package-affected-blast-radius",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/affected.ts",
+      "probe:affected-new-file-consumer-scoping"
+    ],
+    [
+      "friction_lesson",
+      "duplicate-policy-modularity-extensions",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/policy/policy-modularity.ts",
+      "probe:policy-modularity-single-canonical-extension"
+    ]
+  ]
+]
