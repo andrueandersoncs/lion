@@ -1,9 +1,11 @@
 // Generated from specs/metrics/spec-grammar-rules.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Canonical Lion spec authoring guard tables and actionable diagnostic formatters for extract-ts.
+ * Canonical Lion spec authoring guard tables, whole-class spec schema validator, empty-generic collection guard, and actionable diagnostic formatters for extract-ts.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
+
+import { nearestNameInSorted } from "@lionlang/core/evaluation/edit-distance-kernel";
 
 export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!=": "use [\"not\", [\"=\", a, b]]", "!==": "use [\"not\", [\"=\", a, b]]", "&&": "use [\"and\", ...]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "||": "use [\"or\", ...]" };
 
@@ -20,6 +22,12 @@ const LEADING_DOTS_REGEX = /^\.\.\./;
 const TRAILING_OPT_REGEX = /\?$/;
 
 export const STATEMENT_IN_EXPR_HINTS: Readonly<Record<string, string>> = { "block": "use [\"begin\", ...] when an expression value is needed, or place [\"block\", ...] in statement position", "define": "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]", "if": "use [\"cond\", [test, thenExpr], [\"else\", elseExpr]] in expression position", "let": "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]" };
+
+export const EMPTY_GENERIC_COLLECTIONS: Readonly<Record<string, string>> = { "Map": "Map<K, V>", "Set": "Set<T>", "WeakMap": "WeakMap<K, V>", "WeakSet": "WeakSet<T>" };
+
+export const SPEC_SCHEMA_ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = { "barrel": ["entries", "registries"], "barrelEntry": ["export", "from", "key", "reExportNames", "reExportTypeNames", "registry"], "barrelRegistry": ["doc", "kind", "name", "type"], "class": ["abstract", "afterFunctions", "doc", "export", "extends", "fields", "implements", "methods", "name", "typeParams"], "classField": ["doc", "init", "modifiers", "name", "optional", "type"], "classMethod": ["async", "body", "doc", "generator", "kind", "localNames", "modifiers", "name", "params", "returns", "runtimeOnly", "typeParams"], "constant": ["afterFunctions", "doc", "export", "mutable", "name", "numericMode", "runtimeOnly", "type", "value"], "function": ["async", "body", "doc", "export", "functionDecl", "generator", "localNames", "name", "nullAsUndefined", "numericMode", "params", "returns", "runtimeOnly", "typeParams"], "import": ["from", "fromSpec", "lionAliases", "names", "typeNames"], "module": ["barrel", "classes", "constants", "description", "dynamicTypes", "exportNames", "fileDirectives", "functions", "imports", "interfaces", "module", "numericMode", "reExports", "registerIn", "statements", "target", "theorems", "tier", "types"], "reExport": ["from", "names", "typeNames"], "registerIn": ["barrel", "export", "key", "reExportNames", "reExportTypeNames", "registry"], "theorem": ["goal", "kind", "name", "spec"] };
+
+export const SPEC_SCHEMA_KEY_HINTS: Readonly<Record<string, string>> = { "import.default": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a default import", "import.namespace": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a namespace import", "theorem.quantified": "use \"goal\" for theorem statements (e.g. [\"not\", [\"exists\", [...], ...]])", "theorem.statement": "use \"goal\" instead of \"statement\"", "function.returnType": "use \"returns\" instead of \"returnType\"", "function.exported": "use \"export\" instead of \"exported\"", "constant.exported": "use \"export\" instead of \"exported\"" };
 
 export const extractBoundNames = (raw: unknown): readonly string[] => {
   if ((typeof raw) === "string") {
@@ -70,3 +78,112 @@ export const formatStatementInExprError = (where: string, head: string): string 
 
 export const formatUnknownSpecOperatorError = (where: string, head: string, suggestion: string | null): string =>
   suggestion !== null ? `${where}: unknown Lion spec operator "${head}" (did you mean "${suggestion}"?)` : `${where}: unknown Lion spec operator "${head}" (not in extract-ts-core SUPPORTED_SPEC_OPERATORS)`;
+
+const checkObjectKeys = (section: string, where: string, obj: unknown, errors: string[]): void => {
+  if (((typeof obj) !== "object") || (obj === null) || Array.isArray(obj)) {
+    return;
+  }
+  const allowed = SPEC_SCHEMA_ALLOWED_KEYS[section];
+  if (allowed === undefined) {
+    return;
+  }
+  const rec = obj as Record<string, unknown>;
+  for (const key of Object.keys(rec)) {
+    {
+      if (allowed.includes(key)) {
+        continue;
+      }
+      const hintKey = `${section}.${key}`;
+      const explicitHint = SPEC_SCHEMA_KEY_HINTS[hintKey];
+      if (explicitHint !== undefined) {
+        {
+          errors.push(`${where}: unknown ${section} key "${key}" (${explicitHint})`);
+          continue;
+        }
+      }
+      const suggestion = nearestNameInSorted(key, allowed, 3);
+      const suffix = suggestion !== null ? ` (did you mean "${suggestion}"?)` : ` (allowed: ${allowed.join(", ")})`;
+      errors.push(`${where}: unknown ${section} key "${key}"${suffix}`);
+    }
+  }
+};
+
+const checkArraySectionKeys = (section: string, label: string, items: unknown, errors: string[]): void => {
+  if (!(Array.isArray(items))) {
+    return;
+  }
+  for (let i = 0; i < items.length; i += 1) {
+    {
+      const item = items[i];
+      checkObjectKeys(section, `${label}[${i}]`, item, errors);
+    }
+  }
+};
+
+/** Validates keys across every declaration section of a LionModuleSpec against canonical allowed-key tables with hints and edit-distance suggestions. */
+export const validateSpecSchema = (spec: unknown): readonly string[] => {
+  const errors = [] as string[];
+  if (((typeof spec) !== "object") || (spec === null) || Array.isArray(spec)) {
+    return errors;
+  }
+  const rec = spec as Record<string, unknown>;
+  checkObjectKeys("module", "spec", rec, errors);
+  checkArraySectionKeys("import", "imports", rec.imports, errors);
+  checkArraySectionKeys("constant", "constants", rec.constants, errors);
+  checkArraySectionKeys("function", "functions", rec.functions, errors);
+  checkArraySectionKeys("theorem", "theorems", rec.theorems, errors);
+  checkArraySectionKeys("reExport", "reExports", rec.reExports, errors);
+  checkArraySectionKeys("registerIn", "registerIn", rec.registerIn, errors);
+  const barrel = rec.barrel;
+  if (((typeof barrel) === "object") && (barrel !== null) && !(Array.isArray(barrel))) {
+    {
+      const bRec = barrel as Record<string, unknown>;
+      checkObjectKeys("barrel", "barrel", bRec, errors);
+      checkArraySectionKeys("barrelEntry", "barrel.entries", bRec.entries, errors);
+      checkArraySectionKeys("barrelRegistry", "barrel.registries", bRec.registries, errors);
+    }
+  }
+  const classes = rec.classes;
+  if (Array.isArray(classes)) {
+    {
+      checkArraySectionKeys("class", "classes", classes, errors);
+      for (let i = 0; i < classes.length; i += 1) {
+        {
+          const cls = classes[i];
+          if (((typeof cls) !== "object") || (cls === null) || Array.isArray(cls)) {
+            continue;
+          }
+          const cRec = cls as Record<string, unknown>;
+          checkArraySectionKeys("classField", `classes[${i}].fields`, cRec.fields, errors);
+          checkArraySectionKeys("classMethod", `classes[${i}].methods`, cRec.methods, errors);
+        }
+      }
+    }
+  }
+  return errors;
+};
+
+/** Returns a diagnostic when a ["new", ctor, arg] form passes an empty array literal to an unparameterized generic collection (Set, Map, WeakSet, WeakMap), which infers never-typed elements under strict TypeScript. */
+export const checkUntypedEmptyCollection = (where: string, expr: readonly unknown[]): string | undefined => {
+  if (expr.length !== 3) {
+    return undefined;
+  }
+  const ctor = expr[1];
+  if ((typeof ctor) !== "string") {
+    return undefined;
+  }
+  const typedForm = EMPTY_GENERIC_COLLECTIONS[ctor];
+  if (typedForm === undefined) {
+    return undefined;
+  }
+  const arg = expr[2];
+  if (!(Array.isArray(arg))) {
+    return undefined;
+  }
+  const isEmptyArrayMake = (arg.length === 1) && (arg[0] === "array/make");
+  const isEmptyQuoteArray = (arg.length === 2) && (arg[0] === "quote") && Array.isArray(arg[1]) && (((arg[1] as readonly unknown[])).length === 0);
+  if (isEmptyArrayMake || isEmptyQuoteArray) {
+    return `${where}: untyped ["new", "${ctor}", []] infers never-typed elements under strict TypeScript (use ["new", "${typedForm}"] without an empty array argument)`;
+  }
+  return undefined;
+};

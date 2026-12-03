@@ -1,0 +1,76 @@
+[
+  {
+    "feature": "opaque host-owned ui/island subtree preservation in verified vdom.ts",
+    "id": "cap-ru-opaque-island",
+    "program": [
+      "begin",
+      ["define", "vdom", ["repo/read", "packages/ui/src/vdom.ts"]],
+      ["define", "kernel", ["repo/read", "specs/ui-vdom-kernel.lion.json"]],
+      ["and", ["string/includes", "vdom", "preserveChildren"], ["string/includes", "kernel", "island"]]
+    ],
+    "run": "repl-on-lion-ui"
+  },
+  {
+    "feature": "typed async browser ports (Web Worker, SSE, global shortcuts, file IO) in @lionlang/ui",
+    "id": "cap-ru-async-ports",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/ui/src/browser-runtime.ts"]],
+      ["and", ["array/includes?", "ex", "createBrowserHostBridge"], ["array/includes?", "ex", "bindKeyboardShortcuts"], ["array/includes?", "ex", "isBrowserPortAction"]]
+    ],
+    "run": "repl-on-lion-ui"
+  },
+  {
+    "feature": "native modal <dialog>.showModal() with focus trap/restore in @lionlang/ui",
+    "id": "cap-ru-native-dialog",
+    "program": [
+      "begin",
+      ["define", "rich", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      ["define", "vdom", ["repo/read", "packages/ui/src/vdom.ts"]],
+      ["and", ["string/includes", "rich", "dialog"], ["string/includes", "vdom", "showModal"]]
+    ],
+    "run": "repl-on-lion-ui"
+  },
+  {
+    "feature": "native Popover API menus, tooltips, command palette, and toasts in @lionlang/ui",
+    "id": "cap-ru-native-popover",
+    "program": [
+      "begin",
+      ["define", "types", ["repo/read", "packages/ui/src/types.ts"]],
+      ["and", ["string/includes", "types", "\"popover\""], ["string/includes", "types", "\"menu\""], ["string/includes", "types", "\"tooltip\""], ["string/includes", "types", "\"palette\""], ["string/includes", "types", "\"toast\""]]
+    ],
+    "run": "repl-on-lion-ui"
+  },
+  {
+    "feature": "zero unused shadcn components and single-route non-Nitro REPL shell",
+    "id": "cap-ru-prune-shadcn",
+    "program": [
+      "begin",
+      ["define", "shadcn", ["repo/files", "packages/repl/src/components/ui/*.tsx"]],
+      ["define", "routes", ["repo/files", "packages/repl/src/routeTree.gen.ts"]],
+      ["and", ["=", ["array/length", "shadcn"], 0], ["=", ["array/length", "routes"], 0]]
+    ],
+    "run": "repl-on-lion-ui"
+  },
+  {
+    "feature": "formally verified @lionlang/ui REPL chrome, proof inspector, ontology tab, and live server panel",
+    "id": "cap-ru-lion-ui-repl-views",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/repl/*.lion.json"]],
+      ["and", ["array/includes?", "specs", "specs/repl/repl-ui.lion.json"], ["array/includes?", "specs", "specs/repl/proof-inspector.lion.json"], ["array/includes?", "specs", "specs/repl/ontology-tab.lion.json"], ["array/includes?", "specs", "specs/repl/live-server-panel.lion.json"]]
+    ],
+    "run": "repl-on-lion-ui"
+  },
+  {
+    "feature": "React-free interactive ELK semantic graph canvas lifting monorepo spec ceiling above 96%",
+    "id": "cap-ru-semantic-graph-ce",
+    "program": [
+      "begin",
+      ["define", "tsx", ["repo/files", "packages/repl/src/**/*.tsx"]],
+      ["define", "editor", ["repo/read", "packages/repl/src/editor/editor.ts"]],
+      ["and", ["=", ["array/length", "tsx"], 0], ["string/includes", "editor", "lion-semantic-graph"]]
+    ],
+    "run": "repl-on-lion-ui"
+  }
+]

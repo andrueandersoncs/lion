@@ -9,8 +9,10 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { load } from "../lion.ts";
 import {
+  CANONICAL_PROBE_BINDINGS,
   collectProbeBrittlePatterns,
   findBrittleProbePatterns,
+  findUnquotedBindingNeedles,
   isUndelimitedTrailingNumber,
   probeBrittlePatternsExtension,
 } from "../policy/probe-brittle-patterns.ts";
@@ -93,7 +95,9 @@ describe("modular policy extension: probe-brittle-patterns", () => {
             JSON.stringify([{ area: "record", case: `p-${slug}`, program }])
           );
           const records = collectProbeBrittlePatterns(root);
-          expect(records.length > 0).toBe(expectedFlag);
+          expect(records.some((r) => r.kind === "brittle-numeric")).toBe(
+            expectedFlag
+          );
 
           const lion = yield* load(join(REPOSITORY, CORE));
           const report = yield* evaluateRepoPolicy(
@@ -118,8 +122,88 @@ describe("modular policy extension: probe-brittle-patterns", () => {
     { arbitrary: { runs: 25 } }
   );
 
+  it.effect.prop(
+    "flags probe-unquoted-binding-needle iff a string-needle op receives a bare unshadowed canonical Lion stdlib/repo/special-form binding",
+    {
+      binding: Arbitrary.schema(
+        Schema.Literals([
+          "string/matches?",
+          "array/includes?",
+          "number/add",
+          "repo/read",
+          "cond",
+          "define",
+          "in",
+        ])
+      ),
+      op: Arbitrary.schema(
+        Schema.Literals([
+          "string/includes",
+          "string/startsWith",
+          "string/endsWith",
+          "string/indexOf",
+          "string/split",
+          "string/matches?",
+          "repo/includes-normalized?",
+        ])
+      ),
+      mode: Arbitrary.schema(
+        Schema.Literals(["bare", "quoted", "shadowed", "non-binding"])
+      ),
+      slug: identArb,
+    },
+    ({ binding, mode, op, slug }) =>
+      Effect.gen(function* () {
+        expect(CANONICAL_PROBE_BINDINGS.has(binding)).toBe(true);
+        let needleArg: unknown = binding;
+        if (mode === "quoted") {
+          needleArg = ["quote", binding];
+        } else if (mode === "non-binding") {
+          needleArg = `packages/${slug}/index.ts`;
+        }
+        const call = [op, "src", needleArg];
+        const program =
+          mode === "shadowed"
+            ? ["begin", ["define", binding, "val"], call]
+            : call;
+        const expectedFlag = mode === "bare";
+
+        expect(findUnquotedBindingNeedles(program).length > 0).toBe(
+          expectedFlag
+        );
+
+        const root = mkdtempSync(join(tmpdir(), "lion-probe-bind-"));
+        try {
+          mkdirSync(join(root, "history/research/probes"), { recursive: true });
+          writeFileSync(
+            join(root, `history/research/probes/${slug}.json`),
+            JSON.stringify([{ area: "record", case: `b-${slug}`, program }])
+          );
+          const lion = yield* load(join(REPOSITORY, CORE));
+          const report = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({
+              extraAtoms: probeBrittlePatternsExtension.collectAtoms(root, []),
+            })
+          );
+          const hit = report.violations.find(
+            (v) => v.kind === "probe-unquoted-binding-needle"
+          );
+          expect(hit !== undefined).toBe(expectedFlag);
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain('["quote"');
+          }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 25 } }
+  );
+
   it.prop(
-    "live repository history/research/probes/*.json has zero brittle negated numeric substring checks",
+    "live repository history/research/probes/*.json has zero brittle numeric substrings and zero unquoted binding needles",
     {
       dummy: Arbitrary.schema(Schema.Literals([0])),
     },

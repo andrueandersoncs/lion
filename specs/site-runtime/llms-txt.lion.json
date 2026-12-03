@@ -2461,7 +2461,12 @@
             "SITE_URL",
             [
               "quote",
-              "/docs.html\nChangelog: "
+              "/docs.html\nResearch runs (live Lion UI): "
+            ],
+            "SITE_URL",
+            [
+              "quote",
+              "/research.html\nChangelog: "
             ],
             "SITE_URL",
             [

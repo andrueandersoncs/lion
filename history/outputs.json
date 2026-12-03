@@ -872,6 +872,7 @@
         ["index.html#agents", "For agents"],
         ["index.html#packages", "Packages"],
         ["docs.html", "Docs"],
+        ["research.html", "Research"],
         ["llms.txt", "llms.txt"]
       ]
     ]

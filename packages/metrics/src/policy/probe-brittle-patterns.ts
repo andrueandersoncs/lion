@@ -1,12 +1,13 @@
 // Generated from specs/metrics/policy-probe-brittle-patterns.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy extension banning negated string/includes and repo/includes-normalized? checks with undelimited trailing numeric literals in history/research/probes/*.json (which false-positive on longer numbers like runs: 30).
+ * Modular policy extension banning negated string/includes and repo/includes-normalized? checks with undelimited trailing numeric literals AND bare unquoted canonical Lion stdlib/repo/special-form bindings passed as string needles in history/research/probes/*.json.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { stdlib } from "@lionlang/core/modules";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 export interface BrittleProbeFinding {
@@ -17,12 +18,17 @@ export interface BrittleProbeFinding {
 
 export interface ProbeBrittlePatternRecord {
   readonly detail: string;
+  readonly kind: "brittle-numeric" | "unquoted-binding";
   readonly probeRef: string;
 }
 
 const UNDELIMITED_TRAILING_NUMBER_RE: RegExp = /(?:[:=(,[\s]|=>)\d+(?:_\d+)*$/;
 
 const SUBSTRING_OPS: ReadonlySet<string> = new Set(["string/includes", "repo/includes-normalized?"]);
+
+const STRING_NEEDLE_OPS: ReadonlySet<string> = new Set(["string/includes", "string/startsWith", "string/endsWith", "string/indexOf", "string/split", "string/matches?", "repo/includes-normalized?"]);
+
+export const CANONICAL_PROBE_BINDINGS: ReadonlySet<string> = new Set([...(Object.keys(stdlib)), "and", "or", "not", "cond", "begin", "define", "lambda", "let", "let*", "quote", "match", "set!", "delay", "eval", "fact", "rule", "relation", "query", "find", "why", "assuming", "excise", "retract", "exists", "forall", "in", "=", "repo/exports", "repo/files", "repo/json", "repo/read", "repo/includes-normalized?", "repo/includes-tokens?", "repo/run"]);
 
 const NEGATION_OPS: ReadonlySet<string> = new Set(["not", "boolean/not"]);
 
@@ -99,6 +105,129 @@ export const findBrittleProbePatterns = (program: unknown): readonly BrittleProb
   return findings.sort(((a, b) => a.at.localeCompare(b.at)));
 };
 
+const withBoundParamNames = (bound: ReadonlySet<string>, params: unknown): Set<string> => {
+  const next = new Set<string>(bound);
+  if ((typeof params) === "string") {
+    {
+      next.add(params);
+      return next;
+    }
+  }
+  if (Array.isArray(params)) {
+    for (const p of params) {
+      {
+        if ((typeof p) === "string") {
+          next.add(p);
+        }
+      }
+    }
+  }
+  return next;
+};
+
+const scanUnquotedBindingNeedles = (expr: unknown, bound: ReadonlySet<string>, pointer: string, findings: BrittleProbeFinding[]): void => {
+  if (!(Array.isArray(expr)) || (expr.length === 0)) {
+    return;
+  }
+  const head = expr[0];
+  if (head === "quote") {
+    return;
+  }
+  if ((head === "define") && (expr.length >= 3)) {
+    {
+      const target = expr[1];
+      const inner = Array.isArray(target) ? withBoundParamNames(bound, target.slice(1)) : bound;
+      for (let i = 2; i < expr.length; i += 1) {
+        {
+          scanUnquotedBindingNeedles(expr[i], inner, `${pointer}/${i}`, findings);
+        }
+      }
+      return;
+    }
+  }
+  if (head === "begin") {
+    {
+      const next = new Set<string>(bound);
+      for (let i = 1; i < expr.length; i += 1) {
+        {
+          const item = expr[i];
+          scanUnquotedBindingNeedles(item, next, `${pointer}/${i}`, findings);
+          if (Array.isArray(item) && (item[0] === "define")) {
+            {
+              const t = item[1];
+              if ((typeof t) === "string") {
+                next.add(t);
+              }
+              if (Array.isArray(t) && ((typeof t[0]) === "string")) {
+                next.add((t[0] as string));
+              }
+            }
+          }
+        }
+      }
+      return;
+    }
+  }
+  if ((head === "lambda") && (expr.length >= 3)) {
+    {
+      const inner = withBoundParamNames(bound, expr[1]);
+      for (let i = 2; i < expr.length; i += 1) {
+        {
+          scanUnquotedBindingNeedles(expr[i], inner, `${pointer}/${i}`, findings);
+        }
+      }
+      return;
+    }
+  }
+  if (((head === "let") || (head === "let*")) && (expr.length >= 3) && Array.isArray(expr[1])) {
+    {
+      const sequential = head === "let*";
+      const next = new Set<string>(bound);
+      const bindings = expr[1] as readonly unknown[];
+      for (let b = 0; b < bindings.length; b += 1) {
+        {
+          const pair = bindings[b];
+          if (Array.isArray(pair) && (pair.length >= 2)) {
+            {
+              scanUnquotedBindingNeedles(pair[1], (sequential ? next : bound), `${pointer}/1/${b}/1`, findings);
+              if ((typeof pair[0]) === "string") {
+                next.add((pair[0] as string));
+              }
+            }
+          }
+        }
+      }
+      for (let i = 2; i < expr.length; i += 1) {
+        {
+          scanUnquotedBindingNeedles(expr[i], next, `${pointer}/${i}`, findings);
+        }
+      }
+      return;
+    }
+  }
+  if (((typeof head) === "string") && STRING_NEEDLE_OPS.has(head) && (expr.length >= 3)) {
+    {
+      const rawNeedle = expr[2];
+      if (((typeof rawNeedle) === "string") && !(bound.has(rawNeedle)) && CANONICAL_PROBE_BINDINGS.has(rawNeedle)) {
+        findings.push({ "at": (pointer === "" ? "/" : pointer), "needle": rawNeedle, "op": head });
+      }
+    }
+  }
+  const startIdx = (typeof head) === "string" ? 1 : 0;
+  for (let i = startIdx; i < expr.length; i += 1) {
+    {
+      scanUnquotedBindingNeedles(expr[i], bound, `${pointer}/${i}`, findings);
+    }
+  }
+};
+
+/** Finds every unquoted canonical Lion stdlib, repo/*, or special-form binding name passed as a string needle argument when not lexically shadowed. */
+export const findUnquotedBindingNeedles = (program: unknown): readonly BrittleProbeFinding[] => {
+  const findings = [] as BrittleProbeFinding[];
+  scanUnquotedBindingNeedles(program, new Set<string>(), "", findings);
+  return findings.sort(((a, b) => a.at.localeCompare(b.at)));
+};
+
 const probeNameOf = (entry: Record<string, unknown>, idx: number): string => {
   const caseName = entry.case;
   if (((typeof caseName) === "string") && (caseName.length > 0)) {
@@ -111,7 +240,7 @@ const probeNameOf = (entry: Record<string, unknown>, idx: number): string => {
   return `#${idx}`;
 };
 
-/** Scans history/research/probes/*.json for negated undelimited numeric substring checks. */
+/** Scans history/research/probes/*.json for negated undelimited numeric substring checks and unquoted canonical binding string needles. */
 export const collectProbeBrittlePatterns = (repoRoot: string): readonly ProbeBrittlePatternRecord[] => {
   const probesDir = join(repoRoot, "history/research/probes");
   if (!(existsSync(probesDir))) {
@@ -140,14 +269,17 @@ export const collectProbeBrittlePatterns = (repoRoot: string): readonly ProbeBri
             continue;
           }
           const rec = entry as Record<string, unknown>;
-          const findings = findBrittleProbePatterns(rec.program);
-          if (findings.length === 0) {
-            continue;
-          }
           const ref = `${rel}#${probeNameOf(rec, i)}`;
-          for (const hit of findings) {
+          const numericHits = findBrittleProbePatterns(rec.program);
+          for (const hit of numericHits) {
             {
-              records.push({ "detail": `${hit.at}: ${hit.op} ${JSON.stringify(hit.needle)}`, "probeRef": ref });
+              records.push({ "detail": `${hit.at}: ${hit.op} ${JSON.stringify(hit.needle)}`, "kind": "brittle-numeric", "probeRef": ref });
+            }
+          }
+          const bindingHits = findUnquotedBindingNeedles(rec.program);
+          for (const hit of bindingHits) {
+            {
+              records.push({ "detail": `${hit.at}: ${hit.op} ${JSON.stringify(hit.needle)}`, "kind": "unquoted-binding", "probeRef": ref });
             }
           }
         }
@@ -158,9 +290,16 @@ export const collectProbeBrittlePatterns = (repoRoot: string): readonly ProbeBri
 };
 
 export const collectProbeBrittlePatternAtoms = (repoRoot: string): readonly unknown[] =>
-  (collectProbeBrittlePatterns(repoRoot)).map(((rec) => ["probe_brittle_pattern", ["quote", rec.probeRef], ["quote", rec.detail]]));
+  (collectProbeBrittlePatterns(repoRoot)).map(((rec) => [(rec.kind === "unquoted-binding" ? "probe_unquoted_binding_needle" : "probe_brittle_pattern"), ["quote", rec.probeRef], ["quote", rec.detail]]));
 
-export const formatProbeBrittlePatternHint = (violation: PolicyViolationHintInput): string | undefined =>
-  violation.kind === "probe-brittle-substring" ? `replace negated string/includes or repo/includes-normalized? with undelimited trailing digits in ${violation.subject} (${violation.detail}) by boundary-delimited string/matches? (e.g. \\\\b) or a closing delimiter` : undefined;
+export const formatProbeBrittlePatternHint = (violation: PolicyViolationHintInput): string | undefined => {
+  if (violation.kind === "probe-brittle-substring") {
+    return `replace negated string/includes or repo/includes-normalized? with undelimited trailing digits in ${violation.subject} (${violation.detail}) by boundary-delimited string/matches? (e.g. \\\\b) or a closing delimiter`;
+  }
+  if (violation.kind === "probe-unquoted-binding-needle") {
+    return `wrap the bare Lion binding needle in ["quote", ...] in ${violation.subject} (${violation.detail}) so it evaluates as a string literal rather than a bound function or special form`;
+  }
+  return undefined;
+};
 
 export const probeBrittlePatternsExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectProbeBrittlePatternAtoms(repoRoot)), "formatHint": formatProbeBrittlePatternHint, "name": "probe-brittle-patterns" };

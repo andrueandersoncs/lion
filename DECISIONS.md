@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 478 questions have been decided, 251 records explain them, and of what the records assert, 1314 hold when Lion is run, 0 are broken, 650 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 482 questions have been decided, 254 records explain them, and of what the records assert, 1327 hold when Lion is run, 0 are broken, 654 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -471,6 +471,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`turbo-docs-cache-policy`](#turbo-docs-cache-policy) | `turbo-docs-cache-invariant` | [DevEx and anti-recurrence improvements from leanncd Stage-1](#leanncd-devex-improvements) |
 | 2026-12-03 | [`functional-core-imperative-shell-split-design`](#functional-core-imperative-shell-split-design) | `functional-core-imperative-shell-split` | [Split pure functional cores out of mixed outer host-io modules into verified Lion specs](#functional-core-imperative-shell-split) |
 | 2026-12-03 | [`extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design) | `root-level-extract-merge-tsdown-and-spec-dsl-fixes` | [Decouple extract from policy startup, add marker-block 3-way merge, enforce tsdown asset exports, and add spec DSL scaffolding & hints](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl) |
+| 2026-12-03 | [`research-live-capability-probes`](#research-live-capability-probes) | `live-executable-research-capability-probes` | [Live Executable Capability Probes for Research Runs](#research-live-probes) |
+| 2026-12-03 | [`research-runs-viewer-architecture`](#research-runs-viewer-architecture) | `lion-ui-research-runs-viewer` | [Research Runs Viewer on Lion UI](#research-runs-viewer) |
 | 2026-12-03 | [`merge-main-spec-manifest-sync-design`](#merge-main-spec-manifest-sync-design) | `merge-main-auto-sync-spec-manifest` | [Auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc during merge-main](#merge-main-spec-manifest-sync) |
 | 2026-12-03 | [`spec-grammar-whole-class-validation`](#spec-grammar-whole-class-validation) | `whole-class-spec-grammar-validator` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
 | 2026-12-03 | [`unify-policy-test-repo-facts`](#unify-policy-test-repo-facts) | `canonical-policy-test-fixtures-invariant` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
@@ -478,6 +480,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`probe-brittle-substring-guard`](#probe-brittle-substring-guard) | `whole-class-probe-brittle-patterns-policy` | [Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety](#root-probe-soundness-and-extractor-bootstrap) |
 | 2026-12-03 | [`monotone-cross-worktree-reach-sync`](#monotone-cross-worktree-reach-sync) | `monotone-cross-worktree-reach-sync` | [Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing](#cross-worktree-reach-sync-and-cli-args) |
 | 2026-12-03 | [`strict-multi-value-cli-args`](#strict-multi-value-cli-args) | `strict-multi-value-cli-args` | [Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing](#cross-worktree-reach-sync-and-cli-args) |
+| 2026-12-03 | [`probe-unquoted-binding-needle-guard`](#probe-unquoted-binding-needle-guard) | `canonical-stdlib-probe-binding-needle-guard` | [Whole-class spec schema & empty-generic validation and static probe binding-needle guard](#root-spec-schema-and-probe-binding-guards) |
+| 2026-12-03 | [`spec-schema-and-empty-generic-validation`](#spec-schema-and-empty-generic-validation) | `whole-class-spec-schema-and-collection-guards` | [Whole-class spec schema & empty-generic validation and static probe binding-needle guard](#root-spec-schema-and-probe-binding-guards) |
 | 2026-12-03 | [`metrics-cli-flag-validation-policy`](#metrics-cli-flag-validation-policy) | `metrics-cli-flag-validation-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 | 2026-12-03 | [`spec-extracted-complete-probe-hints`](#spec-extracted-complete-probe-hints) | `spec-extracted-complete-probe-hints` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
 | 2026-12-03 | [`unsanitized-git-spawn-policy`](#unsanitized-git-spawn-policy) | `unsanitized-git-spawn-policy` | [Enforce sanitized git spawn env, universal metrics CLI flag validation, and complete probe dialect hints](#git-spawn-env-cli-flags-and-probe-hints) |
@@ -11004,6 +11008,73 @@ Recorded 2026-12-03 in `history/notes/extract-bootstrap-marker-merge-tsdown-and-
 - Holds when Lion is run: rule `extract-spec-dsl-scaffolding-and-hints-invariant` holds. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
 - Holds when Lion is run: `extract-spec-dsl-scaffold-and-hints` is `supported`. "bun run extract supports --scaffold-kernel <pkg>/<name> and prints actionable spec DSL hints from spec-dsl-hints.ts on failing theorems"
 
+<a id="research-live-capability-probes"></a>
+
+## research-live-capability-probes
+
+Now: `live-executable-research-capability-probes`.
+
+- 2026-12-03 `research-live-capability-probes`: `live-executable-research-capability-probes` over `static-only-lion-probe-quotes`, `heavy-benchmark-replay-on-every-build`: "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json." (`research-live-probes.json`)
+
+<a id="research-live-probes"></a>
+
+### Live Executable Capability Probes for Research Runs
+
+Recorded 2026-12-03 in `history/notes/research-live-probes.json`.
+
+**Context.** In manual spot-checking of docs/research.html, runs whose adoptions had already shipped on main (such as bitter-lesson-agent-memory, kosha, scaling, alexnot, full-repo-spec-extraction, and set-theory-type-theory) still derived open/to_build verdicts because research/ recorded current Lion capabilities only as static text quotes with coarse YYYYMMDD dates rather than live executable HEAD probes.
+
+**Decision.** Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json.
+
+**Consequences.** Every research capability claim with a probe in research/probes/capabilities/*.json evaluates live against HEAD during replay.mjs, docs/research.html generation, and bun run policy, preventing stale built/open verdicts and same-day Lion probe timestamp ties.
+
+**Alternatives considered.**
+
+- Keep recording lion-has claims only as frozen text quotes in research/steps/*.json and manually author *-built.json steps after every feature. Guaranteed drift: implemented runs (bitter-lesson-agent-memory, kosha, scaling, full-repo-spec-extraction, repl-on-lion-ui) silently stay to_build forever, partial feature lists miss offers(c, f) strings, and same-day integer dates (alexnot 20261202) create unresolved true+false ties.
+- Re-run heavy shell benchmarks and live API probes on every replay and site build. Breaks offline determinism and slows builds; fast pure-Lion / repo/* capability probes must stay strictly separated from heavy timing benchmarks and network probes.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-live-capability-probes`: `live-executable-research-capability-probes`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: rule `research-lion-claims-live-probed` holds. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-frame-rules` is `present`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-capability-files` is `present`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-skill-updated` is `documented`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+- Holds when Lion is run: `research-live-probes-policy-invariant` is `enforced`. "Evaluate research capability claims live against HEAD via deterministic offline Lion probes in research/probes/capabilities/*.json that assert live_lion_has(feature, has, probe_id), overrule stale static snapshots in research/steps/01-frame.src.json, detect same-publisher probe_contradiction ties, enforce probe health via a modular bun run policy invariant, and mandate live capability probes in skills/lion-research/SKILL.md and docs-model/repo/guidelines.json."
+
+<a id="research-runs-viewer-architecture"></a>
+
+## research-runs-viewer-architecture
+
+Now: `lion-ui-research-runs-viewer`.
+
+- 2026-12-03 `research-runs-viewer-architecture`: `lion-ui-research-runs-viewer` over `static-markdown-viewer`, `per-run-standalone-explorers`: "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration." (`research-runs-viewer.json`)
+
+<a id="research-runs-viewer"></a>
+
+### Research Runs Viewer on Lion UI
+
+Recorded 2026-12-03 in `history/notes/research-runs-viewer.json`.
+
+**Context.** Lion keeps 26+ cumulative research runs in research/ (reports, steps, candidates, verdicts, sources, and claims), but visitors and developers had no visual, searchable interface on lionlang.dev to browse and read them.
+
+**Decision.** Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration.
+
+**Consequences.** Every research run in research/runs/ is automatically indexed, parsed into structured @lionlang/ui reading blocks, paired with live verdicts from research/steps/, formally verified by verifyUiProgram, and published to docs/research.html on bun run build.
+
+**Alternatives considered.**
+
+- Static hand-written HTML/JS page reading raw Markdown blobs without Lion UI. Violates Lion's dogfooding goal, skips formal UI/UX verification (`verifyUiProgram`), and loses live Datalog filtering over the research model's candidates and verdicts.
+- One standalone explorer.html per run built by build-explorer.mjs without a unified searchable index. Fragments the 26 research runs across separate pages with no cross-run search, topic filtering, or unified reading layout on lionlang.dev.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-runs-viewer-architecture`: `lion-ui-research-runs-viewer`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: rule `research-viewer-stays-synced-with-corpus` holds. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-generated-page` is `present`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-site-navigation` is `wired`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+- Holds when Lion is run: `research-viewer-manifest-coverage` is `registered`. "Generate docs/research.html from research/steps, research/README.md, and research/runs/*/report.md as a live, formally verified @lionlang/ui application hosted on lionlang.dev with instant search, topic/status filters, structured readable reports, and cross-run candidate/verdict exploration."
+
 <a id="merge-main-spec-manifest-sync-design"></a>
 
 ## merge-main-spec-manifest-sync-design
@@ -11158,6 +11229,47 @@ Recorded 2026-12-03 in `history/notes/cross-worktree-reach-sync-and-cli-args.jso
 Now: `strict-multi-value-cli-args`.
 
 - 2026-12-03 `strict-multi-value-cli-args`: `strict-multi-value-cli-args` over `silent-drop-single-value-cli-parser`: "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs." (`cross-worktree-reach-sync-and-cli-args.json`)
+
+<a id="probe-unquoted-binding-needle-guard"></a>
+
+## probe-unquoted-binding-needle-guard
+
+Now: `canonical-stdlib-probe-binding-needle-guard`.
+
+- 2026-12-03 `probe-unquoted-binding-needle-guard`: `canonical-stdlib-probe-binding-needle-guard` over `runtime-probe-error-discovery`: "extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json" (`root-spec-schema-and-probe-binding-guards.json`)
+
+<a id="root-spec-schema-and-probe-binding-guards"></a>
+
+### Whole-class spec schema & empty-generic validation and static probe binding-needle guard
+
+Recorded 2026-12-03 in `history/notes/root-spec-schema-and-probe-binding-guards.json`.
+
+**Context.** Authoring new Lion specs and history probes surfaced three whole-class failure modes: (1) unrecognized keys in spec JSON (such as imports[].default) were silently ignored instead of rejected, (2) untyped ["new", "Set", ["array/make"]] emitted new Set([]) which inferred Set<never> only later at tsc typecheck time, and (3) bare strings matching canonical Lion bindings (such as "string/matches?") in probe string-search calls evaluated to functions instead of string literals.
+
+**Decision.** We will validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts, and extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json.
+
+**Consequences.** Closes three systemic authoring traps across the entire repository at once: (1) unknown/misspelled keys anywhere in specs/**/*.lion.json fail fast with hints and edit-distance suggestions, (2) untyped new Set([])/Map([])/WeakSet([])/WeakMap([]) never reach tsc as Set<never>, and (3) unquoted Lion stdlib/repo/special-form string needles in history probes are caught statically by bun run policy.
+
+**Alternatives considered.**
+
+- Add one-off checks only for imports.default, new Set([]), and string/matches? needles. Leaves every other misspelled or unsupported spec schema key, every other empty-array generic collection constructor (Map, WeakSet, WeakMap), and all other 250+ unquoted Lion stdlib/special-form bindings free to recur silently.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-schema-and-empty-generic-validation`: `whole-class-spec-schema-and-collection-guards`. "validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts"
+- Holds when Lion is run: rule `extract-rejects-unknown-spec-keys-and-empty-generic-collections` holds. "validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts"
+- Holds when Lion is run: `extract-validates-spec-schema-and-empty-generics` is `supported`. "validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts"
+- Stated, not checked by running Lion: decided `probe-unquoted-binding-needle-guard`: `canonical-stdlib-probe-binding-needle-guard`. "extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json"
+- Holds when Lion is run: rule `probes-quote-canonical-binding-string-needles` holds. "extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json"
+- Holds when Lion is run: `probe-unquoted-binding-needles-guarded` is `supported`. "extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json"
+
+<a id="spec-schema-and-empty-generic-validation"></a>
+
+## spec-schema-and-empty-generic-validation
+
+Now: `whole-class-spec-schema-and-collection-guards`.
+
+- 2026-12-03 `spec-schema-and-empty-generic-validation`: `whole-class-spec-schema-and-collection-guards` over `ad-hoc-import-and-set-checks`: "validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts" (`root-spec-schema-and-probe-binding-guards.json`)
 
 <a id="metrics-cli-flag-validation-policy"></a>
 
