@@ -1,0 +1,97 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep last-writer-wins shared reach map pruning and single-value readArguments without unknown-flag or --opt=value support",
+      "rejected": "In multi-worktree setups, any worktree on another branch running affected --run auto-trace or --map --only destructively prunes other branches' newly traced tests from the shared .git/lion-reach-map.json, forcing recurring unmapped-test advisories; meanwhile --only=foo or --only a b c silently drops targets or falls through to a full map run."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps.",
+      "says": {
+        "area": "metrics",
+        "because": "Shared .git/lion-reach-map.json is concurrently written by many worktrees on different branches, so destructive pruning against one worktree's disk tests wipes out tests added on main or sibling branches.",
+        "chose": "monotone-cross-worktree-reach-sync",
+        "decision": "monotone-cross-worktree-reach-sync",
+        "over": [
+          "single-worktree-pruning-shared-map"
+        ]
+      }
+    },
+    {
+      "quote": "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs.",
+      "says": {
+        "area": "metrics",
+        "because": "Silent misparsing of --opt=val as an unknown flag or dropping repeated options/positional targets causes affected --map --only=foo to trigger a full map or silently skip targets.",
+        "chose": "strict-multi-value-cli-args",
+        "decision": "strict-multi-value-cli-args",
+        "over": [
+          "silent-drop-single-value-cli-parser"
+        ]
+      }
+    },
+    {
+      "quote": "Extract verified-kernel specs specs/metrics/reach-map-merge-kernel.lion.json and specs/metrics/cli-args-kernel.lion.json, make shared reach-map sync additive with lock-guarded read-union-write and local+shared union on read, upgrade readArguments to support --opt=value, --, optionAll, flags, and unknownFlags, and enforce strict multi-target parsing in affected and mutate CLIs.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "monotone-cross-worktree-reach-sync",
+            "is": "supported"
+          },
+          {
+            "behavior": "strict-multi-value-cli-args",
+            "is": "supported"
+          },
+          {
+            "behavior": "affected-cli-multi-only-and-strict-flags",
+            "is": "supported"
+          },
+          {
+            "behavior": "mutate-cli-repeatable-in-option",
+            "is": "supported"
+          }
+        ],
+        "rule": "cross-worktree-reach-and-cli-args-invariant",
+        "statement": "Shared reach-map writes union-merge additively without cross-worktree pruning, and readArguments/affected/mutate parse --opt=val, repeated options, multi-target --only, and reject unknown flags."
+      }
+    },
+    {
+      "quote": "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps.",
+      "says": {
+        "area": "metrics",
+        "behavior": "monotone-cross-worktree-reach-sync",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs.",
+      "says": {
+        "area": "metrics",
+        "behavior": "strict-multi-value-cli-args",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "The affected CLI merges repeated, comma-separated, =value, and positional --only targets and fails fast on unknown flags or unexpected positional arguments.",
+      "says": {
+        "area": "metrics",
+        "behavior": "affected-cli-multi-only-and-strict-flags",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "The mutate CLI combines repeated --in options via optionAll and fails fast on unknown flags.",
+      "says": {
+        "area": "metrics",
+        "behavior": "mutate-cli-repeatable-in-option",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates cross-worktree reach-map clobbering/pruning races in .git/lion-reach-map.json and eliminates silent CLI flag/option drops across @lionlang/metrics CLIs. The affected CLI merges repeated, comma-separated, =value, and positional --only targets and fails fast on unknown flags or unexpected positional arguments. The mutate CLI combines repeated --in options via optionAll and fails fast on unknown flags.",
+  "context": "In multi-worktree development, incremental reach-map updates (auto-trace, --map --only, --map --unmapped) pruned any test absent from the current worktree's disk and overwrote .git/lion-reach-map.json without union-merging concurrent writes, causing freshly traced tests on sibling branches or main to vanish. Separately, readArguments silently treated --opt=val as an unknown boolean flag, overwrote repeated options, and affected.ts ignored positional words after --only and unknown flags.",
+  "decision": "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps. Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs. Extract verified-kernel specs specs/metrics/reach-map-merge-kernel.lion.json and specs/metrics/cli-args-kernel.lion.json, make shared reach-map sync additive with lock-guarded read-union-write and local+shared union on read, upgrade readArguments to support --opt=value, --, optionAll, flags, and unknownFlags, and enforce strict multi-target parsing in affected and mutate CLIs.",
+  "title": "Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing"
+}

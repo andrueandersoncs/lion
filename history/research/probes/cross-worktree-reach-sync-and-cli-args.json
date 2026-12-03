@@ -1,0 +1,98 @@
+[
+  {
+    "area": "metrics",
+    "case": "monotone-cross-worktree-reach-sync",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "specs/metrics"]],
+      ["define", "reach", ["repo/read", "packages/metrics/src/reach.ts"]],
+      ["define", "exports", ["repo/exports", "packages/metrics/src/reach.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "files", ["quote", "specs/metrics/reach-map-merge-kernel.lion.json"]],
+            ["value/equals?", ["object/get", ["repo/json", "specs/metrics/reach-map-merge-kernel.lion.json"], "tier"], ["quote", "verified-kernel"]],
+            ["number/greaterThan", ["array/length", ["object/get", ["repo/json", "specs/metrics/reach-map-merge-kernel.lion.json"], "theorems"]], 0],
+            ["array/includes?", "exports", ["quote", "unionReachMaps"]],
+            ["string/includes", "reach", "shouldPreserveReachEntry"],
+            ["string/includes", "reach", "mergeOrderForMaps"],
+            ["string/includes", "reach", "pruneMissing"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "strict-multi-value-cli-args",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "specs/metrics"]],
+      ["define", "report", ["repo/read", "packages/metrics/src/report.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "files", ["quote", "specs/metrics/cli-args-kernel.lion.json"]],
+            ["value/equals?", ["object/get", ["repo/json", "specs/metrics/cli-args-kernel.lion.json"], "tier"], ["quote", "verified-kernel"]],
+            ["number/greaterThan", ["array/length", ["object/get", ["repo/json", "specs/metrics/cli-args-kernel.lion.json"], "theorems"]], 0],
+            ["string/includes", "report", "optionAll"],
+            ["string/includes", "report", "unknownFlags"],
+            ["string/includes", "report", "classifyLongOptionToken"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "affected-cli-multi-only-and-strict-flags",
+    "program": [
+      "begin",
+      ["define", "entry", ["repo/read", "packages/metrics/affected.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "entry", "optionAll"],
+            ["string/includes", "entry", "unknownFlags"],
+            ["string/includes", "entry", "unexpectedArgs"],
+            ["string/includes", "cli", "Unknown flag(s) for affected"],
+            ["string/includes", "cli", "Unexpected positional argument(s) for affected"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "mutate-cli-repeatable-in-option",
+    "program": [
+      "begin",
+      ["define", "mutate", ["repo/read", "packages/metrics/mutate.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mutate", "optionAll(\"in\")"],
+            ["string/includes", "mutate", "unknownFlags"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

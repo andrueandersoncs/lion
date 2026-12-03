@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 466 questions have been decided, 246 records explain them, and of what the records assert, 1293 hold when Lion is run, 0 are broken, 638 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 468 questions have been decided, 247 records explain them, and of what the records assert, 1298 hold when Lion is run, 0 are broken, 640 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -472,6 +472,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`functional-core-imperative-shell-split-design`](#functional-core-imperative-shell-split-design) | `functional-core-imperative-shell-split` | [Split pure functional cores out of mixed outer host-io modules into verified Lion specs](#functional-core-imperative-shell-split) |
 | 2026-12-03 | [`extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design`](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl-design) | `root-level-extract-merge-tsdown-and-spec-dsl-fixes` | [Decouple extract from policy startup, add marker-block 3-way merge, enforce tsdown asset exports, and add spec DSL scaffolding & hints](#extract-bootstrap-marker-merge-tsdown-and-spec-dsl) |
 | 2026-12-03 | [`merge-main-spec-manifest-sync-design`](#merge-main-spec-manifest-sync-design) | `merge-main-auto-sync-spec-manifest` | [Auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc during merge-main](#merge-main-spec-manifest-sync) |
+| 2026-12-03 | [`monotone-cross-worktree-reach-sync`](#monotone-cross-worktree-reach-sync) | `monotone-cross-worktree-reach-sync` | [Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing](#cross-worktree-reach-sync-and-cli-args) |
+| 2026-12-03 | [`strict-multi-value-cli-args`](#strict-multi-value-cli-args) | `strict-multi-value-cli-args` | [Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing](#cross-worktree-reach-sync-and-cli-args) |
 
 <a id="program-representation"></a>
 
@@ -11021,3 +11023,45 @@ Recorded 2026-12-03 in `history/notes/merge-main-spec-manifest-sync.json`.
 - Stated, not checked by running Lion: decided `merge-main-spec-manifest-sync-design`: `merge-main-auto-sync-spec-manifest`. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"
 - Holds when Lion is run: rule `merge-main-auto-syncs-spec-manifest-invariant` holds. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"
 - Holds when Lion is run: `merge-main-syncs-spec-manifest` is `supported`. "auto-sync policy/spec-targets.json, .gitattributes, and biome.jsonc inside merge-main before committing merges touching specs"
+
+<a id="monotone-cross-worktree-reach-sync"></a>
+
+## monotone-cross-worktree-reach-sync
+
+Now: `monotone-cross-worktree-reach-sync`.
+
+- 2026-12-03 `monotone-cross-worktree-reach-sync`: `monotone-cross-worktree-reach-sync` over `single-worktree-pruning-shared-map`: "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps." (`cross-worktree-reach-sync-and-cli-args.json`)
+
+<a id="cross-worktree-reach-sync-and-cli-args"></a>
+
+### Monotone cross-worktree reach-map union sync and strict multi-value CLI argument parsing
+
+Recorded 2026-12-03 in `history/notes/cross-worktree-reach-sync-and-cli-args.json`.
+
+**Context.** In multi-worktree development, incremental reach-map updates (auto-trace, --map --only, --map --unmapped) pruned any test absent from the current worktree's disk and overwrote .git/lion-reach-map.json without union-merging concurrent writes, causing freshly traced tests on sibling branches or main to vanish. Separately, readArguments silently treated --opt=val as an unknown boolean flag, overwrote repeated options, and affected.ts ignored positional words after --only and unknown flags.
+
+**Decision.** Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps. Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs. Extract verified-kernel specs specs/metrics/reach-map-merge-kernel.lion.json and specs/metrics/cli-args-kernel.lion.json, make shared reach-map sync additive with lock-guarded read-union-write and local+shared union on read, upgrade readArguments to support --opt=value, --, optionAll, flags, and unknownFlags, and enforce strict multi-target parsing in affected and mutate CLIs.
+
+**Consequences.** Eliminates cross-worktree reach-map clobbering/pruning races in .git/lion-reach-map.json and eliminates silent CLI flag/option drops across @lionlang/metrics CLIs. The affected CLI merges repeated, comma-separated, =value, and positional --only targets and fails fast on unknown flags or unexpected positional arguments. The mutate CLI combines repeated --in options via optionAll and fails fast on unknown flags.
+
+**Alternatives considered.**
+
+- Keep last-writer-wins shared reach map pruning and single-value readArguments without unknown-flag or --opt=value support. In multi-worktree setups, any worktree on another branch running affected --run auto-trace or --map --only destructively prunes other branches' newly traced tests from the shared .git/lion-reach-map.json, forcing recurring unmapped-test advisories; meanwhile --only=foo or --only a b c silently drops targets or falls through to a full map run.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `monotone-cross-worktree-reach-sync`: `monotone-cross-worktree-reach-sync`. "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps."
+- Stated, not checked by running Lion: decided `strict-multi-value-cli-args`: `strict-multi-value-cli-args`. "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs."
+- Holds when Lion is run: rule `cross-worktree-reach-and-cli-args-invariant` holds. "Extract verified-kernel specs specs/metrics/reach-map-merge-kernel.lion.json and specs/metrics/cli-args-kernel.lion.json, make shared reach-map sync additive with lock-guarded read-union-write and local+shared union on read, upgrade readArguments to support --opt=value, --, optionAll, flags, and unknownFlags, and enforce strict multi-target parsing in affected and mutate CLIs."
+- Holds when Lion is run: `monotone-cross-worktree-reach-sync` is `supported`. "Monotone cross-worktree reach-map sync preserves other worktrees' traced entries instead of pruning them on incremental updates and union-merges local and shared reach maps."
+- Holds when Lion is run: `strict-multi-value-cli-args` is `supported`. "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs."
+- Holds when Lion is run: `affected-cli-multi-only-and-strict-flags` is `supported`. "The affected CLI merges repeated, comma-separated, =value, and positional --only targets and fails fast on unknown flags or unexpected positional arguments."
+- Holds when Lion is run: `mutate-cli-repeatable-in-option` is `supported`. "The mutate CLI combines repeated --in options via optionAll and fails fast on unknown flags."
+
+<a id="strict-multi-value-cli-args"></a>
+
+## strict-multi-value-cli-args
+
+Now: `strict-multi-value-cli-args`.
+
+- 2026-12-03 `strict-multi-value-cli-args`: `strict-multi-value-cli-args` over `silent-drop-single-value-cli-parser`: "Shared CLI argument parsing in readArguments handles --option=value, end-of-options --, repeated optionAll values, and unknown-flag validation across metrics CLIs." (`cross-worktree-reach-sync-and-cli-args.json`)

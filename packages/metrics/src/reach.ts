@@ -29,6 +29,7 @@ import {
 import { fileURLToPath } from "node:url";
 import type { Reached, ReachMap } from "./affected.ts";
 import { plainName } from "./functions.ts";
+import { gitEnvForCwd } from "./git-env.ts";
 import {
   findReachIsolationViolations as findReachIsolationViolationsImpl,
   findTestStragglers as findTestStragglersImpl,
@@ -37,6 +38,21 @@ import {
   type StragglerBudget,
   type TestStraggler,
 } from "./reach-health.ts";
+import {
+  mergeOrderForMaps,
+  shouldPreserveReachEntry,
+  shouldPruneOnRefresh,
+} from "./reach-map-merge-kernel.ts";
+import {
+  findUntracedTests as findUntracedTestsImpl,
+  knownFilesForMap as knownFilesForMapImpl,
+  type MapFileStat,
+  parseOnlyTargets as parseOnlyTargetsImpl,
+  partitionPickedForAutoTrace as partitionPickedForAutoTraceImpl,
+  selectNewestMapPath as selectNewestMapPathImpl,
+  sortReachedEntries,
+  unionReachMaps as unionReachMapsImpl,
+} from "./reach-map-ops.ts";
 import { REPOSITORY } from "./sources.ts";
 import {
   loadScaledTimeout as loadScaledTimeoutImpl,
@@ -61,6 +77,7 @@ export const gitCommonDir = (root: string = REPOSITORY): string | undefined => {
   const res = spawnSync("git", ["rev-parse", "--git-common-dir"], {
     cwd: root,
     encoding: "utf8",
+    env: gitEnvForCwd(root),
   });
   const commonDir = res.status === 0 ? res.stdout.trim() : "";
   return commonDir.length > 0 ? resolve(root, commonDir) : undefined;
@@ -589,8 +606,27 @@ const timeCommand = (
 
 const isCommandTest = (test: string): boolean => test.includes(": ");
 
-const sortReached = (tests: readonly Reached[]): Reached[] =>
-  [...tests].sort((a, b) => Number(a.test > b.test) - Number(a.test < b.test));
+const sortReached = sortReachedEntries;
+
+/** Additively unions two reach maps: `overlay` wins on colliding test keys while preserving all non-overlapping entries from `base`. */
+export const unionReachMaps = unionReachMapsImpl;
+
+/** Returns sorted present test files that do not yet have an entry in `rawMap`. */
+export const findUntracedTests = findUntracedTestsImpl;
+
+/** Splits picked checks for `affected --run` into `normal` vs `toAutoTrace`. */
+export const partitionPickedForAutoTrace = partitionPickedForAutoTraceImpl;
+
+/** Parses a comma-separated `--only` list of test paths (or unique path suffixes) against known `present` test files. */
+export const parseOnlyTargets = parseOnlyTargetsImpl;
+
+export type { MapFileStat } from "./reach-map-ops.ts";
+
+/** Selects the newest reach map between worktree-local `out/reach/map.json` and shared `lion-reach-map.json`. */
+export const selectNewestMapPath = selectNewestMapPathImpl;
+
+/** Computes known repository files for a persisted reach map, unioning `commitFiles` with every file traced in `raw.tests`. */
+export const knownFilesForMap = knownFilesForMapImpl;
 
 let atomicWriteSeq = 0;
 
@@ -602,64 +638,75 @@ export const writeFileAtomic = (targetPath: string, content: string): void => {
   renameSync(tmpPath, targetPath);
 };
 
-const writeReachMap = (root: string, map: ReachMap): void => {
+const readReachMapFile = (path: string | undefined): ReachMap | undefined => {
+  if (path === undefined || !existsSync(path)) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as ReachMap;
+  } catch {
+    return undefined;
+  }
+};
+
+const withSharedMapLock = <T>(sharedPath: string, fn: () => T): T => {
+  const lockDir = `${sharedPath}.lock`;
+  const deadline = Date.now() + 1500;
+  let acquired = false;
+  while (!acquired) {
+    try {
+      mkdirSync(lockDir);
+      acquired = true;
+    } catch {
+      try {
+        if (Date.now() - statSync(lockDir).mtimeMs > 15_000) {
+          rmSync(lockDir, { force: true, recursive: true });
+          continue;
+        }
+      } catch {
+        continue;
+      }
+      if (Date.now() >= deadline) {
+        break;
+      }
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    if (acquired) {
+      rmSync(lockDir, { force: true, recursive: true });
+    }
+  }
+};
+
+const writeReachMap = (
+  root: string,
+  map: ReachMap,
+  options?: { readonly unionShared?: boolean }
+): void => {
   mkdirSync(REACH, { recursive: true });
-  const serialized = `${JSON.stringify(map, null, 2)}\n`;
-  writeFileAtomic(MAP, serialized);
   const shared = sharedReachMapPath(root);
   if (shared !== undefined) {
     try {
-      writeFileAtomic(shared, serialized);
+      const synced = withSharedMapLock(shared, () => {
+        const latestShared =
+          options?.unionShared === false ? undefined : readReachMapFile(shared);
+        const merged =
+          latestShared === undefined
+            ? map
+            : unionReachMaps(latestShared, map, map.commit);
+        const serialized = `${JSON.stringify(merged, null, 2)}\n`;
+        writeFileAtomic(shared, serialized);
+        return serialized;
+      });
+      writeFileAtomic(MAP, synced);
+      return;
     } catch {
-      // Ignore read-only git common dir; local MAP is already written.
+      // Ignore read-only git common dir; fall back to writing local MAP.
     }
   }
-};
-
-/** Returns sorted present test files that do not yet have an entry in `rawMap`. */
-export const findUntracedTests = (
-  rawMap: Pick<ReachMap, "tests">,
-  presentTests: readonly string[]
-): string[] => {
-  const mapped = new Set(rawMap.tests.map((entry) => entry.test));
-  return [...new Set(presentTests)]
-    .filter((test) => !(isCommandTest(test) || mapped.has(test)))
-    .sort();
-};
-
-/**
- * Splits picked checks for `affected --run` into:
- * - `toAutoTrace`: untraced present vitest test files that will be executed
- *   once with the reach tracer and union-merged into the shared map iff they pass.
- * - `normal`: already-mapped tests, non-vitest shell checks, or all tests when
- *   auto-tracing is disabled.
- */
-export const partitionPickedForAutoTrace = (
-  pickedTests: readonly Reached[],
-  mappedTests: ReadonlySet<string>,
-  presentTests: ReadonlySet<string>,
-  enabled: boolean
-): {
-  readonly normal: readonly Reached[];
-  readonly toAutoTrace: readonly Reached[];
-} => {
-  if (!enabled) {
-    return { normal: [...pickedTests], toAutoTrace: [] };
-  }
-  const normal: Reached[] = [];
-  const toAutoTrace: Reached[] = [];
-  for (const entry of pickedTests) {
-    if (
-      !isCommandTest(entry.test) &&
-      presentTests.has(entry.test) &&
-      !mappedTests.has(entry.test)
-    ) {
-      toAutoTrace.push(entry);
-    } else {
-      normal.push(entry);
-    }
-  }
-  return { normal, toAutoTrace };
+  writeFileAtomic(MAP, `${JSON.stringify(map, null, 2)}\n`);
 };
 
 /**
@@ -672,16 +719,30 @@ export const mergeReachMap = (
   existing: ReachMap,
   updated: readonly Reached[],
   presentTests: ReadonlySet<string>,
-  commit: string
+  commit: string,
+  options?: { readonly pruneMissing?: boolean }
 ): ReachMap => {
+  const pruneMissing = options?.pruneMissing ?? true;
   const byTest = new Map<string, Reached>();
   for (const entry of existing.tests) {
-    if (isCommandTest(entry.test) || presentTests.has(entry.test)) {
+    if (
+      shouldPreserveReachEntry(
+        isCommandTest(entry.test),
+        presentTests.has(entry.test),
+        pruneMissing
+      )
+    ) {
       byTest.set(entry.test, entry);
     }
   }
   for (const entry of updated) {
-    if (isCommandTest(entry.test) || presentTests.has(entry.test)) {
+    if (
+      shouldPreserveReachEntry(
+        isCommandTest(entry.test),
+        presentTests.has(entry.test),
+        pruneMissing
+      )
+    ) {
       byTest.set(entry.test, entry);
     }
   }
@@ -707,46 +768,6 @@ const packageHasVitest = (root: string, folder: string): boolean => {
 /** Re-exported from `./timeout.ts` for backwards compatibility. */
 export const loadScaledTimeout = loadScaledTimeoutImpl;
 
-const LEADING_DOT_SLASH = /^\.\//;
-
-/**
- * Parses a comma-separated `--only` list of test paths (or unique
- * path suffixes) against the repository's known `present` test files.
- */
-export const parseOnlyTargets = (
-  raw: string,
-  present: readonly string[]
-): {
-  readonly matched: readonly string[];
-  readonly unknown: readonly string[];
-} => {
-  const presentSet = new Set(present);
-  const matched = new Set<string>();
-  const unknown: string[] = [];
-  for (const part of raw.split(",")) {
-    const cleaned = part.trim().replace(LEADING_DOT_SLASH, "");
-    if (cleaned.length === 0) {
-      continue;
-    }
-    if (presentSet.has(cleaned)) {
-      matched.add(cleaned);
-      continue;
-    }
-    const suffixMatches = present.filter((file) =>
-      file.endsWith(`/${cleaned}`)
-    );
-    if (suffixMatches.length === 1 && suffixMatches[0] !== undefined) {
-      matched.add(suffixMatches[0]);
-    } else {
-      unknown.push(cleaned);
-    }
-  }
-  return {
-    matched: [...matched].sort(),
-    unknown,
-  };
-};
-
 /**
  * Incrementally refreshes the reach map by re-tracing only `targetTests`
  * (grouped by package) and merging them into `existing` via `mergeReachMap`.
@@ -756,7 +777,10 @@ export const mapReachChanged = (
   existing: ReachMap,
   targetTests: readonly string[],
   log: (line: string) => void = console.log,
-  options?: { readonly preserveCommit?: boolean }
+  options?: {
+    readonly preserveCommit?: boolean;
+    readonly pruneMissing?: boolean;
+  }
 ): ReachMap | { readonly refused: string } => {
   mkdirSync(REACH, { recursive: true });
   const present = new Set(testFiles(root));
@@ -794,8 +818,7 @@ export const mapReachChanged = (
   if (refused !== undefined) {
     return { refused };
   }
-  const latestExisting =
-    options?.preserveCommit === true ? (readRawMap() ?? existing) : existing;
+  const latestExisting = readRawMap() ?? existing;
   const commit =
     options?.preserveCommit === true && latestExisting.commit.length > 0
       ? latestExisting.commit
@@ -803,8 +826,14 @@ export const mapReachChanged = (
           cwd: root,
           encoding: "utf8",
         }).stdout.trim();
-  const merged = mergeReachMap(latestExisting, updated, present, commit);
-  writeReachMap(root, merged);
+  const pruneMissing = shouldPruneOnRefresh(
+    options?.preserveCommit === true,
+    options?.pruneMissing === true
+  );
+  const merged = mergeReachMap(latestExisting, updated, present, commit, {
+    pruneMissing,
+  });
+  writeReachMap(root, merged, { unionShared: true });
   return merged;
 };
 
@@ -1095,36 +1124,6 @@ export const filesAt = (commit: string): string[] | undefined => {
     : undefined;
 };
 
-export interface MapFileStat {
-  readonly mtimeMs: number;
-  readonly path: string;
-}
-
-/**
- * Selects the newest reach map between the worktree-local `out/reach/map.json`
- * and the git-common-dir shared `lion-reach-map.json`, indicating whether the
- * local copy should be synced to the shared path.
- */
-export const selectNewestMapPath = (
-  local: MapFileStat | undefined,
-  shared: MapFileStat | undefined
-): { readonly path: string; readonly syncToShared: boolean } | undefined => {
-  if (local === undefined && shared === undefined) {
-    return undefined;
-  }
-  if (local !== undefined && shared === undefined) {
-    return { path: local.path, syncToShared: true };
-  }
-  if (local === undefined && shared !== undefined) {
-    return { path: shared.path, syncToShared: false };
-  }
-  const localStat = local as MapFileStat;
-  const sharedStat = shared as MapFileStat;
-  return localStat.mtimeMs > sharedStat.mtimeMs
-    ? { path: localStat.path, syncToShared: true }
-    : { path: sharedStat.path, syncToShared: false };
-};
-
 const statIfPresent = (path: string | undefined): MapFileStat | undefined => {
   if (path === undefined || !existsSync(path)) {
     return undefined;
@@ -1185,62 +1184,38 @@ export const reachMapStatus = (root: string = REPOSITORY): ReachMapStatus => {
 };
 
 /**
- * The map the last `--map` wrote, with the test files there are now and the
- * files its commit held, or undefined when there is none.
+ * The persisted reach map as written by `--map`, union-merging `local` and
+ * `shared` when both exist (newer map wins on colliding test keys) so sibling
+ * worktrees never lose each other's traced entries.
  */
-const resolveMapPath = (): string | undefined => {
-  const sharedPath = sharedReachMapPath(REPOSITORY);
-  const selected = selectNewestMapPath(
-    statIfPresent(MAP),
-    statIfPresent(sharedPath)
+export const readRawMap = (root: string = REPOSITORY): ReachMap | undefined => {
+  const localPath =
+    root === REPOSITORY ? MAP : join(root, "out/reach/map.json");
+  const sharedPath = sharedReachMapPath(root);
+  const localStat = statIfPresent(localPath);
+  const sharedStat = statIfPresent(sharedPath);
+  const localMap = localStat ? readReachMapFile(localStat.path) : undefined;
+  const sharedMap = sharedStat ? readReachMapFile(sharedStat.path) : undefined;
+  if (localMap === undefined) {
+    return sharedMap;
+  }
+  if (sharedMap === undefined) {
+    if (sharedPath !== undefined) {
+      try {
+        copyFileSync(localPath, sharedPath);
+      } catch {
+        // Ignore read-only git common dir; local map is still readable.
+      }
+    }
+    return localMap;
+  }
+  const order = mergeOrderForMaps(
+    localStat?.mtimeMs ?? 0,
+    sharedStat?.mtimeMs ?? 0
   );
-  if (selected === undefined) {
-    return undefined;
-  }
-  if (selected.syncToShared && sharedPath !== undefined) {
-    try {
-      copyFileSync(selected.path, sharedPath);
-    } catch {
-      // Ignore read-only git common dir; selected local map is still readable.
-    }
-  }
-  return selected.path;
-};
-
-/** The persisted reach map as written by `--map`, without synthetic unmapped placeholders. */
-export const readRawMap = (): ReachMap | undefined => {
-  const mapPath = resolveMapPath();
-  if (mapPath === undefined) {
-    return;
-  }
-  return JSON.parse(readFileSync(mapPath, "utf8")) as ReachMap;
-};
-
-/**
- * Computes the known repository files for a persisted reach map: unions every
- * file present at `raw.commit` with every file explicitly traced in `raw.tests`
- * (non-command test paths and their `reaches` lists). Incremental
- * `bun run affected --map --only <test>` runs preserve an older `commit` without
- * falsely flagging newly traced files as `new_file`, while genuinely untraced
- * new files still trigger full-package blast radius.
- */
-export const knownFilesForMap = (
-  raw: Pick<ReachMap, "tests">,
-  commitFiles: readonly string[] | undefined
-): string[] | undefined => {
-  if (commitFiles === undefined) {
-    return undefined;
-  }
-  const known = new Set<string>(commitFiles);
-  for (const entry of raw.tests) {
-    if (!isCommandTest(entry.test)) {
-      known.add(entry.test);
-    }
-    for (const file of entry.reaches) {
-      known.add(file);
-    }
-  }
-  return [...known].sort();
+  return order === "local-wins"
+    ? unionReachMaps(sharedMap, localMap, localMap.commit)
+    : unionReachMaps(localMap, sharedMap, sharedMap.commit);
 };
 
 export const readMap = (): ReachMap | undefined => {

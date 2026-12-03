@@ -84,7 +84,56 @@ describe("readArguments", () => {
       for (const option of OPTIONS) {
         const last = of("option").findLast((item) => item.option === option);
         expect(args.option(option)).toBe(last?.name);
+        expect(args.optionAll(option)).toEqual(
+          of("option")
+            .filter((item) => item.option === option)
+            .map((item) => item.name)
+        );
       }
+    }
+  );
+
+  it.prop(
+    "parses --option=value (preserving embedded '='), collects repeated values in optionAll, respects -- terminator, and reports unknownFlags",
+    {
+      inlineValLeft: word,
+      inlineValRight: word,
+      knownFlag: word,
+      nextVal: word,
+      trailingFlag: word,
+      unknownFlag: word,
+    },
+    ({
+      inlineValLeft,
+      inlineValRight,
+      knownFlag,
+      nextVal,
+      trailingFlag,
+      unknownFlag,
+    }) => {
+      const inlineValue = `${inlineValLeft}=${inlineValRight}`;
+      const known = `known-${knownFlag}`;
+      const unknown = `unknown-${unknownFlag}`;
+      const afterDash = `--${trailingFlag}`;
+      const args = readArguments(
+        [
+          `--${known}`,
+          `--against=${inlineValue}`,
+          "--against",
+          nextVal,
+          `--${unknown}`,
+          "--",
+          afterDash,
+        ],
+        OPTIONS
+      );
+      expect(args.option("against")).toBe(nextVal);
+      expect(args.optionAll("against")).toEqual([inlineValue, nextVal]);
+      expect(args.flag(known)).toBe(true);
+      expect(args.flag(unknown)).toBe(true);
+      expect(args.flag(trailingFlag)).toBe(false);
+      expect(args.rest).toEqual([afterDash]);
+      expect(args.unknownFlags([known])).toEqual([unknown]);
     }
   );
 });

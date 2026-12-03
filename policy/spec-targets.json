@@ -653,6 +653,10 @@
       "target": "packages/metrics/src/bayesian-posterior.ts"
     },
     {
+      "spec": "specs/metrics/cli-args-kernel.lion.json",
+      "target": "packages/metrics/src/cli-args-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/codelet-credit-kernel.lion.json",
       "target": "packages/metrics/src/codelet-credit-kernel.ts"
     },
@@ -723,6 +727,14 @@
     {
       "spec": "specs/metrics/reach-health.lion.json",
       "target": "packages/metrics/src/reach-health.ts"
+    },
+    {
+      "spec": "specs/metrics/reach-map-merge-kernel.lion.json",
+      "target": "packages/metrics/src/reach-map-merge-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/reach-map-ops.lion.json",
+      "target": "packages/metrics/src/reach-map-ops.ts"
     },
     {
       "spec": "specs/metrics/report.lion.json",
@@ -1065,6 +1077,7 @@
     "packages/history/src/plan-kernel.ts",
     "packages/metrics/affected.ts",
     "packages/metrics/src/bayesian-posterior.ts",
+    "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
     "packages/metrics/src/grid-cases.ts",
@@ -1083,6 +1096,8 @@
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
+    "packages/metrics/src/reach-map-merge-kernel.ts",
+    "packages/metrics/src/reach-map-ops.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
