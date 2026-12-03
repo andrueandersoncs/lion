@@ -4,7 +4,16 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      [
+        "define",
+        "src",
+        [
+          "string/concat",
+          ["repo/read", "packages/metrics/src/extract-ts.ts"],
+          "\n",
+          ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]
+        ]
+      ],
       [
         "cond",
         [

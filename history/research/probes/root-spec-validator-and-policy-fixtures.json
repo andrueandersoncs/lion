@@ -5,7 +5,16 @@
     "program": [
       "begin",
       ["define", "coreSrc", ["repo/read", ["quote", "packages/metrics/src/extract-ts-core.ts"]]],
-      ["define", "extSrc", ["repo/read", ["quote", "packages/metrics/src/extract-ts.ts"]]],
+      [
+        "define",
+        "extSrc",
+        [
+          "string/concat",
+          ["repo/read", ["quote", "packages/metrics/src/extract-ts.ts"]],
+          "\n",
+          ["repo/read", ["quote", "packages/metrics/src/spec-grammar-rules.ts"]]
+        ]
+      ],
       [
         "cond",
         [

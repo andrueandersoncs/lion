@@ -7,8 +7,20 @@
     {
       "from": "@lionlang/core/evaluation/edit-distance-kernel",
       "names": ["nearestNameInSorted"]
+    },
+    {
+      "from": "./extract-ts-core.ts",
+      "names": ["STATEMENT_ONLY_FORMS", "SUPPORTED_SPEC_OPERATORS"],
+      "typeNames": ["LionModuleSpec"]
     }
   ],
+  "types": {
+    "ArityRange": "readonly [number, number]",
+    "private:SpecialWalker": "(expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean) => void"
+  },
+  "interfaces": {
+    "private:WalkContext": "{\n  readonly arities: ReadonlyMap<string, ArityRange>;\n  readonly declaredNames: ReadonlySet<string>;\n  readonly errors: string[];\n  readonly where: string;\n}"
+  },
   "constants": [
     {
       "name": "INVALID_OPERATOR_HINTS",
@@ -347,6 +359,145 @@
         "function.returnType": ["quote", "use \"returns\" instead of \"returnType\""],
         "function.exported": ["quote", "use \"export\" instead of \"exported\""],
         "constant.exported": ["quote", "use \"export\" instead of \"exported\""]
+      }
+    },
+    {
+      "name": "SUPPORTED_SPEC_OPERATOR_SET",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": ["new", "Set", "SUPPORTED_SPEC_OPERATORS"]
+    },
+    {
+      "name": "GENERIC_CALL_HEAD_REGEX",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^([A-Za-z_$][A-Za-z0-9_$.]*)<(.+)>$", ""]
+    },
+    {
+      "name": "IMPORT_ALIAS_SPLIT_REGEX",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "\\s+as\\s+", ""]
+    },
+    {
+      "name": "SKIP_SPEC_HEADS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "global"],
+          ["quote", "null"],
+          ["quote", "quote"],
+          ["quote", "raw"],
+          ["quote", "regex"],
+          ["quote", "ts/bigint"],
+          ["quote", "undefined"]
+        ]
+      ]
+    },
+    {
+      "name": "FUNCTION_BOUNDARY_HEADS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "effect/gen"],
+          ["quote", "effect/gen-self"],
+          ["quote", "lambda"],
+          ["quote", "ts/async-lambda"],
+          ["quote", "ts/fn"],
+          ["quote", "ts/gen"]
+        ]
+      ]
+    },
+    {
+      "name": "CONTROL_FLOW_HEADS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        ["array/make", ["quote", "break"], ["quote", "continue"], ["quote", "return"]]
+      ]
+    },
+    {
+      "name": "SPECIAL_WALKERS",
+      "export": false,
+      "type": "Readonly<Record<string, SpecialWalker>>",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "as": "walkAsForm",
+        "begin": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          ["walkSequential", [".call", "expr", "slice", 1], "shadowed", "ctx"]
+        ],
+        "block": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          ["walkSequential", [".call", "expr", "slice", 1], "shadowed", "ctx"]
+        ],
+        "cond": [
+          "lambda",
+          ["expr", "shadowed", "ctx", "inStmtPos"],
+          ["walkBranches", [".call", "expr", "slice", 1], "shadowed", "ctx", "inStmtPos"]
+        ],
+        "define": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          ["walkSlice", "expr", 2, "shadowed", "ctx", false]
+        ],
+        "define-destr": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          ["walkSlice", "expr", 3, "shadowed", "ctx", false]
+        ],
+        "effect/gen": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          ["walkSequential", [".call", "expr", "slice", 1], "shadowed", "ctx"]
+        ],
+        "effect/gen-self": "walkEffectGenSelfForm",
+        "for": "walkForForm",
+        "for-of": "walkForOfForm",
+        "for-range": "walkForRangeForm",
+        "if": "walkIfForm",
+        "lambda": "walkLambdaForm",
+        "let": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          ["walkSlice", "expr", 2, "shadowed", "ctx", false]
+        ],
+        "let-destr": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          ["walkSlice", "expr", 3, "shadowed", "ctx", false]
+        ],
+        "new": "walkNewForm",
+        "object/spread": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          ["walkObjectSpread", [".call", "expr", "slice", 1], "shadowed", "ctx"]
+        ],
+        "switch": "walkSwitchForm",
+        "try": "walkTryForm",
+        "ts/async-lambda": "walkLambdaForm",
+        "ts/fn": "walkLambdaForm",
+        "ts/gen": "walkLambdaForm",
+        "while": "walkWhileForm"
       }
     }
   ],
@@ -839,6 +990,1072 @@
           ]
         ],
         ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "withBindings",
+      "export": false,
+      "params": [
+        ["shadowed", "ReadonlySet<string>"],
+        ["names", "readonly string[]"]
+      ],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["value/equals?", [".", "names", "length"], 0], ["return", "shadowed"]],
+        ["define", "next", ["new", "Set<string>", "shadowed"]],
+        ["for-of", "name", "names", ["block", [".call", "next", "add", "name"]]],
+        ["return", "next"]
+      ]
+    },
+    {
+      "name": "collectDeclaredNames",
+      "export": false,
+      "params": [["spec", "LionModuleSpec"]],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "names", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "fn",
+          ["??", [".", "spec", "functions"], ["array/make"]],
+          ["block", [".call", "names", "add", [".", "fn", "name"]]]
+        ],
+        [
+          "for-of",
+          "c",
+          ["??", [".", "spec", "constants"], ["array/make"]],
+          ["block", [".call", "names", "add", [".", "c", "name"]]]
+        ],
+        [
+          "for-of",
+          "cls",
+          ["??", [".", "spec", "classes"], ["array/make"]],
+          ["block", [".call", "names", "add", [".", "cls", "name"]]]
+        ],
+        [
+          "for-of",
+          "imp",
+          ["??", [".", "spec", "imports"], ["array/make"]],
+          [
+            "block",
+            [
+              "for-of",
+              "rawName",
+              ["??", [".", "imp", "names"], ["array/make"]],
+              [
+                "block",
+                ["define", "parts", [".call", "rawName", "split", "IMPORT_ALIAS_SPLIT_REGEX"]],
+                ["define", "localName", [".call", ["??", ["index", "parts", 1], ["??", ["index", "parts", 0], ["quote", ""]]], "trim"]],
+                ["if", ["number/greaterThan", [".", "localName", "length"], 0], [".call", "names", "add", "localName"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "names"]
+      ]
+    },
+    {
+      "name": "checkCallArity",
+      "export": false,
+      "params": [
+        ["callee", "string"],
+        ["args", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", [".call", "shadowed", "has", "callee"], ["return"]],
+        ["define", "range", [".call", [".", "ctx", "arities"], "get", "callee"]],
+        ["if", ["value/equals?", "range", ["undefined"]], ["return"]],
+        ["define", "min", ["index", "range", 0]],
+        ["define", "max", ["index", "range", 1]],
+        [
+          "define",
+          "hasSpread",
+          [
+            ".call",
+            "args",
+            "some",
+            [
+              "lambda",
+              ["arg"],
+              [
+                "and",
+                [".call", ["global", "Array"], "isArray", "arg"],
+                [
+                  "or",
+                  ["value/equals?", ["index", "arg", 0], ["quote", "spread"]],
+                  ["value/equals?", ["index", "arg", 0], ["quote", "..."]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fixedCount",
+          [
+            "cond",
+            [
+              "hasSpread",
+              [
+                ".",
+                [
+                  ".call",
+                  "args",
+                  "filter",
+                  [
+                    "lambda",
+                    ["arg"],
+                    [
+                      "not",
+                      [
+                        "and",
+                        [".call", ["global", "Array"], "isArray", "arg"],
+                        [
+                          "or",
+                          ["value/equals?", ["index", "arg", 0], ["quote", "spread"]],
+                          ["value/equals?", ["index", "arg", 0], ["quote", "..."]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "length"
+              ]
+            ],
+            ["else", [".", "args", "length"]]
+          ]
+        ],
+        [
+          "define",
+          "bad",
+          [
+            "cond",
+            ["hasSpread", ["number/greaterThan", "fixedCount", "max"]],
+            [
+              "else",
+              [
+                "or",
+                ["number/lessThan", [".", "args", "length"], "min"],
+                ["number/greaterThan", [".", "args", "length"], "max"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          "bad",
+          [
+            ".call",
+            [".", "ctx", "errors"],
+            "push",
+            [
+              "template",
+              [".", "ctx", "where"],
+              ["quote", ": call to \""],
+              "callee",
+              ["quote", "\" passes "],
+              [".", "args", "length"],
+              ["quote", " argument(s), but \""],
+              "callee",
+              ["quote", "\" accepts "],
+              ["formatArityRange", "range"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findDirectControlFlow",
+      "export": false,
+      "params": [["expr", "unknown"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "expr"]],
+            ["value/equals?", [".", "expr", "length"], 0]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "head", ["index", "expr", 0]],
+        [
+          "if",
+          ["value/equals?", ["typeof", "head"], ["quote", "string"]],
+          [
+            "block",
+            ["if", [".call", "CONTROL_FLOW_HEADS", "has", "head"], ["return", "head"]],
+            [
+              "if",
+              [
+                "or",
+                [".call", "SKIP_SPEC_HEADS", "has", "head"],
+                [".call", "FUNCTION_BOUNDARY_HEADS", "has", "head"]
+              ],
+              ["return", ["undefined"]]
+            ]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "expr", "length"],
+          [
+            "block",
+            ["define", "nested", ["findDirectControlFlow", ["index", "expr", "i"]]],
+            ["if", ["not", ["value/equals?", "nested", ["undefined"]]], ["return", "nested"]]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "checkNestedBeginInStmtPosition",
+      "export": false,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        "item",
+        "items",
+        [
+          "block",
+          [
+            "if",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "item"],
+              ["value/equals?", ["index", "item", 0], ["quote", "begin"]]
+            ],
+            [
+              "block",
+              ["define", "flow", ["findDirectControlFlow", "item"]],
+              [
+                "if",
+                ["not", ["value/equals?", "flow", ["undefined"]]],
+                [
+                  ".call",
+                  [".", "ctx", "errors"],
+                  "push",
+                  [
+                    "template",
+                    [".", "ctx", "where"],
+                    ["quote", ": nested [\"begin\", ...] in statement position compiles as an IIFE and captures/breaks \""],
+                    "flow",
+                    ["quote", "\" (use [\"block\", ...] or pass statements directly)"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkSequential",
+      "export": false,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["checkNestedBeginInStmtPosition", "items", "ctx"],
+        ["let", "current", "shadowed"],
+        [
+          "for-of",
+          "item",
+          "items",
+          [
+            "block",
+            ["walkSpecExpr", "item", "current", "ctx", true],
+            ["set!", "current", ["withBindings", "current", ["bindingsFromDecl", "item"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkObjectSpread",
+      "export": false,
+      "params": [
+        ["entries", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        "entry",
+        "entries",
+        [
+          "block",
+          [
+            "if",
+            [
+              "or",
+              ["not", [".call", ["global", "Array"], "isArray", "entry"]],
+              ["number/lessThan", [".", "entry", "length"], 2]
+            ],
+            ["continue"]
+          ],
+          ["define", "tag", ["index", "entry", 0]],
+          [
+            "if",
+            ["value/equals?", "tag", ["quote", "..."]],
+            ["walkSpecExpr", ["index", "entry", 1], "shadowed", "ctx", false],
+            [
+              "if",
+              ["value/equals?", "tag", ["quote", "computed"]],
+              [
+                "block",
+                ["walkSpecExpr", ["index", "entry", 1], "shadowed", "ctx", false],
+                ["walkSpecExpr", ["index", "entry", 2], "shadowed", "ctx", false]
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  ["value/equals?", "tag", ["quote", "when"]],
+                  ["value/equals?", "tag", ["quote", "unless"]]
+                ],
+                [
+                  "block",
+                  ["walkSpecExpr", ["index", "entry", 1], "shadowed", "ctx", false],
+                  ["walkSpecExpr", ["index", "entry", 3], "shadowed", "ctx", false]
+                ],
+                ["walkSpecExpr", ["index", "entry", 2], "shadowed", "ctx", false]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkBranches",
+      "export": false,
+      "params": [
+        ["branches", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"],
+        ["branchInStmtPos", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        "branch",
+        "branches",
+        [
+          "block",
+          [
+            "if",
+            [
+              "and",
+              [".call", ["global", "Array"], "isArray", "branch"],
+              ["number/greaterThanOrEqualTo", [".", "branch", "length"], 2]
+            ],
+            [
+              "block",
+              [
+                "if",
+                ["not", ["value/equals?", ["index", "branch", 0], ["quote", "else"]]],
+                ["walkSpecExpr", ["index", "branch", 0], "shadowed", "ctx", false]
+              ],
+              ["walkSpecExpr", ["index", "branch", 1], "shadowed", "ctx", "branchInStmtPos"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkSlice",
+      "export": false,
+      "params": [
+        ["items", "readonly unknown[]"],
+        ["start", "number"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"],
+        ["inStmtPos", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-range",
+        "i",
+        "start",
+        [".", "items", "length"],
+        ["block", ["walkSpecExpr", ["index", "items", "i"], "shadowed", "ctx", "inStmtPos"]]
+      ]
+    },
+    {
+      "name": "walkLambdaForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "rawParams",
+          [
+            "cond",
+            [
+              [".call", ["global", "Array"], "isArray", ["index", "expr", 1]],
+              ["as", ["index", "expr", 1], "readonly unknown[]"]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ],
+        ["define", "paramNames", [".call", "rawParams", "flatMap", "extractBoundNames"]],
+        ["walkSpecExpr", ["index", "expr", 2], ["withBindings", "shadowed", "paramNames"], "ctx", true]
+      ]
+    },
+    {
+      "name": "walkAsForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "inner", ["index", "expr", 1]],
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "inner"],
+            ["value/equals?", ["index", "inner", 0], ["quote", "new"]]
+          ],
+          [
+            "block",
+            ["walkSlice", "inner", 2, "shadowed", "ctx", false],
+            ["return"]
+          ]
+        ],
+        ["walkSpecExpr", "inner", "shadowed", "ctx", false]
+      ]
+    },
+    {
+      "name": "walkNewForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "emptyErr", ["checkUntypedEmptyCollection", [".", "ctx", "where"], "expr"]],
+        [
+          "if",
+          ["not", ["value/equals?", "emptyErr", ["undefined"]]],
+          [".call", [".", "ctx", "errors"], "push", "emptyErr"]
+        ],
+        ["walkSlice", "expr", 2, "shadowed", "ctx", false]
+      ]
+    },
+    {
+      "name": "walkEffectGenSelfForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", false],
+        ["walkSequential", [".call", "expr", "slice", 2], "shadowed", "ctx"]
+      ]
+    },
+    {
+      "name": "walkForForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", true],
+        ["define", "loopShadowed", ["withBindings", "shadowed", ["bindingsFromDecl", ["index", "expr", 1]]]],
+        ["walkSpecExpr", ["index", "expr", 2], "loopShadowed", "ctx", false],
+        ["walkSpecExpr", ["index", "expr", 3], "loopShadowed", "ctx", true],
+        ["walkSequential", [".call", "expr", "slice", 4], "loopShadowed", "ctx"]
+      ]
+    },
+    {
+      "name": "walkForOfForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["walkSpecExpr", ["index", "expr", 2], "shadowed", "ctx", false],
+        ["define", "loopShadowed", ["withBindings", "shadowed", ["extractBoundNames", ["index", "expr", 1]]]],
+        ["walkSequential", [".call", "expr", "slice", 3], "loopShadowed", "ctx"]
+      ]
+    },
+    {
+      "name": "walkForRangeForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["walkSpecExpr", ["index", "expr", 2], "shadowed", "ctx", false],
+        ["walkSpecExpr", ["index", "expr", 3], "shadowed", "ctx", false],
+        ["define", "loopShadowed", ["withBindings", "shadowed", ["extractBoundNames", ["index", "expr", 1]]]],
+        ["walkSequential", [".call", "expr", "slice", 4], "loopShadowed", "ctx"]
+      ]
+    },
+    {
+      "name": "walkIfForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", false],
+        ["walkSpecExpr", ["index", "expr", 2], "shadowed", "ctx", true],
+        [
+          "if",
+          ["number/greaterThanOrEqualTo", [".", "expr", "length"], 4],
+          ["walkSpecExpr", ["index", "expr", 3], "shadowed", "ctx", true]
+        ]
+      ]
+    },
+    {
+      "name": "walkWhileForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", false],
+        ["walkSequential", [".call", "expr", "slice", 2], "shadowed", "ctx"]
+      ]
+    },
+    {
+      "name": "walkSwitchForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", false],
+        [
+          "for-of",
+          "branch",
+          [".call", "expr", "slice", 2],
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                [".call", ["global", "Array"], "isArray", "branch"],
+                ["number/greaterThanOrEqualTo", [".", "branch", "length"], 2]
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "start",
+                  [
+                    "cond",
+                    [["value/equals?", ["index", "branch", 0], ["quote", "case"]], 2],
+                    ["else", 1]
+                  ]
+                ],
+                ["walkSequential", [".call", "branch", "slice", "start"], "shadowed", "ctx"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkTryForm",
+      "export": false,
+      "params": [
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", true],
+        ["define", "catchShadowed", ["withBindings", "shadowed", ["extractBoundNames", ["index", "expr", 2]]]],
+        ["walkSpecExpr", ["index", "expr", 3], "catchShadowed", "ctx", true]
+      ]
+    },
+    {
+      "name": "walkCallForm",
+      "export": false,
+      "params": [
+        ["head", "string"],
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "genericMatch", [".call", "GENERIC_CALL_HEAD_REGEX", "exec", "head"]],
+        [
+          "define",
+          "unshadowed",
+          [
+            "not",
+            [
+              "or",
+              [".call", "shadowed", "has", "head"],
+              [".call", [".", "ctx", "declaredNames"], "has", "head"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Object"], "hasOwn", "INVALID_OPERATOR_HINTS", "head"],
+          [
+            ".call",
+            [".", "ctx", "errors"],
+            "push",
+            [
+              "template",
+              [".", "ctx", "where"],
+              ["quote", ": invalid Lion spec operator \""],
+              "head",
+              ["quote", "\" ("],
+              ["index", "INVALID_OPERATOR_HINTS", "head"],
+              ["quote", ")"]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "or",
+                ["value/equals?", "head", ["quote", "."]],
+                ["value/equals?", "head", ["quote", "?."]]
+              ],
+              ["not", ["value/equals?", [".", "expr", "length"], 3]]
+            ],
+            [
+              ".call",
+              [".", "ctx", "errors"],
+              "push",
+              [
+                "template",
+                [".", "ctx", "where"],
+                ["quote", ": \""],
+                "head",
+                ["quote", "\" takes exactly 2 arguments (object, property), got "],
+                ["number/subtract", [".", "expr", "length"], 1]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["value/equals?", "head", ["quote", "-"]],
+                ["value/equals?", [".", "expr", "length"], 2]
+              ],
+              [
+                ".call",
+                [".", "ctx", "errors"],
+                "push",
+                [
+                  "template",
+                  [".", "ctx", "where"],
+                  ["quote", ": bare unary \"-\" is rejected in Lion specs (use [\"number/subtract\", 0, x] or a negative number literal)"]
+                ]
+              ],
+              [
+                "if",
+                ["not", ["value/equals?", "genericMatch", null]],
+                [
+                  "block",
+                  ["define", "fnName", ["index", "genericMatch", 1]],
+                  ["define", "typeArgs", ["index", "genericMatch", 2]],
+                  [
+                    ".call",
+                    [".", "ctx", "errors"],
+                    "push",
+                    [
+                      "template",
+                      [".", "ctx", "where"],
+                      ["quote", ": generic call head \""],
+                      "head",
+                      ["quote", "\" is rejected by the self-hosted compiler (use [\"ts/call-t\", \""],
+                      "fnName",
+                      ["quote", "\", \""],
+                      "typeArgs",
+                      ["quote", "\", ...])"]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", ["global", "Object"], "hasOwn", "JS_RESERVED_KEYWORD_HINTS", "head"],
+                    "unshadowed"
+                  ],
+                  [
+                    ".call",
+                    [".", "ctx", "errors"],
+                    "push",
+                    [
+                      "template",
+                      [".", "ctx", "where"],
+                      ["quote", ": JS reserved keyword \""],
+                      "head",
+                      ["quote", "\" cannot be called as a Lion spec head ("],
+                      ["index", "JS_RESERVED_KEYWORD_HINTS", "head"],
+                      ["quote", ")"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [".call", ["global", "Object"], "hasOwn", "BARE_GLOBAL_HINTS", "head"],
+                      "unshadowed"
+                    ],
+                    [
+                      ".call",
+                      [".", "ctx", "errors"],
+                      "push",
+                      [
+                        "template",
+                        [".", "ctx", "where"],
+                        ["quote", ": bare JS global \""],
+                        "head",
+                        ["quote", "\" cannot be called directly in a Lion spec ("],
+                        ["index", "BARE_GLOBAL_HINTS", "head"],
+                        ["quote", ")"]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        [".call", "head", "includes", ["quote", "/"]],
+                        ["not", [".call", "SUPPORTED_SPEC_OPERATOR_SET", "has", "head"]],
+                        "unshadowed"
+                      ],
+                      [
+                        "block",
+                        ["define", "suggestion", ["nearestNameInSorted", "head", "SUPPORTED_SPEC_OPERATORS", 4]],
+                        [
+                          ".call",
+                          [".", "ctx", "errors"],
+                          "push",
+                          ["formatUnknownSpecOperatorError", [".", "ctx", "where"], "head", "suggestion"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "ts/call"]],
+            ["value/equals?", ["typeof", ["index", "expr", 1]], ["quote", "string"]]
+          ],
+          ["checkCallArity", ["as", ["index", "expr", 1], "string"], [".call", "expr", "slice", 2], "shadowed", "ctx"],
+          [
+            "if",
+            [
+              "and",
+              ["value/equals?", "head", ["quote", "ts/call-t"]],
+              ["value/equals?", ["typeof", ["index", "expr", 1]], ["quote", "string"]]
+            ],
+            ["checkCallArity", ["as", ["index", "expr", 1], "string"], [".call", "expr", "slice", 3], "shadowed", "ctx"],
+            ["checkCallArity", "head", [".call", "expr", "slice", 1], "shadowed", "ctx"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "walkSpecExpr",
+      "export": false,
+      "params": [
+        ["expr", "unknown"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"],
+        ["inStmtPos", "boolean"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "expr"]],
+          [
+            "block",
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "expr", null]],
+                ["value/equals?", ["typeof", "expr"], ["quote", "object"]]
+              ],
+              [
+                "for-of",
+                "value",
+                [".call", ["global", "Object"], "values", "expr"],
+                ["block", ["walkSpecExpr", "value", "shadowed", "ctx", false]]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        ["if", ["value/equals?", [".", "expr", "length"], 0], ["return"]],
+        ["define", "head", ["index", "expr", 0]],
+        [
+          "if",
+          [
+            "or",
+            ["value/equals?", ["typeof", "head"], ["quote", "number"]],
+            ["value/equals?", ["typeof", "head"], ["quote", "boolean"]],
+            ["value/equals?", "head", null]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              [".", "ctx", "errors"],
+              "push",
+              [
+                "template",
+                [".", "ctx", "where"],
+                ["quote", ": raw array literal starting with "],
+                [".call", ["global", "JSON"], "stringify", "head"],
+                ["quote", " compiles as a function call in a Lion spec (use [\"array/make\", ...] or [\"quote\", ...])"]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", ["typeof", "head"], ["quote", "string"]],
+          [
+            "block",
+            ["if", [".call", "SKIP_SPEC_HEADS", "has", "head"], ["return"]],
+            [
+              "if",
+              [
+                "and",
+                ["not", "inStmtPos"],
+                [".call", "STATEMENT_ONLY_FORMS", "has", "head"]
+              ],
+              [
+                "block",
+                [".call", [".", "ctx", "errors"], "push", ["formatStatementInExprError", [".", "ctx", "where"], "head"]],
+                ["return"]
+              ]
+            ],
+            ["define", "special", ["index", "SPECIAL_WALKERS", "head"]],
+            [
+              "if",
+              ["not", ["value/equals?", "special", ["undefined"]]],
+              [
+                "block",
+                ["special", "expr", "shadowed", "ctx", "inStmtPos"],
+                ["return"]
+              ]
+            ],
+            ["walkCallForm", "head", "expr", "shadowed", "ctx"]
+          ]
+        ],
+        ["walkSlice", "expr", 1, "shadowed", "ctx", false]
+      ]
+    },
+    {
+      "name": "validateSpecAst",
+      "export": true,
+      "doc": "Validates a LionModuleSpec's schema keys and all function/constant/class AST expressions against canonical grammar, operator, empty-generic, and call-arity rules before compiling TypeScript.",
+      "params": [
+        ["spec", "LionModuleSpec"],
+        ["arities", "ReadonlyMap<string, ArityRange>"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "errors", ["as", ["array/make", ["spread", ["validateSpecSchema", "spec"]]], "string[]"]],
+        ["define", "declaredNames", ["collectDeclaredNames", "spec"]],
+        [
+          "for-of",
+          "fn",
+          ["??", [".", "spec", "functions"], ["array/make"]],
+          [
+            "block",
+            ["define", "paramNames", [".call", [".", "fn", "params"], "flatMap", "extractBoundNames"]],
+            [
+              "walkSpecExpr",
+              [".", "fn", "body"],
+              ["new", "Set<string>", "paramNames"],
+              {
+                "arities": "arities",
+                "declaredNames": "declaredNames",
+                "errors": "errors",
+                "where": ["template", ["quote", "function "], [".", "fn", "name"]]
+              },
+              true
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "c",
+          ["??", [".", "spec", "constants"], ["array/make"]],
+          [
+            "block",
+            [
+              "walkSpecExpr",
+              [".", "c", "value"],
+              ["new", "Set<string>"],
+              {
+                "arities": "arities",
+                "declaredNames": "declaredNames",
+                "errors": "errors",
+                "where": ["template", ["quote", "constant "], [".", "c", "name"]]
+              },
+              false
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "cls",
+          ["??", [".", "spec", "classes"], ["array/make"]],
+          [
+            "block",
+            [
+              "for-of",
+              "field",
+              ["??", [".", "cls", "fields"], ["array/make"]],
+              [
+                "block",
+                [
+                  "if",
+                  ["not", ["value/equals?", [".", "field", "init"], ["undefined"]]],
+                  [
+                    "walkSpecExpr",
+                    [".", "field", "init"],
+                    ["new", "Set<string>"],
+                    {
+                      "arities": "arities",
+                      "declaredNames": "declaredNames",
+                      "errors": "errors",
+                      "where": ["template", ["quote", "field "], [".", "cls", "name"], ["quote", "."], [".", "field", "name"]]
+                    },
+                    false
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "m",
+              ["??", [".", "cls", "methods"], ["array/make"]],
+              [
+                "block",
+                ["define", "paramNames", [".call", [".", "m", "params"], "flatMap", "extractBoundNames"]],
+                [
+                  "walkSpecExpr",
+                  [".", "m", "body"],
+                  ["new", "Set<string>", "paramNames"],
+                  {
+                    "arities": "arities",
+                    "declaredNames": "declaredNames",
+                    "errors": "errors",
+                    "where": ["template", ["quote", "method "], [".", "cls", "name"], ["quote", "."], [".", "m", "name"]]
+                  },
+                  true
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "errors"]
       ]
     }
   ],

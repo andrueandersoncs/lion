@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "stale-in-memory-bootstrap-spec-during-changed-extract",
+      "agent",
+      "build",
+      "promoted",
+      "packages/metrics/extract.ts",
+      "probe:extract-stage0-presyncs-drifted-bootstrap-specs"
+    ],
+    [
+      "friction_lesson",
+      "handwritten-spec-ast-walker-crowding-extract-ts-ceiling",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/extract-ts.ts",
+      "probe:spec-ast-validator-extracted-and-extract-ts-shrunk"
+    ]
+  ]
+]

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 484 questions have been decided, 255 records explain them, and of what the records assert, 1330 hold when Lion is run, 0 are broken, 656 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 486 questions have been decided, 256 records explain them, and of what the records assert, 1334 hold when Lion is run, 0 are broken, 658 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -488,6 +488,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`compiler-jsdoc-escaping`](#compiler-jsdoc-escaping) | `compiler-jsdoc-escaping` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
 | 2026-12-03 | [`probe-cond-unquoted-binding-scan`](#probe-cond-unquoted-binding-scan) | `probe-cond-unquoted-binding-scan` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
 | 2026-12-03 | [`recursive-define-lambda-binding`](#recursive-define-lambda-binding) | `recursive-define-lambda-binding` | [Escape JSDoc in spec compiler, support self-recursive define lambdas, and scan cond clauses for unquoted probe bindings](#compiler-jsdoc-recursive-define-and-probe-cond-lint) |
+| 2026-12-03 | [`extract-spec-ast-validator-into-spec-grammar-rules`](#extract-spec-ast-validator-into-spec-grammar-rules) | `lion-extracted-spec-ast-validator` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
+| 2026-12-03 | [`extract-stage0-presync-before-stage1`](#extract-stage0-presync-before-stage1) | `stage0-presync-drifted-bootstrap-specs` | [Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator](#root-stage0-presync-and-spec-ast-extraction) |
 | 2026-12-03 | [`self-refreshing-extract-bootstrap`](#self-refreshing-extract-bootstrap) | `self-refreshing-extract-bootstrap` | [Self-refreshing single-command extract --bootstrap and Stage-0 extract-ts-core modular split](#self-refreshing-bootstrap-and-stage0-split) |
 | 2026-12-03 | [`stage0-extract-core-split-and-ratchet`](#stage0-extract-core-split-and-ratchet) | `stage0-extract-core-split-and-ratchet` | [Self-refreshing single-command extract --bootstrap and Stage-0 extract-ts-core modular split](#self-refreshing-bootstrap-and-stage0-split) |
 
@@ -11371,6 +11373,47 @@ Now: `probe-cond-unquoted-binding-scan`.
 Now: `recursive-define-lambda-binding`.
 
 - 2026-12-03 `recursive-define-lambda-binding`: `recursive-define-lambda-binding` over `post-hoc-define-binding-only`: "Both Stage-0 extract-ts-core.ts and self-hosted specs/lion-compiler.lion.json pre-bind the target name in local scope when compiling a define or let whose initializer is a lambda or ts/async-lambda." (`compiler-jsdoc-recursive-define-and-probe-cond-lint.json`)
+
+<a id="extract-spec-ast-validator-into-spec-grammar-rules"></a>
+
+## extract-spec-ast-validator-into-spec-grammar-rules
+
+Now: `lion-extracted-spec-ast-validator`.
+
+- 2026-12-03 `extract-spec-ast-validator-into-spec-grammar-rules`: `lion-extracted-spec-ast-validator` over `keep-handwritten-ast-walker-in-extract-ts`: "extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines" (`root-stage0-presync-and-spec-ast-extraction.json`)
+
+<a id="root-stage0-presync-and-spec-ast-extraction"></a>
+
+### Stage-0 pre-sync for drifted extractor bootstrap specs and Lion extraction of the pure spec AST validator
+
+Recorded 2026-12-03 in `history/notes/root-stage0-presync-and-spec-ast-extraction.json`.
+
+**Context.** Two systemic engineering frictions remained after adding whole-class spec schema validation: (1) editing an extractor-bootstrap spec like spec-grammar-rules.lion.json alongside other changes caused bun run extract --changed to load the stale on-disk target into Stage-1 before regenerating it, and (2) handwritten packages/metrics/src/extract-ts.ts reached 981/1,000 lines because its 340-line pure AST walker stayed outside specs/metrics/spec-grammar-rules.lion.json.
+
+**Decision.** We will pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only, and extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines.
+
+**Consequences.** Eliminates stale-in-memory extractor bootstrap failures permanently across all specs/metrics/*.lion.json and specs/lion-compiler.lion.json without mutating --check runs, unifies all pure spec validation inside one declarative Lion spec, and drops packages/metrics/src/extract-ts.ts by over 300 handwritten lines.
+
+**Alternatives considered.**
+
+- Require manual bun run extract --spec <bootstrap-spec> before bun run extract --changed and keep the 340-line AST walker handwritten inside extract-ts.ts. Leaves stale in-memory bootstrap specs failing multi-spec --changed runs whenever extractor rules/compilers change, and keeps handwritten extract-ts.ts at 981/1,000 lines with little headroom.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-stage0-presync-before-stage1`: `stage0-presync-drifted-bootstrap-specs`. "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only"
+- Holds when Lion is run: rule `extract-presyncs-drifted-bootstrap-specs-before-stage1` holds. "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only"
+- Holds when Lion is run: `extract-stage0-presyncs-drifted-bootstrap-specs` is `supported`. "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only"
+- Stated, not checked by running Lion: decided `extract-spec-ast-validator-into-spec-grammar-rules`: `lion-extracted-spec-ast-validator`. "extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines"
+- Holds when Lion is run: rule `pure-spec-ast-validator-lives-in-spec-grammar-rules` holds. "extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines"
+- Holds when Lion is run: `spec-ast-validator-extracted-and-extract-ts-shrunk` is `supported`. "extract the pure spec AST validator (walkSpecExpr, SPECIAL_WALKERS, walkCallForm, and validateSpecAst) out of handwritten packages/metrics/src/extract-ts.ts into Lion-extracted specs/metrics/spec-grammar-rules.lion.json so extract-ts.ts drops below 700 lines"
+
+<a id="extract-stage0-presync-before-stage1"></a>
+
+## extract-stage0-presync-before-stage1
+
+Now: `stage0-presync-drifted-bootstrap-specs`.
+
+- 2026-12-03 `extract-stage0-presync-before-stage1`: `stage0-presync-drifted-bootstrap-specs` over `manual-two-step-extract-spec-sequencing`: "pre-sync drifted extractor-bootstrap specs via Stage-0 before loading Stage-1 in non-check extract runs so Stage-1 always executes with fresh extractor compilers and validators while keeping --check read-only" (`root-stage0-presync-and-spec-ast-extraction.json`)
 
 <a id="self-refreshing-extract-bootstrap"></a>
 
