@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "duplicate-history-dist-freshness-walkers",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/dist-freshness.ts",
+      "probe:unified-history-dist-freshness"
+    ],
+    [
+      "friction_lesson",
+      "monolithic-policy-test-and-invariants-regrowth",
+      "human",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/policy/tooling-modularity-guards.ts",
+      "probe:tooling-modularity-guards-policy"
+    ]
+  ]
+]

@@ -7,10 +7,12 @@
  * monolithic `policy/repo-invariants.json` or `packages/metrics/src/policy.ts`.
  */
 import { compositeVitestTsconfigExtension } from "./composite-vitest-tsconfig.ts";
+import { toolingModularityGuardsExtension } from "./tooling-modularity-guards.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 import { unscaledTestTimeoutExtension } from "./unscaled-test-timeout.ts";
 
 export const POLICY_EXTENSIONS: readonly PolicyExtensionSpec[] = [
   compositeVitestTsconfigExtension,
+  toolingModularityGuardsExtension,
   unscaledTestTimeoutExtension,
 ];

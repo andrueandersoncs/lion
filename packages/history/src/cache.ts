@@ -24,6 +24,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  discoverDistBuiltPackages as discoverDistBuiltPackagesImpl,
+  distFreshnessDigest as distFreshnessDigestImpl,
+  findStaleBuiltPackages as findStaleBuiltPackagesImpl,
+} from "./dist-freshness.ts";
 import { ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
@@ -42,7 +47,6 @@ const CLI_DIST = "packages/cli/dist";
 const HISTORY_SRC = "packages/history/src";
 const RUNTIME_INPUTS = [CORE_SRC, CORE_DIST, CLI_DIST] as const;
 const QUERY_CODE_INPUTS = [CORE_SRC, CORE_DIST, HISTORY_SRC] as const;
-const DIST_BUILD_RE = /(?:^|\s)tsdown(?:\s|$)|--outdir\s+dist\b|\bdist\//;
 const HAS_GLOB = /[*?]/;
 const HISTORY_GENERATED_PAGES = new Set([
   "CHANGELOG.md",
@@ -52,131 +56,22 @@ const HISTORY_GENERATED_PAGES = new Set([
 
 /**
  * Dynamically discovers every workspace package under `packages/` whose
- * `package.json` declares a `scripts.build` producing a `dist/` output
- * (e.g. `tsdown` or `--outdir dist`), returning sorted package folder names.
+ * `package.json` declares a `scripts.build` producing a `dist/` output.
  */
-export const discoverDistBuiltPackages = (
-  repository: string
-): readonly string[] => {
-  const packagesDir = join(repository, "packages");
-  if (!existsSync(packagesDir)) {
-    return [];
-  }
-  const found: string[] = [];
-  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) {
-      continue;
-    }
-    const pkgPath = join(packagesDir, entry.name, "package.json");
-    if (!existsSync(pkgPath)) {
-      continue;
-    }
-    try {
-      const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
-        readonly scripts?: Readonly<Record<string, unknown>>;
-      };
-      const buildScript = parsed.scripts?.build;
-      if (
-        typeof buildScript === "string" &&
-        DIST_BUILD_RE.test(buildScript.trim())
-      ) {
-        found.push(entry.name);
-      }
-    } catch {
-      // Malformed package.json is caught separately by policy/typecheck.
-    }
-  }
-  return found.sort();
-};
-
-const isSkippedTestEntry = (name: string): boolean =>
-  name === "tests" || name.endsWith(".test.ts") || name.endsWith(".test.tsx");
-
-const treeFreshness = (
-  dir: string,
-  skipTests: boolean
-): { readonly count: number; readonly maxMtimeMs: number } => {
-  if (!existsSync(dir)) {
-    return { count: 0, maxMtimeMs: 0 };
-  }
-  let count = 0;
-  let maxMtimeMs = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIPPED_DIRS.has(entry.name)) {
-      continue;
-    }
-    if (skipTests && isSkippedTestEntry(entry.name)) {
-      continue;
-    }
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      const nested = treeFreshness(full, skipTests);
-      count += nested.count;
-      if (nested.maxMtimeMs > maxMtimeMs) {
-        maxMtimeMs = nested.maxMtimeMs;
-      }
-    } else if (entry.isFile()) {
-      count += 1;
-      const mtime = statSync(full).mtimeMs;
-      if (mtime > maxMtimeMs) {
-        maxMtimeMs = mtime;
-      }
-    }
-  }
-  return { count, maxMtimeMs };
-};
+export const discoverDistBuiltPackages = discoverDistBuiltPackagesImpl;
 
 /**
  * Returns sorted names of `dist/`-producing workspace packages whose `dist/` is
- * missing/empty or older than any non-test file under `src/`.
+ * missing/empty or older than any non-test file under `src/` or `package.json`.
  */
-export const findStaleBuiltPackages = (
-  repository: string
-): readonly string[] => {
-  const stale: string[] = [];
-  for (const pkg of discoverDistBuiltPackages(repository)) {
-    const srcDir = join(repository, "packages", pkg, "src");
-    const srcInfo = treeFreshness(srcDir, true);
-    if (srcInfo.count === 0) {
-      continue;
-    }
-    const pkgJsonPath = join(repository, "packages", pkg, "package.json");
-    const pkgMtime = existsSync(pkgJsonPath)
-      ? statSync(pkgJsonPath).mtimeMs
-      : 0;
-    const latestInputMtime = Math.max(srcInfo.maxMtimeMs, pkgMtime);
-    const distInfo = treeFreshness(
-      join(repository, "packages", pkg, "dist"),
-      false
-    );
-    if (distInfo.count === 0 || latestInputMtime > distInfo.maxMtimeMs) {
-      stale.push(pkg);
-    }
-  }
-  return stale;
-};
+export const findStaleBuiltPackages = findStaleBuiltPackagesImpl;
 
 /**
  * Fast SHA-256 digest of file counts and latest mtimes across all compiled
  * workspace `dist/` directories so `historyFingerprint` invalidates across
  * rebuilds and branch switches.
  */
-export const distFreshnessDigest = (repository: string): string => {
-  const pkgs = new Set<string>([
-    "cli",
-    "core",
-    ...discoverDistBuiltPackages(repository),
-  ]);
-  const hash = createHash("sha256");
-  for (const pkg of [...pkgs].sort()) {
-    const info = treeFreshness(
-      join(repository, "packages", pkg, "dist"),
-      false
-    );
-    hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
-  }
-  return hash.digest("hex");
-};
+export const distFreshnessDigest = distFreshnessDigestImpl;
 
 /** True when caching is explicitly disabled via `LION_HISTORY_NO_CACHE=1`. */
 export const isHistoryCacheDisabled = (): boolean =>
