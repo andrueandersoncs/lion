@@ -40,7 +40,7 @@
             ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/policy-friction-and-reach.test.ts"]],
             ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/policy-composite-vitest-tsconfig.test.ts"]],
             ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/policy-unscaled-test-timeout.test.ts"]],
-            ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/policy-tooling-modularity-guards.test.ts"]]
+            ["array/includes?", "tests", ["quote", "packages/metrics/src/tests/policy-policy-modularity.test.ts"]]
           ],
           ["quote", "modular"]
         ],
@@ -60,13 +60,13 @@
         [
           [
             "and",
-            ["array/includes?", "invs", ["quote", "policy/invariants/tooling-modularity-guards.json"]],
-            ["array/includes?", "exts", ["quote", "packages/metrics/src/policy/tooling-modularity-guards.ts"]]
+            ["array/includes?", "invs", ["quote", "policy/invariants/policy-modularity.json"]],
+            ["array/includes?", "exts", ["quote", "packages/metrics/src/policy/policy-modularity.ts"]]
           ],
           [
             "begin",
-            ["define", "ruleSrc", ["repo/read", "policy/invariants/tooling-modularity-guards.json"]],
-            ["define", "extSrc", ["repo/read", "packages/metrics/src/policy/tooling-modularity-guards.ts"]],
+            ["define", "ruleSrc", ["repo/read", "policy/invariants/policy-modularity.json"]],
+            ["define", "extSrc", ["repo/read", "packages/metrics/src/policy/policy-modularity.ts"]],
             ["define", "regSrc", ["repo/read", "packages/metrics/src/policy/extensions.ts"]],
             [
               "cond",
@@ -76,12 +76,8 @@
                   ["string/includes", "ruleSrc", ["quote", "policy-extension-missing-test"]],
                   ["string/includes", "ruleSrc", ["quote", "policy-extension-unregistered"]],
                   ["string/includes", "ruleSrc", ["quote", "legacy-policy-monolith-growth"]],
-                  ["string/includes", "extSrc", ["quote", "export const toolingModularityGuardsExtension"]],
-                  [
-                    "or",
-                    ["string/includes", "regSrc", ["quote", "toolingModularityGuardsExtension"]],
-                    ["string/includes", "regSrc", ["quote", "discoverPolicyExtensionFiles"]]
-                  ]
+                  ["string/includes", "extSrc", ["quote", "export const policyModularityExtension"]],
+                  ["string/includes", "regSrc", ["quote", "discoverPolicyExtensionFiles"]]
                 ],
                 ["quote", "enforced"]
               ],

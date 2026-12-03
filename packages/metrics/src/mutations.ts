@@ -927,7 +927,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a file new since the reach map was made counts as reached by the tests of its package's built code",
     file: "packages/metrics/src/affected.json",
-    find: '  [\n    "rule",\n    ["unmapped", "?c", "?f"],\n    ["changed", "?c", "?f"],\n    ["new_file", "?f"]\n  ],\n',
+    find: '  [\n    "rule",\n    ["unmapped", "?c", "?f"],\n    ["changed", "?c", "?f"],\n    ["new_file", "?f"],\n    ["not", ["scoped_new_file", "?c", "?f"]]\n  ],\n',
     replace: "",
     package: "metrics",
     tests: ["src/tests/affected.test.ts"],
@@ -935,7 +935,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a file new since the reach map was made counts as reached when read by function",
     file: "packages/metrics/src/affected.json",
-    find: '  [\n    "rule",\n    ["unmapped", "?c", "?f"],\n    ["touched", "?c", "?f"],\n    ["new_file", "?f"]\n  ],\n',
+    find: '  [\n    "rule",\n    ["unmapped", "?c", "?f"],\n    ["touched", "?c", "?f"],\n    ["new_file", "?f"],\n    ["not", ["scoped_new_file", "?c", "?f"]]\n  ],\n',
     replace: "",
     package: "metrics",
     tests: ["src/tests/affected.test.ts"],

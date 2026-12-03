@@ -1,0 +1,81 @@
+[
+  {
+    "case": "db-as-of-snapshot-pair-interop",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "gc", ["repo/read", "packages/metrics/src/grid-cases.ts"]],
+      ["define", "pt", ["repo/read", "packages/metrics/src/tests/pairs.test.ts"]],
+      ["define", "dt", ["repo/read", "packages/core/src/logic/tests/datomic.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "gc", "db/as-of temporal view"],
+            ["string/includes", "gc", "100,"],
+            ["string/includes", "pt", "db/as-of temporal view"],
+            ["string/includes", "pt", "aggregate of a find"],
+            ["string/includes", "dt", ["quote", "aggregate/count"]]
+          ],
+          ["quote", "invariant"]
+        ],
+        ["else", ["quote", "snapshot-surprise-at-tx1"]]
+      ]
+    ]
+  },
+  {
+    "case": "affected-new-file-consumer-scoping",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "aff", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "aff", "export const resolveScopedNewFileConsumers"],
+            ["string/includes", "rules", "scoped_new_file"],
+            ["string/includes", "rules", "new_file_consumer"],
+            ["string/includes", "cli", "resolveScopedNewFileConsumers"]
+          ],
+          ["quote", "scoped"]
+        ],
+        ["else", ["quote", "full-package-fallback"]]
+      ]
+    ]
+  },
+  {
+    "case": "policy-modularity-single-canonical-extension",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "extFiles", ["repo/files", "packages/metrics/src/policy"]],
+      ["define", "invFiles", ["repo/files", "policy/invariants"]],
+      ["define", "testFiles", ["repo/files", "packages/metrics/src/tests"]],
+      ["define", "modTs", ["repo/read", "packages/metrics/src/policy/policy-modularity.ts"]],
+      ["define", "modInv", ["repo/read", "policy/invariants/policy-modularity.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["boolean/not", ["array/includes?", "extFiles", "packages/metrics/src/policy/tooling-modularity-guards.ts"]],
+            ["boolean/not", ["array/includes?", "invFiles", "policy/invariants/tooling-modularity-guards.json"]],
+            ["boolean/not", ["array/includes?", "testFiles", "packages/metrics/src/tests/policy-tooling-modularity-guards.test.ts"]],
+            ["string/includes", "modTs", "export const collectPolicyExtensionStatuses"],
+            ["string/includes", "modTs", "export const collectLegacyPolicyMonolithMetrics"],
+            ["string/includes", "modInv", "policy-monolith-ratchet"],
+            ["string/includes", "modInv", "policy-extension-missing-test"],
+            ["string/includes", "modInv", "legacy-policy-monolith-growth"]
+          ],
+          ["quote", "consolidated"]
+        ],
+        ["else", ["quote", "split-across-two-extensions"]]
+      ]
+    ]
+  }
+]

@@ -22,6 +22,7 @@ import {
   type Reached,
   type ReachMap,
   readWorkingTreeEntry,
+  resolveScopedNewFileConsumers,
 } from "./affected.ts";
 import { probeReads, rulePredictions } from "./at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
@@ -261,13 +262,22 @@ const changeOf = (
   after?: string
 ): Change => {
   const packages = mapPackagesOf(map);
+  const scopedNewFiles =
+    after === undefined
+      ? resolveScopedNewFileConsumers(REPOSITORY, files, map)
+      : [];
+  const newFileField = scopedNewFiles.length === 0 ? {} : { scopedNewFiles };
   if (useFunctions) {
-    return byFunction(id, files, before, after, packages);
+    return {
+      ...byFunction(id, files, before, after, packages),
+      ...newFileField,
+    };
   }
   const scopedRoot = scopedRootsOf(files, packages, before, after);
   return {
     files,
     id,
+    ...newFileField,
     ...(scopedRoot.length === 0 ? {} : { scopedRoot }),
   };
 };

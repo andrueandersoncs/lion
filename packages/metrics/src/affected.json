@@ -17,6 +17,8 @@
   ["relation", "mutation", ["mutation", "file"]],
   ["relation", "mutation_test", ["mutation", "test"]],
   ["relation", "new_file", ["file"]],
+  ["relation", "scoped_new_file", ["change", "file"]],
+  ["relation", "new_file_consumer", ["change", "file", "consumer"]],
   ["relation", "non_runtime_root_file", ["file"]],
 
   ["relation", "in_package", ["change", "file", "package"]],
@@ -42,6 +44,12 @@
     ["reaches_package", "?_", "?p"]
   ],
 
+  [
+    "rule",
+    ["reached", "?c", "?f"],
+    ["scoped_new_file", "?c", "?f"]
+  ],
+
   ["relation", "unmapped", ["change", "file"]],
   [
     "rule",
@@ -53,7 +61,8 @@
     "rule",
     ["unmapped", "?c", "?f"],
     ["changed", "?c", "?f"],
-    ["new_file", "?f"]
+    ["new_file", "?f"],
+    ["not", ["scoped_new_file", "?c", "?f"]]
   ],
 
   ["relation", "picked", ["change", "test"]],
@@ -62,6 +71,18 @@
     ["picked", "?c", "?t"],
     ["changed", "?c", "?f"],
     ["reaches", "?t", "?f"]
+  ],
+  [
+    "rule",
+    ["picked", "?c", "?t"],
+    ["new_file_consumer", "?c", "?_", "?consumer"],
+    ["reaches", "?t", "?consumer"]
+  ],
+  [
+    "rule",
+    ["picked", "?c", "?t"],
+    ["new_file_consumer", "?c", "?_", "?t"],
+    ["test", "?t", "?_", "?_"]
   ],
   [
     "rule",
@@ -222,7 +243,8 @@
     "rule",
     ["unmapped", "?c", "?f"],
     ["touched", "?c", "?f"],
-    ["new_file", "?f"]
+    ["new_file", "?f"],
+    ["not", ["scoped_new_file", "?c", "?f"]]
   ],
   [
     "rule",

@@ -41,6 +41,26 @@
     }
   ],
   [
+    "relation",
+    "policy_extension_status",
+    ["slug", "registered", "has_dedicated_test"],
+    {
+      "certified": true,
+      "description": "Whether a modular policy collector packages/metrics/src/policy/<slug>.ts is registered in extensions.ts and has a dedicated packages/metrics/src/tests/policy-<slug>.test.ts suite",
+      "key": ["slug"]
+    }
+  ],
+  [
+    "relation",
+    "legacy_policy_monolith",
+    ["path", "metric", "actual", "ceiling"],
+    {
+      "certified": true,
+      "description": "Measured size metric of frozen monolithic policy files (policy/repo-invariants.json rule count, policy.test.ts line count) compared against its non-growth ceiling",
+      "key": ["path", "metric"]
+    }
+  ],
+  [
     "fact",
     ["policy_monolith_ceiling", "packages/metrics/src/policy.ts", 2720],
     ["policy_monolith_ceiling", "policy/repo-invariants.json", 1800],
@@ -58,6 +78,21 @@
       "policy_hint",
       "malformed-policy-invariant-file",
       "fix {subject} so it is valid JSON starting with `[\"begin\", ...]`"
+    ],
+    [
+      "policy_hint",
+      "policy-extension-missing-test",
+      "create dedicated modular test suite packages/metrics/src/tests/policy-{subject}.test.ts instead of appending to monolithic policy.test.ts ({detail})"
+    ],
+    [
+      "policy_hint",
+      "policy-extension-unregistered",
+      "export a valid PolicyExtensionSpec from packages/metrics/src/policy/{subject}.ts or register it in packages/metrics/src/policy/extensions.ts ({detail})"
+    ],
+    [
+      "policy_hint",
+      "legacy-policy-monolith-growth",
+      "add new invariants in policy/invariants/<topic>.json + packages/metrics/src/policy/<topic>.ts + packages/metrics/src/tests/policy-<topic>.test.ts instead of growing {subject} ({detail})"
     ]
   ],
   [
@@ -80,22 +115,60 @@
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "orphan-policy-extension",
-      "?file",
-      "exports no PolicyExtensionSpec for auto-discovery"
-    ],
+    ["policy_violation", "orphan-policy-extension", "?file", "missing exported PolicyExtensionSpec"],
     ["policy_extension_module", "?file", false]
   ],
   [
     "rule",
-    [
-      "policy_violation",
-      "malformed-policy-invariant-file",
-      "?file",
-      "not a valid Lion [\"begin\", ...] JSON program"
-    ],
+    ["policy_violation", "malformed-policy-invariant-file", "?file", "must be a valid Lion [\"begin\", ...] program"],
     ["policy_invariant_file", "?file", false]
+  ],
+  [
+    "rule",
+    ["policy_violation", "policy-extension-missing-test", "?slug", "?detail"],
+    ["policy_extension_status", "?slug", "?reg", false],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "missing packages/metrics/src/tests/policy-",
+        "?slug",
+        ".test.ts"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "policy-extension-unregistered", "?slug", "?detail"],
+    ["policy_extension_status", "?slug", false, "?has_test"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "packages/metrics/src/policy/",
+        "?slug",
+        ".ts is not registered in packages/metrics/src/policy/extensions.ts"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "legacy-policy-monolith-growth", "?path", "?detail"],
+    ["legacy_policy_monolith", "?path", "?metric", "?actual", "?ceiling"],
+    ["number/greaterThan", "?actual", "?ceiling"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "?metric",
+        "=",
+        ["number/toString", "?actual"],
+        " exceeds ceiling ",
+        ["number/toString", "?ceiling"]
+      ]
+    ]
   ]
 ]
