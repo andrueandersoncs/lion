@@ -193,6 +193,18 @@ describe("plan probe lints, diagnostics, and at-risk path analysis", () => {
       );
       expect(arityHint).toContain('["and", ...]');
       expect(arityHint).toContain('["or", ...]');
+
+      const tokensProbe: Probe = {
+        area: "record",
+        case: "tokens-case",
+        program: ["repo/includes-tokens?", "src", "export const x"],
+      };
+      const tokensHint = probeFailureHint(
+        tokensProbe,
+        "error",
+        'error: "repo/includes-tokens?" takes a list of strings as argument 2 but got "export const x".'
+      );
+      expect(tokensHint).toContain('["quote", ["export", "const", "name"]]');
     },
     { arbitrary: { runs: 28 } }
   );

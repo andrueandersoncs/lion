@@ -12,13 +12,7 @@
  * already serves as the decision record & changelog.
  */
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -31,6 +25,7 @@ import {
   formatPlanReportText,
   type StandingConstraint as PlanStandingConstraint,
 } from "./plan-constraints.ts";
+import { writePlanScaffoldFiles } from "./plan-scaffold-io.ts";
 import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
 import {
   claimsOf,
@@ -338,7 +333,7 @@ const containsFormHead = (expr: unknown, head: string): boolean => {
 
 /** Canonical probe builtins printed by `history new-note` and on unbound-name probe errors. */
 export const PROBE_BUILTIN_CHEATSHEET =
-  'Probe builtins: repo/exports, repo/read, repo/json, repo/files, repo/includes-normalized?, repo/includes-tokens?, string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
+  'Probe builtins: ["cond", [test, then], ["else", fallback]] (no "if"), repo/exports, repo/read, repo/json, repo/files, repo/includes-normalized?, ["repo/includes-tokens?", text, ["quote", ["tok1", "tok2"]]], string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic ["and", ...] / ["or", ...] (boolean/and & boolean/or are binary), boolean/not';
 
 /** Common Scheme/kebab-case probe operator mistakes mapped to canonical Lion stdlib names. */
 export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
@@ -346,7 +341,9 @@ export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
   "<=": "number/lessThanOrEqualTo",
   ">": "number/greaterThan",
   ">=": "number/greaterThanOrEqualTo",
+  "array/contains": "array/includes?",
   "array/get": "array/at",
+  if: "cond",
   "number/<": "number/lessThan",
   "number/<=": "number/lessThanOrEqualTo",
   "number/>": "number/greaterThan",
@@ -354,7 +351,10 @@ export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = {
   "number/greater-than": "number/greaterThan",
   "number/less-than": "number/lessThan",
   "repo/list": "repo/files",
+  "string/contains": "string/includes",
+  "string/ends-with": "string/endsWith",
   "string/index-of": "string/indexOf",
+  "string/starts-with": "string/startsWith",
   "value/equals": "value/equals?",
 };
 
@@ -412,6 +412,11 @@ export const probeFailureHint = (
       observedLine.includes('"boolean/or" takes 2 arguments')
     ) {
       return `${observedLine} — boolean/and and boolean/or are binary; use variadic special form ["and", ...] or ["or", ...]`;
+    }
+    if (
+      observedLine.includes('"repo/includes-tokens?" takes a list of strings')
+    ) {
+      return `${observedLine} — pass a quoted string list as arg 2, e.g. ["repo/includes-tokens?", text, ["quote", ["export", "const", "name"]]]`;
     }
     const alias = findProbeAliasMistake(probe.program);
     if (alias !== undefined) {
@@ -1388,6 +1393,7 @@ export const validPlanAreas = (): readonly string[] => frameEnumValues("Area");
 export interface PlanScaffoldOptions {
   readonly area?: string | undefined;
   readonly behavior?: string | undefined;
+  readonly friction?: boolean | undefined;
   readonly title?: string | undefined;
   readonly topic: string;
 }
@@ -1395,6 +1401,7 @@ export interface PlanScaffoldOptions {
 export interface PlanScaffold {
   readonly area: string;
   readonly behavior: string;
+  readonly friction?: readonly unknown[] | undefined;
   readonly note: Notes;
   readonly probes: readonly Probe[];
   readonly topic: string;
@@ -1425,14 +1432,19 @@ const matchNewNoteFlag = (
   return undefined;
 };
 
-/** Parses CLI flags for `bun run history new-note <topic> [--area <area>] [--behavior <word>] [--title <title>]`. */
+/** Parses CLI flags for `bun run history new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] [--friction]`. */
 export const parseNewNoteArgs = (
   argv: readonly string[]
 ): PlanScaffoldOptions | undefined => {
   let topic: string | undefined;
+  let friction = false;
   const flags: Partial<Record<NewNoteFlag, string>> = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i] ?? "";
+    if (arg === "--friction") {
+      friction = true;
+      continue;
+    }
     const matched = matchNewNoteFlag(arg, argv[i + 1]);
     if (matched !== undefined) {
       flags[matched.key] = matched.value;
@@ -1448,6 +1460,7 @@ export const parseNewNoteArgs = (
     : {
         area: flags.area,
         behavior: flags.behavior,
+        ...(friction ? { friction: true } : {}),
         title: flags.title,
         topic,
       };
@@ -1542,48 +1555,50 @@ export const buildPlanScaffold = (
       ],
     },
   ];
-  return { ok: true, scaffold: { area, behavior, note, probes, topic } };
+  const friction =
+    options.friction === true
+      ? [
+          "begin",
+          [
+            "fact",
+            [
+              "friction_lesson",
+              topic,
+              "agent",
+              area,
+              "promoted",
+              `history/notes/${topic}.json`,
+              `probe:${behavior}`,
+            ],
+          ],
+        ]
+      : undefined;
+  return {
+    ok: true,
+    scaffold: {
+      area,
+      behavior,
+      ...(friction === undefined ? {} : { friction }),
+      note,
+      probes,
+      topic,
+    },
+  };
 };
 
-/** Writes a new starter plan note + probe pair under `repository` without overwriting existing files. */
+/** Writes a new starter plan note + probe pair (and optional friction ledger) under `repository` without overwriting existing files. */
 export const writePlanScaffold = (
   repository: string,
   options: PlanScaffoldOptions
 ): { readonly ok: boolean; readonly text: string } => {
   const built = buildPlanScaffold(options);
-  if (!built.ok) {
-    return { ok: false, text: built.error };
-  }
-  const { note, probes, topic } = built.scaffold;
-  const notesDir = join(repository, "history", "notes");
-  const probesDir = join(repository, "history", "research", "probes");
-  const notePath = join(notesDir, `${topic}.json`);
-  const probePath = join(probesDir, `${topic}.json`);
-  if (existsSync(notePath)) {
-    return {
-      ok: false,
-      text: `Refusing to overwrite existing plan note: ${notePath}`,
-    };
-  }
-  if (existsSync(probePath)) {
-    return {
-      ok: false,
-      text: `Refusing to overwrite existing probe file: ${probePath}`,
-    };
-  }
-  mkdirSync(notesDir, { recursive: true });
-  mkdirSync(probesDir, { recursive: true });
-  writeFileSync(notePath, `${JSON.stringify(note, null, 2)}\n`, "utf8");
-  writeFileSync(probePath, `${JSON.stringify(probes, null, 2)}\n`, "utf8");
-  return {
-    ok: true,
-    text: [
-      `Created history/notes/${topic}.json`,
-      `Created history/research/probes/${topic}.json`,
-      `Next: bun run history plan ${topic}`,
-      PROBE_BUILTIN_CHEATSHEET,
-    ].join("\n"),
-  };
+  return built.ok
+    ? writePlanScaffoldFiles(
+        repository,
+        built.scaffold,
+        PROBE_BUILTIN_CHEATSHEET
+      )
+    : { ok: false, text: built.error };
 };
 
 const pathForRepoCall = (

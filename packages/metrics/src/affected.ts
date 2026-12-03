@@ -220,6 +220,16 @@ export const isNonRuntimeRootFile = (file: string): boolean =>
   !file.includes("/") &&
   (file.endsWith(".md") || NON_RUNTIME_ROOT_SET.has(file));
 
+/**
+ * True when `file` is a package test file or test-only helper (`*.test.ts`,
+ * `*.test.tsx`, or under `/tests/`) excluded from workspace `dist/` builds,
+ * so changes to it never trigger downstream `reaches_package` propagation.
+ */
+export const isPackageTestFile = (file: string): boolean =>
+  file.endsWith(".test.ts") ||
+  file.endsWith(".test.tsx") ||
+  file.includes("/tests/");
+
 const GLOBAL_ROOT_SCRIPTS = new Set([
   "build",
   "check",

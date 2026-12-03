@@ -165,7 +165,7 @@ turbo typecheck --filter=@lionlang/core
 
 ## Development Workflow
 
-1. **Before coding**: Run `bun install --frozen-lockfile` and `bun run prepare`. For any multi-step plan or design change, **reify the plan first as Lion**: author `history/notes/<topic>.json` (decision, rules with `predicts`, behavior/feature claims) plus executable probes in `history/research/probes/<area>.json`, and run `bun run history plan <topic>` to validate claim schemas and confirm planned assertions start `[TODO]` (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions))
+1. **Before coding**: Run `bun install --frozen-lockfile` and `bun run prepare`. For any multi-step plan or design change, **reify the plan first as Lion**: scaffold via `bun run history new-note <topic> [--friction]` (or author `history/notes/<topic>.json` + `history/research/probes/<topic>.json`), and run `bun run history plan <topic>` to validate claim schemas and confirm planned assertions start `[TODO]` (see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions))
 2. **During development**: Use `turbo dev --filter=@lionlang/repl` for REPL development, and re-run `bun run history plan <topic>` to track remaining assertions flipping to `[PASS]`
 3. **Before committing**:
    - Run `bun run history plan <topic>` until Lion derives `plan_complete` (0 pending, 0 unprobed), then run `bun run history write` (writes pages, verifies the model, and warms the cache so `bun run history check` is instant)

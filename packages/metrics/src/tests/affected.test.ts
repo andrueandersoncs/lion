@@ -19,6 +19,7 @@ import {
   classifyMergeFiles,
   classifyScopedRootChange,
   isNonRuntimeRootFile,
+  isPackageTestFile,
   isRuntimeRootFile,
   lockPackageSegments,
   matchesRepositoryScope,
@@ -275,8 +276,10 @@ const model = (
   const packages = new Set(m.tests.flatMap((t) => [t.package, ...t.packages]));
   const inPackage = (f: string) =>
     [...packages].filter((p) => f.startsWith(`${p}/`));
+  const reachesDist = (t: Reached, f: string) =>
+    !isPackageTestFile(f) && inPackage(f).some((p) => t.packages.includes(p));
   const reachedBy = (t: Reached, f: string) =>
-    t.reaches.includes(f) || inPackage(f).some((p) => t.packages.includes(p));
+    t.reaches.includes(f) || reachesDist(t, f);
   const unmapped = (f: string) => !m.tests.some((t) => reachedBy(t, f));
   // A change read by function: the names it touches in each file it does
   // not change whole. A function no test ran is read as its whole file.
@@ -300,7 +303,7 @@ const model = (
   };
   const picksIn = (change: Change, t: Reached, f: string) =>
     touches(change, t, f) ||
-    inPackage(f).some((p) => t.packages.includes(p)) ||
+    reachesDist(t, f) ||
     t.repository ||
     f === t.test ||
     (unmapped(f) &&

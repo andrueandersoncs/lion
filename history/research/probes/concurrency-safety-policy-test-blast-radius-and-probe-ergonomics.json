@@ -1,0 +1,145 @@
+[
+  {
+    "case": "unisolated-process-global-test-policy",
+    "area": "tests",
+    "program": [
+      "begin",
+      [
+        "define",
+        "invSrc",
+        ["repo/read", "policy/invariants/unisolated-process-global-test.json"]
+      ],
+      [
+        "define",
+        "extSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/policy/unisolated-process-global-test.ts"
+        ]
+      ],
+      [
+        "define",
+        "extensionsSrc",
+        ["repo/read", "packages/metrics/src/policy/extensions.ts"]
+      ],
+      [
+        "define",
+        "frictionSrc",
+        [
+          "repo/read",
+          "policy/friction/concurrency-safety-policy-test-blast-radius-and-probe-ergonomics.json"
+        ]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "invSrc",
+              ["quote", "unisolated-process-global-test"]
+            ],
+            ["string/includes", "invSrc", ["quote", "policy_hint"]],
+            [
+              "repo/includes-tokens?",
+              "extSrc",
+              ["quote", ["export", "const", "findUnisolatedProcessGlobalTests"]]
+            ],
+            [
+              "or",
+              [
+                "string/includes",
+                "extensionsSrc",
+                ["quote", "unisolatedProcessGlobalTestExtension"]
+              ],
+              [
+                "string/includes",
+                "extensionsSrc",
+                ["quote", "loadPolicyExtensionsFromDir"]
+              ]
+            ],
+            [
+              "string/includes",
+              "frictionSrc",
+              ["quote", "unisolated-process-global-tests-in-concurrent-suites"]
+            ]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "affected-test-file-package-scoping",
+    "area": "metrics",
+    "program": [
+      "begin",
+      [
+        "define",
+        "affectedRules",
+        ["repo/read", "packages/metrics/src/affected.json"]
+      ],
+      [
+        "define",
+        "affectedTs",
+        ["repo/read", "packages/metrics/src/affected.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "string/includes",
+              "affectedRules",
+              ["quote", "package_test_file"]
+            ],
+            [
+              "repo/includes-tokens?",
+              "affectedTs",
+              ["quote", ["export", "const", "isPackageTestFile"]]
+            ]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "probe-dsl-ergonomics-and-new-note-docs",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "planTs", ["repo/read", "packages/history/src/plan.ts"]],
+      ["define", "agentsMd", ["repo/read", "AGENTS.md"]],
+      [
+        "define",
+        "recordingMd",
+        ["repo/read", "guidelines/recording-changes.md"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "planTs",
+              ["quote", ["if", ":", "\"cond\""]]
+            ],
+            ["string/includes", "planTs", ["quote", "--friction"]],
+            ["string/includes", "planTs", ["quote", "takes a list of strings"]],
+            ["string/includes", "agentsMd", ["quote", "history new-note"]],
+            ["string/includes", "recordingMd", ["quote", "history new-note"]],
+            ["string/includes", "recordingMd", ["quote", "repo/includes-tokens?"]]
+          ],
+          ["quote", "works"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
