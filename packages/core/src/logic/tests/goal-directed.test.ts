@@ -4,6 +4,7 @@ import { run } from "@/evaluation/evaluate";
 import { LogicDatabase } from "@/logic/database";
 import { valueKey } from "@/logic/terms";
 import { stdlib } from "@/modules";
+import { loadScaledBudgetMs } from "../../../../../vitest.shared.ts";
 import {
   ask,
   claimProgram,
@@ -319,7 +320,9 @@ describe("goal-directed queries", () => {
       ];
       const started = performance.now();
       const rows = yield* runWith(chain, true);
-      expect(performance.now() - started).toBeLessThan(2000);
+      expect(performance.now() - started).toBeLessThan(
+        loadScaledBudgetMs(2000)
+      );
       expect(rows).toEqual(
         [1495, 1496, 1497, 1498, 1499, 1500].map((to) => ({ to }))
       );
@@ -366,8 +369,6 @@ describe("goal-directed queries", () => {
   );
 });
 
-const OPTIONS = {};
-
 const questions = Arbitrary.array(ask, { minLength: 1, maxLength: 6 });
 
 describe("goal-directed queries over a model of claims", () => {
@@ -393,8 +394,7 @@ describe("goal-directed queries over a model of claims", () => {
             })
           ).toEqual(expected);
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -408,8 +408,7 @@ describe("goal-directed queries over a model of claims", () => {
             database: new LogicDatabase({ goalDirected }),
           }).pipe(Effect.map(sorted));
         expect(yield* answer(true)).toEqual(yield* answer(false));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -429,8 +428,7 @@ describe("goal-directed queries over a model of claims", () => {
         const keys = (items: readonly unknown[]) =>
           items.map((item) => valueKey(item)).sort();
         expect(keys(rows.map(({ q }) => q))).toEqual(keys(disputedOf(world)));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -458,7 +456,6 @@ describe("goal-directed queries over a model of claims", () => {
             })
           ).toEqual(expected);
         }
-      }),
-    OPTIONS
+      })
   );
 });

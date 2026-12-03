@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "stale-dist-after-git-transitions-and-direct-history-runs",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/dist-freshness.ts",
+      "probe:dist-freshness-across-hooks-and-history"
+    ],
+    [
+      "friction_lesson",
+      "monolithic-history-plan-test-merge-contention",
+      "agent",
+      "record",
+      "promoted",
+      "packages/history/src/tests/plan-cli.test.ts",
+      "probe:history-plan-tests-split"
+    ]
+  ]
+]

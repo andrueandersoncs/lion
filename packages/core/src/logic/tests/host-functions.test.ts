@@ -68,8 +68,6 @@ const CALLS: Record<string, { call: unknown; model: (x: number) => unknown }> =
     },
   };
 
-const OPTIONS = {};
-
 const each = (values: readonly unknown[]) => ["in", "?x", ["quote", values]];
 
 const message = (program: unknown) =>
@@ -90,8 +88,7 @@ describe("a function called with a logic variable", () => {
           host
         );
         expect(rows).toEqual(values.map((x) => ({ x, y: model(x) })));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -109,8 +106,7 @@ describe("a function called with a logic variable", () => {
             host
           );
         expect(yield* ask("host/same")).toEqual(yield* ask("="));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -141,8 +137,7 @@ describe("a function called with a logic variable", () => {
             ["query", ["out", "?x", "?y"]],
           ])
         ).toContain("produced a value that is not data");
-      }),
-    OPTIONS
+      })
   );
 });
 
@@ -186,8 +181,7 @@ describe("a filter over values it cannot take", () => {
             `"number/greaterThan" takes a number as argument 1 but got ${JSON.stringify(firstText)}.`
           );
         }
-      }),
-    OPTIONS
+      })
   );
 });
 
@@ -221,8 +215,7 @@ describe("func/partial", () => {
           host
         )) as [unknown, unknown];
         expect(partial).toEqual(direct);
-      }),
-    OPTIONS
+      })
   );
 });
 
@@ -265,8 +258,7 @@ describe("a function that calls another", () => {
         };
         expect(yield* run(program, PLAIN)).toEqual(expected);
         expect(yield* run(program, EFFECTS)).toEqual(expected);
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -298,7 +290,6 @@ describe("a function that calls another", () => {
         expect(String(unmatched.message)).toContain(
           `No case of the match fits ${value}, and it has no fallback`
         );
-      }),
-    OPTIONS
+      })
   );
 });

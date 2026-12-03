@@ -8,8 +8,6 @@ import { type Certificate, checks } from "@/logic/certificate";
 import { LogicDatabase } from "@/logic/database";
 import { attempt, element } from "./programs";
 
-const OPTIONS = {};
-
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
@@ -95,8 +93,7 @@ describe("structural and numeric induction", () => {
         } else {
           expect(outcome.ok).toBe(false);
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -162,8 +159,7 @@ describe("structural and numeric induction", () => {
           ok: true,
           value: bound <= 0 ? [{}] : [],
         });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -229,7 +225,7 @@ describe("structural and numeric induction", () => {
           value: claimedSlope === step ? [{}] : [],
         });
       }),
-    { ...OPTIONS, arbitrary: { runs: 25 } }
+    { arbitrary: { runs: 25 } }
   );
 
   it.effect.prop(
@@ -304,7 +300,7 @@ describe("structural and numeric induction", () => {
           ])
         ).toEqual({ ok: true, value: [] });
       }),
-    { ...OPTIONS, arbitrary: { runs: 20 } }
+    { arbitrary: { runs: 20 } }
   );
 
   it.effect.prop(
@@ -351,8 +347,7 @@ describe("structural and numeric induction", () => {
           new LogicDatabase()
         );
         expect(outcome).toEqual({ ok: true, value: delta === 0 ? [{}] : [] });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -447,7 +442,7 @@ describe("structural and numeric induction", () => {
         );
         expect(skipsBase.ok).toBe(false);
       }),
-    { ...OPTIONS, arbitrary: { runs: 15 } }
+    { arbitrary: { runs: 15 } }
   );
 
   it.effect.prop(
@@ -552,8 +547,7 @@ describe("structural and numeric induction", () => {
             expect(checks(cert)).toBe(true);
           }
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -638,8 +632,7 @@ describe("structural and numeric induction", () => {
             sorted: xs.map((x) => ({ v: [0, x * x, x * x + 1], x })),
           },
         });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -858,6 +851,6 @@ describe("structural and numeric induction", () => {
           value: { buggy: false, good: true },
         });
       }),
-    { ...OPTIONS, arbitrary: { runs: 15 } }
+    { arbitrary: { runs: 15 } }
   );
 });

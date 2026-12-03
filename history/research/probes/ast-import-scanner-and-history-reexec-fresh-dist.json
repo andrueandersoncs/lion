@@ -1,0 +1,58 @@
+[
+  {
+    "case": "policy-ast-import-extraction",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "policyTs", "export const extractModuleImports"],
+            ["string/includes", "policyTs", "createSourceFile"],
+            ["boolean/not", ["string/includes", "policyTs", "VALUE_RELATIVE_IMPORT_RE"]],
+            ["boolean/not", ["string/includes", "policyTs", "const IMPORT_RE"]]
+          ],
+          ["quote", "ast-based"]
+        ],
+        ["else", ["quote", "regex-based"]]
+      ]
+    ]
+  },
+  {
+    "case": "history-reexec-on-stale-dist-rebuild",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/history/history.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cli", "LION_HISTORY_REEXECED"],
+            ["string/includes", "cli", "export const shouldReexecAfterAutoBuild"],
+            ["string/includes", "cli", "EVALUATOR_COMMANDS"]
+          ],
+          ["quote", "reexecs"]
+        ],
+        ["else", ["quote", "in-process-stale"]]
+      ]
+    ]
+  },
+  {
+    "feature": "ast-module-import-extractor",
+    "kind": "capability",
+    "program": [
+      "begin",
+      ["define", "policyTs", ["repo/read", "packages/metrics/src/policy.ts"]],
+      [
+        "and",
+        ["string/includes", "policyTs", "export const extractModuleImports"],
+        ["string/includes", "policyTs", "createSourceFile"]
+      ]
+    ]
+  }
+]

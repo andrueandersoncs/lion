@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
-import { scaledVitestTimeout } from "../../../../vitest.shared.ts";
+import { scaledTestTimeoutMs } from "../../../../vitest.shared.ts";
 import {
   ownEnvironment,
   readHistory,
@@ -206,7 +206,7 @@ describe("readHistory", () => {
         rmSync(root, { force: true, recursive: true });
       }
     },
-    { arbitrary: { runs: 100 }, timeout: scaledVitestTimeout(300_000) }
+    { arbitrary: { runs: 100 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 });
 
@@ -305,7 +305,7 @@ describe("git run for a folder, inside a git hook", () => {
       expect(decoy.state()).toEqual(before);
       rmSync(decoy.root, { force: true, recursive: true });
     },
-    { arbitrary: { runs: 20 }, timeout: scaledVitestTimeout(300_000) }
+    { arbitrary: { runs: 20 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 
   it.prop(

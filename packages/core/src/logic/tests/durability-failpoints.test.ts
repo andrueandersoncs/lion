@@ -29,7 +29,9 @@ const ALL_FAILPOINTS = [
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ maximum, minimum })));
 
-describe("durability failpoints, content integrity, grace GC, and corruption fuzz", () => {
+describe("durability failpoints, content integrity, grace GC, and corruption fuzz", {
+  concurrent: false,
+}, () => {
   it.effect.prop(
     "survives crashes at every named durability failpoint with zero acknowledged-write loss",
     {

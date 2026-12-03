@@ -41,8 +41,6 @@ const lists = (items: readonly (readonly unknown[])[]) => [
   ["fact", ...items.map((list, id) => ["item", id, ["quote", list]])],
 ];
 
-const OPTIONS = {};
-
 describe("an aggregate call outside a rule head", () => {
   it.effect.prop(
     "combines the list it is given, as it does on a plain list",
@@ -90,8 +88,7 @@ describe("an aggregate call outside a rule head", () => {
             expect(actual).toEqual(model);
           }
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -106,8 +103,7 @@ describe("an aggregate call outside a rule head", () => {
         expect(result).toEqual({
           failed: `aggregate/${name} expects a list, but found ${value}. An aggregate combines a rule's matches only as a whole argument of the rule's head.`,
         });
-      }),
-    OPTIONS
+      })
   );
 });
 
@@ -150,8 +146,7 @@ describe("an aggregate call as a whole argument of a rule head", () => {
             all: Array.from({ length: matches }, () => value),
           },
         ]);
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -176,7 +171,6 @@ describe("an aggregate call as a whole argument of a rule head", () => {
         expect(failed).toContain(
           'To combine each match\'s own list, do it in the body, as in ["=", "?result", ["aggregate/sum", "?list"]].'
         );
-      }),
-    OPTIONS
+      })
   );
 });

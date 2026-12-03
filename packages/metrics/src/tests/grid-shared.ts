@@ -1,8 +1,7 @@
 /**
  * Shared generators, evaluator handle, and shard definitions for the parallel
  * interop grid test files (`grid.test.ts`, `grid-shard-2.test.ts`,
- * `grid-shard-3.test.ts`, `grid-shard-4.test.ts`, `grid-meta.test.ts`, and
- * `grid-known.test.ts`).
+ * `grid-shard-3.test.ts`, `grid-shard-4.test.ts`, and `grid-meta.test.ts`).
  */
 import { join } from "node:path";
 import { expect } from "@effect/vitest";

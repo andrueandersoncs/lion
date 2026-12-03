@@ -11,6 +11,27 @@ export interface SharedVitestConfig {
 }
 
 /**
+ * Scales a wall-clock timeout or latency budget upward when host 1-minute CPU
+ * load exceeds the logical core count, preventing flakes under concurrent
+ * multi-worktree contention while staying exact (`baseMs`) on an idle host.
+ */
+export const loadScaledBudgetMs = (
+  baseMs: number,
+  loadAvg1m: number = loadavg()[0] ?? 0,
+  cpuCount: number = Math.max(1, cpus().length),
+  maxScale: number = MAX_LOAD_SCALE
+): number => {
+  const safeBase = Number.isFinite(baseMs) ? Math.max(0, baseMs) : 0;
+  const safeCpus = Math.max(1, cpuCount);
+  const safeMax = Math.max(1, maxScale);
+  const loadRatio = Number.isFinite(loadAvg1m)
+    ? Math.max(0, loadAvg1m) / safeCpus
+    : 0;
+  const timeoutScale = loadRatio > 1 ? Math.min(safeMax, loadRatio) : 1;
+  return Math.ceil(safeBase * timeoutScale);
+};
+
+/**
  * Computes shared Vitest test options from host CPU load and logical core count:
  * - Persists transformed modules per package root (`fsModuleCachePath: "node_modules/.vitest-cache"`)
  *   so parallel `affected --run` Vitest processes never collide on a single shared root cache.
@@ -27,8 +48,6 @@ export const computeSharedVitestConfig = (
   traceScale = 1
 ): SharedVitestConfig => {
   const safeCpus = Math.max(1, cpuCount);
-  const safeBase = Math.max(0, baseTimeoutMs);
-  const safeMaxScale = Math.max(1, maxTimeoutScale);
   const safeTraceScale =
     Number.isFinite(traceScale) && traceScale > 1 ? traceScale : 1;
   const loadRatio = Number.isFinite(loadAvg1m)
@@ -38,32 +57,42 @@ export const computeSharedVitestConfig = (
     loadRatio > 1.5
       ? Math.max(2, Math.floor(safeCpus / Math.min(loadRatio, 4)))
       : undefined;
-  const timeoutScale =
-    (loadRatio > 1 ? Math.min(safeMaxScale, loadRatio) : 1) * safeTraceScale;
+  const scaledBase = loadScaledBudgetMs(
+    baseTimeoutMs,
+    loadAvg1m,
+    safeCpus,
+    maxTimeoutScale
+  );
   return {
     fsModuleCache: true,
     fsModuleCachePath: "node_modules/.vitest-cache",
     ...(maxWorkers === undefined ? {} : { maxWorkers }),
-    testTimeout: Math.ceil(safeBase * timeoutScale),
+    testTimeout: Math.ceil(scaledBase * safeTraceScale),
   };
 };
 
 /**
- * Computes a load- and trace-scaled Vitest per-test timeout (ms) using the same
- * formula as `sharedVitestTestConfig()`. Use only for tests that genuinely need
- * more than `BASE_VITEST_TIMEOUT_MS` (120s); otherwise omit `timeout` so the
- * shared config governs automatically.
+ * Computes a host-load- and V8-trace-scaled Vitest timeout (ms) for tests or
+ * hooks whose base budget differs from `BASE_VITEST_TIMEOUT_MS` (120s).
  */
-export const scaledVitestTimeout = (baseTimeoutMs: number): number => {
-  const envScale = Number(process.env.LION_TRACE_TIMEOUT_SCALE ?? 1);
+export const scaledTestTimeoutMs = (
+  baseMs: number,
+  loadAvg1m: number = loadavg()[0] ?? 0,
+  cpuCount: number = Math.max(1, cpus().length),
+  env: Readonly<Record<string, string | undefined>> = process.env
+): number => {
+  const envScale = Number(env.LION_TRACE_TIMEOUT_SCALE ?? 1);
   return computeSharedVitestConfig(
-    loadavg()[0] ?? 0,
-    cpus().length,
-    baseTimeoutMs,
+    loadAvg1m,
+    cpuCount,
+    baseMs,
     MAX_LOAD_SCALE,
     Number.isFinite(envScale) && envScale > 1 ? envScale : 1
   ).testTimeout;
 };
+
+/** Alias of `scaledTestTimeoutMs` for callers importing `scaledVitestTimeout`. */
+export const scaledVitestTimeout = scaledTestTimeoutMs;
 
 /**
  * Shared Vitest test options for all Lion workspaces.

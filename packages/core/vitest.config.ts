@@ -11,5 +11,9 @@ export default defineConfig({
   test: {
     ...sharedVitestTestConfig(),
     include: ["src/**/*.test.ts"],
+    maxConcurrency: 4,
+    sequence: {
+      concurrent: true,
+    },
   },
 });

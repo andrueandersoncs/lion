@@ -312,7 +312,9 @@ const PLACES: Record<
   ],
 };
 
-describe("how many arguments a library function takes", () => {
+describe("how many arguments a library function takes", {
+  concurrent: false,
+}, () => {
   // `console/log` writes what it is given; the property calls it often.
   beforeAll(() => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
