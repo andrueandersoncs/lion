@@ -12,9 +12,16 @@ const resolved = resolveAgentModelFromEnv();
 const renderer = await OpenTUI.createCliRenderer({ exitOnCtrlC: true });
 const LionHost = await Effect.runPromise(
   createAgentHost({
+    autoCompactMode: resolved.autoCompactMode,
     compactThreshold: resolved.compactThreshold,
     contextLimit: resolved.contextLimit,
+    ...(resolved.contextWindow === undefined
+      ? {}
+      : { contextWindow: resolved.contextWindow }),
     model: resolved.model,
+    ...(resolved.pricingPerMillionTokens === undefined
+      ? {}
+      : { pricingPerMillionTokens: resolved.pricingPerMillionTokens }),
     workspace: createNodeWorkspace(),
   })
 );

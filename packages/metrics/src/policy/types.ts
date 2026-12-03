@@ -1,8 +1,10 @@
+// Generated from specs/metrics/policy-types.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Leaf type definitions for modular `PolicyExtension` collectors and hints
- * (zero imports so `policy.ts -> policy/extensions.ts -> policy/<topic>.ts -> policy/types.ts`
- * stays strictly acyclic).
+ * Leaf type definitions for modular PolicyExtension collectors.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
  */
+
 export interface PolicyViolationHintInput {
   readonly detail: string;
   readonly kind: string;

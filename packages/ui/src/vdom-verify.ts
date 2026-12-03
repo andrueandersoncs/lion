@@ -160,7 +160,7 @@ const emitSingleVNodeFact = (
       isSafeHrefProtocol(attrs.href) ? 1 : 0,
     ]);
   }
-  if (role === "dialog") {
+  if (child.tag === "dialog" || role === "dialog") {
     const hasModal = attrs["aria-modal"] === "true" ? 1 : 0;
     facts.push(["vdom_dialog_aria", viewId, id, hasModal, hasAriaLabel]);
   }

@@ -1,0 +1,140 @@
+Lion programs run for research with @lionlang/cli 0.24.0 built at commit f912a4f6 (core 0.25.0), 2026-12-03.
+
+== program ru-migration-bounds.json
+[
+  "begin",
+  [
+    "define",
+    "pct2",
+    [
+      "lambda",
+      ["num", "den"],
+      [
+        "number/divide",
+        [
+          "number/round",
+          ["number/multiply", 10000, ["number/divide", "num", "den"]]
+        ],
+        100
+      ]
+    ]
+  ],
+  [
+    "define",
+    "shadcn_prune_bounds",
+    [
+      "proof/bounds",
+      "?ratio",
+      [
+        "and",
+        ["schema/fits?", "?removed", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?removed", 31],
+        ["number/lessThanOrEqualTo", "?removed", 53],
+        ["=", "?ratio", ["number/divide", "?removed", 53]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "monorepo_ceiling_shift_bounds",
+    [
+      "proof/bounds",
+      "?cov",
+      [
+        "and",
+        ["schema/fits?", "?reactElim", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?reactElim", 0],
+        ["number/lessThanOrEqualTo", "?reactElim", 61],
+        [
+          "=",
+          "?cov",
+          [
+            "number/divide",
+            319,
+            ["number/subtract", 391, "?reactElim"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "workspace_repl_ui_cycles",
+    [
+      "begin",
+      ["relation", "pkg_dep", ["from", "to"]],
+      [
+        "fact",
+        ["pkg_dep", "agent", "core"],
+        ["pkg_dep", "cli", "core"],
+        ["pkg_dep", "cli", "repl"],
+        ["pkg_dep", "cli", "ui"],
+        ["pkg_dep", "examples", "core"],
+        ["pkg_dep", "examples", "typesafe-ai"],
+        ["pkg_dep", "history", "core"],
+        ["pkg_dep", "metrics", "core"],
+        ["pkg_dep", "repl", "core"],
+        ["pkg_dep", "repl", "typesafe-ai"],
+        ["pkg_dep", "repl", "ui"],
+        ["pkg_dep", "site-runtime", "core"],
+        ["pkg_dep", "site-runtime", "ui"],
+        ["pkg_dep", "typesafe-ai", "core"],
+        ["pkg_dep", "ui", "core"]
+      ],
+      ["find", "?cycle", ["graph/cycles", "pkg_dep", "?_", "?cycle"]]
+    ]
+  ],
+  [
+    "define",
+    "workspace_cyclic_ui_repl",
+    [
+      "begin",
+      ["relation", "cyclic_pkg_dep", ["from", "to"]],
+      [
+        "fact",
+        ["cyclic_pkg_dep", "repl", "ui"],
+        ["cyclic_pkg_dep", "ui", "repl"]
+      ],
+      ["find", "?cycle", ["graph/cycles", "cyclic_pkg_dep", "?_", "?cycle"]]
+    ]
+  ],
+  {
+    "unusedShadcnFilePct": ["pct2", 31, 53],
+    "unusedShadcnLocPct": ["pct2", 4383, 6127],
+    "reactEcosystemDepPct": ["pct2", 49, 60],
+    "shadcnPruneProofValid": [
+      "proof/valid?",
+      "shadcn_prune_bounds",
+      { "atLeast": ["number/divide", 31, 53] }
+    ],
+    "monorepoCeilingBeforePct": ["pct2", 319, 391],
+    "monorepoCeilingAfterLionUiPct": ["pct2", 319, 330],
+    "monorepoFloorAfterLionUiPct": ["pct2", 11, 330],
+    "ceilingShiftProofValid": [
+      "proof/valid?",
+      "monorepo_ceiling_shift_bounds",
+      { "atLeast": ["number/divide", 319, 391] }
+    ],
+    "ceilingShiftMaxAtLeast96": [
+      "number/greaterThanOrEqualTo",
+      ["object/get", "monorepo_ceiling_shift_bounds", "max"],
+      ["number/divide", 96, 100]
+    ],
+    "replToUiCycleCount": ["array/length", "workspace_repl_ui_cycles"],
+    "reverseUiToReplCycleCount": ["array/length", "workspace_cyclic_ui_repl"]
+  }
+]
+== gives
+{
+  "unusedShadcnFilePct": 58.49,
+  "unusedShadcnLocPct": 71.54,
+  "reactEcosystemDepPct": 81.67,
+  "shadcnPruneProofValid": true,
+  "monorepoCeilingBeforePct": 81.59,
+  "monorepoCeilingAfterLionUiPct": 96.67,
+  "monorepoFloorAfterLionUiPct": 3.33,
+  "ceilingShiftProofValid": true,
+  "ceilingShiftMaxAtLeast96": true,
+  "replToUiCycleCount": 0,
+  "reverseUiToReplCycleCount": 1
+}

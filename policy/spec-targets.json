@@ -1,0 +1,1016 @@
+{
+  "entries": [
+    {
+      "spec": "specs/cli/ossie-kernel.lion.json",
+      "target": "packages/cli/src/ossie-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/ossie.lion.json",
+      "target": "packages/cli/src/ossie.ts"
+    },
+    {
+      "spec": "specs/analysis-analyze.lion.json",
+      "target": "packages/core/src/analysis/analyze.ts"
+    },
+    {
+      "spec": "specs/autofix-patch.lion.json",
+      "target": "packages/core/src/analysis/autofix-patch.ts"
+    },
+    {
+      "spec": "specs/autofix.lion.json",
+      "target": "packages/core/src/analysis/autofix.ts"
+    },
+    {
+      "spec": "specs/analysis-checks.lion.json",
+      "target": "packages/core/src/analysis/checks.ts"
+    },
+    {
+      "spec": "specs/analysis-lint.lion.json",
+      "target": "packages/core/src/analysis/lint.ts"
+    },
+    {
+      "spec": "specs/eval-asking.lion.json",
+      "target": "packages/core/src/evaluation/asking.ts"
+    },
+    {
+      "spec": "specs/bf-array.lion.json",
+      "target": "packages/core/src/evaluation/base-forms/array.ts"
+    },
+    {
+      "spec": "specs/bf-primitive.lion.json",
+      "target": "packages/core/src/evaluation/base-forms/primitive.ts"
+    },
+    {
+      "spec": "specs/bf-record.lion.json",
+      "target": "packages/core/src/evaluation/base-forms/record.ts"
+    },
+    {
+      "spec": "specs/eval-compiled.lion.json",
+      "target": "packages/core/src/evaluation/compiled.ts"
+    },
+    {
+      "spec": "specs/contract-elision-kernel.lion.json",
+      "target": "packages/core/src/evaluation/contract-elision-kernel.ts"
+    },
+    {
+      "spec": "specs/edit-distance-kernel.lion.json",
+      "target": "packages/core/src/evaluation/edit-distance-kernel.ts"
+    },
+    {
+      "spec": "specs/eval-environment.lion.json",
+      "target": "packages/core/src/evaluation/environment.ts"
+    },
+    {
+      "spec": "specs/eval-evaluate.lion.json",
+      "target": "packages/core/src/evaluation/evaluate.ts"
+    },
+    {
+      "spec": "specs/eval-hoisting.lion.json",
+      "target": "packages/core/src/evaluation/hoisting.ts"
+    },
+    {
+      "spec": "specs/lion-meta-eval.lion.json",
+      "target": "packages/core/src/evaluation/meta-eval.ts"
+    },
+    {
+      "spec": "specs/eval-profile.lion.json",
+      "target": "packages/core/src/evaluation/profile.ts"
+    },
+    {
+      "spec": "specs/eval-reading.lion.json",
+      "target": "packages/core/src/evaluation/reading.ts"
+    },
+    {
+      "spec": "specs/sandbox-kernel.lion.json",
+      "target": "packages/core/src/evaluation/sandbox-kernel.ts"
+    },
+    {
+      "spec": "specs/eval-sandbox.lion.json",
+      "target": "packages/core/src/evaluation/sandbox.ts"
+    },
+    {
+      "spec": "specs/sf-begin.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/begin.ts"
+    },
+    {
+      "spec": "specs/sf-cond.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/cond.ts"
+    },
+    {
+      "spec": "specs/sf-define.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/define.ts"
+    },
+    {
+      "spec": "specs/sf-delay.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/delay.ts"
+    },
+    {
+      "spec": "specs/sf-eval.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/eval.ts"
+    },
+    {
+      "spec": "specs/sf-function.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/function.ts"
+    },
+    {
+      "spec": "specs/sf-lambda.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/lambda.ts"
+    },
+    {
+      "spec": "specs/sf-logic.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/logic.ts"
+    },
+    {
+      "spec": "specs/sf-match.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/match.ts"
+    },
+    {
+      "spec": "specs/sf-quote.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/quote.ts"
+    },
+    {
+      "spec": "specs/sf-set.lion.json",
+      "target": "packages/core/src/evaluation/special-forms/set.ts"
+    },
+    {
+      "spec": "specs/wire-kernel.lion.json",
+      "target": "packages/core/src/evaluation/wire-kernel.ts"
+    },
+    {
+      "spec": "specs/wire.lion.json",
+      "target": "packages/core/src/evaluation/wire.ts"
+    },
+    {
+      "spec": "specs/aggregate-kernel.lion.json",
+      "target": "packages/core/src/logic/aggregate-kernel.ts"
+    },
+    {
+      "spec": "specs/aggregates.lion.json",
+      "target": "packages/core/src/logic/aggregates.ts"
+    },
+    {
+      "spec": "specs/algorithms.lion.json",
+      "target": "packages/core/src/logic/algorithms.ts"
+    },
+    {
+      "spec": "specs/bmc.lion.json",
+      "target": "packages/core/src/logic/bmc.ts"
+    },
+    {
+      "spec": "specs/calc-kernel.lion.json",
+      "target": "packages/core/src/logic/calc-kernel.ts"
+    },
+    {
+      "spec": "specs/calc-ops.lion.json",
+      "target": "packages/core/src/logic/calc-ops.ts"
+    },
+    {
+      "spec": "specs/calc.lion.json",
+      "target": "packages/core/src/logic/calc.ts"
+    },
+    {
+      "spec": "specs/calm-kernel.lion.json",
+      "target": "packages/core/src/logic/calm-kernel.ts"
+    },
+    {
+      "spec": "specs/calm.lion.json",
+      "target": "packages/core/src/logic/calm.ts"
+    },
+    {
+      "spec": "specs/certificate-kernel.lion.json",
+      "target": "packages/core/src/logic/certificate-kernel.ts"
+    },
+    {
+      "spec": "specs/certificate.lion.json",
+      "target": "packages/core/src/logic/certificate.ts"
+    },
+    {
+      "spec": "specs/compile.lion.json",
+      "target": "packages/core/src/logic/compile.ts"
+    },
+    {
+      "spec": "specs/database.lion.json",
+      "target": "packages/core/src/logic/database.ts"
+    },
+    {
+      "spec": "specs/datomic.lion.json",
+      "target": "packages/core/src/logic/datomic.ts"
+    },
+    {
+      "spec": "specs/dpll-t-kernel.lion.json",
+      "target": "packages/core/src/logic/dpll-t-kernel.ts"
+    },
+    {
+      "spec": "specs/envelope-kernel.lion.json",
+      "target": "packages/core/src/logic/envelope-kernel.ts"
+    },
+    {
+      "spec": "specs/envelope.lion.json",
+      "target": "packages/core/src/logic/envelope.ts"
+    },
+    {
+      "spec": "specs/euf-kernel.lion.json",
+      "target": "packages/core/src/logic/euf-kernel.ts"
+    },
+    {
+      "spec": "specs/euf.lion.json",
+      "target": "packages/core/src/logic/euf.ts"
+    },
+    {
+      "spec": "specs/explain.lion.json",
+      "target": "packages/core/src/logic/explain.ts"
+    },
+    {
+      "spec": "specs/fit.lion.json",
+      "target": "packages/core/src/logic/fit.ts"
+    },
+    {
+      "spec": "specs/fts-kernel.lion.json",
+      "target": "packages/core/src/logic/fts-kernel.ts"
+    },
+    {
+      "spec": "specs/fts.lion.json",
+      "target": "packages/core/src/logic/fts.ts"
+    },
+    {
+      "spec": "specs/inclusion.lion.json",
+      "target": "packages/core/src/logic/inclusion.ts"
+    },
+    {
+      "spec": "specs/induction.lion.json",
+      "target": "packages/core/src/logic/induction.ts"
+    },
+    {
+      "spec": "specs/invariant-cert-kernel.lion.json",
+      "target": "packages/core/src/logic/invariant-cert-kernel.ts"
+    },
+    {
+      "spec": "specs/journal-kernel.lion.json",
+      "target": "packages/core/src/logic/journal-kernel.ts"
+    },
+    {
+      "spec": "specs/journal.lion.json",
+      "target": "packages/core/src/logic/journal.ts"
+    },
+    {
+      "spec": "specs/json-schema.lion.json",
+      "target": "packages/core/src/logic/json-schema.ts"
+    },
+    {
+      "spec": "specs/listing.lion.json",
+      "target": "packages/core/src/logic/listing.ts"
+    },
+    {
+      "spec": "specs/ltl-kernel.lion.json",
+      "target": "packages/core/src/logic/ltl-kernel.ts"
+    },
+    {
+      "spec": "specs/ltl.lion.json",
+      "target": "packages/core/src/logic/ltl.ts"
+    },
+    {
+      "spec": "specs/magic-kernel.lion.json",
+      "target": "packages/core/src/logic/magic-kernel.ts"
+    },
+    {
+      "spec": "specs/magic.lion.json",
+      "target": "packages/core/src/logic/magic.ts"
+    },
+    {
+      "spec": "specs/maintain.lion.json",
+      "target": "packages/core/src/logic/maintain.ts"
+    },
+    {
+      "spec": "specs/model.lion.json",
+      "target": "packages/core/src/logic/model.ts"
+    },
+    {
+      "spec": "specs/object-store.lion.json",
+      "target": "packages/core/src/logic/object-store.ts"
+    },
+    {
+      "spec": "specs/ontology-kernel.lion.json",
+      "target": "packages/core/src/logic/ontology-kernel.ts"
+    },
+    {
+      "spec": "specs/ontology.lion.json",
+      "target": "packages/core/src/logic/ontology.ts"
+    },
+    {
+      "spec": "specs/pdr-kernel.lion.json",
+      "target": "packages/core/src/logic/pdr-kernel.ts"
+    },
+    {
+      "spec": "specs/pdr.lion.json",
+      "target": "packages/core/src/logic/pdr.ts"
+    },
+    {
+      "spec": "specs/polynomial-ops.lion.json",
+      "target": "packages/core/src/logic/polynomial-ops.ts"
+    },
+    {
+      "spec": "specs/polynomial.lion.json",
+      "target": "packages/core/src/logic/polynomial.ts"
+    },
+    {
+      "spec": "specs/prolly-kernel.lion.json",
+      "target": "packages/core/src/logic/prolly-kernel.ts"
+    },
+    {
+      "spec": "specs/prolly.lion.json",
+      "target": "packages/core/src/logic/prolly.ts"
+    },
+    {
+      "spec": "specs/proof-kernel.lion.json",
+      "target": "packages/core/src/logic/proof-kernel.ts"
+    },
+    {
+      "spec": "specs/proof.lion.json",
+      "target": "packages/core/src/logic/proof.ts"
+    },
+    {
+      "spec": "specs/pull-kernel.lion.json",
+      "target": "packages/core/src/logic/pull-kernel.ts"
+    },
+    {
+      "spec": "specs/query-options-kernel.lion.json",
+      "target": "packages/core/src/logic/query-options-kernel.ts"
+    },
+    {
+      "spec": "specs/query-options.lion.json",
+      "target": "packages/core/src/logic/query-options.ts"
+    },
+    {
+      "spec": "specs/quorum-core.lion.json",
+      "target": "packages/core/src/logic/quorum-core.ts"
+    },
+    {
+      "spec": "specs/quorum.lion.json",
+      "target": "packages/core/src/logic/quorum.ts"
+    },
+    {
+      "spec": "specs/range-index-kernel.lion.json",
+      "target": "packages/core/src/logic/range-index-kernel.ts"
+    },
+    {
+      "spec": "specs/range-index.lion.json",
+      "target": "packages/core/src/logic/range-index.ts"
+    },
+    {
+      "spec": "specs/reasons.lion.json",
+      "target": "packages/core/src/logic/reasons.ts"
+    },
+    {
+      "spec": "specs/reconcile.lion.json",
+      "target": "packages/core/src/logic/reconcile.ts"
+    },
+    {
+      "spec": "specs/sat-kernel.lion.json",
+      "target": "packages/core/src/logic/sat-kernel.ts"
+    },
+    {
+      "spec": "specs/sat.lion.json",
+      "target": "packages/core/src/logic/sat.ts"
+    },
+    {
+      "spec": "specs/search-index-kernel.lion.json",
+      "target": "packages/core/src/logic/search-index-kernel.ts"
+    },
+    {
+      "spec": "specs/search-index.lion.json",
+      "target": "packages/core/src/logic/search-index.ts"
+    },
+    {
+      "spec": "specs/simp-kernel.lion.json",
+      "target": "packages/core/src/logic/simp-kernel.ts"
+    },
+    {
+      "spec": "specs/simp.lion.json",
+      "target": "packages/core/src/logic/simp.ts"
+    },
+    {
+      "spec": "specs/smt-arena-kernel.lion.json",
+      "target": "packages/core/src/logic/smt-arena-kernel.ts"
+    },
+    {
+      "spec": "specs/smt-theories.lion.json",
+      "target": "packages/core/src/logic/smt-theories.ts"
+    },
+    {
+      "spec": "specs/smt-theory-kernel.lion.json",
+      "target": "packages/core/src/logic/smt-theory-kernel.ts"
+    },
+    {
+      "spec": "specs/smt.lion.json",
+      "target": "packages/core/src/logic/smt.ts"
+    },
+    {
+      "spec": "specs/snapshot.lion.json",
+      "target": "packages/core/src/logic/snapshot.ts"
+    },
+    {
+      "spec": "specs/solver.lion.json",
+      "target": "packages/core/src/logic/solver.ts"
+    },
+    {
+      "spec": "specs/sos-kernel.lion.json",
+      "target": "packages/core/src/logic/sos-kernel.ts"
+    },
+    {
+      "spec": "specs/spine-kernel.lion.json",
+      "target": "packages/core/src/logic/spine-kernel.ts"
+    },
+    {
+      "spec": "specs/spine-pushdown.lion.json",
+      "target": "packages/core/src/logic/spine-pushdown.ts"
+    },
+    {
+      "spec": "specs/spine.lion.json",
+      "target": "packages/core/src/logic/spine.ts"
+    },
+    {
+      "spec": "specs/strata.lion.json",
+      "target": "packages/core/src/logic/strata.ts"
+    },
+    {
+      "spec": "specs/symbolic-temporal.lion.json",
+      "target": "packages/core/src/logic/symbolic-temporal.ts"
+    },
+    {
+      "spec": "specs/symbolic.lion.json",
+      "target": "packages/core/src/logic/symbolic.ts"
+    },
+    {
+      "spec": "specs/symbols.lion.json",
+      "target": "packages/core/src/logic/symbols.ts"
+    },
+    {
+      "spec": "specs/temporal-kernel.lion.json",
+      "target": "packages/core/src/logic/temporal-kernel.ts"
+    },
+    {
+      "spec": "specs/temporal-view-kernel.lion.json",
+      "target": "packages/core/src/logic/temporal-view-kernel.ts"
+    },
+    {
+      "spec": "specs/temporal.lion.json",
+      "target": "packages/core/src/logic/temporal.ts"
+    },
+    {
+      "spec": "specs/terms.lion.json",
+      "target": "packages/core/src/logic/terms.ts"
+    },
+    {
+      "spec": "specs/trace-kernel.lion.json",
+      "target": "packages/core/src/logic/trace-kernel.ts"
+    },
+    {
+      "spec": "specs/trace.lion.json",
+      "target": "packages/core/src/logic/trace.ts"
+    },
+    {
+      "spec": "specs/transport-kernel.lion.json",
+      "target": "packages/core/src/logic/transport-kernel.ts"
+    },
+    {
+      "spec": "specs/transport.lion.json",
+      "target": "packages/core/src/logic/transport.ts"
+    },
+    {
+      "spec": "specs/verify-kernel.lion.json",
+      "target": "packages/core/src/logic/verify-kernel.ts"
+    },
+    {
+      "spec": "specs/verify.lion.json",
+      "target": "packages/core/src/logic/verify.ts"
+    },
+    {
+      "spec": "specs/watch.lion.json",
+      "target": "packages/core/src/logic/watch.ts"
+    },
+    {
+      "spec": "specs/weights-kernel.lion.json",
+      "target": "packages/core/src/logic/weights-kernel.ts"
+    },
+    {
+      "spec": "specs/weights.lion.json",
+      "target": "packages/core/src/logic/weights.ts"
+    },
+    {
+      "spec": "specs/mod-aggregate.lion.json",
+      "target": "packages/core/src/modules/aggregate.ts"
+    },
+    {
+      "spec": "specs/mod-array.lion.json",
+      "target": "packages/core/src/modules/array.ts"
+    },
+    {
+      "spec": "specs/mod-boolean.lion.json",
+      "target": "packages/core/src/modules/boolean.ts"
+    },
+    {
+      "spec": "specs/mod-console.lion.json",
+      "target": "packages/core/src/modules/console.ts"
+    },
+    {
+      "spec": "specs/mod-db.lion.json",
+      "target": "packages/core/src/modules/db.ts"
+    },
+    {
+      "spec": "specs/mod-func.lion.json",
+      "target": "packages/core/src/modules/func.ts"
+    },
+    {
+      "spec": "specs/graph-kernel.lion.json",
+      "target": "packages/core/src/modules/graph-kernel.ts"
+    },
+    {
+      "spec": "specs/mod-graph.lion.json",
+      "target": "packages/core/src/modules/graph.ts"
+    },
+    {
+      "spec": "specs/mod-index.lion.json",
+      "target": "packages/core/src/modules/index.ts"
+    },
+    {
+      "spec": "specs/mod-lib-continuations.lion.json",
+      "target": "packages/core/src/modules/lib/continuations.ts"
+    },
+    {
+      "spec": "specs/mod-lib-encoding.lion.json",
+      "target": "packages/core/src/modules/lib/encoding.ts"
+    },
+    {
+      "spec": "specs/mod-lib-expected.lion.json",
+      "target": "packages/core/src/modules/lib/expected.ts"
+    },
+    {
+      "spec": "specs/mod-lib-guard.lion.json",
+      "target": "packages/core/src/modules/lib/guard.ts"
+    },
+    {
+      "spec": "specs/mock-kernel.lion.json",
+      "target": "packages/core/src/modules/lib/mock-kernel.ts"
+    },
+    {
+      "spec": "specs/mock.lion.json",
+      "target": "packages/core/src/modules/lib/mock.ts"
+    },
+    {
+      "spec": "specs/mod-lib-numerals.lion.json",
+      "target": "packages/core/src/modules/lib/numerals.ts"
+    },
+    {
+      "spec": "specs/regex-safety-kernel.lion.json",
+      "target": "packages/core/src/modules/lib/regex-safety-kernel.ts"
+    },
+    {
+      "spec": "specs/mod-lib-shared.lion.json",
+      "target": "packages/core/src/modules/lib/shared.ts"
+    },
+    {
+      "spec": "specs/mod-number.lion.json",
+      "target": "packages/core/src/modules/number.ts"
+    },
+    {
+      "spec": "specs/mod-object.lion.json",
+      "target": "packages/core/src/modules/object.ts"
+    },
+    {
+      "spec": "specs/mod-proof.lion.json",
+      "target": "packages/core/src/modules/proof.ts"
+    },
+    {
+      "spec": "specs/quantity-kernel.lion.json",
+      "target": "packages/core/src/modules/quantity-kernel.ts"
+    },
+    {
+      "spec": "specs/mod-quantity.lion.json",
+      "target": "packages/core/src/modules/quantity.ts"
+    },
+    {
+      "spec": "specs/mod-schema.lion.json",
+      "target": "packages/core/src/modules/schema.ts"
+    },
+    {
+      "spec": "specs/mod-string.lion.json",
+      "target": "packages/core/src/modules/string.ts"
+    },
+    {
+      "spec": "specs/mod-time.lion.json",
+      "target": "packages/core/src/modules/time.ts"
+    },
+    {
+      "spec": "specs/mod-value.lion.json",
+      "target": "packages/core/src/modules/value.ts"
+    },
+    {
+      "spec": "specs/calendar-kernel.lion.json",
+      "target": "packages/core/src/numbers/calendar-kernel.ts"
+    },
+    {
+      "spec": "specs/exact-math.lion.json",
+      "target": "packages/core/src/numbers/exact-math.ts"
+    },
+    {
+      "spec": "specs/exact.lion.json",
+      "target": "packages/core/src/numbers/exact.ts"
+    },
+    {
+      "spec": "specs/history/changelog.lion.json",
+      "target": "packages/history/src/changelog.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-entry.lion.json",
+      "target": "packages/metrics/affected.ts"
+    },
+    {
+      "spec": "specs/metrics/bayesian-posterior.lion.json",
+      "target": "packages/metrics/src/bayesian-posterior.ts"
+    },
+    {
+      "spec": "specs/metrics/codelet-credit-kernel.lion.json",
+      "target": "packages/metrics/src/codelet-credit-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/codelet-credit.lion.json",
+      "target": "packages/metrics/src/codelet-credit.ts"
+    },
+    {
+      "spec": "specs/metrics/grid-cases.lion.json",
+      "target": "packages/metrics/src/grid-cases.ts"
+    },
+    {
+      "spec": "specs/metrics/harness-stats-kernel.lion.json",
+      "target": "packages/metrics/src/harness-stats-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/harness-stats.lion.json",
+      "target": "packages/metrics/src/harness-stats.ts"
+    },
+    {
+      "spec": "specs/lion-compiler.lion.json",
+      "target": "packages/metrics/src/lion-compiler.ts"
+    },
+    {
+      "spec": "specs/metrics/loop.lion.json",
+      "target": "packages/metrics/src/loop.ts"
+    },
+    {
+      "spec": "specs/metrics/mutations.lion.json",
+      "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
+      "target": "packages/metrics/src/policy/spec-proof-trust.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-types.lion.json",
+      "target": "packages/metrics/src/policy/types.ts"
+    },
+    {
+      "spec": "specs/metrics/probe-ast.lion.json",
+      "target": "packages/metrics/src/probe-ast.ts"
+    },
+    {
+      "spec": "specs/metrics/reach-health-kernel.lion.json",
+      "target": "packages/metrics/src/reach-health-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/reach-health.lion.json",
+      "target": "packages/metrics/src/reach-health.ts"
+    },
+    {
+      "spec": "specs/metrics/report.lion.json",
+      "target": "packages/metrics/src/report.ts"
+    },
+    {
+      "spec": "specs/metrics/skill-eval.lion.json",
+      "target": "packages/metrics/src/skill-eval.ts"
+    },
+    {
+      "spec": "specs/metrics/vitest-failures.lion.json",
+      "target": "packages/metrics/src/vitest-failures.ts"
+    },
+    {
+      "spec": "specs/metrics/workloads.lion.json",
+      "target": "packages/metrics/src/workloads.ts"
+    },
+    {
+      "spec": "specs/repl/editor-document.lion.json",
+      "target": "packages/repl/src/editor/document.ts"
+    },
+    {
+      "spec": "specs/repl/editor-worker.lion.json",
+      "target": "packages/repl/src/editor/editor.worker.ts"
+    },
+    {
+      "spec": "specs/repl/editor-environment.lion.json",
+      "target": "packages/repl/src/editor/environment.ts"
+    },
+    {
+      "spec": "specs/repl/editor-fixtures-kernel.lion.json",
+      "target": "packages/repl/src/editor/fixtures-kernel.ts"
+    },
+    {
+      "spec": "specs/repl/editor-fixtures.lion.json",
+      "target": "packages/repl/src/editor/fixtures.ts"
+    },
+    {
+      "spec": "specs/repl/editor-graph-portals.lion.json",
+      "target": "packages/repl/src/editor/graph-portals.ts"
+    },
+    {
+      "spec": "specs/repl/editor-types.lion.json",
+      "target": "packages/repl/src/editor/types.ts"
+    },
+    {
+      "spec": "specs/repl/editor-worker-client.lion.json",
+      "target": "packages/repl/src/editor/worker-client.ts"
+    },
+    {
+      "spec": "specs/repl/utils.lion.json",
+      "target": "packages/repl/src/lib/utils.ts"
+    },
+    {
+      "spec": "specs/site-runtime/barrel.lion.json",
+      "target": "packages/site-runtime/src/barrel.ts"
+    },
+    {
+      "spec": "specs/site-runtime/example-speed-kernel.lion.json",
+      "target": "packages/site-runtime/src/example-speed-kernel.ts"
+    },
+    {
+      "spec": "specs/site-runtime/example-speed.lion.json",
+      "target": "packages/site-runtime/src/example-speed.ts"
+    },
+    {
+      "spec": "specs/site-runtime/llms-txt.lion.json",
+      "target": "packages/site-runtime/src/llms-txt.ts"
+    },
+    {
+      "spec": "specs/site-runtime/package-readme.lion.json",
+      "target": "packages/site-runtime/src/package-readme.ts"
+    },
+    {
+      "spec": "specs/site-runtime/render-index.lion.json",
+      "target": "packages/site-runtime/src/render-index.ts"
+    },
+    {
+      "spec": "specs/site-runtime/render-ui-html.lion.json",
+      "target": "packages/site-runtime/src/render-ui-html.ts"
+    },
+    {
+      "spec": "specs/site-runtime/site-catalog.lion.json",
+      "target": "packages/site-runtime/src/site-catalog.ts"
+    },
+    {
+      "spec": "specs/ui/artifact.lion.json",
+      "target": "packages/ui/src/artifact.ts"
+    },
+    {
+      "spec": "specs/ui/barrel.lion.json",
+      "target": "packages/ui/src/barrel.ts"
+    },
+    {
+      "spec": "specs/ui/bindings.lion.json",
+      "target": "packages/ui/src/bindings.ts"
+    },
+    {
+      "spec": "specs/ui/craft-rules.lion.json",
+      "target": "packages/ui/src/craft-rules.ts"
+    },
+    {
+      "spec": "specs/ui/dom.lion.json",
+      "target": "packages/ui/src/dom.ts"
+    },
+    {
+      "spec": "specs/ui/lower-proof.lion.json",
+      "target": "packages/ui/src/lower-proof.ts"
+    },
+    {
+      "spec": "specs/ui/lower-ui.lion.json",
+      "target": "packages/ui/src/lower-ui.ts"
+    },
+    {
+      "spec": "specs/ui/render-rich.lion.json",
+      "target": "packages/ui/src/render-rich.ts"
+    },
+    {
+      "spec": "specs/ui/types.lion.json",
+      "target": "packages/ui/src/types.ts"
+    },
+    {
+      "spec": "specs/ui-vdom-kernel.lion.json",
+      "target": "packages/ui/src/vdom-kernel.ts"
+    },
+    {
+      "spec": "specs/ui/vdom.lion.json",
+      "target": "packages/ui/src/vdom.ts"
+    }
+  ],
+  "targets": [
+    "packages/cli/src/ossie-kernel.ts",
+    "packages/cli/src/ossie.ts",
+    "packages/core/src/analysis/analyze.ts",
+    "packages/core/src/analysis/autofix-patch.ts",
+    "packages/core/src/analysis/autofix.ts",
+    "packages/core/src/analysis/checks.ts",
+    "packages/core/src/analysis/lint.ts",
+    "packages/core/src/evaluation/asking.ts",
+    "packages/core/src/evaluation/base-forms/array.ts",
+    "packages/core/src/evaluation/base-forms/primitive.ts",
+    "packages/core/src/evaluation/base-forms/record.ts",
+    "packages/core/src/evaluation/compiled.ts",
+    "packages/core/src/evaluation/contract-elision-kernel.ts",
+    "packages/core/src/evaluation/edit-distance-kernel.ts",
+    "packages/core/src/evaluation/environment.ts",
+    "packages/core/src/evaluation/evaluate.ts",
+    "packages/core/src/evaluation/hoisting.ts",
+    "packages/core/src/evaluation/meta-eval.ts",
+    "packages/core/src/evaluation/profile.ts",
+    "packages/core/src/evaluation/reading.ts",
+    "packages/core/src/evaluation/sandbox-kernel.ts",
+    "packages/core/src/evaluation/sandbox.ts",
+    "packages/core/src/evaluation/special-forms/begin.ts",
+    "packages/core/src/evaluation/special-forms/cond.ts",
+    "packages/core/src/evaluation/special-forms/define.ts",
+    "packages/core/src/evaluation/special-forms/delay.ts",
+    "packages/core/src/evaluation/special-forms/eval.ts",
+    "packages/core/src/evaluation/special-forms/function.ts",
+    "packages/core/src/evaluation/special-forms/lambda.ts",
+    "packages/core/src/evaluation/special-forms/logic.ts",
+    "packages/core/src/evaluation/special-forms/match.ts",
+    "packages/core/src/evaluation/special-forms/quote.ts",
+    "packages/core/src/evaluation/special-forms/set.ts",
+    "packages/core/src/evaluation/wire-kernel.ts",
+    "packages/core/src/evaluation/wire.ts",
+    "packages/core/src/logic/aggregate-kernel.ts",
+    "packages/core/src/logic/aggregates.ts",
+    "packages/core/src/logic/algorithms.ts",
+    "packages/core/src/logic/bmc.ts",
+    "packages/core/src/logic/calc-kernel.ts",
+    "packages/core/src/logic/calc-ops.ts",
+    "packages/core/src/logic/calc.ts",
+    "packages/core/src/logic/calm-kernel.ts",
+    "packages/core/src/logic/calm.ts",
+    "packages/core/src/logic/certificate-kernel.ts",
+    "packages/core/src/logic/certificate.ts",
+    "packages/core/src/logic/compile.ts",
+    "packages/core/src/logic/database.ts",
+    "packages/core/src/logic/datomic.ts",
+    "packages/core/src/logic/dpll-t-kernel.ts",
+    "packages/core/src/logic/envelope-kernel.ts",
+    "packages/core/src/logic/envelope.ts",
+    "packages/core/src/logic/euf-kernel.ts",
+    "packages/core/src/logic/euf.ts",
+    "packages/core/src/logic/explain.ts",
+    "packages/core/src/logic/fit.ts",
+    "packages/core/src/logic/fts-kernel.ts",
+    "packages/core/src/logic/fts.ts",
+    "packages/core/src/logic/inclusion.ts",
+    "packages/core/src/logic/induction.ts",
+    "packages/core/src/logic/invariant-cert-kernel.ts",
+    "packages/core/src/logic/journal-kernel.ts",
+    "packages/core/src/logic/journal.ts",
+    "packages/core/src/logic/json-schema.ts",
+    "packages/core/src/logic/listing.ts",
+    "packages/core/src/logic/ltl-kernel.ts",
+    "packages/core/src/logic/ltl.ts",
+    "packages/core/src/logic/magic-kernel.ts",
+    "packages/core/src/logic/magic.ts",
+    "packages/core/src/logic/maintain.ts",
+    "packages/core/src/logic/model.ts",
+    "packages/core/src/logic/object-store.ts",
+    "packages/core/src/logic/ontology-kernel.ts",
+    "packages/core/src/logic/ontology.ts",
+    "packages/core/src/logic/pdr-kernel.ts",
+    "packages/core/src/logic/pdr.ts",
+    "packages/core/src/logic/polynomial-ops.ts",
+    "packages/core/src/logic/polynomial.ts",
+    "packages/core/src/logic/prolly-kernel.ts",
+    "packages/core/src/logic/prolly.ts",
+    "packages/core/src/logic/proof-kernel.ts",
+    "packages/core/src/logic/proof.ts",
+    "packages/core/src/logic/pull-kernel.ts",
+    "packages/core/src/logic/query-options-kernel.ts",
+    "packages/core/src/logic/query-options.ts",
+    "packages/core/src/logic/quorum-core.ts",
+    "packages/core/src/logic/quorum.ts",
+    "packages/core/src/logic/range-index-kernel.ts",
+    "packages/core/src/logic/range-index.ts",
+    "packages/core/src/logic/reasons.ts",
+    "packages/core/src/logic/reconcile.ts",
+    "packages/core/src/logic/sat-kernel.ts",
+    "packages/core/src/logic/sat.ts",
+    "packages/core/src/logic/search-index-kernel.ts",
+    "packages/core/src/logic/search-index.ts",
+    "packages/core/src/logic/simp-kernel.ts",
+    "packages/core/src/logic/simp.ts",
+    "packages/core/src/logic/smt-arena-kernel.ts",
+    "packages/core/src/logic/smt-theories.ts",
+    "packages/core/src/logic/smt-theory-kernel.ts",
+    "packages/core/src/logic/smt.ts",
+    "packages/core/src/logic/snapshot.ts",
+    "packages/core/src/logic/solver.ts",
+    "packages/core/src/logic/sos-kernel.ts",
+    "packages/core/src/logic/spine-kernel.ts",
+    "packages/core/src/logic/spine-pushdown.ts",
+    "packages/core/src/logic/spine.ts",
+    "packages/core/src/logic/strata.ts",
+    "packages/core/src/logic/symbolic-temporal.ts",
+    "packages/core/src/logic/symbolic.ts",
+    "packages/core/src/logic/symbols.ts",
+    "packages/core/src/logic/temporal-kernel.ts",
+    "packages/core/src/logic/temporal-view-kernel.ts",
+    "packages/core/src/logic/temporal.ts",
+    "packages/core/src/logic/terms.ts",
+    "packages/core/src/logic/trace-kernel.ts",
+    "packages/core/src/logic/trace.ts",
+    "packages/core/src/logic/transport-kernel.ts",
+    "packages/core/src/logic/transport.ts",
+    "packages/core/src/logic/verify-kernel.ts",
+    "packages/core/src/logic/verify.ts",
+    "packages/core/src/logic/watch.ts",
+    "packages/core/src/logic/weights-kernel.ts",
+    "packages/core/src/logic/weights.ts",
+    "packages/core/src/modules/aggregate.ts",
+    "packages/core/src/modules/array.ts",
+    "packages/core/src/modules/boolean.ts",
+    "packages/core/src/modules/console.ts",
+    "packages/core/src/modules/db.ts",
+    "packages/core/src/modules/func.ts",
+    "packages/core/src/modules/graph-kernel.ts",
+    "packages/core/src/modules/graph.ts",
+    "packages/core/src/modules/index.ts",
+    "packages/core/src/modules/lib/continuations.ts",
+    "packages/core/src/modules/lib/encoding.ts",
+    "packages/core/src/modules/lib/expected.ts",
+    "packages/core/src/modules/lib/guard.ts",
+    "packages/core/src/modules/lib/mock-kernel.ts",
+    "packages/core/src/modules/lib/mock.ts",
+    "packages/core/src/modules/lib/numerals.ts",
+    "packages/core/src/modules/lib/regex-safety-kernel.ts",
+    "packages/core/src/modules/lib/shared.ts",
+    "packages/core/src/modules/number.ts",
+    "packages/core/src/modules/object.ts",
+    "packages/core/src/modules/proof.ts",
+    "packages/core/src/modules/quantity-kernel.ts",
+    "packages/core/src/modules/quantity.ts",
+    "packages/core/src/modules/schema.ts",
+    "packages/core/src/modules/string.ts",
+    "packages/core/src/modules/time.ts",
+    "packages/core/src/modules/value.ts",
+    "packages/core/src/numbers/calendar-kernel.ts",
+    "packages/core/src/numbers/exact-math.ts",
+    "packages/core/src/numbers/exact.ts",
+    "packages/history/src/changelog.ts",
+    "packages/metrics/affected.ts",
+    "packages/metrics/src/bayesian-posterior.ts",
+    "packages/metrics/src/codelet-credit-kernel.ts",
+    "packages/metrics/src/codelet-credit.ts",
+    "packages/metrics/src/grid-cases.ts",
+    "packages/metrics/src/harness-stats-kernel.ts",
+    "packages/metrics/src/harness-stats.ts",
+    "packages/metrics/src/lion-compiler.ts",
+    "packages/metrics/src/loop.ts",
+    "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/policy/spec-proof-trust.ts",
+    "packages/metrics/src/policy/types.ts",
+    "packages/metrics/src/probe-ast.ts",
+    "packages/metrics/src/reach-health-kernel.ts",
+    "packages/metrics/src/reach-health.ts",
+    "packages/metrics/src/report.ts",
+    "packages/metrics/src/skill-eval.ts",
+    "packages/metrics/src/vitest-failures.ts",
+    "packages/metrics/src/workloads.ts",
+    "packages/repl/src/editor/document.ts",
+    "packages/repl/src/editor/editor.worker.ts",
+    "packages/repl/src/editor/environment.ts",
+    "packages/repl/src/editor/fixtures-kernel.ts",
+    "packages/repl/src/editor/fixtures.ts",
+    "packages/repl/src/editor/graph-portals.ts",
+    "packages/repl/src/editor/types.ts",
+    "packages/repl/src/editor/worker-client.ts",
+    "packages/repl/src/lib/utils.ts",
+    "packages/site-runtime/src/barrel.ts",
+    "packages/site-runtime/src/example-speed-kernel.ts",
+    "packages/site-runtime/src/example-speed.ts",
+    "packages/site-runtime/src/llms-txt.ts",
+    "packages/site-runtime/src/package-readme.ts",
+    "packages/site-runtime/src/render-index.ts",
+    "packages/site-runtime/src/render-ui-html.ts",
+    "packages/site-runtime/src/site-catalog.ts",
+    "packages/ui/src/artifact.ts",
+    "packages/ui/src/barrel.ts",
+    "packages/ui/src/bindings.ts",
+    "packages/ui/src/craft-rules.ts",
+    "packages/ui/src/dom.ts",
+    "packages/ui/src/lower-proof.ts",
+    "packages/ui/src/lower-ui.ts",
+    "packages/ui/src/render-rich.ts",
+    "packages/ui/src/types.ts",
+    "packages/ui/src/vdom-kernel.ts",
+    "packages/ui/src/vdom.ts"
+  ]
+}

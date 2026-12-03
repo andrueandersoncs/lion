@@ -17,6 +17,7 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./artifact": "./dist/artifact.mjs",
+    "./barrel": "./dist/barrel.mjs",
     "./browser-runtime": "./dist/browser-runtime.mjs",
     "./compile": "./dist/compile.mjs",
     "./dom": "./dist/dom.mjs",

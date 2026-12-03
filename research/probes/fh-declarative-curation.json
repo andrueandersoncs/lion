@@ -1,0 +1,169 @@
+[
+  "begin",
+  ["relation", "message", ["seq", "role", "content", "tokens"], { "key": ["seq"] }],
+  ["relation", "tool_request", ["id", "turn_seq", "tool"], { "key": ["id"] }],
+  ["relation", "tool_result", ["call_id", "seq", "status"], { "key": ["call_id"] }],
+  ["relation", "context_omit", ["seq", "reason"], { "key": ["seq"] }],
+  ["relation", "context_replace", ["seq", "summary", "tokens"], { "key": ["seq"] }],
+  ["relation", "derived_finding", ["topic", "val", "source_seq"]],
+
+  [
+    "fact",
+    ["message", 1, "user", "Analyze the latency spike in checkout", 100],
+    ["message", 2, "assistant", "Calling log reader", 150],
+    ["tool_request", "call-1", 2, "log-read"],
+    ["message", 3, "tool", "raw 3800-token log dump mentioning timeout=42s on shard-7", 3800],
+    ["tool_result", "call-1", 3, "ok"],
+    ["message", 4, "assistant", "Identified shard-7 timeout=42s", 250],
+    ["message", 5, "user", "Now check database pool", 200]
+  ],
+
+  [
+    "rule",
+    ["derived_finding", "root_cause", "shard-7-timeout", "?seq"],
+    ["message", "?seq", "tool", "?txt", "?_"],
+    ["string/includes", "?txt", "shard-7"]
+  ],
+
+  ["relation", "curated_active_message", ["seq", "role", "content", "tokens"]],
+  [
+    "rule",
+    ["curated_active_message", "?seq", "?role", "?content", "?tokens"],
+    ["message", "?seq", "?role", "?content", "?tokens"],
+    ["not", ["context_omit", "?seq", "?_"]],
+    ["not", ["context_replace", "?seq", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["curated_active_message", "?seq", "?role", "?summary", "?new_tok"],
+    ["message", "?seq", "?role", "?_", "?_"],
+    ["not", ["context_omit", "?seq", "?_"]],
+    ["context_replace", "?seq", "?summary", "?new_tok"]
+  ],
+
+  ["relation", "curated_tokens", ["total"]],
+  [
+    "rule",
+    ["curated_tokens", ["aggregate/sum", "?t"]],
+    ["curated_active_message", "?_", "?_", "?_", "?t"]
+  ],
+
+  ["relation", "dangling_curated_tool", ["id"]],
+  [
+    "rule",
+    ["dangling_curated_tool", "?id"],
+    ["tool_request", "?id", "?tseq", "?_"],
+    ["curated_active_message", "?tseq", "?_", "?_", "?_"],
+    ["tool_result", "?id", "?rseq", "?_"],
+    ["not", ["curated_active_message", "?rseq", "?_", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["dangling_curated_tool", "?id"],
+    ["tool_result", "?id", "?rseq", "?_"],
+    ["curated_active_message", "?rseq", "?_", "?_", "?_"],
+    ["tool_request", "?id", "?tseq", "?_"],
+    ["not", ["curated_active_message", "?tseq", "?_", "?_", "?_"]]
+  ],
+
+  ["define", "tokens_before_curation", ["array/head", ["find", "?t", ["curated_tokens", "?t"]]]],
+  [
+    "define",
+    "broken_omit_dangling",
+    [
+      "assuming",
+      ["fact", ["context_omit", 3, "drop bulky tool output alone"]],
+      ["find", "?id", ["dangling_curated_tool", "?id"]]
+    ]
+  ],
+  [
+    "define",
+    "safe_replace_result",
+    [
+      "assuming",
+      ["fact", ["context_replace", 3, "[condensed: shard-7 timeout=42s; full L2 seq=3]", 80]],
+      {
+        "dangling": ["find", "?id", ["dangling_curated_tool", "?id"]],
+        "l2_count": ["array/length", ["find", "?s", ["message", "?s", "?_", "?_", "?_"]]],
+        "provenance_valid": ["proof/valid?", ["why", ["derived_finding", "root_cause", "shard-7-timeout", 3]]],
+        "tokens_after": ["array/head", ["find", "?t", ["curated_tokens", "?t"]]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "safe_paired_omit_result",
+    [
+      "assuming",
+      ["fact", ["context_omit", 2, "completed subtask"], ["context_omit", 3, "completed subtask"]],
+      {
+        "dangling": ["find", "?id", ["dangling_curated_tool", "?id"]],
+        "l2_count": ["array/length", ["find", "?s", ["message", "?s", "?_", "?_", "?_"]]],
+        "tokens_after": ["array/head", ["find", "?t", ["curated_tokens", "?t"]]]
+      }
+    ]
+  ],
+  [
+    "define",
+    "refinement_proof",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a1", "a2"],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "receive_user",
+            "request_tool",
+            "finish_curate",
+            "finish_tool",
+            "finish_infer",
+            "overflow_compact",
+            "finish_compact"
+          ],
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda",
+            ["s", "action"],
+            [
+              "cond",
+              [["boolean/and", ["=", "action", "receive_user"], ["=", "s", "idle"]], "inferring"],
+              [["boolean/and", ["=", "action", "request_tool"], ["=", "s", "inferring"]], "tooling"],
+              [["boolean/and", ["=", "action", "finish_curate"], ["=", "s", "tooling"]], "inferring"],
+              [["boolean/and", ["=", "action", "finish_tool"], ["=", "s", "tooling"]], "inferring"],
+              [["boolean/and", ["=", "action", "finish_infer"], ["=", "s", "inferring"]], "idle"],
+              [["boolean/and", ["=", "action", "overflow_compact"], ["=", "s", "inferring"]], "compacting"],
+              [["boolean/and", ["=", "action", "finish_compact"], ["=", "s", "compacting"]], "inferring"],
+              ["else", "s"]
+            ]
+          ]
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]
+        ]
+      }
+    ]
+  ],
+  {
+    "broken_omit_dangling": "broken_omit_dangling",
+    "refinement_holds": ["object/get", "refinement_proof", "refines"],
+    "refinement_valid": ["proof/valid?", "refinement_proof"],
+    "safe_paired_omit_result": "safe_paired_omit_result",
+    "safe_replace_result": "safe_replace_result",
+    "tokens_before_curation": "tokens_before_curation"
+  }
+]

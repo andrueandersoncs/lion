@@ -11,6 +11,7 @@
  * - [prove] compileExpr and emitClass lower v4 bitwise ops, bigint literals, satisfies, optional calls, and classes soundly (proved: true, proof/valid?: true)
  * - [prove] addCallCounts preserves non-negativity and commutes across all non-negative integer tail/nonTail call counts (proved: true, proof/valid?: true)
  * - [prove] addCallCounts has zero identity { tail: 0, nonTail: 0 } for all integer call counts (proved: true, proof/valid?: true)
+ * - [prove] emitBarrel synthesizes deterministic sorted static ESM imports, re-exports, and array/record registries (proved: true, proof/valid?: true)
  */
 
 const IDENT_START: string = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$";
@@ -2230,6 +2231,51 @@ const emitClass = (cls: unknown, siblings: unknown, imported: unknown, modNumMod
   return `${headStr}${" {\n"}${(members).join("\n\n")}${"\n}"}`;
 };
 
+/** Canonical sort key for deterministic declarative ESM barrel entries. */
+const barrelEntryKey = (entry: unknown): string =>
+  `${__get(entry, "from", "")}${"\u0000"}${__get(entry, "registry", "")}${"\u0000"}${__get(entry, "key", "")}${"\u0000"}${__get(entry, "export", "")}`;
+
+/** Emits a single static ESM array or record registry export for a declarative barrel. */
+const emitBarrelRegistry = (reg: unknown, regEntries: unknown): string => {
+  const regName = __get(reg, "name", "");
+  const matched = ((regEntries as unknown as readonly unknown[])).filter(((item: unknown) => __get(__get(item, "entry", {  }), "registry", "") === regName));
+  const rawDoc = __get(reg, "doc", "");
+  const docStr = ((rawDoc as unknown as string)).length > 0 ? `${"/** "}${rawDoc}${" */\n"}` : "";
+  const rawType = __get(reg, "type", "");
+  const typeAnn = ((rawType as unknown as string)).length > 0 ? `${": "}${rawType}` : "";
+  if (__get(reg, "kind", "array") === "record") {
+    const body = (((matched).map(((item: unknown) => {
+  const ent = __get(item, "entry", {  });
+  const k = __get(ent, "key", __get(ent, "export", ""));
+  return `${JSON.stringify(k)}${": "}${__get(item, "alias", "")}`;
+})) as unknown as readonly unknown[])).join(", ");
+    const obj = (body).length > 0 ? `${"{ "}${body}${" }"}` : "{}";
+    return `${docStr}${"export const "}${regName}${typeAnn}${" = "}${obj}${";"}`;
+  }
+  return `${docStr}${"export const "}${regName}${typeAnn}${" = ["}${(((matched).map(((item: unknown) => __get(item, "alias", ""))) as unknown as readonly unknown[])).join(", ")}${"];"}`;
+};
+
+/** Synthesizes deterministic static ESM imports, re-exports, and array/record registries from a LionBarrelSpec. */
+const emitBarrel = (barrel: unknown): Record<string, unknown> => {
+  if (!((typeof (barrel) === "object" && (barrel) !== null && !Array.isArray(barrel)))) {
+    return (({ "imports": [], "reExports": [], "registries": [] }) as unknown as Record<string, unknown>);
+  }
+  const sorted = [...((__get(barrel, "entries", []) as unknown as readonly unknown[]))].sort((__a, __b) => { const __before = ((a: unknown, b: unknown) => importKeyBefore(barrelEntryKey(a), barrelEntryKey(b))); if (__before(__a, __b)) { return -1; } return __before(__b, __a) ? 1 : 0; });
+  const regRaw = (sorted).filter(((e: unknown) => (((__get(e, "export", "") as unknown as string)).length > 0) && (((__get(e, "registry", "") as unknown as string)).length > 0)));
+  const indexed = (regRaw).reduce<unknown>(((acc: unknown, entry: unknown) => {
+  const i = __get(acc, "idx", 0);
+  return (({ "idx": ((i as unknown as number) + 1), "items": [...((__get(acc, "items", []) as unknown as readonly unknown[])), { "alias": `${"__barrel_"}${String(i)}`, entry }] }) as unknown as Record<string, unknown>);
+}), { "idx": 0, "items": [] });
+  const regEntries = __get(indexed, "items", []);
+  const impLines = ((regEntries as unknown as readonly unknown[])).map(((item: unknown) => {
+  const ent = __get(item, "entry", {  });
+  return ((emitImportLine({ "from": __get(ent, "from", ""), "names": [`${__get(ent, "export", "")}${" as "}${__get(item, "alias", "")}`] })) as unknown as Record<string, unknown>);
+}));
+  const reExpLines = (((sorted).filter(((e: unknown) => ((((__get(e, "reExportNames", []) as unknown as readonly unknown[])).length + ((__get(e, "reExportTypeNames", []) as unknown as readonly unknown[])).length) as unknown as number) > 0)) as unknown as readonly unknown[])).map(((e: unknown) => emitReExportLine({ "from": __get(e, "from", ""), "names": __get(e, "reExportNames", []), "typeNames": __get(e, "reExportTypeNames", []) })));
+  const regBlocks = ((__get(barrel, "registries", []) as unknown as readonly unknown[])).map(((reg: unknown) => emitBarrelRegistry(reg, regEntries)));
+  return (({ "imports": impLines, "reExports": reExpLines, "registries": regBlocks }) as unknown as Record<string, unknown>);
+};
+
 /** Self-hosted compiler entrypoint: compiles a verified LionModuleSpec into TypeScript source. */
 export const emitModuleRaw = (spec: Record<string, unknown>, specRelPath: string, theorems: readonly Record<string, unknown>[]): string => {
   const modNumMode = __get(spec, "numericMode", "number");
@@ -2243,8 +2289,12 @@ export const emitModuleRaw = (spec: Record<string, unknown>, specRelPath: string
   const imported = ((imps as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, imp: unknown) => ((__get(imp, "names", []) as unknown as readonly unknown[])).reduce<unknown>(((inner: unknown, n: unknown) => ({ ...((inner as unknown as Record<string, unknown>)), [(importLocalName(n) as unknown as string)]: true })), acc)), {  });
   const thmLines = (theorems).map(((t: unknown) => `${" * - ["}${__get(t, "kind", "prove")}${"] "}${__get(t, "name", "")}${" (proved: "}${__get(t, "proved", false)}${", proof/valid?: "}${__get(t, "proofValid", false)}${")"}`));
   const header = (([`${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`, ...((__get(spec, "fileDirectives", []) as unknown as readonly unknown[])), "/**", `${" * "}${__get(spec, "description", "")}`, " *", " * Formally verified in Lion (`proof/valid?` = true):", ...(thmLines), " */"] as unknown as readonly unknown[])).join("\n");
-  const impBlocks = ((imps as unknown as readonly unknown[])).length > 0 ? [((((imps as unknown as readonly unknown[])).map(((i: unknown) => emitImportLine(i))) as unknown as readonly unknown[])).join("\n")] : [];
-  const reExpBlocks = ((reExps as unknown as readonly unknown[])).length > 0 ? [((((reExps as unknown as readonly unknown[])).map(((r: unknown) => emitReExportLine(r))) as unknown as readonly unknown[])).join("\n")] : [];
+  const barrelSec = emitBarrel(__get(spec, "barrel", null));
+  const allImpLines = [...((((imps as unknown as readonly unknown[])).map(((i: unknown) => emitImportLine(i))) as unknown as readonly unknown[])), ...((__get(barrelSec, "imports", []) as unknown as readonly unknown[]))];
+  const impBlocks = (allImpLines).length > 0 ? [(allImpLines).join("\n")] : [];
+  const allReExpLines = [...((((reExps as unknown as readonly unknown[])).map(((r: unknown) => emitReExportLine(r))) as unknown as readonly unknown[])), ...((__get(barrelSec, "reExports", []) as unknown as readonly unknown[]))];
+  const reExpBlocks = (allReExpLines).length > 0 ? [(allReExpLines).join("\n")] : [];
+  const barrelRegBlocks = __get(barrelSec, "registries", []);
   const ifaceBlocks = (Object.entries((__get(spec, "interfaces", {  }) as unknown as Record<string, unknown>))).map(((e: unknown) => {
   const iName = ((e as unknown as readonly unknown[])).at(0) ?? "";
   const iBody = ((e as unknown as readonly unknown[])).at(1) ?? "";
@@ -2276,5 +2326,5 @@ export const emitModuleRaw = (spec: Record<string, unknown>, specRelPath: string
   const stmtBlocks = ((__get(spec, "statements", []) as unknown as readonly unknown[])).map(((s: unknown) => emitStmt(s, topEnv, "", null)));
   const expNames = __get(spec, "exportNames", []);
   const expNamesBlock = ((expNames as unknown as readonly unknown[])).length > 0 ? [`${"export { "}${((expNames as unknown as readonly unknown[])).join(", ")}${" };"}`] : [];
-  return `${(([header, ...(impBlocks), ...(reExpBlocks), ...(ifaceBlocks), ...(typeBlocks), ...(constBlocks), ...(classBlocks), ...(helperBlocks), ...(fnBlocks), ...(lateClassBlocks), ...(lateConstBlocks), ...(stmtBlocks), ...(expNamesBlock)] as unknown as readonly unknown[])).join("\n\n")}${"\n"}`;
+  return `${(([header, ...(impBlocks), ...(reExpBlocks), ...(ifaceBlocks), ...(typeBlocks), ...(constBlocks), ...(classBlocks), ...(helperBlocks), ...(fnBlocks), ...(lateClassBlocks), ...(lateConstBlocks), ...(stmtBlocks), ...((barrelRegBlocks as unknown as readonly unknown[])), ...(expNamesBlock)] as unknown as readonly unknown[])).join("\n\n")}${"\n"}`;
 };

@@ -9,6 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { listSpecFiles } from "../extract-batch.ts";
@@ -344,7 +345,81 @@ const runDifferentialCheck = (
     return checked;
   });
 
+const discoverOuterKernels = (): readonly KernelTarget[] => {
+  const out: KernelTarget[] = [];
+  for (const absPath of listSpecFiles(REPOSITORY)) {
+    const relPath = relative(REPOSITORY, absPath).replaceAll("\\", "/");
+    const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
+    if (
+      spec.tier !== "verified-kernel" ||
+      spec.target.startsWith("packages/core/src/") ||
+      spec.target === "packages/metrics/src/lion-compiler.ts"
+    ) {
+      continue;
+    }
+    const eligibleFns = spec.functions.filter((fn) => {
+      if (fn.export === false || fn.runtimeOnly === true) {
+        return false;
+      }
+      return fn.params.every(
+        ([, typeStr]) =>
+          sampleForType(
+            typeStr,
+            fn.numericMode ?? "number",
+            fn.nullAsUndefined === true,
+            1,
+            true,
+            "a"
+          ) !== undefined
+      );
+    });
+    if (eligibleFns.length === 0) {
+      continue;
+    }
+    out.push({
+      defs: definitionsOf(spec, new Set([relPath])),
+      fns: eligibleFns,
+      spec,
+      specRelPath: relPath,
+      subpath: spec.target,
+    });
+  }
+  return out;
+};
+
 describe("differential soundness across all pure verified-kernel specs", () => {
+  it.effect.prop(
+    "compiled TypeScript exports match Lion spec evaluation across all outer-package pure verified kernels",
+    {
+      b: boolArb,
+      n: intValArb,
+      s: strArb,
+    },
+    ({ b, n, s }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const outerKernels = discoverOuterKernels();
+        expect(outerKernels.length).toBeGreaterThanOrEqual(7);
+
+        let totalChecked = 0;
+        for (const kernel of outerKernels) {
+          const mod = (yield* Effect.promise(
+            () => import(pathToFileURL(join(REPOSITORY, kernel.subpath)).href)
+          )) as Record<string, unknown>;
+          totalChecked += yield* runDifferentialCheck(
+            lion,
+            kernel,
+            mod,
+            n,
+            b,
+            s
+          );
+        }
+        expect(totalChecked).toBeGreaterThanOrEqual(12);
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
   it.effect.prop(
     "compiled TypeScript exports match Lion spec evaluation across all pure verified kernels",
     {

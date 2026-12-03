@@ -1,0 +1,3070 @@
+{
+  "module": "metrics-loop",
+  "target": "packages/metrics/src/loop.ts",
+  "tier": "compiled-module",
+  "description": "Improvement loop scorecard and experiment comparison logic.",
+  "interfaces": {
+    "Measured": "{\n  readonly label: string;\n  readonly question: Readonly<Record<string, string>>;\n}",
+    "AgentsRead": "{\n  readonly causes: readonly {\n    readonly cause: string;\n    readonly tries: number;\n  }[];\n  readonly costUsd: number;\n  readonly firstRan: number;\n}",
+    "Observation": "{\n  readonly id: string;\n  readonly question: Readonly<Record<string, string>>;\n  readonly quote: string;\n  readonly source: string;\n  readonly tries?: string;\n  readonly value: Value;\n}"
+  },
+  "types": {
+    "Value": "number | string"
+  },
+  "constants": [
+    {
+      "name": "PILLARS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "computation"
+          ],
+          [
+            "quote",
+            "logic"
+          ],
+          [
+            "quote",
+            "proofs"
+          ]
+        ],
+        "const"
+      ]
+    },
+    {
+      "name": "DIGITS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^[\\d,]+$",
+        ""
+      ]
+    },
+    {
+      "name": "SPACES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\s+",
+        ""
+      ]
+    },
+    {
+      "name": "BENCH_TIME",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\s([\\d.]+) (ms|s)\\s*$",
+        ""
+      ]
+    },
+    {
+      "name": "COLOR",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "RegExp",
+        [
+          "template",
+          [
+            ".call",
+            [
+              "global",
+              "String"
+            ],
+            "fromCharCode",
+            27
+          ],
+          [
+            "quote",
+            "\\[[\\d;]*m"
+          ]
+        ],
+        [
+          "quote",
+          "g"
+        ]
+      ]
+    },
+    {
+      "name": "TURBO_TASKS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "Tasks:\\s+(\\d+) successful, (\\d+) total",
+        ""
+      ]
+    },
+    {
+      "name": "UNTESTED",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(\\d+) rules in force that no probe checks",
+        ""
+      ]
+    },
+    {
+      "name": "REPLAY_MEDIAN",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "Median over \\d+ commits: (\\d+)% of the tests' time",
+        ""
+      ]
+    },
+    {
+      "name": "UNSOUND",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "Picking is not sound for (\\d+) mutations",
+        ""
+      ]
+    },
+    {
+      "name": "VERDICT",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^(CAUGHT|MISSED|STALE)\\s+(.+)$",
+        ""
+      ]
+    },
+    {
+      "name": "CAPABILITY_LABEL",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^capability passed, ([^,]+), (.+)$",
+        ""
+      ]
+    },
+    {
+      "name": "AGENTS_LABEL",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^agents' (cost usd|first tries that ran), (.+)$",
+        ""
+      ]
+    },
+    {
+      "name": "AGENTS_CAUSE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^agents' failed tries, ([^,]+), (.+)$",
+        ""
+      ]
+    },
+    {
+      "name": "NUMBER",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^-?\\d+(?:\\.\\d+)?$",
+        ""
+      ]
+    },
+    {
+      "name": "RUNS_LABEL",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^mutation runs caught of (\\d+), (.+)$",
+        ""
+      ]
+    },
+    {
+      "name": "RAN",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^ran ([a-z0-9-]+): .*, exit \\S+, (\\d+) s$",
+        ""
+      ]
+    },
+    {
+      "name": "QUESTIONS",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "ts/satisfies",
+        [
+          "as",
+          {
+            "benchTotal": {
+              "label": [
+                "quote",
+                "bench total ms, every benchmark"
+              ],
+              "question": {
+                "bench total ms": [
+                  "quote",
+                  "every benchmark"
+                ]
+              }
+            },
+            "codePerTask": {
+              "label": [
+                "quote",
+                "code lines per passed task, core"
+              ],
+              "question": {
+                "code lines per passed task": [
+                  "quote",
+                  "core"
+                ]
+              }
+            },
+            "failingTasks": {
+              "label": [
+                "quote",
+                "failing test tasks, all packages"
+              ],
+              "question": {
+                "failing test tasks": [
+                  "quote",
+                  "all packages"
+                ]
+              }
+            },
+            "flaky": {
+              "label": [
+                "quote",
+                "flaky checks, telemetry"
+              ],
+              "question": {
+                "flaky checks": [
+                  "quote",
+                  "telemetry"
+                ]
+              }
+            },
+            "grid": {
+              "label": [
+                "quote",
+                "grid exceptions, core"
+              ],
+              "question": {
+                "grid exceptions": [
+                  "quote",
+                  "core"
+                ]
+              }
+            },
+            "instruments": {
+              "label": [
+                "quote",
+                "instrument lines removed, since the base"
+              ],
+              "question": {
+                "instrument lines removed": [
+                  "quote",
+                  "since the base"
+                ]
+              }
+            },
+            "messagesPerTask": {
+              "label": [
+                "quote",
+                "messages per passed task, core"
+              ],
+              "question": {
+                "messages per passed task": [
+                  "quote",
+                  "core"
+                ]
+              }
+            },
+            "knownMistakes": {
+              "label": [
+                "quote",
+                "known mistakes found, programs"
+              ],
+              "question": {
+                "known mistakes found": [
+                  "quote",
+                  "programs"
+                ]
+              }
+            },
+            "missed": {
+              "label": [
+                "quote",
+                "mutations missed, listed"
+              ],
+              "question": {
+                "mutations missed": [
+                  "quote",
+                  "listed"
+                ]
+              }
+            },
+            "picked": {
+              "label": [
+                "quote",
+                "tests' time picked, last 30 commits"
+              ],
+              "question": {
+                "tests' time picked": [
+                  "quote",
+                  "last 30 commits"
+                ]
+              }
+            },
+            "record": {
+              "label": [
+                "quote",
+                "record check, history"
+              ],
+              "question": {
+                "record check": [
+                  "quote",
+                  "history"
+                ]
+              }
+            },
+            "solverDisagreements": {
+              "label": [
+                "quote",
+                "solver disagreements, oracle"
+              ],
+              "question": {
+                "solver disagreements": [
+                  "quote",
+                  "oracle"
+                ]
+              }
+            },
+            "staleAnswers": {
+              "label": [
+                "quote",
+                "answers resting on stale probes, research"
+              ],
+              "question": {
+                "answers resting on stale probes": [
+                  "quote",
+                  "research"
+                ]
+              }
+            },
+            "surprising": {
+              "label": [
+                "quote",
+                "surprising pairs, grid"
+              ],
+              "question": {
+                "surprising pairs": [
+                  "quote",
+                  "grid"
+                ]
+              }
+            },
+            "untested": {
+              "label": [
+                "quote",
+                "rules no probe checks, record"
+              ],
+              "question": {
+                "rules no probe checks": [
+                  "quote",
+                  "record"
+                ]
+              }
+            },
+            "undocumented": {
+              "label": [
+                "quote",
+                "undocumented grid exceptions, core"
+              ],
+              "question": {
+                "undocumented grid exceptions": [
+                  "quote",
+                  "core"
+                ]
+              }
+            },
+            "unsound": {
+              "label": [
+                "quote",
+                "picking unsound, listed mutations"
+              ],
+              "question": {
+                "picking unsound": [
+                  "quote",
+                  "listed mutations"
+                ]
+              }
+            },
+            "workloads": {
+              "label": [
+                "quote",
+                "workloads faster than linear, scale"
+              ],
+              "question": {
+                "workloads faster than linear": [
+                  "quote",
+                  "scale"
+                ]
+              }
+            }
+          },
+          "const"
+        ],
+        "Record<string, Measured>"
+      ]
+    },
+    {
+      "name": "SURPRISING",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^surprising pairs, grid: (\\d+)$",
+        "m"
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "DISAGREEING",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^solver disagreements, oracle: (\\d+)$",
+        "m"
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "MISTAKES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^known mistakes found, programs: (\\d+)$",
+        "m"
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "STALE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^answers resting on stale probes, research: (\\d+)$",
+        "m"
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "GROWS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\bn\\^(\\d+(?:\\.\\d+)?)\\b",
+        ""
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "TIMED",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\d+(?:\\.\\d+)? (?:ms|s)\\b",
+        ""
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "COLUMNS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\s{2,}",
+        ""
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "SCORED",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          [
+            "spread",
+            [
+              ".call",
+              [
+                "array/make",
+                [
+                  ".",
+                  "QUESTIONS",
+                  "codePerTask"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "messagesPerTask"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "grid"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "untested"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "missed"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "picked"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "benchTotal"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "surprising"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "flaky"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "solverDisagreements"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "knownMistakes"
+                ],
+                [
+                  ".",
+                  "QUESTIONS",
+                  "staleAnswers"
+                ]
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "q",
+                    ""
+                  ]
+                ],
+                [
+                  ".",
+                  "q",
+                  "label"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "afterFunctions": true
+    }
+  ],
+  "functions": [
+    {
+      "name": "capabilityQuestion",
+      "export": true,
+      "params": [
+        [
+          "suite",
+          "string"
+        ],
+        [
+          "pillar",
+          "string"
+        ]
+      ],
+      "returns": "Measured",
+      "runtimeOnly": true,
+      "body": {
+        "label": [
+          "template",
+          [
+            "quote",
+            "capability passed, "
+          ],
+          "suite",
+          [
+            "quote",
+            ", "
+          ],
+          "pillar"
+        ],
+        "question": {
+          "capability passed": "suite",
+          "pillar": "pillar"
+        }
+      }
+    },
+    {
+      "name": "agentsQuestion",
+      "export": true,
+      "params": [
+        [
+          "suite",
+          "string"
+        ],
+        [
+          "about",
+          "\"cost usd\" | \"first tries that ran\""
+        ]
+      ],
+      "returns": "Measured",
+      "runtimeOnly": true,
+      "body": {
+        "label": [
+          "template",
+          [
+            "quote",
+            "agents' "
+          ],
+          "about",
+          [
+            "quote",
+            ", "
+          ],
+          "suite"
+        ],
+        "question": [
+          "object/spread",
+          [
+            "computed",
+            [
+              "template",
+              [
+                "quote",
+                "agents' "
+              ],
+              "about"
+            ],
+            "suite"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "agentsCauseQuestion",
+      "export": true,
+      "params": [
+        [
+          "suite",
+          "string"
+        ],
+        [
+          "cause",
+          "string"
+        ]
+      ],
+      "returns": "Measured",
+      "runtimeOnly": true,
+      "body": {
+        "label": [
+          "template",
+          [
+            "quote",
+            "agents' failed tries, "
+          ],
+          "cause",
+          [
+            "quote",
+            ", "
+          ],
+          "suite"
+        ],
+        "question": {
+          "agents' failed tries": "suite",
+          "cause": "cause"
+        }
+      }
+    },
+    {
+      "name": "mutationQuestion",
+      "export": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "Measured",
+      "runtimeOnly": true,
+      "body": {
+        "label": [
+          "template",
+          [
+            "quote",
+            "mutation, "
+          ],
+          "name"
+        ],
+        "question": {
+          "mutation": "name"
+        }
+      }
+    },
+    {
+      "name": "mutationRunsQuestion",
+      "export": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "runs",
+          "number"
+        ]
+      ],
+      "returns": "Measured",
+      "runtimeOnly": true,
+      "body": {
+        "label": [
+          "template",
+          [
+            "quote",
+            "mutation runs caught of "
+          ],
+          "runs",
+          [
+            "quote",
+            ", "
+          ],
+          "name"
+        ],
+        "question": {
+          "mutation runs caught": "name",
+          "of": [
+            "ts/call",
+            [
+              "global",
+              "String"
+            ],
+            "runs"
+          ]
+        }
+      }
+    },
+    {
+      "name": "line",
+      "export": true,
+      "params": [
+        [
+          "measured",
+          "Measured"
+        ],
+        [
+          "value",
+          "Value"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        "template",
+        [
+          ".",
+          "measured",
+          "label"
+        ],
+        [
+          "quote",
+          ": "
+        ],
+        "value"
+      ]
+    },
+    {
+      "name": "number",
+      "export": false,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        "ts/call",
+        [
+          "global",
+          "Number"
+        ],
+        [
+          ".call",
+          "text",
+          "replaceAll",
+          [
+            "quote",
+            ","
+          ],
+          [
+            "quote",
+            ""
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "measureRow",
+      "export": false,
+      "params": [
+        [
+          "text",
+          "string"
+        ],
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "row",
+          [
+            ".call",
+            "text",
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ],
+          [
+            "define",
+            "trimmed",
+            [
+              ".call",
+              "row",
+              "trim"
+            ]
+          ],
+          [
+            "if",
+            [
+              ".call",
+              "trimmed",
+              "startsWith",
+              "name"
+            ],
+            [
+              "block",
+              [
+                "define",
+                "value",
+                [
+                  "??",
+                  [
+                    "index",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        [
+                          ".call",
+                          "trimmed",
+                          "slice",
+                          [
+                            ".",
+                            "name",
+                            "length"
+                          ]
+                        ],
+                        "trim"
+                      ],
+                      "split",
+                      "SPACES"
+                    ],
+                    0
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "DIGITS",
+                  "test",
+                  "value"
+                ],
+                [
+                  "return",
+                  [
+                    "number",
+                    "value"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return"
+        ]
+      ]
+    },
+    {
+      "name": "readMeasure",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": {
+        "codeLines": [
+          "measureRow",
+          "text",
+          [
+            "quote",
+            "code lines"
+          ]
+        ],
+        "gridExceptions": [
+          "measureRow",
+          "text",
+          [
+            "quote",
+            "grid: exceptions"
+          ]
+        ],
+        "messages": [
+          "measureRow",
+          "text",
+          [
+            "quote",
+            "messages"
+          ]
+        ],
+        "undocumented": [
+          ".",
+          [
+            ".call",
+            [
+              ".call",
+              "text",
+              "split",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                [
+                  "row",
+                  ""
+                ]
+              ],
+              [
+                ".call",
+                "row",
+                "includes",
+                [
+                  "quote",
+                  "NOT DOCUMENTED"
+                ]
+              ]
+            ]
+          ],
+          "length"
+        ]
+      }
+    },
+    {
+      "name": "readCapability",
+      "export": true,
+      "params": [
+        [
+          "printed",
+          "string"
+        ]
+      ],
+      "returns": "Record<string, Record<string, number>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "json",
+          [
+            ".call",
+            "printed",
+            "slice",
+            [
+              ".call",
+              "printed",
+              "indexOf",
+              [
+                "quote",
+                "{"
+              ]
+            ],
+            [
+              "number/add",
+              [
+                ".call",
+                "printed",
+                "lastIndexOf",
+                [
+                  "quote",
+                  "}"
+                ]
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "suites",
+          [
+            "as",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              "json"
+            ],
+            "Record<\n    string,\n    { scores: { passed: number; pillar: string; total: number }[] }\n  >"
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "fromEntries",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "entries",
+                "suites"
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "[suite, { scores }]",
+                    ""
+                  ]
+                ],
+                [
+                  "array/make",
+                  "suite",
+                  [
+                    "object/spread",
+                    [
+                      "...",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "fromEntries",
+                        [
+                          ".call",
+                          "scores",
+                          "map",
+                          [
+                            "lambda",
+                            [
+                              [
+                                "s",
+                                ""
+                              ]
+                            ],
+                            [
+                              "array/make",
+                              [
+                                ".",
+                                "s",
+                                "pillar"
+                              ],
+                              [
+                                ".",
+                                "s",
+                                "passed"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "prop",
+                      "all",
+                      [
+                        ".call",
+                        "scores",
+                        "reduce",
+                        [
+                          "lambda",
+                          [
+                            [
+                              "sum",
+                              ""
+                            ],
+                            [
+                              "s",
+                              ""
+                            ]
+                          ],
+                          [
+                            "number/add",
+                            "sum",
+                            [
+                              ".",
+                              "s",
+                              "passed"
+                            ]
+                          ]
+                        ],
+                        0
+                      ]
+                    ]
+                  ]
+                ],
+                "",
+                [
+                  "suite",
+                  "scores"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readAgents",
+      "export": true,
+      "params": [
+        [
+          "printed",
+          "string"
+        ]
+      ],
+      "returns": "Record<string, AgentsRead>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "json",
+          [
+            ".call",
+            "printed",
+            "slice",
+            [
+              ".call",
+              "printed",
+              "indexOf",
+              [
+                "quote",
+                "{"
+              ]
+            ],
+            [
+              "number/add",
+              [
+                ".call",
+                "printed",
+                "lastIndexOf",
+                [
+                  "quote",
+                  "}"
+                ]
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "define",
+          "suites",
+          [
+            "as",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              "json"
+            ],
+            "Record<string, { agents?: AgentsRead }>"
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "fromEntries",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "entries",
+                "suites"
+              ],
+              "flatMap",
+              [
+                "lambda",
+                [
+                  [
+                    "[suite, { agents }]",
+                    ""
+                  ]
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "agents",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      [
+                        "array/make",
+                        "suite",
+                        {
+                          "causes": [
+                            ".call",
+                            [
+                              ".",
+                              "agents",
+                              "causes"
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                [
+                                  "{ cause, tries }",
+                                  ""
+                                ]
+                              ],
+                              {
+                                "cause": "cause",
+                                "tries": "tries"
+                              },
+                              "",
+                              [
+                                "cause",
+                                "tries"
+                              ]
+                            ]
+                          ],
+                          "costUsd": [
+                            ".",
+                            "agents",
+                            "costUsd"
+                          ],
+                          "firstRan": [
+                            ".",
+                            "agents",
+                            "firstRan"
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                "",
+                [
+                  "suite",
+                  "agents"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readStale",
+      "export": true,
+      "params": [
+        [
+          "printed",
+          "string"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "found",
+          [
+            ".call",
+            "STALE",
+            "exec",
+            "printed"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "found",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "found",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readVariants",
+      "export": true,
+      "params": [
+        [
+          "printed",
+          "string"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "found",
+          [
+            ".call",
+            "MISTAKES",
+            "exec",
+            "printed"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "found",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "found",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readOracle",
+      "export": true,
+      "params": [
+        [
+          "printed",
+          "string"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "found",
+          [
+            ".call",
+            "DISAGREEING",
+            "exec",
+            "printed"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "found",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "found",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readPairs",
+      "export": true,
+      "params": [
+        [
+          "printed",
+          "string"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "found",
+          [
+            ".call",
+            "SURPRISING",
+            "exec",
+            "printed"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "found",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "found",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readScale",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ],
+        [
+          "limit",
+          "",
+          1.15
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        ".",
+        [
+          ".call",
+          [
+            ".call",
+            "text",
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ],
+          "filter",
+          [
+            "lambda",
+            [
+              [
+                "row",
+                ""
+              ]
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "TIMED",
+                    "test",
+                    "row"
+                  ]
+                ],
+                [
+                  "return",
+                  false
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".call",
+                  "row",
+                  "includes",
+                  [
+                    "quote",
+                    "stops"
+                  ]
+                ],
+                [
+                  "return",
+                  true
+                ]
+              ],
+              [
+                "define",
+                "power",
+                [
+                  "ts/opt-index",
+                  [
+                    ".call",
+                    "GROWS",
+                    "exec",
+                    "row"
+                  ],
+                  1
+                ]
+              ],
+              [
+                "return",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "=",
+                      "power",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      "power"
+                    ],
+                    "limit"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "length"
+      ]
+    },
+    {
+      "name": "fasterIn",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ],
+        [
+          "limit",
+          "",
+          1.15
+        ]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          ".call",
+          [
+            ".call",
+            "text",
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ],
+          "filter",
+          [
+            "lambda",
+            [
+              [
+                "row",
+                ""
+              ]
+            ],
+            [
+              "=",
+              [
+                "readScale",
+                "row",
+                "limit"
+              ],
+              1
+            ]
+          ]
+        ],
+        "map",
+        [
+          "lambda",
+          [
+            [
+              "row",
+              ""
+            ]
+          ],
+          [
+            "??",
+            [
+              "index",
+              [
+                ".call",
+                [
+                  ".call",
+                  "row",
+                  "trim"
+                ],
+                "split",
+                "COLUMNS"
+              ],
+              0
+            ],
+            [
+              ".call",
+              "row",
+              "trim"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readBench",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        "number/divide",
+        [
+          ".call",
+          [
+            "global",
+            "Math"
+          ],
+          "round",
+          [
+            "number/multiply",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    "text",
+                    "split",
+                    [
+                      "quote",
+                      "\n"
+                    ]
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "row",
+                        ""
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "BENCH_TIME",
+                      "exec",
+                      "row"
+                    ]
+                  ]
+                ],
+                "filter",
+                [
+                  "lambda",
+                  [
+                    [
+                      "found",
+                      ""
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "found",
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "reduce",
+              [
+                "lambda",
+                [
+                  [
+                    "sum",
+                    ""
+                  ],
+                  [
+                    "found",
+                    ""
+                  ]
+                ],
+                [
+                  "number/add",
+                  "sum",
+                  [
+                    "number/multiply",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "index",
+                        "found",
+                        1
+                      ]
+                    ],
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            "index",
+                            "found",
+                            2
+                          ],
+                          [
+                            "quote",
+                            "s"
+                          ]
+                        ],
+                        1000
+                      ],
+                      [
+                        "else",
+                        1
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              0
+            ],
+            10
+          ]
+        ],
+        10
+      ]
+    },
+    {
+      "name": "readTurbo",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "summary",
+          [
+            ".call",
+            "TURBO_TASKS",
+            "exec",
+            [
+              ".call",
+              "text",
+              "replaceAll",
+              "COLOR",
+              [
+                "quote",
+                ""
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "summary",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "number/subtract",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    "index",
+                    "summary",
+                    2
+                  ]
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    "index",
+                    "summary",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readRecord",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": {
+        "holds": [
+          ".call",
+          "text",
+          "includes",
+          [
+            "quote",
+            "✓ The model holds"
+          ]
+        ],
+        "untested": [
+          "ts/call",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              [
+                "define",
+                "found",
+                [
+                  ".call",
+                  "UNTESTED",
+                  "exec",
+                  "text"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "found",
+                      [
+                        "null"
+                      ]
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "index",
+                        "found",
+                        1
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "readReplay",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "found",
+          [
+            ".call",
+            "REPLAY_MEDIAN",
+            "exec",
+            "text"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "found",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "found",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readCheck",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".call",
+            "text",
+            "includes",
+            [
+              "quote",
+              "Picking is sound for every listed mutation"
+            ]
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "define",
+          "found",
+          [
+            ".call",
+            "UNSOUND",
+            "exec",
+            "text"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "found",
+                [
+                  "null"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "found",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readMutate",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "Map<string, string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "verdicts",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "row",
+          [
+            ".call",
+            "text",
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ],
+          [
+            "define",
+            "found",
+            [
+              ".call",
+              "VERDICT",
+              "exec",
+              "row"
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "found",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "verdicts",
+                "set",
+                [
+                  "as",
+                  [
+                    "index",
+                    "found",
+                    2
+                  ],
+                  "string"
+                ],
+                [
+                  ".call",
+                  [
+                    "as",
+                    [
+                      "index",
+                      "found",
+                      1
+                    ],
+                    "string"
+                  ],
+                  "toLowerCase"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "verdicts"
+        ]
+      ]
+    },
+    {
+      "name": "readRemoved",
+      "export": true,
+      "params": [
+        [
+          "numstat",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          ".call",
+          [
+            ".call",
+            [
+              ".call",
+              "numstat",
+              "split",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                [
+                  "row",
+                  ""
+                ]
+              ],
+              [
+                ".call",
+                "row",
+                "split",
+                [
+                  "quote",
+                  "\t"
+                ]
+              ]
+            ]
+          ],
+          "filter",
+          [
+            "lambda",
+            [
+              [
+                "parts",
+                ""
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "parts",
+                "length"
+              ],
+              3
+            ]
+          ]
+        ],
+        "reduce",
+        [
+          "lambda",
+          [
+            [
+              "sum",
+              ""
+            ],
+            [
+              "[, removed]",
+              ""
+            ]
+          ],
+          [
+            "number/add",
+            "sum",
+            [
+              "or",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "removed"
+              ],
+              0
+            ]
+          ],
+          "",
+          [
+            "removed"
+          ]
+        ],
+        0
+      ]
+    },
+    {
+      "name": "known",
+      "export": false,
+      "params": [
+        [
+          "label",
+          "string"
+        ]
+      ],
+      "returns": "Measured | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "fixed",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "values",
+              "QUESTIONS"
+            ],
+            "find",
+            [
+              "lambda",
+              [
+                [
+                  "q",
+                  ""
+                ]
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "q",
+                  "label"
+                ],
+                "label"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "fixed",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            "fixed"
+          ]
+        ],
+        [
+          "define",
+          "capability",
+          [
+            ".call",
+            "CAPABILITY_LABEL",
+            "exec",
+            "label"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "capability",
+              [
+                "null"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "capabilityQuestion",
+              [
+                "as",
+                [
+                  "index",
+                  "capability",
+                  1
+                ],
+                "string"
+              ],
+              [
+                "as",
+                [
+                  "index",
+                  "capability",
+                  2
+                ],
+                "string"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "agents",
+          [
+            ".call",
+            "AGENTS_LABEL",
+            "exec",
+            "label"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "agents",
+              [
+                "null"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "agentsQuestion",
+              [
+                "as",
+                [
+                  "index",
+                  "agents",
+                  2
+                ],
+                "string"
+              ],
+              [
+                "as",
+                [
+                  "index",
+                  "agents",
+                  1
+                ],
+                "\"cost usd\" | \"first tries that ran\""
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cause",
+          [
+            ".call",
+            "AGENTS_CAUSE",
+            "exec",
+            "label"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "cause",
+              [
+                "null"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "agentsCauseQuestion",
+              [
+                "as",
+                [
+                  "index",
+                  "cause",
+                  2
+                ],
+                "string"
+              ],
+              [
+                "as",
+                [
+                  "index",
+                  "cause",
+                  1
+                ],
+                "string"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "runs",
+          [
+            ".call",
+            "RUNS_LABEL",
+            "exec",
+            "label"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "runs",
+              [
+                "null"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "mutationRunsQuestion",
+              [
+                "as",
+                [
+                  "index",
+                  "runs",
+                  2
+                ],
+                "string"
+              ],
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "runs",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "label",
+            "startsWith",
+            [
+              "quote",
+              "mutation, "
+            ]
+          ],
+          [
+            "return",
+            [
+              "mutationQuestion",
+              [
+                ".call",
+                "label",
+                "slice",
+                [
+                  ".",
+                  [
+                    "quote",
+                    "mutation, "
+                  ],
+                  "length"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return"
+        ]
+      ]
+    },
+    {
+      "name": "observationsOf",
+      "export": true,
+      "params": [
+        [
+          "text",
+          "string"
+        ],
+        [
+          "source",
+          "string"
+        ],
+        [
+          "tries?",
+          "string"
+        ]
+      ],
+      "returns": "Observation[]",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          ".call",
+          "text",
+          "split",
+          [
+            "quote",
+            "\n"
+          ]
+        ],
+        "flatMap",
+        [
+          "lambda",
+          [
+            [
+              "row",
+              ""
+            ],
+            [
+              "at",
+              ""
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "ran",
+              [
+                ".call",
+                "RAN",
+                "exec",
+                "row"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "ran",
+                  [
+                    "null"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "array/make",
+                  {
+                    "id": [
+                      "template",
+                      "source",
+                      [
+                        "quote",
+                        "-"
+                      ],
+                      "at"
+                    ],
+                    "question": {
+                      "seconds of check": [
+                        "as",
+                        [
+                          "index",
+                          "ran",
+                          1
+                        ],
+                        "string"
+                      ],
+                      "observation": "source"
+                    },
+                    "quote": "row",
+                    "source": "source",
+                    "value": [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "index",
+                        "ran",
+                        2
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "define",
+              "split",
+              [
+                ".call",
+                "row",
+                "lastIndexOf",
+                [
+                  "quote",
+                  ": "
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "split",
+                -1
+              ],
+              [
+                "return",
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "label",
+              [
+                ".call",
+                "row",
+                "slice",
+                0,
+                "split"
+              ]
+            ],
+            [
+              "define",
+              "measured",
+              [
+                "known",
+                "label"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "measured",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "raw",
+              [
+                ".call",
+                [
+                  ".call",
+                  "row",
+                  "slice",
+                  [
+                    "number/add",
+                    "split",
+                    2
+                  ]
+                ],
+                "trim"
+              ]
+            ],
+            [
+              "define",
+              "value",
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    "NUMBER",
+                    "test",
+                    "raw"
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "raw"
+                  ]
+                ],
+                [
+                  "else",
+                  "raw"
+                ]
+              ],
+              "Value"
+            ],
+            [
+              "define",
+              "scored",
+              [
+                "or",
+                [
+                  "or",
+                  [
+                    ".call",
+                    "SCORED",
+                    "has",
+                    "label"
+                  ],
+                  [
+                    ".call",
+                    "label",
+                    "startsWith",
+                    [
+                      "quote",
+                      "capability passed, "
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "label",
+                  "startsWith",
+                  [
+                    "quote",
+                    "agents' first tries that ran, "
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "object/spread",
+                  [
+                    "prop",
+                    "id",
+                    [
+                      "template",
+                      "source",
+                      [
+                        "quote",
+                        "-"
+                      ],
+                      "at"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "question",
+                    [
+                      ".",
+                      "measured",
+                      "question"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "quote",
+                    "row"
+                  ],
+                  [
+                    "prop",
+                    "source",
+                    "source"
+                  ],
+                  [
+                    "...",
+                    [
+                      "cond",
+                      [
+                        [
+                          "and",
+                          [
+                            "not",
+                            [
+                              "=",
+                              "tries",
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          "scored"
+                        ],
+                        {
+                          "tries": "tries"
+                        }
+                      ],
+                      [
+                        "else",
+                        {}
+                      ]
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "value",
+                    "value"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "Observation[]"
+        ]
+      ]
+    }
+  ],
+  "exportNames": [
+    "PILLARS"
+  ],
+  "theorems": []
+}

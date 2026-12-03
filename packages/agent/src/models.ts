@@ -4,11 +4,14 @@ import { generateText, type LanguageModel, type ModelMessage, tool } from "ai";
 import { Effect, Semaphore } from "effect";
 import { z } from "zod";
 import {
+  type AgentAutoCompactMode,
   type AgentContextMessage,
   type AgentMemorySnapshot,
+  type AgentModelPricing,
   type AgentModelRequest,
   type AgentModelResponse,
   type AgentModelUsage,
+  type AgentResourceMeter,
   type AgentToolCall,
   estimateTokens,
   type ModelAdapter,
@@ -17,9 +20,15 @@ import {
 export const SUBQ_DEFAULT_MODEL_ID = "subq-savant-1.4" as const;
 export const SUBQ_DEFAULT_COMPACT_THRESHOLD = 256_000;
 export const SUBQ_DEFAULT_CONTEXT_LIMIT = 200;
+export const SUBQ_DEFAULT_CONTEXT_WINDOW = 4_000_000;
 export const SUBQ_DEFAULT_MAX_CONCURRENT_REQUESTS = 10;
 export const SUBQ_DEFAULT_MAX_CONCURRENT_INPUT_TOKENS = 5_000_000;
 export const SUBQ_MIN_RECOMMENDED_MAX_TOKENS = 16_000;
+export const SUBQ_SAVANT_PRICING_PER_MILLION: AgentModelPricing = {
+  cachedInput: 0.01,
+  input: 0.1,
+  output: 0.5,
+};
 
 export const FIREWORKS_DEFAULT_MODEL_ID =
   "accounts/fireworks/routers/kimi-k2p5-turbo" as const;
@@ -28,6 +37,58 @@ export const FIREWORKS_DEFAULT_CONTEXT_LIMIT = 40;
 
 export type SubqReasoningEffort = "high" | "low" | "max";
 export type AgentModelProvider = "fireworks" | "subq";
+export type AgentHarnessTier = "frontier-minimal" | "guided-scaffold";
+
+export interface AgentTierProfile {
+  readonly autoCompactMode: AgentAutoCompactMode;
+  readonly compactThreshold: number;
+  readonly contextLimit: number;
+  readonly description: string;
+  readonly tier: AgentHarnessTier;
+}
+
+/**
+ * Capability-tier harness profiles reflecting the crutch-to-cage crossover:
+ * - `frontier-minimal`: leans on model judgment with overflow-only compaction
+ *   and a compact high-leverage toolset (`lion-eval`, `context-curate`,
+ *   `memory-commit`, workspace tools, plus opt-in `shell-exec`).
+ * - `guided-scaffold`: enables proactive threshold auto-compaction and exposes
+ *   all structured log/session retrieval tools explicitly.
+ */
+export const AGENT_TIER_PROFILES: Readonly<
+  Record<AgentHarnessTier, AgentTierProfile>
+> = {
+  "frontier-minimal": {
+    autoCompactMode: "overflow_only",
+    compactThreshold: SUBQ_DEFAULT_COMPACT_THRESHOLD,
+    contextLimit: SUBQ_DEFAULT_CONTEXT_LIMIT,
+    description:
+      "Minimal frontier-model profile: overflow-only fallback compaction, declarative context curation, and lean high-leverage tools.",
+    tier: "frontier-minimal",
+  },
+  "guided-scaffold": {
+    autoCompactMode: "threshold",
+    compactThreshold: FIREWORKS_DEFAULT_COMPACT_THRESHOLD,
+    contextLimit: FIREWORKS_DEFAULT_CONTEXT_LIMIT,
+    description:
+      "Guided lower-tier profile: automatic threshold compaction and full explicit structured retrieval tool suite.",
+    tier: "guided-scaffold",
+  },
+};
+
+/**
+ * Concise (~165-word) purely descriptive default runtime prompt for
+ * `@lionlang/agent`: describes the reactive loop, lossless L2 journal,
+ * declarative context curation, tool primitives, and tail resource meter
+ * without prescribing rigid multi-step workflows or reminders.
+ */
+export const DEFAULT_AGENT_SYSTEM_PROMPT = [
+  "You run inside Lion's declarative reactive agent loop: each turn sends the active conversation view, executes any safe tools you call, and records every message, tool result, and decision in a lossless append-only Lion journal.",
+  "How you plan and solve the task is yours to decide. Static workspace and policy boundaries are enforced by the host.",
+  "Use lion-eval to run read-only Lion queries, aggregations, or proofs directly over the journal (including message, session_message, active_decision, and tool_output_spill). When shell-exec is enabled, pass a workload-matched timeout_s instead of polling.",
+  "Working memory is curated declaratively via context-curate (omit, replace, or restore message seqs) without deleting L2 history; omit completed tool-call/result pairs together so tool pairing stays valid. Curate mainly at large subtask boundaries because editing earlier turns rebuilds provider prompt caches.",
+  "Each turn appends a [harness] status line with turn count, active context size, cumulative tokens and cache hit rate, optional cost, and elapsed time. Reply without calling a tool when the task is complete.",
+].join("\n\n");
 
 const ENCRYPTED_REASONING_RE = /^rt1\.\d+\.[A-Za-z0-9+/=]+$/;
 const RETRYABLE_STATUS_RE = /\b(429|502|503|504|529)\b/;
@@ -45,11 +106,34 @@ const RETRYABLE_ERROR_CODES = [
 ] as const;
 
 /**
- * Strict-mode-ready JSON Schema tool definitions for `@lionlang/agent`:
- * every property is listed in `required` (optional parameters are nullable)
- * and `z.strictObject` emits `additionalProperties: false`.
+ * Strict-mode-ready JSON Schema tool definitions for all always-available
+ * in-memory `@lionlang/agent` tools: every property is listed in `required`
+ * (optional parameters are nullable) and `z.strictObject` emits
+ * `additionalProperties: false`.
  */
 export const AGENT_TOOL_SCHEMAS = {
+  "context-curate": tool({
+    description:
+      "Declaratively omit, replace, or restore message seqs in the active prompt view while keeping immutable L2 messages intact.",
+    inputSchema: z.strictObject({
+      action: z
+        .enum(["omit", "replace", "restore"])
+        .describe("Curation operation to apply."),
+      reason: z
+        .string()
+        .nullable()
+        .describe("Optional rationale for omit, or null."),
+      seqs: z
+        .array(z.number().int())
+        .describe("Positive message sequence numbers to curate."),
+      summary: z
+        .string()
+        .nullable()
+        .describe(
+          "Concise replacement summary when action is replace, or null."
+        ),
+    }),
+  }),
   "edit-file": tool({
     description: "Edit a file by replacing exactly one matching string.",
     inputSchema: z.strictObject({
@@ -69,6 +153,78 @@ export const AGENT_TOOL_SCHEMAS = {
       programJson: z.string().describe("Lion JSON program as a string."),
     }),
   }),
+  "lion-eval": tool({
+    description:
+      "Evaluate a pure, read-only Lion JSON program (queries, aggregations, proofs, or spill inspection) inside the safeStdlib sandbox.",
+    inputSchema: z.strictObject({
+      programJson: z.string().describe("Lion JSON expression as a string."),
+    }),
+  }),
+  "log-describe": tool({
+    description:
+      "Inspect observed column shapes, row counts, and optional samples of journal relations.",
+    inputSchema: z.strictObject({
+      all: z
+        .boolean()
+        .nullable()
+        .describe("Pass true to describe all relations, or null/false."),
+      cursor: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Pagination cursor offset, or null."),
+      includeSamples: z
+        .boolean()
+        .nullable()
+        .describe("Pass true to include bounded sample rows, or null/false."),
+      limit: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Maximum rows to inspect, or null."),
+      relation: z
+        .string()
+        .nullable()
+        .describe("Target relation name (defaults to message), or null."),
+    }),
+  }),
+  "log-read": tool({
+    description:
+      "Read a sequence-range window of immutable L2 messages from the current session.",
+    inputSchema: z.strictObject({
+      fromSeq: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Starting message sequence number, or null."),
+      limit: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Maximum messages to return, or null."),
+      toSeq: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Ending message sequence number, or null."),
+    }),
+  }),
+  "log-search": tool({
+    description:
+      "Run full-text BM25 search over journal relations such as message, agent_note, l0_entry, or tool_output_spill.",
+    inputSchema: z.strictObject({
+      limit: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Maximum matching rows, or null."),
+      query: z.string().describe("Search terms."),
+      relation: z
+        .string()
+        .nullable()
+        .describe("Relation to search (defaults to message), or null."),
+    }),
+  }),
   "memory-commit": tool({
     description:
       "Commit structured Lion facts or rules to the agent's journaled LogicDatabase (agent_note, agent_decision, supersedes).",
@@ -84,6 +240,15 @@ export const AGENT_TOOL_SCHEMAS = {
       goalJson: z.string().describe("Lion find/query goal expression."),
     }),
   }),
+  "memory-query": tool({
+    description:
+      "Run a read-only Lion query over the agent's journaled LogicDatabase inside the safeStdlib sandbox.",
+    inputSchema: z.strictObject({
+      programJson: z
+        .string()
+        .describe("Lion JSON query expression as a string."),
+    }),
+  }),
   "read-directory": tool({
     description: "List files in a directory.",
     inputSchema: z.strictObject({
@@ -91,11 +256,130 @@ export const AGENT_TOOL_SCHEMAS = {
     }),
   }),
   "read-file": tool({
-    description: "Read a UTF-8 file from the workspace.",
+    description:
+      "Read a UTF-8 file from the workspace (middle-truncated with lossless spill when exceeding maxToolOutputChars).",
     inputSchema: z.strictObject({
       path: z.string().describe("File path to read."),
     }),
   }),
+  "sessions-list": tool({
+    description:
+      "List archived prior agent sessions in reverse chronological order.",
+    inputSchema: z.strictObject({
+      limit: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Maximum sessions to return, or null."),
+    }),
+  }),
+  "sessions-read": tool({
+    description:
+      "Read a sequence window of immutable messages from an archived prior session.",
+    inputSchema: z.strictObject({
+      fromSeq: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Starting sequence number, or null."),
+      limit: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Maximum messages to return, or null."),
+      sessionId: z.string().describe("Archived session identifier."),
+      toSeq: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Ending sequence number, or null."),
+    }),
+  }),
+  "sessions-search": tool({
+    description:
+      "Search archived prior session messages using Lion full-text retrieval.",
+    inputSchema: z.strictObject({
+      limit: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Maximum matching rows, or null."),
+      query: z.string().describe("Search terms."),
+    }),
+  }),
+};
+
+/**
+ * Strictly opt-in POSIX shell execution schema with caller-supplied `timeout_s`
+ * (bounded by the host `ShellAdapter.maxTimeoutS` ceiling).
+ */
+export const SHELL_EXEC_TOOL_SCHEMA = {
+  "shell-exec": tool({
+    description:
+      "Execute a shell command inside the configured policy-gated sandbox with a workload-matched timeout_s.",
+    inputSchema: z.strictObject({
+      command: z.string().describe("Shell command to execute."),
+      timeout_s: z
+        .number()
+        .int()
+        .nullable()
+        .describe(
+          "Command timeout in seconds (bounded by host maxTimeoutS), or null for default."
+        ),
+    }),
+  }),
+};
+
+const FRONTIER_MINIMAL_TOOL_KEYS = [
+  "context-curate",
+  "edit-file",
+  "lion-check",
+  "lion-eval",
+  "memory-commit",
+  "read-directory",
+  "read-file",
+] as const;
+
+export interface BuildAgentToolSchemasOptions {
+  readonly enableShellExec?: boolean;
+  readonly tier?: AgentHarnessTier;
+}
+
+/**
+ * Selects the model-facing tool schema map for the active capability tier and
+ * opt-in shell execution setting.
+ */
+export const buildAgentToolSchemas = (
+  options: BuildAgentToolSchemasOptions = {}
+): Record<string, unknown> => {
+  const base: Record<string, unknown> =
+    options.tier === "frontier-minimal"
+      ? Object.fromEntries(
+          FRONTIER_MINIMAL_TOOL_KEYS.map((key) => [
+            key,
+            AGENT_TOOL_SCHEMAS[key],
+          ])
+        )
+      : { ...AGENT_TOOL_SCHEMAS };
+  if (options.enableShellExec === true) {
+    base["shell-exec"] = SHELL_EXEC_TOOL_SCHEMA["shell-exec"];
+  }
+  return base;
+};
+
+/**
+ * Formats a concise one-line `[harness]` resource meter placed strictly at the
+ * prompt tail (never in byte-0 `instructions`). Omits `$` cost when unknown.
+ */
+export const formatResourceMeterLine = (meter: AgentResourceMeter): string => {
+  const windowPart =
+    meter.contextWindow === undefined
+      ? ""
+      : ` / ${meter.contextWindow.toLocaleString("en-US")}`;
+  const costPart =
+    meter.costUsd === undefined ? "" : ` | $${meter.costUsd.toFixed(4)}`;
+  const elapsedMin = (meter.elapsedSeconds / 60).toFixed(1);
+  return `[harness] turn ${meter.turn} | context ${meter.activeTokens.toLocaleString("en-US")}${windowPart} tokens | total in ${meter.totalPromptTokens.toLocaleString("en-US")} (cached ${meter.totalCachedTokens.toLocaleString("en-US")}, ${meter.cacheHitPercent.toFixed(1)}%) out ${meter.totalCompletionTokens.toLocaleString("en-US")}${costPart} | ${elapsedMin} min elapsed`;
 };
 
 export interface ToModelMessagesOptions {
@@ -202,6 +486,9 @@ const buildTailUpdateContent = (
     sections.push(
       `<active_codelets>\n${JSON.stringify(request.codelets)}\n</active_codelets>`
     );
+  }
+  if (request.resourceMeter !== undefined) {
+    sections.push(formatResourceMeterLine(request.resourceMeter));
   }
   return sections.length > 0 ? sections.join("\n\n") : undefined;
 };
@@ -429,6 +716,7 @@ export interface SubqModelAdapterOptions {
   readonly apiKey?: string;
   readonly baseRetryDelayMs?: number;
   readonly baseURL?: string;
+  readonly enableShellExec?: boolean;
   readonly fetch?: typeof fetch;
   readonly maxConcurrentInputTokens?: number;
   readonly maxConcurrentRequests?: number;
@@ -440,6 +728,7 @@ export interface SubqModelAdapterOptions {
   readonly random?: () => number;
   readonly reasoningEffort?: SubqReasoningEffort;
   readonly systemPrompt?: string;
+  readonly tier?: AgentHarnessTier;
 }
 
 const normalizeMaxOutputTokens = (
@@ -544,6 +833,13 @@ export const createSubqModelAdapter = (
     );
   };
 
+  const activeTools = buildAgentToolSchemas({
+    ...(options.enableShellExec === undefined
+      ? {}
+      : { enableShellExec: options.enableShellExec }),
+    ...(options.tier === undefined ? {} : { tier: options.tier }),
+  });
+
   const invokeGenerate = (
     prompt: AgentModelPrompt,
     effort: SubqReasoningEffort,
@@ -565,7 +861,7 @@ export const createSubqModelAdapter = (
               strictJsonSchema: true,
             },
           },
-          tools: AGENT_TOOL_SCHEMAS,
+          tools: activeTools as typeof AGENT_TOOL_SCHEMAS,
           ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
         }),
     });
@@ -615,13 +911,18 @@ export const createSubqModelAdapter = (
     };
   };
 
+  const resolvedSystemPrompt =
+    options.systemPrompt === undefined
+      ? DEFAULT_AGENT_SYSTEM_PROMPT
+      : options.systemPrompt;
+
   return {
     generate: (request) => {
       const prompt = toModelPrompt(request, {
         provider: "subq",
-        ...(options.systemPrompt === undefined
-          ? {}
-          : { systemPrompt: options.systemPrompt }),
+        ...(resolvedSystemPrompt.length > 0
+          ? { systemPrompt: resolvedSystemPrompt }
+          : {}),
       });
       const estimatedInput =
         estimateMessagesTokens(prompt.messages) +
@@ -701,12 +1002,14 @@ export const createSubqModelAdapter = (
 
 export interface FireworksModelAdapterOptions {
   readonly apiKey?: string;
+  readonly enableShellExec?: boolean;
   readonly model?: LanguageModel;
   readonly modelId?: string;
   readonly systemPrompt?: string;
+  readonly tier?: AgentHarnessTier;
 }
 
-/** Creates an AI SDK v7 Fireworks `ModelAdapter` sharing `toModelMessages` and `AGENT_TOOL_SCHEMAS`. */
+/** Creates an AI SDK v7 Fireworks `ModelAdapter` sharing `toModelMessages` and `buildAgentToolSchemas`. */
 export const createFireworksModelAdapter = (
   options: FireworksModelAdapterOptions = {}
 ): ModelAdapter => {
@@ -717,6 +1020,16 @@ export const createFireworksModelAdapter = (
     createFireworks({
       ...(apiKey === undefined ? {} : { apiKey }),
     })(modelId);
+  const activeTools = buildAgentToolSchemas({
+    ...(options.enableShellExec === undefined
+      ? {}
+      : { enableShellExec: options.enableShellExec }),
+    ...(options.tier === undefined ? {} : { tier: options.tier }),
+  });
+  const resolvedSystemPrompt =
+    options.systemPrompt === undefined
+      ? DEFAULT_AGENT_SYSTEM_PROMPT
+      : options.systemPrompt;
 
   return {
     generate: (request) =>
@@ -725,9 +1038,9 @@ export const createFireworksModelAdapter = (
         try: async (): Promise<AgentModelResponse> => {
           const prompt = toModelPrompt(request, {
             provider: "fireworks",
-            ...(options.systemPrompt === undefined
-              ? {}
-              : { systemPrompt: options.systemPrompt }),
+            ...(resolvedSystemPrompt.length > 0
+              ? { systemPrompt: resolvedSystemPrompt }
+              : {}),
           });
           const res = await generateText({
             ...(prompt.instructions === undefined
@@ -735,7 +1048,7 @@ export const createFireworksModelAdapter = (
               : { instructions: prompt.instructions }),
             messages: prompt.messages,
             model,
-            tools: AGENT_TOOL_SCHEMAS,
+            tools: activeTools as typeof AGENT_TOOL_SCHEMAS,
           });
           const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map(
             (call) => ({
@@ -772,18 +1085,38 @@ export const createFireworksModelAdapter = (
 };
 
 export interface ResolvedAgentModelConfig {
+  readonly autoCompactMode: AgentAutoCompactMode;
   readonly compactThreshold: number;
   readonly contextLimit: number;
+  readonly contextWindow?: number;
   readonly model: ModelAdapter;
   readonly modelId: string;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly provider: AgentModelProvider;
+  readonly systemPrompt: string;
+  readonly tier: AgentHarnessTier;
 }
 
+const resolveExplicitTier = (
+  raw: string | undefined,
+  fallback: AgentHarnessTier
+): AgentHarnessTier => {
+  const normalized = raw?.trim().toLowerCase();
+  if (normalized === "frontier-minimal" || normalized === "guided-scaffold") {
+    return normalized;
+  }
+  return fallback;
+};
+
 /**
- * Resolves the active `@lionlang/agent` provider and calibrated context profile from env:
- * - Uses SubQ Savant (`subq-savant-1.4`, `compactThreshold: 256_000`, `contextLimit: 200`)
+ * Resolves the active `@lionlang/agent` provider, capability tier, and
+ * calibrated context profile from env:
+ * - Uses SubQ Savant (`subq-savant-1.4`, `frontier-minimal`, `overflow_only`,
+ *   `compactThreshold: 256_000`, `contextLimit: 200`, `contextWindow: 4_000_000`)
  *   when `LION_AGENT_PROVIDER=subq` or `SUBQ_API_KEY` / `SUBQUADRATIC_API_KEY` is set.
- * - Falls back to Fireworks (`kimi-k2p5-turbo`, `compactThreshold: 4000`, `contextLimit: 40`).
+ * - Falls back to Fireworks (`kimi-k2p5-turbo`, `guided-scaffold`, `threshold`,
+ *   `compactThreshold: 4000`, `contextLimit: 40`).
+ * - `LION_AGENT_TIER=frontier-minimal|guided-scaffold` overrides the default tier explicitly.
  */
 export const resolveAgentModelFromEnv = (
   env: Readonly<Record<string, string | undefined>> = process.env
@@ -794,35 +1127,57 @@ export const resolveAgentModelFromEnv = (
     explicit === "subq" ||
     explicit === "subquadratic" ||
     (explicit !== "fireworks" && Boolean(subqKey));
+  const systemPrompt =
+    env.LION_AGENT_SYSTEM_PROMPT ?? DEFAULT_AGENT_SYSTEM_PROMPT;
 
   if (useSubq) {
     const modelId = env.SUBQ_MODEL_ID ?? SUBQ_DEFAULT_MODEL_ID;
     const rawEffort = env.SUBQ_REASONING_EFFORT?.toLowerCase();
     const reasoningEffort: SubqReasoningEffort =
       rawEffort === "low" || rawEffort === "max" ? rawEffort : "high";
+    const tier = resolveExplicitTier(env.LION_AGENT_TIER, "frontier-minimal");
+    const profile = AGENT_TIER_PROFILES[tier];
+    const pricing =
+      modelId === SUBQ_DEFAULT_MODEL_ID
+        ? SUBQ_SAVANT_PRICING_PER_MILLION
+        : undefined;
     return {
+      autoCompactMode: profile.autoCompactMode,
       compactThreshold: SUBQ_DEFAULT_COMPACT_THRESHOLD,
       contextLimit: SUBQ_DEFAULT_CONTEXT_LIMIT,
+      contextWindow: SUBQ_DEFAULT_CONTEXT_WINDOW,
       model: createSubqModelAdapter({
         ...(subqKey === undefined ? {} : { apiKey: subqKey }),
         modelId,
         reasoningEffort,
+        systemPrompt,
+        tier,
       }),
       modelId,
+      ...(pricing === undefined ? {} : { pricingPerMillionTokens: pricing }),
       provider: "subq",
+      systemPrompt,
+      tier,
     };
   }
 
   const modelId = env.FIREWORKS_MODEL_ID ?? FIREWORKS_DEFAULT_MODEL_ID;
   const fireworksKey = env.FIREWORKS_API_KEY;
+  const tier = resolveExplicitTier(env.LION_AGENT_TIER, "guided-scaffold");
+  const profile = AGENT_TIER_PROFILES[tier];
   return {
+    autoCompactMode: profile.autoCompactMode,
     compactThreshold: FIREWORKS_DEFAULT_COMPACT_THRESHOLD,
     contextLimit: FIREWORKS_DEFAULT_CONTEXT_LIMIT,
     model: createFireworksModelAdapter({
       ...(fireworksKey === undefined ? {} : { apiKey: fireworksKey }),
       modelId,
+      systemPrompt,
+      tier,
     }),
     modelId,
     provider: "fireworks",
+    systemPrompt,
+    tier,
   };
 };

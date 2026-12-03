@@ -1,0 +1,298 @@
+{
+  "module": "history-changelog",
+  "target": "packages/history/src/changelog.ts",
+  "tier": "verified-kernel",
+  "description": "Verified pure parser for CHANGELOG.md release headings, sections, notes, and bullet items.",
+  "interfaces": {
+    "ChangelogItem": "{\n  readonly line: number;\n  readonly text: string;\n}",
+    "ChangelogSection": "{\n  readonly items: readonly ChangelogItem[];\n  readonly kind: string;\n  readonly notes: readonly string[];\n}",
+    "ChangelogRelease": "{\n  readonly heading: string;\n  readonly sections: readonly ChangelogSection[];\n  readonly summary: readonly string[];\n}"
+  },
+  "functions": [
+    {
+      "name": "classifyChangelogLine",
+      "doc": "Classifies a single CHANGELOG.md line into release, section, item, prose, or ignore.",
+      "params": [["line", "string"]],
+      "returns": "\"ignore\" | \"item\" | \"prose\" | \"release\" | \"section\"",
+      "body": [
+        "cond",
+        [["string/startsWith", "line", "## "], "release"],
+        [["string/startsWith", "line", "### "], "section"],
+        [["string/startsWith", "line", "- "], "item"],
+        [
+          [
+            "or",
+            ["=", ["string/trim", "line"], ""],
+            ["string/startsWith", "line", "#"],
+            ["string/startsWith", "line", "<!--"]
+          ],
+          "ignore"
+        ],
+        ["else", "prose"]
+      ]
+    },
+    {
+      "name": "replaceLastSection",
+      "doc": "Returns a new sections array with its last element replaced by nextSection.",
+      "export": false,
+      "params": [
+        ["sections", "readonly ChangelogSection[]"],
+        ["nextSection", "ChangelogSection"]
+      ],
+      "returns": "readonly ChangelogSection[]",
+      "body": [
+        "array/concat",
+        ["array/slice", "sections", 0, ["number/subtract", ["array/length", "sections"], 1]],
+        ["array/make", "nextSection"]
+      ]
+    },
+    {
+      "name": "replaceLastRelease",
+      "doc": "Returns a new releases array with its last element replaced by nextRelease.",
+      "export": false,
+      "params": [
+        ["releases", "readonly ChangelogRelease[]"],
+        ["nextRelease", "ChangelogRelease"]
+      ],
+      "returns": "readonly ChangelogRelease[]",
+      "body": [
+        "array/concat",
+        ["array/slice", "releases", 0, ["number/subtract", ["array/length", "releases"], 1]],
+        ["array/make", "nextRelease"]
+      ]
+    },
+    {
+      "name": "stepChangelogLine",
+      "doc": "Pure reducer step applying one 1-indexed changelog line to the accumulated releases.",
+      "export": false,
+      "params": [
+        ["releases", "readonly ChangelogRelease[]"],
+        ["line", "string"],
+        ["lineNum", "number"]
+      ],
+      "returns": "readonly ChangelogRelease[]",
+      "body": [
+        "begin",
+        ["define", "tag", ["classifyChangelogLine", "line"]],
+        ["define", "relCount", ["array/length", "releases"]],
+        [
+          "cond",
+          [
+            ["=", "tag", "release"],
+            [
+              "array/concat",
+              "releases",
+              [
+                "array/make",
+                {
+                  "heading": ["string/slice", "line", 3],
+                  "sections": ["array/make"],
+                  "summary": ["array/make"]
+                }
+              ]
+            ]
+          ],
+          [["=", "relCount", 0], "releases"],
+          [["=", "tag", "ignore"], "releases"],
+          [
+            "else",
+            [
+              "begin",
+              ["define", "rel", ["array/at", "releases", ["number/subtract", "relCount", 1], { "heading": "", "sections": ["array/make"], "summary": ["array/make"] }]],
+              ["define", "secs", ["object/get", "rel", "sections"]],
+              ["define", "secCount", ["array/length", "secs"]],
+              [
+                "cond",
+                [
+                  ["=", "tag", "section"],
+                  [
+                    "replaceLastRelease",
+                    "releases",
+                    {
+                      "heading": ["object/get", "rel", "heading"],
+                      "sections": [
+                        "array/concat",
+                        "secs",
+                        [
+                          "array/make",
+                          {
+                            "items": ["array/make"],
+                            "kind": ["string/slice", "line", 4],
+                            "notes": ["array/make"]
+                          }
+                        ]
+                      ],
+                      "summary": ["object/get", "rel", "summary"]
+                    }
+                  ]
+                ],
+                [
+                  ["and", ["=", "tag", "item"], ["number/greaterThan", "secCount", 0]],
+                  [
+                    "begin",
+                    ["define", "sec", ["array/at", "secs", ["number/subtract", "secCount", 1], { "items": ["array/make"], "kind": "", "notes": ["array/make"] }]],
+                    [
+                      "replaceLastRelease",
+                      "releases",
+                      {
+                        "heading": ["object/get", "rel", "heading"],
+                        "sections": [
+                          "replaceLastSection",
+                          "secs",
+                          {
+                            "items": [
+                              "array/concat",
+                              ["object/get", "sec", "items"],
+                              [
+                                "array/make",
+                                {
+                                  "line": "lineNum",
+                                  "text": ["string/slice", "line", 2]
+                                }
+                              ]
+                            ],
+                            "kind": ["object/get", "sec", "kind"],
+                            "notes": ["object/get", "sec", "notes"]
+                          }
+                        ],
+                        "summary": ["object/get", "rel", "summary"]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  ["and", ["=", "tag", "prose"], ["=", "secCount", 0]],
+                  [
+                    "replaceLastRelease",
+                    "releases",
+                    {
+                      "heading": ["object/get", "rel", "heading"],
+                      "sections": "secs",
+                      "summary": [
+                        "array/concat",
+                        ["object/get", "rel", "summary"],
+                        ["array/make", "line"]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  ["=", "tag", "prose"],
+                  [
+                    "begin",
+                    ["define", "sec", ["array/at", "secs", ["number/subtract", "secCount", 1], { "items": ["array/make"], "kind": "", "notes": ["array/make"] }]],
+                    [
+                      "replaceLastRelease",
+                      "releases",
+                      {
+                        "heading": ["object/get", "rel", "heading"],
+                        "sections": [
+                          "replaceLastSection",
+                          "secs",
+                          {
+                            "items": ["object/get", "sec", "items"],
+                            "kind": ["object/get", "sec", "kind"],
+                            "notes": [
+                              "array/concat",
+                              ["object/get", "sec", "notes"],
+                              ["array/make", "line"]
+                            ]
+                          }
+                        ],
+                        "summary": ["object/get", "rel", "summary"]
+                      }
+                    ]
+                  ]
+                ],
+                ["else", "releases"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseChangelogLines",
+      "doc": "Tail-recursively parses changelog lines starting at 0-based index.",
+      "export": false,
+      "params": [
+        ["lines", "readonly string[]"],
+        ["idx", "number"],
+        ["releases", "readonly ChangelogRelease[]"]
+      ],
+      "returns": "readonly ChangelogRelease[]",
+      "body": [
+        "cond",
+        [["number/greaterThanOrEqualTo", "idx", ["array/length", "lines"]], "releases"],
+        [
+          "else",
+          [
+            "parseChangelogLines",
+            "lines",
+            ["number/add", "idx", 1],
+            [
+              "stepChangelogLine",
+              "releases",
+              ["array/at", "lines", "idx", ""],
+              ["number/add", "idx", 1]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseChangelog",
+      "doc": "The releases of a changelog, in the order the file lists them.",
+      "params": [["text", "string"]],
+      "returns": "readonly ChangelogRelease[]",
+      "body": [
+        "parseChangelogLines",
+        ["string/split", "text", "\n"],
+        0,
+        ["array/make"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "classifyChangelogLine partitions headings, sections, bullets, comments, and prose accurately",
+      "goal": [
+        "and",
+        ["=", ["classifyChangelogLine", "## 0.1.0"], "release"],
+        ["=", ["classifyChangelogLine", "### Added"], "section"],
+        ["=", ["classifyChangelogLine", "- New feature"], "item"],
+        ["=", ["classifyChangelogLine", "<!-- generated -->"], "ignore"],
+        ["=", ["classifyChangelogLine", "   "], "ignore"],
+        ["=", ["classifyChangelogLine", "# Changelog"], "ignore"],
+        ["=", ["classifyChangelogLine", "Summary line."], "prose"]
+      ]
+    },
+    {
+      "name": "parseChangelog extracts release headings, summaries, section notes, and 1-based item lines",
+      "goal": [
+        "and",
+        ["=", ["parseChangelog", ""], ["array/make"]],
+        [
+          "=",
+          ["parseChangelog", "# Title\n## v1\nSummary.\n### Added\nNote.\n- Item A"],
+          [
+            "quote",
+            [
+              {
+                "heading": "v1",
+                "sections": [
+                  {
+                    "items": [{ "line": 6, "text": "Item A" }],
+                    "kind": "Added",
+                    "notes": ["Note."]
+                  }
+                ],
+                "summary": ["Summary."]
+              }
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "module": "metrics-codelet-credit-kernel",
+  "target": "packages/metrics/src/codelet-credit-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified pure counterfactual codelet overfitting and recommendation decision kernel for @lionlang/metrics.",
+  "functions": [
+    {
+      "name": "isCodeletOverfit",
+      "doc": "True iff held-out tasks exist, training lift is positive, and held-out lift is negative.",
+      "params": [
+        ["heldOutCount", "number"],
+        ["trainLift", "number"],
+        ["heldOutLift", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "heldOutCount", 0],
+        ["number/greaterThan", "trainLift", 0],
+        ["number/lessThan", "heldOutLift", 0]
+      ]
+    },
+    {
+      "name": "recommendCodelet",
+      "doc": "Decides whether to keep, disable, or require held-out evaluation for a codelet.",
+      "params": [
+        ["heldOutCount", "number"],
+        ["heldOutLift", "number"],
+        ["tokensSaved", "number"]
+      ],
+      "returns": "\"disable\" | \"keep\" | \"needs-held-out\"",
+      "body": [
+        "cond",
+        [["=", "heldOutCount", 0], "needs-held-out"],
+        [
+          [
+            "or",
+            ["number/lessThan", "heldOutLift", 0],
+            ["and", ["=", "heldOutLift", 0], ["number/lessThanOrEqualTo", "tokensSaved", 0]]
+          ],
+          "disable"
+        ],
+        ["else", "keep"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "overfit codelets are always disabled and zero held-out tasks always require held-out confirmation",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?count", "?trainLift", "?heldOutLift", "?saved"],
+          [
+            "and",
+            ["schema/fits?", "?count", "value/integer?"],
+            ["schema/fits?", "?trainLift", "value/integer?"],
+            ["schema/fits?", "?heldOutLift", "value/integer?"],
+            ["schema/fits?", "?saved", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?count", 0],
+            [
+              "or",
+              [
+                "and",
+                ["=", "?count", 0],
+                ["not", ["=", ["recommendCodelet", "?count", "?heldOutLift", "?saved"], "needs-held-out"]]
+              ],
+              [
+                "and",
+                ["isCodeletOverfit", "?count", "?trainLift", "?heldOutLift"],
+                ["not", ["=", ["recommendCodelet", "?count", "?heldOutLift", "?saved"], "disable"]]
+              ],
+              [
+                "and",
+                ["number/greaterThan", "?count", 0],
+                ["number/greaterThan", "?heldOutLift", 0],
+                ["not", ["=", ["recommendCodelet", "?count", "?heldOutLift", "?saved"], "keep"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

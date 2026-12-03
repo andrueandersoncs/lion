@@ -1,0 +1,202 @@
+[
+  "begin",
+  [
+    "relation",
+    "package_host_boundary",
+    ["pkg", "generated", "pure_extractable", "host_boundary", "stage0_seed", "total"],
+    {
+      "certified": true,
+      "description": "Measured non-test TypeScript/TSX source classification counts per workspace package",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "relation",
+    "package_pure_ceiling",
+    ["pkg", "max_pure"],
+    {
+      "certified": true,
+      "description": "Ratcheted ceiling on handwritten pure zero-I/O extractable .ts files per workspace package",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "relation",
+    "package_host_ceiling",
+    ["pkg", "max_host"],
+    {
+      "certified": true,
+      "description": "Ratcheted ceiling on handwritten host-I/O, TS-AST, JSX, and external-gen boundary files per workspace package",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "relation",
+    "bootstrap_edge",
+    ["from_layer", "to_layer"],
+    {
+      "certified": true,
+      "description": "Directed runtime value import edge between compiler bootstrap strata",
+      "key": ["from_layer", "to_layer"]
+    }
+  ],
+  [
+    "relation",
+    "bootstrap_reaches",
+    ["from_layer", "to_layer"],
+    {
+      "certified": true,
+      "description": "Transitive reachability over compiler bootstrap strata runtime imports",
+      "key": ["from_layer", "to_layer"]
+    }
+  ],
+  [
+    "relation",
+    "stage0_seed_status",
+    ["path", "is_generated", "imports_spec_target"],
+    {
+      "certified": true,
+      "description": "Self-dependency audit for Stage-0 compiler seed files outside spec generation",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "spec_manifest_sync",
+    ["artifact", "in_sync"],
+    {
+      "certified": true,
+      "description": "Synchronization status of policy/spec-targets.json, .gitattributes, and biome.jsonc against specs/**/*.lion.json",
+      "key": ["artifact"]
+    }
+  ],
+  [
+    "fact",
+    ["package_pure_ceiling", "agent", 0],
+    ["package_pure_ceiling", "cli", 0],
+    ["package_pure_ceiling", "core", 1],
+    ["package_pure_ceiling", "examples", 0],
+    ["package_pure_ceiling", "history", 0],
+    ["package_pure_ceiling", "metrics", 0],
+    ["package_pure_ceiling", "repl", 0],
+    ["package_pure_ceiling", "site-runtime", 0],
+    ["package_pure_ceiling", "typesafe-ai", 0],
+    ["package_pure_ceiling", "ui", 0],
+    ["package_host_ceiling", "agent", 3],
+    ["package_host_ceiling", "cli", 12],
+    ["package_host_ceiling", "core", 9],
+    ["package_host_ceiling", "examples", 5],
+    ["package_host_ceiling", "history", 13],
+    ["package_host_ceiling", "metrics", 79],
+    ["package_host_ceiling", "repl", 36],
+    ["package_host_ceiling", "site-runtime", 8],
+    ["package_host_ceiling", "typesafe-ai", 1],
+    ["package_host_ceiling", "ui", 7],
+    [
+      "policy_hint",
+      "outer-pure-ceiling-exceeded",
+      "extract pure zero-I/O modules in packages/{subject} into specs/{subject}/*.lion.json ({detail})"
+    ],
+    [
+      "policy_hint",
+      "outer-host-ceiling-exceeded",
+      "keep the host boundary thin in packages/{subject} instead of adding handwritten host/UI modules ({detail})"
+    ],
+    [
+      "policy_hint",
+      "bootstrap-cycle-violation",
+      "break the circular runtime dependency across bootstrap layer \"{subject}\" so Stage-0 -> lion-compiler -> extract-ts -> outer specs stays acyclic"
+    ],
+    [
+      "policy_hint",
+      "stage0-seed-self-dependency",
+      "keep Stage-0 seed {subject} handwritten and free of spec-generated runtime imports ({detail})"
+    ],
+    [
+      "policy_hint",
+      "spec-manifest-drift",
+      "run `bun run extract` to resynchronize {subject} from specs/**/*.lion.json ({detail})"
+    ]
+  ],
+  ["rule", ["bootstrap_reaches", "?a", "?b"], ["bootstrap_edge", "?a", "?b"]],
+  [
+    "rule",
+    ["bootstrap_reaches", "?a", "?c"],
+    ["bootstrap_edge", "?a", "?b"],
+    ["bootstrap_reaches", "?b", "?c"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "outer-pure-ceiling-exceeded", "?pkg", "?detail"],
+    ["package_host_boundary", "?pkg", "?_", "?pure", "?_", "?_", "?_"],
+    ["package_pure_ceiling", "?pkg", "?max"],
+    ["number/greaterThan", "?pure", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?pure"],
+        " pure extractable files > ceiling ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "outer-host-ceiling-exceeded", "?pkg", "?detail"],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?host", "?_", "?_"],
+    ["package_host_ceiling", "?pkg", "?max"],
+    ["number/greaterThan", "?host", "?max"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?host"],
+        " host-boundary files > ceiling ",
+        ["number/toString", "?max"]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "bootstrap-cycle-violation",
+      "?layer",
+      "circular runtime dependency in compiler bootstrap graph"
+    ],
+    ["bootstrap_reaches", "?layer", "?layer"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stage0-seed-self-dependency",
+      "?path",
+      "Stage-0 seed file must not be generated from a Lion spec"
+    ],
+    ["stage0_seed_status", "?path", true, "?_"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "stage0-seed-self-dependency",
+      "?path",
+      "Stage-0 seed file must not import spec-generated modules at runtime"
+    ],
+    ["stage0_seed_status", "?path", "?_", true]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-manifest-drift",
+      "?artifact",
+      "out of sync with specs/**/*.lion.json"
+    ],
+    ["spec_manifest_sync", "?artifact", false]
+  ]
+]

@@ -1,16 +1,10 @@
+// Generated from specs/metrics/policy-spec-proof-trust.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy extension enforcing LeanNCD-inspired proof-trust and non-vacuity
- * guarantees across all `verified-kernel` specs in `specs/*.lion.json`:
+ * Modular policy extension enforcing LeanNCD-inspired proof-trust and non-vacuity guarantees across all verified-kernel specs in specs/*.lion.json.
  *
- * 1. Zero `runtimeOnly: true` escape hatches in `verified-kernel` specs (`#print axioms` analogue).
- * 2. Every theorem in a `verified-kernel` spec is certified `(proved: true, proof/valid?: true)`
- *    in its generated target `.ts` header (zero unverified/bypassed proofs).
- * 3. Every `verified-kernel` spec declares at least one theorem referencing a defined symbol.
- * 4. `specs/wire-kernel.lion.json` explicitly includes a verified wire record round-trip theorem
- *    (`TermJson.ofJson_toJson` analogue).
- *
- * Auto-discovered by `packages/metrics/src/policy/extensions.ts` with zero shared registry edits.
+ * Formally verified in Lion (`proof/valid?` = true):
  */
+
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
@@ -32,107 +26,72 @@ interface SpecShape {
   readonly tier?: string;
 }
 
-const CERTIFIED_THEOREM_RE =
-  /^\s*\*\s+-\s+\[(?:prove|invariant|calc)\]\s+.*\(proved:\s*true,\s*proof\/valid\?:\s*true\)\s*$/gm;
+const CERTIFIED_THEOREM_RE = /^\s*\*\s+-\s+\[(?:prove|invariant|calc)\]\s+.*\(proved:\s*true,\s*proof\/valid\?:\s*true\)\s*$/gm;
 
-/** Counts `(proved: true, proof/valid?: true)` certified theorem lines in a generated TS header. */
+const ROUND_TRIP_PATTERN = /round-?trip/i;
+
 export const countCertifiedHeaderTheorems = (tsSource: string): number => {
   const headerEnd = tsSource.indexOf("*/");
   if (headerEnd === -1) {
     return 0;
   }
   const header = tsSource.slice(0, headerEnd);
-  return [...header.matchAll(CERTIFIED_THEOREM_RE)].length;
+  return (Array.from(header.matchAll(CERTIFIED_THEOREM_RE))).length;
 };
 
-/** Audits a single parsed Lion spec object against its generated TypeScript target text. */
-export const auditVerifiedKernelTrust = (
-  specFile: string,
-  spec: SpecShape,
-  targetSource: string | undefined
-): VerifiedKernelTrustRecord | undefined => {
-  if (spec.tier !== "verified-kernel" || typeof spec.target !== "string") {
+export const auditVerifiedKernelTrust = (specFile: string, spec: SpecShape, targetSource: string | undefined): VerifiedKernelTrustRecord | undefined => {
+  if ((spec.tier !== "verified-kernel") || ((typeof spec.target) !== "string")) {
     return undefined;
   }
-  const fnRuntimeOnly = (spec.functions ?? []).filter(
-    (f) => f.runtimeOnly === true
-  ).length;
-  const constRuntimeOnly = (spec.constants ?? []).filter(
-    (c) => c.runtimeOnly === true
-  ).length;
-  const theoremCount = (spec.theorems ?? []).length;
-  const certifiedHeaderCount =
-    targetSource === undefined ? 0 : countCertifiedHeaderTheorems(targetSource);
-  const uncertifiedCount = Math.max(0, theoremCount - certifiedHeaderCount);
-  return {
-    certifiedHeaderCount,
-    runtimeOnlyCount: fnRuntimeOnly + constRuntimeOnly,
-    specFile,
-    targetFile: spec.target,
-    theoremCount,
-    uncertifiedCount,
-  };
+  const fnRuntimeOnly = (((spec.functions ?? [])).filter(((f) => f.runtimeOnly === true))).length;
+  const constRuntimeOnly = (((spec.constants ?? [])).filter(((c) => c.runtimeOnly === true))).length;
+  const theoremCount = ((spec.theorems ?? [])).length;
+  const certifiedHeaderCount = targetSource === undefined ? 0 : countCertifiedHeaderTheorems(targetSource);
+  const uncertifiedCount = Math.max(0, (theoremCount - certifiedHeaderCount));
+  return { certifiedHeaderCount, "runtimeOnlyCount": (fnRuntimeOnly + constRuntimeOnly), specFile, "targetFile": spec.target, theoremCount, uncertifiedCount };
 };
 
-/** Checks whether `specs/wire-kernel.lion.json` explicitly proves a wire round-trip theorem. */
-const ROUND_TRIP_PATTERN = /round-?trip/i;
+export const hasWireRoundTripTheorem = (spec: SpecShape): boolean => {
+  return ((spec.theorems ?? [])).some(((t) => ((typeof t.name) === "string") && ROUND_TRIP_PATTERN.test(t.name)));
+};
 
-export const hasWireRoundTripTheorem = (spec: SpecShape): boolean =>
-  (spec.theorems ?? []).some(
-    (t) => typeof t.name === "string" && ROUND_TRIP_PATTERN.test(t.name)
-  );
-
-/** Collects `verified_kernel_trust` and `wire_kernel_roundtrip` atoms across `specs/`. */
-export const collectSpecProofTrustAtoms = (
-  repoRoot: string
-): readonly unknown[] => {
+export const collectSpecProofTrustAtoms = (repoRoot: string): readonly unknown[] => {
   const specsDir = join(repoRoot, "specs");
-  if (!existsSync(specsDir)) {
+  if (!(existsSync(specsDir))) {
     return [];
   }
-  const atoms: unknown[] = [];
+  const atoms = [] as unknown[];
   let wireRoundTripFound = false;
-  const files = readdirSync(specsDir)
-    .filter((f) => f.endsWith(".lion.json"))
-    .sort();
+  const files = ((readdirSync(specsDir)).filter(((f) => f.endsWith(".lion.json")))).sort();
   for (const file of files) {
-    const specRel = `specs/${file}`;
-    let parsed: SpecShape;
-    try {
-      parsed = JSON.parse(
-        readFileSync(join(specsDir, file), "utf8")
-      ) as SpecShape;
-    } catch {
-      continue;
-    }
-    if (file === "wire-kernel.lion.json") {
-      wireRoundTripFound = hasWireRoundTripTheorem(parsed);
-    }
-    const targetSource =
-      typeof parsed.target === "string" &&
-      existsSync(join(repoRoot, parsed.target))
-        ? readFileSync(join(repoRoot, parsed.target), "utf8")
-        : undefined;
-    const record = auditVerifiedKernelTrust(specRel, parsed, targetSource);
-    if (record !== undefined) {
-      atoms.push([
-        "verified_kernel_trust",
-        ["quote", record.specFile],
-        ["quote", record.targetFile],
-        record.theoremCount,
-        record.runtimeOnlyCount,
-        record.uncertifiedCount,
-      ]);
+    {
+      const specRel = `specs/${file}`;
+      let parsed = undefined as SpecShape | undefined;
+      try {
+        parsed = JSON.parse(readFileSync(join(specsDir, file), "utf8")) as SpecShape;
+      } catch (err) {
+        {
+          continue;
+        }
+      }
+      if (parsed === undefined) {
+        continue;
+      }
+      if (file === "wire-kernel.lion.json") {
+        wireRoundTripFound = hasWireRoundTripTheorem(parsed);
+      }
+      const targetSource = ((typeof parsed.target) === "string") && existsSync(join(repoRoot, parsed.target)) ? readFileSync(join(repoRoot, parsed.target), "utf8") : undefined;
+      const record = auditVerifiedKernelTrust(specRel, parsed, targetSource);
+      if (record !== undefined) {
+        atoms.push(["verified_kernel_trust", ["quote", record.specFile], ["quote", record.targetFile], record.theoremCount, record.runtimeOnlyCount, record.uncertifiedCount]);
+      }
     }
   }
   atoms.push(["wire_kernel_roundtrip", wireRoundTripFound]);
   return atoms;
 };
 
-/** Formats actionable hints for `spec-proof-trust-*` policy violations. */
-export const formatSpecProofTrustHint = (
-  violation: PolicyViolationHintInput
-): string | undefined => {
+export const formatSpecProofTrustHint = (violation: PolicyViolationHintInput): string | undefined => {
   if (violation.kind === "spec-proof-trust-runtime-only") {
     return `remove runtimeOnly: true escape hatches from verified-kernel spec \`${violation.subject}\` (${violation.detail})`;
   }
@@ -148,8 +107,4 @@ export const formatSpecProofTrustHint = (
   return undefined;
 };
 
-export const specProofTrustExtension: PolicyExtensionSpec = {
-  collectAtoms: (repoRoot) => collectSpecProofTrustAtoms(repoRoot),
-  formatHint: formatSpecProofTrustHint,
-  name: "spec-proof-trust",
-};
+export const specProofTrustExtension: PolicyExtensionSpec = { "collectAtoms": ((repoRoot) => collectSpecProofTrustAtoms(repoRoot)), "formatHint": formatSpecProofTrustHint, "name": "spec-proof-trust" };

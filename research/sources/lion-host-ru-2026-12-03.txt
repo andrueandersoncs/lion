@@ -1,0 +1,119 @@
+Lion host audit probes for repl-on-lion-ui built at commit f912a4f6 (core 0.25.0), 2026-12-03.
+
+== probe 1: repl-tsx-and-shadcn-audit
+{
+  "appTsxCount": 8,
+  "appTsxFiles": [
+    {
+      "lines": 1950,
+      "rel": "packages/repl/src/editor/editor.tsx"
+    },
+    {
+      "lines": 1216,
+      "rel": "packages/repl/src/editor/live-server-panel.tsx"
+    },
+    {
+      "lines": 450,
+      "rel": "packages/repl/src/editor/ontology-tab.tsx"
+    },
+    {
+      "lines": 678,
+      "rel": "packages/repl/src/editor/proof-inspector.tsx"
+    },
+    {
+      "lines": 1953,
+      "rel": "packages/repl/src/editor/semantic-graph.tsx"
+    },
+    {
+      "lines": 18,
+      "rel": "packages/repl/src/router.tsx"
+    },
+    {
+      "lines": 50,
+      "rel": "packages/repl/src/routes/__root.tsx"
+    },
+    {
+      "lines": 5,
+      "rel": "packages/repl/src/routes/index.tsx"
+    }
+  ],
+  "appTsxTotalLines": 6320,
+  "reactEcosystemDepCount": 49,
+  "replTotalDepCount": 60,
+  "replTotalNonTestFiles": 74,
+  "shadcnTotalCount": 53,
+  "shadcnTotalLines": 6127,
+  "totalReplTsxCount": 61,
+  "unusedShadcnCount": 31,
+  "unusedShadcnLines": 4383,
+  "usedShadcnCount": 22,
+  "usedShadcnLines": 1744,
+  "usedShadcnList": [
+    "alert",
+    "badge",
+    "button",
+    "command",
+    "dialog",
+    "dropdown-menu",
+    "empty",
+    "field",
+    "input",
+    "kbd",
+    "label",
+    "progress",
+    "separator",
+    "sheet",
+    "sonner",
+    "spinner",
+    "switch",
+    "tabs",
+    "textarea",
+    "toggle",
+    "toggle-group",
+    "tooltip"
+  ]
+}
+
+== probe 2: lion-ui-capability-and-gap-audit
+{
+  "dialogHasFocusTrapOrRestore": false,
+  "dialogUsesNativeHtmlDialog": false,
+  "graphSupportsPanZoomDragAndInlineEditors": false,
+  "hasAsyncHostBridgeInBrowserRuntime": false,
+  "hasGlobalKeyboardShortcutBinding": false,
+  "hasPopoverOrToastOrCommandKind": false,
+  "hasUiDialogKind": true,
+  "hasUiGraphKind": true,
+  "hasUiIslandKind": true,
+  "hasUiProofKind": true,
+  "hasUiTabsKind": true,
+  "hasUiWhyKind": true,
+  "uiKindCount": 40,
+  "vdomSpecTheoremCount": 5,
+  "vdomSupportsOpaqueHostIsland": false,
+  "verifyCraftRuleCount": 23
+}
+
+== probe 3: repl-e2e-and-workspace-topology
+{
+  "e2eTestCount": 11,
+  "reactFlowSelectorCount": 15,
+  "replDependsOnUiCurrently": false,
+  "usesAxeCore": true,
+  "workspaceEdges": [
+    "agent -> core",
+    "cli -> core",
+    "cli -> repl",
+    "cli -> ui",
+    "examples -> core",
+    "examples -> typesafe-ai",
+    "history -> core",
+    "metrics -> core",
+    "repl -> core",
+    "repl -> typesafe-ai",
+    "site-runtime -> core",
+    "site-runtime -> ui",
+    "typesafe-ai -> core",
+    "ui -> core"
+  ]
+}

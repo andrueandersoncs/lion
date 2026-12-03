@@ -1,0 +1,63 @@
+[
+  {
+    "area": "metrics",
+    "case": "outer-pure-ceiling-zero",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/read", "policy/invariants/outer-host-boundary.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "inv", "[\"package_pure_ceiling\", \"cli\", 0]"],
+            ["string/includes", "inv", "[\"package_pure_ceiling\", \"history\", 0]"],
+            ["string/includes", "inv", "[\"package_pure_ceiling\", \"metrics\", 0]"],
+            ["string/includes", "inv", "[\"package_pure_ceiling\", \"repl\", 0]"],
+            ["string/includes", "inv", "[\"package_pure_ceiling\", \"site-runtime\", 0]"],
+            ["string/includes", "inv", "[\"package_pure_ceiling\", \"ui\", 0]"]
+          ],
+          ["quote", "ratcheted-zero"]
+        ],
+        ["else", ["quote", "pending"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "outer-kernel-differential-testing",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/tests/kernel-differential.test.ts"]],
+      [
+        "cond",
+        [
+          ["string/includes", "src", "discoverOuterKernels"],
+          ["quote", "enabled"]
+        ],
+        ["else", ["quote", "core-only"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "spec-native-policy-queries",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants/*.json"]],
+      ["define", "extFiles", ["repo/files", "packages/metrics/src/policy/*.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invFiles", "policy/invariants/spec-native-policy.json"],
+            ["array/includes?", "extFiles", "packages/metrics/src/policy/spec-native-policy.ts"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

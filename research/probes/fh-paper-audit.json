@@ -1,0 +1,134 @@
+[
+  "begin",
+  [
+    "define",
+    "r2",
+    ["lambda", ["x"], ["number/round", ["number/multiply", 100, "x"], 2]]
+  ],
+  [
+    "define",
+    "holm_primary_pct",
+    ["r2", ["number/divide", 4, 11]]
+  ],
+  [
+    "define",
+    "holm_all42_pct",
+    ["r2", ["number/divide", 9, 42]]
+  ],
+  [
+    "define",
+    "lockstep_task_coverage_pct",
+    ["r2", ["number/divide", 44, 946]]
+  ],
+  [
+    "define",
+    "lockstep_slower_fp_pct",
+    ["r2", ["number/divide", 4, 10]]
+  ],
+  [
+    "define",
+    "lockstep_slower_pi_pct",
+    ["r2", ["number/divide", 5, 10]]
+  ],
+  [
+    "define",
+    "tb_sci_astra_slower_pct",
+    ["r2", ["number/divide", ["number/subtract", 58.9, 35.3], 35.3]]
+  ],
+  [
+    "define",
+    "cache10_prune50",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 500],
+        ["number/greaterThan", ["number/multiply", 50, "?k"], 450]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cache10_prune20",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 500],
+        ["number/greaterThan", ["number/multiply", 20, "?k"], 720]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "anthropic_prune50",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 500],
+        ["number/greaterThan", ["number/multiply", 10, "?k"], 240]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "anthropic_prune20",
+    [
+      "proof/bounds",
+      "?k",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 1],
+        ["number/lessThanOrEqualTo", "?k", 500],
+        ["number/greaterThan", ["number/multiply", 4, "?k"], 384]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cache10_prune50_valid",
+    ["proof/valid?", "cache10_prune50", { "atLeast": 10 }]
+  ],
+  [
+    "define",
+    "cache10_prune20_valid",
+    ["proof/valid?", "cache10_prune20", { "atLeast": 37 }]
+  ],
+  [
+    "define",
+    "anthropic_prune50_valid",
+    ["proof/valid?", "anthropic_prune50", { "atLeast": 25 }]
+  ],
+  [
+    "define",
+    "anthropic_prune20_valid",
+    ["proof/valid?", "anthropic_prune20", { "atLeast": 97 }]
+  ],
+  {
+    "anthropic_prune20_min_turns": ["object/get", "anthropic_prune20", "min"],
+    "anthropic_prune20_valid": "anthropic_prune20_valid",
+    "anthropic_prune50_min_turns": ["object/get", "anthropic_prune50", "min"],
+    "anthropic_prune50_valid": "anthropic_prune50_valid",
+    "cache10_prune20_min_turns": ["object/get", "cache10_prune20", "min"],
+    "cache10_prune20_valid": "cache10_prune20_valid",
+    "cache10_prune50_min_turns": ["object/get", "cache10_prune50", "min"],
+    "cache10_prune50_valid": "cache10_prune50_valid",
+    "holm_all42_pct": "holm_all42_pct",
+    "holm_primary_pct": "holm_primary_pct",
+    "lockstep_slower_fp_pct": "lockstep_slower_fp_pct",
+    "lockstep_slower_pi_pct": "lockstep_slower_pi_pct",
+    "lockstep_task_coverage_pct": "lockstep_task_coverage_pct",
+    "tb_sci_astra_slower_pct": "tb_sci_astra_slower_pct"
+  }
+]

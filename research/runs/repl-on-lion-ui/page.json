@@ -1,0 +1,220 @@
+{
+  "title": "Migrating @lionlang/repl to @lionlang/ui",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
+    " for migrating `@lionlang/repl` off React + TanStack Start + shadcn/ui + React Flow onto `@lionlang/ui` (currently ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ru lion ui kinds"}, "?n"]]]],
+    " UI kinds, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ru vdom kernel verified theorems"}, "?n"]]]],
+    " verified VDOM theorems, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ru verifyUiTree datalog craft rules"}, "?n"]]]],
+    " formal UI/UX Datalog rules): Lion's probes prove that ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ru unused shadcn files in repl"}, "?n"]]]],
+    " of ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ru total shadcn files in repl"}, "?n"]]]],
+    " shadcn files (",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "single-route plain Vite shell without unused shadcn or TanStack Start/Nitro", "measure": "unused shadcn file percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "% files, ",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "single-route plain Vite shell without unused shadcn or TanStack Start/Nitro", "measure": "unused shadcn LOC percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "% LOC) are unused dead weight, ",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "single-route plain Vite shell without unused shadcn or TanStack Start/Nitro", "measure": "react ecosystem dependency percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "% of REPL dependencies are React-ecosystem packages, adding `repl -> ui` introduces ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ru workspace repl-to-ui cycle count"}, "?n"]]]],
+    " workspace cycles, and migrating `@lionlang/repl` onto `@lionlang/ui` plus one thin Custom Element graph canvas island raises Lion's monorepo spec-extraction ceiling from ",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "framework-agnostic Custom Element graph canvas mounted in opaque ui/island with ELK layout", "measure": "monorepo extraction ceiling before repl migration percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "% to ",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "framework-agnostic Custom Element graph canvas mounted in opaque ui/island with ELK layout", "measure": "monorepo extraction ceiling after repl migration percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "% (shrinking the irreducible floor to ",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "framework-agnostic Custom Element graph canvas mounted in opaque ui/island with ELK layout", "measure": "monorepo irreducible floor after repl migration percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "%). The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "repl-on-lion-ui"]], ["to_build", "?c"]]]], "staged adoption", "staged adoptions"],
+    " (unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "repl-on-lion-ui"]], ["unexamined_adoption", "?c"]]]]],
+    ") while deferring “",
+    ["label", ["quote", "keep-react-tanstack-repl"]],
+    "” and “",
+    ["label", ["quote", "rewrite-pan-zoom-canvas-in-pure-json-ui-graph"]],
+    "” for unmitigated complexity."
+  ],
+  "names": {
+    "prune-unused-shadcn-and-tanstack-shell": "Prune unused shadcn primitives & replace single-route TanStack/Nitro shell with plain Vite",
+    "native-dialog-and-popover-primitives": "Native <dialog>.showModal() & Popover API primitives in @lionlang/ui",
+    "opaque-host-island-and-async-ports": "Opaque host-owned ui/island VDOM boundary & typed async Elm-style browser ports",
+    "lion-ui-repl-inspector-and-chrome": "Verified @lionlang/ui REPL chrome, proof inspector, ontology tab & live server panel",
+    "custom-element-graph-canvas-island": "Framework-agnostic Custom Element ELK graph canvas inside opaque ui/island",
+    "keep-react-tanstack-repl": "Keep parallel React + TanStack Start + shadcn/ui + React Flow REPL stack (deferred: high complexity)",
+    "rewrite-pan-zoom-canvas-in-pure-json-ui-graph": "Pure JSON ui/graph re-evaluation on every pan/zoom/drag frame (deferred: high complexity)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "repl-on-lion-ui"]]]
+      ]
+    ],
+    "label": [
+      "lambda",
+      ["c"],
+      [
+        "object/get",
+        [
+          "quote",
+          {
+            "prune-unused-shadcn-and-tanstack-shell": "Prune unused shadcn primitives & replace single-route TanStack/Nitro shell with plain Vite",
+            "native-dialog-and-popover-primitives": "Native <dialog>.showModal() & Popover API primitives in @lionlang/ui",
+            "opaque-host-island-and-async-ports": "Opaque host-owned ui/island VDOM boundary & typed async Elm-style browser ports",
+            "lion-ui-repl-inspector-and-chrome": "Verified @lionlang/ui REPL chrome, proof inspector, ontology tab & live server panel",
+            "custom-element-graph-canvas-island": "Framework-agnostic Custom Element ELK graph canvas inside opaque ui/island",
+            "keep-react-tanstack-repl": "Keep parallel React + TanStack Start + shadcn/ui + React Flow REPL stack (deferred: high complexity)",
+            "rewrite-pan-zoom-canvas-in-pure-json-ui-graph": "Pure JSON ui/graph re-evaluation on every pan/zoom/drag frame (deferred: high complexity)"
+          }
+        ],
+        "c"
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The answer",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Unused shadcn files in @lionlang/repl",
+              "value": ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ru unused shadcn files in repl"}, "?n"]]]]
+            },
+            {
+              "label": "React-ecosystem dependencies in @lionlang/repl",
+              "value": ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "ru react ecosystem deps in repl"}, "?n"]]]]
+            },
+            {
+              "label": "Post-migration monorepo spec ceiling",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "framework-agnostic Custom Element graph canvas mounted in opaque ui/island with ELK layout", "measure": "monorepo extraction ceiling after repl migration percent", "bound": "exact", "unit": "percent"}, "?p"]]]],
+                "%"
+              ],
+              "note": "Kernel-verified shift after replacing React/TanStack files with @lionlang/ui plus one canvas island"
+            },
+            {
+              "label": "Unexamined adoptions",
+              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "repl-on-lion-ui"]], ["unexamined_adoption", "?c"]]]]],
+              "note": "Every recommended adoption carries typed caveats and concrete Lion verification gates"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Architectural options weighed for migrating @lionlang/repl to @lionlang/ui",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "repl-on-lion-ui"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Staged migration roadmap",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "repl-on-lion-ui"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"]
+            ],
+            { "order": ["stage", "candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proof obligations & tradeoffs",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "ru-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required gates and caveats for recommended adoptions",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "repl-on-lion-ui"]],
+              ["to_build", "?candidate"],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Deferred options and preferred Lion alternatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "repl-on-lion-ui"]],
+              ["passed_over", "?candidate", "?reason", "?detail"],
+              ["alternative_in_lion", "?candidate", "?alternative"]
+            ],
+            { "order": ["candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by empirical probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "ru-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "ru-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        }
+      ]
+    }
+  ]
+}
