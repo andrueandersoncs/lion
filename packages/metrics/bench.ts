@@ -14,10 +14,11 @@ import { Effect } from "effect";
 import { BENCHMARKS, type Benchmark, timeOf } from "./src/benchmarks.ts";
 import { withCheckout } from "./src/checkout.ts";
 import { load } from "./src/lion.ts";
-import { readArguments, table } from "./src/report.ts";
+import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, commitOf, REPOSITORY } from "./src/sources.ts";
 
 const args = readArguments(process.argv.slice(2), ["against", "source"]);
+assertKnownFlags("bench", args, []);
 const ref = args.option("against");
 const commit = ref === undefined ? undefined : commitOf(ref);
 

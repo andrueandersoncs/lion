@@ -49,7 +49,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { readArguments } from "./src/report.ts";
+import { assertKnownFlags, readArguments } from "./src/report.ts";
 import {
   addSpent,
   caseLimits,
@@ -74,6 +74,7 @@ if (unknown.length > 0) {
   process.exit(1);
 }
 const args = readArguments(process.argv.slice(2), OPTIONS);
+assertKnownFlags("skill-eval", args, ["bare"]);
 const [skill, name] = args.rest;
 const bare = args.flag("bare");
 if (skill === undefined || name === undefined) {
