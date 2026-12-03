@@ -1,15 +1,16 @@
 /**
- * Single canonical freshness detector and mtime walker for compiled workspace
- * `dist/` directories across `packages/history`.
- *
- * Used by both `packages/history/src/cache.ts` (cache fingerprinting & auto-build
- * staleness checks) and `packages/history/history.ts` (fail-fast `dist/` guard)
- * so every `dist/`-producing workspace package and its `package.json` manifest
- * are checked by one dynamic implementation.
+ * Fast (<5ms) freshness guard for built workspace `dist/` directories,
+ * delegating recursive file scanning and package discovery to the single
+ * canonical engine in `packages/metrics/src/dist-freshness.ts`.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import {
+  discoverDistBuiltPackageNames,
+  findStaleDistBuiltPackageNames,
+  scanDistTree,
+} from "../../metrics/src/dist-freshness.ts";
 
 export interface DistTarget {
   readonly distDir: string;
@@ -30,10 +31,10 @@ export interface DistFreshnessResult {
   readonly stale: readonly string[];
 }
 
-export interface TreeFreshness {
+export interface TreeFreshnessInfo {
   readonly count: number;
-  readonly file?: string | undefined;
   readonly maxMtimeMs: number;
+  readonly newestFile?: string | undefined;
 }
 
 export const DEFAULT_DIST_TARGETS: readonly DistTarget[] = [
@@ -49,138 +50,43 @@ export const DEFAULT_DIST_TARGETS: readonly DistTarget[] = [
   },
 ];
 
-const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
-const DIST_BUILD_RE = /(?:^|\s)tsdown(?:\s|$)|--outdir\s+dist\b|\bdist\//;
-
-const isSkippedSourceEntry = (name: string): boolean =>
-  name === "tests" ||
-  name.endsWith(".test.ts") ||
-  name.endsWith(".test.tsx") ||
-  name.endsWith(".d.ts");
-
-const readPackageManifest = (
-  pkgPath: string
-):
-  | {
-      readonly name?: unknown;
-      readonly scripts?: Readonly<Record<string, unknown>>;
-    }
-  | undefined => {
-  if (!existsSync(pkgPath)) {
-    return undefined;
-  }
-  try {
-    return JSON.parse(readFileSync(pkgPath, "utf8")) as {
-      readonly name?: unknown;
-      readonly scripts?: Readonly<Record<string, unknown>>;
-    };
-  } catch {
-    return undefined;
-  }
-};
-
 /**
  * Dynamically discovers every workspace package under `packages/` whose
  * `package.json` declares a `scripts.build` producing a `dist/` output
- * (e.g. `tsdown` or `--outdir dist`), returning sorted package folder names.
+ * (thin delegation to `packages/metrics/src/dist-freshness.ts`).
  */
 export const discoverDistBuiltPackages = (
-  repository: string
-): readonly string[] => {
-  const packagesDir = join(repository, "packages");
-  if (!existsSync(packagesDir)) {
-    return [];
-  }
-  const found: string[] = [];
-  for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) {
-      continue;
-    }
-    const parsed = readPackageManifest(
-      join(packagesDir, entry.name, "package.json")
-    );
-    const buildScript = parsed?.scripts?.build;
-    if (
-      typeof buildScript === "string" &&
-      DIST_BUILD_RE.test(buildScript.trim())
-    ) {
-      found.push(entry.name);
-    }
-  }
-  return found.sort();
-};
-
-const scanTreeFreshness = (
-  dir: string,
-  repoRoot: string,
-  skipTests: boolean
-): TreeFreshness => {
-  if (!existsSync(dir)) {
-    return { count: 0, maxMtimeMs: 0 };
-  }
-  let count = 0;
-  let maxMtimeMs = 0;
-  let newestFile: string | undefined;
-  const visit = (current: string): void => {
-    for (const entry of readdirSync(current, { withFileTypes: true })) {
-      if (SKIPPED_DIRS.has(entry.name)) {
-        continue;
-      }
-      if (skipTests && isSkippedSourceEntry(entry.name)) {
-        continue;
-      }
-      const full = join(current, entry.name);
-      if (entry.isDirectory()) {
-        visit(full);
-      } else if (entry.isFile()) {
-        count += 1;
-        const mtimeMs = statSync(full).mtimeMs;
-        if (mtimeMs > maxMtimeMs) {
-          maxMtimeMs = mtimeMs;
-          newestFile = relative(repoRoot, full).replaceAll("\\", "/");
-        }
-      }
-    }
-  };
-  visit(dir);
-  return newestFile === undefined
-    ? { count, maxMtimeMs }
-    : { count, file: newestFile, maxMtimeMs };
-};
+  repoRoot: string
+): readonly string[] => discoverDistBuiltPackageNames(repoRoot);
 
 /**
- * Returns sorted folder names of `dist/`-producing workspace packages whose
- * `dist/` is missing/empty or older than any non-test file under `src/` or
- * `package.json`.
+ * Returns sorted names of `dist/`-producing workspace packages whose `dist/` is
+ * missing/empty or older than non-test `src/` or `package.json`
+ * (thin delegation to `packages/metrics/src/dist-freshness.ts`).
  */
-export const findStaleBuiltPackages = (
-  repository: string
-): readonly string[] => {
-  const stale: string[] = [];
-  for (const pkg of discoverDistBuiltPackages(repository)) {
-    const srcInfo = scanTreeFreshness(
-      join(repository, "packages", pkg, "src"),
-      repository,
-      true
-    );
-    if (srcInfo.count === 0) {
-      continue;
-    }
-    const pkgJsonPath = join(repository, "packages", pkg, "package.json");
-    const pkgMtime = existsSync(pkgJsonPath)
-      ? statSync(pkgJsonPath).mtimeMs
-      : 0;
-    const latestInputMtime = Math.max(srcInfo.maxMtimeMs, pkgMtime);
-    const distInfo = scanTreeFreshness(
-      join(repository, "packages", pkg, "dist"),
-      repository,
-      false
-    );
-    if (distInfo.count === 0 || latestInputMtime > distInfo.maxMtimeMs) {
-      stale.push(pkg);
-    }
-  }
-  return stale;
+export const findStaleBuiltPackages = (repoRoot: string): readonly string[] =>
+  findStaleDistBuiltPackageNames(repoRoot);
+
+/**
+ * Counts files and returns newest mtime/path under `dir` using the canonical
+ * `scanDistTree` walker in `packages/metrics/src/dist-freshness.ts`.
+ */
+export const treeFreshness = (
+  dir: string,
+  skipTests: boolean,
+  repoRoot?: string
+): TreeFreshnessInfo => {
+  const scanned = scanDistTree(
+    dir,
+    repoRoot === undefined ? { skipTests } : { repoRoot, skipTests }
+  );
+  return scanned.newestFile === undefined
+    ? { count: scanned.count, maxMtimeMs: scanned.maxMtimeMs ?? 0 }
+    : {
+        count: scanned.count,
+        maxMtimeMs: scanned.maxMtimeMs ?? 0,
+        newestFile: scanned.newestFile,
+      };
 };
 
 /**
@@ -196,14 +102,48 @@ export const distFreshnessDigest = (repository: string): string => {
   ]);
   const hash = createHash("sha256");
   for (const pkg of [...pkgs].sort()) {
-    const info = scanTreeFreshness(
+    const info = treeFreshness(
       join(repository, "packages", pkg, "dist"),
-      repository,
       false
     );
     hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
   }
   return hash.digest("hex");
+};
+
+const readPackageDisplayName = (repoRoot: string, pkgDir: string): string => {
+  const pkgPath = join(repoRoot, "packages", pkgDir, "package.json");
+  if (!existsSync(pkgPath)) {
+    return pkgDir;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
+      readonly name?: unknown;
+    };
+    return typeof parsed.name === "string" && parsed.name.length > 0
+      ? parsed.name
+      : pkgDir;
+  } catch {
+    return pkgDir;
+  }
+};
+
+const resolveTargets = (
+  repoRoot: string,
+  explicitTargets: readonly DistTarget[] | undefined
+): readonly DistTarget[] => {
+  if (explicitTargets !== undefined) {
+    return explicitTargets;
+  }
+  const discovered = discoverDistBuiltPackages(repoRoot);
+  if (discovered.length === 0) {
+    return DEFAULT_DIST_TARGETS;
+  }
+  return discovered.map((pkgDir) => ({
+    distDir: `packages/${pkgDir}/dist`,
+    name: readPackageDisplayName(repoRoot, pkgDir),
+    srcDir: `packages/${pkgDir}/src`,
+  }));
 };
 
 /**
@@ -238,27 +178,6 @@ export const evaluateDistFreshness = (
   };
 };
 
-const discoverDistTargets = (repoRoot: string): readonly DistTarget[] => {
-  const discovered = discoverDistBuiltPackages(repoRoot);
-  if (discovered.length === 0) {
-    return DEFAULT_DIST_TARGETS;
-  }
-  return discovered.map((pkgDir) => {
-    const parsed = readPackageManifest(
-      join(repoRoot, "packages", pkgDir, "package.json")
-    );
-    const name =
-      typeof parsed?.name === "string" && parsed.name.length > 0
-        ? parsed.name
-        : pkgDir;
-    return {
-      distDir: `packages/${pkgDir}/dist`,
-      name,
-      srcDir: `packages/${pkgDir}/src`,
-    };
-  });
-};
-
 /**
  * Checks that built `dist/` outputs are at least as fresh as non-test `src/`
  * files and `package.json`. When `targets` is omitted, dynamically discovers
@@ -271,20 +190,12 @@ export const checkBuiltDistFreshness = (
   if (process.env.LION_ALLOW_STALE_DIST === "1") {
     return { ok: true, stale: [] };
   }
-  const activeTargets = targets ?? discoverDistTargets(repoRoot);
+  const activeTargets = resolveTargets(repoRoot, targets);
   const samples: DistSample[] = activeTargets.map((target) => {
-    const src = scanTreeFreshness(
-      join(repoRoot, target.srcDir),
-      repoRoot,
-      true
-    );
-    const dist = scanTreeFreshness(
-      join(repoRoot, target.distDir),
-      repoRoot,
-      false
-    );
+    const src = treeFreshness(join(repoRoot, target.srcDir), true, repoRoot);
+    const dist = treeFreshness(join(repoRoot, target.distDir), false);
     let srcMtimeMs = src.count > 0 ? src.maxMtimeMs : undefined;
-    let newestSrcFile = src.file;
+    let newestSrcFile = src.newestFile;
     if (srcMtimeMs !== undefined) {
       const pkgJsonPath = join(
         repoRoot,

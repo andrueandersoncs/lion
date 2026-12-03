@@ -11,8 +11,12 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
   buildFilteredTurboArgs,
+  buildFilteredTurboDirArgs,
+  discoverDistBuiltPackageNames,
   discoverDistExportingPackages,
   findStaleBuiltPackages,
+  findStaleDistBuiltPackageNames,
+  scanDistTree,
 } from "../dist-freshness.ts";
 import { REPOSITORY } from "../sources.ts";
 
@@ -156,5 +160,21 @@ describe("built dist/ freshness detection and filtered Turbo rebuild planning", 
     expect(names).toContain("@lionlang/ui");
     expect(names).not.toContain("@lionlang/site-runtime");
     expect(names).not.toContain("@lionlang/repl");
+    expect(discoverDistBuiltPackageNames(REPOSITORY)).toContain("core");
+    expect(buildFilteredTurboDirArgs(["core", "cli"])).toEqual([
+      "run",
+      "build",
+      "--filter=./packages/core",
+      "--filter=./packages/cli",
+    ]);
+    const scan = scanDistTree(join(REPOSITORY, "packages/core/src"), {
+      repoRoot: REPOSITORY,
+      skipTests: true,
+    });
+    expect(scan.count).toBeGreaterThan(0);
+    expect(scan.newestFile?.startsWith("packages/core/src/")).toBe(true);
+    expect(Array.isArray(findStaleDistBuiltPackageNames(REPOSITORY))).toBe(
+      true
+    );
   });
 });

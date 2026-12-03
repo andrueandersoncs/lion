@@ -1,0 +1,68 @@
+{
+  "title": "Consolidate overlapping dist-freshness engines into one canonical module and enforce duplicate-tooling-export prevention in Lion policy",
+  "context": "Parallel worktrees converging on `main` repeatedly introduced independent implementations of the exact same tooling utilities (friction mergers, git env sanitizers, repo path op sets, commit-reference scanners, and three overlapping `dist/` freshness walkers across `packages/metrics/src/dist-freshness.ts`, `packages/history/src/cache.ts`, and `packages/history/src/dist-freshness.ts`). Because `packages/history/history.ts` invoked both `ensureBuiltPackagesFresh` (calling full `bun run build`) and `checkBuiltDistFreshness` (with a hardcoded 2-package list) on top of `runCli`'s own check, every `history` invocation walked `dist/` redundantly with diverging discovery rules, and `bun run policy` lacked a structural invariant to catch non-delegating duplicate exported function definitions across tooling packages.",
+  "decision": "Apply two root-level anti-recurrence fixes outside `@lionlang/core`: (1) consolidate all built-artifact `dist/` freshness scanning onto the single canonical zero-dependency engine in `packages/metrics/src/dist-freshness.ts` (`scanDistTree`, `discoverDistExportingPackages`, `discoverDistBuiltPackageNames`, `findStaleBuiltPackages`, `refreshStaleBuiltPackages`), delegating `packages/history/src/cache.ts` and `packages/history/src/dist-freshness.ts` directly to it (deleting their duplicated recursive walkers and hardcoded target list), updating `packages/history/history.ts` so `ensureBuiltPackagesFresh` defaults to filtered `refreshStaleBuiltPackages` (avoiding full `bun run build` side effects on tracked docs) and `runCli`/`withFreshDist` avoid redundant walks per process; and (2) add a modular TypeScript-AST policy extension `packages/metrics/src/policy/duplicate-tooling-exports.ts` + declarative Lion rules in `policy/invariants/duplicate-tooling-exports.json` (registered in `packages/metrics/src/policy/extensions.ts`) that emits `policy_violation(\"duplicate-tooling-export\", ...)` whenever two tooling modules independently define the same exported function (while allowing thin forwarding delegations and declaratively listed `allowed_shared_tooling_export` names), backed by property-based tests and promoted gates in `policy/friction/consolidate-dist-freshness-and-duplicate-export-policy.json`.",
+  "consequences": "All git hooks, history caches, and history CLI freshness guards share one canonical `dist/` scanner and filtered Turbo rebuild path with zero duplicate walkers; and any future concurrent-worktree reimplementation of an existing tooling utility function is automatically caught at `bun run policy` and `.husky/pre-commit` time with a kernel-verified `why` proof.",
+  "alternatives": [
+    {
+      "option": "Keep all three `dist-freshness` walkers and rely on manual code review to catch duplicate helpers",
+      "rejected": "Parallel worktrees proved that manual review cannot prevent identical utility helpers from being added concurrently across branches; a declarative AST policy invariant stops the entire class mechanically."
+    },
+    {
+      "option": "Flag every duplicate exported identifier including 1-line forwarding shims",
+      "rejected": "Breaks legitimate backward-compatible re-export shims (`export const foo = fooImpl`) used during module extractions; classifying AST bodies into real definitions vs thin delegations gives zero false positives."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "consolidate all built-artifact `dist/` freshness scanning onto the single canonical zero-dependency engine in `packages/metrics/src/dist-freshness.ts` (`scanDistTree`, `discoverDistExportingPackages`, `discoverDistBuiltPackageNames`, `findStaleBuiltPackages`, `refreshStaleBuiltPackages`), delegating `packages/history/src/cache.ts` and `packages/history/src/dist-freshness.ts` directly to it (deleting their duplicated recursive walkers and hardcoded target list)",
+      "says": {
+        "decision": "single-canonical-dist-freshness-engine",
+        "chose": "delegate-history-cache-and-dist-guard-to-metrics-dist-freshness",
+        "over": ["three-diverging-dist-walkers-across-history-and-metrics"],
+        "because": "Sharing scanDistTree and dynamic package discovery from packages/metrics/src/dist-freshness.ts deletes duplicated mtime walkers, eliminates hardcoded package lists, and ensures filtered Turbo rebuilds never dirty tracked docs",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "consolidate all built-artifact `dist/` freshness scanning onto the single canonical zero-dependency engine in `packages/metrics/src/dist-freshness.ts` (`scanDistTree`, `discoverDistExportingPackages`, `discoverDistBuiltPackageNames`, `findStaleBuiltPackages`, `refreshStaleBuiltPackages`), delegating `packages/history/src/cache.ts` and `packages/history/src/dist-freshness.ts` directly to it (deleting their duplicated recursive walkers and hardcoded target list)",
+      "says": {
+        "rule": "single-canonical-dist-freshness-walker",
+        "holds": true,
+        "statement": "packages/metrics/src/dist-freshness.ts owns the single canonical scanDistTree and package freshness implementation while packages/history/src/cache.ts and packages/history/src/dist-freshness.ts delegate to it without duplicating recursive mtime walkers",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "single-canonical-dist-freshness",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "add a modular TypeScript-AST policy extension `packages/metrics/src/policy/duplicate-tooling-exports.ts` + declarative Lion rules in `policy/invariants/duplicate-tooling-exports.json` (registered in `packages/metrics/src/policy/extensions.ts`) that emits `policy_violation(\"duplicate-tooling-export\", ...)` whenever two tooling modules independently define the same exported function (while allowing thin forwarding delegations and declaratively listed `allowed_shared_tooling_export` names)",
+      "says": {
+        "decision": "enforce-duplicate-tooling-export-policy-invariant",
+        "chose": "modular-ast-policy-extension-for-non-delegating-duplicate-exports",
+        "over": ["manual-review-only", "ban-all-thin-reexport-shims"],
+        "because": "Detecting non-delegating duplicate exported function definitions via TypeScript AST in Lion policy catches concurrent-worktree helper reimplementations automatically while permitting backward-compatible forwarding shims",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "add a modular TypeScript-AST policy extension `packages/metrics/src/policy/duplicate-tooling-exports.ts` + declarative Lion rules in `policy/invariants/duplicate-tooling-exports.json` (registered in `packages/metrics/src/policy/extensions.ts`) that emits `policy_violation(\"duplicate-tooling-export\", ...)` whenever two tooling modules independently define the same exported function (while allowing thin forwarding delegations and declaratively listed `allowed_shared_tooling_export` names)",
+      "says": {
+        "rule": "policy-enforces-no-duplicate-tooling-exports",
+        "holds": true,
+        "statement": "policy/invariants/duplicate-tooling-exports.json and packages/metrics/src/policy/duplicate-tooling-exports.ts reject non-delegating duplicate exported function definitions across tooling packages",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "policy-duplicate-tooling-exports-gate",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}
