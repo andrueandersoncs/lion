@@ -2,7 +2,13 @@
   "module": "metrics-spec-grammar-rules",
   "target": "packages/metrics/src/spec-grammar-rules.ts",
   "tier": "compiled-module",
-  "description": "Canonical Lion spec authoring guard tables and actionable diagnostic formatters for extract-ts.",
+  "description": "Canonical Lion spec authoring guard tables, whole-class spec schema validator, empty-generic collection guard, and actionable diagnostic formatters for extract-ts.",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/edit-distance-kernel",
+      "names": ["nearestNameInSorted"]
+    }
+  ],
   "constants": [
     {
       "name": "INVALID_OPERATOR_HINTS",
@@ -171,6 +177,176 @@
         "define": ["quote", "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]"],
         "if": ["quote", "use [\"cond\", [test, thenExpr], [\"else\", elseExpr]] in expression position"],
         "let": ["quote", "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]"]
+      }
+    },
+    {
+      "name": "EMPTY_GENERIC_COLLECTIONS",
+      "export": true,
+      "type": "Readonly<Record<string, string>>",
+      "runtimeOnly": true,
+      "value": {
+        "Map": ["quote", "Map<K, V>"],
+        "Set": ["quote", "Set<T>"],
+        "WeakMap": ["quote", "WeakMap<K, V>"],
+        "WeakSet": ["quote", "WeakSet<T>"]
+      }
+    },
+    {
+      "name": "SPEC_SCHEMA_ALLOWED_KEYS",
+      "export": true,
+      "type": "Readonly<Record<string, readonly string[]>>",
+      "runtimeOnly": true,
+      "value": {
+        "barrel": ["array/make", ["quote", "entries"], ["quote", "registries"]],
+        "barrelEntry": [
+          "array/make",
+          ["quote", "export"],
+          ["quote", "from"],
+          ["quote", "key"],
+          ["quote", "reExportNames"],
+          ["quote", "reExportTypeNames"],
+          ["quote", "registry"]
+        ],
+        "barrelRegistry": [
+          "array/make",
+          ["quote", "doc"],
+          ["quote", "kind"],
+          ["quote", "name"],
+          ["quote", "type"]
+        ],
+        "class": [
+          "array/make",
+          ["quote", "abstract"],
+          ["quote", "afterFunctions"],
+          ["quote", "doc"],
+          ["quote", "export"],
+          ["quote", "extends"],
+          ["quote", "fields"],
+          ["quote", "implements"],
+          ["quote", "methods"],
+          ["quote", "name"],
+          ["quote", "typeParams"]
+        ],
+        "classField": [
+          "array/make",
+          ["quote", "doc"],
+          ["quote", "init"],
+          ["quote", "modifiers"],
+          ["quote", "name"],
+          ["quote", "optional"],
+          ["quote", "type"]
+        ],
+        "classMethod": [
+          "array/make",
+          ["quote", "async"],
+          ["quote", "body"],
+          ["quote", "doc"],
+          ["quote", "generator"],
+          ["quote", "kind"],
+          ["quote", "localNames"],
+          ["quote", "modifiers"],
+          ["quote", "name"],
+          ["quote", "params"],
+          ["quote", "returns"],
+          ["quote", "runtimeOnly"],
+          ["quote", "typeParams"]
+        ],
+        "constant": [
+          "array/make",
+          ["quote", "afterFunctions"],
+          ["quote", "doc"],
+          ["quote", "export"],
+          ["quote", "mutable"],
+          ["quote", "name"],
+          ["quote", "numericMode"],
+          ["quote", "runtimeOnly"],
+          ["quote", "type"],
+          ["quote", "value"]
+        ],
+        "function": [
+          "array/make",
+          ["quote", "async"],
+          ["quote", "body"],
+          ["quote", "doc"],
+          ["quote", "export"],
+          ["quote", "functionDecl"],
+          ["quote", "generator"],
+          ["quote", "localNames"],
+          ["quote", "name"],
+          ["quote", "nullAsUndefined"],
+          ["quote", "numericMode"],
+          ["quote", "params"],
+          ["quote", "returns"],
+          ["quote", "runtimeOnly"],
+          ["quote", "typeParams"]
+        ],
+        "import": [
+          "array/make",
+          ["quote", "from"],
+          ["quote", "fromSpec"],
+          ["quote", "lionAliases"],
+          ["quote", "names"],
+          ["quote", "typeNames"]
+        ],
+        "module": [
+          "array/make",
+          ["quote", "barrel"],
+          ["quote", "classes"],
+          ["quote", "constants"],
+          ["quote", "description"],
+          ["quote", "dynamicTypes"],
+          ["quote", "exportNames"],
+          ["quote", "fileDirectives"],
+          ["quote", "functions"],
+          ["quote", "imports"],
+          ["quote", "interfaces"],
+          ["quote", "module"],
+          ["quote", "numericMode"],
+          ["quote", "reExports"],
+          ["quote", "registerIn"],
+          ["quote", "statements"],
+          ["quote", "target"],
+          ["quote", "theorems"],
+          ["quote", "tier"],
+          ["quote", "types"]
+        ],
+        "reExport": [
+          "array/make",
+          ["quote", "from"],
+          ["quote", "names"],
+          ["quote", "typeNames"]
+        ],
+        "registerIn": [
+          "array/make",
+          ["quote", "barrel"],
+          ["quote", "export"],
+          ["quote", "key"],
+          ["quote", "reExportNames"],
+          ["quote", "reExportTypeNames"],
+          ["quote", "registry"]
+        ],
+        "theorem": [
+          "array/make",
+          ["quote", "goal"],
+          ["quote", "kind"],
+          ["quote", "name"],
+          ["quote", "spec"]
+        ]
+      }
+    },
+    {
+      "name": "SPEC_SCHEMA_KEY_HINTS",
+      "export": true,
+      "type": "Readonly<Record<string, string>>",
+      "runtimeOnly": true,
+      "value": {
+        "import.default": ["quote", "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a default import"],
+        "import.namespace": ["quote", "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a namespace import"],
+        "theorem.quantified": ["quote", "use \"goal\" for theorem statements (e.g. [\"not\", [\"exists\", [...], ...]])"],
+        "theorem.statement": ["quote", "use \"goal\" instead of \"statement\""],
+        "function.returnType": ["quote", "use \"returns\" instead of \"returnType\""],
+        "function.exported": ["quote", "use \"export\" instead of \"exported\""],
+        "constant.exported": ["quote", "use \"export\" instead of \"exported\""]
       }
     }
   ],
@@ -365,6 +541,304 @@
             ["quote", "\" (not in extract-ts-core SUPPORTED_SPEC_OPERATORS)"]
           ]
         ]
+      ]
+    },
+    {
+      "name": "checkObjectKeys",
+      "export": false,
+      "params": [
+        ["section", "string"],
+        ["where", "string"],
+        ["obj", "unknown"],
+        ["errors", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["value/equals?", ["typeof", "obj"], ["quote", "object"]]],
+            ["value/equals?", "obj", null],
+            [".call", ["global", "Array"], "isArray", "obj"]
+          ],
+          ["return"]
+        ],
+        ["define", "allowed", ["index", "SPEC_SCHEMA_ALLOWED_KEYS", "section"]],
+        ["if", ["value/equals?", "allowed", ["undefined"]], ["return"]],
+        ["define", "rec", ["as", "obj", "Record<string, unknown>"]],
+        [
+          "for-of",
+          "key",
+          [".call", ["global", "Object"], "keys", "rec"],
+          [
+            "block",
+            ["if", [".call", "allowed", "includes", "key"], ["continue"]],
+            ["define", "hintKey", ["template", "section", ["quote", "."], "key"]],
+            ["define", "explicitHint", ["index", "SPEC_SCHEMA_KEY_HINTS", "hintKey"]],
+            [
+              "if",
+              ["not", ["value/equals?", "explicitHint", ["undefined"]]],
+              [
+                "block",
+                [
+                  ".call",
+                  "errors",
+                  "push",
+                  [
+                    "template",
+                    "where",
+                    ["quote", ": unknown "],
+                    "section",
+                    ["quote", " key \""],
+                    "key",
+                    ["quote", "\" ("],
+                    "explicitHint",
+                    ["quote", ")"]
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            ["define", "suggestion", ["nearestNameInSorted", "key", "allowed", 3]],
+            [
+              "define",
+              "suffix",
+              [
+                "cond",
+                [
+                  ["not", ["value/equals?", "suggestion", null]],
+                  ["template", ["quote", " (did you mean \""], "suggestion", ["quote", "\"?)"]]
+                ],
+                [
+                  "else",
+                  [
+                    "template",
+                    ["quote", " (allowed: "],
+                    [".call", "allowed", "join", ["quote", ", "]],
+                    ["quote", ")"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "errors",
+              "push",
+              [
+                "template",
+                "where",
+                ["quote", ": unknown "],
+                "section",
+                ["quote", " key \""],
+                "key",
+                ["quote", "\""],
+                "suffix"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "checkArraySectionKeys",
+      "export": false,
+      "params": [
+        ["section", "string"],
+        ["label", "string"],
+        ["items", "unknown"],
+        ["errors", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "items"]],
+          ["return"]
+        ],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "items", "length"],
+          [
+            "block",
+            ["define", "item", ["index", "items", "i"]],
+            [
+              "checkObjectKeys",
+              "section",
+              ["template", "label", ["quote", "["], "i", ["quote", "]"]],
+              "item",
+              "errors"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "validateSpecSchema",
+      "export": true,
+      "doc": "Validates keys across every declaration section of a LionModuleSpec against canonical allowed-key tables with hints and edit-distance suggestions.",
+      "params": [["spec", "unknown"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "errors", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["value/equals?", ["typeof", "spec"], ["quote", "object"]]],
+            ["value/equals?", "spec", null],
+            [".call", ["global", "Array"], "isArray", "spec"]
+          ],
+          ["return", "errors"]
+        ],
+        ["define", "rec", ["as", "spec", "Record<string, unknown>"]],
+        ["checkObjectKeys", ["quote", "module"], ["quote", "spec"], "rec", "errors"],
+        ["checkArraySectionKeys", ["quote", "import"], ["quote", "imports"], [".", "rec", "imports"], "errors"],
+        ["checkArraySectionKeys", ["quote", "constant"], ["quote", "constants"], [".", "rec", "constants"], "errors"],
+        ["checkArraySectionKeys", ["quote", "function"], ["quote", "functions"], [".", "rec", "functions"], "errors"],
+        ["checkArraySectionKeys", ["quote", "theorem"], ["quote", "theorems"], [".", "rec", "theorems"], "errors"],
+        ["checkArraySectionKeys", ["quote", "reExport"], ["quote", "reExports"], [".", "rec", "reExports"], "errors"],
+        ["checkArraySectionKeys", ["quote", "registerIn"], ["quote", "registerIn"], [".", "rec", "registerIn"], "errors"],
+        ["define", "barrel", [".", "rec", "barrel"]],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", ["typeof", "barrel"], ["quote", "object"]],
+            ["not", ["value/equals?", "barrel", null]],
+            ["not", [".call", ["global", "Array"], "isArray", "barrel"]]
+          ],
+          [
+            "block",
+            ["define", "bRec", ["as", "barrel", "Record<string, unknown>"]],
+            ["checkObjectKeys", ["quote", "barrel"], ["quote", "barrel"], "bRec", "errors"],
+            ["checkArraySectionKeys", ["quote", "barrelEntry"], ["quote", "barrel.entries"], [".", "bRec", "entries"], "errors"],
+            ["checkArraySectionKeys", ["quote", "barrelRegistry"], ["quote", "barrel.registries"], [".", "bRec", "registries"], "errors"]
+          ]
+        ],
+        ["define", "classes", [".", "rec", "classes"]],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "classes"],
+          [
+            "block",
+            ["checkArraySectionKeys", ["quote", "class"], ["quote", "classes"], "classes", "errors"],
+            [
+              "for-range",
+              "i",
+              0,
+              [".", "classes", "length"],
+              [
+                "block",
+                ["define", "cls", ["index", "classes", "i"]],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["not", ["value/equals?", ["typeof", "cls"], ["quote", "object"]]],
+                    ["value/equals?", "cls", null],
+                    [".call", ["global", "Array"], "isArray", "cls"]
+                  ],
+                  ["continue"]
+                ],
+                ["define", "cRec", ["as", "cls", "Record<string, unknown>"]],
+                [
+                  "checkArraySectionKeys",
+                  ["quote", "classField"],
+                  ["template", ["quote", "classes["], "i", ["quote", "].fields"]],
+                  [".", "cRec", "fields"],
+                  "errors"
+                ],
+                [
+                  "checkArraySectionKeys",
+                  ["quote", "classMethod"],
+                  ["template", ["quote", "classes["], "i", ["quote", "].methods"]],
+                  [".", "cRec", "methods"],
+                  "errors"
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "errors"]
+      ]
+    },
+    {
+      "name": "checkUntypedEmptyCollection",
+      "export": true,
+      "doc": "Returns a diagnostic when a [\"new\", ctor, arg] form passes an empty array literal to an unparameterized generic collection (Set, Map, WeakSet, WeakMap), which infers never-typed elements under strict TypeScript.",
+      "params": [
+        ["where", "string"],
+        ["expr", "readonly unknown[]"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["value/equals?", [".", "expr", "length"], 3]],
+          ["return", ["undefined"]]
+        ],
+        ["define", "ctor", ["index", "expr", 1]],
+        [
+          "if",
+          ["not", ["value/equals?", ["typeof", "ctor"], ["quote", "string"]]],
+          ["return", ["undefined"]]
+        ],
+        ["define", "typedForm", ["index", "EMPTY_GENERIC_COLLECTIONS", "ctor"]],
+        ["if", ["value/equals?", "typedForm", ["undefined"]], ["return", ["undefined"]]],
+        ["define", "arg", ["index", "expr", 2]],
+        [
+          "if",
+          ["not", [".call", ["global", "Array"], "isArray", "arg"]],
+          ["return", ["undefined"]]
+        ],
+        [
+          "define",
+          "isEmptyArrayMake",
+          [
+            "and",
+            ["value/equals?", [".", "arg", "length"], 1],
+            ["value/equals?", ["index", "arg", 0], ["quote", "array/make"]]
+          ]
+        ],
+        [
+          "define",
+          "isEmptyQuoteArray",
+          [
+            "and",
+            ["value/equals?", [".", "arg", "length"], 2],
+            ["value/equals?", ["index", "arg", 0], ["quote", "quote"]],
+            [".call", ["global", "Array"], "isArray", ["index", "arg", 1]],
+            ["value/equals?", [".", ["as", ["index", "arg", 1], "readonly unknown[]"], "length"], 0]
+          ]
+        ],
+        [
+          "if",
+          ["or", "isEmptyArrayMake", "isEmptyQuoteArray"],
+          [
+            "return",
+            [
+              "template",
+              "where",
+              ["quote", ": untyped [\"new\", \""],
+              "ctor",
+              ["quote", "\", []] infers never-typed elements under strict TypeScript (use [\"new\", \""],
+              "typedForm",
+              ["quote", "\"] without an empty array argument)"]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
       ]
     }
   ],

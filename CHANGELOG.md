@@ -274,6 +274,8 @@
 - unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (`policy-test-fixtures-deduplicated-and-guarded` is `supported`)
 - decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant (`extract-cli-stage0-bootstrap-safe` is `supported`)
 - replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (`probe-brittle-patterns-guarded` is `supported`)
+- validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts (`extract-validates-spec-schema-and-empty-generics` is `supported`)
+- extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json (`probe-unquoted-binding-needles-guarded` is `supported`)
 
 ### Fixed
 
@@ -513,6 +515,8 @@
 - unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (`unify-policy-test-repo-facts`: `canonical-policy-test-fixtures-invariant` over `per-file-empty-facts-stubs`)
 - decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant (`extract-cli-stage0-bootstrap-safety`: `stage0-clean-extract-cli-and-auto-recovery` over `manual-stage0-one-liner-recovery`)
 - replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (`probe-brittle-substring-guard`: `whole-class-probe-brittle-patterns-policy` over `ad-hoc-test-number-workarounds`)
+- extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json (`probe-unquoted-binding-needle-guard`: `canonical-stdlib-probe-binding-needle-guard` over `runtime-probe-error-discovery`)
+- validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts (`spec-schema-and-empty-generic-validation`: `whole-class-spec-schema-and-collection-guards` over `ad-hoc-import-and-set-checks`)
 
 ### Rules
 
@@ -833,6 +837,8 @@
 - unify all RepoFacts test fixtures on emptyFacts(overrides?) in packages/metrics/src/tests/policy-test-helpers.ts and enforce zero duplicate inline RepoFacts stubs via a Lion-extracted modular policy invariant (rule `policy-tests-use-canonical-empty-facts`)
 - decouple packages/metrics/extract.ts from all static Stage-1 and spec-generated imports, provide first-class --stage0 emission plus automatic Stage-0 recovery on ESM bootstrap import errors, and enforce zero static generated imports from extract.ts via a Lion-extracted extract-bootstrap-safety modular policy invariant (rule `extract-cli-never-statically-imports-generated-specs`)
 - replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant (rule `probes-ban-undelimited-negated-numeric-substrings`)
+- validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts (rule `extract-rejects-unknown-spec-keys-and-empty-generic-collections`)
+- extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json (rule `probes-quote-canonical-binding-string-needles`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 470 questions have been decided, 248 records explain them, and of what the records assert, 1302 hold when Lion is run, 0 are broken, 642 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 472 questions have been decided, 249 records explain them, and of what the records assert, 1306 hold when Lion is run, 0 are broken, 644 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -476,6 +476,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`unify-policy-test-repo-facts`](#unify-policy-test-repo-facts) | `canonical-policy-test-fixtures-invariant` | [Whole-class spec grammar validation and unified policy RepoFacts fixtures](#root-spec-validator-and-policy-fixtures) |
 | 2026-12-03 | [`extract-cli-stage0-bootstrap-safety`](#extract-cli-stage0-bootstrap-safety) | `stage0-clean-extract-cli-and-auto-recovery` | [Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety](#root-probe-soundness-and-extractor-bootstrap) |
 | 2026-12-03 | [`probe-brittle-substring-guard`](#probe-brittle-substring-guard) | `whole-class-probe-brittle-patterns-policy` | [Whole-class probe substring soundness and Stage-0-clean extractor bootstrap safety](#root-probe-soundness-and-extractor-bootstrap) |
+| 2026-12-03 | [`probe-unquoted-binding-needle-guard`](#probe-unquoted-binding-needle-guard) | `canonical-stdlib-probe-binding-needle-guard` | [Whole-class spec schema & empty-generic validation and static probe binding-needle guard](#root-spec-schema-and-probe-binding-guards) |
+| 2026-12-03 | [`spec-schema-and-empty-generic-validation`](#spec-schema-and-empty-generic-validation) | `whole-class-spec-schema-and-collection-guards` | [Whole-class spec schema & empty-generic validation and static probe binding-needle guard](#root-spec-schema-and-probe-binding-guards) |
 
 <a id="program-representation"></a>
 
@@ -11108,3 +11110,44 @@ Recorded 2026-12-03 in `history/notes/root-probe-soundness-and-extractor-bootstr
 Now: `whole-class-probe-brittle-patterns-policy`.
 
 - 2026-12-03 `probe-brittle-substring-guard`: `whole-class-probe-brittle-patterns-policy` over `ad-hoc-test-number-workarounds`: "replace undelimited negated numeric substring checks in history probes with boundary-delimited string/matches? and enforce the entire class via a Lion-extracted probe-brittle-patterns modular policy invariant" (`root-probe-soundness-and-extractor-bootstrap.json`)
+
+<a id="probe-unquoted-binding-needle-guard"></a>
+
+## probe-unquoted-binding-needle-guard
+
+Now: `canonical-stdlib-probe-binding-needle-guard`.
+
+- 2026-12-03 `probe-unquoted-binding-needle-guard`: `canonical-stdlib-probe-binding-needle-guard` over `runtime-probe-error-discovery`: "extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json" (`root-spec-schema-and-probe-binding-guards.json`)
+
+<a id="root-spec-schema-and-probe-binding-guards"></a>
+
+### Whole-class spec schema & empty-generic validation and static probe binding-needle guard
+
+Recorded 2026-12-03 in `history/notes/root-spec-schema-and-probe-binding-guards.json`.
+
+**Context.** Authoring new Lion specs and history probes surfaced three whole-class failure modes: (1) unrecognized keys in spec JSON (such as imports[].default) were silently ignored instead of rejected, (2) untyped ["new", "Set", ["array/make"]] emitted new Set([]) which inferred Set<never> only later at tsc typecheck time, and (3) bare strings matching canonical Lion bindings (such as "string/matches?") in probe string-search calls evaluated to functions instead of string literals.
+
+**Decision.** We will validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts, and extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json.
+
+**Consequences.** Closes three systemic authoring traps across the entire repository at once: (1) unknown/misspelled keys anywhere in specs/**/*.lion.json fail fast with hints and edit-distance suggestions, (2) untyped new Set([])/Map([])/WeakSet([])/WeakMap([]) never reach tsc as Set<never>, and (3) unquoted Lion stdlib/repo/special-form string needles in history probes are caught statically by bun run policy.
+
+**Alternatives considered.**
+
+- Add one-off checks only for imports.default, new Set([]), and string/matches? needles. Leaves every other misspelled or unsupported spec schema key, every other empty-array generic collection constructor (Map, WeakSet, WeakMap), and all other 250+ unquoted Lion stdlib/special-form bindings free to recur silently.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-schema-and-empty-generic-validation`: `whole-class-spec-schema-and-collection-guards`. "validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts"
+- Holds when Lion is run: rule `extract-rejects-unknown-spec-keys-and-empty-generic-collections` holds. "validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts"
+- Holds when Lion is run: `extract-validates-spec-schema-and-empty-generics` is `supported`. "validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts"
+- Stated, not checked by running Lion: decided `probe-unquoted-binding-needle-guard`: `canonical-stdlib-probe-binding-needle-guard`. "extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json"
+- Holds when Lion is run: rule `probes-quote-canonical-binding-string-needles` holds. "extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json"
+- Holds when Lion is run: `probe-unquoted-binding-needles-guarded` is `supported`. "extend policy/invariants/probe-brittle-patterns.json to statically ban unquoted canonical Lion stdlib, repo/*, and special-form bindings passed as string needles in history/research/probes/*.json"
+
+<a id="spec-schema-and-empty-generic-validation"></a>
+
+## spec-schema-and-empty-generic-validation
+
+Now: `whole-class-spec-schema-and-collection-guards`.
+
+- 2026-12-03 `spec-schema-and-empty-generic-validation`: `whole-class-spec-schema-and-collection-guards` over `ad-hoc-import-and-set-checks`: "validate all Lion spec schema keys across every declaration section against canonical allowed-key tables with edit-distance suggestions and reject untyped empty-array generic collection constructors (Set, Map, WeakSet, WeakMap) pre-emit in extract-ts" (`root-spec-schema-and-probe-binding-guards.json`)

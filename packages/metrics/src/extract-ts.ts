@@ -32,12 +32,14 @@ import { emitModuleRaw as emitSelfHostedRaw } from "./lion-compiler.ts";
 import {
   BARE_GLOBAL_HINTS,
   bindingsFromDecl,
+  checkUntypedEmptyCollection,
   extractBoundNames,
   formatArityRange,
   formatStatementInExprError,
   formatUnknownSpecOperatorError,
   INVALID_OPERATOR_HINTS,
   JS_RESERVED_KEYWORD_HINTS,
+  validateSpecSchema,
 } from "./spec-grammar-rules.ts";
 
 export interface ExtractionResult {
@@ -332,6 +334,14 @@ const walkLambdaForm: SpecialWalker = (expr, shadowed, ctx) => {
 };
 
 const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = {
+  as: (expr, shadowed, ctx) => {
+    const inner = expr[1];
+    if (Array.isArray(inner) && inner[0] === "new") {
+      walkSlice(inner, 2, shadowed, ctx, false);
+      return;
+    }
+    walkSpecExpr(inner, shadowed, ctx, false);
+  },
   begin: (expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx),
   block: (expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx),
   cond: (expr, shadowed, ctx, inStmtPos) =>
@@ -378,6 +388,13 @@ const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = {
   let: (expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false),
   "let-destr": (expr, shadowed, ctx) =>
     walkSlice(expr, 3, shadowed, ctx, false),
+  new: (expr, shadowed, ctx) => {
+    const emptyErr = checkUntypedEmptyCollection(ctx.where, expr);
+    if (emptyErr !== undefined) {
+      ctx.errors.push(emptyErr);
+    }
+    walkSlice(expr, 2, shadowed, ctx, false);
+  },
   "object/spread": (expr, shadowed, ctx) =>
     walkObjectSpread(expr.slice(1), shadowed, ctx),
   switch: (expr, shadowed, ctx) => {
@@ -498,7 +515,7 @@ export const validateSpecExpressions = (
   spec: LionModuleSpec,
   repoRoot?: string
 ): readonly string[] => {
-  const errors: string[] = [];
+  const errors: string[] = [...validateSpecSchema(spec)];
   const arities = collectFunctionArities(spec, repoRoot);
   const declaredNames = collectDeclaredNames(spec);
   for (const fn of spec.functions ?? []) {
