@@ -46,6 +46,7 @@
     { "pattern": "research/README.md", "driver": "lion-generated", "kind": "ledger" },
     { "pattern": "policy/friction.json", "driver": "lion-generated", "kind": "ledger" },
     { "pattern": "policy/friction/*.json", "driver": "lion-generated", "kind": "ledger" },
-    { "pattern": "packages/metrics/src/message-rules.json", "driver": "lion-generated", "kind": "ledger" }
+    { "pattern": "packages/metrics/src/message-rules.json", "driver": "lion-generated", "kind": "ledger" },
+    { "pattern": "policy/spec-targets.json", "driver": "lion-generated", "kind": "specs" }
   ]
 }

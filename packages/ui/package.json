@@ -17,6 +17,7 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./artifact": "./dist/artifact.mjs",
+    "./barrel": "./dist/barrel.mjs",
     "./browser-runtime": "./dist/browser-runtime.mjs",
     "./compile": "./dist/compile.mjs",
     "./dom": "./dist/dom.mjs",
@@ -26,7 +27,8 @@
     "./types": "./dist/types.mjs",
     "./vdom": "./dist/vdom.mjs",
     "./verify": "./dist/verify.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./styles.css": "./src/styles.css"
   },
   "files": [
     "dist",

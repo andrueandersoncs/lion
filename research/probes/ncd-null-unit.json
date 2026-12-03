@@ -1,0 +1,46 @@
+[
+  "begin",
+  ["define", "sum_empty", ["aggregate/sum", ["quote", []]]],
+  ["define", "count_empty", ["aggregate/count", ["quote", []]]],
+  ["define", "min_empty", ["aggregate/min", ["quote", []]]],
+  ["define", "max_empty", ["aggregate/max", ["quote", []]]],
+  [
+    "define",
+    "filtered_sum",
+    [
+      "aggregate/sum",
+      [
+        "array/filter",
+        ["quote", [1, null, 2, null, 3]],
+        ["lambda", ["x"], ["not", ["=", "x", null]]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "sum_with_null",
+    [
+      "func/catch",
+      ["lambda", [], ["aggregate/sum", ["quote", [1, null, 2]]]],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ]
+  ],
+  [
+    "define",
+    "add_with_null",
+    [
+      "func/catch",
+      ["lambda", [], ["number/add", 1, null]],
+      ["lambda", ["e"], ["object/get", "e", "message"]]
+    ]
+  ],
+  {
+    "sum_empty": "sum_empty",
+    "count_empty": "count_empty",
+    "min_empty": "min_empty",
+    "max_empty": "max_empty",
+    "filtered_sum": "filtered_sum",
+    "sum_with_null_error": "sum_with_null",
+    "add_with_null_error": "add_with_null"
+  }
+]

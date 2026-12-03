@@ -1,0 +1,127 @@
+[
+  {
+    "area": "logic",
+    "case": "calm-three-tier-effects",
+    "program": [
+      "begin",
+      ["define", "kernel", ["repo/read", ["quote", "specs/calm-kernel.lion.json"]]],
+      ["define", "calm", ["repo/read", ["quote", "packages/core/src/logic/calm.ts"]]],
+      ["define", "lint", ["repo/read", ["quote", "specs/analysis-lint.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "kernel", ["quote", "classifyEffectTier"]],
+            ["string/includes", "kernel", ["quote", "isCopyNatural"]],
+            ["string/includes", "kernel", ["quote", "isDiscardNatural"]],
+            ["string/includes", "calm", ["quote", "effectTiers"]],
+            ["string/includes", "lint", ["quote", "markov_copy_risk"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "evaluation",
+    "case": "wire-dag-bounded-codec",
+    "program": [
+      "begin",
+      ["define", "wk", ["repo/read", ["quote", "specs/wire-kernel.lion.json"]]],
+      ["define", "w", ["repo/read", ["quote", "packages/core/src/evaluation/wire.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "wk", ["quote", "DAG_TAG"]],
+            ["string/includes", "wk", ["quote", "validateDagReference"]],
+            ["string/includes", "w", ["quote", "encodeWireDag"]],
+            ["string/includes", "w", ["quote", "decodeWireDag"]],
+            ["string/includes", "w", ["quote", "maxExpandedNodes"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "spec-proof-trust-policy",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", ["quote", "policy/invariants/spec-proof-trust.json"]]],
+      ["define", "polFiles", ["repo/files", ["quote", "packages/metrics/src/policy/spec-proof-trust.ts"]]],
+      ["define", "wk", ["repo/read", ["quote", "specs/wire-kernel.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "invFiles"], 0],
+            ["number/greaterThan", ["array/length", "polFiles"], 0],
+            ["string/includes", "wk", ["quote", "round-trip"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "library",
+    "case": "hypergraph-schedule-library",
+    "program": [
+      "begin",
+      ["define", "exFiles", ["repo/files", ["quote", "packages/examples/hypergraph-schedule.json"]]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "exFiles"], 0],
+          [
+            "begin",
+            ["define", "src", ["repo/read", ["quote", "packages/examples/hypergraph-schedule.json"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "src", ["quote", "phase_direction_conflict"]],
+                  ["string/includes", "src", ["quote", "unified_edge"]],
+                  ["string/includes", "src", ["quote", "partial_cut_unmatched_grab"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "repl-portals-and-swimlanes",
+    "program": [
+      "begin",
+      ["define", "sg", ["repo/read", ["quote", "packages/repl/src/editor/semantic-graph-element.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "sg", ["quote", "portalMode"]],
+            ["string/includes", "sg", ["quote", "swimlane"]],
+            ["string/includes", "sg", ["quote", "drop-portal"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

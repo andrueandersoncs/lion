@@ -348,7 +348,7 @@
               ],
               [
                 "quote",
-                "copy: [{ from: \"../repl/.output\", to: \"dist\", rename: \"repl\" }],"
+                "copy: [{ from: \"../repl/dist\", to: \"dist\", rename: \"repl\" }],"
               ]
             ],
             [
@@ -359,7 +359,7 @@
               ],
               [
                 "quote",
-                "const replEntry = new URL(\"./repl/server/index.mjs\", import.meta.url);"
+                "const replDir = new URL(\"./repl/\", import.meta.url);"
               ]
             ]
           ],

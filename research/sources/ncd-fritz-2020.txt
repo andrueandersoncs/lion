@@ -1,0 +1,151 @@
+Skip to main content
+Search
+Submit
+Donate
+Log in
+Search arXiv
+Press Enter to search &middot; Advanced search
+Mathematics > Statistics Theory
+arXiv:1908.07021 (math)
+[Submitted on 19 Aug 2019 ( v1 ), last revised 31 May 2020 (this version, v8)]
+Title: A synthetic approach to Markov kernels, conditional independence and theorems on sufficient statistics
+Authors: Tobias Fritz
+View a PDF of the paper titled A synthetic approach to Markov kernels, conditional independence and theorems on sufficient statistics, by Tobias Fritz
+View PDF
+HTML (experimental)
+Abstract: We develop Markov categories as a framework for synthetic probability and statistics, following work of Golubtsov as well as Cho and Jacobs. This means that we treat the following concepts in purely abstract categorical terms: conditioning and disintegration; various versions of conditional independence and its standard properties; conditional products; almost surely; sufficient statistics; versions of theorems on sufficient statistics due to Fisher--Neyman, Basu, and Bahadur.
+Besides the conceptual clarity offered by our categorical setup, its main advantage is that it provides a uniform treatment of various types of probability theory, including discrete probability theory, measure-theoretic probability with general measurable spaces, Gaussian probability, stochastic processes of either of these kinds, and many others.
+Comments:
+98 pages. v6: fixed error in Section 7. v7: incorporates referee's comments. v8: minor correction
+Subjects:
+Statistics Theory (math.ST) ; Logic in Computer Science (cs.LO); Category Theory (math.CT); Probability (math.PR)
+MSC classes:
+60A05, 62A01 (Primary), 62B05, 18D10, 68Q55 (Secondary)
+Cite as:
+arXiv:1908.07021 [math.ST]
+(or
+arXiv:1908.07021v8 [math.ST] for this version)
+https://doi.org/10.48550/arXiv.1908.07021
+Focus to learn more
+arXiv-issued DOI via DataCite
+Journal reference:
+Adv. Math. 370, 107239 (2020)
+Related DOI :
+https://doi.org/10.1016/j.aim.2020.107239
+Focus to learn more
+DOI(s) linking to related resources
+Submission history
+From: Tobias Fritz [ view email ]
+[v1]
+Mon, 19 Aug 2019 18:54:09 UTC (101 KB)
+[v2]
+Sun, 1 Sep 2019 02:57:58 UTC (102 KB)
+[v3]
+Wed, 11 Sep 2019 17:25:47 UTC (104 KB)
+[v4]
+Sun, 20 Oct 2019 22:37:03 UTC (107 KB)
+[v5]
+Mon, 24 Feb 2020 01:17:05 UTC (108 KB)
+[v6]
+Tue, 31 Mar 2020 16:16:30 UTC (108 KB)
+[v7]
+Tue, 28 Apr 2020 17:14:02 UTC (110 KB)
+[v8]
+Sun, 31 May 2020 18:29:36 UTC (110 KB)
+Full-text links:
+Access Paper:
+View a PDF of the paper titled A synthetic approach to Markov kernels, conditional independence and theorems on sufficient statistics, by Tobias Fritz
+View PDF
+HTML (experimental)
+TeX Source
+view license
+Current browse context:
+math.ST
+< prev
+|
+next >
+new
+|
+recent
+| 2019-08
+Change to browse by:
+cs
+cs.LO
+math
+math.CT
+math.PR
+stat
+stat.TH
+References & Citations
+SciX
+Google Scholar
+Semantic Scholar
+5 blog links
+( what is this? )
+export BibTeX citation
+Loading...
+BibTeX formatted citation
+&times;
+loading...
+Data provided by:
+Bookmark
+Bibliographic Tools
+Bibliographic and Citation Tools
+Bibliographic Explorer Toggle
+Bibliographic Explorer ( What is the Explorer? )
+Connected Papers Toggle
+Connected Papers ( What is Connected Papers? )
+Litmaps Toggle
+Litmaps ( What is Litmaps? )
+scite.ai Toggle
+scite Smart Citations ( What are Smart Citations? )
+Code, Data, Media
+Code, Data and Media Associated with this Article
+alphaXiv Toggle
+alphaXiv ( What is alphaXiv? )
+Links to Code Toggle
+CatalyzeX Code Finder for Papers ( What is CatalyzeX? )
+DagsHub Toggle
+DagsHub ( What is DagsHub? )
+GotitPub Toggle
+Gotit.pub ( What is GotitPub? )
+Huggingface Toggle
+Hugging Face ( What is Huggingface? )
+ScienceCast Toggle
+ScienceCast ( What is ScienceCast? )
+Demos
+Demos
+Replicate Toggle
+Replicate ( What is Replicate? )
+Spaces Toggle
+Hugging Face Spaces ( What is Spaces? )
+Spaces Toggle
+TXYZ.AI ( What is TXYZ.AI? )
+Related Papers
+Recommenders and Search Tools
+Link to Influence Flower
+Influence Flower ( What are Influence Flowers? )
+Core recommender toggle
+CORE Recommender ( What is CORE? )
+Author
+Venue
+Institution
+Topic
+About arXivLabs
+arXivLabs: experimental projects with community collaborators
+arXivLabs is a framework that allows collaborators to develop and share new arXiv features directly on our website.
+Both individuals and organizations that work with arXivLabs have embraced and accepted our values of openness, community, excellence, and user data privacy. arXiv is committed to these values and only works with partners that adhere to them.
+Have an idea for a project that will add value for arXiv's community? Learn more about arXivLabs .
+Which authors of this paper are endorsers? |
+Disable MathJax ( What is MathJax? )
+We gratefully acknowledge support from our major funders ,
+member institutions , ,
+and all contributors.
+About &middot;
+Help &middot;
+Contact &middot;
+Subscribe &middot;
+Copyright &middot;
+Privacy &middot;
+Accessibility &middot;
+Operational Status (opens in new tab)

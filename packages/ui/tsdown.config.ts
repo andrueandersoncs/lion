@@ -3,6 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: [
     "src/index.ts",
+    "src/barrel.ts",
     "src/dom.ts",
     "src/vdom.ts",
     "src/lower-ui.ts",
@@ -14,6 +15,11 @@ export default defineConfig({
     "src/compile.ts",
     "src/oracle.ts",
   ],
-  exports: true,
+  exports: {
+    customExports(pkg) {
+      pkg["./styles.css"] = "./src/styles.css";
+      return pkg;
+    },
+  },
   dts: true,
 });

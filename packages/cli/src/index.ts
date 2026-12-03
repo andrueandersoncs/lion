@@ -396,7 +396,7 @@ const port = Flag.Int("port").pipe(
   Flag.withDescription("Port for the graph editor"),
   Flag.withDefault(3000)
 );
-const replEntry = new URL("./repl/server/index.mjs", import.meta.url);
+const replDir = new URL("./repl/", import.meta.url);
 
 const replCommand = Command.make(
   "repl",
@@ -408,11 +408,13 @@ const replCommand = Command.make(
       });
     }
 
-    process.env.NITRO_HOST = host;
-    process.env.NITRO_PORT = String(port);
-    yield* Effect.tryPromise({
-      try: () => import(replEntry.href),
+    const { serveBuiltRepl } = yield* Effect.tryPromise({
       catch: (cause) => new CliError.UserError({ cause }),
+      try: () => import("./ui-commands.ts"),
+    });
+    yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () => serveBuiltRepl(replDir, host, port),
     });
     yield* Console.log(`Lion graph editor: http://${host}:${port}`);
     return yield* Effect.never;

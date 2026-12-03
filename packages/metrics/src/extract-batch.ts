@@ -8,14 +8,13 @@
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
-  readdirSync,
+  mkdirSync,
   readFileSync,
   renameSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { Effect } from "effect";
-import { classifyMergeFiles, type MergeFileSets } from "./affected.ts";
 import {
   type ExtractionResult,
   normalizeTrailingNewline,
@@ -26,6 +25,12 @@ import {
   type LionModuleSpec,
 } from "./extract-ts-core.ts";
 import type { Lion } from "./lion.ts";
+import { classifyMergeFiles, type MergeFileSets } from "./merge-file-sets.ts";
+import {
+  hydrateBarrelSpec,
+  listSpecFilesRecursive,
+  syncSpecTargetManifest,
+} from "./spec-manifest.ts";
 
 export interface BootstrapReport {
   readonly allSpecsMatchStage0: boolean;
@@ -42,21 +47,14 @@ export interface BootstrapReport {
 export const COMPILER_FILES: ReadonlySet<string> = new Set([
   "specs/lion-compiler.lion.json",
   "packages/metrics/src/lion-compiler.ts",
+  "packages/metrics/src/extract-ts-barrel.ts",
   "packages/metrics/src/extract-ts-core.ts",
   "packages/metrics/src/extract-ts.ts",
 ]);
 
-/** Discovers all `specs/*.lion.json` files in sorted order. */
-export const listSpecFiles = (repoRoot: string): readonly string[] => {
-  const dir = join(repoRoot, "specs");
-  if (!existsSync(dir)) {
-    return [];
-  }
-  return readdirSync(dir)
-    .filter((name) => name.endsWith(".lion.json"))
-    .sort()
-    .map((name) => join(dir, name));
-};
+/** Recursively discovers all `specs/**\/*.lion.json` files in sorted order. */
+export const listSpecFiles = (repoRoot: string): readonly string[] =>
+  listSpecFilesRecursive(repoRoot);
 
 const gitLinesSafe = (repoRoot: string, args: readonly string[]): string[] => {
   try {
@@ -117,19 +115,45 @@ const detectLiveMergeSets = (repoRoot: string): MergeFileSets | undefined => {
   });
 };
 
+const loadAllSpecs = (
+  repoRoot: string,
+  allSpecs: readonly string[]
+): readonly {
+  readonly absPath: string;
+  readonly relPath: string;
+  readonly spec: LionModuleSpec;
+}[] =>
+  allSpecs.map((absPath) => ({
+    absPath,
+    relPath: relative(repoRoot, absPath).replaceAll("\\", "/"),
+    spec: JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec,
+  }));
+
 const indexSpecGraph = (repoRoot: string, allSpecs: readonly string[]) => {
   const targetToSpec = new Map<string, string>();
+  const moduleToSpec = new Map<string, string>();
   const dependents = new Map<string, string[]>();
-  for (const absPath of allSpecs) {
-    const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
-    const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
+  const loaded = loadAllSpecs(repoRoot, allSpecs);
+  for (const { relPath, spec } of loaded) {
     targetToSpec.set(spec.target, relPath);
+    moduleToSpec.set(spec.module, relPath);
+  }
+  const addEdge = (from: string, to: string) => {
+    const list = dependents.get(from) ?? [];
+    if (!list.includes(to)) {
+      list.push(to);
+      dependents.set(from, list);
+    }
+  };
+  for (const { relPath, spec } of loaded) {
     for (const imp of spec.imports ?? []) {
       if (imp.fromSpec !== undefined) {
-        const list = dependents.get(imp.fromSpec) ?? [];
-        list.push(relPath);
-        dependents.set(imp.fromSpec, list);
+        addEdge(imp.fromSpec, relPath);
       }
+    }
+    for (const reg of spec.registerIn ?? []) {
+      const barrelRel = moduleToSpec.get(reg.barrel) ?? reg.barrel;
+      addEdge(relPath, barrelRel);
     }
   }
   return { dependents, targetToSpec };
@@ -279,19 +303,21 @@ const applyExtractedOutput = (
   drift: string[]
 ): void => {
   const targetAbs = join(repoRoot, target);
+  const existing = existsSync(targetAbs) ? readFileSync(targetAbs, "utf8") : "";
+  if (existing === code) {
+    return;
+  }
   if (!checkOnly) {
+    mkdirSync(dirname(targetAbs), { recursive: true });
     const tmpAbs = `${targetAbs}.tmp.${process.pid}`;
     writeFileSync(tmpAbs, code, "utf8");
     renameSync(tmpAbs, targetAbs);
     return;
   }
-  const existing = existsSync(targetAbs) ? readFileSync(targetAbs, "utf8") : "";
-  if (existing !== code) {
-    drift.push(target);
-  }
+  drift.push(target);
 };
 
-/** Loads, verifies, and either checks or atomically writes the selected (or all) `specs/*.lion.json` targets. */
+/** Loads, verifies, and either checks or atomically writes the selected (or all) `specs/**\/*.lion.json` targets. */
 export const runAllExtractions = (
   lion: Lion,
   repoRoot: string,
@@ -307,11 +333,16 @@ export const runAllExtractions = (
     const drift: string[] = [];
     const pendingWrites: { readonly code: string; readonly target: string }[] =
       [];
-    const files = specFiles ?? listSpecFiles(repoRoot);
+    const allDiscovered = listSpecFiles(repoRoot);
+    const allLoaded = loadAllSpecs(repoRoot, allDiscovered);
+    const files = specFiles ?? allDiscovered;
 
     for (const absPath of files) {
       const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
-      const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
+      const rawSpec = JSON.parse(
+        readFileSync(absPath, "utf8")
+      ) as LionModuleSpec;
+      const spec = hydrateBarrelSpec(rawSpec, relPath, allLoaded);
       const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
       results.push(res);
       if (res.ok && res.code !== undefined) {
@@ -330,6 +361,11 @@ export const runAllExtractions = (
       }
     }
 
+    if (allOk && specFiles === undefined) {
+      const manifestRes = syncSpecTargetManifest(repoRoot, checkOnly);
+      drift.push(...manifestRes.drift);
+    }
+
     return {
       drift,
       ok: allOk && drift.length === 0,
@@ -341,7 +377,7 @@ export const runAllExtractions = (
  * Verifies the 3-stage self-hosting bootstrap fixed point:
  * - Stage 1 (lion-compiler.ts, compiled from specs/lion-compiler.lion.json)
  *   recompiles specs/lion-compiler.lion.json -> Stage 2; asserts Stage 1 === Stage 2 byte-for-byte.
- * - Stage 1 compiles every spec in specs/*.lion.json identically to Stage 0 (extract-ts-core.ts).
+ * - Stage 1 compiles every spec in specs/**\/*.lion.json identically to Stage 0 (extract-ts-core.ts).
  */
 export const verifyBootstrapFixedPoint = (
   lion: Lion,
@@ -354,10 +390,10 @@ export const verifyBootstrapFixedPoint = (
     let stage1Bytes = 0;
     let stage2Bytes = 0;
     const files = listSpecFiles(repoRoot);
+    const allLoaded = loadAllSpecs(repoRoot, files);
 
-    for (const absPath of files) {
-      const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
-      const spec = JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec;
+    for (const { relPath, spec: rawSpec } of allLoaded) {
+      const spec = hydrateBarrelSpec(rawSpec, relPath, allLoaded);
       const res = yield* verifyAndExtractSpec(lion, spec, relPath, repoRoot);
       if (!res.ok || res.code === undefined) {
         mismatchedSpecs.push(`${relPath} (verification failed)`);

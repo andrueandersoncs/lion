@@ -1,0 +1,94 @@
+[
+  "begin",
+  [
+    "relation",
+    "verified_kernel_trust",
+    [
+      "spec",
+      "target",
+      "theorem_count",
+      "runtime_only_count",
+      "uncertified_count"
+    ],
+    {
+      "certified": true,
+      "description": "Proof-trust audit record for each verified-kernel Lion specification and its generated TypeScript target",
+      "key": ["spec"]
+    }
+  ],
+  [
+    "relation",
+    "wire_kernel_roundtrip",
+    ["present"],
+    {
+      "certified": true,
+      "description": "Whether specs/wire-kernel.lion.json proves an explicit wire record round-trip theorem"
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "spec-proof-trust-runtime-only",
+      "remove runtimeOnly escape hatches from verified-kernel spec `{subject}` so every function stays kernel-verifiable"
+    ],
+    [
+      "policy_hint",
+      "spec-proof-trust-unverified-header",
+      "re-run `bun run extract --spec {subject}` so every theorem in the generated target carries (proved: true, proof/valid?: true)"
+    ],
+    [
+      "policy_hint",
+      "spec-proof-trust-missing-theorems",
+      "add grounded kernel-checked theorems with non-vacuity coverage to verified-kernel spec `{subject}`"
+    ],
+    [
+      "policy_hint",
+      "spec-proof-trust-wire-roundtrip",
+      "restore the verified wire record round-trip theorem in `specs/wire-kernel.lion.json`"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-proof-trust-runtime-only",
+      "?spec",
+      "verified-kernel spec contains runtimeOnly escape hatch"
+    ],
+    ["verified_kernel_trust", "?spec", "?_", "?_", "?ro", "?_"],
+    ["number/greaterThan", "?ro", 0]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-proof-trust-unverified-header",
+      "?spec",
+      "generated target is missing proof/valid?=true certification for one or more theorems"
+    ],
+    ["verified_kernel_trust", "?spec", "?_", "?_", "?_", "?uncert"],
+    ["number/greaterThan", "?uncert", 0]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-proof-trust-missing-theorems",
+      "?spec",
+      "verified-kernel spec declares zero theorems"
+    ],
+    ["verified_kernel_trust", "?spec", "?_", "?th", "?_", "?_"],
+    ["=", "?th", 0]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "spec-proof-trust-wire-roundtrip",
+      "specs/wire-kernel.lion.json",
+      "missing verified wire record round-trip theorem"
+    ],
+    ["wire_kernel_roundtrip", false]
+  ]
+]

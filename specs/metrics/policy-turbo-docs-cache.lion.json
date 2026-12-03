@@ -1,0 +1,209 @@
+{
+  "module": "metrics-policy-turbo-docs-cache",
+  "target": "packages/metrics/src/policy/turbo-docs-cache.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension ensuring every turbo.json task that caches generated docs/ outputs declares ../../docs-model/** and ../../history/releases/** in inputs.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "TurboTaskConfigShape": "{\n  readonly cache?: boolean;\n  readonly inputs?: readonly string[];\n  readonly outputs?: readonly string[];\n}",
+    "TurboDocsCacheRecord": "{\n  readonly cacheEnabled: boolean;\n  readonly cachesDocsOutput: boolean;\n  readonly hasDocsModelInput: boolean;\n  readonly hasHistoryReleasesInput: boolean;\n  readonly task: string;\n}",
+    "private:TurboConfigShape": "{\n  readonly tasks?: Readonly<Record<string, TurboTaskConfigShape>>;\n}"
+  },
+  "constants": [
+    {
+      "name": "turboDocsCacheExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectTurboDocsCacheAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatTurboDocsCacheHint",
+        "name": ["quote", "turbo-docs-cache"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "auditTurboDocsTask",
+      "export": true,
+      "params": [
+        ["task", "string"],
+        ["config", "TurboTaskConfigShape"]
+      ],
+      "returns": "TurboDocsCacheRecord",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "outputs", ["??", [".", "config", "outputs"], ["array/make"]]],
+        ["define", "inputs", ["??", [".", "config", "inputs"], ["array/make"]]],
+        [
+          "define",
+          "cachesDocsOutput",
+          [
+            ".call",
+            "outputs",
+            "some",
+            [
+              "lambda",
+              ["out"],
+              [
+                "or",
+                [".call", "out", "includes", ["quote", "/docs/docs.html"]],
+                [".call", "out", "includes", ["quote", "/docs/llms-full.txt"]],
+                [".call", "out", "includes", ["quote", "/docs/index.html"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cacheEnabled",
+          ["not", ["value/equals?", [".", "config", "cache"], false]]
+        ],
+        [
+          "define",
+          "hasDocsModelInput",
+          [
+            ".call",
+            "inputs",
+            "some",
+            ["lambda", ["inp"], [".call", "inp", "includes", ["quote", "docs-model"]]]
+          ]
+        ],
+        [
+          "define",
+          "hasHistoryReleasesInput",
+          [
+            ".call",
+            "inputs",
+            "some",
+            ["lambda", ["inp"], [".call", "inp", "includes", ["quote", "history/releases"]]]
+          ]
+        ],
+        [
+          "return",
+          {
+            "cacheEnabled": "cacheEnabled",
+            "cachesDocsOutput": "cachesDocsOutput",
+            "hasDocsModelInput": "hasDocsModelInput",
+            "hasHistoryReleasesInput": "hasHistoryReleasesInput",
+            "task": "task"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "collectTurboDocsCacheAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "turboPath", ["join", "repoRoot", ["quote", "turbo.json"]]],
+        [
+          "if",
+          ["not", ["existsSync", "turboPath"]],
+          ["return", ["array/make"]]
+        ],
+        ["let", "parsed", ["as", ["undefined"], "TurboConfigShape | undefined"]],
+        [
+          "try",
+          [
+            "set!",
+            "parsed",
+            [
+              "as",
+              [
+                ".call",
+                ["global", "JSON"],
+                "parse",
+                ["readFileSync", "turboPath", ["quote", "utf8"]]
+              ],
+              "TurboConfigShape"
+            ]
+          ],
+          "err",
+          ["block", ["return", ["array/make"]]]
+        ],
+        [
+          "if",
+          ["or", ["not", "parsed"], ["not", [".", "parsed", "tasks"]]],
+          ["return", ["array/make"]]
+        ],
+        ["define", "tasks", [".", "parsed", "tasks"]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "define",
+          "taskNames",
+          [".call", [".call", ["global", "Object"], "keys", "tasks"], "sort"]
+        ],
+        [
+          "for-of",
+          "taskName",
+          "taskNames",
+          [
+            "block",
+            ["define", "cfg", ["index", "tasks", "taskName"]],
+            ["if", ["not", "cfg"], ["continue"]],
+            ["define", "rec", ["auditTurboDocsTask", "taskName", "cfg"]],
+            [
+              ".call",
+              "atoms",
+              "push",
+              [
+                "array/make",
+                ["quote", "turbo_docs_cache_task"],
+                ["array/make", ["quote", "quote"], [".", "rec", "task"]],
+                [".", "rec", "cachesDocsOutput"],
+                [".", "rec", "cacheEnabled"],
+                [".", "rec", "hasDocsModelInput"],
+                [".", "rec", "hasHistoryReleasesInput"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatTurboDocsCacheHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-docs-cache-missing-input"]],
+          [
+            "template",
+            ["quote", "add `../../docs-model/**` and `../../history/releases/**` to `"],
+            [".", "violation", "subject"],
+            ["quote", "` inputs in `turbo.json` (or set `\"cache\": false`) so cached builds never restore stale docs"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

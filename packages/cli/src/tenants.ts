@@ -22,6 +22,7 @@ import { saveDatabase } from "@lionlang/core/logic/snapshot";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { LionRuntimeSession } from "./mcp.ts";
+import { needsLruEviction, shouldHibernateTenant } from "./tenants-kernel.ts";
 
 const VALID_TENANT_ID = /^[a-zA-Z0-9._-]{1,64}$/;
 const SUPERVISOR_TENANT = "_supervisor";
@@ -270,7 +271,7 @@ export class TenantHost {
     tenantId: string,
     nowMs: number
   ): Promise<LionRuntimeSession> {
-    while (this.active.size >= this.maxActiveTenants) {
+    while (needsLruEviction(this.active.size, this.maxActiveTenants)) {
       const oldestId = this.active.keys().next().value;
       if (oldestId === undefined) {
         break;
@@ -331,7 +332,9 @@ export class TenantHost {
   async hibernateIdle(nowMs = Date.now()): Promise<readonly string[]> {
     const idleIds: string[] = [];
     for (const [tenantId, slot] of this.active) {
-      if (nowMs - slot.lastAccessMs >= this.idleTimeoutMs) {
+      if (
+        shouldHibernateTenant(nowMs, slot.lastAccessMs, this.idleTimeoutMs, 0)
+      ) {
         idleIds.push(tenantId);
       }
     }

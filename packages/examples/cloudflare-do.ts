@@ -19,6 +19,10 @@ import {
 } from "@lionlang/core/logic/object-store";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import {
+  classifyDoRoute,
+  doTenantStoragePrefix,
+} from "./cloudflare-do-kernel.ts";
 
 export interface DurableObjectStateLike {
   readonly id: { readonly toString: () => string };
@@ -53,7 +57,7 @@ export class LionTenantActor {
         const objectStore = new DurableObjectObjectStore(state.storage);
         const store = yield* openObjectStoreJournal(
           objectStore,
-          `tenant/${state.id.toString()}`
+          doTenantStoragePrefix(state.id.toString())
         );
         return yield* openJournal(store, { ...safeStdlib });
       })
@@ -65,31 +69,32 @@ export class LionTenantActor {
     const url = new URL(request.url);
     const journal = await this.getJournal();
 
-    if (request.method === "GET" && url.pathname === "/merkle") {
+    const route = classifyDoRoute(request.method, url.pathname);
+    if (route === "merkle") {
       const root = await Effect.runPromise(journal.merkleRoot());
       return jsonResponse({ ...root, revision: journal.revision });
     }
-    if (request.method === "GET" && url.pathname === "/calm") {
+    if (route === "calm") {
       return jsonResponse({
         ...analyzeCalm(journal.database),
         revision: journal.revision,
       });
     }
-    if (request.method === "POST" && url.pathname === "/prolly/blocks") {
+    if (route === "prolly_blocks") {
       const { hashes } = (await request.json()) as {
         readonly hashes: string[];
       };
       const blocks = await Effect.runPromise(journal.getProllyBlocks(hashes));
       return jsonResponse({ blocks, revision: journal.revision });
     }
-    if (request.method === "POST" && url.pathname === "/compact") {
+    if (route === "compact") {
       const checkpoint = await Effect.runPromise(journal.compact());
       return jsonResponse({
         checkpointRevision: checkpoint.revision,
         prollyRoot: checkpoint.prollyRoot,
       });
     }
-    if (request.method === "POST" && url.pathname === "/eval") {
+    if (route === "eval") {
       const { program } = (await request.json()) as {
         readonly program: unknown;
       };
@@ -97,7 +102,7 @@ export class LionTenantActor {
       const value = await Effect.runPromise(journal.read(decoded));
       return jsonResponse({ revision: journal.revision, value });
     }
-    if (request.method === "POST" && url.pathname === "/commit") {
+    if (route === "commit") {
       const body = (await request.json()) as {
         readonly expectedRevision?: number;
         readonly program: unknown;

@@ -20,6 +20,7 @@ import {
   printParseErrorCode,
 } from "jsonc-parser";
 import { analysisEnvironment } from "./environment";
+import { diagnosticRangeEnd, formatNodeIdFromPointer } from "./parse-kernel";
 import type {
   DocumentProjection,
   EditorDiagnostic,
@@ -29,7 +30,7 @@ import type {
 } from "./types";
 
 const nodeId = (path: StructuralPath) =>
-  path.length === 0 ? "$" : pathToPointer(path);
+  formatNodeIdFromPointer(path.length === 0 ? "" : pathToPointer(path));
 
 export const rangeForPath = (
   tree: JsonNode,
@@ -118,7 +119,7 @@ const jsonDiagnostics = (errors: readonly ParseError[]): EditorDiagnostic[] =>
     category: "json-syntax",
     message: printParseErrorCode(error.error),
     from: error.offset,
-    to: error.offset + Math.max(1, error.length),
+    to: diagnosticRangeEnd(error.offset, error.length),
   }));
 
 export const analyzeSource = (

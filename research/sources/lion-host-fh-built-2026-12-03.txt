@@ -1,0 +1,25 @@
+Lion @lionlang/agent & @lionlang/metrics Stage-1 built probe run with @lionlang/cli 0.24.0 at working tree above 7a16fce8 (core 0.25.0), 2026-12-03.
+
+== command: bun research/probes/freehand/run-built.mjs
+{
+  "contractRefines": true,
+  "contractValid": true,
+  "curationReducesTokens": true,
+  "defaultPromptWords": 162,
+  "envScrubStripsKey": true,
+  "exposedSchemaToolCount": 15,
+  "frontierMinimalToolCount": 7,
+  "l2LosslessMessageCount": 3,
+  "meterInTail": true,
+  "metricsStatsOperational": true,
+  "prefixStable": true,
+  "readFileCapped": true,
+  "readFileHasSpillPointer": true,
+  "readFilePreservesTail": true,
+  "resolvedSubqAutoCompactMode": "overflow_only",
+  "resolvedSubqTier": "frontier-minimal",
+  "shellExecSchemaOptIn": true,
+  "tierProfileCount": 2,
+  "unexposedNonShellToolCount": 0,
+  "unpairedOmitRejected": true
+}

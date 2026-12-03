@@ -1,21 +1,97 @@
 [
   {
     "feature": "recursive multi-package spec discovery under specs/<pkg>/**/*.lion.json",
-    "id": "cap-se-recursive-specs",
+    "id": "cap-se-recursive-discovery",
     "program": [
       "begin",
-      ["define", "files", ["repo/files", "specs/*/*.lion.json"]],
-      ["number/greaterThan", ["array/length", "files"], 0]
+      ["define", "outer", ["repo/files", "specs/*/*.lion.json"]],
+      ["define", "manifest", ["repo/exports", "packages/metrics/src/spec-manifest.ts"]],
+      ["and", ["number/greaterThan", ["array/length", "outer"], 20], ["array/includes?", "manifest", "listSpecFilesRecursive"]]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "automatic merge=lion-generated and Biome coverage for spec-generated TypeScript targets across all packages",
+    "id": "cap-se-manifest-sync",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/spec-manifest.ts"]],
+      ["define", "targets", ["repo/files", "policy/spec-targets.json"]],
+      ["and", ["number/greaterThan", ["array/length", "targets"], 0], ["array/includes?", "ex", "syncGitattributesSpecTargets"], ["array/includes?", "ex", "syncBiomeSpecTargets"]]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "declarative barrel and registry synthesis from Lion specs across all packages",
+    "id": "cap-se-declarative-barrels",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/extract-ts-barrel.ts"]],
+      ["define", "barrels", ["repo/files", "specs/*/barrel.lion.json"]],
+      ["and", ["array/includes?", "ex", "LionBarrelSpec"], ["number/greaterThan", ["array/length", "barrels"], 0]]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "zero handwritten merge conflicts on spec-synthesized TypeScript registries",
+    "id": "cap-se-zero-barrel-conflicts",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/spec-manifest.ts"]],
+      ["define", "gitattrs", ["repo/read", ".gitattributes"]],
+      ["and", ["array/includes?", "ex", "hydrateBarrelSpec"], ["string/includes", "gitattrs", "LION-SPEC-TARGETS"]]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "bundler-compatible static ESM imports for generated registries across all 8 bundled packages",
+    "id": "cap-se-static-esm-barrels",
+    "program": [
+      "begin",
+      ["define", "ex", ["repo/exports", "packages/metrics/src/spec-manifest.ts"]],
+      ["define", "uiBarrel", ["repo/read", "packages/ui/src/barrel.ts"]],
+      ["and", ["array/includes?", "ex", "relativeEsmImportPath"], ["string/includes", "uiBarrel", "Generated from specs/ui/barrel.lion.json"]]
     ],
     "run": "full-repo-spec-extraction"
   },
   {
     "feature": "declarative per-package host-boundary classification and monotonic extraction ratchet for outer packages",
-    "id": "cap-se-outer-ratchet",
+    "id": "cap-se-host-boundary-ratchet",
     "program": [
       "begin",
-      ["define", "files", ["repo/files", "policy/invariants/*host-boundary*.json"]],
-      ["number/greaterThan", ["array/length", "files"], 0]
+      ["define", "inv", ["repo/files", "policy/invariants/outer-host-boundary.json"]],
+      ["define", "col", ["repo/files", "packages/metrics/src/policy/outer-host-boundary.ts"]],
+      ["and", ["number/greaterThan", ["array/length", "inv"], 0], ["number/greaterThan", ["array/length", "col"], 0]]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "explicit staged bootstrap stratification keeping core -> compiler -> outer extraction strictly acyclic",
+    "id": "cap-se-acyclic-bootstrap",
+    "program": [
+      "begin",
+      ["define", "inv", ["repo/read", "policy/invariants/outer-host-boundary.json"]],
+      ["and", ["string/includes", "inv", "bootstrap_edge"], ["string/includes", "inv", "bootstrap_reaches"], ["string/includes", "inv", "stage0_seed_status"]]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "verified-kernel Lion spec extraction for pure zero-I/O outer-package logic and catalogs (38 files across 6 outer packages)",
+    "id": "cap-se-outer-kernels",
+    "program": [
+      "begin",
+      ["define", "kernels", ["repo/files", "specs/*/*-kernel.lion.json"]],
+      ["number/greaterThanOrEqualTo", ["array/length", "kernels"], 12]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "differential and theorem-checked guarantees extended beyond @lionlang/core into outer packages",
+    "id": "cap-se-outer-differential",
+    "program": [
+      "begin",
+      ["define", "diff", ["repo/read", "packages/metrics/src/tests/kernel-differential.test.ts"]],
+      ["string/includes", "diff", "discoverOuterKernels"]
     ],
     "run": "full-repo-spec-extraction"
   },
@@ -24,8 +100,19 @@
     "id": "cap-se-spec-native-policy",
     "program": [
       "begin",
-      ["define", "files", ["repo/files", "policy/invariants/*spec-native*.json"]],
-      ["number/greaterThan", ["array/length", "files"], 0]
+      ["define", "inv", ["repo/files", "policy/invariants/spec-native-policy.json"]],
+      ["define", "col", ["repo/files", "packages/metrics/src/policy/spec-native-policy.ts"]],
+      ["and", ["number/greaterThan", ["array/length", "inv"], 0], ["number/greaterThan", ["array/length", "col"], 0]]
+    ],
+    "run": "full-repo-spec-extraction"
+  },
+  {
+    "feature": "runtime top-level-await directory auto-discovery for Bun tooling plugins",
+    "id": "cap-se-runtime-auto-discovery",
+    "program": [
+      "begin",
+      ["define", "ext", ["repo/read", "packages/metrics/src/policy/extensions.ts"]],
+      ["and", ["string/includes", "ext", "pathToFileURL"], ["string/includes", "ext", "import("]]
     ],
     "run": "full-repo-spec-extraction"
   }

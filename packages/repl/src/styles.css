@@ -1,6 +1,3 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-
 @font-face {
   font-family: "IBM Plex Sans Condensed";
   font-style: normal;
@@ -26,8 +23,6 @@
     format("truetype");
 }
 
-@custom-variant dark (&:is(.dark *));
-
 :root {
   --background: oklch(0.955 0.018 78);
   --foreground: oklch(0.235 0.022 48);
@@ -35,140 +30,109 @@
   --card-foreground: oklch(0.235 0.022 48);
   --popover: oklch(0.99 0.009 82);
   --popover-foreground: oklch(0.235 0.022 48);
-  --primary: oklch(0.555 0.19 35);
-  --primary-foreground: oklch(0.985 0.01 85);
+  --primary: oklch(0.49 0.19 35);
+  --primary-foreground: oklch(0.99 0.008 85);
   --secondary: oklch(0.9 0.04 75);
-  --secondary-foreground: oklch(0.27 0.025 48);
+  --secondary-foreground: oklch(0.24 0.025 48);
   --muted: oklch(0.925 0.024 78);
-  --muted-foreground: oklch(0.44 0.025 55);
+  --muted-foreground: oklch(0.38 0.025 55);
   --accent: oklch(0.91 0.055 76);
-  --accent-foreground: oklch(0.26 0.025 48);
-  --destructive: oklch(0.53 0.19 27);
-  --destructive-foreground: oklch(0.985 0.01 85);
-  --border: oklch(0.79 0.03 70);
-  --input: oklch(0.79 0.03 70);
-  --ring: oklch(0.555 0.19 35);
-  --chart-1: oklch(0.555 0.19 35);
-  --chart-2: oklch(0.64 0.105 74);
-  --chart-3: oklch(0.36 0.045 50);
-  --chart-4: oklch(0.78 0.09 87);
-  --chart-5: oklch(0.49 0.085 145);
+  --accent-foreground: oklch(0.24 0.025 48);
+  --destructive: oklch(0.48 0.19 27);
+  --destructive-foreground: oklch(0.99 0.008 85);
+  --border: oklch(0.76 0.03 70);
+  --ring: oklch(0.49 0.19 35);
+  --chart-5: oklch(0.45 0.095 145);
   --radius: 0.625rem;
-  --sidebar: oklch(0.94 0.022 78);
-  --sidebar-foreground: oklch(0.235 0.022 48);
-  --sidebar-primary: oklch(0.555 0.19 35);
-  --sidebar-primary-foreground: oklch(0.985 0.01 85);
-  --sidebar-accent: oklch(0.9 0.04 75);
-  --sidebar-accent-foreground: oklch(0.235 0.022 48);
-  --sidebar-border: oklch(0.79 0.03 70);
-  --sidebar-ring: oklch(0.555 0.19 35);
   --sheet: oklch(0.982 0.012 82);
   --sheet-muted: oklch(0.935 0.025 78);
-  --crease: oklch(0.79 0.03 70);
-  --vermilion: oklch(0.555 0.19 35);
+  --crease: oklch(0.76 0.03 70);
+  --vermilion: oklch(0.49 0.19 35);
   --sumi: oklch(0.235 0.022 48);
   --gold: oklch(0.72 0.11 78);
-  --node-array: oklch(0.49 0.12 195);
-  --node-begin: oklch(0.5 0.12 215);
-  --node-boolean: oklch(0.51 0.13 95);
-  --node-call: oklch(0.49 0.14 250);
-  --node-cond: oklch(0.49 0.14 290);
-  --node-define: oklch(0.47 0.12 150);
-  --node-eval: oklch(0.51 0.16 25);
-  --node-lambda: oklch(0.49 0.14 320);
-  --node-match: oklch(0.5 0.15 355);
-  --node-null: oklch(0.46 0.035 255);
-  --node-number: oklch(0.48 0.14 270);
-  --node-quote: oklch(0.48 0.1 70);
-  --node-record: oklch(0.47 0.11 170);
-  --node-reference: oklch(0.5 0.14 45);
-  --node-string: oklch(0.47 0.12 130);
-  --node-syntax: oklch(0.45 0.075 80);
-  --node-logic: oklch(0.48 0.14 305);
-  --font-display: "IBM Plex Sans Condensed", sans-serif;
+  --node-array: oklch(0.45 0.12 195);
+  --node-begin: oklch(0.46 0.12 215);
+  --node-boolean: oklch(0.46 0.13 95);
+  --node-call: oklch(0.45 0.14 250);
+  --node-cond: oklch(0.45 0.14 290);
+  --node-define: oklch(0.44 0.12 150);
+  --node-eval: oklch(0.47 0.16 25);
+  --node-lambda: oklch(0.45 0.14 320);
+  --node-match: oklch(0.46 0.15 355);
+  --node-null: oklch(0.42 0.035 255);
+  --node-number: oklch(0.44 0.14 270);
+  --node-quote: oklch(0.44 0.1 70);
+  --node-record: oklch(0.43 0.11 170);
+  --node-reference: oklch(0.46 0.14 45);
+  --node-string: oklch(0.43 0.12 130);
+  --node-syntax: oklch(0.42 0.075 80);
+  --node-logic: oklch(0.44 0.14 305);
+  --font-display: "IBM Plex Sans Condensed", system-ui, sans-serif;
   --font-code: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-code);
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
 
-  html,
-  body {
-    height: 100%;
-  }
+body {
+  overflow: hidden;
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--foreground);
+  background: var(--background);
+}
 
-  body {
-    overflow: hidden;
-    font-family: var(--font-display);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    @apply m-0 bg-background text-foreground;
-  }
+button,
+input,
+textarea {
+  font: inherit;
+}
 
-  button,
-  input,
-  textarea {
-    font: inherit;
-  }
+code,
+pre {
+  font-family: var(--font-code);
+}
 
-  code,
-  pre {
-    font-family: var(--font-code);
-  }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+}
 
-  ::selection {
-    color: var(--sumi);
-    background: color-mix(in oklab, var(--vermilion) 28%, transparent);
-  }
-
-  * {
-    scrollbar-color: var(--crease) var(--sheet-muted);
-    scrollbar-width: thin;
-  }
+/* Align @lionlang/ui light theme surfaces with REPL washi palette */
+[data-lion-theme="light"] {
+  --lion-ui-bg: var(--background);
+  --lion-ui-surface: var(--sheet);
+  --lion-ui-surface-elevated: var(--card);
+  --lion-ui-surface-inset: var(--sheet-muted);
+  --lion-ui-fg: var(--foreground);
+  --lion-ui-fg-subtle: var(--muted-foreground);
+  --lion-ui-muted: var(--muted-foreground);
+  --lion-ui-muted-strong: var(--sumi);
+  --lion-ui-border: var(--crease);
+  --lion-ui-border-strong: var(--border);
+  --lion-ui-accent: var(--vermilion);
+  --lion-ui-accent-bright: var(--vermilion);
+  --lion-ui-font-sans: var(--font-display);
+  --lion-ui-font-mono: var(--font-code);
 }
 
 .editor-shell {
@@ -181,190 +145,473 @@
 
 .command-strip {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.65rem;
   align-items: center;
-  min-height: 3.75rem;
-  padding: 0.5rem 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.45rem 0.75rem;
   background: color-mix(in oklab, var(--sheet) 94%, transparent);
   border-bottom: 1px solid var(--crease);
   box-shadow: 0 8px 24px color-mix(in oklab, var(--sumi) 8%, transparent);
+}
+
+.command-brand {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.command-brand-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.command-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--muted-foreground);
+  letter-spacing: 0.02em;
+}
+
+.document-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.document-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--sumi);
 }
 
 .command-group {
   display: flex;
   gap: 0.25rem;
   align-items: center;
-  min-height: 2.25rem;
-  padding-left: 0.75rem;
+  padding-left: 0.65rem;
   border-left: 1px solid var(--crease);
 }
 
-.command-group [data-slot="separator"] {
-  height: 1.25rem;
+.command-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-left: auto;
 }
 
 .lion-mark {
-  flex: none;
+  display: block;
   width: 2rem;
   height: 2rem;
   color: var(--vermilion);
+}
+
+.repl-btn {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  padding: 0 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sumi);
+  cursor: pointer;
+  background: var(--sheet);
+  border: 1px solid var(--crease);
+  border-radius: 0.45rem;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.repl-btn:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.repl-btn:disabled,
+.repl-icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.repl-btn-primary {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.repl-btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 88%, black);
+}
+
+.repl-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--sumi);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+}
+
+.repl-icon-btn:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--crease);
+}
+
+.repl-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.repl-badge-secondary {
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+}
+
+.repl-badge-outline {
+  color: var(--sumi);
+  background: var(--sheet);
+  border: 1px solid var(--crease);
+}
+
+.repl-badge-destructive {
+  color: var(--destructive-foreground);
+  background: var(--destructive);
+}
+
+.document-revision {
+  color: var(--sumi);
+  background: color-mix(in oklab, var(--gold) 30%, var(--sheet));
+  border-color: var(--gold);
+}
+
+.repl-live-toggle {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sumi);
+  cursor: pointer;
+}
+
+.repl-switch-input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--vermilion);
+}
+
+.repl-proofs-wrap {
+  position: relative;
+}
+
+.repl-proofs-menu {
+  max-width: 22rem;
+}
+
+.repl-proof-menu-item {
+  flex-direction: column;
+  gap: 0.15rem;
+  align-items: flex-start;
+}
+
+.repl-proof-menu-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.repl-proof-menu-desc {
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+}
+
+.repl-diagnostics-host:not(:empty) {
+  padding: 0.5rem 0.75rem;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--crease);
+}
+
+.graph-context-bar {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  background: var(--sheet-muted);
+  border-bottom: 1px solid color-mix(in oklab, var(--crease) 78%, transparent);
 }
 
 .graph-search {
   display: flex;
   gap: 0.25rem;
   align-items: center;
-  height: 3rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.3rem 0.75rem;
   background: var(--sheet);
-  border-bottom: 1px solid var(--crease);
+  border-right: 1px solid var(--crease);
 }
 
 .graph-search-field {
   display: flex;
-  flex: 1;
-  gap: 0.5rem;
+  gap: 0.4rem;
   align-items: center;
-  min-width: 0;
-  max-width: 28rem;
+  min-width: 14rem;
 }
 
-.graph-search-field > svg {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  color: var(--muted-foreground);
-}
-
-.graph-search input {
+.graph-search-input {
+  width: 100%;
   min-width: 0;
-  height: 2rem;
+  height: 1.9rem;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.84rem;
+  color: var(--sumi);
+  outline: none;
   background: transparent;
   border: 0;
-  box-shadow: none;
 }
 
 .graph-search-status {
-  min-width: 4rem;
-  margin-left: auto;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--muted-foreground);
-  text-align: right;
   white-space: nowrap;
-}
-
-.graph-context-bar {
-  display: flex;
-  align-items: center;
-  min-height: 3rem;
-  background: var(--sheet-muted);
-  border-bottom: 1px solid color-mix(in oklab, var(--crease) 78%, transparent);
 }
 
 .selection-breadcrumbs {
   display: flex;
   flex: 1;
-  gap: 0.125rem;
+  gap: 0.2rem;
   align-items: center;
   min-width: 0;
-  min-height: 3rem;
   padding: 0.25rem 0.75rem;
   overflow-x: auto;
   white-space: nowrap;
 }
 
-.selection-breadcrumbs svg {
-  flex: none;
-  width: 0.8rem;
-  height: 0.8rem;
+.breadcrumb-sep {
   color: var(--muted-foreground);
 }
 
-.selection-breadcrumbs button {
-  padding: 0.125rem 0.25rem;
-  font-size: 0.72rem;
+.breadcrumb-btn {
+  padding: 0.15rem 0.35rem;
+  font-size: 0.76rem;
+  color: var(--sumi);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
   border-radius: 0.25rem;
 }
 
-.selection-breadcrumbs button:hover,
-.selection-breadcrumbs button:focus-visible {
+.breadcrumb-btn:hover,
+.breadcrumb-btn:focus-visible {
   background: var(--accent);
 }
 
+/* Graph Stage + Opaque ui/island hosting <lion-semantic-graph> */
+.graph-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.repl-graph-island-host {
+  width: 100%;
+  height: 100%;
+}
+
+lion-semantic-graph.lion-ui-island,
+.lion-semantic-graph-host {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.graph-pane {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background-color: var(--background);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--sumi) 22%, transparent) 1.25px,
+    transparent 1.25px
+  );
+  background-size: 32px 32px;
+}
+
+.graph-pane:active {
+  cursor: grabbing;
+}
+
+.semantic-flow {
+  --graph-edge-ink: color-mix(
+    in oklab,
+    var(--sumi) 75%,
+    var(--muted-foreground)
+  );
+}
+
+.graph-viewport {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
+}
+
+.graph-edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.graph-edge-path {
+  stroke: var(--graph-edge-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graph-edge-quoted .graph-edge-path {
+  stroke-dasharray: 5 5;
+}
+
+.graph-nodes {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.graph-node-wrap {
+  position: absolute;
+  width: 15rem;
+}
+
+.graph-controls {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--sheet);
+  border: 1px solid var(--crease);
+  border-radius: 0.625rem;
+  box-shadow: 0 7px 18px color-mix(in oklab, var(--sumi) 11%, transparent);
+}
+
+.graph-controls-button {
+  min-width: 2.1rem;
+  height: 2rem;
+  padding: 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sumi);
+  cursor: pointer;
+  background: var(--sheet);
+  border: 0;
+  border-bottom: 1px solid var(--crease);
+}
+
+.graph-controls-button:last-child {
+  border-bottom: 0;
+}
+
+.graph-controls-button:hover {
+  background: var(--accent);
+}
+
+/* Semantic Expression Node Cards */
 .graph-node[data-color="array"] {
   --node-accent: var(--node-array);
 }
-
 .graph-node[data-color="begin"] {
   --node-accent: var(--node-begin);
 }
-
 .graph-node[data-color="boolean"] {
   --node-accent: var(--node-boolean);
 }
-
 .graph-node[data-color="call"] {
   --node-accent: var(--node-call);
 }
-
 .graph-node[data-color="cond"] {
   --node-accent: var(--node-cond);
 }
-
-.graph-node[data-color="define"] {
+.graph-node[data-color="define"],
+.graph-node[data-color="set!"] {
   --node-accent: var(--node-define);
 }
-
-.graph-node[data-color="delay"] {
-  --node-accent: var(--node-lambda);
-}
-
-.graph-node[data-color="eval"] {
-  --node-accent: var(--node-eval);
-}
-
-.graph-node[data-color="invalid"] {
-  --node-accent: var(--destructive);
-}
-
+.graph-node[data-color="delay"],
 .graph-node[data-color="lambda"] {
   --node-accent: var(--node-lambda);
 }
-
+.graph-node[data-color="eval"] {
+  --node-accent: var(--node-eval);
+}
+.graph-node[data-color="invalid"] {
+  --node-accent: var(--destructive);
+}
 .graph-node[data-color="match"] {
   --node-accent: var(--node-match);
 }
-
 .graph-node[data-color="null"] {
   --node-accent: var(--node-null);
 }
-
 .graph-node[data-color="number"] {
   --node-accent: var(--node-number);
 }
-
 .graph-node[data-color="quote"] {
   --node-accent: var(--node-quote);
 }
-
 .graph-node[data-color="record"] {
   --node-accent: var(--node-record);
 }
-
 .graph-node[data-color="reference"] {
   --node-accent: var(--node-reference);
 }
-
 .graph-node[data-color="string"] {
   --node-accent: var(--node-string);
 }
-
+.graph-node[data-color="syntax"] {
+  --node-accent: var(--node-syntax);
+}
+.graph-node[data-color="variable"],
 .graph-node[data-color="relation"],
 .graph-node[data-color="rule"],
 .graph-node[data-color="fact"],
 .graph-node[data-color="retract"],
 .graph-node[data-color="query"],
 .graph-node[data-color="find"],
+.graph-node[data-color="assuming"],
 .graph-node[data-color="exists"],
 .graph-node[data-color="some"],
 .graph-node[data-color="why"],
@@ -374,35 +621,33 @@
 .graph-node[data-color="="],
 .graph-node[data-color="in"],
 .graph-node[data-color="snapshot"],
-.graph-node[data-color="invariant"] {
+.graph-node[data-color="invariant"],
+.graph-node[data-color="was"],
+.graph-node[data-color="schema"] {
   --node-accent: var(--node-logic);
-}
-
-.graph-node[data-color="syntax"] {
-  --node-accent: var(--node-syntax);
 }
 
 .graph-node {
   --node-accent: var(--node-call);
+  position: relative;
+  width: 15rem;
   overflow: visible;
+  color: var(--card-foreground);
   background: color-mix(in oklab, var(--node-accent) 4%, var(--sheet));
   border: 1px solid color-mix(in oklab, var(--node-accent) 48%, var(--crease));
+  border-radius: 0.75rem;
   box-shadow:
-    0 2px 6px color-mix(in oklab, var(--sumi) 28%, transparent),
-    0 12px 30px color-mix(in oklab, var(--sumi) 56%, transparent);
+    0 2px 6px color-mix(in oklab, var(--sumi) 22%, transparent),
+    0 12px 30px color-mix(in oklab, var(--sumi) 18%, transparent);
   isolation: isolate;
-  transition:
-    border-color 140ms ease-out,
-    box-shadow 140ms ease-out,
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .graph-node::after {
   position: absolute;
   right: -1px;
   bottom: -1px;
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.05rem;
+  height: 1.05rem;
   pointer-events: none;
   content: "";
   background: linear-gradient(
@@ -417,15 +662,166 @@
 }
 
 .graph-node-selected {
+  z-index: 2;
   border-color: var(--vermilion);
   box-shadow:
-    0 0 0 3px color-mix(in oklab, var(--vermilion) 18%, transparent),
-    0 3px 8px color-mix(in oklab, var(--sumi) 32%, transparent),
-    0 15px 36px color-mix(in oklab, var(--sumi) 64%, transparent);
+    0 0 0 3px color-mix(in oklab, var(--vermilion) 20%, transparent),
+    0 3px 8px color-mix(in oklab, var(--sumi) 28%, transparent);
 }
 
-.graph-node-selected {
-  z-index: 2;
+.graph-node-related {
+  outline: 2px dashed color-mix(in oklab, var(--vermilion) 72%, transparent);
+  outline-offset: 3px;
+}
+
+.graph-node-unfolded {
+  background: var(--sheet-muted);
+  border-style: dashed;
+}
+
+.graph-node-stale {
+  border-style: dashed;
+  filter: saturate(0.55);
+}
+
+.graph-node-invalid {
+  border-color: var(--destructive);
+}
+
+.graph-node-header {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.45rem 0.5rem;
+  background: color-mix(in oklab, var(--node-accent) 12%, var(--sheet));
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--node-accent) 32%, var(--crease));
+  border-radius: 0.7rem 0.7rem 0 0;
+}
+
+.graph-node-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.25rem;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.graph-node-summary {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.graph-literal-summary {
+  grid-template-columns: 2rem minmax(0, 1fr);
+}
+
+.graph-node:has(> .graph-port-target)
+  > :is(.graph-node-header, .graph-node-summary, .graph-node-command-bar) {
+  padding-left: 5rem;
+}
+
+.graph-node-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--node-accent);
+  background: color-mix(in oklab, var(--node-accent) 14%, var(--sheet));
+  border: 1px solid color-mix(in oklab, var(--node-accent) 62%, var(--crease));
+  border-radius: 0.5rem;
+}
+
+.graph-node-mark svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke: currentcolor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graph-node-text-col,
+.graph-literal-col {
+  min-width: 0;
+}
+
+.graph-node-description {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--sumi);
+  white-space: nowrap;
+}
+
+.graph-node-detail {
+  margin: 0.2rem 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.graph-literal-field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.graph-literal-input {
+  width: 100%;
+  min-width: 0;
+  height: 2rem;
+  padding: 0.25rem 0.5rem;
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  color: var(--sumi);
+  background: var(--sheet);
+  border: 1px solid var(--crease);
+  border-radius: 0.375rem;
+}
+
+.graph-literal-meaning {
+  margin: 0.25rem 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-code);
+  font-size: 0.6875rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.graph-literal-meaning span {
+  font-weight: 600;
+  color: var(--node-accent);
+}
+
+.graph-boolean-input {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  color: var(--sumi);
+  background: var(--sheet);
+  border: 1px solid var(--crease);
+  border-radius: 0.375rem;
 }
 
 .graph-node-command-bar {
@@ -436,12 +832,62 @@
   padding: 0.25rem 0.375rem 0.375rem;
   background: color-mix(in oklab, var(--accent) 45%, var(--sheet));
   border-top: 1px solid color-mix(in oklab, var(--crease) 72%, transparent);
-  border-radius: 0 0 0.875rem 0.875rem;
+  border-radius: 0 0 0.7rem 0.7rem;
 }
 
-.graph-node-command-bar button {
-  width: 1.75rem;
-  height: 1.75rem;
+.graph-node:has(> .graph-port-target) > .graph-node-command-bar {
+  flex-wrap: wrap;
+}
+
+.graph-port {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  pointer-events: none;
+}
+
+.graph-port-target {
+  left: 0;
+  transform: translateY(-50%);
+}
+
+.graph-port-source {
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+.graph-handle {
+  display: inline-block;
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  pointer-events: auto;
+  cursor: crosshair;
+  background: var(--vermilion);
+  border: 2px solid var(--sheet);
+  border-radius: 999px;
+}
+
+.graph-port-target .graph-handle {
+  transform: translateX(-50%);
+}
+
+.graph-port-label {
+  max-width: 4rem;
+  padding: 0.1rem 0.35rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  background: color-mix(in oklab, var(--sheet) 94%, transparent);
+  border: 1px solid color-mix(in oklab, var(--crease) 78%, transparent);
+  border-radius: 0.25rem;
 }
 
 .graph-count,
@@ -464,7 +910,7 @@
 }
 
 .graph-hint {
-  right: 5.75rem;
+  right: 5.5rem;
   font-size: 0.75rem;
   color: var(--muted-foreground);
 }
@@ -474,12 +920,11 @@
   top: 0.625rem;
   right: 0.75rem;
   z-index: 12;
-  background: color-mix(in oklab, var(--sheet) 94%, transparent);
 }
 
 .graph-shortcuts {
   position: absolute;
-  top: 3.5rem;
+  top: 3.25rem;
   right: 0.75rem;
   z-index: 20;
   width: min(18rem, calc(100% - 1.5rem));
@@ -488,7 +933,6 @@
   border: 1px solid var(--crease);
   border-radius: 0.625rem;
   box-shadow: 0 10px 28px color-mix(in oklab, var(--sumi) 15%, transparent);
-  animation: shortcut-sheet-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .graph-shortcuts header {
@@ -528,7 +972,6 @@
   background: var(--sheet-muted);
   border: 1px solid var(--crease);
   border-radius: 0.25rem;
-  box-shadow: 0 1px 0 color-mix(in oklab, var(--sumi) 22%, transparent);
 }
 
 .graph-shortcuts dd {
@@ -536,353 +979,12 @@
   color: var(--muted-foreground);
 }
 
-@keyframes shortcut-sheet-in {
-  from {
-    opacity: 0;
-    clip-path: inset(0 0 100% 0 round 0.625rem);
-  }
-
-  to {
-    opacity: 1;
-    clip-path: inset(0 round 0.625rem);
-  }
-}
-
-.graph-node-unfolded {
-  background: var(--sheet-muted);
-  border-style: dashed;
-}
-
-.graph-node-stale {
-  border-style: dashed;
-  filter: saturate(0.55);
-}
-
-.graph-node-invalid {
-  border-color: var(--destructive);
-}
-
-.graph-node-header {
-  background: color-mix(in oklab, var(--node-accent) 12%, var(--sheet));
-  border-bottom: 1px solid
-    color-mix(in oklab, var(--node-accent) 32%, var(--crease));
-  border-radius: 0.875rem 0.875rem 0 0;
-}
-
-.graph-node-summary {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) 2rem;
-  gap: 0.5rem;
-  align-items: center;
-  min-height: 3.5rem;
-  padding: 0.5rem 0.75rem;
-}
-
-.graph-node:has(> .graph-port-target)
-  > :is(.graph-node-header, .graph-node-summary, .graph-node-command-bar) {
-  padding-left: 5rem;
-}
-
-.graph-node:has(> .graph-port-target) > .graph-node-command-bar {
-  flex-wrap: wrap;
-}
-.graph-literal-summary {
-  grid-template-columns: 2rem minmax(0, 1fr);
-}
-
-.graph-literal-field {
-  display: grid;
-  gap: 0.25rem;
-  min-width: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--muted-foreground);
-}
-
-.graph-literal-input {
-  width: 100%;
-  min-width: 0;
-  height: 2rem;
-  padding: 0.25rem 0.5rem;
-  font-family: var(--font-code);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--sumi);
-  background: var(--sheet);
-  border: 1px solid var(--crease);
-  border-radius: 0.375rem;
-}
-
-.graph-literal-meaning {
-  margin-top: 0.25rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--font-code);
-  font-size: 0.6875rem;
-  line-height: 1.2;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-}
-
-.graph-literal-meaning span {
-  font-weight: 600;
-  color: var(--node-accent);
-}
-
-.graph-literal-meaning[data-meaning="unbound"] span {
-  color: var(--destructive);
-}
-
-.graph-node-related {
-  outline: 2px dashed color-mix(in oklab, var(--vermilion) 72%, transparent);
-  outline-offset: 3px;
-}
-
-.graph-literal-input:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--sumi) 42%, var(--crease));
-}
-
-.graph-literal-input:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-
-.graph-literal-input:invalid {
-  border-color: var(--destructive);
-}
-
-.graph-literal-input:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.graph-boolean-input {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  min-height: 2rem;
-  padding: 0.25rem 0.5rem;
-  font-family: var(--font-code);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--sumi);
-  background: var(--sheet);
-  border: 1px solid var(--crease);
-  border-radius: 0.375rem;
-}
-
-.graph-boolean-input:focus-within {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
-
-.graph-boolean-input input {
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-  accent-color: var(--vermilion);
-}
-
-.graph-node-mark {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  color: var(--node-accent);
-  background: color-mix(in oklab, var(--node-accent) 14%, var(--sheet));
-  border: 1px solid color-mix(in oklab, var(--node-accent) 62%, var(--crease));
-  border-radius: 0.5rem;
-}
-
-.graph-node-mark svg {
-  width: 1.35rem;
-  height: 1.35rem;
-  stroke: currentcolor;
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.graph-node-description {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--sumi);
-  white-space: nowrap;
-}
-
-.graph-node-detail {
-  margin-top: 0.2rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--font-code);
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-}
-
-.graph-node[data-mark="array"] .graph-node-mark,
-.graph-node[data-mark="cond"] .graph-node-mark,
-.graph-node[data-mark="match"] .graph-node-mark,
-.graph-node[data-mark="record"] .graph-node-mark {
-  background: color-mix(in oklab, var(--node-accent) 19%, var(--sheet));
-}
-
-.graph-node[data-mark="quote"] .graph-node-mark,
-.graph-node[data-mark="reference"] .graph-node-mark,
-.graph-node[data-mark="string"] .graph-node-mark,
-.graph-node[data-mark="syntax"] .graph-node-mark {
-  border-style: dashed;
-}
-
-.graph-node-invalid .graph-node-mark {
-  color: var(--destructive);
-  background: color-mix(in oklab, var(--destructive) 9%, var(--sheet));
-  border-color: var(--destructive);
-}
-
-.react-flow__handle {
-  width: 0.65rem;
-  height: 0.65rem;
-  background: var(--vermilion);
-  border: 2px solid var(--sheet);
-}
-
-.graph-port {
-  position: absolute;
-  z-index: 3;
-  display: flex;
-  gap: 0.3rem;
-  align-items: center;
-  pointer-events: none;
-}
-
-.graph-port-target {
-  left: 0;
-  transform: translateY(-50%);
-}
-
-.graph-port-source {
-  right: 0;
-  transform: translate(100%, -50%);
-}
-
-.graph-port .react-flow__handle {
-  position: relative;
-  inset: auto;
-  flex: none;
-  pointer-events: auto;
-  transform: none;
-}
-
-.graph-port-target .react-flow__handle {
-  order: -1;
-  transform: translateX(-50%);
-}
-
-.graph-port-label {
-  max-width: 4rem;
-  padding: 0.1rem 0.35rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--font-code);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-  background: color-mix(in oklab, var(--sheet) 94%, transparent);
-  border: 1px solid color-mix(in oklab, var(--crease) 78%, transparent);
-  border-radius: 0.25rem;
-}
-
-.graph-port .react-flow__handle:hover {
-  background: color-mix(in oklab, var(--vermilion) 82%, var(--sumi));
-}
-
-.graph-port .react-flow__handle:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.semantic-flow {
-  --graph-edge-ink: color-mix(
-    in oklab,
-    var(--sumi) 75%,
-    var(--muted-foreground)
-  );
-  --xy-edge-label-color: var(--graph-edge-ink);
-  --xy-edge-stroke: var(--graph-edge-ink);
-  --xy-edge-stroke-width: 2;
-  background: var(--background);
-}
-
-.react-flow__edge-path {
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.graph-edge-quoted .react-flow__edge-path {
-  stroke-dasharray: 5 5;
-}
-
-.graph-stage {
-  position: relative;
-  overflow: hidden;
-}
-
-.react-flow__edge-text {
-  font-family: var(--font-code);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.react-flow__edge-textbg {
-  fill: var(--sheet);
-}
-
-.react-flow__controls,
-.graph-minimap {
-  overflow: hidden;
-  background: var(--sheet);
-  border: 1px solid var(--crease);
-  border-radius: 0.625rem;
-  box-shadow: 0 7px 18px color-mix(in oklab, var(--sumi) 11%, transparent);
-}
-
-.graph-minimap {
-  width: 12rem;
-  height: 8rem;
-  padding: 0.375rem;
-  margin: 1rem;
-}
-
-.graph-minimap svg {
-  width: 100%;
-  height: 100%;
-}
-
-.document-revision {
-  color: var(--sumi);
-  background: color-mix(in oklab, var(--gold) 30%, var(--sheet));
-  border-color: var(--gold);
-}
-
-.react-flow__controls-button {
-  color: var(--sumi);
-  background: var(--sheet);
-  border-color: var(--crease);
-}
-
+/* Evaluation Dock */
 .evaluation-dock {
   position: absolute;
   right: 1rem;
   bottom: 1rem;
-  z-index: 6;
+  z-index: 15;
   width: min(44rem, calc(100% - 2rem));
   overflow: hidden;
   color: var(--card-foreground);
@@ -890,17 +992,6 @@
   border: 1px solid color-mix(in oklab, var(--gold) 54%, var(--crease));
   border-radius: 0.875rem;
   box-shadow: 0 18px 48px color-mix(in oklab, var(--sumi) 16%, transparent);
-  backdrop-filter: blur(12px);
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
-}
-
-.evaluation-dock:hover,
-.evaluation-dock:focus-within {
-  border-color: color-mix(in oklab, var(--gold) 72%, var(--crease));
-  box-shadow: 0 20px 52px color-mix(in oklab, var(--sumi) 19%, transparent);
 }
 
 .evaluation-dock-header {
@@ -918,30 +1009,12 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
-  outline: none;
   background: transparent;
   border: 0;
-  transition: background-color 160ms ease;
 }
 
 .evaluation-dock-summary:hover {
   background: var(--accent);
-}
-
-.evaluation-dock-summary:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--ring);
-}
-
-.evaluation-dock-chevron {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin-right: 0.5rem;
-  transition: transform 160ms ease;
-}
-
-.evaluation-dock-summary[aria-expanded="true"] .evaluation-dock-chevron {
-  transform: rotate(180deg);
 }
 
 .evaluation-dock-meta {
@@ -952,12 +1025,6 @@
   min-width: 0;
   height: 2.75rem;
   padding: 0 0.5rem 0 0.75rem;
-}
-
-.evaluation-dock-meta > svg {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
 }
 
 .evaluation-status-mark {
@@ -992,36 +1059,33 @@
   white-space: nowrap;
 }
 
-.evaluation-dock-header > [data-slot="button"] {
+.evaluation-dock-chevron {
   flex: none;
-  margin-right: 0.375rem;
+  margin-right: 0.5rem;
+  transition: transform 160ms ease;
+}
+
+.evaluation-dock-summary[aria-expanded="true"] .evaluation-dock-chevron {
+  transform: rotate(180deg);
 }
 
 .evaluation-dock-body {
   max-height: min(38dvh, 26rem);
   overflow: auto;
-  cursor: text;
   background: var(--card);
   border-top: 1px solid var(--crease);
-  animation: graph-reveal 140ms ease-out;
 }
 
 .graph-evaluation-content {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
   padding: 0.75rem;
-}
-
-.graph-evaluation-content [data-slot="alert"] {
-  min-width: 0;
 }
 
 .result-code {
   max-width: 100%;
   padding: 0.75rem;
+  margin: 0;
   overflow: auto;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   line-height: 1.55;
   word-break: break-word;
   white-space: pre-wrap;
@@ -1030,60 +1094,19 @@
   border-radius: 0.5rem;
 }
 
-.expression-dialog {
-  width: min(calc(100vw - 2rem), 44rem);
-  max-width: 44rem;
-}
-
-.expression-template-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: 100%;
-}
-
-.expression-template-grid [data-slot="toggle-group-item"] {
-  flex-direction: column;
-  gap: 0.125rem;
-  align-items: flex-start;
-  justify-content: center;
-  width: 100%;
-  min-height: 3.75rem;
-  padding: 0.625rem 0.75rem;
-  text-align: left;
-  white-space: normal;
-}
-
-.expression-template-grid small {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--muted-foreground);
+dialog.expression-dialog,
+dialog.live-server-dialog {
+  width: min(calc(100vw - 2rem), 46rem);
 }
 
 @media (max-width: 899px) {
-  .command-strip {
-    flex-wrap: wrap;
-    min-height: auto;
-  }
-
-  .command-strip > :first-child {
-    flex: 1 1 12rem;
-  }
-
   .command-group {
     order: 3;
     width: 100%;
-    padding-top: 0.35rem;
+    padding-top: 0.3rem;
     padding-left: 0;
     border-top: 1px solid var(--crease);
     border-left: 0;
-  }
-
-  .graph-search-field {
-    max-width: none;
-  }
-
-  .graph-search-status {
-    min-width: 3.25rem;
   }
 
   .graph-context-bar {
@@ -1091,82 +1114,180 @@
     align-items: stretch;
   }
 
-  .selection-breadcrumbs {
-    min-height: 2.25rem;
-    border-bottom: 1px solid color-mix(in oklab, var(--crease) 62%, transparent);
+  .graph-search {
+    border-right: 0;
+    border-bottom: 1px solid var(--crease);
   }
 
   .graph-hint,
-  .graph-minimap {
+  .repl-cmd-label {
     display: none;
   }
+
   .evaluation-dock {
     right: 0.5rem;
     bottom: 0.5rem;
     width: calc(100% - 1rem);
   }
 
-  .evaluation-dock-body {
-    max-height: 46dvh;
-  }
-
   .evaluation-dock-preview {
     display: none;
   }
-
-  .expression-template-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
-@media (pointer: coarse) {
-  .command-strip button,
-  .evaluation-dock button,
-  .graph-search button,
-  .graph-node-command-bar button {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-  }
+.graph-edge-portal-glued .graph-edge-path {
+  stroke: var(--vermilion);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
 
-  .graph-node-actions {
-    opacity: 1;
-  }
+.graph-edge-portal-highlighted .graph-edge-path {
+  stroke: var(--vermilion);
+  stroke-width: 3;
+}
 
-  .graph-literal-input,
-  .graph-boolean-input {
-    min-height: 2.75rem;
-  }
+.graph-overlay-controls {
+  position: absolute;
+  top: 2.85rem;
+  left: 0.75rem;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+}
 
-  .graph-boolean-input input {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
+.graph-overlay-btn {
+  height: 1.75rem;
+  font-size: 0.75rem;
+}
 
-  .graph-search {
-    height: auto;
-    min-height: 3.5rem;
-  }
+.graph-overlay-btn[aria-pressed="false"] {
+  background: color-mix(in oklab, var(--sheet) 94%, transparent);
+}
+
+.graph-overlay-btn[aria-pressed="true"] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.graph-swimlane-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.15rem 0.3rem;
+  margin: 0;
+  background: color-mix(in oklab, var(--sheet) 94%, transparent);
+  border: 1px solid color-mix(in oklab, var(--crease) 78%, transparent);
+  border-radius: 0.375rem;
+}
+
+.graph-swimlane-chip {
+  padding: 0.125rem 0.45rem;
+  font-family: var(--font-code);
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+}
+
+.graph-swimlane-chip:hover {
+  color: var(--sumi);
+  background: var(--accent);
+}
+
+.graph-swimlane-chip-active {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.graph-node-portals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.25rem 0.625rem 0.45rem;
+  border-top: 1px dashed color-mix(in oklab, var(--crease) 60%, transparent);
+}
+
+.graph-swimlane-badge {
+  padding: 0.0625rem 0.375rem;
+  font-family: var(--font-code);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  background: var(--muted);
+  border-radius: 0.25rem;
+}
+
+.graph-swimlane-badge[data-swimlane="logic"] {
+  color: var(--node-logic);
+  background: color-mix(in oklab, var(--node-logic) 16%, transparent);
+}
+
+.graph-swimlane-badge[data-swimlane="proof"] {
+  color: var(--node-define);
+  background: color-mix(in oklab, var(--node-define) 16%, transparent);
+}
+
+.graph-swimlane-badge[data-swimlane="effect"] {
+  color: var(--vermilion);
+  background: color-mix(in oklab, var(--vermilion) 16%, transparent);
+}
+
+.graph-portal-badge {
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+  padding: 0.0625rem 0.375rem;
+  font-family: var(--font-code);
+  font-size: 0.68rem;
+  color: var(--sumi);
+  cursor: pointer;
+  background: color-mix(in oklab, var(--sheet-muted) 88%, transparent);
+  border: 1px solid color-mix(in oklab, var(--crease) 85%, transparent);
+  border-radius: 9999px;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
+}
+
+.graph-portal-badge.drop-portal {
+  border-color: color-mix(in oklab, var(--node-define) 55%, transparent);
+}
+
+.graph-portal-badge.grab-portal {
+  border-color: color-mix(in oklab, var(--node-reference) 55%, transparent);
+}
+
+.graph-portal-badge.graph-portal-cross-lane {
+  border-color: color-mix(in oklab, var(--vermilion) 70%, transparent);
+}
+
+.graph-portal-badge.graph-portal-highlighted,
+.graph-portal-badge:hover {
+  color: var(--sumi);
+  background: color-mix(in oklab, var(--vermilion) 18%, var(--sheet));
+  border-color: var(--vermilion);
+}
+
+.graph-portal-name {
+  max-width: 6.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
-}
-
-@media (forced-colors: active) {
-  .graph-node-selected {
-    outline: 3px solid Highlight;
-    outline-offset: 2px;
-  }
-
-  .graph-node-stale,
-  .graph-node-unfolded {
-    border-style: dashed;
   }
 }

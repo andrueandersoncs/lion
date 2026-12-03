@@ -7,6 +7,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isPlanReportComplete, planStatusLabel } from "./plan-kernel.ts";
 import type { Probe } from "./probes.ts";
 import type { Notes } from "./record.ts";
 
@@ -123,7 +124,7 @@ export const formatPlanReportText = (
   );
   const total =
     report.satisfied.length + report.pending.length + report.unprobed.length;
-  const status = report.complete ? "COMPLETE" : "INCOMPLETE";
+  const status = planStatusLabel(report.complete);
   const atRiskSummary =
     atRiskErrors.length > 0
       ? `, ${atRiskErrors.length} at-risk regressions`
@@ -257,4 +258,49 @@ export const buildStandingConstraints = (options: {
         .filter((p) => targetSet.has(p)),
     };
   });
+};
+
+/** Combines a raw plan evaluation report with friction, at-risk, and standing constraints. */
+export const finalizePlanReport = <
+  T extends {
+    readonly complete: boolean;
+    readonly pending: readonly unknown[];
+    readonly quoteErrors: readonly string[];
+    readonly satisfied: readonly unknown[];
+    readonly schemaErrors: readonly string[];
+    readonly unprobed: readonly unknown[];
+  },
+>(
+  rawReport: T,
+  frictionErrors: readonly string[],
+  atRiskErrors: readonly string[],
+  standingConstraints: readonly StandingConstraint[]
+): T & {
+  readonly atRiskErrors?: readonly string[] | undefined;
+  readonly standingConstraints?: readonly StandingConstraint[] | undefined;
+} => {
+  if (
+    frictionErrors.length === 0 &&
+    atRiskErrors.length === 0 &&
+    standingConstraints.length === 0
+  ) {
+    return rawReport;
+  }
+  const schemaErrors = [...rawReport.schemaErrors, ...frictionErrors];
+  return {
+    ...rawReport,
+    ...(atRiskErrors.length > 0 ? { atRiskErrors } : {}),
+    ...(standingConstraints.length > 0 ? { standingConstraints } : {}),
+    complete:
+      rawReport.complete &&
+      isPlanReportComplete(
+        rawReport.satisfied.length,
+        rawReport.pending.length,
+        rawReport.unprobed.length,
+        rawReport.quoteErrors.length,
+        schemaErrors.length,
+        atRiskErrors.length
+      ),
+    schemaErrors,
+  };
 };

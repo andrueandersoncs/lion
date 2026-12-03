@@ -17,7 +17,11 @@
         "$TURBO_DEFAULT$",
         "!src/**/*.test.ts",
         "!src/**/*.test.tsx",
-        "!src/**/tests/**"
+        "!src/**/tests/**",
+        "../../docs-model/**",
+        "../../history/releases/**",
+        "../../packages/cli/src/**",
+        "../../packages/*/package.json"
       ],
       "outputs": [
         "../../docs/lion-worker.js",

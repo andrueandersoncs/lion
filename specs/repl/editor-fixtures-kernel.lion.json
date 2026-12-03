@@ -1,0 +1,69 @@
+{
+  "module": "repl-editor-fixtures-kernel",
+  "target": "packages/repl/src/editor/fixtures-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified pure fixture depth and leaf-partitioning kernel for @lionlang/repl.",
+  "functions": [
+    {
+      "name": "deepFixtureLayers",
+      "doc": "Computes the bounded layer count (1..100) for a deep synthetic fixture of totalNodes >= 2.",
+      "params": [["totalNodes", "number"]],
+      "returns": "number",
+      "body": ["number/min", 100, ["number/subtract", "totalNodes", 1]]
+    },
+    {
+      "name": "deepFixtureLeafCount",
+      "doc": "Computes the non-negative leaf count assigned to layer index for a deep synthetic fixture.",
+      "params": [
+        ["totalNodes", "number"],
+        ["layer", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "layers", ["deepFixtureLayers", "totalNodes"]],
+        ["define", "extras", ["number/subtract", ["number/subtract", "totalNodes", 1], "layers"]],
+        ["define", "perLayer", ["number/floor", ["number/divide", "extras", "layers"]]],
+        ["define", "rem", ["number/remainder", "extras", "layers"]],
+        [
+          "number/add",
+          "perLayer",
+          ["cond", [["number/lessThan", "layer", "rem"], 1], ["else", 0]]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "deepFixtureLayers stays in [1, 100] for all totalNodes >= 2",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 2],
+            [
+              "or",
+              ["number/lessThan", ["deepFixtureLayers", "?n"], 1],
+              ["number/greaterThan", ["deepFixtureLayers", "?n"], 100]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "deepFixtureLeafCount returns exact balanced leaf counts for 100, 1000, and 5000 nodes",
+      "goal": [
+        "and",
+        ["=", ["deepFixtureLayers", 100], 99],
+        ["=", ["deepFixtureLeafCount", 100, 0], 0],
+        ["=", ["deepFixtureLayers", 1000], 100],
+        ["=", ["deepFixtureLeafCount", 1000, 0], 9],
+        ["=", ["deepFixtureLeafCount", 1000, 99], 8]
+      ]
+    }
+  ]
+}

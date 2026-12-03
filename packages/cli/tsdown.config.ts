@@ -9,5 +9,5 @@ export default defineConfig({
   deps: {
     alwaysBundle: [/^@lionlang\/core(?:\/|$)/],
   },
-  copy: [{ from: "../repl/.output", to: "dist", rename: "repl" }],
+  copy: [{ from: "../repl/dist", to: "dist", rename: "repl" }],
 });

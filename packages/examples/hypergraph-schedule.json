@@ -1,0 +1,193 @@
+[
+  "begin",
+  ["schema", "ChainDir", ["schema/anyOf", "forward", "reverse"]],
+  ["relation", "chain", ["name", "dir"]],
+  ["relation", "chain_transfer", ["slot", "from_chain", "to_chain", "bytes"]],
+  ["relation", "chain_reaches", ["a", "b"]],
+  ["rule", ["chain_reaches", "?a", "?b"], ["chain_transfer", "?_", "?a", "?b", "?_"]],
+  [
+    "rule",
+    ["chain_reaches", "?a", "?c"],
+    ["chain_reaches", "?a", "?b"],
+    ["chain_transfer", "?_", "?b", "?c", "?_"]
+  ],
+  ["relation", "equiv_chain", ["a", "b"]],
+  [
+    "rule",
+    ["equiv_chain", "?a", "?b"],
+    ["chain_reaches", "?a", "?b"],
+    ["chain_reaches", "?b", "?a"]
+  ],
+  ["relation", "phase_direction_conflict", ["a", "b"]],
+  [
+    "rule",
+    ["phase_direction_conflict", "?a", "?b"],
+    ["equiv_chain", "?a", "?b"],
+    ["chain", "?a", "?da"],
+    ["chain", "?b", "?db"],
+    ["not", ["=", "?da", "?db"]]
+  ],
+  ["relation", "cut_drop", ["chain", "slot", "uid", "shape"]],
+  ["relation", "cut_grab", ["chain", "slot", "uid", "shape"]],
+  ["relation", "partial_cut_unmatched_grab", ["chain", "slot", "uid"]],
+  [
+    "rule",
+    ["partial_cut_unmatched_grab", "?c", "?slot", "?u"],
+    ["cut_grab", "?c", "?slot", "?u", "?_"],
+    ["not", ["cut_drop", "?_", "?slot", "?_", "?_"]]
+  ],
+  ["relation", "partial_cut_shape_mismatch", ["slot", "drop_shape", "grab_shape"]],
+  [
+    "rule",
+    ["partial_cut_shape_mismatch", "?slot", "?ds", "?gs"],
+    ["cut_drop", "?_", "?slot", "?_", "?ds"],
+    ["cut_grab", "?_", "?slot", "?_", "?gs"],
+    ["not", ["=", "?ds", "?gs"]]
+  ],
+  ["relation", "partial_cut_duplicate_drop", ["slot", "c1", "c2"]],
+  [
+    "rule",
+    ["partial_cut_duplicate_drop", "?slot", "?c1", "?c2"],
+    ["cut_drop", "?c1", "?slot", "?u1", "?_"],
+    ["cut_drop", "?c2", "?slot", "?u2", "?_"],
+    ["or", ["not", ["=", "?c1", "?c2"]], ["not", ["=", "?u1", "?u2"]]]
+  ],
+  ["relation", "hyperedge", ["expr", "id", "label", "dom", "cod", "flops"]],
+  ["relation", "transfer_wire", ["expr", "slot", "from_uid", "to_uid", "bytes"]],
+  ["relation", "transfer_step", ["expr", "from_uid", "to_uid"]],
+  [
+    "rule",
+    ["transfer_step", "?e", "?to", "?from"],
+    ["transfer_wire", "?e", "?_", "?from", "?to", "?_"]
+  ],
+  ["relation", "canon_uid", ["expr", "u", "c"]],
+  [
+    "rule",
+    ["canon_uid", "?e", "?u", "?u"],
+    ["hyperedge", "?e", "?_", "?_", "?u", "?_", "?_"],
+    ["not", ["transfer_step", "?e", "?u", "?_"]]
+  ],
+  [
+    "rule",
+    ["canon_uid", "?e", "?u", "?u"],
+    ["hyperedge", "?e", "?_", "?_", "?_", "?u", "?_"],
+    ["not", ["transfer_step", "?e", "?u", "?_"]]
+  ],
+  [
+    "rule",
+    ["canon_uid", "?e", "?u", "?u"],
+    ["transfer_step", "?e", "?_", "?u"],
+    ["not", ["transfer_step", "?e", "?u", "?_"]]
+  ],
+  [
+    "rule",
+    ["canon_uid", "?e", "?u", "?c"],
+    ["transfer_step", "?e", "?u", "?next"],
+    ["canon_uid", "?e", "?next", "?c"]
+  ],
+  ["relation", "unified_edge", ["expr", "id", "label", "dom", "cod"]],
+  [
+    "rule",
+    ["unified_edge", "?e", "?id", "?lbl", "?cd", "?cc"],
+    ["hyperedge", "?e", "?id", "?lbl", "?d", "?c", "?_"],
+    ["canon_uid", "?e", "?d", "?cd"],
+    ["canon_uid", "?e", "?c", "?cc"]
+  ],
+  ["relation", "expr_tape_bytes", ["expr", "bytes"]],
+  [
+    "rule",
+    ["expr_tape_bytes", "?e", ["aggregate/sum", "?b"]],
+    ["transfer_wire", "?e", "?_", "?_", "?_", "?b"]
+  ],
+  ["relation", "expr_compute_flops", ["expr", "flops"]],
+  [
+    "rule",
+    ["expr_compute_flops", "?e", ["aggregate/sum", "?f"]],
+    ["hyperedge", "?e", "?_", "?_", "?_", "?_", "?f"]
+  ],
+  [
+    "fact",
+    ["chain", "params", "forward"],
+    ["chain", "seeds", "forward"],
+    ["chain", "main", "forward"],
+    ["chain", "backprop", "reverse"],
+    ["chain_transfer", "w-slot", "params", "main", 4096],
+    ["chain_transfer", "rng-slot", "seeds", "main", 256],
+    ["chain_transfer", "qk-slot", "main", "backprop", 1024],
+    ["cut_drop", "params", "w-slot", "u-w-src", "m*f"],
+    ["cut_grab", "main", "w-slot", "u-w-dst", "m*f"],
+    ["cut_drop", "main", "qk-slot", "u-qk-src", "q*d"],
+    ["cut_grab", "backprop", "qk-slot", "u-qk-dst", "q*d"],
+    ["hyperedge", "naive", "e-score", "attn_scores", "u-qk", "u-scores", 1000],
+    ["transfer_wire", "naive", "scores-slot", "u-scores", "u-scores-rev", 65536],
+    ["hyperedge", "recompute", "e-score", "attn_scores", "u-qk-rev", "u-scores-rev", 1000],
+    ["transfer_wire", "recompute", "qk-slot", "u-qk", "u-qk-rev", 1024]
+  ],
+  [
+    "define",
+    "save_scores",
+    [
+      "lambda",
+      ["q", "k", "b", "dy"],
+      ["number/multiply", "dy", ["number/add", ["number/multiply", "q", "k"], "b"]]
+    ]
+  ],
+  [
+    "define",
+    "recompute_scores",
+    [
+      "lambda",
+      ["q", "k", "b", "dy"],
+      [
+        "begin",
+        ["define", "s", ["number/add", ["number/multiply", "q", "k"], "b"]],
+        ["number/multiply", "dy", "s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "glue_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?q", "?k", "?b", "?dy"],
+          [
+            "and",
+            ["schema/fits?", "?q", "value/number?"],
+            ["schema/fits?", "?k", "value/number?"],
+            ["schema/fits?", "?b", "value/number?"],
+            ["schema/fits?", "?dy", "value/number?"],
+            [
+              "not",
+              [
+                "=",
+                ["save_scores", "?q", "?k", "?b", "?dy"],
+                ["recompute_scores", "?q", "?k", "?b", "?dy"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "scheduleConflicts": ["query", ["phase_direction_conflict", "?a", "?b"]],
+    "counterfactualCycleConflicts": [
+      "assuming",
+      ["fact", ["chain_transfer", "bad-loop", "backprop", "main", 64]],
+      ["query", ["phase_direction_conflict", "?a", "?b"], {"order": ["a", "b"]}]
+    ],
+    "cutUnmatchedGrabs": ["query", ["partial_cut_unmatched_grab", "?c", "?slot", "?u"]],
+    "cutShapeMismatches": ["query", ["partial_cut_shape_mismatch", "?slot", "?ds", "?gs"]],
+    "cutDuplicateDrops": ["query", ["partial_cut_duplicate_drop", "?slot", "?c1", "?c2"]],
+    "unifiedBefore": ["query", ["unified_edge", "naive", "?id", "?label", "?dom", "?cod"]],
+    "unifiedAfter": ["query", ["unified_edge", "recompute", "?id", "?label", "?dom", "?cod"]],
+    "tapeBytes": ["query", ["expr_tape_bytes", "?expr", "?bytes"], {"order": "expr"}],
+    "glueEquivalenceProved": ["object/get", "glue_proof", "proved"],
+    "glueEquivalenceValid": ["proof/valid?", "glue_proof"]
+  }
+]

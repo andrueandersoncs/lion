@@ -1,0 +1,372 @@
+Repository: https://github.com/mit-zardini-lab/leanncd at commit 6aa9079
+
+=== data_transfer/OrderedJson.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-25.
+-/
+import Lean.Data.Json
+
+/-!
+# JSON with ordered fields
+
+`OrderedJson` is a JSON value whose objects keep the order of their fields, with
+`OrderedJson.parse` to read a JSON text and `OrderedJson.print` to write one as Python's
+`json.dumps` writes it. the diagram library writes its term exports with `json.dumps` in
+`data_transfer/term_json.py`, and the diagram library reads the fields of an object in order.
+-/
+
+namespace LeanNCD
+
+open Lean (JsonNumber)
+open Std.Internal.Parsec Std.Internal.Parsec.String
+
+/-- A JSON value whose objects keep their fields in the order they were written.
+
+`Lean.Json` stores an object as a map sorted by key, so it loses the order of the
+fields. the diagram library builds a term by passing the fields of its JSON object to the
+constructor positionally, in `src/data_transfer/json.ts:TermJSONConverter.to_term`, so a
+term written with its fields reordered is a different term to the diagram library. This type keeps the
+order, and the number keeps the mantissa and exponent it was written with, so `2.0`
+and `2` stay apart. -/
+inductive OrderedJson where
+  | null
+  | bool (b : Bool)
+  | num (n : JsonNumber)
+  | str (s : String)
+  | arr (items : List OrderedJson)
+  | obj (fields : List (String × OrderedJson))
+  deriving Inhabited, Repr
+
+namespace OrderedJson
+
+/-- Equality of two values, in which the order of the fields of an object counts. -/
+partial def beq : OrderedJson → OrderedJson → Bool
+  | .null, .null => true
+  | .bool a, .bool b => a == b
+  | .num a, .num b => a.mantissa == b.mantissa && a.exponent == b.exponent
+  | .str a, .str b => a == b
+  | .arr as, .arr bs => as.length == bs.length && (as.zip bs).all fun (a, b) => beq a b
+  | .obj as, .obj bs =>
+      as.length == bs.length && (as.zip bs).all fun (a, b) => a.1 == b.1 && beq a.2 b.2
+  | _, _ => false
+
+instance : BEq OrderedJson := ⟨beq⟩
+
+/-- The field named `key`, if the object has one. -/
+def field? (fields : List (String × OrderedJson)) (key : String) : Option OrderedJson :=
+  (fields.find? (·.1 == key)).map (·.2)
+
+section Parser
+
+mutual
+
+partial def arrayCore (acc : Array OrderedJson) : Parser (Array OrderedJson) := do
+  let hd ← anyCore
+  let acc' := acc.push hd
+  let c ← any
+  if c == ']' then
+    ws
+
+=== data_transfer/JsonCompression.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-25.
+-/
+import data_transfer.OrderedJson
+import Std.Data.HashMap
+
+/-!
+# Compressed JSON exports
+
+`JsonCompression.compress` and `JsonCompression.decompress` translate between a JSON value
+and the diagram library's compressed export form, in which each distinct value is written once as a
+record and referred to by its index. the diagram library's counterpart is
+`data_transfer/json_compression.py`.
+-/
+
+namespace LeanNCD
+
+namespace JsonCompression
+
+open Lean (JsonNumber)
+
+/-- The kind of a record of a compressed document, as the diagram library's
+`data_transfer/json_compression.py:NodeKind` numbers it. A scalar record holds one JSON
+scalar. An array record holds the indices of its items. An object record holds the
+indices of its field names and field values, alternating. -/
+inductive NodeKind where
+  | scalar
+  | array
+  | object
+  deriving DecidableEq, Repr
+
+/-- The number the diagram library writes for a kind. -/
+def NodeKind.code : NodeKind → Nat
+  | .scalar => 0
+  | .array => 1
+  | .object => 2
+
+private def natNumber (n : Nat) : OrderedJson := .num ⟨.ofNat n, 0⟩
+
+private def natOf? : OrderedJson → Option Nat
+  | .num ⟨.ofNat n, 0⟩ => some n
+  | _ => none
+
+private def isScalar : OrderedJson → Bool
+  | .arr _ | .obj _ => false
+  | _ => true
+
+/-- The value a record stands for, given the values of the records before it. Every
+index a record holds must name an earlier record, which is the rule the diagram library's
+`decode_record` and the diagram library's `decode_record` enforce. -/
+def decodeRecord (values : Array OrderedJson) : OrderedJson → Except String OrderedJson
+  | .arr [kind, payload] => do
+    let some code := natOf? kind | throw "the kind of a record is not a natural number"
+    let referenced (j : OrderedJson) : Except String OrderedJson := do
+      let some i := natOf? j | throw "a reference is not a natural number"
+      if h : i < values.size then pure values[i] else throw s!"reference {i} is not earlier"
+    match code, payload with
+    | 0, p => if isScalar p then pure p else throw "a scalar record holds a container"
+    | 1, .arr refs => return .arr (← refs.mapM referenced)
+    | 2, .arr refs => do
+      let rec pairs : List OrderedJson → List (String × OrderedJson) →
+          Except String (List (String × OrderedJson))
+        | [], acc => pure acc.reverse
+        | name :: value :: rest, acc => do
+          let .str n ← referenced name | throw "a field name is not a string"
+          if acc.any (·.1 == n) then throw s!"repeated field name {n}"
+          pairs rest ((n, ← referenced value) :: acc)
+        | [_], _ => throw "an object record holds an odd number of references"
+      return .obj (← pairs refs [])
+    | _, _ => throw "a record has an unknown kind or a malformed payload"
+  | _ => throw "a record is not a pair"
+
+/-- The JSON value a compressed document stands for. The document is
+`{"export_form": "compressed", "version": 1, "value_repository": [...], "data": i}`, as
+the diagram library's the project notes Wire Format.md` states under *COMPRESSED exports
+share JSON values by content*. -/
+def decompress (document : OrderedJson) : Except String OrderedJson := do
+  let .obj fields := document | throw "a compressed document is not an object"
+  unless OrderedJson.field? fields "export_form" matches some (.str "compressed") do
+    throw "the export form is not compressed"
+  unless OrderedJson.field? fields "version" matches some (.num ⟨1, 0⟩) do
+    throw "the version is not 1"
+  let some (.arr records) := OrderedJson.field? fields "value_repository"
+    | throw "value_repository is not a list"
+  let some root := (OrderedJson.field? fields "data").bind natOf? | throw "data is not an index"
+  let values ← records.foldlM (fun values record => do
+    return values.push (← decodeRecord values record)) #[]
+  if h : root < values.size then pure values[root] else throw "data names no record"
+
+/-- The records written so far and the index of each, keyed by the record's compact
+text. the diagram library's `JSONCompressor` keys its records by their encoded text in the same way, so
+`1`, `1.0` and `true` are three records. -/
+structure Compressor where
+  records : Array OrderedJson := #[]
+  index : Std.HashMap String Nat := {}
+
+private def intern (record : OrderedJson) : StateM Compressor Nat := do
+  let key := record.print .compact
+  let s ← get
+  match s.index[key]? with
+  | some i => pure i
+  | none =>
+    let next : Compressor :=
+      { records := s.records.push record, index := s.index.insert key s.records.size }
+    set next
+    pure s.records.size
+
+/-- The index of the record of `j`, after writing the records of its parts. The parts
+are written first, in order, and for an object each name is written before its value,
+which is the order of the diagram library's `JSONCompressor.reference`. -/
+partial def reference (j : OrderedJson) : StateM Compressor Nat :=
+  match j with
+  | .arr items => do
+    let refs ← items.mapM reference
+    intern (.arr [natNumber NodeKind.array.code, .arr (refs.map natNumber)])
+  | .obj fields => do
+    let refs ← fields.flatMapM fun (k, v) => do
+      let kr ← reference (.str k)
+      let vr ← reference v
+      pure [kr, vr]
+    intern (.arr [natNumber NodeKind.object.code, .arr (refs.map natNumber)])
+  | scalar => intern (.arr [natNumber NodeKind.scalar.code, scalar])
+
+/-- The compressed document of `j`, with its fields in the order the diagram library's `compress_json`
+writes them. -/
+def compress (j : OrderedJson) : OrderedJson :=
+  let (root, s) := (reference j).run ({} : Compressor)
+  .obj [("export_form", .str "compressed"), ("version", natNumber 1),
+    ("value_repository", .arr s.records.toList), ("data", natNumber root)]
+
+end JsonCompression
+
+end LeanNCD
+
+=== data_transfer/TermJson.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-25.
+-/
+import data_structure.Term
+import data_transfer.OrderedJson
+import data_transfer.JsonCompression
+
+/-!
+# Terms as JSON
+
+`Term.toJson` and `Term.ofJson` translate between a term and its JSON form, and
+`Term.ofJson_toJson` states that reading back the JSON form of a term gives the term.
+`TermDocument` is a document of terms with its UID repository, in the default or the
+compressed export form, and `TermDocument.ofJson_toJson` is its round trip. the diagram library's
+counterpart is `TermJSONConverter` in `data_transfer/term_json.py`.
+-/
+
+namespace LeanNCD
+
+namespace Term
+
+mutual
+
+/-- The JSON form of a term, as the diagram library's `data_transfer/term_json.py:TermJSONConverter`
+writes it. A node is an object whose first field is `__type__`, a tuple is a list, a
+reference is `{"__ref__": uid}`, a registered class is
+`{"__registered__": "type", "repr": name}` and a registered enumeration member is
+`{"__registered__": "enum", "type": enum, "name": member}`. -/
+def toJson : Term → OrderedJson
+  | .primitive .none => .null
+  | .primitive (.bool b) => .bool b
+  | .primitive (.number n) => .num ⟨n.mantissa, n.exponent⟩
+  | .primitive (.string s) => .str s
+  | .tuple items => .arr (toJsonList items)
+  | .node t fields => .obj (("__type__", .str t) :: toJsonFields fields)
+  | .reference n => .obj [("__ref__", .num ⟨.ofNat n, 0⟩)]
+  | .registeredType r => .obj [("__registered__", .str "type"), ("repr", .str r)]
+  | .registeredEnum e m =>
+      .obj [("__registered__", .str "enum"), ("type", .str e), ("name", .str m)]
+
+/-- The JSON forms of a list of terms. -/
+def toJsonList : List Term → List OrderedJson
+  | [] => []
+  | t :: ts => toJson t :: toJsonList ts
+
+/-- The JSON forms of a list of named fields, keeping their order. -/
+def toJsonFields : List (String × Term) → List (String × OrderedJson)
+  | [] => []
+  | (k, t) :: fs => (k, toJson t) :: toJsonFields fs
+
+end
+
+mutual
+
+/-- The term a JSON value stands for, read as the diagram library's `TermJSONConverter.reconstruct`
+reads it, with two differences. A reference is kept as `Term.reference` and is not
+replaced by the term it names. A node must hold `__type__` as its first field, which is
+where the diagram library writes it, so that writing the node out again puts every field back in its
+place. -/
+def ofJson : OrderedJson → Except String Term
+  | .null => .ok (.primitive .none)
+  | .bool b => .ok (.primitive (.bool b))
+  | .num n => .ok (.primitive (.number ⟨n.mantissa, n.exponent⟩))
+  | .str s => .ok (.primitive (.string s))
+  | .arr items => .tuple <$> ofJsonList items
+  | .obj (("__type__", .str t) :: fields) => .node t <$> ofJsonFields fields
+  | .obj [("__ref__", .num ⟨.ofNat n, 0⟩)] => .ok (.reference n)
+  | .obj [("__registered__", .str "type"), ("repr", .str r)] => .ok (.registeredType r)
+  | .obj [("__registered__", .str "enum"), ("type", .str e), ("name", .str m)] =>
+      .ok (.registeredEnum e m)
+  | .obj _ => .error "an object is neither a term, a reference nor a registered value"
+
+/-- The terms of a list of JSON values. -/
+def ofJsonList : List OrderedJson → Except String (List Term)
+  | [] => .ok []
+  | j :: js => do return (← ofJson j) :: (← ofJsonList js)
+
+/-- The terms of a list of named JSON values, keeping their order. -/
+def ofJsonFields : List (String × OrderedJson) → Except String (List (String × Term))
+  | [] => .ok []
+  | (k, j) :: fs => do return (k, ← ofJson j) :: (← ofJsonFields fs)
+
+end
+
+mutual
+
+/-- Reading back the JSON form of a term gives the term. -/
+theorem ofJson_toJson : ∀ t : Term, ofJson (toJson t) = .ok t
+  | .primitive .none => rfl
+  | .primitive (.bool _) => rfl
+
+=== validations/validate_json_round_trip.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-25.
+-/
+import data_transfer.TermJson
+import data_transfer.TermDecoders
+
+/-!
+Reads every term export in `validations/data/`, writes it back, and compares. Run from
+`lean/` with
+
+    lake env lean --run validations/validate_json_round_trip.lean
+
+Each file is checked four ways. The text Lean writes equals the text the diagram library wrote, byte
+for byte. Parsing the text Lean writes gives the JSON value parsing the original gave,
+with fields in the same order. The document read back from Lean's text equals the
+document read from the original. Replacing every reference and sharing the UIDs again,
+as the diagram library's `to_json` does, gives the same document. Lean's text is written to
+`validations/data/lean_output/` under the original name, where
+a checking script of the diagram library reads it. The typed decoders of
+`data_transfer/TermDecoders.lean` are then run on every node of the classes they read,
+and the count each decodes is printed.
+-/
+
+namespace LeanNCD
+
+namespace RoundTrip
+
+/-- The text the diagram library would write for a document in the form of `original`: indented by two
+spaces for the default form, and compact for the compressed form. -/
+def serializeLike (original : OrderedJson) (d : TermDocument) : String :=
+  match original with
+  | .obj fields =>
+    match OrderedJson.field? fields "export_form" with
+    | some (.str "compressed") => (JsonCompression.compress d.toJson).print .compact
+    | _ => d.toJson.print (.indented 2)
+  | _ => d.toJson.print (.indented 2)
+
+/-- The number of nodes of `names` in `t`, and the number of them `decode` reads. -/
+def decodedCount {α : Type} (names : List String) (decode : Term → Except String α)
+    (t : Term) : String :=
+  let nodes := TermDecoders.nodesNamed names t
+  let read := (nodes.filter fun n => (decode n).toBool).length
+  s!"{read}/{nodes.length}"
+
+/-- The counts of the typed decoders on a resolved term. -/
+def decoderSummary (t : Term) : String :=
+  s!"  decoded: Broadcasted {decodedCount ["Broadcasted"] TermDecoders.decodeBroadcasted t}, " ++
+  s!"Weave {decodedCount ["Weave"] TermDecoders.decodeWeave t}, " ++
+  s!"RawAxis {decodedCount ["RawAxis"] TermDecoders.decodeAxis t}, " ++
+  s!"TapeSlot {decodedCount ["TapeSlot", "OuterTapeSlot"] TermDecoders.decodeTapeSlot t}, " ++
+  s!"Grab/Drop {decodedCount (TermDecoders.grabTypeNames ++ TermDecoders.dropTypeNames)
+    TermDecoders.decodeSeed t}, " ++
+  s!"ParaWrap {decodedCount ["ParaWrap"] TermDecoders.decodeParaWrap t}, " ++
+  s!"MultiCategory {decodedCount ["MultiCategory"] TermDecoders.decodeMultiCategory t}"
+
+/-- The result of each check on one file, as one line. -/
+def checkFile (path : System.FilePath) (outputDirectory : System.FilePath) :
+    IO (Bool × String) := do
+  let text ← IO.FS.readFile path
+  let some name := path.fileName | return (false, s!"{path}: no file name")
+  match (do
+      let original ← OrderedJson.parse text
+      let document ← TermDocument.ofAnyJson original
+      let written := serializeLike original document
+      let reparsed ← OrderedJson.parse written
+      let documentAgain ← TermDocument.ofAnyJson reparsed
+      let resolved ← document.resolve
+      pure (original, document, written, reparsed, documentAgain, resolved) : Except String _) with
+  | .error e => return (false, s!"{name}: FAILED to read: {e}")
+  | .ok (original, document, written, reparsed, documentAgain, resolved) =>
+    IO.FS.writeFile (outputDirectory / name) written
+    let sameText := written == text || written ++ "\n" == text
+    let sameValue := reparsed == original
+    let sameDocument := documentAgain.toJson == document.toJson
+    let sameSharing := (TermDocument.ofResolved resolved).toJson == document.toJson

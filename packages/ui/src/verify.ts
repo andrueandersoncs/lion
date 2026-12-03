@@ -60,6 +60,7 @@ import {
   VDOM_DATALOG_RULES,
   VDOM_RELATION_DECLS,
 } from "./vdom-verify.ts";
+import { wcagContrastThreshold } from "./verify-color-kernel.ts";
 
 export type {
   ColorStrategy,
@@ -345,6 +346,9 @@ const INTERACTIVE_KINDS: ReadonlySet<UiKind> = new Set<UiKind>([
   "checkbox",
   "link",
   "dialog",
+  "popover",
+  "menu",
+  "palette",
 ]);
 
 export const parseHexColor = (
@@ -405,12 +409,7 @@ export const contrastRatio = (fgHex: string, bgHex: string): number => {
 export const requiredWcagRatio = (
   level: WcagLevel = "AA",
   largeText = false
-): number => {
-  if (level === "AAA") {
-    return largeText ? 4.5 : 7;
-  }
-  return largeText ? 3 : 4.5;
-};
+): number => wcagContrastThreshold(level, largeText);
 
 // ---------------------------------------------------------------------------
 // Lowering UiUxSpec views & tokens into Lion Datalog facts

@@ -12,6 +12,7 @@
  * - Formal `proof/refines` verification proving the reactive phase graph
  *   refines the external `ready <-> busy` agent contract
  */
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import {
@@ -48,6 +49,7 @@ import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Effect } from "effect";
 import harnessProgram from "./harness.json" with { type: "json" };
+import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
 
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 
@@ -56,7 +58,7 @@ const parseJsonIfString = (input: unknown): unknown =>
 
 /** Rough deterministic token estimator (4 chars ≈ 1 token, minimum 1). */
 export const estimateTokens = (text: string): number =>
-  Math.max(1, Math.ceil(text.length / 4));
+  estimateTokenCountFromLength(text.length);
 
 export interface WorkspaceAdapter {
   readonly editFile: (
@@ -174,6 +176,66 @@ export interface CodeletAdapter {
   ) => Effect.Effect<CodeletReflexResponse, Error>;
 }
 
+export type AgentAutoCompactMode = "overflow_only" | "threshold";
+
+export interface AgentModelPricing {
+  readonly cachedInput: number;
+  readonly input: number;
+  readonly output: number;
+}
+
+export interface AgentResourceMeter {
+  readonly activeTokens: number;
+  readonly cacheHitPercent: number;
+  readonly contextWindow?: number;
+  readonly costUsd?: number;
+  readonly elapsedSeconds: number;
+  readonly totalCachedTokens: number;
+  readonly totalCompletionTokens: number;
+  readonly totalPromptTokens: number;
+  readonly totalReasoningTokens: number;
+  readonly turn: number;
+}
+
+export interface ShellEnvironmentPolicy {
+  readonly allowEnvKeys?: readonly string[];
+  readonly extraEnv?: Readonly<Record<string, string>>;
+  readonly inherit?: "all" | "core" | "none";
+}
+
+export interface ShellExecResult {
+  readonly durationMs: number;
+  readonly exitCode: number;
+  readonly killed: boolean;
+  readonly output: string;
+}
+
+export interface ShellAdapter {
+  readonly defaultTimeoutS: number;
+  readonly exec: (
+    command: string,
+    timeoutS: number
+  ) => Effect.Effect<ShellExecResult, Error>;
+  readonly maxTimeoutS: number;
+  readonly preExec?: (command: string) => string | undefined;
+}
+
+export interface ContextCurationRequest {
+  readonly action: "omit" | "replace" | "restore";
+  readonly reason?: string;
+  readonly seqs: readonly number[];
+  readonly summary?: string;
+}
+
+export interface ContextCurationResult {
+  readonly action: "omit" | "replace" | "restore";
+  readonly activeTokens: number;
+  readonly error?: string;
+  readonly ok: boolean;
+  readonly revision: number;
+  readonly seqs: readonly number[];
+}
+
 export interface AgentModelRequest {
   readonly codelets?: readonly AgentCodeletFact[];
   readonly compactionSummary?: string;
@@ -184,6 +246,7 @@ export interface AgentModelRequest {
   readonly memoryDelta?: AgentMemorySnapshot;
   readonly messages: readonly AgentContextMessage[];
   readonly notes: readonly AgentMemoryNote[];
+  readonly resourceMeter?: AgentResourceMeter;
   readonly turnSeq: number;
 }
 
@@ -275,6 +338,219 @@ const listMemoryEntries = (
   }
   return [...entries].sort();
 };
+
+const SENSITIVE_ENV_KEY_RE =
+  /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
+
+const CORE_SHELL_ENV_KEYS = new Set([
+  "HOME",
+  "LANG",
+  "LC_ALL",
+  "PATH",
+  "PWD",
+  "SHELL",
+  "TERM",
+  "TMPDIR",
+  "TZ",
+  "USER",
+]);
+
+/**
+ * Filters environment variables for opt-in `shell-exec` subprocesses.
+ * By default strips all `*KEY*`, `*SECRET*`, `*TOKEN*`, `*PASSWORD*`,
+ * `*CREDENTIAL*`, `*AUTH*`, `*COOKIE*`, and `*PRIVATE*` variables so ambient
+ * provider API keys never leak into model-executed shell commands.
+ */
+export const filterShellEnv = (
+  sourceEnv: Readonly<Record<string, string | undefined>>,
+  policy: ShellEnvironmentPolicy = {}
+): Record<string, string> => {
+  const inherit = policy.inherit ?? "all";
+  const allow = new Set(policy.allowEnvKeys ?? []);
+  const out: Record<string, string> = {};
+  if (inherit !== "none") {
+    for (const [key, value] of Object.entries(sourceEnv)) {
+      if (value === undefined) {
+        continue;
+      }
+      if (
+        inherit === "core" &&
+        !CORE_SHELL_ENV_KEYS.has(key) &&
+        !allow.has(key)
+      ) {
+        continue;
+      }
+      if (SENSITIVE_ENV_KEY_RE.test(key) && !allow.has(key)) {
+        continue;
+      }
+      out[key] = value;
+    }
+  }
+  if (policy.extraEnv !== undefined) {
+    for (const [key, value] of Object.entries(policy.extraEnv)) {
+      out[key] = value;
+    }
+  }
+  return out;
+};
+
+export interface NodeShellAdapterOptions {
+  readonly cwd?: string;
+  readonly defaultTimeoutS?: number;
+  readonly envPolicy?: ShellEnvironmentPolicy;
+  readonly maxCaptureBytes?: number;
+  readonly maxTimeoutS?: number;
+  readonly preExec?: (command: string) => string | undefined;
+  readonly shell?: string;
+}
+
+/**
+ * Strictly opt-in Node.js POSIX shell adapter for `@lionlang/agent`:
+ * - Scrubs sensitive `*KEY*`/`*SECRET*`/`*TOKEN*` environment variables by default
+ * - Enforces an optional `preExec` policy hook before spawning
+ * - Bounds every command's `timeout_s` to `[1, maxTimeoutS]` and kills the entire
+ *   process group on timeout so no orphan background processes survive
+ */
+export const createNodeShellAdapter = (
+  options: NodeShellAdapterOptions = {}
+): ShellAdapter => {
+  const maxTimeoutS = Math.max(1, Math.floor(options.maxTimeoutS ?? 300));
+  const defaultTimeoutS = Math.min(
+    maxTimeoutS,
+    Math.max(1, Math.floor(options.defaultTimeoutS ?? 120))
+  );
+  const maxCaptureBytes = Math.max(
+    4096,
+    Math.floor(options.maxCaptureBytes ?? 1_048_576)
+  );
+  const shellBin = options.shell ?? "/bin/bash";
+  const cwd = options.cwd ?? process.cwd();
+
+  return {
+    defaultTimeoutS,
+    exec: (command, timeoutS) =>
+      Effect.tryPromise({
+        catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+        try: () =>
+          runSpawnedShellCommand({
+            clampedTimeoutS: Math.min(
+              maxTimeoutS,
+              Math.max(1, Math.floor(timeoutS))
+            ),
+            command,
+            cwd,
+            env: filterShellEnv(process.env, options.envPolicy),
+            maxCaptureBytes,
+            shellBin,
+          }),
+      }),
+    maxTimeoutS,
+    ...(options.preExec === undefined ? {} : { preExec: options.preExec }),
+  };
+};
+
+const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
+  try {
+    if (child.pid !== undefined) {
+      process.kill(-child.pid, "SIGKILL");
+      return;
+    }
+  } catch {
+    // Fall back to direct child kill.
+  }
+  try {
+    child.kill("SIGKILL");
+  } catch {
+    // Process already exited.
+  }
+};
+
+const formatShellCloseResult = (params: {
+  readonly chunks: readonly Buffer[];
+  readonly clampedTimeoutS: number;
+  readonly code: number | null;
+  readonly durationMs: number;
+  readonly killed: boolean;
+  readonly maxCaptureBytes: number;
+  readonly overflowed: boolean;
+}): ShellExecResult => {
+  const rawText = Buffer.concat(params.chunks).toString("utf8");
+  const overflowNote = params.overflowed
+    ? `\n[capture capped at ${params.maxCaptureBytes} bytes]`
+    : "";
+  const footer = params.killed
+    ? `[killed after ${params.clampedTimeoutS}s timeout]`
+    : `[exit ${params.code ?? 1}, ${(params.durationMs / 1000).toFixed(2)}s]`;
+  const body = `${rawText}${overflowNote}`.trimEnd();
+  return {
+    durationMs: params.durationMs,
+    exitCode: params.killed ? 124 : (params.code ?? 1),
+    killed: params.killed,
+    output: body.length > 0 ? `${body}\n${footer}` : footer,
+  };
+};
+
+const runSpawnedShellCommand = (params: {
+  readonly clampedTimeoutS: number;
+  readonly command: string;
+  readonly cwd: string;
+  readonly env: Record<string, string>;
+  readonly maxCaptureBytes: number;
+  readonly shellBin: string;
+}): Promise<ShellExecResult> =>
+  new Promise<ShellExecResult>((resolvePromise, rejectPromise) => {
+    const startedAt = Date.now();
+    const child = spawn(params.shellBin, ["-lc", params.command], {
+      cwd: params.cwd,
+      detached: true,
+      env: params.env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    let overflowed = false;
+    const collect = (chunk: Buffer) => {
+      const remaining = params.maxCaptureBytes - totalBytes;
+      if (remaining <= 0) {
+        overflowed = true;
+        return;
+      }
+      const slice =
+        chunk.length <= remaining ? chunk : chunk.subarray(0, remaining);
+      chunks.push(slice);
+      totalBytes += slice.length;
+      if (chunk.length > remaining) {
+        overflowed = true;
+      }
+    };
+    child.stdout.on("data", collect);
+    child.stderr.on("data", collect);
+
+    let killed = false;
+    const timer = setTimeout(() => {
+      killed = true;
+      killShellProcessGroup(child);
+    }, params.clampedTimeoutS * 1000);
+
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      rejectPromise(err);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolvePromise(
+        formatShellCloseResult({
+          chunks,
+          clampedTimeoutS: params.clampedTimeoutS,
+          code,
+          durationMs: Math.max(0, Date.now() - startedAt),
+          killed,
+          maxCaptureBytes: params.maxCaptureBytes,
+          overflowed,
+        })
+      );
+    });
+  });
 
 /** Virtual in-memory workspace adapter (for sandboxes, edge runtimes, and tests). */
 export const createMemoryWorkspace = (
@@ -376,15 +652,22 @@ export interface AgentContractVerification {
 }
 
 export interface AgentHostOptions {
+  readonly autoCompactMode?: AgentAutoCompactMode;
   readonly codelet?: CodeletAdapter;
   readonly compactThreshold?: number;
   readonly contextLimit?: number;
+  readonly contextWindow?: number;
   readonly l0MaxChars?: number;
   readonly l0MaxEntries?: number;
   readonly maxRetrievalRows?: number;
+  readonly maxSpillBytes?: number;
+  readonly maxSpillEntries?: number;
   readonly maxToolOutputChars?: number;
   readonly model?: ModelAdapter;
+  readonly nowMs?: () => number;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly queryLimits?: ExecutionLimits;
+  readonly shell?: ShellAdapter;
   readonly store?: JournalStore;
   readonly workspace?: WorkspaceAdapter;
 }
@@ -410,6 +693,9 @@ export interface AgentHost {
     readonly trainCheckpoints: readonly ConsolidationCheckpoint[];
     readonly variants: readonly ConsolidationVariant[];
   }) => Promise<ConsolidationResult>;
+  readonly curateContext: (
+    request: ContextCurationRequest
+  ) => ContextCurationResult;
   readonly forkSubagent: (name?: string) => Promise<{
     readonly branch: Branch;
     readonly host: AgentHost;
@@ -422,6 +708,7 @@ export interface AgentHost {
     readonly entries: readonly AgentL0Entry[];
     readonly evictedCount: number;
   };
+  readonly getResourceMeter: () => AgentResourceMeter;
   readonly getStatus: () => AgentStatus;
   readonly getUsageSummary: () => AgentUsageSummary;
   readonly journal: JournaledDatabase;
@@ -450,6 +737,11 @@ export interface AgentHost {
     readonly ok: boolean;
     readonly revision: number;
     readonly value?: unknown;
+  };
+  readonly requestOverflowCompaction: (upTo?: number) => {
+    readonly ok: boolean;
+    readonly revision: number;
+    readonly upTo: number;
   };
   readonly submitUserMessage: (
     text: string,
@@ -569,6 +861,22 @@ export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
         [
           [
             "boolean/and",
+            ["=", "action", "finish_curate"],
+            ["=", "s", "tooling"],
+          ],
+          "inferring",
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "overflow_compact"],
+            ["=", "s", "inferring"],
+          ],
+          "compacting",
+        ],
+        [
+          [
+            "boolean/and",
             ["=", "action", "finish_reply"],
             ["=", "s", "inferring"],
           ],
@@ -610,6 +918,8 @@ export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
             "request_tool",
             "finish_tool_infer",
             "finish_tool_compact",
+            "finish_curate",
+            "overflow_compact",
             "finish_reply",
           ],
           init: ["array/make", "idle"],
@@ -929,16 +1239,63 @@ const DEFAULT_QUERY_LIMITS: ExecutionLimits = {
   maxSteps: 50_000,
 };
 
-const capToolOutput = (value: unknown, maxChars: number): unknown => {
+export interface MiddleTruncateOptions {
+  readonly maxChars: number;
+  readonly onSpill?: (spillId: string, fullText: string) => void;
+  readonly spillId?: string;
+}
+
+/**
+ * Uniform head+tail middle truncation preserving both leading context and
+ * trailing exit codes/diagnostics, with an optional lossless spill callback.
+ */
+export const truncateMiddleWithSpill = (
+  value: unknown,
+  options: MiddleTruncateOptions
+): unknown => {
+  const maxChars = Math.max(16, Math.floor(options.maxChars));
   const serialized =
     typeof value === "string" ? value : JSON.stringify(value ?? null);
   if (serialized.length <= maxChars) {
     return value;
   }
-  const makeEnvelope = (previewLen: number) => ({
+  const spillId = options.spillId;
+  if (spillId !== undefined && options.onSpill !== undefined) {
+    options.onSpill(spillId, serialized);
+  }
+  const spillRef =
+    spillId === undefined
+      ? ""
+      : `; full output in tool_output_spill("${spillId}")`;
+  const makeTextPreview = (keepBudget: number): string => {
+    const budget = Math.max(0, keepBudget);
+    const headLen = Math.ceil(budget / 2);
+    const tailLen = Math.floor(budget / 2);
+    const removed = Math.max(0, serialized.length - headLen - tailLen);
+    const marker = `\n…[${removed} chars truncated${spillRef}]…\n`;
+    if (budget === 0) {
+      return marker.slice(0, maxChars);
+    }
+    return `${serialized.slice(0, headLen)}${marker}${serialized.slice(serialized.length - tailLen)}`;
+  };
+  if (typeof value === "string") {
+    let lo = 0;
+    let hi = Math.max(0, maxChars);
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (makeTextPreview(mid).length <= maxChars) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return makeTextPreview(lo);
+  }
+  const makeEnvelope = (keepBudget: number) => ({
     maxChars,
     originalChars: serialized.length,
-    preview: serialized.slice(0, Math.max(0, previewLen)),
+    preview: makeTextPreview(keepBudget),
+    ...(spillId === undefined ? {} : { spillId }),
     truncated: true,
   });
   let hi = Math.max(0, maxChars);
@@ -998,15 +1355,82 @@ const buildAgentHost = (
   options: {
     readonly codelet?: CodeletAdapter;
     readonly contextLimit: number;
+    readonly contextWindow?: number;
     readonly l0MaxChars: number;
     readonly l0MaxEntries: number;
     readonly maxRetrievalRows: number;
+    readonly maxSpillBytes: number;
+    readonly maxSpillEntries: number;
     readonly maxToolOutputChars: number;
     readonly model: ModelAdapter;
+    readonly nowMs: () => number;
+    readonly pricingPerMillionTokens?: AgentModelPricing;
     readonly queryLimits: ExecutionLimits;
+    readonly shell?: ShellAdapter;
     readonly workspace: WorkspaceAdapter;
   }
 ): AgentHost => {
+  const startedAtMs = options.nowMs();
+  let spillCounter = 0;
+  const spillOrder: { readonly bytes: number; readonly id: string }[] = [];
+  let totalSpillBytes = 0;
+
+  const recordToolSpill = (
+    toolName: string,
+    spillId: string,
+    fullText: string
+  ): void => {
+    const clipped =
+      fullText.length > options.maxSpillBytes
+        ? fullText.slice(0, options.maxSpillBytes)
+        : fullText;
+    const forms: unknown[] = [];
+    while (
+      spillOrder.length >= options.maxSpillEntries ||
+      (spillOrder.length > 0 &&
+        totalSpillBytes + clipped.length > options.maxSpillBytes)
+    ) {
+      const oldest = spillOrder.shift();
+      if (oldest === undefined) {
+        break;
+      }
+      totalSpillBytes = Math.max(0, totalSpillBytes - oldest.bytes);
+      forms.push([
+        "retract",
+        ["tool_output_spill", oldest.id, "?t", "?n", "?c"],
+        { where: ["tool_output_spill", oldest.id, "?t", "?n", "?c"] },
+      ]);
+    }
+    forms.push([
+      "fact",
+      [
+        "tool_output_spill",
+        spillId,
+        quoteData(toolName),
+        fullText.length,
+        quoteData(clipped),
+      ],
+    ]);
+    try {
+      Effect.runSync(journal.commit(["begin", ...forms]));
+      spillOrder.push({ bytes: clipped.length, id: spillId });
+      totalSpillBytes += clipped.length;
+    } catch {
+      // Spill persistence is best-effort and must never fail the primary tool act.
+    }
+  };
+
+  const capAndSpillOutput = (toolName: string, value: unknown): unknown => {
+    spillCounter += 1;
+    const spillId = `spill:${toolName}:${journal.revision}:${spillCounter}`;
+    return truncateMiddleWithSpill(value, {
+      maxChars: options.maxToolOutputChars,
+      onSpill: (id, fullText) => {
+        recordToolSpill(toolName, id, fullText);
+      },
+      spillId,
+    });
+  };
   const nextMessageSeq = (): number => {
     const rows = Effect.runSync(
       journal.read(["find", "?s", ["latest_msg_seq", "?s"]])
@@ -1301,6 +1725,151 @@ const buildAgentHost = (
     };
   };
 
+  const getResourceMeter = (): AgentResourceMeter => {
+    const usage = getUsageSummary();
+    const tokens = Effect.runSync(
+      journal.read(["find", "?t", ["active_tokens", "?t"]])
+    ) as readonly number[];
+    const activeTokens = tokens[0] ?? 0;
+    const elapsedSeconds = Math.max(
+      0,
+      Math.round(((options.nowMs() - startedAtMs) / 1000) * 10) / 10
+    );
+    const cacheHitPercent =
+      usage.promptTokens > 0
+        ? Math.round((usage.cachedTokens / usage.promptTokens) * 1000) / 10
+        : 0;
+    let costUsd: number | undefined;
+    if (options.pricingPerMillionTokens !== undefined) {
+      const uncachedPrompt = Math.max(
+        0,
+        usage.promptTokens - usage.cachedTokens
+      );
+      const rawUsd =
+        (uncachedPrompt * options.pricingPerMillionTokens.input +
+          usage.cachedTokens * options.pricingPerMillionTokens.cachedInput +
+          usage.completionTokens * options.pricingPerMillionTokens.output) /
+        1_000_000;
+      costUsd = Math.round(rawUsd * 10_000) / 10_000;
+    }
+    return {
+      activeTokens,
+      cacheHitPercent,
+      ...(options.contextWindow === undefined
+        ? {}
+        : { contextWindow: options.contextWindow }),
+      ...(costUsd === undefined ? {} : { costUsd }),
+      elapsedSeconds,
+      totalCachedTokens: usage.cachedTokens,
+      totalCompletionTokens: usage.completionTokens,
+      totalPromptTokens: usage.promptTokens,
+      totalReasoningTokens: usage.reasoningTokens,
+      turn: usage.calls + 1,
+    };
+  };
+
+  const buildCurationForms = (
+    request: ContextCurationRequest,
+    seqs: readonly number[]
+  ): { readonly error?: string; readonly forms: readonly unknown[] } => {
+    if (request.action === "omit") {
+      const reason = request.reason ?? "curated";
+      return {
+        forms: seqs.map((seq) => [
+          "fact",
+          ["context_omit", seq, quoteData(reason)],
+        ]),
+      };
+    }
+    if (request.action === "replace") {
+      const summary = request.summary ?? "";
+      if (summary.trim().length === 0) {
+        return {
+          error: "context-curate replace requires a non-empty summary.",
+          forms: [],
+        };
+      }
+      const summaryTokens = estimateTokens(summary);
+      return {
+        forms: seqs.flatMap((seq) => [
+          [
+            "retract",
+            ["context_omit", seq, "?r"],
+            { where: ["context_omit", seq, "?r"] },
+          ],
+          ["fact", ["context_replace", seq, quoteData(summary), summaryTokens]],
+        ]),
+      };
+    }
+    return {
+      forms: seqs.flatMap((seq) => [
+        [
+          "retract",
+          ["context_omit", seq, "?r"],
+          { where: ["context_omit", seq, "?r"] },
+        ],
+        [
+          "retract",
+          ["context_replace", seq, "?s", "?t"],
+          { where: ["context_replace", seq, "?s", "?t"] },
+        ],
+      ]),
+    };
+  };
+
+  const curateContext = (
+    request: ContextCurationRequest
+  ): ContextCurationResult => {
+    const seqs = [...new Set(request.seqs)]
+      .filter((s) => Number.isInteger(s) && s > 0)
+      .sort((a, b) => a - b);
+    if (seqs.length === 0) {
+      return {
+        action: request.action,
+        activeTokens: getStatus().activeTokens,
+        error: "context-curate requires at least one positive integer seq.",
+        ok: false,
+        revision: journal.revision,
+        seqs,
+      };
+    }
+    const built = buildCurationForms(request, seqs);
+    if (built.error !== undefined) {
+      return {
+        action: request.action,
+        activeTokens: getStatus().activeTokens,
+        error: built.error,
+        ok: false,
+        revision: journal.revision,
+        seqs,
+      };
+    }
+    const committed = commitMemory(["begin", ...built.forms]);
+    return {
+      action: request.action,
+      activeTokens: getStatus().activeTokens,
+      ...(committed.error === undefined ? {} : { error: committed.error }),
+      ok: committed.ok,
+      revision: committed.revision,
+      seqs,
+    };
+  };
+
+  const requestOverflowCompaction = (upTo?: number) => {
+    const latestRows = Effect.runSync(
+      journal.read(["find", "?s", ["latest_msg_seq", "?s"]])
+    ) as readonly number[];
+    const targetUpTo = upTo ?? latestRows[0] ?? 0;
+    if (targetUpTo <= 0) {
+      return { ok: false, revision: journal.revision, upTo: 0 };
+    }
+    const res = commitMemory([
+      "fact",
+      ["overflow_compaction_requested", targetUpTo],
+    ]);
+    return { ok: res.ok, revision: res.revision, upTo: targetUpTo };
+  };
+
   const boundedLimit = (raw: unknown, fallback = 20): number => {
     const parsed =
       typeof raw === "number" && Number.isFinite(raw) ? raw : fallback;
@@ -1327,9 +1896,9 @@ const buildAgentHost = (
       ],
       { limit, order: "seq" },
     ]);
-    return capToolOutput(
-      res.ok ? { fromSeq, limit, messages: res.value, toSeq } : res,
-      options.maxToolOutputChars
+    return capAndSpillOutput(
+      "log-read",
+      res.ok ? { fromSeq, limit, messages: res.value, toSeq } : res
     );
   };
 
@@ -1361,10 +1930,84 @@ const buildAgentHost = (
       ],
       { limit, order: "seq" },
     ]);
-    return capToolOutput(
-      res.ok ? { fromSeq, limit, messages: res.value, sessionId, toSeq } : res,
-      options.maxToolOutputChars
+    return capAndSpillOutput(
+      "sessions-read",
+      res.ok ? { fromSeq, limit, messages: res.value, sessionId, toSeq } : res
     );
+  };
+
+  const runShellExec = (
+    args: Readonly<Record<string, unknown>>
+  ): Effect.Effect<unknown, Error> => {
+    const shell = options.shell;
+    if (shell === undefined) {
+      return Effect.fail(
+        new Error(
+          "shell-exec is disabled: configure an explicit opt-in ShellAdapter on createAgentHost."
+        )
+      );
+    }
+    const command = String(args.command ?? "");
+    if (command.trim().length === 0) {
+      return Effect.fail(new Error("shell-exec requires a non-empty command."));
+    }
+    const rawTimeout = args.timeout_s ?? args.timeoutS;
+    let timeoutS = shell.defaultTimeoutS;
+    if (rawTimeout !== undefined && rawTimeout !== null) {
+      const parsed = Number(rawTimeout);
+      if (
+        !Number.isFinite(parsed) ||
+        parsed < 1 ||
+        parsed > shell.maxTimeoutS
+      ) {
+        return Effect.fail(
+          new Error(
+            `shell-exec timeout_s must be between 1 and ${shell.maxTimeoutS} seconds (got ${String(rawTimeout)}).`
+          )
+        );
+      }
+      timeoutS = Math.floor(parsed);
+    }
+    if (shell.preExec !== undefined) {
+      const blockedReason = shell.preExec(command);
+      if (blockedReason !== undefined) {
+        return Effect.fail(
+          new Error(`shell-exec blocked by preExec policy: ${blockedReason}`)
+        );
+      }
+    }
+    return Effect.map(shell.exec(command, timeoutS), (res) =>
+      capAndSpillOutput("shell-exec", res.output)
+    );
+  };
+
+  const runContextCurate = (args: Readonly<Record<string, unknown>>) => {
+    const rawAction = String(args.action ?? "");
+    if (
+      rawAction !== "omit" &&
+      rawAction !== "replace" &&
+      rawAction !== "restore"
+    ) {
+      return {
+        action: "omit" as const,
+        activeTokens: getStatus().activeTokens,
+        error: `Unsupported context-curate action "${rawAction}". Expected "omit", "replace", or "restore".`,
+        ok: false,
+        revision: journal.revision,
+        seqs: [] as readonly number[],
+      };
+    }
+    const seqs = Array.isArray(args.seqs)
+      ? args.seqs.map((n) => Number(n))
+      : [];
+    const summary = typeof args.summary === "string" ? args.summary : undefined;
+    const reason = typeof args.reason === "string" ? args.reason : undefined;
+    return curateContext({
+      action: rawAction,
+      ...(reason === undefined ? {} : { reason }),
+      seqs,
+      ...(summary === undefined ? {} : { summary }),
+    });
   };
 
   const runTool = (
@@ -1373,28 +2016,58 @@ const buildAgentHost = (
   ): Effect.Effect<unknown, Error> => {
     switch (tool) {
       case "read-file":
-        return options.workspace.readFile(String(args.path ?? ""));
+        return Effect.map(
+          options.workspace.readFile(String(args.path ?? "")),
+          (content) => capAndSpillOutput("read-file", content)
+        );
       case "read-directory":
-        return options.workspace.readDirectory(String(args.path ?? "."));
+        return Effect.map(
+          options.workspace.readDirectory(String(args.path ?? ".")),
+          (entries) => capAndSpillOutput("read-directory", entries)
+        );
       case "edit-file":
-        return options.workspace.editFile(
-          String(args.path ?? ""),
-          String(args["old-string"] ?? args.oldString ?? ""),
-          String(args["new-string"] ?? args.newString ?? "")
+        return Effect.map(
+          options.workspace.editFile(
+            String(args.path ?? ""),
+            String(args["old-string"] ?? args.oldString ?? ""),
+            String(args["new-string"] ?? args.newString ?? "")
+          ),
+          (updated) => capAndSpillOutput("edit-file", updated)
         );
       case "lion-check":
         return Effect.succeed(
-          checkLion(args.programJson, args.applyFixes === true)
+          capAndSpillOutput(
+            "lion-check",
+            checkLion(args.programJson, args.applyFixes === true)
+          )
         );
+      case "lion-eval":
+        return Effect.succeed(
+          capAndSpillOutput(
+            "lion-eval",
+            queryMemory(args.programJson ?? args.program)
+          )
+        );
+      case "context-curate":
+        return Effect.succeed(runContextCurate(args));
+      case "shell-exec":
+        return runShellExec(args);
       case "memory-commit":
-        return Effect.succeed(commitMemory(args.programJson));
+        return Effect.succeed(
+          capAndSpillOutput("memory-commit", commitMemory(args.programJson))
+        );
       case "memory-preview":
-        return Effect.succeed(previewAssuming(args.changesJson, args.goalJson));
+        return Effect.succeed(
+          capAndSpillOutput(
+            "memory-preview",
+            previewAssuming(args.changesJson, args.goalJson)
+          )
+        );
       case "memory-query":
         return Effect.succeed(
-          capToolOutput(
-            queryMemory(args.programJson ?? args.program),
-            options.maxToolOutputChars
+          capAndSpillOutput(
+            "memory-query",
+            queryMemory(args.programJson ?? args.program)
           )
         );
       case "log-search": {
@@ -1402,14 +2075,14 @@ const buildAgentHost = (
         const query = String(args.query ?? "");
         const limit = boundedLimit(args.limit);
         return Effect.succeed(
-          capToolOutput(
+          capAndSpillOutput(
+            "log-search",
             queryMemory([
               "db/search",
               quoteData(relation),
               quoteData(query),
               { limit },
-            ]),
-            options.maxToolOutputChars
+            ])
           )
         );
       }
@@ -1432,13 +2105,14 @@ const buildAgentHost = (
                 opts,
               ];
         return Effect.succeed(
-          capToolOutput(queryMemory(program), options.maxToolOutputChars)
+          capAndSpillOutput("log-describe", queryMemory(program))
         );
       }
       case "sessions-list": {
         const limit = boundedLimit(args.limit);
         return Effect.succeed(
-          capToolOutput(
+          capAndSpillOutput(
+            "sessions-list",
             queryMemory([
               "query",
               [
@@ -1450,8 +2124,7 @@ const buildAgentHost = (
                 "?summary",
               ],
               { limit, order: "-started_at" },
-            ]),
-            options.maxToolOutputChars
+            ])
           )
         );
       }
@@ -1459,14 +2132,14 @@ const buildAgentHost = (
         const query = String(args.query ?? "");
         const limit = boundedLimit(args.limit);
         return Effect.succeed(
-          capToolOutput(
+          capAndSpillOutput(
+            "sessions-search",
             queryMemory([
               "db/search",
               quoteData("session_message"),
               quoteData(query),
               { limit },
-            ]),
-            options.maxToolOutputChars
+            ])
           )
         );
       }
@@ -1609,6 +2282,7 @@ const buildAgentHost = (
           frozenEpoch
         );
         frozenEpoch = epoch;
+        const resourceMeter = getResourceMeter();
         return yield* options.model.generate({
           ...(codelets.length === 0 ? {} : { codelets }),
           ...(ctx.compactionSummary === undefined
@@ -1621,6 +2295,7 @@ const buildAgentHost = (
           memoryDelta,
           messages,
           notes,
+          resourceMeter,
           turnSeq,
         });
       }),
@@ -2118,9 +2793,11 @@ const buildAgentHost = (
     checkLion,
     commitMemory,
     consolidateMemory,
+    curateContext,
     forkSubagent,
     getContext,
     getL0Context,
+    getResourceMeter,
     getStatus,
     getUsageSummary,
     journal,
@@ -2128,10 +2805,44 @@ const buildAgentHost = (
     previewAssuming,
     previewNextActs,
     queryMemory,
+    requestOverflowCompaction,
     submitUserMessage,
     verifyContract,
     watchStatus,
   };
+};
+
+const resolveHostBuildOptions = (opts: AgentHostOptions) => ({
+  ...(opts.codelet === undefined ? {} : { codelet: opts.codelet }),
+  contextLimit: opts.contextLimit ?? 40,
+  ...(opts.contextWindow === undefined
+    ? {}
+    : { contextWindow: opts.contextWindow }),
+  l0MaxChars: opts.l0MaxChars ?? 25_000,
+  l0MaxEntries: opts.l0MaxEntries ?? 20,
+  maxRetrievalRows: opts.maxRetrievalRows ?? 25,
+  maxSpillBytes: opts.maxSpillBytes ?? 524_288,
+  maxSpillEntries: opts.maxSpillEntries ?? 32,
+  maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
+  model: opts.model ?? defaultModelAdapter,
+  nowMs: opts.nowMs ?? Date.now,
+  ...(opts.pricingPerMillionTokens === undefined
+    ? {}
+    : { pricingPerMillionTokens: opts.pricingPerMillionTokens }),
+  queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
+  ...(opts.shell === undefined ? {} : { shell: opts.shell }),
+  workspace: opts.workspace ?? createNodeWorkspace(),
+});
+
+const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] => {
+  const facts: unknown[] = [];
+  if (opts.compactThreshold !== undefined) {
+    facts.push(["config", "compact_threshold", opts.compactThreshold]);
+  }
+  if (opts.autoCompactMode !== undefined) {
+    facts.push(["config", "auto_compact_mode", opts.autoCompactMode]);
+  }
+  return facts;
 };
 
 /** Creates a declarative, journaled Lion `AgentHost`. */
@@ -2142,26 +2853,16 @@ export const createAgentHost = (
     const opts: AgentHostOptions = isJournalStore(storeOrOptions)
       ? { store: storeOrOptions }
       : (storeOrOptions ?? {});
-    const store = opts.store ?? new MemoryJournalStore();
-    const journal = yield* openJournal(store, stdlib);
+    const journal = yield* openJournal(
+      opts.store ?? new MemoryJournalStore(),
+      stdlib
+    );
     if (journal.revision === 0) {
       yield* journal.commit(AGENT_HARNESS_PROGRAM);
-      if (opts.compactThreshold !== undefined) {
-        yield* journal.commit([
-          "fact",
-          ["config", "compact_threshold", opts.compactThreshold],
-        ]);
+      const configFacts = buildInitialConfigFacts(opts);
+      if (configFacts.length > 0) {
+        yield* journal.commit(["fact", ...configFacts]);
       }
     }
-    return buildAgentHost(journal, {
-      ...(opts.codelet === undefined ? {} : { codelet: opts.codelet }),
-      contextLimit: opts.contextLimit ?? 40,
-      l0MaxChars: opts.l0MaxChars ?? 25_000,
-      l0MaxEntries: opts.l0MaxEntries ?? 20,
-      maxRetrievalRows: opts.maxRetrievalRows ?? 25,
-      maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
-      model: opts.model ?? defaultModelAdapter,
-      queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
-      workspace: opts.workspace ?? createNodeWorkspace(),
-    });
+    return buildAgentHost(journal, resolveHostBuildOptions(opts));
   });

@@ -1,0 +1,97 @@
+{
+  "module": "site-runtime-example-speed-kernel",
+  "target": "packages/site-runtime/src/example-speed-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified pure example speed budget and staggered retry timing kernel for @lionlang/site-runtime.",
+  "constants": [
+    {
+      "name": "HARD_WALL_EXAMPLE_MS",
+      "doc": "Hard wall-clock ceiling so genuinely hung examples fail even if idle on CPU.",
+      "type": "number",
+      "value": 15000
+    }
+  ],
+  "functions": [
+    {
+      "name": "effectiveExampleMs",
+      "doc": "Uses process CPU time when wall-clock time is within HARD_WALL_EXAMPLE_MS and cpuMs > 0.",
+      "params": [
+        ["wallMs", "number"],
+        ["cpuMs", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/greaterThan", "wallMs", "HARD_WALL_EXAMPLE_MS"], "wallMs"],
+        [["number/greaterThan", "cpuMs", 0], ["number/min", "wallMs", "cpuMs"]],
+        ["else", "wallMs"]
+      ]
+    },
+    {
+      "name": "slowExampleRetryDelayMs",
+      "doc": "Staggered retry delay in milliseconds between slow-example retries.",
+      "params": [["attempt", "number"]],
+      "returns": "number",
+      "body": [
+        "number/multiply",
+        ["number/max", 1, ["number/add", "attempt", 1]],
+        150
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "effectiveExampleMs never exceeds wallMs and preserves hung wallMs above HARD_WALL_EXAMPLE_MS",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?wall", "?cpu"],
+          [
+            "and",
+            ["schema/fits?", "?wall", "value/integer?"],
+            ["schema/fits?", "?cpu", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?wall", 0],
+            ["number/greaterThanOrEqualTo", "?cpu", 0],
+            [
+              "or",
+              ["number/greaterThan", ["effectiveExampleMs", "?wall", "?cpu"], "?wall"],
+              [
+                "and",
+                ["number/greaterThan", "?wall", "HARD_WALL_EXAMPLE_MS"],
+                ["not", ["=", ["effectiveExampleMs", "?wall", "?cpu"], "?wall"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "slowExampleRetryDelayMs is always at least 150ms and strictly increasing for non-negative attempts",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?attempt"],
+          [
+            "and",
+            ["schema/fits?", "?attempt", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["slowExampleRetryDelayMs", "?attempt"], 150],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?attempt", 0],
+                [
+                  "number/lessThanOrEqualTo",
+                  ["slowExampleRetryDelayMs", ["number/add", "?attempt", 1]],
+                  ["slowExampleRetryDelayMs", "?attempt"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

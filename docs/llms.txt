@@ -4,7 +4,7 @@
 
 Full reference in one file: https://lionlang.dev/llms-full.txt
 Interactive documentation: https://lionlang.dev/docs.html
-Research runs archive: https://lionlang.dev/research.html
+Research runs (live Lion UI): https://lionlang.dev/research.html
 Changelog: https://lionlang.dev/changelog.html
 Repository: https://github.com/andrueandersoncs/lion
 

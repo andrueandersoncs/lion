@@ -35,6 +35,7 @@ import {
   type ReachMapLike,
 } from "./reach-health.ts";
 import { REPOSITORY, type Source } from "./sources.ts";
+import { listSpecFilesRecursive } from "./spec-manifest.ts";
 import { messagesIn } from "./vocabulary.ts";
 
 export interface WorkspacePackageFact {
@@ -867,9 +868,9 @@ const referencedSpecSymbols = (spec: RawSpecJson): readonly string[] => {
   return names;
 };
 
-const analyzeSpecFile = (specsDir: string, name: string) => {
-  const relPath = `specs/${name}`;
-  const spec = readJsonFile<RawSpecJson>(join(specsDir, name));
+const analyzeSpecFile = (repoRoot: string, absPath: string) => {
+  const relPath = relative(repoRoot, absPath).replaceAll("\\", "/");
+  const spec = readJsonFile<RawSpecJson>(absPath);
   const fns = spec.functions ?? [];
   const runtimeOnlyCount = fns.filter((fn) => fn.runtimeOnly === true).length;
   const verifiableCount = fns.length - runtimeOnlyCount;
@@ -905,17 +906,14 @@ const analyzeSpecFile = (specsDir: string, name: string) => {
 };
 
 const collectSpecVerificationData = (repoRoot: string) => {
-  const specsDir = join(repoRoot, "specs");
-  if (!existsSync(specsDir)) {
+  const files = listSpecFilesRecursive(repoRoot);
+  if (files.length === 0) {
     return {
       specModules: [] as SpecModuleFact[],
       specTheorems: [] as SpecTheoremFact[],
       specTotals: undefined as SpecTotalsFact | undefined,
     };
   }
-  const files = readdirSync(specsDir)
-    .filter((name) => name.endsWith(".lion.json"))
-    .sort();
 
   const specModules: SpecModuleFact[] = [];
   const specTheorems: SpecTheoremFact[] = [];
@@ -924,8 +922,8 @@ const collectSpecVerificationData = (repoRoot: string) => {
   let groundedTheorems = 0;
   let universalTheorems = 0;
 
-  for (const name of files) {
-    const analyzed = analyzeSpecFile(specsDir, name);
+  for (const absPath of files) {
+    const analyzed = analyzeSpecFile(repoRoot, absPath);
     specModules.push(analyzed.moduleFact);
     specTheorems.push(...analyzed.theorems);
     if (analyzed.moduleFact.tier === "verified-kernel") {

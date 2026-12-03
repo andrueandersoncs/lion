@@ -16,6 +16,12 @@
  *   non-escalating delegation when creating child keys.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  defaultTagForCode as defaultTagForCodeKernel,
+  effectiveRetryable,
+  isLoopbackHostNormalized,
+  mapTagToErrorCode as mapTagToErrorCodeKernel,
+} from "./admission-kernel.ts";
 
 export const DEFAULT_MAX_BODY_BYTES = 64 * 1024 * 1024;
 export const DEFAULT_MAX_CONCURRENT_REQUESTS = 16;
@@ -87,9 +93,12 @@ export class ApiError extends Error {
     this.status = spec.status;
     this.details = options.details ?? {};
     const outcomeUnknown = this.details.outcome === "unknown";
-    this.retryable = outcomeUnknown
-      ? false
-      : (options.retryable ?? spec.retryable);
+    this.retryable = effectiveRetryable(
+      outcomeUnknown,
+      options.retryable !== undefined,
+      options.retryable ?? false,
+      options.code
+    );
     this.retryAfterMs = this.retryable
       ? (options.retryAfterMs ?? DEFAULT_RETRY_AFTER_MS)
       : undefined;
@@ -97,56 +106,11 @@ export class ApiError extends Error {
   }
 }
 
-export const defaultTagForCode = (code: ErrorCode): string => {
-  switch (code) {
-    case "conflict":
-      return "ConflictError";
-    case "forbidden":
-      return "PermissionError";
-    case "not_found":
-      return "NotFoundError";
-    case "overloaded":
-    case "rate_limited":
-      return "ResourceLimitError";
-    case "payload_too_large":
-      return "PayloadTooLargeError";
-    case "service_unavailable":
-      return "ServiceUnavailableError";
-    case "unauthorized":
-      return "UnauthorizedError";
-    case "unknown_outcome":
-      return "UnknownOutcomeError";
-    case "internal_error":
-      return "InternalError";
-    default:
-      return "BadRequestError";
-  }
-};
+export const defaultTagForCode = (code: ErrorCode): string =>
+  defaultTagForCodeKernel(code);
 
-export const mapTagToErrorCode = (tag: string): ErrorCode => {
-  switch (tag) {
-    case "ConflictError":
-      return "conflict";
-    case "PermissionError":
-      return "forbidden";
-    case "ResourceLimitError":
-      return "rate_limited";
-    case "NotFoundError":
-      return "not_found";
-    case "UnauthorizedError":
-      return "unauthorized";
-    case "PayloadTooLargeError":
-      return "payload_too_large";
-    case "OverloadedError":
-      return "overloaded";
-    case "ServiceUnavailableError":
-      return "service_unavailable";
-    case "UnknownOutcomeError":
-      return "unknown_outcome";
-    default:
-      return "bad_request";
-  }
-};
+export const mapTagToErrorCode = (tag: string): ErrorCode =>
+  mapTagToErrorCodeKernel(tag) as ErrorCode;
 
 export const toErrorBody = (options: {
   readonly code: ErrorCode;
@@ -164,9 +128,12 @@ export const toErrorBody = (options: {
   const spec = ERROR_CODES[options.code];
   const details = options.details ?? {};
   const outcomeUnknown = details.outcome === "unknown";
-  const retryable = outcomeUnknown
-    ? false
-    : (options.retryable ?? spec.retryable);
+  const retryable = effectiveRetryable(
+    outcomeUnknown,
+    options.retryable !== undefined,
+    options.retryable ?? false,
+    options.code
+  );
   const retryAfterMs = retryable
     ? Math.max(1, Math.floor(options.retryAfterMs ?? DEFAULT_RETRY_AFTER_MS))
     : undefined;
@@ -187,15 +154,8 @@ export const toErrorBody = (options: {
   };
 };
 
-export const isLoopbackHost = (host: string): boolean => {
-  const normalized = host.trim().toLowerCase();
-  return (
-    normalized === "127.0.0.1" ||
-    normalized === "localhost" ||
-    normalized === "::1" ||
-    normalized === "[::1]"
-  );
-};
+export const isLoopbackHost = (host: string): boolean =>
+  isLoopbackHostNormalized(host.trim().toLowerCase());
 
 export interface FairSemaphoreOptions {
   readonly maxConcurrent?: number;

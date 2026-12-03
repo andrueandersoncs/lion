@@ -28,6 +28,10 @@ import {
 } from "./src/merge-driver.ts";
 import { generatedPathsOf, isGeneratedPath } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
+import {
+  buildSpecTargetManifest,
+  SPEC_TARGETS_MANIFEST_FILE,
+} from "./src/spec-manifest.ts";
 
 const argv = process.argv.slice(2);
 const mode = argv[0];
@@ -81,6 +85,27 @@ const syncStaleBuiltDist = (root: string): void => {
   }
 };
 
+const runExtractIfNeeded = (
+  root: string,
+  paths: readonly string[],
+  kind: string
+): void => {
+  const specTargets = new Set<string>(buildSpecTargetManifest(root).targets);
+  const needsExtract = paths.some(
+    (p) => p === SPEC_TARGETS_MANIFEST_FILE || specTargets.has(p)
+  );
+  if (!needsExtract) {
+    return;
+  }
+  console.log(
+    `[lion-generated] Re-extracting spec targets after ${kind} (${paths.join(", ")})...`
+  );
+  const code = runChecked("bun", ["run", "extract"]);
+  if (code !== 0) {
+    process.exit(code);
+  }
+};
+
 const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
   const root = activeRoot();
   const gitDir = resolveGitDir(root);
@@ -96,6 +121,7 @@ const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
   ) {
     return;
   }
+  runExtractIfNeeded(root, paths, kind);
   const actions = regenActionsFor(paths);
   if (actions.docs) {
     console.log(

@@ -1,0 +1,1468 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/html/2612.02442v1"
+   ],
+   [
+    "quote",
+    "Freehand: The Bitter Lesson Comes to Agent Harnesses (arXiv:2612.02442v1)"
+   ],
+   [
+    "quote",
+    "Microsoft Research"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fh-freehand-readme"
+   ],
+   [
+    "quote",
+    "https://github.com/microsoft/FreeHand/blob/2d62ab6124/README.md"
+   ],
+   [
+    "quote",
+    "microsoft/FreeHand README.md (commit 2d62ab6124)"
+   ],
+   [
+    "quote",
+    "Microsoft Research"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261203000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fh-freehand-security"
+   ],
+   [
+    "quote",
+    "https://github.com/microsoft/FreeHand/blob/2d62ab6124/docs/security.md"
+   ],
+   [
+    "quote",
+    "microsoft/FreeHand Security Model (docs/security.md)"
+   ],
+   [
+    "quote",
+    "Microsoft Research"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261203000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fh-freehand-benchmarks"
+   ],
+   [
+    "quote",
+    "https://github.com/microsoft/FreeHand/blob/2d62ab6124/docs/benchmarks.md"
+   ],
+   [
+    "quote",
+    "microsoft/FreeHand Benchmark Runner & Harbor Adapter (docs/benchmarks.md, harbor.py)"
+   ],
+   [
+    "quote",
+    "Microsoft Research"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261203000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fh-freehand-runtime"
+   ],
+   [
+    "quote",
+    "https://github.com/microsoft/FreeHand/blob/2d62ab6124/src/freehand/runtime/agent.py"
+   ],
+   [
+    "quote",
+    "microsoft/FreeHand Python Runtime (prompt.md, agent.py, compaction.py)"
+   ],
+   [
+    "quote",
+    "Microsoft Research"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261203000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fh-pi-post"
+   ],
+   [
+    "quote",
+    "https://mariozechner.at/posts/2025-11-30-pi-coding-agent/"
+   ],
+   [
+    "quote",
+    "What I learned building an opinionated and minimal coding agent (Pi)"
+   ],
+   [
+    "quote",
+    "Mario Zechner"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20251130000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "fh-mini-swe-agent"
+   ],
+   [
+    "quote",
+    "https://github.com/SWE-agent/mini-swe-agent/blob/main/README.md"
+   ],
+   [
+    "quote",
+    "mini-swe-agent v2 README"
+   ],
+   [
+    "quote",
+    "SWE-agent / Princeton & Stanford"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261101000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s1"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Relative to first-party harnesses across all 11 settings, Freehand delivers a macro-averaged gain of +5.1 pp (95% CI [+3.3, +7.0] pp, p < 0.001 p<0.001 ; micro-averaged +5.4 pp, p < 0.001 p<0.001 ) while cutting aggregate mean per-task cost by 49.2% (95% CI [41.5%, 54.9%], p < 0.001 p<0.001"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand vs first-party harnesses (11 frontier settings)",
+     "measure": "aggregate mean per-task cost reduction",
+     "bound": "average",
+     "percent": 49.2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s1"
+   ],
+   [
+    "quote",
+    "Appendix G.2, Table 9"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s2"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Relative to first-party harnesses across all 11 settings, Freehand delivers a macro-averaged gain of +5.1 pp"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand vs first-party harnesses (11 frontier settings)",
+     "measure": "macro-averaged score gain (pp)",
+     "bound": "average",
+     "percent": 5.1
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s2"
+   ],
+   [
+    "quote",
+    "Appendix G.2, Table 9"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s3"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Within the primary family of 11 first-party comparisons, 7/11 reach unadjusted p < 0.05 p<0.05 and 4/11 survive 11-test Holm correction"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand vs first-party harnesses (11 frontier settings)",
+     "measure": "first-party comparisons surviving 11-test Holm score correction",
+     "bound": "exact",
+     "count": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s3"
+   ],
+   [
+    "quote",
+    "Appendix G.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s4"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Across the full 42-comparison family, 25/42 comparisons reach unadjusted p < 0.05 p<0.05 , 18/42 have two-level bootstrap 95% CIs strictly excluding zero, and 9/42 survive strict 42-test Holm–Bonferroni correction"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand vs all baselines (42 comparisons)",
+     "measure": "pairwise comparisons surviving 42-test Holm score correction",
+     "bound": "exact",
+     "count": 9
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s4"
+   ],
+   [
+    "quote",
+    "Appendix G.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s5"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "41 of 42 comparisons survive full 42-test Holm correction under Wilcoxon ( p Wilc < 0.0001 p_{\\mathrm{Wilc}}<0.0001 in all 11/11 first-party comparisons)"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand vs all baselines (42 comparisons)",
+     "measure": "pairwise comparisons surviving 42-test Holm Wilcoxon cost correction",
+     "bound": "exact",
+     "count": 41
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s5"
+   ],
+   [
+    "quote",
+    "Appendix G.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s6"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "44 common tasks, 440 trials total"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh lockstep common completed tasks",
+     "n": 44
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s6"
+   ],
+   [
+    "quote",
+    "Appendix H.2, Table 15"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s7"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Terminal-Bench 4\nGPT-6-astra\n4\n6.28 (1.00 × \\times )\n4.59 (0.73 × \\times )"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh lockstep cells where Freehand is slower than first-party",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s7"
+   ],
+   [
+    "quote",
+    "Appendix H.2, Table 15 (AutomationBench Astra 1.97 vs 1.94, TB4 Astra 6.28 vs 4.59, TB4 Opus 5.73 vs 4.73, TB-Science Astra 12.45 vs 9.32)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s8"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Score differences are near zero on both benchmarks ( − 0.3 -0.3 pp on TB4, p = 1.00 p=1.00 ; + 0.3 +0.3 pp on ALE, p = 0.820 p=0.820 ). On ALE ( N = 105 N=105 ), the 90% TOST bootstrap interval [ − - 2.0, +2.6] pp lies entirely within the ± 3 \\pm 3 pp equivalence margin, formally confirming score equivalence"
+   ],
+   [
+    "quote",
+    {
+     "covers": "accuracy gain from model-side transcript editing alone",
+     "by": "destructive in-place mutable transcript.json edited directly by shell commands",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s8"
+   ],
+   [
+    "quote",
+    "Appendix G.4, Table 12"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s9"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Score differences are near zero on both benchmarks ( − 0.3 -0.3 pp on TB4, p = 1.00 p=1.00 ; + 0.3 +0.3 pp on ALE, p = 0.820 p=0.820 )"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-self-mgmt-zero-accuracy-gain",
+     "by": "declarative lossless context_omit and context_replace view over append-only L2 message journal with invariant-enforced tool-call pairing",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s9"
+   ],
+   [
+    "quote",
+    "Appendix G.4, Table 12"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s10"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Across all three lower-tier models from distinct families, first-party harnesses clearly help: Codex leads Freehand by 5.7 pp on GPT-6 Sol (34.9% vs. 29.2%), Claude Code leads by 6.7 pp on Claude Sonnet 5.5 (41.6% vs. 34.9%), and DeepSeek Harness leads by 5.1 pp on DeepSeek V4.1 Flash (28.9% vs. 23.8%)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-weak-model-crutch-to-cage-reversal",
+     "by": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s10"
+   ],
+   [
+    "quote",
+    "Section 5.2 & Appendix G.4, Table 13"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s11"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Combining both families on the 63 shared tasks yields a mean net reversal of +11.0 pp (95% CI [+3.7, +18.6] pp; sign-flip p < 0.001 p<0.001"
+   ],
+   [
+    "quote",
+    {
+     "result": "Crutch-to-Cage DiD interaction (TB4, Claude + GPT-6 pooled)",
+     "measure": "pooled capability x harness reversal (pp)",
+     "bound": "average",
+     "percent": 11
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s11"
+   ],
+   [
+    "quote",
+    "Appendix G.4, Table 13"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s12"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "whereas 63–70 binary tasks over 3–5 rounds lack power to resolve 2–6 pp differences individually."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-small-n-eval-power-and-moving-tier",
+     "by": "model-tier harness presets with paired task-level permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST evaluation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s12"
+   ],
+   [
+    "quote",
+    "Appendix G.3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s13"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "After each turn, the harness appends a concise one-line status footer reporting the turn index, active context size, cumulative tokens and cost, and elapsed time."
+   ],
+   [
+    "quote",
+    {
+     "covers": "per-turn active context, token, cache, cost, and elapsed time meter visible to the model at prompt tail",
+     "by": "tail-positioned per-turn resource meter from usage_log and concise descriptive runtime prompt",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s13"
+   ],
+   [
+    "quote",
+    "Section 3 & Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s14"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Freehand ’s prompt describes only how the execution loop operates, what interface and context-editing capability are available, and what resource metrics appear in the status footer"
+   ],
+   [
+    "quote",
+    {
+     "covers": "concise ~200-word descriptive default runtime system prompt for @lionlang/agent without prescriptive workflows",
+     "by": "tail-positioned per-turn resource meter from usage_log and concise descriptive runtime prompt",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s14"
+   ],
+   [
+    "quote",
+    "Section 3 & Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s15"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "the model may specify any duration between 1 and 86,400 seconds (e.g., timeout_s: 1800 for long scientific simulations or full-system builds) according to the workload."
+   ],
+   [
+    "quote",
+    {
+     "covers": "opt-in policy-gated shell execution with model-specified per-command timeout_s bounded by host ceiling",
+     "by": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s15"
+   ],
+   [
+    "quote",
+    "Appendix B"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s16"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Primary two-sided p p -values come from a task-level paired sign-flip permutation test on d i d_{i} with 50,000 50{,}000 random sign assignments"
+   ],
+   [
+    "quote",
+    {
+     "covers": "paired task-level permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST harness eval statistics in @lionlang/metrics",
+     "by": "model-tier harness presets with paired task-level permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST evaluation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s16"
+   ],
+   [
+    "quote",
+    "Appendix G.1"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s17"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Harnesses designed for earlier or weaker models still serve as a useful crutch, whereas for today’s frontier intelligence those same designs become constraints and warrant reconsideration"
+   ],
+   [
+    "quote",
+    {
+     "covers": "frontier-minimal vs guided-scaffold capability-tier profiles in @lionlang/agent",
+     "by": "model-tier harness presets with paired task-level permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST evaluation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s17"
+   ],
+   [
+    "quote",
+    "Section 5.2"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s18"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Because the transcript uses the provider’s native message schema, even visual inspection requires no dedicated image tool: via bash , the model base64-encodes screenshots or figures and inserts them directly into transcript.json as native image blocks to view on the next turn"
+   ],
+   [
+    "quote",
+    {
+     "covers": "arbitrary raw provider-native transcript editing including direct base64 image injection via bash",
+     "by": "destructive in-place mutable transcript.json edited directly by shell commands",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s18"
+   ],
+   [
+    "quote",
+    "Section 3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s19"
+   ],
+   [
+    "quote",
+    "fh-freehand-runtime"
+   ],
+   [
+    "quote",
+    "\"tool_output_max_chars\": \"a tool result longer than this is truncated in the middle in the transcript; \"\n                                 \"the full text is saved under log/outputs/\","
+   ],
+   [
+    "quote",
+    {
+     "covers": "uniform head-and-tail middle truncation across read-file and all agent tools preserving tail exit codes with lossless spill handle",
+     "by": "uniform head-and-tail middle output truncation with spill pointers across all agent tools",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s19"
+   ],
+   [
+    "quote",
+    "src/freehand/runtime/agent.py DEFAULT_CONFIG & compaction.py"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s20"
+   ],
+   [
+    "quote",
+    "fh-freehand-runtime"
+   ],
+   [
+    "quote",
+    "Opt-in, provider-neutral rolling summaries. Native recent messages stay intact."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero preset truncation or threshold compaction code in runtime",
+     "by": "destructive in-place mutable transcript.json edited directly by shell commands",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s20"
+   ],
+   [
+    "quote",
+    "src/freehand/runtime/compaction.py & agent.py"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s21"
+   ],
+   [
+    "quote",
+    "fh-freehand-runtime"
+   ],
+   [
+    "quote",
+    "the API rejected your edited transcript (HTTP 400); the last accepted transcript was restored."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-destructive-transcript-breaks-provenance",
+     "by": "destructive in-place mutable transcript.json edited directly by shell commands",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s21"
+   ],
+   [
+    "quote",
+    "src/freehand/runtime/agent.py lines 1694-1725"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s22"
+   ],
+   [
+    "quote",
+    "fh-freehand-benchmarks"
+   ],
+   [
+    "quote",
+    "flat prices for the cost in the model's status line ($10 / $1 / $50 per million input / cached input / output\n  tokens), whatever the built-in price table says."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-meter-prefix-cache-and-pricing-drift",
+     "by": "tail-positioned per-turn resource meter from usage_log and concise descriptive runtime prompt",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s22"
+   ],
+   [
+    "quote",
+    "docs/benchmarks.md"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s23"
+   ],
+   [
+    "quote",
+    "fh-freehand-security"
+   ],
+   [
+    "quote",
+    "Freehand is a local tool that acts with your permissions. It has no sandbox and no approval prompt: you draw the\nboundary around Freehand, and inside it every decision is the model's."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero-friction local host command execution without container or approval setup",
+     "by": "unsandboxed ambient-credential host bash execution without host policy invariants",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s23"
+   ],
+   [
+    "quote",
+    "docs/security.md"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s24"
+   ],
+   [
+    "quote",
+    "fh-freehand-security"
+   ],
+   [
+    "quote",
+    "Credentials (the sign-in and saved API keys) are stored in `~/.freehand/auth.json` (mode 0600).\n  Commands run as you, so they can read it too."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-unsandboxed-bash-breaks-policy-invariants",
+     "by": "unsandboxed ambient-credential host bash execution without host policy invariants",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s24"
+   ],
+   [
+    "quote",
+    "docs/security.md"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s25"
+   ],
+   [
+    "quote",
+    "fh-freehand-security"
+   ],
+   [
+    "quote",
+    "a hostile file\n  or web page can try to steer it (prompt injection); without a sandbox, a steered model can do anything a command\n  can."
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-shell-prompt-injection-and-exfiltration",
+     "by": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s25"
+   ],
+   [
+    "quote",
+    "docs/security.md"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s26"
+   ],
+   [
+    "quote",
+    "fh-freehand-readme"
+   ],
+   [
+    "quote",
+    "Supported platforms: **macOS and Linux**. The CLI and web interface also run in Linux under WSL2.\n**Native Windows: coming soon.**"
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "mandatory external POSIX bash subprocess runtime in @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s26"
+   ],
+   [
+    "quote",
+    "README.md"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s27"
+   ],
+   [
+    "quote",
+    "fh-freehand-readme"
+   ],
+   [
+    "quote",
+    "Freehand gives a frontier model a runtime description of about 200 words, one `bash` tool, and control over its own\ncontext."
+   ],
+   [
+    "quote",
+    {
+     "covers": "built-in POSIX shell primitive inside @lionlang/core",
+     "by": "mandatory external POSIX bash subprocess runtime in @lionlang/core",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s27"
+   ],
+   [
+    "quote",
+    "README.md"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s28"
+   ],
+   [
+    "quote",
+    "fh-freehand-runtime"
+   ],
+   [
+    "quote",
+    "append a one-line status (turn, context size, tokens, cost, elapsed) after every turn"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "tail-positioned per-turn resource meter from usage_log and concise descriptive runtime prompt",
+     "in": "Freehand"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s28"
+   ],
+   [
+    "quote",
+    "src/freehand/runtime/agent.py"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s29"
+   ],
+   [
+    "quote",
+    "fh-freehand-runtime"
+   ],
+   [
+    "quote",
+    "the full text is saved under log/outputs/"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "uniform head-and-tail middle output truncation with spill pointers across all agent tools",
+     "in": "Freehand"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s29"
+   ],
+   [
+    "quote",
+    "src/freehand/runtime/agent.py"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s30"
+   ],
+   [
+    "quote",
+    "fh-pi-post"
+   ],
+   [
+    "quote",
+    "Full cost and token tracking"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "tail-positioned per-turn resource meter from usage_log and concise descriptive runtime prompt",
+     "in": "Pi"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s30"
+   ],
+   [
+    "quote",
+    "Minimal system prompt & Full cost and token tracking"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s31"
+   ],
+   [
+    "quote",
+    "fh-pi-post"
+   ],
+   [
+    "quote",
+    "Popular MCP servers like Playwright MCP (21 tools, 13.7k tokens) or Chrome DevTools MCP (26 tools, 18k tokens) dump their entire tool descriptions into your context on every session."
+   ],
+   [
+    "quote",
+    {
+     "covers": "concise ~200-word descriptive default runtime system prompt for @lionlang/agent without prescriptive workflows",
+     "by": "tail-positioned per-turn resource meter from usage_log and concise descriptive runtime prompt",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s31"
+   ],
+   [
+    "quote",
+    "No MCP support"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s32"
+   ],
+   [
+    "quote",
+    "fh-pi-post"
+   ],
+   [
+    "quote",
+    "The alternative is simple: build CLI tools with README files. The agent reads the README when it needs the tool, pays the token cost only when necessary (progressive disclosure), and can use bash to invoke the tool."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+     "in": "Pi"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s32"
+   ],
+   [
+    "quote",
+    "Minimal toolset & No MCP support"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s33"
+   ],
+   [
+    "quote",
+    "fh-mini-swe-agent"
+   ],
+   [
+    "quote",
+    "Does not have any tools other than bash"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+     "in": "mini-swe-agent"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s33"
+   ],
+   [
+    "quote",
+    "README.md"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s34"
+   ],
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "Elides middle of observations > 10,000 >10{,}000 chars (5K head + 5K tail); no history compaction in DefaultAgent ."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "uniform head-and-tail middle output truncation with spill pointers across all agent tools",
+     "in": "mini-swe-agent"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s34"
+   ],
+   [
+    "quote",
+    "Appendix A, Table 3"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-s35"
+   ],
+   [
+    "quote",
+    "fh-mini-swe-agent"
+   ],
+   [
+    "quote",
+    "**Executes actions with `subprocess.run`** — every action is completely independent (as opposed to keeping a stateful shell session running).\n  This makes it trivial to execute the actions in sandboxes (literally just switch out `subprocess.run` with `docker exec`)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "opt-in policy-gated shell execution with model-specified per-command timeout_s bounded by host ceiling",
+     "by": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-s35"
+   ],
+   [
+    "quote",
+    "README.md"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "fh-freehand-paper"
+   ],
+   [
+    "quote",
+    "fh-lead-paper-and-code"
+   ],
+   20
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "fh-freehand-readme"
+   ],
+   [
+    "quote",
+    "fh-lead-paper-and-code"
+   ],
+   21
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "fh-freehand-security"
+   ],
+   [
+    "quote",
+    "fh-lead-paper-and-code"
+   ],
+   22
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "fh-freehand-benchmarks"
+   ],
+   [
+    "quote",
+    "fh-lead-paper-and-code"
+   ],
+   23
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "fh-freehand-runtime"
+   ],
+   [
+    "quote",
+    "fh-lead-paper-and-code"
+   ],
+   24
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "fh-pi-post"
+   ],
+   [
+    "quote",
+    "fh-lead-paper-and-code"
+   ],
+   25
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "fh-mini-swe-agent"
+   ],
+   [
+    "quote",
+    "fh-lead-paper-and-code"
+   ],
+   26
+  ]
+ ],
+ "recorded"
+]

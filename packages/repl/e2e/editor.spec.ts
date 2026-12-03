@@ -84,7 +84,7 @@ test("graph keyboard navigation replaces the detached outline", async ({
   page,
 }) => {
   await gotoEditor(page);
-  await page.locator(".react-flow__pane").click({ position: { x: 20, y: 20 } });
+  await page.getByTestId("graph-pane").click({ position: { x: 20, y: 20 } });
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator(".graph-node-selected")).toHaveAttribute(
     "aria-label",
@@ -113,7 +113,7 @@ test("graph keyboard navigation replaces the detached outline", async ({
 
 test("selecting a graph node preserves the camera", async ({ page }) => {
   await gotoEditor(page);
-  const viewport = page.locator(".react-flow__viewport");
+  const viewport = page.getByTestId("graph-viewport");
   await expect(viewport).toBeVisible();
   await page.waitForTimeout(700);
   const cameraBeforeSelection = await viewport.evaluate(
@@ -213,26 +213,22 @@ test("graph edges point from values into their consuming expressions", async ({
   page,
 }) => {
   await gotoEditor(page);
-  await expect(page.getByTestId("rf__edge-/1->$")).toBeVisible();
-  await expect(page.getByTestId("rf__edge-$->/1")).toHaveCount(0);
+  await expect(page.getByTestId("graph-edge-/1->$")).toBeVisible();
+  await expect(page.getByTestId("graph-edge-$->/1")).toHaveCount(0);
   await expect(
-    page.getByTestId("rf__edge-/1->$").locator(".react-flow__edge-path")
+    page.getByTestId("graph-edge-/1->$").locator(".graph-edge-path")
   ).toHaveAttribute("marker-end", ARROW_MARKER_PATTERN);
-  const valueNode = page.locator('.react-flow__node[data-id="/1"]');
-  const consumerNode = page.locator('.react-flow__node[data-id="$"]');
+  const valueNode = page.locator('.graph-node-wrap[data-node-id="/1"]');
+  const consumerNode = page.locator('.graph-node-wrap[data-node-id="$"]');
   await expect(
-    valueNode.locator('.react-flow__handle.source[data-handleid="source:/1"]')
+    valueNode.locator('.graph-handle.source[data-handleid="source:/1"]')
   ).toBeVisible();
-  await expect(consumerNode.locator(".react-flow__handle.target")).toHaveCount(
-    2
-  );
+  await expect(consumerNode.locator(".graph-handle.target")).toHaveCount(2);
   await expect(
     consumerNode.locator(".graph-port-target .graph-port-label")
   ).toHaveText(["[1]", "[2]"]);
   await expect(
-    consumerNode.locator(
-      '.react-flow__handle.target[data-handleid="target:/1"]'
-    )
+    consumerNode.locator('.graph-handle.target[data-handleid="target:/1"]')
   ).toBeVisible();
   await expect
     .poll(async () => {
@@ -250,7 +246,7 @@ test("graph edges point from values into their consuming expressions", async ({
     buffer: Buffer.from(VALID_FIXTURE),
   });
   const recordNode = page.locator(
-    '.react-flow__node[data-id="$"] .graph-node[data-kind="record"]'
+    '.graph-node-wrap[data-node-id="$"] .graph-node[data-kind="record"]'
   );
   await expect(recordNode).toBeVisible();
   await expect(recordNode.locator(".graph-node-header")).toHaveCount(0);
@@ -260,14 +256,14 @@ test("graph edges point from values into their consuming expressions", async ({
   await expect(recordNode.locator(".graph-node-detail")).toHaveText("1 field");
   await expect(
     page
-      .locator('.react-flow__node[data-id="$"]')
+      .locator('.graph-node-wrap[data-node-id="$"]')
       .locator(".graph-port-target .graph-port-label")
   ).toHaveText("message");
 
   await page.getByRole("button", { name: "Jev" }).click();
 
-  const graphNodes = page.locator(".react-flow__node");
-  const graphEdges = page.locator(".react-flow__edge");
+  const graphNodes = page.locator(".graph-node-wrap");
+  const graphEdges = page.locator(".graph-edge");
   await expect(graphNodes).toHaveCount(27);
   await expect
     .poll(async () => (await graphEdges.count()) - (await graphNodes.count()))
@@ -285,11 +281,15 @@ test("invalid source keeps the graph blocked until a new document", async ({
   });
   await expect(page.getByText("Invalid JSON", { exact: true })).toBeVisible();
   await expect(page.getByText(STALE_GRAPH_PATTERN)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Run" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { exact: true, name: "Run" })
+  ).toBeDisabled();
   await page.getByRole("button", { name: "New document" }).click();
   await expect(page.getByText("Invalid JSON", { exact: true })).toHaveCount(0);
   await expect(page.getByText(STALE_GRAPH_PATTERN)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Run" })).toBeEnabled();
+  await expect(
+    page.getByRole("button", { exact: true, name: "Run" })
+  ).toBeEnabled();
 });
 
 test("fallback import preserves text and download saves current bytes", async ({
@@ -333,8 +333,10 @@ test("runtime failures stay separate from valid analysis", async ({ page }) => {
     mimeType: "application/json",
     buffer: Buffer.from(RUNTIME_FAILURE_FIXTURE),
   });
-  await expect(page.getByRole("button", { name: "Run" })).toBeEnabled();
-  await page.getByRole("button", { name: "Run" }).click();
+  await expect(
+    page.getByRole("button", { exact: true, name: "Run" })
+  ).toBeEnabled();
+  await page.getByRole("button", { exact: true, name: "Run" }).click();
   const failureDock = page.getByRole("region", {
     name: "Evaluation output: failed",
   });
@@ -380,4 +382,83 @@ test("primary workflow is keyboard reachable and has no serious axe violations",
       impact ? SERIOUS_IMPACTS.has(impact) : false
     )
   ).toEqual([]);
+});
+
+const PORTALS_SWIMLANES_FIXTURE = JSON.stringify([
+  "begin",
+  ["define", "rate", 3],
+  ["define", "bonus", ["number/add", "rate", 7]],
+  ["schema", "Positive", ["schema/and", "value/integer?"]],
+  ["relation", "tier", ["name", "score"]],
+  ["fact", ["tier", "alpha", "rate"]],
+  ["fact", ["tier", "beta", "bonus"]],
+  ["invariant", ["tier", "ghost", -1], { assert: "none" }],
+  ["query", ["tier", "?who", "?s"]],
+]);
+
+test("partial-hypergraph portals, glued wires, and swimlanes maintain accessible active contrast and bounded layout aspect ratio", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "portals-swimlanes.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(PORTALS_SWIMLANES_FIXTURE),
+  });
+  await page.locator(".react-flow__controls-fitview").click();
+
+  const portalToggle = page.getByTestId("graph-portal-toggle");
+  await expect(portalToggle).toContainText("Portals (");
+  await expect(page.locator(".graph-portal-badge").first()).toBeVisible();
+
+  // Toggle glued wires and verify active pressed button has accessible contrast via axe-core.
+  await portalToggle.click();
+  await expect(portalToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(portalToggle).toContainText("Glued wires (");
+  const gluedAxe = await new AxeBuilder({ page })
+    .include('[data-testid="graph-portal-controls"]')
+    .analyze();
+  expect(
+    gluedAxe.violations.filter(({ impact }) =>
+      impact ? SERIOUS_IMPACTS.has(impact) : false
+    )
+  ).toEqual([]);
+
+  // Toggle swimlanes and assert bounded layout aspect ratio (prevents ultra-wide single-row collapse)
+  // plus zero serious axe-core contrast violations across active swimlane controls.
+  await portalToggle.click();
+  const swimlaneToggle = page.getByTestId("graph-swimlane-toggle");
+  await swimlaneToggle.click();
+  await expect(swimlaneToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("graph-swimlane-filters")).toBeVisible();
+  await page.locator(".react-flow__controls-fitview").click();
+
+  const swimlaneAxe = await new AxeBuilder({ page })
+    .include('[data-testid="graph-portal-controls"]')
+    .analyze();
+  expect(
+    swimlaneAxe.violations.filter(({ impact }) =>
+      impact ? SERIOUS_IMPACTS.has(impact) : false
+    )
+  ).toEqual([]);
+
+  const aspectRatio = await page
+    .locator(".react-flow__node")
+    .evaluateAll((nodes) => {
+      const boxes = nodes
+        .map((n) => n.getBoundingClientRect())
+        .filter((b) => b.width > 0 && b.height > 0);
+      const minX = Math.min(...boxes.map((b) => b.left));
+      const maxX = Math.max(...boxes.map((b) => b.right));
+      const minY = Math.min(...boxes.map((b) => b.top));
+      const maxY = Math.max(...boxes.map((b) => b.bottom));
+      return (maxX - minX) / Math.max(1, maxY - minY);
+    });
+  expect(aspectRatio).toBeLessThan(4);
+
+  // Filter to Logic swimlane and verify isolated lane nodes.
+  await page.getByTestId("swimlane-filter-logic").click();
+  await expect(
+    page.locator('.graph-swimlane-badge[data-swimlane="logic"]').first()
+  ).toBeVisible();
 });

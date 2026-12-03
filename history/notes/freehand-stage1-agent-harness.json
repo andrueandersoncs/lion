@@ -1,0 +1,150 @@
+{
+  "alternatives": [
+    {
+      "option": "Adopt Freehand's mutable in-place transcript.json edited via unsandboxed host bash",
+      "rejected": "Destructively mutating transcript.json breaks Lion's lossless append-only L2 message journal, why provenance, db/as-of, db/history, GDPR excise, and declarative tool-call pairing invariants, while unsandboxed host bash disables policy_blocked_prefix and exposes local credentials."
+    },
+    {
+      "option": "Add a mandatory POSIX bash runtime inside @lionlang/core",
+      "rejected": "Violates Lion's core guarantee that every Lion program evaluates entirely in memory."
+    },
+    {
+      "option": "Leave @lionlang/agent unchanged with 7 unexposed retrieval tools and uncapped read-file output",
+      "rejected": "Leaves memory-query, log-*, and sessions-* unreachable to LLMs via AGENT_TOOL_SCHEMAS, allows unbounded read-file context blowups, provides no per-turn resource meter or descriptive default prompt, and forces fixed-threshold compaction even on frontier reasoning models."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics.",
+      "says": {
+        "area": "host",
+        "because": "Adopting Freehand's validated levers declaratively inside @lionlang/agent and @lionlang/metrics fixes 7 unexposed retrieval tools and uncapped read-file outputs, cuts prompt/tool bloat and polling waste, preserves lossless L2 provenance and KV prompt-cache prefix stability, and keeps @lionlang/core 100% pure in-memory",
+        "chose": "declarative-freehand-stage1-harness",
+        "decision": "freehand-stage1-agent-harness",
+        "over": [
+          "mutable-transcript-and-unsandboxed-bash",
+          "mandatory-shell-in-core"
+        ]
+      }
+    },
+    {
+      "quote": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+      "says": {
+        "area": "host",
+        "behavior": "freehand-tool-schema-and-general-exec",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "freehand-tool-schema-and-general-exec",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-tool-schema-and-sandboxed-exec",
+        "statement": "Every always-available @lionlang/agent runTool handler is exposed in AGENT_TOOL_SCHEMAS alongside sandboxed lion-eval, while shell-exec stays strictly opt-in with env scrubbing, policy checks, and a host timeout ceiling"
+      }
+    },
+    {
+      "quote": "a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt",
+      "says": {
+        "area": "host",
+        "behavior": "freehand-tail-meter-and-descriptive-prompt",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "freehand-tail-meter-and-descriptive-prompt",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-tail-meter-preserves-prefix-cache",
+        "statement": "@lionlang/agent emits its per-turn resource meter strictly at the prompt tail rather than byte-0 instructions, omits USD cost when model pricing is unknown, and defaults to a concise descriptive system prompt"
+      }
+    },
+    {
+      "quote": "declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode",
+      "says": {
+        "area": "host",
+        "behavior": "freehand-declarative-context-curation",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "freehand-declarative-context-curation",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-declarative-curation-lossless-invariant",
+        "statement": "@lionlang/agent curates active context declaratively over immutable L2 messages via context_omit and context_replace while a Lion invariant rejects unpaired tool-call omission and overflow-only compaction preserves ready-busy refinement"
+      }
+    },
+    {
+      "quote": "uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file",
+      "says": {
+        "area": "host",
+        "behavior": "freehand-middle-truncation-and-spill",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "freehand-middle-truncation-and-spill",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-uniform-middle-truncation-with-spill",
+        "statement": "Every @lionlang/agent tool including read-file applies head-and-tail middle truncation capped by maxToolOutputChars and spills full output to a bounded addressable store"
+      }
+    },
+    {
+      "quote": "explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics",
+      "says": {
+        "area": "metrics",
+        "behavior": "freehand-tier-profiles-and-paired-stats",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "freehand-tier-profiles-and-paired-stats",
+            "is": "supported"
+          }
+        ],
+        "rule": "metrics-paired-task-harness-statistics",
+        "statement": "@lionlang/agent provides explicit frontier-minimal and guided-scaffold tier profiles and @lionlang/metrics provides seeded task-level paired permutation, hierarchical cluster bootstrap, Wilcoxon signed-rank, Holm-Bonferroni, TOST, DiD interaction, and stratified aggregation"
+      }
+    }
+  ],
+  "consequences": "All five Stage-1 proposals land in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec growth, verified by property-based tests and executable history probes, and reflected in the research model.",
+  "context": "Research run freehand-harness (arXiv:2612.02442v1, microsoft/FreeHand @ 2d62ab6124) identified two concrete @lionlang/agent bugs (7 of 13 implemented runTool tools missing from AGENT_TOOL_SCHEMAS, and uncapped read-file output with prefix-only capToolOutput) plus three high-leverage harness improvements (tail-positioned resource meter + concise descriptive default prompt, declarative lossless context curation with overflow-only compaction, and capability-tier profiles with paired task-level evaluation statistics) while rejecting destructive transcript.json mutation, unsandboxed ambient bash, and mandatory core shell dependencies.",
+  "decision": "We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics.",
+  "title": "Implement Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics"
+}

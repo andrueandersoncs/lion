@@ -1,0 +1,364 @@
+{
+  "module": "metrics-policy-spec-proof-trust",
+  "target": "packages/metrics/src/policy/spec-proof-trust.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing LeanNCD-inspired proof-trust and non-vacuity guarantees across all verified-kernel specs in specs/*.lion.json.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "VerifiedKernelTrustRecord": "{\n  readonly certifiedHeaderCount: number;\n  readonly runtimeOnlyCount: number;\n  readonly specFile: string;\n  readonly targetFile: string;\n  readonly theoremCount: number;\n  readonly uncertifiedCount: number;\n}",
+    "private:SpecShape": "{\n  readonly constants?: readonly { readonly runtimeOnly?: boolean }[];\n  readonly functions?: readonly { readonly runtimeOnly?: boolean }[];\n  readonly target?: string;\n  readonly theorems?: readonly { readonly name?: string }[];\n  readonly tier?: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "CERTIFIED_THEOREM_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^\\s*\\*\\s+-\\s+\\[(?:prove|invariant|calc)\\]\\s+.*\\(proved:\\s*true,\\s*proof\\/valid\\?:\\s*true\\)\\s*$",
+        "gm"
+      ]
+    },
+    {
+      "name": "ROUND_TRIP_PATTERN",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "round-?trip", "i"]
+    },
+    {
+      "name": "specProofTrustExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectSpecProofTrustAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatSpecProofTrustHint",
+        "name": ["quote", "spec-proof-trust"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "countCertifiedHeaderTheorems",
+      "export": true,
+      "params": [["tsSource", "string"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "headerEnd", [".call", "tsSource", "indexOf", ["quote", "*/"]]],
+        [
+          "if",
+          ["value/equals?", "headerEnd", -1],
+          ["return", 0]
+        ],
+        ["define", "header", [".call", "tsSource", "slice", 0, "headerEnd"]],
+        [
+          "return",
+          [
+            ".",
+            [
+              ".call",
+              ["global", "Array"],
+              "from",
+              [".call", "header", "matchAll", "CERTIFIED_THEOREM_RE"]
+            ],
+            "length"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditVerifiedKernelTrust",
+      "export": true,
+      "params": [
+        ["specFile", "string"],
+        ["spec", "SpecShape"],
+        ["targetSource", "string | undefined"]
+      ],
+      "returns": "VerifiedKernelTrustRecord | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", ["value/equals?", [".", "spec", "tier"], ["quote", "verified-kernel"]]],
+            ["not", ["value/equals?", ["typeof", [".", "spec", "target"]], ["quote", "string"]]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        [
+          "define",
+          "fnRuntimeOnly",
+          [
+            ".",
+            [
+              ".call",
+              ["??", [".", "spec", "functions"], ["array/make"]],
+              "filter",
+              ["lambda", ["f"], ["value/equals?", [".", "f", "runtimeOnly"], true]]
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "constRuntimeOnly",
+          [
+            ".",
+            [
+              ".call",
+              ["??", [".", "spec", "constants"], ["array/make"]],
+              "filter",
+              ["lambda", ["c"], ["value/equals?", [".", "c", "runtimeOnly"], true]]
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "theoremCount",
+          [".", ["??", [".", "spec", "theorems"], ["array/make"]], "length"]
+        ],
+        [
+          "define",
+          "certifiedHeaderCount",
+          [
+            "cond",
+            [["value/equals?", "targetSource", ["undefined"]], 0],
+            ["else", ["countCertifiedHeaderTheorems", "targetSource"]]
+          ]
+        ],
+        [
+          "define",
+          "uncertifiedCount",
+          [
+            ".call",
+            ["global", "Math"],
+            "max",
+            0,
+            ["number/subtract", "theoremCount", "certifiedHeaderCount"]
+          ]
+        ],
+        [
+          "return",
+          {
+            "certifiedHeaderCount": "certifiedHeaderCount",
+            "runtimeOnlyCount": ["number/add", "fnRuntimeOnly", "constRuntimeOnly"],
+            "specFile": "specFile",
+            "targetFile": [".", "spec", "target"],
+            "theoremCount": "theoremCount",
+            "uncertifiedCount": "uncertifiedCount"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "hasWireRoundTripTheorem",
+      "export": true,
+      "params": [["spec", "SpecShape"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          ["??", [".", "spec", "theorems"], ["array/make"]],
+          "some",
+          [
+            "lambda",
+            ["t"],
+            [
+              "and",
+              ["value/equals?", ["typeof", [".", "t", "name"]], ["quote", "string"]],
+              [".call", "ROUND_TRIP_PATTERN", "test", [".", "t", "name"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectSpecProofTrustAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "specsDir", ["join", "repoRoot", ["quote", "specs"]]],
+        [
+          "if",
+          ["not", ["existsSync", "specsDir"]],
+          ["return", ["array/make"]]
+        ],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["let", "wireRoundTripFound", false],
+        [
+          "define",
+          "files",
+          [
+            ".call",
+            [
+              ".call",
+              ["readdirSync", "specsDir"],
+              "filter",
+              ["lambda", ["f"], [".call", "f", "endsWith", ["quote", ".lion.json"]]]
+            ],
+            "sort"
+          ]
+        ],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "block",
+            ["define", "specRel", ["template", ["quote", "specs/"], "file"]],
+            ["let", "parsed", ["as", ["undefined"], "SpecShape | undefined"]],
+            [
+              "try",
+              [
+                "set!",
+                "parsed",
+                [
+                  "as",
+                  [
+                    ".call",
+                    ["global", "JSON"],
+                    "parse",
+                    ["readFileSync", ["join", "specsDir", "file"], ["quote", "utf8"]]
+                  ],
+                  "SpecShape"
+                ]
+              ],
+              "err",
+              ["block", ["continue"]]
+            ],
+            [
+              "if",
+              ["value/equals?", "parsed", ["undefined"]],
+              ["continue"]
+            ],
+            [
+              "if",
+              ["value/equals?", "file", ["quote", "wire-kernel.lion.json"]],
+              ["set!", "wireRoundTripFound", ["hasWireRoundTripTheorem", "parsed"]]
+            ],
+            [
+              "define",
+              "targetSource",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["value/equals?", ["typeof", [".", "parsed", "target"]], ["quote", "string"]],
+                    ["existsSync", ["join", "repoRoot", [".", "parsed", "target"]]]
+                  ],
+                  ["readFileSync", ["join", "repoRoot", [".", "parsed", "target"]], ["quote", "utf8"]]
+                ],
+                ["else", ["undefined"]]
+              ]
+            ],
+            ["define", "record", ["auditVerifiedKernelTrust", "specRel", "parsed", "targetSource"]],
+            [
+              "if",
+              ["not", ["value/equals?", "record", ["undefined"]]],
+              [
+                ".call",
+                "atoms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "verified_kernel_trust"],
+                  ["array/make", ["quote", "quote"], [".", "record", "specFile"]],
+                  ["array/make", ["quote", "quote"], [".", "record", "targetFile"]],
+                  [".", "record", "theoremCount"],
+                  [".", "record", "runtimeOnlyCount"],
+                  [".", "record", "uncertifiedCount"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "atoms",
+          "push",
+          ["array/make", ["quote", "wire_kernel_roundtrip"], "wireRoundTripFound"]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatSpecProofTrustHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-proof-trust-runtime-only"]],
+          [
+            "template",
+            ["quote", "remove runtimeOnly: true escape hatches from verified-kernel spec `"],
+            [".", "violation", "subject"],
+            ["quote", "` ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-proof-trust-unverified-header"]],
+          [
+            "template",
+            ["quote", "run `bun run extract --spec "],
+            [".", "violation", "subject"],
+            ["quote", "` so every theorem carries (proved: true, proof/valid?: true) in its generated target ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-proof-trust-missing-theorems"]],
+          [
+            "template",
+            ["quote", "add at least one kernel-checked theorem with concrete witness coverage to verified-kernel spec `"],
+            [".", "violation", "subject"],
+            ["quote", "`"]
+          ]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "spec-proof-trust-wire-roundtrip"]],
+          [
+            "quote",
+            "add a verified wire record round-trip theorem to `specs/wire-kernel.lion.json` and run `bun run extract --changed`"
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

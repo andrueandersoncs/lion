@@ -1,0 +1,821 @@
+{
+  "module": "metrics-reach-health",
+  "target": "packages/metrics/src/reach-health.ts",
+  "tier": "compiled-module",
+  "description": "Pure leaf analyzers for reach-map health and isolation invariants.",
+  "interfaces": {
+    "ReachEntryLike": "{\n  readonly package: string;\n  readonly reaches: readonly string[];\n  readonly repository: boolean;\n  readonly seconds: number;\n  readonly test: string;\n}",
+    "ReachMapLike": "{\n  readonly tests: readonly ReachEntryLike[];\n}",
+    "TestStraggler": "{\n  readonly package: string;\n  readonly packageSeconds: number;\n  readonly reasons: readonly (\"duration\" | \"share\")[];\n  readonly seconds: number;\n  readonly share: number;\n  readonly test: string;\n}",
+    "StragglerBudget": "{\n  readonly maxPackageShare?: number | undefined;\n  readonly maxSeconds?: number | undefined;\n  readonly minPackageSecondsForShare?: number | undefined;\n}",
+    "ReachIsolationViolation": "{\n  readonly reached: string;\n  readonly test: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_STRAGGLER_MAX_SECONDS",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 120,
+      "afterFunctions": true
+    },
+    {
+      "name": "DEFAULT_STRAGGLER_MAX_SHARE",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 0.35,
+      "afterFunctions": true
+    },
+    {
+      "name": "DEFAULT_STRAGGLER_MIN_PKG_SECONDS",
+      "export": true,
+      "runtimeOnly": true,
+      "value": 30,
+      "afterFunctions": true
+    },
+    {
+      "name": "CORE_FORBIDDEN_REACH_PREFIXES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "packages/metrics/"
+          ],
+          [
+            "quote",
+            "packages/cli/"
+          ],
+          [
+            "quote",
+            "packages/history/"
+          ],
+          [
+            "quote",
+            "policy/"
+          ],
+          [
+            "quote",
+            "history/"
+          ]
+        ],
+        "const"
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "GRID_TEST_PREFIX",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "packages/metrics/src/tests/grid"
+      ],
+      "afterFunctions": true
+    },
+    {
+      "name": "GRID_FORBIDDEN_REACH_FILES",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          [
+            "quote",
+            "packages/metrics/src/affected-cli.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/affected.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/merge-driver.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/merge-main.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/mutation.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/policy.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/reach.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/regen.ts"
+          ]
+        ]
+      ],
+      "afterFunctions": true
+    }
+  ],
+  "functions": [
+    {
+      "name": "isCommandTest",
+      "export": false,
+      "params": [
+        [
+          "test",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        "test",
+        "includes",
+        [
+          "quote",
+          ": "
+        ]
+      ]
+    },
+    {
+      "name": "findTestStragglers",
+      "export": true,
+      "params": [
+        [
+          "map",
+          "ReachMapLike"
+        ],
+        [
+          "budget?",
+          "StragglerBudget"
+        ]
+      ],
+      "returns": "readonly TestStraggler[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "maxSeconds",
+          [
+            "??",
+            [
+              "?.",
+              "budget",
+              "maxSeconds"
+            ],
+            "DEFAULT_STRAGGLER_MAX_SECONDS"
+          ]
+        ],
+        [
+          "define",
+          "maxShare",
+          [
+            "??",
+            [
+              "?.",
+              "budget",
+              "maxPackageShare"
+            ],
+            "DEFAULT_STRAGGLER_MAX_SHARE"
+          ]
+        ],
+        [
+          "define",
+          "minPkgSeconds",
+          [
+            "??",
+            [
+              "?.",
+              "budget",
+              "minPackageSecondsForShare"
+            ],
+            "DEFAULT_STRAGGLER_MIN_PKG_SECONDS"
+          ]
+        ],
+        [
+          "define",
+          "pkgTotals",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            ".",
+            "map",
+            "tests"
+          ],
+          [
+            "if",
+            [
+              "isCommandTest",
+              [
+                ".",
+                "entry",
+                "test"
+              ]
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "pkgTotals",
+              "set",
+              [
+                ".",
+                "entry",
+                "package"
+              ],
+              [
+                "number/add",
+                [
+                  "??",
+                  [
+                    ".call",
+                    "pkgTotals",
+                    "get",
+                    [
+                      ".",
+                      "entry",
+                      "package"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  ".",
+                  "entry",
+                  "seconds"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "TestStraggler[]"
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            ".",
+            "map",
+            "tests"
+          ],
+          [
+            "if",
+            [
+              "isCommandTest",
+              [
+                ".",
+                "entry",
+                "test"
+              ]
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "define",
+            "pkgTotal",
+            [
+              "??",
+              [
+                ".call",
+                "pkgTotals",
+                "get",
+                [
+                  ".",
+                  "entry",
+                  "package"
+                ]
+              ],
+              0
+            ]
+          ],
+          [
+            "define",
+            "share",
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  "pkgTotal",
+                  0
+                ],
+                [
+                  "number/divide",
+                  [
+                    ".",
+                    "entry",
+                    "seconds"
+                  ],
+                  "pkgTotal"
+                ]
+              ],
+              [
+                "else",
+                0
+              ]
+            ]
+          ],
+          [
+            "define",
+            "reasons",
+            [
+              "array/make"
+            ],
+            "(\"duration\" | \"share\")[]"
+          ],
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "entry",
+                "seconds"
+              ],
+              "maxSeconds"
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "reasons",
+                "push",
+                [
+                  "quote",
+                  "duration"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "number/greaterThanOrEqualTo",
+                "pkgTotal",
+                "minPkgSeconds"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "share",
+                "maxShare"
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "reasons",
+                "push",
+                [
+                  "quote",
+                  "share"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "reasons",
+                "length"
+              ],
+              0
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "out",
+                "push",
+                {
+                  "package": [
+                    ".",
+                    "entry",
+                    "package"
+                  ],
+                  "packageSeconds": "pkgTotal",
+                  "reasons": "reasons",
+                  "seconds": [
+                    ".",
+                    "entry",
+                    "seconds"
+                  ],
+                  "share": "share",
+                  "test": [
+                    ".",
+                    "entry",
+                    "test"
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "out",
+            "sort",
+            [
+              "lambda",
+              [
+                [
+                  "a",
+                  ""
+                ],
+                [
+                  "b",
+                  ""
+                ]
+              ],
+              [
+                "or",
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "b",
+                    "seconds"
+                  ],
+                  [
+                    ".",
+                    "a",
+                    "seconds"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "a",
+                    "test"
+                  ],
+                  "localeCompare",
+                  [
+                    ".",
+                    "b",
+                    "test"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findUnmappedDiskTests",
+      "export": true,
+      "params": [
+        [
+          "map",
+          "ReachMapLike"
+        ],
+        [
+          "diskTests",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "mapped",
+          [
+            "new",
+            "Set",
+            [
+              ".call",
+              [
+                ".",
+                "map",
+                "tests"
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  [
+                    "entry",
+                    ""
+                  ]
+                ],
+                [
+                  ".",
+                  "entry",
+                  "test"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  "new",
+                  "Set",
+                  [
+                    ".call",
+                    "diskTests",
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        [
+                          "test",
+                          ""
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "mapped",
+                          "has",
+                          "test"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "sort"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isolationViolationsForEntry",
+      "export": false,
+      "params": [
+        [
+          "entry",
+          "ReachEntryLike"
+        ]
+      ],
+      "returns": "readonly ReachIsolationViolation[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              ".",
+              "entry",
+              "repository"
+            ],
+            [
+              "isCommandTest",
+              [
+                ".",
+                "entry",
+                "test"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "violations",
+          [
+            "array/make"
+          ],
+          "ReachIsolationViolation[]"
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "entry",
+              "package"
+            ],
+            [
+              "quote",
+              "packages/core"
+            ]
+          ],
+          [
+            "for-of",
+            "file",
+            [
+              ".",
+              "entry",
+              "reaches"
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "CORE_FORBIDDEN_REACH_PREFIXES",
+                "some",
+                [
+                  "lambda",
+                  [
+                    [
+                      "prefix",
+                      ""
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "file",
+                    "startsWith",
+                    "prefix"
+                  ]
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "violations",
+                  "push",
+                  {
+                    "reached": "file",
+                    "test": [
+                      ".",
+                      "entry",
+                      "test"
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              ".",
+              "entry",
+              "test"
+            ],
+            "startsWith",
+            "GRID_TEST_PREFIX"
+          ],
+          [
+            "for-of",
+            "file",
+            [
+              ".",
+              "entry",
+              "reaches"
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "GRID_FORBIDDEN_REACH_FILES",
+                "has",
+                "file"
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "violations",
+                  "push",
+                  {
+                    "reached": "file",
+                    "test": [
+                      ".",
+                      "entry",
+                      "test"
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "violations"
+        ]
+      ]
+    },
+    {
+      "name": "findReachIsolationViolations",
+      "export": true,
+      "params": [
+        [
+          "map",
+          "ReachMapLike"
+        ]
+      ],
+      "returns": "readonly ReachIsolationViolation[]",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [
+          ".call",
+          [
+            ".",
+            "map",
+            "tests"
+          ],
+          "flatMap",
+          "isolationViolationsForEntry"
+        ],
+        "sort",
+        [
+          "lambda",
+          [
+            [
+              "a",
+              ""
+            ],
+            [
+              "b",
+              ""
+            ]
+          ],
+          [
+            "or",
+            [
+              ".call",
+              [
+                ".",
+                "a",
+                "test"
+              ],
+              "localeCompare",
+              [
+                ".",
+                "b",
+                "test"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "a",
+                "reached"
+              ],
+              "localeCompare",
+              [
+                ".",
+                "b",
+                "reached"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}
