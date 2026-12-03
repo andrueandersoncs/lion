@@ -38,7 +38,7 @@ const intBetween = (min: number, max: number) =>
     Schema.Int.check(Schema.isBetween({ minimum: min, maximum: max }))
   );
 
-const OPTIONS = { arbitrary: { runs: 25 }, timeout: 30_000 };
+const OPTIONS = { arbitrary: { runs: 25 } };
 
 describe("CLI structural AST tools, verification caching, and onboarding", () => {
   it.prop(
@@ -233,7 +233,7 @@ describe("CLI structural AST tools, verification caching, and onboarding", () =>
           rmSync(dir, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 10 }, timeout: 30_000 }
+    { arbitrary: { runs: 10 } }
   );
 
   it.effect.prop(
@@ -277,7 +277,7 @@ describe("CLI structural AST tools, verification caching, and onboarding", () =>
           rmSync(dir, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 8 }, timeout: 30_000 }
+    { arbitrary: { runs: 8 } }
   );
 
   it.effect.prop(
@@ -316,6 +316,6 @@ describe("CLI structural AST tools, verification caching, and onboarding", () =>
         >;
         expect(result.allPassed).toBe(true);
       }),
-    { arbitrary: { runs: 6 }, timeout: 30_000 }
+    { arbitrary: { runs: 6 } }
   );
 });

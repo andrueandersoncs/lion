@@ -4,6 +4,7 @@
  * system where a path leads: a table says, for each path a probe can ask
  * for, which file of the repository it is, if any.
  */
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -17,15 +18,26 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
+import { scaledTestTimeoutMs } from "../../../../vitest.shared.ts";
+import {
+  filterStagedHistoryRenames,
+  historyFingerprint,
+  historyQueryFingerprint,
+  readQueryCache,
+  writeQueryCache,
+} from "../cache.ts";
+import { ownEnvironment } from "../git.ts";
 import {
   mergeProbeSets,
   observe,
   type Probe,
   probeAreaFile,
+  probeConcurrency,
   probeEnvironment,
   probeKey,
   readProbes,
   runId,
+  writeIfChanged,
   writeObservations,
 } from "../probes.ts";
 import {
@@ -35,6 +47,9 @@ import {
   normalizeProbeSource,
   repositoryFunctions,
 } from "../repo.ts";
+
+const QUERY_LABEL_RE = /^[a-z]{2,8}$/;
+const QUERY_ROW_RE = /^[a-z]{2,6}$/;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -392,7 +407,7 @@ describe("a probe that runs a command", () => {
           );
         })
       ),
-    { arbitrary: { runs: 60 }, timeout: 300_000 }
+    { arbitrary: { runs: 60 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 });
 
@@ -519,7 +534,7 @@ describe("the observations of a build", () => {
           }
         })
       ),
-    { arbitrary: { runs: 60 }, timeout: 300_000 }
+    { arbitrary: { runs: 60 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 
   it.prop(
@@ -696,5 +711,147 @@ describe("the observations of a build", () => {
         expect(missTokens.is).toBe("false");
       }),
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "historyQueryFingerprint changes with query AST and readQueryCache/writeQueryCache roundtrips entries",
+    {
+      labelA: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(QUERY_LABEL_RE))
+      ),
+      labelB: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(QUERY_LABEL_RE))
+      ),
+      rows: Arbitrary.array(
+        Arbitrary.all([
+          Arbitrary.schema(Schema.String.check(Schema.isPattern(QUERY_ROW_RE))),
+          Arbitrary.schema(Schema.String.check(Schema.isPattern(QUERY_ROW_RE))),
+        ]),
+        { maxLength: 4 }
+      ),
+    },
+    ({ labelA, labelB, rows }) => {
+      const repoRoot = join(import.meta.dirname, "../../../..");
+      const q1 = ["find", "?x", [labelA, "?x"]];
+      const q2 = ["find", "?x", [`${labelB}-other`, "?x"]];
+      const fp1 = historyQueryFingerprint(repoRoot, q1);
+      const fp1Repeat = historyQueryFingerprint(repoRoot, q1);
+      const fp2 = historyQueryFingerprint(repoRoot, q2);
+      expect(fp1).toBeDefined();
+      expect(fp1).toBe(fp1Repeat);
+      expect(fp1).not.toBe(fp2);
+
+      const scratch = mkdtempSync(join(tmpdir(), "lion-history-qcache-"));
+      try {
+        const key = JSON.stringify(q1);
+        writeQueryCache(
+          scratch,
+          { [key]: { fingerprint: fp1 ?? "fp", value: rows } },
+          "history/research"
+        );
+        const loaded = readQueryCache(scratch, "history/research");
+        expect(loaded[key]).toEqual({ fingerprint: fp1 ?? "fp", value: rows });
+      } finally {
+        rmSync(scratch, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "concurrent repo/run invocations deduplicate in-flight command execution and writeIfChanged skips identical writes",
+    {
+      concurrency: int(2, 5),
+      word: pick(["alpha", "beta", "gamma"]),
+    },
+    ({ concurrency, word }) =>
+      within(new Map(), ({ repository, root }) =>
+        Effect.gen(function* () {
+          const environment = {
+            ...stdlib,
+            ...repositoryFunctions(repository, {
+              once: commandOf(root, "once", { code: 0, cwd: ".", word }),
+            }),
+          };
+          const results = yield* Effect.forEach(
+            Array.from({ length: concurrency }, () =>
+              probe(["repo/run", "once"])
+            ),
+            (item) => observe(item, environment),
+            { concurrency }
+          );
+          const expected = JSON.stringify({ exit: 0, output: `${word}:repo` });
+          for (const res of results) {
+            expect(res.is).toBe(expected);
+          }
+          expect(readFileSync(join(root, "ran-once"), "utf8")).toBe("x");
+          expect(probeConcurrency()).toBeGreaterThanOrEqual(1);
+
+          const file = join(root, "probe-out.txt");
+          expect(writeIfChanged(file, word)).toBe(true);
+          expect(writeIfChanged(file, word)).toBe(false);
+          expect(writeIfChanged(file, `${word}-2`)).toBe(true);
+        })
+      ),
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "historyFingerprint stays invariant across git add of added/modified notes while invalidating on staged history renames",
+    {
+      noteName: pick(["alpha", "beta", "gamma"]),
+      payload: pick(["one", "two", "three"]),
+    },
+    ({ noteName, payload }) => {
+      expect(
+        filterStagedHistoryRenames(
+          [
+            "A\thistory/notes/new.json",
+            "M\thistory/notes/mod.json",
+            "R100\thistory/notes/a.json\thistory/notes/b.json",
+          ].join("\n")
+        )
+      ).toBe("R100\thistory/notes/a.json\thistory/notes/b.json");
+
+      const root = mkdtempSync(join(tmpdir(), "lion-history-fp-"));
+      const git = (...args: string[]) =>
+        execFileSync("git", args, {
+          cwd: root,
+          encoding: "utf8",
+          env: ownEnvironment(),
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+      try {
+        git("init", "-q");
+        git("config", "user.email", "test@lion.local");
+        git("config", "user.name", "Lion Test");
+        mkdirSync(join(root, "history/notes"), { recursive: true });
+        writeFileSync(
+          join(root, "history/notes/base.json"),
+          `{"claims":[],"seed":"${payload}"}\n`
+        );
+        git("add", "-A");
+        git("commit", "-q", "-m", "init");
+
+        // Unstaged new note -> staged new note: fingerprint MUST match!
+        writeFileSync(
+          join(root, `history/notes/${noteName}.json`),
+          `{"claims":[],"v":"${payload}"}\n`
+        );
+        const beforeStage = historyFingerprint(root);
+        git("add", `history/notes/${noteName}.json`);
+        const afterStage = historyFingerprint(root);
+        expect(beforeStage).toBeDefined();
+        expect(afterStage).toBe(beforeStage);
+
+        // Staged rename under history/: fingerprint MUST change!
+        git("mv", "history/notes/base.json", "history/notes/base-renamed.json");
+        const afterRename = historyFingerprint(root);
+        expect(afterRename).not.toBe(afterStage);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 10 } }
   );
 });

@@ -1,0 +1,84 @@
+{
+  "title": "One-command unmapped test tracing (--map --unmapped), merge-main unmapped advisory, and package-wide pure core Vitest concurrency",
+  "context": "Running `bun run affected --stragglers` exposed two remaining class-level bottlenecks: (1) 9 newly added test files on disk were missing from `out/reach/map.json`, forcing `withTestFiles` to run them as `repository: true` on every unrelated commit until someone manually copied their paths into `--map --only`; and (2) top `@lionlang/core` straggler files (`weights.test.ts`, `induction.test.ts`, `maintained.test.ts`, `lattice.test.ts`, `custom-merge.test.ts`) ran their pure in-memory property tests serially inside each file because Vitest defaults to `sequence.concurrent: false`.",
+  "decision": "Eliminate both classes structurally. First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`. Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`). Record both promoted lessons in `policy/friction/unmapped-tests-and-core-concurrency.json`.",
+  "consequences": "Tracing newly added test files into the local and shared reach maps becomes a single zero-copy-paste command (`bun run affected --map --unmapped`) surfaced automatically in `merge-main --check` and runnable on demand via `merge-main --trace-unmapped`; every existing and future pure `@lionlang/core` test file runs its properties concurrently up to `maxConcurrency: 4` without manual per-file `describe.concurrent` or `*-shard-N.test.ts` splitting; and `@lionlang/core` runtime code and specs remain untouched.",
+  "alternatives": [
+    {
+      "option": "Add `describe.concurrent` manually to only the top 5 core straggler files",
+      "rejected": "Per-file annotations only fix today's 5 slow files and leave future slow core test files serial by default. Enabling `sequence: { concurrent: true }` with `maxConcurrency: 4` in `packages/core/vitest.config.ts` and marking the single stateful spy block `{ concurrent: false }` solves the entire class for `@lionlang/core`."
+    },
+    {
+      "option": "Make unmapped disk tests a hard merge blocker in `merge-main`",
+      "rejected": "Worktrees intentionally lacking a reach map should not be blocked from fast-forwarding unrelated changes. Emitting an immediate advisory in `merge-main --check` plus opt-in `--trace-unmapped` keeps merges fast while making drift impossible to miss."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`.",
+      "says": {
+        "decision": "affected-map-unmapped-and-merge-main-advisory",
+        "chose": "one-command-map-unmapped-with-advisory-and-opt-in-merge-main-tracing",
+        "over": ["manual-copy-paste-only-lists-or-hard-blocking-worktrees-without-maps"],
+        "area": "metrics",
+        "because": "one-command --map --unmapped plus merge-main advisory eliminates phantom repository=true runs without blocking mapless worktrees"
+      }
+    },
+    {
+      "quote": "Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`).",
+      "says": {
+        "decision": "package-wide-bounded-core-vitest-concurrency",
+        "chose": "enable-bounded-sequence-concurrent-in-core-vitest-config",
+        "over": ["manual-per-file-describe-concurrent-or-file-sharding"],
+        "area": "tests",
+        "because": "enabling bounded concurrency in packages/core/vitest.config.ts parallelizes all current and future pure core suites structurally while isolating the single console spy block"
+      }
+    },
+    {
+      "quote": "First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`.",
+      "says": {
+        "rule": "affected-map-unmapped-and-merge-main-trace-unmapped-available",
+        "holds": true,
+        "statement": "`affected` supports `--map --unmapped` and `merge-main` surfaces unmapped test advisories and supports `--trace-unmapped`",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "affected-map-unmapped-and-merge-main-advisory",
+            "is": "enabled"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`).",
+      "says": {
+        "rule": "core-vitest-bounded-concurrency-enabled",
+        "holds": true,
+        "statement": "`packages/core/vitest.config.ts` enables `sequence: { concurrent: true }` with `maxConcurrency` and `arity.test.ts` isolates its `console.log` spy with `{ concurrent: false }`",
+        "area": "tests",
+        "predicts": [
+          {
+            "behavior": "core-vitest-bounded-concurrency",
+            "is": "enabled"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "First, add `--unmapped` to `bun run affected --map` (`packages/metrics/affected.ts` and `packages/metrics/src/affected-cli.ts`) to trace only `findUnmappedDiskTests(raw, testFiles())` while preserving the map's base commit, and add an advisory unmapped-test warning plus opt-in `--trace-unmapped` auto-tracing to `packages/metrics/src/merge-main.ts` and `packages/metrics/merge-main.ts`.",
+      "says": {
+        "behavior": "affected-map-unmapped-and-merge-main-advisory",
+        "is": "enabled",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Second, enable bounded intra-file concurrency (`sequence: { concurrent: true }`, `maxConcurrency: 4`) in `packages/core/vitest.config.ts` for all pure `@lionlang/core` test suites (marking the single `console.log` spy suite in `packages/core/src/modules/tests/arity.test.ts` with `{ concurrent: false }`).",
+      "says": {
+        "behavior": "core-vitest-bounded-concurrency",
+        "is": "enabled",
+        "area": "tests"
+      }
+    }
+  ]
+}

@@ -216,7 +216,7 @@ describe("the rechecks-what-changed eval's world", () => {
           rmSync(dir, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 12 }, timeout: 120_000 }
+    { arbitrary: { runs: 12 } }
   );
 });
 

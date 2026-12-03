@@ -33,7 +33,7 @@ import {
   formatSlowExampleDetail,
   HARD_WALL_EXAMPLE_MS,
   MAX_SLOW_EXAMPLE_RETRIES,
-  SLOW_EXAMPLE_MS,
+  slowExampleBudgetMs,
   slowExampleRetryDelayMs,
 } from "./src/example-speed.ts";
 import {
@@ -185,6 +185,7 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
   if (expectMode !== "error" && !response.ok) {
     return fail(`${where} failed: ${response.error}`);
   }
+  const SLOW_EXAMPLE_MS = slowExampleBudgetMs();
   for (
     let attempt = 0;
     best.effectiveMs > SLOW_EXAMPLE_MS &&
@@ -208,7 +209,7 @@ const runExampleBlock = async (pageId: string, block: DocBlock) => {
         cpuMs: best.cpuMs,
         effectiveMs: ms,
         wallMs: best.wallMs,
-      })}, too slow for the browser.`
+      })} (budget ${SLOW_EXAMPLE_MS} ms), too slow for the browser.`
     );
   }
   return { name, response, source };

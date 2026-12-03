@@ -20,8 +20,6 @@ import {
   shape,
 } from "./shapes";
 
-const OPTIONS = { timeout: 120_000 };
-
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
@@ -88,8 +86,7 @@ describe("schema/includes?", () => {
           ok: true,
           value: values.every((value) => fits(outer, value as Json)),
         });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -127,8 +124,7 @@ describe("schema/includes?", () => {
           }
         }
         expect(outcome).toEqual({ ok: true, value: every });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -155,8 +151,7 @@ describe("schema/includes?", () => {
         if (anyFails) {
           expect(outcome).toEqual({ ok: true, value: false });
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -170,8 +165,7 @@ describe("schema/includes?", () => {
           lion(given),
         ]);
         expect(outcome).toEqual({ ok: true, value: true });
-      }),
-    OPTIONS
+      })
   );
 
   /** Disjoint atomic kinds in Lion, with number split into integer and non-integer. */
@@ -230,8 +224,7 @@ describe("schema/includes?", () => {
           toSchema(outer),
         ]);
         expect(outcome).toEqual({ ok: true, value: expected });
-      }),
-    OPTIONS
+      })
   );
 
   const fieldKind = Arbitrary.schema(
@@ -266,8 +259,7 @@ describe("schema/includes?", () => {
           (outerOpen || !innerHasY || outerHasY);
         const outcome = yield* evaluate(["schema/includes?", inner, outer]);
         expect(outcome).toEqual({ ok: true, value: expected });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -348,8 +340,7 @@ describe("schema/includes?", () => {
           make(modeB, itemB, boundB),
         ]);
         expect(outcome).toEqual({ ok: true, value: expected });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -391,8 +382,7 @@ describe("schema/includes?", () => {
           new LogicDatabase()
         );
         expect(outcome).toEqual({ ok: true, value: expected });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -433,8 +423,7 @@ describe("schema/includes?", () => {
           new LogicDatabase()
         );
         expect(outcome).toEqual({ ok: true, value: loA >= loB });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -483,8 +472,7 @@ describe("schema/includes?", () => {
             voidInAnything: true,
           },
         });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -569,7 +557,6 @@ describe("schema/includes?", () => {
             namedSelf: true,
           },
         });
-      }),
-    OPTIONS
+      })
   );
 });

@@ -21,8 +21,6 @@ import { element, exactSum, type Outcome } from "./programs";
 const ANY = { saveable: false };
 const SAVEABLE = { saveable: true };
 
-const OPTIONS = { timeout: 120_000 };
-
 /** Every value of `?x`, given to the expression by `in`. */
 const each = (inputs: readonly number[]) => ["in", "?x", ["quote", inputs]];
 
@@ -75,8 +73,7 @@ describe("an expression that mentions a logic variable", () => {
           ["query", ["and", each(inputs), ["=", "?y", value]], { order: "x" }],
         ]);
         expectRows(actual, yield* substituteAll(value, inputs), paired(inputs));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -106,8 +103,7 @@ describe("an expression that mentions a logic variable", () => {
         expectRows(actual, yield* substituteAll(value, inputs), (results) =>
           inputs.map((x, at) => [x, results[at]])
         );
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -142,8 +138,7 @@ describe("an expression that mentions a logic variable", () => {
           );
           expectRows(one, goalDirected ? first : expected, ([y]) => [{ y }]);
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -156,8 +151,7 @@ describe("an expression that mentions a logic variable", () => {
           attempt([["query", ["and", each(inputs), goal], { order: "x" }]]);
         expectRows(yield* ask(filter), expected, kept(inputs, true));
         expectRows(yield* ask(["not", filter]), expected, kept(inputs, false));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -173,8 +167,7 @@ describe("an expression that mentions a logic variable", () => {
         if (model.ok && !actual.ok) {
           expect(actual.message).toContain("A condition must be true or false");
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -213,8 +206,7 @@ describe("an expression that mentions a logic variable", () => {
             },
           ];
         });
-      }),
-    OPTIONS
+      })
   );
 });
 
@@ -248,7 +240,7 @@ describe("a rule that holds waiting forms", () => {
         }
         expect(yield* attempt([["snapshot"]], loaded)).toEqual(snapshot);
       }),
-    { ...OPTIONS, arbitrary: { runs: 300 } }
+    { arbitrary: { runs: 300 } }
   );
 
   it.effect.prop(
@@ -273,8 +265,7 @@ describe("a rule that holds waiting forms", () => {
           // Matches have no order, so their sum is rounded once.
           (results) => [{ sum: exactSum(results as number[]) }]
         );
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -305,8 +296,7 @@ describe("a rule that holds waiting forms", () => {
           ok: true,
           value: [{ sum: inputs.reduce((sum, x) => sum + x + by, 0) }],
         });
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -345,8 +335,7 @@ describe("a rule that holds waiting forms", () => {
             expect(holds).toEqual({ ok: true, value: kind === "check" });
           }
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -366,8 +355,7 @@ describe("a rule that holds waiting forms", () => {
           ["query", ["out", "?x", "?y"], { order: "x" }],
         ]);
         expectRows(actual, expected, paired(inputs));
-      }),
-    OPTIONS
+      })
   );
 });
 
@@ -406,8 +394,7 @@ describe("an invariant that holds waiting forms", () => {
             yield* attempt([["query", ["n", "?x"], { order: "x" }]], database)
           ).toEqual({ ok: true, value: held.map((x) => ({ x })) });
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -458,8 +445,7 @@ describe("an invariant that holds waiting forms", () => {
         for (const input of refused) {
           expect(yield* declaredAfter([...held, input])).toBe(false);
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -487,7 +473,6 @@ describe("an invariant that holds waiting forms", () => {
         for (const input of inputs) {
           expect((yield* substitute(failing, input)).ok).toBe(false);
         }
-      }),
-    OPTIONS
+      })
   );
 });

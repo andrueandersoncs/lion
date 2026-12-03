@@ -32,8 +32,11 @@ policy/friction/*.json merge=lion-generated
 # stated/kept rule name and reads message text via `lion-generated`.
 packages/metrics/src/message-rules.json merge=lion-generated
 
-# Declarative repository policy invariants: semantically 3-way merged by
-# relation/threshold/form key via `lion-generated` (disjoint additions merge
-# cleanly; conflicting edits to the same relation or ratchet threshold fail safely).
+# Declarative Lion program registries and policy invariants: semantically 3-way
+# merged across relations, keyed/unkeyed fact blocks, thresholds, and rules via
+# `lion-generated` (disjoint additions merge cleanly; conflicting edits to the
+# same relation, key, or ratchet threshold fail safely).
 policy/repo-invariants.json merge=lion-generated
 policy/invariants/*.json merge=lion-generated
+packages/metrics/src/affected.json merge=lion-generated
+history/core.json merge=lion-generated

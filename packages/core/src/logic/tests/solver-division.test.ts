@@ -10,7 +10,7 @@ import { LogicDatabase } from "@/logic/database";
 import { attempt, element, type Outcome, oneOf } from "./programs";
 import { keyOf } from "./shapes";
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 150 } };
+const OPTIONS = { arbitrary: { runs: 150 } };
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));

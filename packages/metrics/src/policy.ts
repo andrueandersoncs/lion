@@ -10,12 +10,30 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
+import ts from "typescript";
 import { measureSource } from "./code.ts";
+import {
+  ARTIFACT_OUTPUT_FILES,
+  ARTIFACT_OUTPUT_PREFIXES,
+  DOCS_OUTPUT_FILES,
+  DOCS_OUTPUT_PREFIXES,
+  GENERATED_ARTIFACTS_MANIFEST_FILE,
+  HISTORY_OUTPUT_FILES,
+  readGeneratedArtifactsManifest,
+} from "./generated-paths.ts";
 import { evaluate, type Lion, newDatabase } from "./lion.ts";
-import { SEMANTIC_UNION_MERGERS } from "./merge-driver.ts";
+import {
+  SEMANTIC_MERGE_RULES,
+  SEMANTIC_UNION_MERGERS,
+} from "./merge-driver.ts";
 import { planMutationReanchors } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import { POLICY_EXTENSIONS } from "./policy/extensions.ts";
+import {
+  findReachIsolationViolations,
+  type ReachIsolationViolation,
+  type ReachMapLike,
+} from "./reach-health.ts";
 import { REPOSITORY, type Source } from "./sources.ts";
 import { messagesIn } from "./vocabulary.ts";
 
@@ -108,6 +126,16 @@ export interface FrictionLessonFact {
   readonly surface: string;
 }
 
+export interface FrictionSurfaceCountFact {
+  readonly count: number;
+  readonly surface: string;
+}
+
+export interface ArtifactDriverFact {
+  readonly driver: string;
+  readonly pattern: string;
+}
+
 export interface RuntimeImportFact {
   readonly from: string;
   readonly to: string;
@@ -141,6 +169,22 @@ export interface ManifestDuplicateKeyFact {
   readonly key: string;
 }
 
+export interface GitattributesMergeDriverFact {
+  readonly driver: string;
+  readonly pattern: string;
+}
+
+export interface ScopeOwnerOverlapFact {
+  readonly check: string;
+  readonly foreignPath: string;
+  readonly scope: string;
+}
+
+export interface RawWallClockAssertionFact {
+  readonly detail: string;
+  readonly path: string;
+}
+
 export interface RepoFacts {
   readonly arityEntries: readonly string[];
   readonly cliSubcommands?: readonly string[];
@@ -159,14 +203,23 @@ export interface RepoFacts {
   readonly extraAtoms?: readonly unknown[];
   readonly fileImports: readonly FileImportFact[];
   readonly frictionLessons?: readonly FrictionLessonFact[];
+  readonly frictionSurfaceCounts?: readonly FrictionSurfaceCountFact[];
   readonly gitattributeMerges?: readonly GitattributeMergeFact[];
+  readonly gitattributesDrivers?: readonly ArtifactDriverFact[];
+  readonly gitattributesMergeDrivers?: readonly GitattributesMergeDriverFact[];
   readonly httpRoutes?: readonly string[];
+  readonly legacyFrictionCount?: number;
   readonly lockfileWorkspaceDeps?: readonly WorkspaceDepRangeFact[];
+  readonly manifestArtifacts?: readonly ArtifactDriverFact[];
   readonly manifestDuplicateKeys?: readonly ManifestDuplicateKeyFact[];
   readonly mcpTools?: readonly string[];
   readonly mutationCatalog?: MutationCatalogFact;
+  readonly rawWallClockAssertions?: readonly RawWallClockAssertionFact[];
+  readonly reachIsolationViolations?: readonly ReachIsolationViolation[];
   readonly readMessages?: readonly string[];
   readonly runtimeImports?: readonly RuntimeImportFact[];
+  readonly scopeOwnerOverlaps?: readonly ScopeOwnerOverlapFact[];
+  readonly semanticMergeTargets?: readonly string[];
   readonly semanticUnionPatterns?: readonly SemanticUnionPatternFact[];
   readonly sourceFiles: readonly SourceFileFact[];
   readonly specModules?: readonly SpecModuleFact[];
@@ -219,15 +272,89 @@ export interface PolicyDiffReport {
   readonly resolvedViolations: readonly PolicyViolation[];
 }
 
-const IMPORT_RE =
-  /^\s*(?:import|export)\s+(?:type\s+)?[\s\S]*?\bfrom\s+["']([^"']+)["']/gm;
-const VALUE_RELATIVE_IMPORT_RE =
-  /^\s*(?:import|export)\s+(?!type\b)[\s\S]*?\bfrom\s+["'](\.[^"']+)["']/gm;
-const TOOLING_SRC_DIRS = [
-  "packages/metrics/src",
-  "packages/history/src",
-  "packages/cli/src",
-] as const;
+export interface ModuleImport {
+  readonly isTypeOnly: boolean;
+  readonly specifier: string;
+}
+
+const isImportClauseTypeOnly = (
+  clause: ts.ImportClause | undefined
+): boolean => {
+  if (clause === undefined) {
+    return false;
+  }
+  if (clause.isTypeOnly) {
+    return true;
+  }
+  if (
+    clause.name === undefined &&
+    clause.namedBindings !== undefined &&
+    ts.isNamedImports(clause.namedBindings) &&
+    clause.namedBindings.elements.length > 0
+  ) {
+    return clause.namedBindings.elements.every((el) => el.isTypeOnly);
+  }
+  return false;
+};
+
+const isExportDeclTypeOnly = (stmt: ts.ExportDeclaration): boolean => {
+  if (stmt.isTypeOnly) {
+    return true;
+  }
+  if (
+    stmt.exportClause !== undefined &&
+    ts.isNamedExports(stmt.exportClause) &&
+    stmt.exportClause.elements.length > 0
+  ) {
+    return stmt.exportClause.elements.every((el) => el.isTypeOnly);
+  }
+  return false;
+};
+
+/**
+ * Extracts all static `import` and re-exporting `export ... from` module
+ * specifiers from TypeScript/TSX source using TypeScript's AST parser,
+ * classifying type-only declarations (`import type`, `export type`, and
+ * all-`type` named bindings) accurately without regex cross-line bleed or
+ * comment/string false positives.
+ */
+export const extractModuleImports = (
+  source: string,
+  fileName = "module.ts"
+): readonly ModuleImport[] => {
+  const scriptKind = fileName.endsWith(".tsx")
+    ? ts.ScriptKind.TSX
+    : ts.ScriptKind.TS;
+  const sf = ts.createSourceFile(
+    fileName,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    scriptKind
+  );
+  const imports: ModuleImport[] = [];
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      imports.push({
+        isTypeOnly: isImportClauseTypeOnly(stmt.importClause),
+        specifier: stmt.moduleSpecifier.text,
+      });
+    } else if (
+      ts.isExportDeclaration(stmt) &&
+      stmt.moduleSpecifier !== undefined &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      imports.push({
+        isTypeOnly: isExportDeclTypeOnly(stmt),
+        specifier: stmt.moduleSpecifier.text,
+      });
+    }
+  }
+  return imports;
+};
 const CLI_VERSION_RE = /export\s+const\s+VERSION\s*=\s*"([^"]+)"/;
 const MCP_VERSION_RE = /version:\s*"([^"]+)"/;
 const TAKES_BLOCK_RE = /const\s+TAKES\b[\s\S]*?=\s*\{([\s\S]*?)\n\};/;
@@ -243,7 +370,11 @@ const walkTsFiles = (dir: string, out: string[] = []): string[] => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== "node_modules" && entry.name !== "dist") {
+      if (
+        entry.name !== "node_modules" &&
+        entry.name !== "dist" &&
+        entry.name !== ".tanstack"
+      ) {
         walkTsFiles(full, out);
       }
     } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
@@ -404,31 +535,86 @@ const collectReadMessages = (repoRoot: string): string[] => {
   return [...readSet];
 };
 
-const collectToolingRuntimeImports = (
+const isRuntimeCycleCandidate = (rel: string): boolean =>
+  (rel.endsWith(".ts") || rel.endsWith(".tsx")) &&
+  !rel.includes("/tests/") &&
+  !rel.endsWith(".test.ts") &&
+  !rel.endsWith(".test.tsx") &&
+  !rel.endsWith(".d.ts") &&
+  !rel.endsWith(".gen.ts");
+
+const resolveRelativeTsModule = (
+  fromAbs: string,
+  spec: string
+): string | undefined => {
+  const stripped = spec.endsWith(".js") ? spec.slice(0, -3) : spec;
+  const base = resolve(dirname(fromAbs), stripped);
+  const candidates = [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    join(base, "index.ts"),
+    join(base, "index.tsx"),
+  ];
+  return candidates.find(
+    (candidate) =>
+      existsSync(candidate) &&
+      !candidate.endsWith(".gen.ts") &&
+      !candidate.endsWith(".d.ts")
+  );
+};
+
+const collectFileRuntimeImports = (
+  repoRoot: string,
+  absPath: string,
+  rel: string
+): RuntimeImportFact[] => {
+  const text = readFileSync(absPath, "utf8");
+  const seen = new Set<string>();
+  const edges: RuntimeImportFact[] = [];
+  for (const imp of extractModuleImports(text, rel)) {
+    if (imp.isTypeOnly || !imp.specifier.startsWith(".")) {
+      continue;
+    }
+    const hit = resolveRelativeTsModule(absPath, imp.specifier);
+    if (hit === undefined) {
+      continue;
+    }
+    const targetRel = relative(repoRoot, hit).replaceAll("\\", "/");
+    if (targetRel !== rel && !seen.has(targetRel)) {
+      seen.add(targetRel);
+      edges.push({ from: rel, to: targetRel });
+    }
+  }
+  return edges;
+};
+
+/**
+ * Dynamically scans every non-core workspace package under `packages/*`
+ * (including top-level CLI scripts and `src/` modules, excluding tests and
+ * `.gen.ts`) for relative runtime value imports using TypeScript's AST parser
+ * so `module-import-cycle` covers the entire monorepo accurately without
+ * maintaining a hardcoded package list.
+ */
+export const collectWorkspaceRuntimeImports = (
   repoRoot: string
 ): RuntimeImportFact[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const pkgNames = readdirSync(packagesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== "core")
+    .map((entry) => entry.name)
+    .sort();
   const edges: RuntimeImportFact[] = [];
-  for (const dirRel of TOOLING_SRC_DIRS) {
-    const dirAbs = join(repoRoot, dirRel);
-    for (const absPath of walkTsFiles(dirAbs)) {
+  for (const pkgName of pkgNames) {
+    for (const absPath of walkTsFiles(join(packagesDir, pkgName))) {
       const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
-      if (rel.includes("/tests/") || rel.endsWith(".test.ts")) {
+      if (!isRuntimeCycleCandidate(rel)) {
         continue;
       }
-      const text = readFileSync(absPath, "utf8");
-      const seen = new Set<string>();
-      for (const match of text.matchAll(VALUE_RELATIVE_IMPORT_RE)) {
-        const spec = match[1];
-        if (!spec) {
-          continue;
-        }
-        const resolved = resolve(dirname(absPath), spec);
-        const targetRel = relative(repoRoot, resolved).replaceAll("\\", "/");
-        if (targetRel.endsWith(".ts") && !seen.has(targetRel)) {
-          seen.add(targetRel);
-          edges.push({ from: rel, to: targetRel });
-        }
-      }
+      edges.push(...collectFileRuntimeImports(repoRoot, absPath, rel));
     }
   }
   return edges;
@@ -463,8 +649,8 @@ const collectCoreSourceData = (repoRoot: string) => {
       }
     }
     const seen = new Set<string>();
-    for (const match of text.matchAll(IMPORT_RE)) {
-      const target = match[1];
+    for (const imp of extractModuleImports(text, rel)) {
+      const target = imp.specifier;
       if (!target || seen.has(target)) {
         continue;
       }
@@ -1193,18 +1379,96 @@ export const mergeFrictionLessonSources = (
   return { duplicates, lessons };
 };
 
+const GITATTRIBUTES_WHITESPACE_RE = /\s+/;
+const GITATTRIBUTES_MERGE_RE = /^merge=(.+)$/;
+
+/** Parses `<pattern> ... merge=<driver>` entries from a `.gitattributes` file. */
+export const parseGitattributesDrivers = (
+  text: string
+): readonly ArtifactDriverFact[] => {
+  const drivers = new Map<string, string>();
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("#")) {
+      continue;
+    }
+    const tokens = line.split(GITATTRIBUTES_WHITESPACE_RE);
+    const pattern = tokens[0];
+    if (pattern === undefined || pattern.length === 0) {
+      continue;
+    }
+    for (const attr of tokens.slice(1)) {
+      const match = GITATTRIBUTES_MERGE_RE.exec(attr);
+      if (match?.[1] !== undefined) {
+        drivers.set(pattern, match[1]);
+      }
+    }
+  }
+  return [...drivers.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([pattern, driver]) => ({ driver, pattern }));
+};
+
+/**
+ * Counts unresolved (`status === "open"`) friction lessons targeting each
+ * `surface`, sorted by surface name (used by the `friction-symptom-cluster`
+ * policy invariant so promoted/gated historical lessons never trigger spurious
+ * ceiling bumps while unaddressed symptom accumulation is blocked).
+ */
+export const countFrictionSurfaces = (
+  lessons: readonly Pick<FrictionLessonFact, "status" | "surface">[]
+): readonly FrictionSurfaceCountFact[] => {
+  const counts = new Map<string, number>();
+  for (const lesson of lessons) {
+    if (lesson.status !== "open") {
+      continue;
+    }
+    counts.set(lesson.surface, (counts.get(lesson.surface) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([surface, count]) => ({ count, surface }));
+};
+
+const collectArtifactDriverData = (
+  repoRoot: string
+): {
+  readonly gitattributesDrivers: readonly ArtifactDriverFact[];
+  readonly manifestArtifacts: readonly ArtifactDriverFact[];
+} => {
+  const manifestPath = join(repoRoot, GENERATED_ARTIFACTS_MANIFEST_FILE);
+  const manifestArtifacts = existsSync(manifestPath)
+    ? readGeneratedArtifactsManifest(repoRoot).gitattributes.map(
+        ({ driver, pattern }) => ({ driver, pattern })
+      )
+    : [];
+  const gitattributesPath = join(repoRoot, ".gitattributes");
+  const gitattributesDrivers = existsSync(gitattributesPath)
+    ? parseGitattributesDrivers(readFileSync(gitattributesPath, "utf8"))
+    : [];
+  return { gitattributesDrivers, manifestArtifacts };
+};
+
 const collectFrictionLedgerData = (repoRoot: string) => {
   const ledgerFiles = collectFrictionLedgerFiles(repoRoot);
   if (ledgerFiles.length === 0) {
     return {
       duplicateFrictionLessons: [],
       frictionLessons: [],
+      frictionSurfaceCounts: [],
+      legacyFrictionCount: 0,
       verifiedGates: [],
     };
   }
-  const sources = ledgerFiles.map((filePath) =>
-    readFrictionLessons(readJsonFile<unknown>(filePath))
-  );
+  const legacyPath = join(repoRoot, "policy/friction.json");
+  let legacyFrictionCount = 0;
+  const sources = ledgerFiles.map((filePath) => {
+    const parsed = readFrictionLessons(readJsonFile<unknown>(filePath));
+    if (filePath === legacyPath) {
+      legacyFrictionCount = parsed.length;
+    }
+    return parsed;
+  });
   const { duplicates, lessons } = mergeFrictionLessonSources(sources);
   const policyKinds = collectPolicyViolationKinds(repoRoot);
   const probeIds = collectHistoryProbeIds(repoRoot);
@@ -1217,6 +1481,8 @@ const collectFrictionLedgerData = (repoRoot: string) => {
   return {
     duplicateFrictionLessons: duplicates,
     frictionLessons: lessons,
+    frictionSurfaceCounts: countFrictionSurfaces(lessons),
+    legacyFrictionCount,
     verifiedGates: [...verifiedSet].sort(),
   };
 };
@@ -1512,6 +1778,173 @@ export const collectManifestDuplicateKeys = (
   return out;
 };
 
+const readReachMapForPolicy = (repoRoot: string): ReachMapLike | undefined => {
+  const localPath = join(repoRoot, "out/reach/map.json");
+  if (!existsSync(localPath)) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(readFileSync(localPath, "utf8")) as ReachMapLike;
+  } catch {
+    return undefined;
+  }
+};
+
+const GITATTR_MERGE_RE = /^(\S+)\s+.*\bmerge=(\S+)/;
+
+/** Parses `merge=<driver>` attribute lines from `.gitattributes`. */
+export const parseGitattributesMergeDrivers = (
+  text: string
+): GitattributesMergeDriverFact[] => {
+  const out: GitattributesMergeDriverFact[] = [];
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("#")) {
+      continue;
+    }
+    const match = GITATTR_MERGE_RE.exec(line);
+    if (match?.[1] !== undefined && match[2] !== undefined) {
+      out.push({ driver: match[2], pattern: match[1] });
+    }
+  }
+  return out;
+};
+
+const collectGitattributesMergeDrivers = (
+  repoRoot: string
+): GitattributesMergeDriverFact[] => {
+  const file = join(repoRoot, ".gitattributes");
+  return existsSync(file)
+    ? parseGitattributesMergeDrivers(readFileSync(file, "utf8"))
+    : [];
+};
+
+const TRAILING_SLASH_RE = /\/+$/;
+
+const normalizeScope = (path: string): string =>
+  path.replace(TRAILING_SLASH_RE, "");
+
+const pathsOverlap = (a: string, b: string): boolean => {
+  const na = normalizeScope(a);
+  const nb = normalizeScope(b);
+  return na === nb || nb.startsWith(`${na}/`) || na.startsWith(`${nb}/`);
+};
+
+const GENERATOR_FOREIGN_OUTPUTS: Readonly<Record<string, readonly string[]>> = {
+  "packages/site-runtime: bun run build-artifacts.ts --check": [
+    ...HISTORY_OUTPUT_FILES,
+    ...DOCS_OUTPUT_FILES,
+    ...DOCS_OUTPUT_PREFIXES,
+  ],
+  "packages/site-runtime: bun run build-docs.ts --check": [
+    ...HISTORY_OUTPUT_FILES,
+    ...ARTIFACT_OUTPUT_FILES,
+    ...ARTIFACT_OUTPUT_PREFIXES,
+  ],
+};
+
+const extractQuoteString = (node: unknown): string | undefined => {
+  if (typeof node === "string") {
+    return node;
+  }
+  if (
+    Array.isArray(node) &&
+    node[0] === "quote" &&
+    typeof node[1] === "string"
+  ) {
+    return node[1];
+  }
+  return undefined;
+};
+
+const overlapsForScopeRow = (
+  row: unknown
+): readonly ScopeOwnerOverlapFact[] => {
+  if (!Array.isArray(row) || row[0] !== "reads_scope") {
+    return [];
+  }
+  const check = extractQuoteString(row[1]);
+  const scope = extractQuoteString(row[2]);
+  const foreigns =
+    check === undefined ? undefined : GENERATOR_FOREIGN_OUTPUTS[check];
+  if (check === undefined || scope === undefined || foreigns === undefined) {
+    return [];
+  }
+  return foreigns
+    .filter((foreignPath) => pathsOverlap(scope, foreignPath))
+    .map((foreignPath) => ({ check, foreignPath, scope }));
+};
+
+/**
+ * Finds `reads_scope` entries in `affected.json` for generator checks whose
+ * scope path shadows or directly names an output owned by a different
+ * generator (e.g. `build-docs.ts --check` scoping `"docs"` which shadows
+ * history-owned `docs/changelog.html`).
+ */
+export const findAffectedScopeOverlaps = (
+  affectedProgram: unknown
+): readonly ScopeOwnerOverlapFact[] => {
+  const forms = Array.isArray(affectedProgram) ? affectedProgram : [];
+  const out: ScopeOwnerOverlapFact[] = [];
+  for (const form of forms) {
+    if (!Array.isArray(form) || form[0] !== "fact") {
+      continue;
+    }
+    for (const row of form.slice(1)) {
+      out.push(...overlapsForScopeRow(row));
+    }
+  }
+  return out;
+};
+
+const collectScopeOwnerOverlaps = (
+  repoRoot: string
+): readonly ScopeOwnerOverlapFact[] => {
+  const affectedPath = join(repoRoot, "packages/metrics/src/affected.json");
+  if (!existsSync(affectedPath)) {
+    return [];
+  }
+  return findAffectedScopeOverlaps(readJsonFile<unknown>(affectedPath));
+};
+
+const RAW_WALL_CLOCK_RE =
+  /expect\(\s*(?:performance|Date)\.now\(\)\s*-\s*[^)]+\)\s*\.toBeLessThan(?:OrEqual)?\(\s*\d[\d_]*(?:\.\d+)?\s*\)/g;
+const LINE_COMMENT_RE = /^\s*\/\//;
+
+/**
+ * Finds unscaled wall-clock latency assertions (`expect((performance|Date).now() - ...).toBeLessThan(<number>)`)
+ * in TypeScript source text, skipping full-line comments.
+ */
+export const findRawWallClockAssertions = (
+  sourceText: string
+): readonly string[] => {
+  const cleaned = sourceText
+    .split("\n")
+    .map((line) => (LINE_COMMENT_RE.test(line) ? "" : line))
+    .join("\n");
+  return [...cleaned.matchAll(RAW_WALL_CLOCK_RE)].map((match) =>
+    match[0].replace(/\s+/g, " ")
+  );
+};
+
+const collectRawWallClockAssertions = (
+  repoRoot: string
+): readonly RawWallClockAssertionFact[] => {
+  const packagesDir = join(repoRoot, "packages");
+  if (!existsSync(packagesDir)) {
+    return [];
+  }
+  const out: RawWallClockAssertionFact[] = [];
+  for (const file of walkTsFiles(packagesDir)) {
+    const rel = relative(repoRoot, file).split("\\").join("/");
+    const matches = findRawWallClockAssertions(readFileSync(file, "utf8"));
+    for (const detail of matches) {
+      out.push({ detail, path: rel });
+    }
+  }
+  return out;
+};
+
 /** Collects workspace architecture and release facts from disk. */
 export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const pkgData = collectWorkspacePackageData(repoRoot);
@@ -1522,6 +1955,10 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const mutationCatalog = collectMutationCatalog(repoRoot);
   const lockData = collectLockfileSyncData(repoRoot);
   const frictionData = collectFrictionLedgerData(repoRoot);
+  const artifactData = collectArtifactDriverData(repoRoot);
+  const rawReachMap = readReachMapForPolicy(repoRoot);
+  const reachIsolationViolations =
+    rawReachMap === undefined ? [] : findReachIsolationViolations(rawReachMap);
   const workspaceTestConfigs = collectWorkspaceTestConfigs(
     repoRoot,
     pkgData.workspacePkgs
@@ -1529,6 +1966,12 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
   const turboData = collectTurboConfigData(repoRoot);
   const mergeAttrData = collectGitattributeMergeData(repoRoot);
   const manifestDuplicateKeys = collectManifestDuplicateKeys(repoRoot);
+  const gitattributesMergeDrivers = collectGitattributesMergeDrivers(repoRoot);
+  const semanticMergeTargets = SEMANTIC_MERGE_RULES.flatMap(
+    (rule) => rule.gitattributesPatterns
+  );
+  const scopeOwnerOverlaps = collectScopeOwnerOverlaps(repoRoot);
+  const rawWallClockAssertions = collectRawWallClockAssertions(repoRoot);
   const extraAtoms = POLICY_EXTENSIONS.flatMap((ext) =>
     ext.collectAtoms(repoRoot, pkgData.workspacePkgs)
   );
@@ -1554,14 +1997,23 @@ export const collectRepoFacts = (repoRoot: string, lion: Lion): RepoFacts => {
     extraAtoms,
     fileImports: srcData.fileImports,
     frictionLessons: frictionData.frictionLessons,
+    frictionSurfaceCounts: frictionData.frictionSurfaceCounts,
     gitattributeMerges: mergeAttrData.gitattributeMerges,
+    gitattributesDrivers: artifactData.gitattributesDrivers,
+    gitattributesMergeDrivers,
     httpRoutes: docsData.httpRoutes,
+    legacyFrictionCount: frictionData.legacyFrictionCount,
     lockfileWorkspaceDeps: lockData.lockfileWorkspaceDeps,
+    manifestArtifacts: artifactData.manifestArtifacts,
     manifestDuplicateKeys,
     mcpTools: docsData.mcpTools,
     ...(mutationCatalog === undefined ? {} : { mutationCatalog }),
+    rawWallClockAssertions,
+    reachIsolationViolations,
     readMessages: collectReadMessages(repoRoot),
-    runtimeImports: collectToolingRuntimeImports(repoRoot),
+    runtimeImports: collectWorkspaceRuntimeImports(repoRoot),
+    scopeOwnerOverlaps,
+    semanticMergeTargets,
     semanticUnionPatterns: mergeAttrData.semanticUnionPatterns,
     sourceFiles: srcData.sourceFiles,
     specModules: specData.specModules,
@@ -1593,6 +2045,66 @@ const pushUnary = (
 ): void => {
   for (const v of values ?? []) {
     atoms.push([rel, q(v)]);
+  }
+};
+
+const pushArtifactAndWorkspaceAtoms = (
+  atoms: unknown[],
+  facts: RepoFacts
+): void => {
+  for (const entry of facts.manifestArtifacts ?? []) {
+    atoms.push(["manifest_artifact", q(entry.pattern), q(entry.driver)]);
+  }
+  for (const entry of facts.gitattributesDrivers ?? []) {
+    atoms.push(["gitattributes_driver", q(entry.pattern), q(entry.driver)]);
+  }
+  for (const entry of facts.reachIsolationViolations ?? []) {
+    atoms.push(["reach_isolation_violation", q(entry.test), q(entry.reached)]);
+  }
+  for (const tc of facts.workspaceTestConfigs ?? []) {
+    atoms.push([
+      "workspace_test_config",
+      q(tc.pkg),
+      q(tc.dir),
+      tc.hasTests,
+      tc.hasVitestConfig,
+      q(tc.testScript),
+    ]);
+  }
+  pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
+  for (const dup of facts.manifestDuplicateKeys ?? []) {
+    atoms.push(["manifest_duplicate_key", q(dup.file), q(dup.key)]);
+  }
+  for (const task of facts.turboBuildTasks ?? []) {
+    atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
+  }
+};
+
+const pushGovernanceAtoms = (atoms: unknown[], facts: RepoFacts): void => {
+  pushUnary(atoms, "semantic_merge_target", facts.semanticMergeTargets);
+  for (const entry of facts.gitattributesMergeDrivers ?? []) {
+    atoms.push([
+      "gitattributes_merge_driver",
+      q(entry.pattern),
+      q(entry.driver),
+    ]);
+  }
+  for (const overlap of facts.scopeOwnerOverlaps ?? []) {
+    atoms.push([
+      "scope_owner_overlap",
+      q(overlap.check),
+      q(overlap.scope),
+      q(overlap.foreignPath),
+    ]);
+  }
+  for (const raw of facts.rawWallClockAssertions ?? []) {
+    atoms.push(["raw_wall_clock_assertion", q(raw.path), q(raw.detail)]);
+  }
+  for (const entry of facts.semanticUnionPatterns ?? []) {
+    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
+  }
+  for (const attr of facts.gitattributeMerges ?? []) {
+    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
   }
 };
 
@@ -1628,29 +2140,14 @@ const pushLockAndFrictionAtoms = (atoms: unknown[], facts: RepoFacts): void => {
   }
   pushUnary(atoms, "verified_gate", facts.verifiedGates);
   pushUnary(atoms, "duplicate_friction_lesson", facts.duplicateFrictionLessons);
-  for (const tc of facts.workspaceTestConfigs ?? []) {
-    atoms.push([
-      "workspace_test_config",
-      q(tc.pkg),
-      q(tc.dir),
-      tc.hasTests,
-      tc.hasVitestConfig,
-      q(tc.testScript),
-    ]);
+  if (facts.legacyFrictionCount !== undefined) {
+    atoms.push(["legacy_friction_count", facts.legacyFrictionCount]);
   }
-  pushUnary(atoms, "turbo_duplicate_key", facts.turboDuplicateKeys);
-  for (const dup of facts.manifestDuplicateKeys ?? []) {
-    atoms.push(["manifest_duplicate_key", q(dup.file), q(dup.key)]);
+  for (const entry of facts.frictionSurfaceCounts ?? []) {
+    atoms.push(["friction_surface_count", q(entry.surface), entry.count]);
   }
-  for (const task of facts.turboBuildTasks ?? []) {
-    atoms.push(["turbo_build_task", q(task.task), task.excludesTests]);
-  }
-  for (const entry of facts.semanticUnionPatterns ?? []) {
-    atoms.push(["semantic_union_pattern", q(entry.id), q(entry.pattern)]);
-  }
-  for (const attr of facts.gitattributeMerges ?? []) {
-    atoms.push(["gitattribute_merge", q(attr.pattern), q(attr.driver)]);
-  }
+  pushArtifactAndWorkspaceAtoms(atoms, facts);
+  pushGovernanceAtoms(atoms, facts);
 };
 
 const pushGuaranteeAtoms = (atoms: unknown[], facts: RepoFacts): void => {

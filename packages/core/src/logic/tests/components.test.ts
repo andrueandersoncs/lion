@@ -8,7 +8,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
 import { LogicDatabase } from "@/logic/database";
-import { attempt, element } from "./programs";
+import { attempt, element, scaledTestTimeoutMs } from "./programs";
 
 const NAMES = ["a", "b", "c", "d", "e"] as const;
 
@@ -315,7 +315,7 @@ describe("a group whose rules invent and make values one", () => {
           expect(how).not.toBe("forgotten");
         }
       }),
-    { timeout: 300_000, arbitrary: { runs: 300 } }
+    { arbitrary: { runs: 300 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 
   it.effect.prop(
@@ -328,7 +328,7 @@ describe("a group whose rules invent and make values one", () => {
           expect(how).not.toBe("forgotten");
         }
       }),
-    { timeout: 300_000, arbitrary: { runs: 200 } }
+    { arbitrary: { runs: 200 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 
   it.effect.prop(
@@ -365,6 +365,6 @@ describe("a group whose rules invent and make values one", () => {
           expect(how).not.toBe("forgotten");
         }
       }),
-    { timeout: 300_000, arbitrary: { runs: 200 } }
+    { arbitrary: { runs: 200 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 });

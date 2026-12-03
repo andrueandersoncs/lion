@@ -31,7 +31,7 @@ import {
 
 type Form = unknown;
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 300 } };
+const OPTIONS = { arbitrary: { runs: 300 } };
 
 /** What the shape of a schema in a group is made of. */
 type Body =

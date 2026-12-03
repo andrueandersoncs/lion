@@ -30,7 +30,7 @@ import {
 
 type Form = unknown;
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 300 } };
+const OPTIONS = { arbitrary: { runs: 300 } };
 
 const MODES = [true, false];
 

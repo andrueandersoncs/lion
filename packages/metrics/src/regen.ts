@@ -20,6 +20,8 @@ import {
   type SemanticMergeResult,
 } from "./merge-driver.ts";
 
+// Generated path constants are loaded from `policy/generated-artifacts.json` via `./generated-paths.ts`.
+
 const SPEC_TARGET_RE = /"target"\s*:\s*"([^"]+)"/;
 
 /**

@@ -90,6 +90,6 @@ describe("the order modules load in", () => {
         const { stdlib } = yield* Effect.promise(() => import("@/modules"));
         expect(yield* run(PROGRAM, stdlib)).toEqual(EXPECTED);
       }),
-    { timeout: 120_000, arbitrary: { runs: 150 } }
+    { arbitrary: { runs: 150 } }
   );
 });

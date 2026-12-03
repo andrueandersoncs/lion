@@ -17,7 +17,7 @@ import {
   world,
 } from "./grid-shared.ts";
 
-describe("the interop grid (meta properties)", () => {
+describe.concurrent("the interop grid (meta properties)", () => {
   it.effect.prop(
     "checks skipped positions and known exceptions in one pass",
     { facts: world, x: value },

@@ -32,6 +32,9 @@ import { checkAll, DEFAULT_TESTS, type Mutation } from "./mutation.ts";
 import { MUTATIONS } from "./mutations.ts";
 import {
   filesAt,
+  findReachIsolationViolations,
+  findTestStragglers,
+  findUnmappedDiskTests,
   findUntracedTests,
   mapReach,
   mapReachChanged,
@@ -51,6 +54,7 @@ import {
   saveSpilledReachIndex,
 } from "./spine-reach.ts";
 import { logCheck, readPassedChecksForTree } from "./telemetry.ts";
+import { extractFailureHighlights as extractFailureHighlightsImpl } from "./vitest-failures.ts";
 
 export interface AffectedCliOptions {
   readonly against: string | undefined;
@@ -64,6 +68,8 @@ export interface AffectedCliOptions {
   readonly run: boolean;
   readonly spine: boolean;
   readonly status: boolean;
+  readonly stragglers?: boolean | undefined;
+  readonly unmapped?: boolean | undefined;
   readonly untraced?: boolean | undefined;
 }
 
@@ -450,40 +456,12 @@ export const runWithConcurrency = async <T, R>(
   return results;
 };
 
-const ANSI_ESCAPE_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
-const FAIL_LINE_RE = /^\s*FAIL\s+(.+)$/;
-const REPLAY_LINE_RE = /^\s*Replay:\s*(\[[^\n]+\])\s*$/;
-const LINE_SPLIT_RE = /\r?\n/;
-
 /**
  * Extracts unique Vitest `FAIL` test headers and fast-check `Replay:` tokens
  * from command output (stripping ANSI escapes) so `affected --run` can surface
  * reproducible failure seeds in its final summary.
  */
-export const extractFailureHighlights = (
-  output: string
-): {
-  readonly failedTests: readonly string[];
-  readonly replays: readonly string[];
-} => {
-  const failedTests = new Set<string>();
-  const replays = new Set<string>();
-  const clean = output.replace(ANSI_ESCAPE_RE, "");
-  for (const line of clean.split(LINE_SPLIT_RE)) {
-    const failMatch = FAIL_LINE_RE.exec(line);
-    if (failMatch?.[1] !== undefined) {
-      failedTests.add(failMatch[1].trim());
-    }
-    const replayMatch = REPLAY_LINE_RE.exec(line);
-    if (replayMatch?.[1] !== undefined) {
-      replays.add(replayMatch[1].trim());
-    }
-  }
-  return {
-    failedTests: [...failedTests],
-    replays: [...replays],
-  };
-};
+export const extractFailureHighlights = extractFailureHighlightsImpl;
 
 const spawnAsync = (
   program: string,
@@ -1330,22 +1308,93 @@ const refreshMapUntraced = async (options: AffectedCliOptions) => {
   );
 };
 
+/** Alias for `--map --unmapped` delegating to `refreshMapUntraced`. */
+const refreshMapUnmapped = (options: AffectedCliOptions) =>
+  refreshMapUntraced(options);
+
+/** Formats straggler, unmapped-test, and reach-isolation diagnostics from a raw reach map. */
+export const formatReachMapHealth = (
+  raw: Pick<ReachMap, "tests">,
+  diskTests: readonly string[]
+): string[] => {
+  const lines: string[] = [];
+  const unmapped = findUnmappedDiskTests(raw, diskTests);
+  const stragglers = findTestStragglers(raw);
+  const isolation = findReachIsolationViolations(raw);
+
+  if (unmapped.length === 0) {
+    lines.push("Unmapped disk tests: 0");
+  } else {
+    lines.push(
+      `Unmapped disk tests (${unmapped.length}, currently run as repository=true on every commit):`
+    );
+    for (const test of unmapped) {
+      lines.push(`  - ${test}`);
+    }
+    lines.push(
+      `  fix: bun run affected --map --unmapped (or: bun run affected --map --only ${unmapped.join(",")})`
+    );
+  }
+
+  if (stragglers.length === 0) {
+    lines.push("Test stragglers: 0");
+  } else {
+    lines.push(`Test stragglers (${stragglers.length}):`);
+    for (const item of stragglers) {
+      const pct = Math.round(item.share * 100);
+      lines.push(
+        `  - ${item.test}: ${Math.round(item.seconds)}s (${pct}% of ${item.package}, ${item.reasons.join("+")})`
+      );
+    }
+  }
+
+  if (isolation.length > 0) {
+    lines.push(`Reach isolation violations (${isolation.length}):`);
+    for (const v of isolation) {
+      lines.push(`  - ${v.test} -> ${v.reached}`);
+    }
+  }
+  return lines;
+};
+
+const handleStatusOrStragglers = (options: AffectedCliOptions): void => {
+  const status = reachMapStatus();
+  if (options.status) {
+    for (const line of formatReachMapStatus(status)) {
+      console.log(line);
+    }
+  }
+  const raw = readRawMap();
+  if (raw !== undefined) {
+    for (const line of formatReachMapHealth(raw, testFiles())) {
+      console.log(line);
+    }
+  } else if (options.stragglers) {
+    console.error(
+      "There is no reach map. Make one with: bun run affected --map"
+    );
+    process.exitCode = 1;
+    return;
+  }
+  if (status.active === "none") {
+    process.exitCode = 1;
+  }
+};
+
 /** Executes `bun run affected` with parsed CLI flags. */
 export const runAffectedCli = async (
   options: AffectedCliOptions
 ): Promise<void> => {
   assertWorktreeGitHealthy(REPOSITORY);
-  if (options.status) {
-    const status = reachMapStatus();
-    for (const line of formatReachMapStatus(status)) {
-      console.log(line);
-    }
-    if (status.active === "none") {
-      process.exitCode = 1;
-    }
+  if (options.status || options.stragglers) {
+    handleStatusOrStragglers(options);
     return;
   }
   if (options.map) {
+    if (options.unmapped) {
+      await refreshMapUnmapped(options);
+      return;
+    }
     if (options.only !== undefined) {
       await refreshMapOnly(options, options.only);
       return;

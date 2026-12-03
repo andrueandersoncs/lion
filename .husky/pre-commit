@@ -48,7 +48,17 @@ if [ -n "$FORMAT_FILES" ]; then
 fi
 
 bun run typecheck || exit 1
+
+# Build compiled dist/ early when @lionlang/core, @lionlang/cli, or specs are
+# staged so policy, history at-risk, and docs --check never evaluate stale dist/.
+PRECOMMIT_BUILT=""
+if printf '%s\n' "$STAGED_FILES" | grep -qE '^(packages/(core|cli)/src/|specs/.*\.lion\.json$)'; then
+  bunx turbo build || exit 1
+  PRECOMMIT_BUILT=1
+fi
+
 bun run policy || exit 1
+bun run history at-risk --staged || exit 1
 
 # Early docs-model/ check before running affected tests so `feat` commits fail fast
 # instead of waiting for tests only to be rejected in commit-msg.
@@ -65,8 +75,9 @@ if [ -n "$RUNTIME_WITHOUT_DOCS" ]; then
   fi
 fi
 
-# Run docs coverage check when docs, core, cli, or site-runtime files are staged.
-if printf '%s\n' "$STAGED_FILES" | grep -qE '^(docs-model/|docs/|packages/(core|cli|site-runtime)/|specs/)'; then
+# Run docs coverage check when docs-model, docs-owned outputs, guidelines, core, cli, site-runtime, or specs are staged
+# (excludes history-owned docs/changelog.html and artifact-owned docs/artifacts/* + docs/playground.html).
+if printf '%s\n' "$STAGED_FILES" | grep -qE '^(docs-model/|docs/(index|docs)\.html$|docs/llms(-full)?\.txt$|README\.md$|packages/core/README\.md$|AGENTS\.md$|CLAUDE\.md$|guidelines/|packages/(core|cli|site-runtime)/|specs/)'; then
   DOCS_TREE=$(git write-tree 2>/dev/null || true)
   bun run --cwd packages/site-runtime docs --check || exit 1
   if [ -n "$DOCS_TREE" ]; then
@@ -81,7 +92,9 @@ SHARED_REACH_MAP="$(git rev-parse --git-common-dir 2>/dev/null)/lion-reach-map.j
 if [ -n "$LION_FULL_TESTS" ]; then
   bunx turbo test --concurrency=1 || exit 1
 elif [ -f out/reach/map.json ] || [ -f "$SHARED_REACH_MAP" ]; then
-  bunx turbo build || exit 1
+  if [ -z "$PRECOMMIT_BUILT" ]; then
+    bunx turbo build || exit 1
+  fi
   bun run affected --run || exit 1
 elif [ -n "$LION_SEED_REACH_MAP" ]; then
   bunx turbo build --concurrency=1 || exit 1

@@ -40,7 +40,11 @@
             ["string/includes", "repo", "export const extractTsExports"],
             ["string/includes", "repo", "export const REPO_FILE_OPS"],
             ["string/includes", "repo", "\"repo/exports\""],
-            ["string/includes", "cache", "REPO_FILE_OPS"],
+            [
+              "or",
+              ["string/includes", "cache", "REPO_FILE_OPS"],
+              ["string/includes", "cache", "REPO_PATH_OPS"]
+            ],
             ["string/includes", "risk", "AT_RISK_READ_OPS"],
             ["string/includes", "docp", "DOC_PROBE_FILE_OPS"]
           ],

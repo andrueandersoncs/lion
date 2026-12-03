@@ -15,7 +15,7 @@
  * shell between them. A command runs once in a build, however many probes
  * ask for it, so every probe is told the same.
  */
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { logicError } from "@lionlang/core/errors/evaluation";
@@ -76,6 +76,25 @@ const LEADING_DOT_SLASH = /^\.\//;
 const WHITESPACE_RUN_RE = /\s+/g;
 const SPACE_BEFORE_PUNCT_RE = /\s+([()[\]{},;:.])/g;
 const SPACE_AFTER_PUNCT_RE = /([()[\]{},;:.])\s+/g;
+
+/**
+ * Strips any glob suffix from a `repo/files` pattern, returning its static base
+ * directory (or `"."` when the first segment is a wildcard).
+ */
+export const globBaseDir = (pattern: string): string => {
+  const cleaned = pattern.replace(LEADING_DOT_SLASH, "");
+  if (!HAS_GLOB.test(cleaned)) {
+    return cleaned.length === 0 ? "." : cleaned;
+  }
+  const base: string[] = [];
+  for (const part of cleaned.split("/")) {
+    if (HAS_GLOB.test(part)) {
+      break;
+    }
+    base.push(part);
+  }
+  return base.length === 0 ? "." : base.join("/");
+};
 
 /**
  * Normalizes whitespace in source text so repository probes stay resilient
@@ -186,19 +205,6 @@ const globToRegex = (pattern: string): RegExp => {
   return new RegExp(`${out}$`);
 };
 
-/** Non-glob directory prefix of a glob pattern (or `"."` when the first segment has a glob). */
-const globBaseDir = (pattern: string): string => {
-  const parts = pattern.split("/");
-  const base: string[] = [];
-  for (const part of parts) {
-    if (HAS_GLOB.test(part)) {
-      break;
-    }
-    base.push(part);
-  }
-  return base.length === 0 ? "." : base.join("/");
-};
-
 /**
  * The files at a path, as paths from the repository: the file itself, every
  * file under a folder, or none when nothing is there. A link is not followed.
@@ -234,12 +240,84 @@ const readText = (repository: string, name: string, path: string) => {
   return Effect.succeed(readFileSync(full, "utf8"));
 };
 
+const spawnDeclaredCommand = (
+  name: string,
+  program: string,
+  args: readonly string[],
+  cwd: string
+): Promise<
+  | { readonly ok: true; readonly ran: Ran }
+  | { readonly error: string; readonly ok: false }
+> =>
+  new Promise((resolvePromise) => {
+    const child = spawn(program, [...args], {
+      cwd,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const finish = (
+      outcome:
+        | { readonly ok: true; readonly ran: Ran }
+        | { readonly error: string; readonly ok: false }
+    ) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      resolvePromise(outcome);
+    };
+    const timer = setTimeout(() => {
+      child.kill("SIGTERM");
+      finish({
+        error: `repo/run: the command "${name}" did not finish: timed out after ${COMMAND_TIMEOUT}ms.`,
+        ok: false,
+      });
+    }, COMMAND_TIMEOUT);
+    child.stdout?.setEncoding("utf8");
+    child.stderr?.setEncoding("utf8");
+    child.stdout?.on("data", (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr?.on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on("error", (err) => {
+      finish({
+        error: `repo/run: the command "${name}" did not finish: ${err.message}.`,
+        ok: false,
+      });
+    });
+    child.on("close", (code, signal) => {
+      if (code === null) {
+        finish({
+          error: `repo/run: the command "${name}" did not finish: ${signal ?? "stopped"}.`,
+          ok: false,
+        });
+        return;
+      }
+      finish({
+        ok: true,
+        ran: { exit: code, output: `${stdout}${stderr}` },
+      });
+    });
+  });
+
 /** The functions a probe of the repository at `repository` is given. */
 export const repositoryFunctions = (
   repository: string,
   commands: Readonly<Record<string, Command>> = {}
 ) => {
   const ran = new Map<string, Ran>();
+  const inFlight = new Map<
+    string,
+    Promise<
+      | { readonly ok: true; readonly ran: Ran }
+      | { readonly error: string; readonly ok: false }
+    >
+  >();
   const runCommand = (name: string) => {
     const declared = Object.hasOwn(commands, name) ? commands[name] : undefined;
     const [program, ...args] = declared?.command ?? [];
@@ -258,22 +336,22 @@ export const repositoryFunctions = (
     if (before !== undefined) {
       return Effect.succeed(before);
     }
-    const result = spawnSync(program, args, {
-      cwd,
-      encoding: "utf8",
-      timeout: COMMAND_TIMEOUT,
-    });
-    if (result.status === null) {
-      return logicError(
-        `repo/run: the command "${name}" did not finish: ${result.error?.message ?? result.signal ?? "stopped"}.`
-      );
+    let pending = inFlight.get(name);
+    if (pending === undefined) {
+      pending = spawnDeclaredCommand(name, program, args, cwd).then((res) => {
+        inFlight.delete(name);
+        if (res.ok) {
+          ran.set(name, res.ran);
+        }
+        return res;
+      });
+      inFlight.set(name, pending);
     }
-    const gave = {
-      exit: result.status,
-      output: `${result.stdout}${result.stderr}`,
-    };
-    ran.set(name, gave);
-    return Effect.succeed(gave);
+    return Effect.flatMap(
+      Effect.promise(() => pending),
+      (outcome) =>
+        outcome.ok ? Effect.succeed(outcome.ran) : logicError(outcome.error)
+    );
   };
   return {
     "repo/exports": overEffect([Schema.String], (path) =>

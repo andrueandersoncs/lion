@@ -2391,6 +2391,6 @@ describe("the research skill's published date precision normalization", () => {
         ]);
         expect(outcome).toEqual({ ok: true, value: [[1, 2]] });
       }),
-    { arbitrary: { runs: 40 }, timeout: 30_000 }
+    { arbitrary: { runs: 40 } }
   );
 });

@@ -15,8 +15,9 @@ const DOC_PROBES_SRC_PATH = "packages/site-runtime/src/doc-probes.ts";
 
 const STRING_LITERAL_RE = /"([^"]+)"/g;
 const CACHE_IMPORT_RE =
-  /import\s*\{[^}]*\bREPO_FILE_OPS\b[^}]*\}\s*from\s*["']\.\/repo\.ts["']/;
-const CACHE_SET_RE = /new\s+Set(?:<[^>]+>)?\s*\(\s*REPO_FILE_OPS\s*\)/;
+  /import\s*\{[^}]*\bREPO_(?:FILE|PATH)_OPS\b[^}]*\}\s*from\s*["']\.\/repo\.ts["']/;
+const CACHE_SET_RE =
+  /new\s+Set(?:<[^>]+>)?\s*\(\s*(?:REPO_FILE_OPS|REPO_PATH_OPS\.filter\()/;
 const PATH_SPREADS_FILE_OPS_RE =
   /\bREPO_PATH_OPS\s*=\s*\[[^\]]*\.\.\.REPO_FILE_OPS/;
 

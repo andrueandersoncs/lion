@@ -1,0 +1,64 @@
+{
+  "title": "Eliminate stale-dist history failures via dynamic built-package freshness checks and catch direct at-risk probe regressions automatically inside history plan",
+  "context": "Two recurring failure classes repeatedly disrupted development and post-merge verification. First, packages/history/src/cache.ts hardcoded only packages/core/dist and packages/cli/dist (omitting packages/ui/dist and future compiled packages), historyFingerprint() omitted compiled dist/ state, and bun run history write/check never verified whether workspace dist/ artifacts were stale relative to src/, causing batches of false findings after fast-forward merges or source edits. Second, although bun run history at-risk existed as a separate optional command, bun run history plan <topic> did not check existing file-reading probes referencing edited working-tree files, allowing refactors that broke legacy probes to report COMPLETE in history plan and fail 40 seconds later in history write.",
+  "decision": "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files. Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe.",
+  "consequences": "history write and history check can no longer emit false findings from stale packages/core/dist, packages/ui/dist, packages/cli/dist, or future compiled workspace packages, and refactoring any file referenced by an existing repo probe surfaces regressions in ~2 seconds inside history plan instead of 40 seconds later in history write.",
+  "alternatives": [
+    {
+      "option": "Remind developers in AGENTS.md to manually run bun run build and bun run history at-risk before history write",
+      "rejected": "Leaves both failure classes recurring whenever anyone forgets an optional manual step after a pull, fast-forward merge, or refactor."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files.",
+      "says": {
+        "decision": "history-auto-fresh-dist-and-dynamic-dist-cache",
+        "chose": "dynamic-dist-staleness-auto-build-and-fingerprint",
+        "over": ["hardcoded-core-cli-dist-list-and-manual-build"],
+        "because": "Discovering all dist-producing workspace packages dynamically, hashing their freshness into historyFingerprint and probeFingerprint, and auto-rebuilding stale packages before history write/check eliminates the entire stale-dist false-finding failure class",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "Export discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest() in packages/history/src/cache.ts so probeInputPaths/probeFingerprint dynamically include every dist-producing workspace package and historyFingerprint() incorporates dist freshness, and export ensureBuiltPackagesFresh() in packages/history/history.ts so history write and history check automatically run bun run build whenever any compiled package dist/ is missing or older than its non-test src/ files.",
+      "says": {
+        "rule": "history-auto-rebuilds-stale-dist-and-tracks-all-built-dists",
+        "holds": true,
+        "statement": "packages/history/src/cache.ts exports discoverDistBuiltPackages(), findStaleBuiltPackages(), and distFreshnessDigest(), and packages/history/history.ts calls ensureBuiltPackagesFresh() before history write and check",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-auto-fresh-dist-guard",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe.",
+      "says": {
+        "decision": "history-plan-checks-direct-at-risk-probes-automatically",
+        "chose": "inline-direct-at-risk-regression-check-in-checkPlan",
+        "over": ["separate-optional-history-at-risk-command-only"],
+        "because": "Running fast direct file-reading probes referencing edited working-tree files inside history plan catches refactored-file probe regressions in ~2 seconds instead of 40 seconds later in history write",
+        "area": "record"
+      }
+    },
+    {
+      "quote": "Simultaneously export findDirectAtRiskProbes() and wire automatic sub-second direct file-reading at-risk probe regression checking (excluding repo/run commands and the current plan's own assertions) into checkPlan() in packages/history/src/plan.ts so history plan fails immediately with [AT-RISK] diagnostics whenever a working-tree edit breaks an existing repo probe.",
+      "says": {
+        "rule": "history-plan-catches-direct-at-risk-probe-regressions",
+        "holds": true,
+        "statement": "packages/history/src/plan.ts exports findDirectAtRiskProbes() and runs direct file-reading at-risk probe regression checks automatically inside checkPlan()",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-plan-inline-at-risk-check",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}

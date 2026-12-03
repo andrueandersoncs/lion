@@ -7,8 +7,13 @@
  *   bun run packages/metrics/merge-generated.ts %O %A %B %P
  *   bun run packages/metrics/merge-generated.ts --post-merge
  *   bun run packages/metrics/merge-generated.ts --post-rewrite <kind>
+ *   bun run packages/metrics/merge-generated.ts --post-checkout [branchFlag]
  */
 import { spawnSync } from "node:child_process";
+import {
+  findStaleBuiltPackages,
+  refreshStaleBuiltPackages,
+} from "./src/dist-freshness.ts";
 import {
   consumeMergedGeneratedPaths,
   findSemanticMergeRule,
@@ -57,6 +62,25 @@ const syncAndLogVitestCaches = (
   }
 };
 
+const syncStaleBuiltDist = (root: string): void => {
+  if (process.env.LION_POST_MERGE_BUILD === "0") {
+    return;
+  }
+  const stale = findStaleBuiltPackages(root);
+  if (stale.length === 0) {
+    return;
+  }
+  console.log(
+    `[lion-generated] Rebuilding ${stale.length} stale dist package(s): ${stale.map((p) => p.name).join(", ")}...`
+  );
+  const res = refreshStaleBuiltPackages(root, stale);
+  if (!res.ok) {
+    console.error(
+      "[lion-generated] Warning: filtered build failed; run `bun run build` manually."
+    );
+  }
+};
+
 const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
   const root = activeRoot();
   const gitDir = resolveGitDir(root);
@@ -64,6 +88,7 @@ const regenerateMerged = (kind: "merge" | "rebase" | "other"): void => {
     return;
   }
   syncAndLogVitestCaches(root, gitDir);
+  syncStaleBuiltDist(root);
   const paths = consumeMergedGeneratedPaths(gitDir);
   if (
     paths.length === 0 ||
@@ -132,16 +157,23 @@ if (mode === "--install") {
     process.exit(1);
   }
   syncAndLogVitestCaches(root, resolveGitDir(root));
+  syncStaleBuiltDist(root);
 } else if (mode === "--post-merge") {
   regenerateMerged("merge");
 } else if (mode === "--post-rewrite") {
   const kind = argv[1] === "rebase" ? "rebase" : "other";
   regenerateMerged(kind);
+} else if (mode === "--post-checkout") {
+  if (argv[1] === undefined || argv[1] === "1") {
+    const root = activeRoot();
+    syncAndLogVitestCaches(root, resolveGitDir(root));
+    syncStaleBuiltDist(root);
+  }
 } else {
   const [basePath, currentPath, otherPath, repoPath = ""] = argv;
   if (currentPath === undefined) {
     console.error(
-      "Usage: merge-generated.ts --install | --post-merge | --post-rewrite <kind> | %O %A %B %P"
+      "Usage: merge-generated.ts --install | --post-merge | --post-rewrite <kind> | --post-checkout [branchFlag] | %O %A %B %P"
     );
     process.exit(1);
   }

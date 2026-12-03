@@ -4,7 +4,6 @@
  * or invariant can be combined with any other.
  */
 
-import { cpus, loadavg } from "node:os";
 import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
 import type { LogicDatabase } from "@/logic/database";
@@ -12,22 +11,11 @@ import { isPlainObject, render } from "@/logic/terms";
 import { stdlib } from "@/modules";
 import { Exact, fromRational, ratio } from "@/numbers/exact";
 import { asFraction, type Fraction, plus } from "@/numbers/tests/model";
-import {
-  computeSharedVitestConfig,
-  MAX_LOAD_SCALE,
-} from "../../../../../vitest.shared.ts";
+import { scaledTestTimeoutMs as sharedScaledTestTimeoutMs } from "../../../../../vitest.shared.ts";
 
 /** Computes a load- and trace-scaled Vitest timeout for heavy core logic properties. */
-export const scaledTestTimeoutMs = (baseMs: number): number => {
-  const traceScale = Number(process.env.LION_TRACE_TIMEOUT_SCALE ?? 1);
-  return computeSharedVitestConfig(
-    loadavg()[0] ?? 0,
-    cpus().length,
-    baseMs,
-    MAX_LOAD_SCALE,
-    Number.isFinite(traceScale) && traceScale > 1 ? traceScale : 1
-  ).testTimeout;
-};
+export const scaledTestTimeoutMs = (baseMs: number): number =>
+  sharedScaledTestTimeoutMs(baseMs);
 
 type Form = readonly unknown[];
 

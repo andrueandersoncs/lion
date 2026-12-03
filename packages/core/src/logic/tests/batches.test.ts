@@ -72,8 +72,7 @@ describe("the answers of a body with many answers", () => {
         expect(result.totals).toEqual(
           left === 0 ? [] : range(right).map((y) => ({ y, count: left }))
         );
-      }),
-    { timeout: 120_000 }
+      })
   );
 });
 

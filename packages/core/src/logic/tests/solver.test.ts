@@ -27,7 +27,7 @@ import {
 import { isWhole, type Rational, ratio, toNearest } from "@/numbers/exact";
 import { element } from "./programs";
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 400 } };
+const OPTIONS = { arbitrary: { runs: 400 } };
 
 const NAMES = ["x", "y", "z"] as const;
 

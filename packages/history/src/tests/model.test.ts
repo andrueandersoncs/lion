@@ -5,13 +5,28 @@
  * model: such a claim is unsaid exactly when its source is a document and
  * its words are not in the document's text.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  EVALUATOR_COMMANDS,
+  ensureBuiltPackagesFresh,
+  REEXEC_ENV_VAR,
+  shouldReexecAfterAutoBuild,
+} from "../../history.ts";
+import {
   checkCachedPages,
+  discoverDistBuiltPackages,
+  distFreshnessDigest,
+  findStaleBuiltPackages,
   probeFingerprint,
   probeInputPaths,
   shouldCacheProbeObservation,
@@ -273,5 +288,137 @@ describe("history content-addressed cache", () => {
       ).toEqual(got);
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "discoverDistBuiltPackages, findStaleBuiltPackages, distFreshnessDigest, and ensureBuiltPackagesFresh detect missing or stale dist outputs while ignoring test-only edits and non-dist packages",
+    {
+      distMode: Arbitrary.schema(
+        Schema.Literals([
+          "fresh",
+          "missing",
+          "stale-pkg-json",
+          "stale-src",
+          "stale-test-only",
+        ])
+      ),
+      pkgName: Arbitrary.schema(Schema.Literals(["alpha", "beta", "ui-lib"])),
+    },
+    ({ distMode, pkgName }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-dist-fresh-"));
+      try {
+        const pkgDir = join(root, "packages", pkgName);
+        const viteDir = join(root, "packages", "web-app");
+        mkdirSync(join(pkgDir, "src", "tests"), { recursive: true });
+        mkdirSync(join(viteDir, "src"), { recursive: true });
+
+        writeFileSync(
+          join(pkgDir, "package.json"),
+          JSON.stringify({
+            name: `@test/${pkgName}`,
+            scripts: { build: "tsdown" },
+          })
+        );
+        writeFileSync(
+          join(viteDir, "package.json"),
+          JSON.stringify({
+            name: "@test/web-app",
+            scripts: { build: "vite build" },
+          })
+        );
+
+        const srcFile = join(pkgDir, "src", "index.ts");
+        const testFile = join(pkgDir, "src", "tests", "index.test.ts");
+        writeFileSync(srcFile, "export const x = 1;\n");
+        writeFileSync(testFile, "export const t = 1;\n");
+
+        const tOld = new Date(1_700_000_000_000);
+        const tMid = new Date(1_700_000_010_000);
+        const tNew = new Date(1_700_000_020_000);
+        const pkgJsonFile = join(pkgDir, "package.json");
+        utimesSync(pkgJsonFile, tOld, tOld);
+        utimesSync(srcFile, tOld, tOld);
+        utimesSync(testFile, tOld, tOld);
+
+        if (distMode !== "missing") {
+          mkdirSync(join(pkgDir, "dist"), { recursive: true });
+          const distFile = join(pkgDir, "dist", "index.mjs");
+          writeFileSync(distFile, "export const x = 1;\n");
+          utimesSync(distFile, tMid, tMid);
+        }
+        if (distMode === "stale-src") {
+          utimesSync(srcFile, tNew, tNew);
+        } else if (distMode === "stale-pkg-json") {
+          utimesSync(pkgJsonFile, tNew, tNew);
+        } else if (distMode === "stale-test-only") {
+          utimesSync(testFile, tNew, tNew);
+        }
+
+        expect(discoverDistBuiltPackages(root)).toEqual([pkgName]);
+        expect(probeInputPaths(["number/add", 1, 2], root)).toContain(
+          `packages/${pkgName}/dist`
+        );
+
+        const expectedStale =
+          distMode === "missing" ||
+          distMode === "stale-src" ||
+          distMode === "stale-pkg-json";
+        expect(findStaleBuiltPackages(root)).toEqual(
+          expectedStale ? [pkgName] : []
+        );
+
+        let buildCalled = 0;
+        const fresh = ensureBuiltPackagesFresh(root, () => {
+          buildCalled += 1;
+          return true;
+        });
+        expect(fresh.ok).toBe(true);
+        expect(buildCalled).toBe(expectedStale ? 1 : 0);
+        expect(fresh.rebuilt).toEqual(expectedStale ? [pkgName] : []);
+
+        const digestBefore = distFreshnessDigest(root);
+        mkdirSync(join(pkgDir, "dist"), { recursive: true });
+        const bumped = join(pkgDir, "dist", "extra.mjs");
+        writeFileSync(bumped, "export const y = 2;\n");
+        utimesSync(bumped, tNew, tNew);
+        expect(distFreshnessDigest(root)).not.toBe(digestBefore);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "shouldReexecAfterAutoBuild returns true iff an evaluator command rebuilt at least one package and has not already re-execed",
+    {
+      alreadyReexeced: Arbitrary.schema(Schema.Boolean),
+      command: Arbitrary.schema(
+        Schema.Literals([
+          "ask",
+          "at-risk",
+          "check",
+          "merge-probes",
+          "new-note",
+          "plan",
+          "unclaimed",
+          "write",
+        ])
+      ),
+      rebuiltCount: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3 }))
+      ),
+    },
+    ({ alreadyReexeced, command, rebuiltCount }) => {
+      const rebuilt = Array.from(
+        { length: rebuiltCount },
+        (_, i) => `pkg-${i}`
+      );
+      const env = alreadyReexeced ? { [REEXEC_ENV_VAR]: "1" } : {};
+      const expected =
+        EVALUATOR_COMMANDS.has(command) && rebuiltCount > 0 && !alreadyReexeced;
+      expect(shouldReexecAfterAutoBuild(command, rebuilt, env)).toBe(expected);
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "unmapped-disk-tests-phantom-repository-fanout",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/affected.ts",
+      "probe:affected-map-unmapped-and-merge-main-advisory"
+    ],
+    [
+      "friction_lesson",
+      "serial-pure-core-test-stragglers",
+      "agent",
+      "tests",
+      "promoted",
+      "packages/core/vitest.config.ts",
+      "probe:core-vitest-bounded-concurrency"
+    ]
+  ]
+]
