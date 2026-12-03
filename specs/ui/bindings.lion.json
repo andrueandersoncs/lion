@@ -1,0 +1,453 @@
+{
+  "module": "ui-bindings",
+  "target": "packages/ui/src/bindings.ts",
+  "tier": "compiled-module",
+  "description": "Pure ui/* Lion language bindings for @lionlang/ui.",
+  "imports": [
+    {
+      "from": "./types.ts",
+      "names": [
+        "isPropsRecord",
+        "isUiNode",
+        "normalizeChildren",
+        "UI_KINDS"
+      ],
+      "typeNames": [
+        "UiKind",
+        "UiNode",
+        "UiProps"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "makeNode",
+      "export": false,
+      "params": [
+        [
+          "kind",
+          "UiKind"
+        ],
+        [
+          "props",
+          "UiProps"
+        ],
+        [
+          "children",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": {
+        "$ui": "kind",
+        "props": "props",
+        "children": [
+          "normalizeChildren",
+          "children"
+        ]
+      }
+    },
+    {
+      "name": "element",
+      "export": false,
+      "params": [
+        [
+          "kind",
+          "UiKind"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true,
+      "body": [
+        "lambda",
+        [
+          [
+            "...args",
+            "readonly unknown[]"
+          ]
+        ],
+        [
+          "begin",
+          [
+            "if",
+            [
+              "and",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "args",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "isPropsRecord",
+                [
+                  "index",
+                  "args",
+                  0
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "makeNode",
+                "kind",
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                [
+                  ".call",
+                  "args",
+                  "slice",
+                  1
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "makeNode",
+              "kind",
+              {},
+              "args"
+            ]
+          ]
+        ],
+        "UiNode"
+      ]
+    },
+    {
+      "name": "whyElement",
+      "export": false,
+      "params": [
+        [
+          "...args",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "args",
+                "length"
+              ],
+              2
+            ],
+            [
+              "isPropsRecord",
+              [
+                "index",
+                "args",
+                0
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "makeNode",
+              [
+                "quote",
+                "why"
+              ],
+              [
+                "object/spread",
+                [
+                  "...",
+                  [
+                    "index",
+                    "args",
+                    0
+                  ]
+                ],
+                [
+                  "prop",
+                  "data",
+                  [
+                    "index",
+                    "args",
+                    1
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "args",
+                "slice",
+                2
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "makeNode",
+            [
+              "quote",
+              "why"
+            ],
+            {
+              "data": [
+                "??",
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                [
+                  "null"
+                ]
+              ]
+            },
+            [
+              "array/make"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "proofElement",
+      "export": false,
+      "params": [
+        [
+          "...args",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "args",
+                "length"
+              ],
+              2
+            ],
+            [
+              "isPropsRecord",
+              [
+                "index",
+                "args",
+                0
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "makeNode",
+              [
+                "quote",
+                "proof"
+              ],
+              [
+                "object/spread",
+                [
+                  "...",
+                  [
+                    "index",
+                    "args",
+                    0
+                  ]
+                ],
+                [
+                  "prop",
+                  "data",
+                  [
+                    "index",
+                    "args",
+                    1
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "args",
+                "slice",
+                2
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "makeNode",
+            [
+              "quote",
+              "proof"
+            ],
+            {
+              "data": [
+                "??",
+                [
+                  "index",
+                  "args",
+                  0
+                ],
+                [
+                  "null"
+                ]
+              ]
+            },
+            [
+              "array/make"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "makeUiBindings",
+      "export": true,
+      "params": [
+        [
+          "namespace",
+          "",
+          [
+            "quote",
+            "ui"
+          ]
+        ]
+      ],
+      "returns": "Record<string, (...args: readonly unknown[]) => unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "bindings",
+          [
+            "object/spread",
+            [
+              "computed",
+              [
+                "template",
+                "namespace",
+                [
+                  "quote",
+                  "/node?"
+                ]
+              ],
+              [
+                "lambda",
+                [
+                  [
+                    "value",
+                    "unknown"
+                  ]
+                ],
+                [
+                  "isUiNode",
+                  "value"
+                ]
+              ]
+            ]
+          ],
+          "Record<string, (...args: readonly unknown[]) => unknown>"
+        ],
+        [
+          "for-of",
+          "kind",
+          "UI_KINDS",
+          [
+            "if",
+            [
+              "=",
+              "kind",
+              [
+                "quote",
+                "why"
+              ]
+            ],
+            [
+              "set-index!",
+              "bindings",
+              [
+                "template",
+                "namespace",
+                [
+                  "quote",
+                  "/why"
+                ]
+              ],
+              "whyElement"
+            ],
+            [
+              "if",
+              [
+                "=",
+                "kind",
+                [
+                  "quote",
+                  "proof"
+                ]
+              ],
+              [
+                "set-index!",
+                "bindings",
+                [
+                  "template",
+                  "namespace",
+                  [
+                    "quote",
+                    "/proof"
+                  ]
+                ],
+                "proofElement"
+              ],
+              [
+                "set-index!",
+                "bindings",
+                [
+                  "template",
+                  "namespace",
+                  [
+                    "quote",
+                    "/"
+                  ],
+                  "kind"
+                ],
+                [
+                  "element",
+                  "kind"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "bindings"
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "spec": "specs/cli/ossie-kernel.lion.json",
+      "target": "packages/cli/src/ossie-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/ossie.lion.json",
+      "target": "packages/cli/src/ossie.ts"
+    },
+    {
       "spec": "specs/analysis-analyze.lion.json",
       "target": "packages/core/src/analysis/analyze.ts"
     },
@@ -609,23 +617,185 @@
       "target": "packages/core/src/numbers/exact.ts"
     },
     {
+      "spec": "specs/history/changelog.lion.json",
+      "target": "packages/history/src/changelog.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-entry.lion.json",
+      "target": "packages/metrics/affected.ts"
+    },
+    {
+      "spec": "specs/metrics/bayesian-posterior.lion.json",
+      "target": "packages/metrics/src/bayesian-posterior.ts"
+    },
+    {
+      "spec": "specs/metrics/codelet-credit-kernel.lion.json",
+      "target": "packages/metrics/src/codelet-credit-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/codelet-credit.lion.json",
+      "target": "packages/metrics/src/codelet-credit.ts"
+    },
+    {
+      "spec": "specs/metrics/grid-cases.lion.json",
+      "target": "packages/metrics/src/grid-cases.ts"
+    },
+    {
       "spec": "specs/lion-compiler.lion.json",
       "target": "packages/metrics/src/lion-compiler.ts"
+    },
+    {
+      "spec": "specs/metrics/loop.lion.json",
+      "target": "packages/metrics/src/loop.ts"
+    },
+    {
+      "spec": "specs/metrics/mutations.lion.json",
+      "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-types.lion.json",
+      "target": "packages/metrics/src/policy/types.ts"
+    },
+    {
+      "spec": "specs/metrics/probe-ast.lion.json",
+      "target": "packages/metrics/src/probe-ast.ts"
+    },
+    {
+      "spec": "specs/metrics/reach-health-kernel.lion.json",
+      "target": "packages/metrics/src/reach-health-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/reach-health.lion.json",
+      "target": "packages/metrics/src/reach-health.ts"
+    },
+    {
+      "spec": "specs/metrics/report.lion.json",
+      "target": "packages/metrics/src/report.ts"
+    },
+    {
+      "spec": "specs/metrics/skill-eval.lion.json",
+      "target": "packages/metrics/src/skill-eval.ts"
+    },
+    {
+      "spec": "specs/metrics/vitest-failures.lion.json",
+      "target": "packages/metrics/src/vitest-failures.ts"
+    },
+    {
+      "spec": "specs/metrics/workloads.lion.json",
+      "target": "packages/metrics/src/workloads.ts"
+    },
+    {
+      "spec": "specs/repl/editor-document.lion.json",
+      "target": "packages/repl/src/editor/document.ts"
+    },
+    {
+      "spec": "specs/repl/editor-worker.lion.json",
+      "target": "packages/repl/src/editor/editor.worker.ts"
+    },
+    {
+      "spec": "specs/repl/editor-environment.lion.json",
+      "target": "packages/repl/src/editor/environment.ts"
+    },
+    {
+      "spec": "specs/repl/editor-fixtures-kernel.lion.json",
+      "target": "packages/repl/src/editor/fixtures-kernel.ts"
+    },
+    {
+      "spec": "specs/repl/editor-fixtures.lion.json",
+      "target": "packages/repl/src/editor/fixtures.ts"
+    },
+    {
+      "spec": "specs/repl/editor-types.lion.json",
+      "target": "packages/repl/src/editor/types.ts"
+    },
+    {
+      "spec": "specs/repl/editor-worker-client.lion.json",
+      "target": "packages/repl/src/editor/worker-client.ts"
+    },
+    {
+      "spec": "specs/repl/utils.lion.json",
+      "target": "packages/repl/src/lib/utils.ts"
     },
     {
       "spec": "specs/site-runtime/barrel.lion.json",
       "target": "packages/site-runtime/src/barrel.ts"
     },
     {
+      "spec": "specs/site-runtime/example-speed-kernel.lion.json",
+      "target": "packages/site-runtime/src/example-speed-kernel.ts"
+    },
+    {
+      "spec": "specs/site-runtime/example-speed.lion.json",
+      "target": "packages/site-runtime/src/example-speed.ts"
+    },
+    {
+      "spec": "specs/site-runtime/llms-txt.lion.json",
+      "target": "packages/site-runtime/src/llms-txt.ts"
+    },
+    {
+      "spec": "specs/site-runtime/package-readme.lion.json",
+      "target": "packages/site-runtime/src/package-readme.ts"
+    },
+    {
+      "spec": "specs/site-runtime/render-index.lion.json",
+      "target": "packages/site-runtime/src/render-index.ts"
+    },
+    {
+      "spec": "specs/site-runtime/render-ui-html.lion.json",
+      "target": "packages/site-runtime/src/render-ui-html.ts"
+    },
+    {
+      "spec": "specs/site-runtime/site-catalog.lion.json",
+      "target": "packages/site-runtime/src/site-catalog.ts"
+    },
+    {
+      "spec": "specs/ui/artifact.lion.json",
+      "target": "packages/ui/src/artifact.ts"
+    },
+    {
       "spec": "specs/ui/barrel.lion.json",
       "target": "packages/ui/src/barrel.ts"
     },
     {
+      "spec": "specs/ui/bindings.lion.json",
+      "target": "packages/ui/src/bindings.ts"
+    },
+    {
+      "spec": "specs/ui/craft-rules.lion.json",
+      "target": "packages/ui/src/craft-rules.ts"
+    },
+    {
+      "spec": "specs/ui/dom.lion.json",
+      "target": "packages/ui/src/dom.ts"
+    },
+    {
+      "spec": "specs/ui/lower-proof.lion.json",
+      "target": "packages/ui/src/lower-proof.ts"
+    },
+    {
+      "spec": "specs/ui/lower-ui.lion.json",
+      "target": "packages/ui/src/lower-ui.ts"
+    },
+    {
+      "spec": "specs/ui/render-rich.lion.json",
+      "target": "packages/ui/src/render-rich.ts"
+    },
+    {
+      "spec": "specs/ui/types.lion.json",
+      "target": "packages/ui/src/types.ts"
+    },
+    {
       "spec": "specs/ui-vdom-kernel.lion.json",
       "target": "packages/ui/src/vdom-kernel.ts"
+    },
+    {
+      "spec": "specs/ui/vdom.lion.json",
+      "target": "packages/ui/src/vdom.ts"
     }
   ],
   "targets": [
+    "packages/cli/src/ossie-kernel.ts",
+    "packages/cli/src/ossie.ts",
     "packages/core/src/analysis/analyze.ts",
     "packages/core/src/analysis/autofix-patch.ts",
     "packages/core/src/analysis/autofix.ts",
@@ -778,9 +948,49 @@
     "packages/core/src/numbers/calendar-kernel.ts",
     "packages/core/src/numbers/exact-math.ts",
     "packages/core/src/numbers/exact.ts",
+    "packages/history/src/changelog.ts",
+    "packages/metrics/affected.ts",
+    "packages/metrics/src/bayesian-posterior.ts",
+    "packages/metrics/src/codelet-credit-kernel.ts",
+    "packages/metrics/src/codelet-credit.ts",
+    "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/lion-compiler.ts",
+    "packages/metrics/src/loop.ts",
+    "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/policy/types.ts",
+    "packages/metrics/src/probe-ast.ts",
+    "packages/metrics/src/reach-health-kernel.ts",
+    "packages/metrics/src/reach-health.ts",
+    "packages/metrics/src/report.ts",
+    "packages/metrics/src/skill-eval.ts",
+    "packages/metrics/src/vitest-failures.ts",
+    "packages/metrics/src/workloads.ts",
+    "packages/repl/src/editor/document.ts",
+    "packages/repl/src/editor/editor.worker.ts",
+    "packages/repl/src/editor/environment.ts",
+    "packages/repl/src/editor/fixtures-kernel.ts",
+    "packages/repl/src/editor/fixtures.ts",
+    "packages/repl/src/editor/types.ts",
+    "packages/repl/src/editor/worker-client.ts",
+    "packages/repl/src/lib/utils.ts",
     "packages/site-runtime/src/barrel.ts",
+    "packages/site-runtime/src/example-speed-kernel.ts",
+    "packages/site-runtime/src/example-speed.ts",
+    "packages/site-runtime/src/llms-txt.ts",
+    "packages/site-runtime/src/package-readme.ts",
+    "packages/site-runtime/src/render-index.ts",
+    "packages/site-runtime/src/render-ui-html.ts",
+    "packages/site-runtime/src/site-catalog.ts",
+    "packages/ui/src/artifact.ts",
     "packages/ui/src/barrel.ts",
-    "packages/ui/src/vdom-kernel.ts"
+    "packages/ui/src/bindings.ts",
+    "packages/ui/src/craft-rules.ts",
+    "packages/ui/src/dom.ts",
+    "packages/ui/src/lower-proof.ts",
+    "packages/ui/src/lower-ui.ts",
+    "packages/ui/src/render-rich.ts",
+    "packages/ui/src/types.ts",
+    "packages/ui/src/vdom-kernel.ts",
+    "packages/ui/src/vdom.ts"
   ]
 }

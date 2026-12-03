@@ -1,57 +1,12 @@
+// Generated from specs/ui/types.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Pure JSON-serializable UI node types returned by `ui/*` Lion functions.
- * Every UI tree is ordinary Lion data — evaluable in memory with zero DOM
- * dependency, diffable as JSON, and safe to stream across Web Workers or HTTP.
+ * Verified pure JSON-serializable UI node types, guards, and child normalization kernel for @lionlang/ui.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] isUiKind accepts core UI kinds and rejects unknown tag names (proved: true, proof/valid?: true)
+ * - [prove] isUiNode and isPropsRecord partition UI nodes from plain props records cleanly (proved: true, proof/valid?: true)
+ * - [prove] normalizeChildren flattens nested arrays and filters out null and false (proved: true, proof/valid?: true)
  */
-
-export const UI_KINDS = [
-  "stack",
-  "row",
-  "grid",
-  "split",
-  "section",
-  "card",
-  "hero",
-  "nav",
-  "form",
-  "dialog",
-  "island",
-  "tabs",
-  "accordion",
-  "divider",
-  "heading",
-  "text",
-  "badge",
-  "metric",
-  "kv",
-  "list",
-  "link",
-  "alert",
-  "table",
-  "progress",
-  "code",
-  "chart",
-  "graph",
-  "timeline",
-  "diff",
-  "source",
-  "input",
-  "textarea",
-  "number",
-  "slider",
-  "select",
-  "toggle",
-  "checkbox",
-  "button",
-  "why",
-  "proof",
-] as const;
-
-export type UiKind = (typeof UI_KINDS)[number];
-
-export type UiChild = UiNode | string | number | boolean;
-
-export type UiProps = Readonly<Record<string, unknown>>;
 
 export interface UiNode {
   readonly $ui: UiKind;
@@ -59,63 +14,45 @@ export interface UiNode {
   readonly props: UiProps;
 }
 
-const UI_KIND_SET: ReadonlySet<string> = new Set(UI_KINDS);
+export type UiKind = "stack" | "row" | "grid" | "split" | "section" | "card" | "hero" | "nav" | "form" | "dialog" | "island" | "tabs" | "accordion" | "divider" | "heading" | "text" | "badge" | "metric" | "kv" | "list" | "link" | "alert" | "table" | "progress" | "code" | "chart" | "graph" | "timeline" | "diff" | "source" | "input" | "textarea" | "number" | "slider" | "select" | "toggle" | "checkbox" | "button" | "why" | "proof";
+
+export type UiChild = UiNode | string | number | boolean;
+
+export type UiProps = Readonly<Record<string, unknown>>;
+
+export const UI_KINDS: readonly UiKind[] = ["stack", "row", "grid", "split", "section", "card", "hero", "nav", "form", "dialog", "island", "tabs", "accordion", "divider", "heading", "text", "badge", "metric", "kv", "list", "link", "alert", "table", "progress", "code", "chart", "graph", "timeline", "diff", "source", "input", "textarea", "number", "slider", "select", "toggle", "checkbox", "button", "why", "proof"];
+
+const __get = (o: unknown, k: string, fb: unknown): unknown =>
+  Object.hasOwn(o as Record<string, unknown>, k)
+    ? (o as Record<string, unknown>)[k]
+    : fb;
+
+/** Returns true iff kind is one of the registered UI_KINDS. */
+export const isUiKind = (kind: string): boolean =>
+  ((UI_KINDS as unknown as readonly unknown[])).includes(kind);
 
 /** Returns true when a value is a well-formed Lion UI node. */
-export const isUiNode = (value: unknown): value is UiNode => {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-  const record = value as Record<string, unknown>;
-  return (
-    typeof record.$ui === "string" &&
-    UI_KIND_SET.has(record.$ui) &&
-    typeof record.props === "object" &&
-    record.props !== null &&
-    !Array.isArray(record.props) &&
-    Array.isArray(record.children)
-  );
-};
+export const isUiNode = (value: unknown): value is UiNode =>
+  (typeof (value) === "object" && (value) !== null && !Array.isArray(value)) && (typeof (__get(value, "$ui", null)) === "string") && isUiKind((__get(value, "$ui", "") as unknown as string)) && (typeof (__get(value, "props", null)) === "object" && (__get(value, "props", null)) !== null && !Array.isArray(__get(value, "props", null))) && Array.isArray(__get(value, "children", null));
 
 /** Returns true when an argument is a plain props record (not a UI node). */
 export const isPropsRecord = (value: unknown): value is UiProps =>
-  typeof value === "object" &&
-  value !== null &&
-  !Array.isArray(value) &&
-  !("$ui" in value);
+  (typeof (value) === "object" && (value) !== null && !Array.isArray(value)) && !(Object.hasOwn((value as unknown as Record<string, unknown>), "$ui"));
 
-/**
- * Flattens nested child arrays (such as results of `array/map` or `find`) and
- * skips `null`, `undefined`, and `false` (so `cond` branches that return nothing
- * compose cleanly).
- */
-export const normalizeChildren = (
-  items: readonly unknown[]
-): readonly UiChild[] => {
-  const out: UiChild[] = [];
-  const visit = (item: unknown) => {
-    if (item === null || item === undefined || item === false) {
-      return;
-    }
-    if (Array.isArray(item)) {
-      for (const nested of item) {
-        visit(nested);
-      }
-      return;
-    }
-    if (
-      isUiNode(item) ||
-      typeof item === "string" ||
-      typeof item === "number" ||
-      typeof item === "boolean"
-    ) {
-      out.push(item);
-      return;
-    }
-    out.push(String(item));
-  };
-  for (const item of items) {
-    visit(item);
+/** Normalizes a single child item into a flat UiChild array. */
+const normalizeChildItem = (item: unknown): readonly UiChild[] => {
+  if (((item) === null) || ((item) === undefined) || (item === false)) {
+    return (([]) as unknown as readonly UiChild[]);
   }
-  return out;
+  if (Array.isArray(item)) {
+    return normalizeChildren((item as unknown as readonly unknown[]));
+  }
+  if (isUiNode(item) || (typeof (item) === "string") || (typeof (item) === "number" && Number.isFinite(item)) || (typeof (item) === "boolean")) {
+    return (([item]) as unknown as readonly UiChild[]);
+  }
+  return (([JSON.stringify(item)]) as unknown as readonly UiChild[]);
 };
+
+/** Flattens nested child arrays and skips null, undefined, and false. */
+export const normalizeChildren = (items: readonly unknown[]): readonly UiChild[] =>
+  (((items).flatMap(((item: unknown) => normalizeChildItem(item)))) as unknown as readonly UiChild[]);

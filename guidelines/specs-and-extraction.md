@@ -10,7 +10,8 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 - **Generated from `specs/**/*.lion.json`:** every file carrying the `// Generated from specs/...` header across all packages (`specs/*.lion.json` and `specs/<pkg>/**/*.lion.json`). All generated targets are tracked in `policy/spec-targets.json`, which automatically synchronizes `.gitattributes` (`merge=lion-generated`) and Biome exclusions (`biome.jsonc`) on `bun run extract`.
 - **Declarative static ESM barrels & registries:** a spec with `barrel` (`entries`, `registries`) synthesizes deterministic static ESM imports, re-exports, and `array`/`record` registries across all 10 packages (including bundled `tsdown`/`vite`/`bun build` targets), collecting cross-spec `registerIn` entries automatically without handwritten barrel merge conflicts.
-- **Per-package thin host boundaries:** `policy/invariants/outer-host-boundary.json` classifies and ratchets pure-extractable and host/UI boundary counts across all 10 packages while enforcing acyclic Stage-0 bootstrap (`extract-ts-core.ts` and `extract-ts-barrel.ts` stay outside spec self-dependency).
+- **Per-package thin host boundaries:** `policy/invariants/outer-host-boundary.json` classifies and ratchets pure-extractable (`0` across all outer packages) and host/UI boundary counts across all 10 packages while enforcing acyclic Stage-0 bootstrap (`extract-ts-core.ts` and `extract-ts-barrel.ts` stay outside spec self-dependency).
+- **Spec-native Lion Datalog policy & outer differential testing:** `policy/invariants/spec-native-policy.json` queries `specs/**/*.lion.json` directly for duplicate tooling exports, duplicate spec targets, dangling `registerIn` barrel entries, and core I/O bans with zero TS-AST parsing, while `kernel-differential.test.ts` differentially property-tests all `verified-kernel` specs across both `@lionlang/core` and outer packages.
 
 ## Commands and Iteration Loop
 

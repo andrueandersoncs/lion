@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 457 questions have been decided, 237 records explain them, and of what the records assert, 1232 hold when Lion is run, 0 are broken, 629 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 458 questions have been decided, 238 records explain them, and of what the records assert, 1236 hold when Lion is run, 0 are broken, 630 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -463,6 +463,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`policy-modularity-vitest-shared-config-and-playbook`](#policy-modularity-vitest-shared-config-and-playbook) | `modular-ast-policy-gates-and-canonical-playbook` | [Enforce modular policy architecture, AST-verified shared Vitest configs, and canonical anti-recurrence agent playbook](#policy-modularity-vitest-shared-config-and-playbook) |
 | 2026-12-03 | [`research-core-parity-and-history-day-cache`](#research-core-parity-and-history-day-cache) | `sync-research-core-parity-local-day-cache-and-spec-first-guideline` | [Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule](#research-core-parity-and-history-day-cache) |
 | 2026-12-03 | [`multi-package-spec-extraction-design`](#multi-package-spec-extraction-design) | `multi-package-spec-extraction-and-declarative-esm-barrels` | [Multi-package recursive spec extraction, declarative ESM barrels, and host-boundary ratchet](#multi-package-spec-extraction) |
+| 2026-12-03 | [`outer-pure-spec-extraction-design`](#outer-pure-spec-extraction-design) | `outer-pure-spec-extraction-and-spec-native-policy` | [Extract pure zero-I/O outer modules as verified Lion specs and add spec-native Datalog policy](#outer-pure-spec-extraction) |
 
 <a id="program-representation"></a>
 
@@ -10691,3 +10692,35 @@ Recorded 2026-12-03 in `history/notes/multi-package-spec-extraction.json`.
 - Holds when Lion is run: `spec-target-manifest-sync` is `synced`. "Recursive specs/<pkg>/**/*.lion.json discovery and single policy/spec-targets.json manifest sync drive .gitattributes merge=lion-generated and biome.jsonc generated-target exclusions automatically."
 - Holds when Lion is run: `declarative-esm-barrel-synthesis` is `supported`. "Declarative static ESM barrel and registry synthesis in extract-ts-core.ts and specs/lion-compiler.lion.json emits deterministic sorted ESM imports, re-exports, and array/record registries across outer packages."
 - Holds when Lion is run: `outer-host-boundary-policy-ratchet` is `enforced`. "Per-package thin host-boundary policy ratchet in policy/invariants/outer-host-boundary.json enforces per-package pure/host ceilings and acyclic staged bootstrap across all 10 packages."
+
+<a id="outer-pure-spec-extraction-design"></a>
+
+## outer-pure-spec-extraction-design
+
+Now: `outer-pure-spec-extraction-and-spec-native-policy`.
+
+- 2026-12-03 `outer-pure-spec-extraction-design`: `outer-pure-spec-extraction-and-spec-native-policy` over `handwritten-outer-pure-ts`: "Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json." (`outer-pure-spec-extraction.json`)
+
+<a id="outer-pure-spec-extraction"></a>
+
+### Extract pure zero-I/O outer modules as verified Lion specs and add spec-native Datalog policy
+
+Recorded 2026-12-03 in `history/notes/outer-pure-spec-extraction.json`.
+
+**Context.** After Milestone 1 established recursive specs/<pkg>/**/*.lion.json discovery, single-manifest sync, declarative ESM barrels, and per-package host-boundary ratchets, 37 pure zero-I/O outer modules remained handwritten across ui, site-runtime, repl, cli, history, and metrics.
+
+**Decision.** Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json. Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0. kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation. policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json.
+
+**Consequences.** All pure zero-I/O outer modules are formally generated from declarative Lion specs, outer verified-kernel functions are checked by both proof/valid? theorems and differential property tests, and structural invariants over extracted modules run directly as Lion Datalog queries over specs/**/*.lion.json.
+
+**Alternatives considered.**
+
+- Leave outer-package pure zero-I/O modules as handwritten TypeScript and keep scanning them via TS-AST policy extensions. Leaves outer-package spec coverage below 1%, forgoes formal proof/valid? kernel theorems and differential property testing on pure outer algorithms, and keeps redundant TypeScript AST policy scanners.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `outer-pure-spec-extraction-design`: `outer-pure-spec-extraction-and-spec-native-policy`. "Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json."
+- Holds when Lion is run: rule `outer-pure-modules-spec-extracted` holds. "Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0."
+- Holds when Lion is run: `outer-pure-ceiling-zero` is `ratcheted-zero`. "Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0."
+- Holds when Lion is run: `outer-kernel-differential-testing` is `enabled`. "kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation."
+- Holds when Lion is run: `spec-native-policy-queries` is `enforced`. "policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json."

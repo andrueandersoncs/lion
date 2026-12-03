@@ -1,0 +1,65 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave outer-package pure zero-I/O modules as handwritten TypeScript and keep scanning them via TS-AST policy extensions",
+      "rejected": "Leaves outer-package spec coverage below 1%, forgoes formal proof/valid? kernel theorems and differential property testing on pure outer algorithms, and keeps redundant TypeScript AST policy scanners."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json.",
+      "says": {
+        "area": "metrics",
+        "because": "Extracting pure zero-I/O outer modules raises outer-package spec coverage with zero host-FFI compromises, expands kernel-checked theorem and differential-test soundness across packages, and replaces redundant TS-AST scanning with direct Datalog queries over specs/**/*.lion.json.",
+        "chose": "outer-pure-spec-extraction-and-spec-native-policy",
+        "decision": "outer-pure-spec-extraction-design",
+        "over": [
+          "handwritten-outer-pure-ts"
+        ]
+      }
+    },
+    {
+      "quote": "Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "outer-pure-ceiling-zero",
+            "is": "ratcheted-zero"
+          }
+        ],
+        "rule": "outer-pure-modules-spec-extracted",
+        "statement": "All pure zero-I/O modules across outer workspace packages are generated from Lion specs under specs/<pkg>/**/*.lion.json with package_pure_ceiling = 0."
+      }
+    },
+    {
+      "quote": "Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0.",
+      "says": {
+        "area": "metrics",
+        "behavior": "outer-pure-ceiling-zero",
+        "is": "ratcheted-zero"
+      }
+    },
+    {
+      "quote": "kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation.",
+      "says": {
+        "area": "metrics",
+        "behavior": "outer-kernel-differential-testing",
+        "is": "enabled"
+      }
+    },
+    {
+      "quote": "policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json.",
+      "says": {
+        "area": "metrics",
+        "behavior": "spec-native-policy-queries",
+        "is": "enforced"
+      }
+    }
+  ],
+  "consequences": "All pure zero-I/O outer modules are formally generated from declarative Lion specs, outer verified-kernel functions are checked by both proof/valid? theorems and differential property tests, and structural invariants over extracted modules run directly as Lion Datalog queries over specs/**/*.lion.json.",
+  "context": "After Milestone 1 established recursive specs/<pkg>/**/*.lion.json discovery, single-manifest sync, declarative ESM barrels, and per-package host-boundary ratchets, 37 pure zero-I/O outer modules remained handwritten across ui, site-runtime, repl, cli, history, and metrics.",
+  "decision": "Extract the pure zero-I/O outer modules across @lionlang/ui, @lionlang/site-runtime, @lionlang/repl, @lionlang/cli, @lionlang/history, and non-bootstrap @lionlang/metrics into specs/<pkg>/**/*.lion.json (with verified-kernel theorems where pure functions are present), ratchet every outer package's package_pure_ceiling to 0, extend kernel-differential.test.ts across outer verified kernels, and enforce spec-native Lion Datalog invariants in policy/invariants/spec-native-policy.json. Every pure zero-I/O outer module across ui, site-runtime, repl, cli, history, and non-bootstrap metrics is generated from specs/<pkg>/**/*.lion.json and outer package_pure_ceiling is ratcheted to 0. kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation. policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json.",
+  "title": "Extract pure zero-I/O outer modules as verified Lion specs and add spec-native Datalog policy"
+}
