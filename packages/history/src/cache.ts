@@ -25,21 +25,18 @@ import {
 } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
-  discoverDistBuiltPackageNames,
-  findStaleDistBuiltPackageNames,
-  scanDistTree,
-} from "../../metrics/src/dist-freshness.ts";
+  discoverDistBuiltPackages as discoverDistBuiltPackagesImpl,
+  findStaleBuiltPackages as findStaleBuiltPackagesImpl,
+  treeFreshness,
+} from "./dist-freshness.ts";
 import { ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
-import { globBaseDir, REPO_PATH_OPS } from "./repo.ts";
+import { extractStaticRepoCalls, globBaseDir, REPO_PATH_OPS } from "./repo.ts";
 
 const RESEARCH = "history/research";
 
 const CACHE_VERSION = 3;
-const CACHE_READ_OPS: ReadonlySet<string> = new Set(
-  REPO_PATH_OPS.filter((op) => op !== "repo/run")
-);
 const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 const CORE_SRC = "packages/core/src";
 const CORE_DIST = "packages/core/dist";
@@ -56,20 +53,18 @@ const HISTORY_GENERATED_PAGES = new Set([
 
 /**
  * Dynamically discovers every workspace package under `packages/` whose
- * `package.json` declares a `scripts.build` producing a `dist/` output
- * (delegated to the canonical `packages/metrics/src/dist-freshness.ts` engine).
+ * `package.json` declares a `scripts.build` producing a `dist/` output.
  */
 export const discoverDistBuiltPackages = (
   repository: string
-): readonly string[] => discoverDistBuiltPackageNames(repository);
+): readonly string[] => discoverDistBuiltPackagesImpl(repository);
 
 /**
  * Returns sorted names of `dist/`-producing workspace packages whose `dist/` is
- * missing/empty or older than any non-test file under `src/` (delegated to the
- * canonical `packages/metrics/src/dist-freshness.ts` engine).
+ * missing/empty or older than any non-test file under `src/` or `package.json`.
  */
 export const findStaleBuiltPackages = (repository: string): readonly string[] =>
-  findStaleDistBuiltPackageNames(repository);
+  findStaleBuiltPackagesImpl(repository);
 
 /**
  * Fast SHA-256 digest of file counts and latest mtimes across all compiled
@@ -84,10 +79,11 @@ export const distFreshnessDigest = (repository: string): string => {
   ]);
   const hash = createHash("sha256");
   for (const pkg of [...pkgs].sort()) {
-    const info = scanDistTree(join(repository, "packages", pkg, "dist"), {
-      skipTests: false,
-    });
-    hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs ?? 0)}\n`);
+    const info = treeFreshness(
+      join(repository, "packages", pkg, "dist"),
+      false
+    );
+    hash.update(`${pkg}:${info.count}:${Math.floor(info.maxMtimeMs)}\n`);
   }
   return hash.digest("hex");
 };
@@ -96,55 +92,17 @@ export const distFreshnessDigest = (repository: string): string => {
 export const isHistoryCacheDisabled = (): boolean =>
   process.env.LION_HISTORY_NO_CACHE === "1";
 
-const literalString = (term: unknown): string | undefined => {
-  if (typeof term === "string") {
-    return term;
-  }
-  return Array.isArray(term) &&
-    term.length === 2 &&
-    term[0] === "quote" &&
-    typeof term[1] === "string"
-    ? term[1]
-    : undefined;
-};
-
-const recordReadCall = (
-  term: readonly unknown[],
-  paths: Set<string>
-): boolean => {
-  if (term[0] === "repo/run") {
-    return false;
-  }
-  if (typeof term[0] === "string" && CACHE_READ_OPS.has(term[0])) {
-    const named = literalString(term[1]);
-    if (named === undefined) {
-      return false;
-    }
-    paths.add(named);
-  }
-  return true;
-};
-
-const collectTermPaths = (term: unknown, paths: Set<string>): boolean => {
-  if (Array.isArray(term)) {
-    if (!recordReadCall(term, paths)) {
-      return false;
-    }
-    return term.every((part) => collectTermPaths(part, paths));
-  }
-  if (typeof term === "object" && term !== null) {
-    return Object.values(term).every((value) => collectTermPaths(value, paths));
-  }
-  return true;
-};
+const CACHE_READ_OPS: ReadonlySet<string> = new Set(
+  REPO_PATH_OPS.filter((op) => op !== "repo/run")
+);
 
 /**
  * Extracts the static repository paths a probe program reads, always including
  * `@lionlang/core` source + compiled `dist`, `@lionlang/cli` `dist`, and every
  * `dist`-producing workspace package discovered under `repository` so
  * post-merge rebuilds invalidate cached probes automatically. Returns
- * `undefined` when the probe calls `repo/run` or computes a dynamic path so
- * callers run it fresh without caching.
+ * `undefined` when the probe calls `repo/run` or passes a dynamic / lexically
+ * bound variable path so callers run it fresh without caching.
  */
 export const probeInputPaths = (
   program: unknown,
@@ -156,7 +114,15 @@ export const probeInputPaths = (
       paths.add(`packages/${pkg}/dist`);
     }
   }
-  return collectTermPaths(program, paths) ? [...paths].sort() : undefined;
+  for (const call of extractStaticRepoCalls(program)) {
+    if (call.op === "repo/run" || call.arg === undefined) {
+      return undefined;
+    }
+    if (CACHE_READ_OPS.has(call.op)) {
+      paths.add(call.arg);
+    }
+  }
+  return [...paths].sort();
 };
 
 /**
