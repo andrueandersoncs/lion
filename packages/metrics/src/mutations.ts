@@ -4301,7 +4301,7 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a probe's command runs again each time a probe asks for it",
     file: "packages/history/src/repo.ts",
-    find: "    ran.set(name, gave);",
+    find: "          ran.set(name, res.ran);",
     replace: "",
     package: "history",
     tests: ["src/tests/probes.test.ts"],
@@ -4309,8 +4309,8 @@ export const MUTATIONS: readonly Mutation[] = [
   {
     name: "a probe's command that fails is given as one that passed",
     file: "packages/history/src/repo.ts",
-    find: "      exit: result.status,",
-    replace: "      exit: 0,",
+    find: "        ran: { exit: code, output:",
+    replace: "        ran: { exit: 0, output:",
     package: "history",
     tests: ["src/tests/probes.test.ts"],
   },

@@ -12,10 +12,12 @@ import {
   findAccidentalBareMainWorktree,
   findMainWorktree,
   formatConflictRecoveryChecklist,
+  formatUnmappedTestsAdvisory,
   type InProgressGitOp,
   inspectWorktreeGitState,
   isTransientMainBlocker,
   type MergeBlockerCode,
+  parseMergeMainArgs,
   parseUnclaimedCommitsOutput,
   parseWorktreeList,
   type WorktreeGitState,
@@ -346,6 +348,37 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
     },
     { arbitrary: { runs: 40 } }
   );
+
+  it.prop(
+    "parseMergeMainArgs parses --trace-unmapped and formatUnmappedTestsAdvisory emits an actionable hint iff unmapped tests exist",
+    {
+      names: Arbitrary.array(branchName, { maxLength: 6 }),
+      traceUnmapped: bool,
+    },
+    ({ names, traceUnmapped }) => {
+      const parsed = parseMergeMainArgs(
+        traceUnmapped ? ["--check", "--trace-unmapped"] : ["--check"]
+      );
+      expect(parsed.traceUnmapped).toBe(traceUnmapped);
+
+      const tests = [...new Set(names)].map(
+        (n) => `packages/core/src/tests/${n}.test.ts`
+      );
+      const advisory = formatUnmappedTestsAdvisory(tests);
+      if (tests.length === 0) {
+        expect(advisory).toBeUndefined();
+      } else {
+        expect(advisory).toContain(`${tests.length} unmapped disk test(s)`);
+        expect(advisory).toContain("bun run affected --map --unmapped");
+        expect(advisory).toContain("--trace-unmapped");
+        if (tests.length > 3) {
+          expect(advisory).toContain(`+${tests.length - 3} more`);
+        }
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
   it.prop(
     "formatConflictRecoveryChecklist emits ordered recovery prerequisites matching every plan flag when handwritten conflicts exist",
     {

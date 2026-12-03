@@ -101,8 +101,6 @@ const FORMS: Record<
   }),
 };
 
-const OPTIONS = { timeout: 120_000 };
-
 describe("a query that knows where a recursive relation starts", () => {
   it.effect.prop(
     "is answered goal-directed, with the answers of full evaluation",
@@ -139,7 +137,6 @@ describe("a query that knows where a recursive relation starts", () => {
           // Goal-directed, it derives the paths from one start, not all 820.
           expect(paths.every((size) => size <= LENGTH)).toBe(true);
         }
-      }),
-    OPTIONS
+      })
   );
 });

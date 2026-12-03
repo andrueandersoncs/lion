@@ -100,7 +100,7 @@ const formula = (depth: number): Arbitrary.Arbitrary<Case> => {
 
 const rows = (values: readonly number[]) => values.map((x) => ({ x }));
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 200 } };
+const OPTIONS = { arbitrary: { runs: 200 } };
 
 describe("and, or, and not", () => {
   it.effect.prop(

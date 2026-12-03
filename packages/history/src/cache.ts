@@ -33,14 +33,17 @@ import { ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
 import { extractStaticRepoCalls, globBaseDir, REPO_PATH_OPS } from "./repo.ts";
-import { RESEARCH } from "./research.ts";
+
+const RESEARCH = "history/research";
 
 const CACHE_VERSION = 3;
 const SKIPPED_DIRS = new Set([".cache", ".claude", ".git", "node_modules"]);
 const CORE_SRC = "packages/core/src";
 const CORE_DIST = "packages/core/dist";
 const CLI_DIST = "packages/cli/dist";
+const HISTORY_SRC = "packages/history/src";
 const RUNTIME_INPUTS = [CORE_SRC, CORE_DIST, CLI_DIST] as const;
+const QUERY_CODE_INPUTS = [CORE_SRC, CORE_DIST, HISTORY_SRC] as const;
 const HAS_GLOB = /[*?]/;
 const HISTORY_GENERATED_PAGES = new Set([
   "CHANGELOG.md",
@@ -58,7 +61,7 @@ export const discoverDistBuiltPackages = (
 
 /**
  * Returns sorted names of `dist/`-producing workspace packages whose `dist/` is
- * missing/empty or older than any non-test file under `src/`.
+ * missing/empty or older than any non-test file under `src/` or `package.json`.
  */
 export const findStaleBuiltPackages = (repository: string): readonly string[] =>
   findStaleBuiltPackagesImpl(repository);
@@ -315,6 +318,19 @@ const dirtyPathsFromPorcelain = (raw: string): string[] => {
 };
 
 /**
+ * Keeps only staged rename lines (`R...`) from `git diff --cached --name-status`.
+ * `readHistory()` inspects staged index state exclusively to preserve original
+ * add commits across staged renames (`status.startsWith("R")`), so non-rename
+ * `A`/`M`/`D` staging must not invalidate `report.json` after `git add`.
+ */
+export const filterStagedHistoryRenames = (rawDiff: string): string =>
+  rawDiff
+    .split("\n")
+    .filter((line) => line.startsWith("R"))
+    .sort()
+    .join("\n");
+
+/**
  * Computes a fast content-addressed fingerprint of all git and working-tree
  * inputs to `history write` / `history check` (excluding the generated history
  * output pages and ephemeral cache files). Returns `undefined` outside git.
@@ -335,16 +351,19 @@ export const historyFingerprint = (
       "--format=%(refname:short)%09%(objectname)%09%(*objectname)",
       "refs/tags",
     ]) ?? "";
-  const stagedHistory =
+  const stagedHistoryRenames = filterStagedHistoryRenames(
     runGit(repository, [
       "diff",
       "--cached",
+      "--diff-filter=R",
       "-M100%",
+      "--diff-filter=R",
       "--name-status",
       "HEAD",
       "--",
       "history/",
-    ]) ?? "";
+    ]) ?? ""
+  );
   const status = runGit(repository, [
     "status",
     "--porcelain=v1",
@@ -359,7 +378,7 @@ export const historyFingerprint = (
   hash.update(`HEAD=${head.trim()}\n`);
   hash.update(`MERGE_HEAD=${mergeHead.trim()}\n`);
   hash.update(`TAGS=${tags}\n`);
-  hash.update(`STAGED_HISTORY=${stagedHistory}\n`);
+  hash.update(`STAGED_HISTORY_RENAMES=${stagedHistoryRenames}\n`);
   hash.update(`DIST=${distFreshnessDigest(repository)}\n`);
   for (const rel of dirtyPathsFromPorcelain(status)) {
     if (isIgnoredForHistoryKey(rel, folder)) {
@@ -434,3 +453,71 @@ export const checkCachedPages = (
       return !existsSync(file) || readFileSync(file, "utf8") !== expected;
     })
     .map(([name]) => name);
+
+export interface CachedQueryEntry {
+  readonly fingerprint: string;
+  readonly value: unknown;
+}
+
+interface QueryCacheFile {
+  readonly entries: Record<string, CachedQueryEntry>;
+  readonly version: number;
+}
+
+/**
+ * Computes a content-addressed fingerprint for a pure Lion record query
+ * (`ask(sources, expression)`), combining the git/working-tree history
+ * fingerprint, `@lionlang/core` + `@lionlang/history` source/build hashes, and
+ * the canonical serialized query AST. Returns `undefined` outside git or when
+ * caching is disabled.
+ */
+export const historyQueryFingerprint = (
+  repository: string,
+  query: unknown,
+  folder: string = RESEARCH
+): string | undefined => {
+  const base = historyFingerprint(repository, folder);
+  if (base === undefined) {
+    return undefined;
+  }
+  const memo = new Map<string, string>();
+  const hash = createHash("sha256");
+  hash.update(`v${CACHE_VERSION}\n`);
+  hash.update(`BASE=${base}\n`);
+  for (const rel of QUERY_CODE_INPUTS) {
+    hash.update(`${rel}=${hashRepositoryPath(repository, rel, memo)}\n`);
+  }
+  hash.update(`QUERY=${JSON.stringify(query)}\n`);
+  return hash.digest("hex");
+};
+
+export const readQueryCache = (
+  repository: string,
+  folder: string = RESEARCH
+): Record<string, CachedQueryEntry> => {
+  const file = join(cacheDirOf(repository, folder), "queries.json");
+  if (!existsSync(file)) {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as QueryCacheFile;
+    return parsed.version === CACHE_VERSION &&
+      typeof parsed.entries === "object" &&
+      parsed.entries !== null
+      ? parsed.entries
+      : {};
+  } catch {
+    return {};
+  }
+};
+
+export const writeQueryCache = (
+  repository: string,
+  entries: Record<string, CachedQueryEntry>,
+  folder: string = RESEARCH
+): void => {
+  const dir = cacheDirOf(repository, folder);
+  mkdirSync(dir, { recursive: true });
+  const payload: QueryCacheFile = { entries, version: CACHE_VERSION };
+  writeFileSync(join(dir, "queries.json"), `${JSON.stringify(payload)}\n`);
+};

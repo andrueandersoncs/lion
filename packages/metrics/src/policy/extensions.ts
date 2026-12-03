@@ -9,8 +9,10 @@
 import { compositeVitestTsconfigExtension } from "./composite-vitest-tsconfig.ts";
 import { probePathExistenceExtension } from "./probe-path-existence.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
+import { unscaledTestTimeoutExtension } from "./unscaled-test-timeout.ts";
 
 export const POLICY_EXTENSIONS: readonly PolicyExtensionSpec[] = [
   compositeVitestTsconfigExtension,
   probePathExistenceExtension,
+  unscaledTestTimeoutExtension,
 ];

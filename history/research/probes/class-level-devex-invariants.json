@@ -1,0 +1,165 @@
+[
+  {
+    "case": "generated-artifact-manifest-and-frozen-legacy-friction",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "manifestFiles", ["repo/files", "policy/generated-artifacts.json"]],
+      ["define", "regen", ["repo/read", "packages/metrics/src/regen.ts"]],
+      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
+      ["define", "inv", ["repo/read", "policy/repo-invariants.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "manifestFiles"], 0],
+            [
+              "repo/includes-tokens?",
+              "regen",
+              ["quote", ["generated-artifacts.json", "mergeFrictionJson"]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "drv",
+              ["quote", ["mergeFrictionJson", "mergeFrictionLessonsJson"]]
+            ],
+            ["boolean/not", ["repo/includes-normalized?", "drv", "parseFrictionLessons"]],
+            [
+              "repo/includes-tokens?",
+              "inv",
+              ["quote", ["\"legacy-friction-append\"", "\"missing-gitattributes-driver\""]]
+            ]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "history-content-addressed-query-cache",
+    "area": "record",
+    "program": [
+      "begin",
+      ["define", "cache", ["repo/read", "packages/history/src/cache.ts"]],
+      ["define", "rec", ["repo/read", "packages/history/src/record.ts"]],
+      ["define", "cli", ["repo/read", "packages/history/history.ts"]],
+      ["define", "repotest", ["repo/read", "packages/history/src/tests/repository.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "cache",
+              ["quote", ["historyQueryFingerprint", "readQueryCache", "writeQueryCache"]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "rec",
+              ["quote", ["SHIPPED_CLAIMS_QUERY", "askCached"]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "cli",
+              ["quote", ["SHIPPED_CLAIMS_QUERY", "writeQueryCache"]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "repotest",
+              ["quote", ["askCached", "SHIPPED_CLAIMS_QUERY"]]
+            ]
+          ],
+          ["quote", "cached"]
+        ],
+        ["else", ["quote", "uncached"]]
+      ]
+    ]
+  },
+  {
+    "case": "test-straggler-analysis-and-grid-meta-concurrency",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "reach", ["repo/read", "packages/metrics/src/reach.ts"]],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      ["define", "meta", ["repo/read", "packages/metrics/src/tests/grid-meta.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "reach",
+              ["quote", ["findTestStragglers", "findUnmappedDiskTests"]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "cli",
+              ["quote", ["findTestStragglers", "findUnmappedDiskTests"]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "meta",
+              ["quote", ["describe.concurrent"]]
+            ]
+          ],
+          ["quote", "enabled"]
+        ],
+        ["else", ["quote", "disabled"]]
+      ]
+    ]
+  },
+  {
+    "case": "reach-isolation-and-symptom-cluster-policy",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "reach", ["repo/read", "packages/metrics/src/reach.ts"]],
+      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "inv", ["repo/read", "policy/repo-invariants.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "repo/includes-tokens?",
+              "reach",
+              ["quote", ["findReachIsolationViolations"]]
+            ],
+            [
+              "repo/includes-tokens?",
+              "pol",
+              [
+                "quote",
+                [
+                  "friction_surface_count",
+                  "legacy_friction_count",
+                  "reach_isolation_violation",
+                  "friction-symptom-cluster"
+                ]
+              ]
+            ],
+            [
+              "repo/includes-tokens?",
+              "inv",
+              [
+                "quote",
+                [
+                  "\"reach-isolation-violation\"",
+                  "\"friction-symptom-cluster\""
+                ]
+              ]
+            ]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "unenforced"]]
+      ]
+    ]
+  }
+]

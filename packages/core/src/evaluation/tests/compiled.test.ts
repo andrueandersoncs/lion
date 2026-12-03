@@ -132,9 +132,11 @@ const program = (...body: readonly Expression[]) => [
   ...body,
 ];
 
-const MORE = { timeout: 120_000, arbitrary: { runs: 200 } };
+const MORE = { arbitrary: { runs: 200 } };
 
-describe("the compiled evaluator", () => {
+// Run suites in this file sequentially so `process.memoryUsage().heapUsed`
+// in the tail-call memory check is never polluted by sibling allocations.
+describe("the compiled evaluator", { concurrent: false }, () => {
   it.effect.prop(
     "gives what the interpreter gives, in plain code",
     input,
@@ -235,7 +237,7 @@ const LOOPS = [
   ],
 ];
 
-describe("calls of any depth", () => {
+describe("calls of any depth", { concurrent: false }, () => {
   it.effect.prop(
     "give what arithmetic gives, deeper than the JavaScript stack goes",
     {
@@ -250,7 +252,7 @@ describe("calls of any depth", () => {
         const result = yield* run([...LOOPS, call], stdlib);
         expect(result).toBe(how === "sum" ? (n * (n + 1)) / 2 : n);
       }),
-    { timeout: 120_000, arbitrary: { runs: 12 } }
+    { arbitrary: { runs: 12 } }
   );
 });
 
@@ -285,7 +287,7 @@ const tailLoop = (where: "cond" | "begin") => {
   ];
 };
 
-describe("a call in tail position", () => {
+describe("a call in tail position", { concurrent: false }, () => {
   it.effect.prop(
     "keeps nothing of its caller, so a loop holds no more memory as it runs",
     {
@@ -306,6 +308,6 @@ describe("a call in tail position", () => {
         // more; what the collector has not freed yet moves this by 30 MB.
         expect(held).toBeLessThan(64_000_000);
       }),
-    { timeout: 120_000, arbitrary: { runs: 4 } }
+    { arbitrary: { runs: 4 } }
   );
 });

@@ -13,6 +13,7 @@ import type { UiUxSpec } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import { type Browser, chromium, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { scaledTestTimeoutMs } from "../../../../vitest.shared.ts";
 import { ARTIFACT_SPECS } from "../site-catalog.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../../..");
@@ -152,7 +153,7 @@ describe("Lion browser physics oracle gate across all 19 live apps", () => {
     server = started.server;
     baseUrl = started.baseUrl;
     browser = await chromium.launch({ headless: true });
-  }, 30_000);
+  }, scaledTestTimeoutMs(30_000));
 
   afterAll(async () => {
     await browser?.close();
@@ -201,7 +202,7 @@ describe("Lion browser physics oracle gate across all 19 live apps", () => {
     );
     const failures = formatOverflowFailures(report.violations);
     expect(failures, failures).toBe("");
-  }, 120_000);
+  });
 
   it("has zero container or glyph overflows across all 19 standalone artifacts on mobile (375px) and desktop (1280px)", async () => {
     const page = await browser.newPage({
@@ -237,5 +238,5 @@ describe("Lion browser physics oracle gate across all 19 live apps", () => {
     );
     const failures = formatOverflowFailures(report.violations);
     expect(failures, failures).toBe("");
-  }, 120_000);
+  });
 });

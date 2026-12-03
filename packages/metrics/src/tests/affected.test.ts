@@ -36,6 +36,7 @@ import {
   findRuntimeFilesMissingDocs,
   formatAffectedTimingSummary,
   formatParallelProgress,
+  formatReachMapHealth,
   formatReachMapStatus,
   PRECOMMIT_DOCS_CHECK,
   planPackageRuns,
@@ -50,6 +51,9 @@ import { LION, pathsOf } from "../at-risk.ts";
 import { load } from "../lion.ts";
 import {
   type CommandInvocation,
+  findReachIsolationViolations,
+  findTestStragglers,
+  findUnmappedDiskTests,
   findUntracedTests,
   knownFilesForMap,
   loadScaledTimeout,
@@ -72,6 +76,11 @@ import {
   writeFileAtomic,
 } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import {
+  extractVitestJsonFailures,
+  formatCommandFailureTail,
+  formatVitestFailureReport,
+} from "../vitest-failures.ts";
 import { between, element, word } from "./generators.ts";
 
 /** The evaluator of the working tree, loaded once. */
@@ -2085,6 +2094,131 @@ describe("load-aware affected concurrency and early pre-commit docs guard", () =
   );
 
   it.prop(
+    "extractVitestJsonFailures and formatVitestFailureReport bound failure counts and lines, handle suite crashes, strip ANSI, and round-trip FAIL and Replay tokens",
+    {
+      failedCount: between(1, 14),
+      maxFailures: between(1, 6),
+      maxMessageLines: between(1, 4),
+      passedCount: between(0, 5),
+      seed: between(1, 999_999),
+      suite: word,
+      withSuiteCrash: boolean,
+    },
+    ({
+      failedCount,
+      maxFailures,
+      maxMessageLines,
+      passedCount,
+      seed,
+      suite,
+      withSuiteCrash,
+    }) => {
+      const rootDir = "/repo/root";
+      const replayToken = `[0,"${seed}",0,0,[0,0],"PropertyError"]`;
+      const assertions = [
+        ...Array.from({ length: passedCount }, (_, idx) => ({
+          failureMessages: [],
+          fullName: `passing-${idx}`,
+          status: "passed",
+        })),
+        ...Array.from({ length: failedCount }, (_, idx) => ({
+          failureMessages: [
+            `\u001b[31mError: failed-${idx}\u001b[39m\nline-2-${idx}\nline-3-${idx}\nline-4-${idx}\nline-5-${idx}\n\u001b[33mReplay: ${replayToken}\u001b[39m`,
+          ],
+          fullName: `failing-${idx}`,
+          status: "failed",
+        })),
+      ];
+      const testResults: unknown[] = [
+        {
+          assertionResults: assertions,
+          name: `${rootDir}/packages/core/src/tests/${suite}.test.ts`,
+          status: "failed",
+        },
+      ];
+      if (withSuiteCrash) {
+        testResults.push({
+          assertionResults: [],
+          message: "\u001b[31mSyntaxError: boom\u001b[39m\nsecond line",
+          name: `${rootDir}/packages/core/src/tests/crash-${suite}.test.ts`,
+          status: "failed",
+        });
+      }
+      const expectedTotal = failedCount + (withSuiteCrash ? 1 : 0);
+      const summary = extractVitestJsonFailures(
+        { testResults },
+        { maxFailures, maxMessageLines, rootDir }
+      );
+      expect(summary.totalFailed).toBe(expectedTotal);
+      expect(summary.failures.length).toBe(
+        Math.min(expectedTotal, maxFailures)
+      );
+      expect(summary.replays).toContain(replayToken);
+      for (const entry of summary.failures) {
+        expect(entry.file.startsWith(rootDir)).toBe(false);
+        expect(entry.messages.length).toBeLessThanOrEqual(maxMessageLines);
+        for (const msg of entry.messages) {
+          expect(msg.includes("\u001b[")).toBe(false);
+        }
+      }
+      const lines = formatVitestFailureReport(summary);
+      const joined = lines.join("\n");
+      const highlights = extractFailureHighlights(joined);
+      expect(highlights.failedTests.length).toBe(summary.failures.length);
+      expect(highlights.replays).toContain(replayToken);
+      const overflow = expectedTotal - summary.failures.length;
+      if (overflow > 0) {
+        expect(lines.at(-1)).toContain(`... and ${overflow} more failing test`);
+      } else {
+        expect(lines.some((line) => line.includes("... and "))).toBe(false);
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "formatCommandFailureTail bounds non-empty ANSI-stripped lines and refusedMap surfaces structured failures for extractFailureHighlights",
+    {
+      folder: word,
+      lineCount: between(1, 20),
+      maxLines: between(1, 10),
+      seed: between(1, 999_999),
+      testName: word,
+    },
+    ({ folder, lineCount, maxLines, seed, testName }) => {
+      const rawOutput = Array.from(
+        { length: lineCount },
+        (_, idx) => `\u001b[31mline-${idx}\u001b[39m\n   `
+      ).join("\n");
+      const tail = formatCommandFailureTail(rawOutput, maxLines);
+      expect(tail.length).toBe(Math.min(lineCount, maxLines));
+      expect(tail.at(-1)).toBe(`  line-${lineCount - 1}`);
+      for (const line of tail) {
+        expect(line.includes("\u001b[")).toBe(false);
+      }
+
+      const replay = `[0,"${seed}",0,0,[0,0],"Fail"]`;
+      const refused = refusedMap([
+        {
+          failures: [
+            `  FAIL packages/${folder}/src/tests/a.test.ts > ${testName}`,
+            `    Replay: ${replay}`,
+          ],
+          folder: `packages/${folder}`,
+          passed: false,
+        },
+      ]);
+      expect(refused).toBeDefined();
+      const extracted = extractFailureHighlights(refused ?? "");
+      expect(extracted.failedTests).toContain(
+        `packages/${folder}/src/tests/a.test.ts > ${testName}`
+      );
+      expect(extracted.replays).toContain(replay);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
     "formatParallelProgress formats start, cached, and pass/fail done lines with command index, verdict, and short tree",
     {
       check: word,
@@ -2231,6 +2365,146 @@ describe("knownFilesForMap preserves incremental --map --only scope", () => {
         }
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "findTestStragglers flags non-command tests breaching duration or package-share budgets sorted slowest-first",
+    {
+      fastSec: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 })),
+      slowSec: Schema.Int.check(Schema.isBetween({ minimum: 5, maximum: 220 })),
+    },
+    ({ fastSec, slowSec }) => {
+      const slowTest = "packages/metrics/src/tests/slow.test.ts";
+      const fastTest = "packages/metrics/src/tests/fast.test.ts";
+      const cmdTest = "packages/metrics: bun run policy";
+      const map: Pick<ReachMap, "tests"> = {
+        tests: [
+          {
+            package: "packages/metrics",
+            packages: [],
+            reaches: [],
+            repository: false,
+            seconds: fastSec,
+            test: fastTest,
+          },
+          {
+            package: "packages/metrics",
+            packages: [],
+            reaches: [],
+            repository: false,
+            seconds: slowSec,
+            test: slowTest,
+          },
+          {
+            package: "packages/metrics",
+            packages: [],
+            reaches: [],
+            repository: true,
+            seconds: 999,
+            test: cmdTest,
+          },
+        ],
+      };
+      const stragglers = findTestStragglers(map, {
+        maxPackageShare: 0.6,
+        maxSeconds: 100,
+        minPackageSecondsForShare: 30,
+      });
+      expect(stragglers.some((s) => s.test === cmdTest)).toBe(false);
+      const total = fastSec + slowSec;
+      const slowFlagged =
+        slowSec >= 100 || (total >= 30 && slowSec / total >= 0.6);
+      expect(stragglers.some((s) => s.test === slowTest)).toBe(slowFlagged);
+      for (let i = 1; i < stragglers.length; i += 1) {
+        const prev = stragglers[i - 1];
+        const curr = stragglers[i];
+        expect(prev).toBeDefined();
+        expect(curr).toBeDefined();
+        if (prev !== undefined && curr !== undefined) {
+          expect(prev.seconds).toBeGreaterThanOrEqual(curr.seconds);
+        }
+      }
+    },
+    { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "findUnmappedDiskTests and findReachIsolationViolations detect unmapped tests and forbidden cross-package reaches",
+    {
+      coreLeaks: boolean,
+      gridLeaks: boolean,
+      unmappedName: word,
+    },
+    ({ coreLeaks, gridLeaks, unmappedName }) => {
+      const coreTest = "packages/core/src/tests/pure.test.ts";
+      const gridTest = "packages/metrics/src/tests/grid-meta.test.ts";
+      const unmappedTest = `packages/core/src/tests/${unmappedName}.test.ts`;
+      const raw: Pick<ReachMap, "tests"> = {
+        tests: [
+          {
+            package: "packages/core",
+            packages: [],
+            reaches: coreLeaks
+              ? ["packages/core/src/a.ts", "packages/metrics/src/policy.ts"]
+              : ["packages/core/src/a.ts"],
+            repository: false,
+            seconds: 1,
+            test: coreTest,
+          },
+          {
+            package: "packages/metrics",
+            packages: [],
+            reaches: gridLeaks
+              ? [
+                  "packages/metrics/src/grid.ts",
+                  "packages/metrics/src/reach.ts",
+                ]
+              : ["packages/metrics/src/grid.ts"],
+            repository: false,
+            seconds: 1,
+            test: gridTest,
+          },
+        ],
+      };
+      const unmapped = findUnmappedDiskTests(raw, [
+        coreTest,
+        gridTest,
+        unmappedTest,
+      ]);
+      expect(unmapped).toEqual([unmappedTest]);
+
+      const violations = findReachIsolationViolations(raw);
+      expect(
+        violations.some(
+          (v) =>
+            v.test === coreTest &&
+            v.reached === "packages/metrics/src/policy.ts"
+        )
+      ).toBe(coreLeaks);
+      expect(
+        violations.some(
+          (v) =>
+            v.test === gridTest && v.reached === "packages/metrics/src/reach.ts"
+        )
+      ).toBe(gridLeaks);
+
+      const health = formatReachMapHealth(raw, [
+        coreTest,
+        gridTest,
+        unmappedTest,
+      ]);
+      expect(
+        health.some((line) =>
+          line.includes("bun run affected --map --unmapped")
+        )
+      ).toBe(true);
+      expect(
+        health.some((line) =>
+          line.includes(`bun run affected --map --only ${unmappedTest}`)
+        )
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 25 } }
   );
 
   it.prop(

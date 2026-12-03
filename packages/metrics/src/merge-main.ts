@@ -60,6 +60,7 @@ const DEFAULT_WAIT_SECONDS = 120;
 export interface MergeMainCliOptions {
   readonly checkOnly: boolean;
   readonly maxRetries: number;
+  readonly traceUnmapped: boolean;
   readonly waitSeconds: number;
 }
 
@@ -90,36 +91,69 @@ const parseRetryValue = (raw: string | undefined, fallback: number): number => {
     : fallback;
 };
 
-/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--wait [seconds]`, `--retries N`). */
+const readNamedOption = (
+  argv: readonly string[],
+  index: number,
+  prefix: string
+):
+  | { readonly advance: number; readonly value: string | undefined }
+  | undefined => {
+  const arg = argv[index] ?? "";
+  if (arg === prefix) {
+    const next = argv[index + 1];
+    const hasValue = next !== undefined && !next.startsWith("--");
+    return { advance: hasValue ? 1 : 0, value: hasValue ? next : undefined };
+  }
+  if (arg.startsWith(`${prefix}=`)) {
+    return { advance: 0, value: arg.slice(prefix.length + 1) };
+  }
+  return undefined;
+};
+
+/** Parses `bun run merge-main` CLI flags (`--check`, `--dry-run`, `--wait [seconds]`, `--retries N`, `--trace-unmapped`). */
 export const parseMergeMainArgs = (
   argv: readonly string[]
 ): MergeMainCliOptions => {
   let checkOnly = false;
   let maxRetries = DEFAULT_MERGE_RETRIES;
+  let traceUnmapped = false;
   let waitSeconds = 0;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i] ?? "";
     if (arg === "--check" || arg === "--dry-run") {
       checkOnly = true;
-    } else if (arg === "--wait") {
-      const next = argv[i + 1];
-      waitSeconds = parseWaitValue(next);
-      if (next !== undefined && !next.startsWith("--")) {
-        i += 1;
-      }
-    } else if (arg.startsWith("--wait=")) {
-      waitSeconds = parseWaitValue(arg.slice("--wait=".length));
-    } else if (arg === "--retries") {
-      const next = argv[i + 1];
-      if (next !== undefined) {
-        maxRetries = parseRetryValue(next, maxRetries);
-        i += 1;
-      }
-    } else if (arg.startsWith("--retries=")) {
-      maxRetries = parseRetryValue(arg.slice("--retries=".length), maxRetries);
+      continue;
+    }
+    if (arg === "--trace-unmapped") {
+      traceUnmapped = true;
+      continue;
+    }
+    const waitOpt = readNamedOption(argv, i, "--wait");
+    if (waitOpt !== undefined) {
+      waitSeconds = parseWaitValue(waitOpt.value);
+      i += waitOpt.advance;
+      continue;
+    }
+    const retryOpt = readNamedOption(argv, i, "--retries");
+    if (retryOpt !== undefined) {
+      maxRetries = parseRetryValue(retryOpt.value, maxRetries);
+      i += retryOpt.advance;
     }
   }
-  return { checkOnly, maxRetries, waitSeconds };
+  return { checkOnly, maxRetries, traceUnmapped, waitSeconds };
+};
+
+/** Formats an advisory warning when disk test files are missing from the reach map. */
+export const formatUnmappedTestsAdvisory = (
+  unmappedTests: readonly string[]
+): string | undefined => {
+  if (unmappedTests.length === 0) {
+    return undefined;
+  }
+  const preview = unmappedTests.slice(0, 3).join(", ");
+  const more =
+    unmappedTests.length > 3 ? `, +${unmappedTests.length - 3} more` : "";
+  return `[advisory] ${unmappedTests.length} unmapped disk test(s) run as repository=true on every commit (${preview}${more}); run \`bun run affected --map --unmapped\` or pass \`--trace-unmapped\`.`;
 };
 
 /**

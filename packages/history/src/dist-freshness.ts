@@ -166,9 +166,14 @@ const targetsForRepo = (repoRoot: string): readonly DistTarget[] =>
     srcDir: `packages/${pkg}/src`,
   }));
 
+const packageManifestMtime = (repoRoot: string, pkgName: string): number => {
+  const pkgJsonPath = join(repoRoot, "packages", pkgName, "package.json");
+  return existsSync(pkgJsonPath) ? statSync(pkgJsonPath).mtimeMs : 0;
+};
+
 /**
  * Returns sorted names of `dist/`-producing workspace packages whose `dist/` is
- * missing/empty or older than any non-test file under `src/`.
+ * missing/empty or older than any non-test file under `src/` or `package.json`.
  */
 export const findStaleBuiltPackages = (repoRoot: string): readonly string[] => {
   const stale: string[] = [];
@@ -177,8 +182,12 @@ export const findStaleBuiltPackages = (repoRoot: string): readonly string[] => {
     if (src.count === 0) {
       continue;
     }
+    const latestInput = Math.max(
+      src.maxMtimeMs,
+      packageManifestMtime(repoRoot, target.name)
+    );
     const dist = treeFreshness(join(repoRoot, target.distDir), false);
-    if (dist.count === 0 || src.maxMtimeMs > dist.maxMtimeMs) {
+    if (dist.count === 0 || latestInput > dist.maxMtimeMs) {
       stale.push(target.name);
     }
   }
@@ -197,11 +206,14 @@ export const checkBuiltDistFreshness = (
   const samples: DistSample[] = activeTargets.map((target) => {
     const src = treeFreshness(join(repoRoot, target.srcDir), true, repoRoot);
     const dist = treeFreshness(join(repoRoot, target.distDir), false);
+    const pkgMtime = packageManifestMtime(repoRoot, target.name);
+    const latestSrc =
+      src.count > 0 ? Math.max(src.maxMtimeMs, pkgMtime) : undefined;
     return {
       distMtimeMs: dist.count > 0 ? dist.maxMtimeMs : undefined,
       name: target.name,
       newestSrcFile: src.newestFile,
-      srcMtimeMs: src.count > 0 ? src.maxMtimeMs : undefined,
+      srcMtimeMs: latestSrc,
     };
   });
   return evaluateDistFreshness(samples);

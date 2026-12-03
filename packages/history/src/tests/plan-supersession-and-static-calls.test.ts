@@ -165,13 +165,15 @@ describe("lexical static repo calls, supersession-aware expectations, and unifie
         const baseSec = 1_700_000_000;
         mkdirSync(join(root, "packages", pkg, "src"), { recursive: true });
         mkdirSync(join(root, "packages", pkg, "dist"), { recursive: true });
+        const pkgJsonPath = join(root, "packages", pkg, "package.json");
         writeFileSync(
-          join(root, "packages", pkg, "package.json"),
+          pkgJsonPath,
           JSON.stringify({
             name: `@lionlang/${pkg}`,
             scripts: { build: "tsdown" },
           })
         );
+        utimesSync(pkgJsonPath, baseSec, baseSec);
         const srcPath = join(root, "packages", pkg, "src", "index.ts");
         const distPath = join(root, "packages", pkg, "dist", "index.mjs");
         writeFileSync(srcPath, "export const v = 1;\n");

@@ -11,6 +11,12 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import {
+  historyQueryFingerprint,
+  isHistoryCacheDisabled,
+  readQueryCache,
+  writeQueryCache,
+} from "./cache.ts";
 import { type History, publishedOf, readHistory, WORKING_TREE } from "./git.ts";
 
 /** The repository this package sits in. */
@@ -552,6 +558,13 @@ export const preludeOf = (repository: string = REPOSITORY) => [
   ),
 ];
 
+/** Canonical query mapping each commit-naming claim to the release(s) that shipped it. */
+export const SHIPPED_CLAIMS_QUERY = [
+  "find",
+  ["array/make", "?c", "?r"],
+  ["and", ["shipped_in", "?c", "?r"], ["names", "?c", "?_"]],
+] as const;
+
 /** Evaluates `expression` against the record, on the relations it stands on. */
 export const ask = (sources: Sources, expression: unknown, folder?: string) =>
   Effect.suspend(() =>
@@ -565,3 +578,40 @@ export const ask = (sources: Sources, expression: unknown, folder?: string) =>
       { database: new LogicDatabase() }
     )
   );
+
+/**
+ * Evaluates `expression` against the record using the content-addressed query
+ * cache (`history/research/.cache/queries.json`). Respects
+ * `LION_HISTORY_NO_CACHE=1` and falls back to `ask` when `sources.keep` is
+ * customized or outside git.
+ */
+export const askCached = (
+  repository: string,
+  sources: Sources,
+  expression: unknown,
+  folder?: string
+) =>
+  Effect.gen(function* () {
+    const canCache =
+      !isHistoryCacheDisabled() &&
+      sources.keep === undefined &&
+      folder === undefined;
+    const fingerprint = canCache
+      ? historyQueryFingerprint(repository, expression)
+      : undefined;
+    const key =
+      fingerprint === undefined ? undefined : JSON.stringify(expression);
+    if (fingerprint !== undefined && key !== undefined) {
+      const cached = readQueryCache(repository)[key];
+      if (cached !== undefined && cached.fingerprint === fingerprint) {
+        return cached.value;
+      }
+    }
+    const value = yield* ask(sources, expression, folder);
+    if (fingerprint !== undefined && key !== undefined) {
+      const entries = readQueryCache(repository);
+      entries[key] = { fingerprint, value };
+      writeQueryCache(repository, entries);
+    }
+    return value;
+  });

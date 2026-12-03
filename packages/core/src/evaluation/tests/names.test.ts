@@ -12,7 +12,7 @@ import { run } from "@/evaluation/evaluate";
 import { isNamespacedName } from "@/logic/terms";
 import { stdlib } from "@/modules";
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 200 } };
+const OPTIONS = { arbitrary: { runs: 200 } };
 
 const NAMES = Object.keys(stdlib).filter((name) => typeof name === "string");
 

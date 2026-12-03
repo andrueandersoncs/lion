@@ -56,7 +56,11 @@
         [
           [
             "and",
-            ["string/includes", "src", ["quote", "computeSharedVitestConfig"]],
+            [
+              "or",
+              ["string/includes", "src", ["quote", "computeSharedVitestConfig"]],
+              ["string/includes", "src", ["quote", "scaledTestTimeoutMs"]]
+            ],
             ["string/includes", "src", ["quote", "vitest.shared"]]
           ],
           ["quote", "scaled"]

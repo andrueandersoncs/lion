@@ -6,16 +6,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { scaledTestTimeoutMs } from "../../../../vitest.shared.ts";
 import { load } from "../lion.ts";
 import { checkCompositeVitestTsconfig } from "../policy/composite-vitest-tsconfig.ts";
+import { findUnscaledTestTimeouts } from "../policy/unscaled-test-timeout.ts";
 import {
   collectFrictionLedgerFiles,
   collectManifestDuplicateKeys,
   collectPolicyProgramFiles,
   collectRepoFacts,
   collectWorkspaceRuntimeImports,
+  countFrictionSurfaces,
   diffRepoPolicy,
   evaluateRepoPolicy,
+  extractModuleImports,
   extractPolicyHints,
   extractPolicyViolationKinds,
   type FrictionLessonFact,
@@ -24,6 +28,8 @@ import {
   loadPolicyProgram,
   mergeFrictionLessonSources,
   mergePolicyPrograms,
+  parseGitattributesDrivers,
+  parseGitattributesMergeDrivers,
   parseGitattributesMerges,
   parseJsonWithTrailingCommas,
   type RepoFacts,
@@ -876,6 +882,132 @@ describe("declarative Lion repo policy gate", () => {
   );
 
   it.effect.prop(
+    "enforces frozen legacy policy/friction.json ceiling (legacy-friction-append) and actionable hints",
+    {
+      count: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 55 })),
+    },
+    ({ count }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+          ...emptyFacts(),
+          legacyFrictionCount: count,
+        });
+        const hit = report.violations.find(
+          (v) => v.kind === "legacy-friction-append"
+        );
+        if (count > 46) {
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain(
+              "policy/friction/<topic>.json"
+            );
+          }
+        } else {
+          expect(hit).toBeUndefined();
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "enforces friction-symptom-cluster ceilings per surface with kernel-verified why proofs",
+    {
+      count: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10 })),
+      isPlanSurface: Schema.Boolean,
+      surfaceName: identArb,
+    },
+    ({ count, isPlanSurface, surfaceName }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const surface = isPlanSurface
+          ? "packages/history/src/plan.ts"
+          : `packages/metrics/src/${surfaceName}.ts`;
+        const lessons: FrictionLessonFact[] = Array.from(
+          { length: count },
+          (_, i) => ({
+            category: "metrics",
+            gateRef: `probe:g-${i}`,
+            id: `l-${i}`,
+            source: "agent",
+            status: "open",
+            surface,
+          })
+        );
+        const counts = countFrictionSurfaces(lessons);
+        expect(counts).toEqual([{ count, surface }]);
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+          ...emptyFacts(),
+          frictionSurfaceCounts: counts,
+        });
+        const hit = report.violations.find(
+          (v) => v.kind === "friction-symptom-cluster" && v.subject === surface
+        );
+        const ceiling = isPlanSurface ? 4 : 3;
+        if (count > ceiling) {
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain("root-cause class");
+          }
+        } else {
+          expect(hit).toBeUndefined();
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "enforces missing-gitattributes-driver and reach-isolation-violation with verified proofs",
+    {
+      hasDriver: Schema.Boolean,
+      hasReachLeak: Schema.Boolean,
+      name: identArb,
+    },
+    ({ hasDriver, hasReachLeak, name }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const pattern = `docs/${name}.html`;
+        const gitattrText = hasDriver
+          ? `# comment\n${pattern} merge=lion-generated\n`
+          : "# empty\n";
+        const parsed = parseGitattributesDrivers(gitattrText);
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, {
+          ...emptyFacts(),
+          gitattributesDrivers: parsed,
+          manifestArtifacts: [{ driver: "lion-generated", pattern }],
+          reachIsolationViolations: hasReachLeak
+            ? [
+                {
+                  reached: `packages/metrics/src/${name}.ts`,
+                  test: "packages/core/src/tests/sample.test.ts",
+                },
+              ]
+            : [],
+        });
+        const driverHit = report.violations.find(
+          (v) =>
+            v.kind === "missing-gitattributes-driver" && v.subject === pattern
+        );
+        const reachHit = report.violations.find(
+          (v) => v.kind === "reach-isolation-violation"
+        );
+        expect(driverHit !== undefined).toBe(!hasDriver);
+        if (driverHit !== undefined) {
+          expect(driverHit.proofValid).toBe(true);
+          expect(formatPolicyHint(driverHit)).toContain(".gitattributes");
+        }
+        expect(reachHit !== undefined).toBe(hasReachLeak);
+        if (reachHit !== undefined) {
+          expect(reachHit.proofValid).toBe(true);
+          expect(formatPolicyHint(reachHit)).toContain("affected --map --only");
+        }
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
     "flags module-import-cycle with kernel-checked why proofs iff runtimeImports form a cycle",
     {
       cyclic: Schema.Boolean,
@@ -1409,5 +1541,198 @@ describe("declarative Lion repo policy gate", () => {
         }
       }),
     { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "extractModuleImports parses TypeScript AST imports accurately without regex cross-line bleed, comment/template false positives, or type-only misclassification",
+    {
+      modA: identArb,
+      modB: identArb,
+      modC: identArb,
+      modD: identArb,
+    },
+    ({ modA, modB, modC, modD }) => {
+      const source = [
+        'import { existsSync } from "node:fs";',
+        `import type { OnlyType } from "./${modA}.ts";`,
+        `import { type InlineTypeA, type InlineTypeB } from "./${modB}-types.ts";`,
+        `import { type MixedType, realValue } from "./${modC}-mixed.ts";`,
+        `import "./${modD}-side.ts";`,
+        `export type { ExportedType } from "./${modA}-exp-type.ts";`,
+        `export { type InlineExpType } from "./${modB}-exp-inline.ts";`,
+        `export { realValue as reexported } from "./${modC}-exp-val.ts";`,
+        `/* import { fromComment } from "./fake-block-comment.ts"; */`,
+        `// import { fromLineComment } from "./fake-line-comment.ts";`,
+        'const tpl = `import { fromTemplate } from "./fake-template.ts";`;',
+      ].join("\n");
+
+      const extracted = extractModuleImports(source, "sample.ts");
+      const bySpec = new Map(
+        extracted.map((imp) => [imp.specifier, imp.isTypeOnly])
+      );
+
+      expect(bySpec.get("node:fs")).toBe(false);
+      expect(bySpec.get(`./${modA}.ts`)).toBe(true);
+      expect(bySpec.get(`./${modB}-types.ts`)).toBe(true);
+      expect(bySpec.get(`./${modC}-mixed.ts`)).toBe(false);
+      expect(bySpec.get(`./${modD}-side.ts`)).toBe(false);
+      expect(bySpec.get(`./${modA}-exp-type.ts`)).toBe(true);
+      expect(bySpec.get(`./${modB}-exp-inline.ts`)).toBe(true);
+      expect(bySpec.get(`./${modC}-exp-val.ts`)).toBe(false);
+
+      expect(bySpec.has("./fake-block-comment.ts")).toBe(false);
+      expect(bySpec.has("./fake-line-comment.ts")).toBe(false);
+      expect(bySpec.has("./fake-template.ts")).toBe(false);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "flags unregistered-semantic-merge-target with kernel-verified why proofs iff a semantic merge pattern lacks merge=lion-generated in .gitattributes",
+    {
+      driver: Arbitrary.schema(
+        Schema.Literals(["lion-generated", "union", "missing"])
+      ),
+      slug: identArb,
+    },
+    ({ driver, slug }) =>
+      Effect.gen(function* () {
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const pattern = `policy/${slug}.json`;
+        const parsed = parseGitattributesMergeDrivers(
+          driver === "missing" ? "# comment\n" : `${pattern} merge=${driver}\n`
+        );
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          gitattributesMergeDrivers: parsed,
+          semanticMergeTargets: [pattern],
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) =>
+            v.kind === "unregistered-semantic-merge-target" &&
+            v.subject === pattern
+        );
+        if (driver === "lion-generated") {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        } else {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain(
+              `${pattern} merge=lion-generated`
+            );
+          }
+        }
+      }),
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "scaledTestTimeoutMs stays exact on idle untraced hosts and scales monotonically with host load and LION_TRACE_TIMEOUT_SCALE",
+    {
+      baseMs: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1000, maximum: 300_000 }))
+      ),
+      cpuCount: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 32 }))
+      ),
+      extraLoad: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4 }))
+      ),
+      traceScale: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 6 }))
+      ),
+    },
+    ({ baseMs, cpuCount, extraLoad, traceScale }) => {
+      const idle = scaledTestTimeoutMs(baseMs, cpuCount * 0.5, cpuCount, {});
+      expect(idle).toBe(baseMs);
+      const loaded = scaledTestTimeoutMs(
+        baseMs,
+        cpuCount * (1 + extraLoad * 0.5),
+        cpuCount,
+        {}
+      );
+      expect(loaded).toBeGreaterThanOrEqual(idle);
+      const traced = scaledTestTimeoutMs(baseMs, cpuCount * 0.5, cpuCount, {
+        LION_TRACE_TIMEOUT_SCALE: String(traceScale),
+      });
+      expect(traced).toBe(baseMs * traceScale);
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "flags unscaled-test-timeout via modular AST PolicyExtension with kernel-verified why proofs while allowing scaled helpers, tiny sub-second timeouts, and non-Vitest APIs",
+    {
+      callForm: Arbitrary.schema(
+        Schema.Literals(["it-inline", "it-prop-const", "beforeAll-positional"])
+      ),
+      rawMs: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1000, maximum: 300_000 }))
+      ),
+      slug: identArb,
+      tinyMs: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 999 }))
+      ),
+      useScaled: Schema.Boolean,
+    },
+    ({ callForm, rawMs, slug, tinyMs, useScaled }) =>
+      Effect.gen(function* () {
+        const timeoutExpr = useScaled
+          ? `scaledTestTimeoutMs(${rawMs})`
+          : String(rawMs);
+        let snippet: string;
+        if (callForm === "it-inline") {
+          snippet = `it("case", () => {}, { timeout: ${timeoutExpr} });`;
+        } else if (callForm === "it-prop-const") {
+          snippet = `const OPTIONS = { arbitrary: { runs: 10 }, timeout: ${timeoutExpr} };\nit.prop("case", {}, () => {}, OPTIONS);`;
+        } else {
+          snippet = `beforeAll(() => {}, ${timeoutExpr});`;
+        }
+        const source = [
+          `await page.waitForFunction("true", undefined, { timeout: ${rawMs} });`,
+          `spawnSync("echo", ["hi"], { timeout: ${rawMs} });`,
+          `it("tiny", () => {}, { timeout: ${tinyMs} });`,
+          snippet,
+        ].join("\n");
+
+        const findings = findUnscaledTestTimeouts(source, `${slug}.test.ts`);
+        if (useScaled) {
+          expect(findings).toHaveLength(0);
+        } else {
+          expect(findings).toHaveLength(1);
+          expect(findings[0]?.ms).toBe(rawMs);
+        }
+
+        const lion = yield* load(join(REPOSITORY, CORE));
+        const relPath = `packages/${slug}/src/tests/${slug}.test.ts`;
+        const facts: RepoFacts = {
+          ...emptyFacts(),
+          extraAtoms: findings.map((hit) => [
+            "unscaled_test_timeout",
+            ["quote", relPath],
+            ["quote", `line ${hit.line}: ${hit.snippet}`],
+          ]),
+        };
+        const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
+        const hit = report.violations.find(
+          (v) => v.kind === "unscaled-test-timeout" && v.subject === relPath
+        );
+        if (useScaled) {
+          expect(hit).toBeUndefined();
+          expect(report.ok).toBe(true);
+        } else {
+          expect(report.ok).toBe(false);
+          expect(hit).toBeDefined();
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain("scaledTestTimeoutMs");
+          }
+        }
+      }),
+    { arbitrary: { runs: 20 } }
   );
 });

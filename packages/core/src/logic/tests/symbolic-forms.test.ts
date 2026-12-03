@@ -10,7 +10,7 @@ import { LogicDatabase } from "@/logic/database";
 import { attempt, element, type Outcome } from "./programs";
 import { keyOf } from "./shapes";
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 100 } };
+const OPTIONS = { arbitrary: { runs: 100 } };
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -328,7 +328,7 @@ describe("solver: full Lion expressions and recursive functions", () => {
         ) as unknown[];
         expect(buggyResult.length).toBe(bugAt <= most ? 0 : 1);
       }),
-    { timeout: 120_000, arbitrary: { runs: 25 } }
+    { arbitrary: { runs: 25 } }
   );
 
   it.effect.prop(
