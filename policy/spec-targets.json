@@ -645,6 +645,14 @@
       "target": "packages/metrics/src/grid-cases.ts"
     },
     {
+      "spec": "specs/metrics/harness-stats-kernel.lion.json",
+      "target": "packages/metrics/src/harness-stats-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/harness-stats.lion.json",
+      "target": "packages/metrics/src/harness-stats.ts"
+    },
+    {
       "spec": "specs/lion-compiler.lion.json",
       "target": "packages/metrics/src/lion-compiler.ts"
     },
@@ -655,6 +663,10 @@
     {
       "spec": "specs/metrics/mutations.lion.json",
       "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
+      "target": "packages/metrics/src/policy/spec-proof-trust.ts"
     },
     {
       "spec": "specs/metrics/policy-types.lion.json",
@@ -711,6 +723,10 @@
     {
       "spec": "specs/repl/graph-model.lion.json",
       "target": "packages/repl/src/editor/graph-model.ts"
+    },
+    {
+      "spec": "specs/repl/editor-graph-portals.lion.json",
+      "target": "packages/repl/src/editor/graph-portals.ts"
     },
     {
       "spec": "specs/repl/live-server-panel.lion.json",
@@ -975,9 +991,12 @@
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
     "packages/metrics/src/grid-cases.ts",
+    "packages/metrics/src/harness-stats-kernel.ts",
+    "packages/metrics/src/harness-stats.ts",
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/policy/spec-proof-trust.ts",
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/reach-health-kernel.ts",
@@ -992,6 +1011,7 @@
     "packages/repl/src/editor/fixtures-kernel.ts",
     "packages/repl/src/editor/fixtures.ts",
     "packages/repl/src/editor/graph-model.ts",
+    "packages/repl/src/editor/graph-portals.ts",
     "packages/repl/src/editor/live-server-panel.ts",
     "packages/repl/src/editor/ontology-tab.ts",
     "packages/repl/src/editor/proof-inspector.ts",

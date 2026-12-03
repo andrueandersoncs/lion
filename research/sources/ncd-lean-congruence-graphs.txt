@@ -1,0 +1,376 @@
+Repository: https://github.com/mit-zardini-lab/leanncd at commit 6aa9079
+
+=== para/algebra/TransferMove.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-26.
+-/
+import Mathlib.CategoryTheory.Quotient
+import Mathlib.CategoryTheory.Monoidal.Types.Basic
+import para.algebra.GlueCongruent
+import para.algebra.OuterBroadcast
+import para.algebra.Cut
+import para.algebra.TapedSymmetric
+import para.processing.ScheduleNecessity
+import para.algebra.TapedRearrangement
+import para.algebra.GBDropGraph
+
+/-!
+# The transfer move
+
+The authors ruled on 2026-11-26 that a taped expression may be reordered through a transfer
+when the reordered expression has the same glue. The two expressions are congruent, which
+`GlueCongruent` of `para/algebra/GlueCongruent.lean` states, and they are different
+morphisms of the taped category, since their cuts differ. The congruence stems from a
+symbolic rule, the transfer move. For a transfer of the slot `α` from the chain `s` to the
+chain `t`, a morphism `g` that exists on both chains, $F_s(g) = F_t(g)$, may run on the
+chain `s` before the drop or on the chain `t` after the grab:
+$(g \text{ on } s) \mathbin{;} \tau^\alpha(P', Q') \sim
+\tau^\alpha(P, Q) \mathbin{;} (g \text{ on } t)$.
+the project notes, Copying and Saving in the Taped Category.md` holds the ruling.
+
+- `FreeTapedCategory.onChainBase s g` is the base morphism that is `g` on the chain `s` and
+  the identity of the unit on every other chain.
+- `FreeTapedCategory.SameImage F e e' g_s g_t` states that `g_s` on `s` and `g_t` on `t` are
+  one morphism of the target.
+- `FreeTapedCategory.TransferMove F` is the move, a relation on the morphisms of the free
+  taped category over chain functors `F`. `FreeTapedCategory.TransferMoveCongruence F` is its
+  closure under composition, the monoidal product, symmetry and transitivity. Two morphisms
+  are related by it when a finite sequence of moves, inside any context, carries one to the
+  other. The laws of the taped category are equalities of its morphisms, so the closure
+  contains them.
+- `FreeTapedCategory.TransferMove.glueCongruent` proves the move sound for the glue, and
+  `FreeTapedCategory.TransferMoveCongruence.glueCongruent` proves the closure sound.
+- `FreeTapedCategory.transferMove_cut_ne` and `FreeTapedCategory.transferMove_ne` give two
+  morphisms related by one move whose cuts on the source chain differ, so the two morphisms
+  are distinct.
+  `FreeTapedCategory.transferMove_cut_ne_sameObject` gives two such morphisms whose cuts drop
+  the same slot `(α, Bool)` and still differ, in their base part, which `GB.dropGraph` of
+  `para/algebra/GBDropGraph.lean` reads.
+- `FreeTapedCategory.TapedCongruence.iff_monoidalCongruence` identifies the closure with
+  `MonoidalCongruence` of `para/algebra/GlueCongruent.lean`, which also closes the move on the
+  two-chain category (`para/algebra/TransferMoveOptic.lean`), on the quotient `HTC F h`
+  (`para/algebra/TransferMoveHTC.lean`) and on the multi-grab category
+  (`para/algebra/MultiGrabGlue.lean`).
+- `FreeTapedCategory.compose_glueCongruent` and `FreeTapedCategory.braid_glueCongruent` prove
+  the generators `compose` and `braid` sound, and
+  `FreeTapedCategory.glueGeneratorUnitSound_taped` and
+  `FreeTapedCategory.glueGeneratorSplitSound_taped` prove `unit` and `split` sound for identity
+  functors, from the monoidality of `chainProductChainIso`
+  (`FreeTapedCategory.chainProductChainIso_tensor`, `FreeTapedCategory.chainProductChainIso_unit`).
+  `FreeTapedCategory.transferMoveComplete_sound` is the soundness direction of completeness, with
+  no hypothesis.
+- `FreeTapedCategory.TransferMoveComplete` states completeness as a conjecture, with the
+  generators that it needs beside the move, and
+  `FreeTapedCategory.glueCongruent_iff_transferMoveCongruence` proves completeness for the
+  expressions of the shape $(g \text{ on } s) \mathbin{;} \tau \mathbin{;} (k \text{ on } t)$.
+-/
+
+namespace LeanNCD
+
+open CategoryTheory MonoidalCategory
+
+universe w v u v' u'
+
+namespace FreeTapedCategory
+
+section Move
+
+variable {I : Type w} [DecidableEq I] {C : I → Type u} [∀ i, Category.{v} (C i)]
+  [∀ i, MonoidalCategory (C i)] {link : ∀ s t : I, C s → C t → Prop}
+  {D : Type u'} [Category.{v'} D]
+
+/-- The base morphism that is `g` on the chain `s` and the identity of the unit on every
+other chain, the morphism $\boxtimes_i g_{[i = s]}$ of the paper. -/
+abbrev onChainBase (s : I) {P P' : C s} (g : P ⟶ P') :
+    (⟨onChain s P⟩ : FreeTapedCategory C link) ⟶ ⟨onChain s P'⟩ :=
+  baseHom (onChainHom s g)
+
+/-- The morphism `g_s` of the chain `s` and the morphism `g_t` of the chain `t` are one
+morphism of the target: $F_s(g_s) = F_t(g_t)$, read through the equalities `e` and `e'` of
+the images of their domains and codomains. -/
+def SameImage (F : ∀ i, C i ⥤ D) {s t : I} {P P' : C s} {Q Q' : C t}
+    (e : (F s).obj P = (F t).obj Q) (e' : (F s).obj P' = (F t).obj Q') (g_s : P ⟶ P')
+    (g_t : Q ⟶ Q') : Prop :=
+  (F s).map g_s = eqToHom e ≫ (F t).map g_t ≫ eqToHom e'.symm
+
+/-- The transfer move of the authors' ruling of 2026-11-26. For a transfer of the slot `α`
+from the chain `s` to the chain `t`, and a morphism that exists on both chains, `g_s` on
+`s` and `g_t` on `t` with `SameImage F e e' g_s g_t`, the move relates the morphism run on
+
+=== graphs/processing/TransferMoveGraph.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-26.
+-/
+import graphs.processing.TransferReadings
+import Mathlib.Logic.Equiv.Basic
+
+/-!
+# The transfer move on the hypergraph of a taped term
+
+The authors ruled on 2026-11-26 that the transfer move, which runs a morphism shared by two
+chains on the chain `s` before a transfer or on the chain `t` after it, is "the same as
+saying the unified graph is the same". `para/algebra/TransferMove.lean` states the move on
+the morphisms of the heterogeneous taped category. This file states it on the hypergraph
+model `TapedExpr` of `graphs/processing/TransferReadings.lean`.
+
+`TapedExpr.glue` keeps the drop and the grab of a transfer as hyperedges, so the move changes
+the glue as a list of hyperedges. The unified graph of the ruling contracts every transfer
+into one wire. `TapedExpr.unified` computes it: it drops the drop and the grab hyperedges and
+renames each node a grab writes to the node its drop read.
+
+`TapedExpr.unified_move` states the ruling in any context `pre` and `post`: the unified graphs
+of `pre ++ moveBefore ++ post` and `pre ++ moveAfter ++ post` are equal up to a renaming of
+the node UIDs, the swap of the node that leaves the transferred morphism on one side with the
+node the transfer writes on the other, when these nodes are fresh for `pre` and the internal
+node is fresh for `post`. `TapedExpr.RenamingEquiv` is the renaming-equivalence of lists of
+hyperedges, by a bijection of the node UIDs. The proof rests on `TapedExpr.unifiedAux_comp`:
+the unified graph commutes with a renaming of the nodes. `TapedExpr.cut_move_source` and
+`TapedExpr.cut_move_target` show, in any context, which step moved: the morphism leaves the
+cut of the source chain and enters the cut of the target chain.
+
+A `TapedExpr` carries no chain functors. A base step on any chain is labelled by an element of
+`M`, so every morphism exists on every chain, and the condition $F_s(g) = F_t(g)$ of the move
+holds by taking the same label on both chains.
+-/
+
+namespace LeanNCD
+
+namespace TapedExpr
+
+variable {M Chain : Type*}
+
+/-- The unified graph built so far, with `ρ` the renaming of the nodes written by the grabs
+seen so far to the nodes their drops read. A base step is renamed by `ρ`. A transfer adds
+its grabs to the renaming and leaves no hyperedge. -/
+def unifiedAux : (UID → UID) → TapedExpr M Chain → List (HyperEdge M)
+  | _, [] => []
+  | ρ, .base _ e :: rest => ⟨e.uid, e.label, e.dom.map ρ, e.cod.map ρ⟩ :: unifiedAux ρ rest
+  | ρ, .transfer _ _ v gs :: rest =>
+      unifiedAux (fun x => if x ∈ gs.map Prod.snd then ρ v else ρ x) rest
+
+/-- The unified graph of a taped term: the hyperedges of its base steps, with every transfer
+contracted into one wire. -/
+def unified (e : TapedExpr M Chain) : List (HyperEdge M) := unifiedAux id e
+
+/-- The term that runs the morphism `m` on the chain `s`, from the node `u` to the node `v`,
+and then transfers `v` through the slot `σ` to the node `w` of the chain `t`. -/
+def moveBefore (s t : Chain) (x : UID) (m : M) (u v w σ : UID) : TapedExpr M Chain :=
+  [.base s ⟨x, m, [u], [v]⟩, .transfer σ s v [(t, w)]]
+
+/-- The term that transfers `u` through the slot `σ` from the chain `s` to the node `v` of the
+chain `t`, and then runs the morphism `m` on the chain `t`, from `v` to `w`. One transfer move
+relates it to `moveBefore`. -/
+def moveAfter (s t : Chain) (x : UID) (m : M) (u v w σ : UID) : TapedExpr M Chain :=
+  [.transfer σ s u [(t, v)], .base t ⟨x, m, [v], [w]⟩]
+
+/-- The unified graph of `moveBefore` is the morphism `m` from `u` to `v`. -/
+theorem unified_moveBefore (s t : Chain) (x : UID) (m : M) (u v w σ : UID) :
+    (moveBefore s t x m u v w σ).unified = [⟨x, m, [u], [v]⟩] := rfl
+
+/-- The unified graph of `moveAfter` is the morphism `m` from `u` to `w`, when the node `v`
+it grabs is not `u`. It is the unified graph of `moveBefore` with the node that leaves `m`
+renamed from `v` to `w`. -/
+theorem unified_moveAfter (s t : Chain) (x : UID) (m : M) (u v w σ : UID) (hvw : w ≠ v) :
+    (moveAfter s t x m u v w σ).unified = [⟨x, m, [u], [w]⟩] := by
+  simp [moveAfter, unified, unifiedAux, hvw]
+
+/-- The nodes a step reads or writes. A transfer reads the node of its drop and writes the
+nodes of its grabs. -/
+def stepNodes : TapedStep M Chain → List UID
+  | .base _ e => e.dom ++ e.cod
+  | .transfer _ _ v gs => v :: gs.map Prod.snd
+
+/-- The nodes a taped term reads or writes. -/
+def nodes (e : TapedExpr M Chain) : List UID := e.flatMap stepNodes
+
+
+=== graphs/processing/PartialGraphCuts.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-25.
+-/
+import graphs.processing.TransferReadings
+import Mathlib.Data.List.Perm.Basic
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Order.WellFounded
+
+/-!
+# When a family of partial graphs is the family of cuts of a taped term
+
+`graphs/processing/TransferReadings.lean` reads a transfer within an expression in two ways:
+as a taped term, and as a family of partial graphs, one grab-drop expression per chain,
+which the glue joins by the UIDs of their slots and nodes. `PartialGraphsAreCutsConjecture`
+asks when the family is the family of cuts of a well-scoped taped term, up to reordering the
+steps of each cut. This file proves it as `partialGraphsAreCuts`.
+
+The proof goes through an interleaving. An interleaving of a family is a single list of its
+steps, each tagged with its chain, that holds the steps of every chain. It is scoped when
+each step reads only the domain or nodes written by an earlier step.
+`cuts_of_scopedInterleaving` proves that a family with a scoped interleaving, one producer
+for each node, and a drop for each slot it grabs, is the family of cuts of a well-scoped
+taped term, up to reordering the steps of each cut. The term is `assemble L`: it keeps the
+base steps and the drops in the order of the interleaving, and places at each drop every
+grab of its slot. `scopedInterleaving_of_wellScoped` proves the converse.
+`partialGraphsAreCuts_of_scoped_glue` takes the chains in their listed order as the
+interleaving, which covers two chains that pass values one way, the case that `cutsTie` of
+`para/algebra/CutsTie.lean` proves for the morphisms. `acyclicGlueHasScopedInterleaving`
+finds a scoped interleaving of every family with an acyclic glue by a topological sort, and
+`partialGraphsAreCuts_of_topologicalSort` concludes.
+
+Every one of these results discards the order of the steps within each cut, so a partial
+graph is read as the bag of steps of its chain. `PartialGraphsAreCutsInOrder` states, as a
+conjecture, the version in which each cut is recovered in its listed order.
+-/
+
+namespace LeanNCD
+
+namespace PartialCuts
+
+open scoped List
+
+variable {M Chain : Type*}
+
+/-- A step of a family of partial graphs, tagged with its chain. -/
+abbrev Occ (M Chain : Type*) := Chain × GBStep M
+
+/-- The hyperedges of a list of tagged steps. -/
+def edges (L : List (Occ M Chain)) : List (HyperEdge (TapeLabel M)) := L.map (fun o => o.2.glue)
+
+/-- The nodes the steps of a list write. -/
+def cods (L : List (Occ M Chain)) : List UID := (edges L).flatMap HyperEdge.cod
+
+/-- The slots that the drops of a list write. -/
+def dropSlots (L : List (Occ M Chain)) : List UID :=
+  L.filterMap fun o => match o.2 with
+    | .drop σ _ => some σ
+    | _ => none
+
+/-- The grabs of the slot `σ` in a list, each as its chain and the node it writes. -/
+def slotGrabs (σ : UID) (L : List (Occ M Chain)) : List (Chain × UID) :=
+  L.filterMap fun o => match o.2 with
+    | .grab σ' w => if σ' = σ then some (o.1, w) else none
+    | _ => none
+
+
+=== para/algebra/EndogenousLinear.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-29.
+-/
+import para.registries.ReverseDerivative
+
+/-!
+# Endogenous linearity and the holding chain
+
+The authors proposed on 2026-11-29 that the wires of a backward chain be divided into
+exogenous wires, which carry values the chain grabs and only reads, and endogenous wires,
+which carry cotangents. A morphism `f : E ⊗ A ⟶ B` of the backward chain, with `E`
+exogenous and `A`, `B` endogenous, is endogenously linear when it is linear in `A` for
+every value of `E`. The nonlinear part of each backward equation runs on a holding chain
+before the backward chain, and the backward pass is the glue of the two chains. The
+reasoning is in the project notes Chain and Endogenous Linearity.md`.
+
+This file states the construction in a cartesian category with a left-additive structure,
+the setting of `para/registries/ReverseDerivative.lean`.
+
+* `ContextFibre E` is the simple slice over `E`. A morphism `A ⟶ B` is a morphism
+  `E ⊗ A ⟶ B` of `C`, and two morphisms compose by copying `E` (`fibreComp`).
+  `ContextFibre.reindex x` reads `E` through `x : E' ⟶ E`.
+* `EndogenouslyLinear f` states linearity in the endogenous input on generalized elements,
+  so that no point of `E` is needed. It is closed under the identity, composition,
+  reindexing and addition, and composition preserves addition on both sides. `LinearFibre E`
+  is the resulting category $L[E]$.
+* `sum_natural_iff` and `zero_natural_iff` state that the sum and the zero, which are the
+  copy and the deletion of the reverse chain read in `C`, are natural for `f` exactly when
+  `f` is additive and keeps zero.
+* `endogenouslyLinear_R` states that the reverse derivative `R f : X ⊗ Y ⟶ X` is
+  endogenously linear, with `X` exogenous.
+* `Residual f` is a residual object `M`, a holding morphism `X ⟶ M` and an endogenously
+  linear backward morphism `M ⊗ Y ⟶ X` whose reindexing along the holding morphism is
+  `R f`. `Residual.standard` saves the input. `Residual.comp` composes residuals: the
+  residual objects nest, and the backward morphisms run in the reverse order, by the chain
+  rule.
+
+the diagram library's counterpart of the residual is `para/registries/derivative.py:Residual`.
+-/
+
+namespace LeanNCD
+
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
+
+/-- The composite in the context fibre over `E`: `f` runs on a copy of `E`, and `g` reads
+the other copy with the result of `f`. -/
+def fibreComp {E A B D : C} (f : E ⊗ A ⟶ B) (g : E ⊗ B ⟶ D) : E ⊗ A ⟶ D :=
+  lift (fst E A) f ≫ g
+
+/-- The reindexing of `f : E ⊗ A ⟶ B` along `x : E' ⟶ E`, which reads `E` through `x`. -/
+def fibreReindex {E' E A B : C} (x : E' ⟶ E) (f : E ⊗ A ⟶ B) : E' ⊗ A ⟶ B :=
+  lift (fst E' A ≫ x) (snd E' A) ≫ f
+
+theorem lift_comp_lift_fst {T E A B : C} (e : T ⟶ E) (a : T ⟶ A) (f : E ⊗ A ⟶ B) :
+    lift e a ≫ lift (fst E A) f = lift e (lift e a ≫ f) := by
+  rw [comp_lift, lift_fst]
+
+theorem lift_comp_lift_fst_assoc {T E A B D : C} (e : T ⟶ E) (a : T ⟶ A) (f : E ⊗ A ⟶ B)
+    (g : E ⊗ B ⟶ D) : lift e a ≫ lift (fst E A) f ≫ g = lift e (lift e a ≫ f) ≫ g := by
+  rw [← Category.assoc, lift_comp_lift_fst]
+
+
+=== para/algebra/CombCategory.lean ===
+/-
+Written by Claude Opus 5.5, effort default, 2026-11-25.
+-/
+import para.algebra.PhaseGlue
+
+/-!
+# The category of combs over a cartesian category
+
+`para/algebra/PhaseGlue.lean` reads the glue of the multidirectional heterogeneous taped
+category as a comb, one phase after another, and states as the conjecture
+`ThreePhaseGlueFactorsThroughCombs` that the three-phase category, forward before reverse
+before update, maps into 3-combs. This file proves the conjecture over a cartesian symmetric
+monoidal category.
+
+## Combs over a cartesian category are causal families
+
+Over a cartesian category every phase can copy its residual and its input into the next
+residual. A comb is then the same as a causal family: one morphism per phase, from the
+inputs of that phase and of every earlier phase to the output of the phase.
+
+- `Causal M ps` is a causal family over the residual `M` with the phases `ps`.
+- `CombHom.causalEquiv` proves that combs with any number of phases are causal families.
+  It is the comb form of the comparison of optics and lenses in
+  `para/data_structure/Optic.lean`.
+- `Causal.comp` composes causal families phase by phase, and `CombHom.causalEquiv_comp`
+  proves that it is the composite of combs `CombHom.comp`.
+- The tactic `cartesian_simp` writes every structural morphism of a cartesian category as a
+  pairing of projections and simplifies. It proves the coherence goals of this file.
+
+## The three-phase causal category
+
+`ThreePhaseCausal C` is the category of three-phase causal maps: a forward phase
+`fwd X ⟶ fwd Y`, a reverse phase `fwd X ⊗ rev Y ⟶ rev X` and an update phase
+`(fwd X ⊗ rev Y) ⊗ upd X ⟶ upd Y`. It is a monoidal category with the chainwise product, and
+`ThreePhaseCausal.base` is a strict monoidal functor from the families of chain objects.
+The lift principle of `para/data_structure/MultidirectionalTaped.lean` then gives the strong
+monoidal functor `ThreePhase.toCausal` out of the three-phase category, with the transfers
+sent to the causal families of `ThreePhase.transferComb`. The map into 3-combs is
+`ThreePhase.comb`, and the product of 3-combs `ThreePhase.combTensor` is the product of
+three-phase causal maps read through `CombHom.causalEquiv`.
+
+## The results
+
+- `threePhaseGlueFactorsThroughCombs`: the conjecture of `para/algebra/PhaseGlue.lean`, over a
+  cartesian symmetric monoidal category.
+- `threePhaseGlueFactorsThroughCombsMonoidal`: the stronger statement that also sends a
+  product of morphisms to the product of combs `ThreePhase.combTensor`. With the product
+  clause the map is unique, by `ThreePhase.comb_unique`.
+- `ThreePhase.ev_comb`: the realisation of the comb of a morphism runs the forward pass, then
+  the reverse pass, then the update pass.
+- `CombHom.opticEquiv_comp` and `MultidirectionalCategory.phaseComb_comp_comb`: for two
+  phases the composite of combs on classes is the composite of optics, and the phase glue of
+  the two-chain category preserves composition in the shape of the conjecture.
+
+The conjecture over a symmetric monoidal category that is not cartesian stays open: a comb

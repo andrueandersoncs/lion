@@ -23,6 +23,16 @@ import {
   ORDERED_CHILD_CONTAINER_KINDS,
   TARGET_HANDLE_PREFIX,
 } from "./graph-model";
+import {
+  computePortalProjection,
+  computeSwimlanePositions,
+  type GraphPortalMode,
+  type GraphPortalProjection,
+  type GraphSwimlane,
+  type PortalBadge,
+  SWIMLANE_META,
+  SWIMLANE_ORDER,
+} from "./graph-portals";
 import type {
   DocumentProjection,
   EditIntent,
@@ -156,8 +166,13 @@ export class LionSemanticGraphElement extends HTMLElement {
   private panOriginTx = 0;
   private panOriginTy = 0;
   private dragSourceId: string | null = null;
+  private portalMode: GraphPortalMode = "portals";
+  private swimlaneLayout = false;
+  private activeSwimlane: GraphSwimlane | "all" = "all";
+  private hoveredPortalUid: string | null = null;
 
   private countEl!: HTMLElement;
+  private overlayControlsEl!: HTMLElement;
   private hintEl!: HTMLElement;
   private shortcutsBtn!: HTMLButtonElement;
   private shortcutsHost!: HTMLElement;
@@ -202,6 +217,10 @@ export class LionSemanticGraphElement extends HTMLElement {
   private setupDom(): void {
     this.classList.add("lion-semantic-graph-host");
     this.countEl = el("div", "graph-count");
+    this.overlayControlsEl = el("div", "graph-overlay-controls", {
+      "aria-label": "Graph portals and swimlane controls",
+      role: "toolbar",
+    });
     this.hintEl = el("div", "graph-hint");
     this.hintEl.textContent =
       "Arrows navigate · Enter edits · A adds · ? for keys";
@@ -290,6 +309,7 @@ export class LionSemanticGraphElement extends HTMLElement {
 
     this.replaceChildren(
       this.countEl,
+      this.overlayControlsEl,
       this.hintEl,
       this.shortcutsBtn,
       this.shortcutsHost,
@@ -630,13 +650,152 @@ export class LionSemanticGraphElement extends HTMLElement {
     });
   }
 
+  private renderOverlayControls(portalProjection: GraphPortalProjection): void {
+    const frag = document.createDocumentFragment();
+    const glued = this.portalMode === "glued";
+    const portalBtn = el(
+      "button",
+      "repl-btn repl-btn-outline graph-overlay-btn",
+      {
+        "aria-pressed": glued ? "true" : "false",
+        "data-testid": "portal-mode-toggle",
+        title: glued
+          ? "Switch to named drop/grab portals (α1, α2, …)"
+          : "Glue drop/grab portals into dashed cross-cutting wires",
+        type: "button",
+      }
+    );
+    portalBtn.textContent = glued
+      ? `Glued wires (${portalProjection.links.length})`
+      : `Portals (${portalProjection.links.length})`;
+    portalBtn.addEventListener("click", () => {
+      this.portalMode = this.portalMode === "portals" ? "glued" : "portals";
+      this.syncLayoutAndRender();
+    });
+    frag.append(portalBtn);
+
+    const laneBtn = el(
+      "button",
+      "repl-btn repl-btn-outline graph-overlay-btn",
+      {
+        "aria-pressed": this.swimlaneLayout ? "true" : "false",
+        "data-testid": "swimlane-layout-toggle",
+        title: "Group nodes into Pure / Logic / Proofs / Effects swimlanes",
+        type: "button",
+      }
+    );
+    laneBtn.textContent = "Swimlanes";
+    laneBtn.addEventListener("click", () => {
+      this.swimlaneLayout = !this.swimlaneLayout;
+      if (!this.swimlaneLayout) {
+        this.activeSwimlane = "all";
+      }
+      this.syncLayoutAndRender();
+    });
+    frag.append(laneBtn);
+
+    if (this.swimlaneLayout) {
+      const fieldset = el("fieldset", "graph-swimlane-filters", {
+        "aria-label": "Swimlane filter",
+      });
+      const allBtn = el(
+        "button",
+        this.activeSwimlane === "all"
+          ? "graph-swimlane-chip graph-swimlane-chip-active"
+          : "graph-swimlane-chip",
+        { "data-testid": "swimlane-filter-all", type: "button" }
+      );
+      allBtn.textContent = "All";
+      allBtn.addEventListener("click", () => {
+        this.activeSwimlane = "all";
+        this.syncLayoutAndRender();
+      });
+      fieldset.append(allBtn);
+      for (const lane of SWIMLANE_ORDER) {
+        const chip = el(
+          "button",
+          this.activeSwimlane === lane
+            ? "graph-swimlane-chip graph-swimlane-chip-active"
+            : "graph-swimlane-chip",
+          {
+            "data-swimlane": lane,
+            "data-testid": `swimlane-filter-${lane}`,
+            type: "button",
+          }
+        );
+        chip.textContent = `${SWIMLANE_META[lane].label} (${portalProjection.swimlaneCounts[lane]})`;
+        chip.addEventListener("click", () => {
+          this.activeSwimlane = lane;
+          this.syncLayoutAndRender();
+        });
+        fieldset.append(chip);
+      }
+      frag.append(fieldset);
+    }
+    this.overlayControlsEl.replaceChildren(frag);
+  }
+
+  private appendGluedPortalEdges(
+    edgeFrag: DocumentFragment,
+    byId: ReadonlyMap<string, IndexedSemanticNode>,
+    visibleIds: ReadonlySet<string>,
+    indexById: ReadonlyMap<string, number>,
+    portalProjection: GraphPortalProjection,
+    posOf: (
+      node: IndexedSemanticNode,
+      idx: number
+    ) => { readonly x: number; readonly y: number }
+  ): void {
+    for (const link of portalProjection.links) {
+      if (
+        !(visibleIds.has(link.dropNodeId) && visibleIds.has(link.grabNodeId))
+      ) {
+        continue;
+      }
+      const dropNode = byId.get(link.dropNodeId);
+      const grabNode = byId.get(link.grabNodeId);
+      if (!(dropNode && grabNode)) {
+        continue;
+      }
+      const srcPos = posOf(dropNode, indexById.get(link.dropNodeId) ?? 0);
+      const tgtPos = posOf(grabNode, indexById.get(link.grabNodeId) ?? 0);
+      const x1 = srcPos.x + GRAPH_NODE_WIDTH;
+      const y1 = srcPos.y + GRAPH_NODE_HEIGHT / 2;
+      const x2 = tgtPos.x;
+      const y2 = tgtPos.y + GRAPH_NODE_HEIGHT / 2;
+      const dx = Math.max(48, Math.abs(x2 - x1) * 0.4);
+      const highlighted = this.hoveredPortalUid === link.uid;
+      const g = svgEl("g", {
+        class: highlighted
+          ? "graph-edge graph-edge-portal-glued graph-edge-portal-highlighted"
+          : "graph-edge graph-edge-portal-glued",
+        "data-portal-uid": link.uid,
+      });
+      g.append(
+        svgEl("path", {
+          class: "graph-edge-path",
+          d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`,
+          fill: "none",
+          "marker-end": "url(#graph-arrowclosed)",
+        })
+      );
+      edgeFrag.append(g);
+    }
+  }
+
   private renderEdges(
     visible: readonly IndexedSemanticNode[],
     byId: ReadonlyMap<string, IndexedSemanticNode>,
     visibleIds: ReadonlySet<string>,
     indexById: ReadonlyMap<string, number>,
-    childrenByParent: ReadonlyMap<string, readonly IndexedSemanticNode[]>
+    childrenByParent: ReadonlyMap<string, readonly IndexedSemanticNode[]>,
+    portalProjection: GraphPortalProjection,
+    activePositions: Readonly<
+      Record<string, { readonly x: number; readonly y: number }>
+    >
   ): void {
+    const posOf = (node: IndexedSemanticNode, idx: number) =>
+      activePositions[node.id] ?? this.positionFor(node, idx);
     const edgeFrag = document.createDocumentFragment();
     for (const [idx, node] of visible.entries()) {
       if (!(node.parentId && visibleIds.has(node.parentId))) {
@@ -647,8 +806,8 @@ export class LionSemanticGraphElement extends HTMLElement {
       if (!parentNode) {
         continue;
       }
-      const srcPos = this.positionFor(node, idx);
-      const tgtPos = this.positionFor(parentNode, parentIdx);
+      const srcPos = posOf(node, idx);
+      const tgtPos = posOf(parentNode, parentIdx);
       const srcChildren = childrenByParent.get(node.id) ?? [];
       const tgtChildren = childrenByParent.get(parentNode.id) ?? [];
       const srcH = getGraphNodeContentHeight(srcChildren.length, true);
@@ -683,7 +842,30 @@ export class LionSemanticGraphElement extends HTMLElement {
       g.append(path);
       edgeFrag.append(g);
     }
+
+    if (this.portalMode === "glued") {
+      this.appendGluedPortalEdges(
+        edgeFrag,
+        byId,
+        visibleIds,
+        indexById,
+        portalProjection,
+        posOf
+      );
+    }
     this.edgesGroup.replaceChildren(edgeFrag);
+  }
+
+  private countBindingUses(
+    nodes: readonly IndexedSemanticNode[]
+  ): Map<string, number> {
+    const uses = new Map<string, number>();
+    for (const { meaning } of nodes) {
+      if (meaning?.kind === "name") {
+        uses.set(meaning.binding.id, (uses.get(meaning.binding.id) ?? 0) + 1);
+      }
+    }
+    return uses;
   }
 
   private renderGraph(
@@ -694,28 +876,55 @@ export class LionSemanticGraphElement extends HTMLElement {
     if (!st) {
       return;
     }
-    this.countEl.textContent = `${st.projection.nodes.length} total · ${visible.length} shown`;
 
     const byId = new Map(st.projection.nodes.map((n) => [n.id, n]));
-    const visibleIds = new Set(visible.map((n) => n.id));
-    const uses = new Map<string, number>();
-    for (const { meaning } of st.projection.nodes) {
-      if (meaning?.kind === "name") {
-        uses.set(meaning.binding.id, (uses.get(meaning.binding.id) ?? 0) + 1);
-      }
-    }
+    const portalProjection = computePortalProjection(
+      visible,
+      st.projection.nodes,
+      byId
+    );
+    this.renderOverlayControls(portalProjection);
+
+    const displayed =
+      this.swimlaneLayout && this.activeSwimlane !== "all"
+        ? visible.filter(
+            (n) =>
+              (portalProjection.swimlaneByNodeId.get(n.id) ?? "pure") ===
+              this.activeSwimlane
+          )
+        : visible;
+    this.countEl.textContent = `${st.projection.nodes.length} total · ${displayed.length} shown`;
+
+    const activePositions = this.swimlaneLayout
+      ? computeSwimlanePositions(
+          displayed,
+          this.positions,
+          portalProjection.swimlaneByNodeId
+        )
+      : this.positions;
+
+    const visibleIds = new Set(displayed.map((n) => n.id));
+    const uses = this.countBindingUses(st.projection.nodes);
     const selectedNode = st.selectedId ? byId.get(st.selectedId) : undefined;
     const selectedBinding = selectedNode
       ? bindingOfSemanticNode(selectedNode)?.id
       : undefined;
 
-    const indexById = new Map(visible.map((n, idx) => [n.id, idx]));
+    const indexById = new Map(displayed.map((n, idx) => [n.id, idx]));
 
-    this.renderEdges(visible, byId, visibleIds, indexById, childrenByParent);
+    this.renderEdges(
+      displayed,
+      byId,
+      visibleIds,
+      indexById,
+      childrenByParent,
+      portalProjection,
+      activePositions
+    );
 
     // 2. Render semantic nodes
     const nodesFrag = document.createDocumentFragment();
-    for (const [idx, semantic] of visible.entries()) {
+    for (const [idx, semantic] of displayed.entries()) {
       const presentation = describeSemanticNode(semantic, byId, uses);
       const literalKind = getEditableLiteralKind(presentation);
       const inputPorts = (childrenByParent.get(semantic.id) ?? []).map(
@@ -725,11 +934,19 @@ export class LionSemanticGraphElement extends HTMLElement {
         semantic.parentId && visibleIds.has(semantic.parentId)
           ? [getOutputPort(semantic)]
           : [];
-      const pos = this.positionFor(semantic, idx);
+      const pos =
+        activePositions[semantic.id] ?? this.positionFor(semantic, idx);
       const selected = semantic.id === st.selectedId;
+      const portals = portalProjection.portalsByNodeId.get(semantic.id) ?? [];
+      const swimlane =
+        portalProjection.swimlaneByNodeId.get(semantic.id) ?? "pure";
+      const portalMatched =
+        this.hoveredPortalUid !== null &&
+        portals.some((portal) => portal.uid === this.hoveredPortalUid);
       const related =
-        selectedBinding !== undefined &&
-        bindingOfSemanticNode(semantic)?.id === selectedBinding;
+        (selectedBinding !== undefined &&
+          bindingOfSemanticNode(semantic)?.id === selectedBinding) ||
+        portalMatched;
 
       const wrap = el("div", "graph-node-wrap", {
         "data-node-id": semantic.id,
@@ -742,11 +959,13 @@ export class LionSemanticGraphElement extends HTMLElement {
         inputPorts,
         literalKind,
         outputPorts,
+        portals,
         presentation,
         related,
         selected,
         semantic,
         st,
+        swimlane,
       });
       wrap.append(article);
       nodesFrag.append(wrap);
@@ -754,27 +973,95 @@ export class LionSemanticGraphElement extends HTMLElement {
     this.nodesHost.replaceChildren(nodesFrag);
   }
 
+  private buildPortalStrip(
+    portals: readonly PortalBadge[],
+    swimlane: GraphSwimlane,
+    st: SemanticGraphState
+  ): HTMLElement | null {
+    if (!this.swimlaneLayout && portals.length === 0) {
+      return null;
+    }
+    const strip = el("div", "graph-node-portals");
+    if (this.swimlaneLayout) {
+      const badge = el("span", "graph-swimlane-badge", {
+        "data-swimlane": swimlane,
+        title: SWIMLANE_META[swimlane].description,
+      });
+      badge.textContent = SWIMLANE_META[swimlane].label;
+      strip.append(badge);
+    }
+    for (const portal of portals) {
+      const isDrop = portal.direction === "drop";
+      const classes = [
+        "graph-portal-badge",
+        isDrop ? "drop-portal" : "grab-portal",
+      ];
+      if (portal.crossLane) {
+        classes.push("graph-portal-cross-lane");
+      }
+      if (this.hoveredPortalUid === portal.uid) {
+        classes.push("graph-portal-highlighted");
+      }
+      const btn = el("button", classes.join(" "), {
+        "data-portal-direction": portal.direction,
+        "data-portal-uid": portal.uid,
+        title: isDrop
+          ? `Drop portal ${portal.uid} (${portal.name}) → click to jump to ${portal.targetNodeIds.length} grab(s)`
+          : `Grab portal ${portal.uid} (${portal.name}) ← click to jump to drop site`,
+        type: "button",
+      });
+      const dirSpan = el("span", undefined, { "aria-hidden": "true" });
+      dirSpan.textContent = isDrop ? "↓" : "↑";
+      const uidSpan = el("span");
+      uidSpan.textContent = portal.uid;
+      const nameSpan = el("span", "graph-portal-name");
+      nameSpan.textContent = portal.name;
+      btn.append(dirSpan, uidSpan, nameSpan);
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const target = portal.targetNodeIds[0];
+        if (target) {
+          st.onSelect(target);
+        }
+      });
+      btn.addEventListener("mouseenter", () => {
+        this.hoveredPortalUid = portal.uid;
+        this.syncLayoutAndRender();
+      });
+      btn.addEventListener("mouseleave", () => {
+        this.hoveredPortalUid = null;
+        this.syncLayoutAndRender();
+      });
+      strip.append(btn);
+    }
+    return strip;
+  }
+
   private buildNodeArticle(params: {
     readonly byId: ReadonlyMap<string, IndexedSemanticNode>;
     readonly inputPorts: readonly ReturnType<typeof getInputPort>[];
     readonly literalKind: EditableLiteralKind | undefined;
     readonly outputPorts: readonly ReturnType<typeof getOutputPort>[];
+    readonly portals: readonly PortalBadge[];
     readonly presentation: GraphNodePresentation | undefined;
     readonly related: boolean;
     readonly selected: boolean;
     readonly semantic: IndexedSemanticNode;
     readonly st: SemanticGraphState;
+    readonly swimlane: GraphSwimlane;
   }): HTMLElement {
     const {
       byId,
       inputPorts,
       literalKind,
       outputPorts,
+      portals,
       presentation,
       related,
       selected,
       semantic,
       st,
+      swimlane,
     } = params;
     const hasHeader =
       !literalKind &&
@@ -811,6 +1098,7 @@ export class LionSemanticGraphElement extends HTMLElement {
       "aria-label": `${semantic.kind}: ${semantic.label}`,
       "data-color": getGraphNodeColorKey(semantic, presentation),
       "data-kind": semantic.kind,
+      "data-swimlane": swimlane,
       ...(presentation?.mark ? { "data-mark": presentation.mark } : {}),
       title: titleText,
     });
@@ -862,6 +1150,11 @@ export class LionSemanticGraphElement extends HTMLElement {
     const body = this.buildNodeBody(semantic, presentation, literalKind, st);
     if (body) {
       article.append(body);
+    }
+
+    const portalStrip = this.buildPortalStrip(portals, swimlane, st);
+    if (portalStrip) {
+      article.append(portalStrip);
     }
 
     if (selected) {

@@ -1,0 +1,450 @@
+{
+  "sources": [
+    {
+      "id": "ncd-x-thread",
+      "url": "https://x.com/vtabbott_/status/2128465718517944612",
+      "title": "Vincent Abbott X thread announcing LeanNCD and Grab, Drop, Glue",
+      "publisher": "MIT LIDS (Abbott & Zardini)",
+      "kind": "primary",
+      "published": 20261203122546
+    },
+    {
+      "id": "ncd-arxiv-2612-04311",
+      "url": "https://arxiv.org/html/2612.04311v1",
+      "title": "Grab, Drop, Glue: Formalizing Deep Learning's Data Flows (arXiv:2612.04311v1)",
+      "publisher": "MIT LIDS (Abbott & Zardini)",
+      "kind": "primary",
+      "published": 20261202000000
+    },
+    {
+      "id": "ncd-repo-overview",
+      "url": "https://github.com/mit-zardini-lab/leanncd",
+      "title": "mit-zardini-lab/leanncd README and lean-toolchain (commit 6aa9079)",
+      "publisher": "MIT LIDS (Abbott & Zardini)",
+      "kind": "primary",
+      "published": 20261203000000
+    },
+    {
+      "id": "ncd-repo-audit",
+      "url": "https://github.com/mit-zardini-lab/leanncd/commit/6aa9079",
+      "title": "Static audit of mit-zardini-lab/leanncd Lean 4 source tree at commit 6aa9079",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261203093600
+    },
+    {
+      "id": "ncd-lean-json-compression",
+      "url": "https://github.com/mit-zardini-lab/leanncd/blob/6aa9079/data_transfer/JsonCompression.lean",
+      "title": "LeanNCD data_transfer/OrderedJson.lean, JsonCompression.lean, TermJson.lean, validate_json_round_trip.lean",
+      "publisher": "MIT LIDS (Abbott & Zardini)",
+      "kind": "primary",
+      "published": 20261125000000
+    },
+    {
+      "id": "ncd-lean-effects-schedule",
+      "url": "https://github.com/mit-zardini-lab/leanncd/blob/6aa9079/para/algebra/GrabDropNotMarkov.lean",
+      "title": "LeanNCD GrabDropNotMarkov, FinRearrangement, UnifiedBroadcast, Schedule, and ScheduleNecessity",
+      "publisher": "MIT LIDS (Abbott & Zardini)",
+      "kind": "primary",
+      "published": 20261129000000
+    },
+    {
+      "id": "ncd-lean-congruence-graphs",
+      "url": "https://github.com/mit-zardini-lab/leanncd/blob/6aa9079/para/algebra/TransferMove.lean",
+      "title": "LeanNCD TransferMove, TransferMoveGraph, PartialGraphCuts, EndogenousLinear, and CombCategory",
+      "publisher": "MIT LIDS (Abbott & Zardini)",
+      "kind": "primary",
+      "published": 20261129000000
+    },
+    {
+      "id": "ncd-lean-axes-unit",
+      "url": "https://github.com/mit-zardini-lab/leanncd/blob/6aa9079/advanced_axis_dynamics/GuardedAxis.lean",
+      "title": "LeanNCD UniversalUnit, AssociativeUnit, GuardedAxis, and validate_symmetric_action",
+      "publisher": "MIT LIDS (Abbott & Zardini)",
+      "kind": "primary",
+      "published": 20261201000000
+    },
+    {
+      "id": "ncd-fritz-2020",
+      "url": "https://arxiv.org/abs/1908.07021",
+      "title": "A synthetic approach to Markov kernels, conditional independence and theorems on sufficient statistics (Adv. Math. 2020)",
+      "publisher": "Tobias Fritz",
+      "kind": "primary",
+      "published": 20200531000000,
+      "for": ["ncd-lead-markov-effects"]
+    },
+    {
+      "id": "ncd-bonchi-2016",
+      "url": "https://arxiv.org/abs/1602.06771",
+      "title": "Rewriting modulo symmetric monoidal structure (LICS 2016)",
+      "publisher": "Bonchi et al.",
+      "kind": "primary",
+      "published": 20160223000000,
+      "for": ["ncd-lead-hypergraph-rewriting"]
+    },
+    {
+      "id": "ncd-piedeleu-zanasi-2025",
+      "url": "https://arxiv.org/abs/2305.08768",
+      "title": "An Introduction to String Diagrams for Computer Scientists (CUP 2025)",
+      "publisher": "Piedeleu & Zanasi",
+      "kind": "primary",
+      "published": 20231122000000,
+      "for": ["ncd-lead-hypergraph-rewriting"]
+    },
+    {
+      "id": "ncd-cockett-2020",
+      "url": "https://arxiv.org/abs/1910.07065",
+      "title": "Reverse derivative categories (CSL 2020)",
+      "publisher": "Cockett et al.",
+      "kind": "primary",
+      "published": 20191015000000,
+      "for": ["ncd-lead-reverse-derivatives"]
+    },
+    {
+      "id": "ncd-cruttwell-2022",
+      "url": "https://arxiv.org/abs/2103.01931",
+      "title": "Categorical Foundations of Gradient-Based Learning (ESOP 2022)",
+      "publisher": "Cruttwell et al.",
+      "kind": "primary",
+      "published": 20210713000000,
+      "for": ["ncd-lead-reverse-derivatives"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "ncd-s1",
+      "source": "ncd-x-thread",
+      "quote": "My hot take is that mathematics should be the universal abstraction layer for DL models, not PyTorch or smth. Here's LeanNCD, which provides a representation of all the weird features of models in a formal framework; randomness, backpropagation, broadcasting, etc.",
+      "says": {
+        "defines": "heterogeneous taped category"
+      }
+    },
+    {
+      "id": "ncd-s2",
+      "source": "ncd-repo-audit",
+      "quote": "lean_files: 112",
+      "says": {
+        "counted": "ncd leanncd lean files",
+        "n": 112
+      }
+    },
+    {
+      "id": "ncd-s3",
+      "source": "ncd-repo-audit",
+      "quote": "total_loc: 31441",
+      "says": {
+        "counted": "ncd leanncd total loc",
+        "n": 31441
+      }
+    },
+    {
+      "id": "ncd-s4",
+      "source": "ncd-repo-audit",
+      "quote": "validation_files: 33",
+      "says": {
+        "counted": "ncd leanncd validation files",
+        "n": 33
+      }
+    },
+    {
+      "id": "ncd-s5",
+      "source": "ncd-repo-audit",
+      "quote": "sorry_or_admit_in_code: 0",
+      "says": {
+        "counted": "ncd leanncd sorry or admit in code",
+        "n": 0
+      }
+    },
+    {
+      "id": "ncd-s6",
+      "source": "ncd-repo-audit",
+      "quote": "custom_axiom_declarations: 0",
+      "says": {
+        "counted": "ncd leanncd custom axioms",
+        "n": 0
+      }
+    },
+    {
+      "id": "ncd-s7",
+      "source": "ncd-repo-audit",
+      "quote": "explicit_conjecture_defs: 6",
+      "says": {
+        "counted": "ncd leanncd explicit conjectures",
+        "n": 6
+      }
+    },
+    {
+      "id": "ncd-s8",
+      "source": "ncd-lean-effects-schedule",
+      "quote": "Which Fin maps have an image depends on the structure of the category. A bijection needs a\nsymmetric category, an injection needs a natural deletion as well (a Markov category), and an\narbitrary function needs a natural copy (a cartesian category).",
+      "says": {
+        "covers": "three-tier Cartesian/Markov/Linear static effect stratification distinguishing pure deterministic, stochastic non-copyable, and open-drop side-channel forms",
+        "by": "three-tier Cartesian/Markov/Linear categorical effect stratification and copy-naturality analysis",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s9",
+      "source": "ncd-arxiv-2612-04311",
+      "quote": "Copying is natural for functions, but not for random processes. Copying an input to equivalent functions is the same as copying the output, which does not hold for copying the result of a dice roll",
+      "says": {
+        "covers": "algebraic copy-naturality guard preventing unsafe hoisting or CSE of stochastic and host calls (2D6 != D6 * 2)",
+        "by": "three-tier Cartesian/Markov/Linear categorical effect stratification and copy-naturality analysis",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s10",
+      "source": "ncd-lean-effects-schedule",
+      "quote": "The authors ruled on 2026-11-26 (`lean/the project notes, and\nthe project notes, Copying and Saving in the Taped Category.md`, section \"Drops\nand natural deletion\") that \"the Markov (natural deletion) property gets lost when we have\ndrops as they map to 1 but don't eliminate prior morphisms\".",
+      "says": {
+        "covers": "non-discardability check preventing dead-code elimination of open side-channel drops until paired or closed",
+        "by": "three-tier Cartesian/Markov/Linear categorical effect stratification and copy-naturality analysis",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s11",
+      "source": "ncd-lean-effects-schedule",
+      "quote": "No Markov structure exists on `GB C` with its monoidal structure.",
+      "says": {
+        "adopted": "three-tier Cartesian/Markov/Linear categorical effect stratification and copy-naturality analysis",
+        "in": "LeanNCD"
+      }
+    },
+    {
+      "id": "ncd-s12",
+      "source": "ncd-fritz-2020",
+      "quote": "We develop Markov categories as a framework for synthetic probability and statistics, following work of Golubtsov as well as Cho and Jacobs.",
+      "says": {
+        "covers": "three-tier Cartesian/Markov/Linear static effect stratification distinguishing pure deterministic, stochastic non-copyable, and open-drop side-channel forms",
+        "by": "three-tier Cartesian/Markov/Linear categorical effect stratification and copy-naturality analysis",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s13",
+      "source": "ncd-fritz-2020",
+      "quote": "Besides the conceptual clarity offered by our categorical setup, its main advantage is that it provides a uniform treatment of various types of probability theory, including discrete probability theory, measure-theoretic probability with general measurable spaces, Gaussian probability, stochastic processes of either of these kinds, and many others.",
+      "says": {
+        "covers": "algebraic copy-naturality guard preventing unsafe hoisting or CSE of stochastic and host calls (2D6 != D6 * 2)",
+        "by": "three-tier Cartesian/Markov/Linear categorical effect stratification and copy-naturality analysis",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s14",
+      "source": "ncd-lean-json-compression",
+      "quote": "Every\nindex a record holds must name an earlier record, which is the rule the diagram library's\n`decode_record` and the diagram library's `decode_record` enforce.",
+      "says": {
+        "covers": "opt-in valid-JSON content-addressed DAG value-repository codec with strict forward-only acyclicity (ref < idx)",
+        "by": "opt-in valid-JSON acyclic value-repository DAG compression with bounded expansion decoding",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s15",
+      "source": "ncd-lean-json-compression",
+      "quote": "`JsonCompression.compress` and `JsonCompression.decompress` translate between a JSON value\nand the diagram library's compressed export form, in which each distinct value is written once as a\nrecord and referred to by its index.",
+      "says": {
+        "covers": "lossless structural-sharing compression for repeated proof certificates and why derivation trees",
+        "by": "opt-in valid-JSON acyclic value-repository DAG compression with bounded expansion decoding",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s16",
+      "source": "ncd-lean-json-compression",
+      "quote": "The document is\n`{\"export_form\": \"compressed\", \"version\": 1, \"value_repository\": [...], \"data\": i}`",
+      "says": {
+        "adopted": "opt-in valid-JSON acyclic value-repository DAG compression with bounded expansion decoding",
+        "in": "LeanNCD"
+      }
+    },
+    {
+      "id": "ncd-s17",
+      "source": "ncd-lean-json-compression",
+      "quote": "`Term.toJson` and `Term.ofJson` translate between a term and its JSON form, and\n`Term.ofJson_toJson` states that reading back the JSON form of a term gives the term.",
+      "says": {
+        "covers": "verified wire encode/decode round-trip theorems in specs/wire-kernel.lion.json and specs/wire.lion.json",
+        "by": "paired non-vacuity concrete witness validation, proof-trust axiom audit, and verified wire round-trip theorems",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s18",
+      "source": "ncd-repo-overview",
+      "quote": "- `validations/` and the `validate_*.lean` files: checks of the definitions on examples.",
+      "says": {
+        "covers": "paired non-vacuity concrete witness checks ensuring abstract spec definitions and theorems have inhabited examples",
+        "by": "paired non-vacuity concrete witness validation, proof-trust axiom audit, and verified wire round-trip theorems",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s19",
+      "source": "ncd-lean-axes-unit",
+      "quote": "axiom checks confirm that no proof uses `sorryAx`.",
+      "says": {
+        "covers": "machine-enforced proof-trust audit verifying zero unchecked bypasses or unverified assumptions in verified-kernel specs",
+        "by": "paired non-vacuity concrete witness validation, proof-trust axiom audit, and verified wire round-trip theorems",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s20",
+      "source": "ncd-repo-overview",
+      "quote": "It was\ngenerated by AI agents and checked by the Lean kernel.",
+      "says": {
+        "adopted": "paired non-vacuity concrete witness validation, proof-trust axiom audit, and verified wire round-trip theorems",
+        "in": "LeanNCD"
+      }
+    },
+    {
+      "id": "ncd-s21",
+      "source": "lean-axioms",
+      "quote": "The command Lean.Parser.Command.printAxioms : command Prints the axioms used by a declaration, directly or indirectly.",
+      "says": {
+        "covers": "machine-enforced proof-trust audit verifying zero unchecked bypasses or unverified assumptions in verified-kernel specs",
+        "by": "paired non-vacuity concrete witness validation, proof-trust axiom audit, and verified wire round-trip theorems",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s22",
+      "source": "ncd-arxiv-2612-04311",
+      "quote": "Long-range data flows stand out from the short data flows that predominate in models. Therefore, we can use drops and grabs within an expression as a notational trick. Formally, this can be thought of as the expression being a partially constructed hypergraph, which supplies the information to be tied together.",
+      "says": {
+        "covers": "named drop/grab portal nodes in @lionlang/repl semantic-graph editor eliminating long-range wire spaghetti",
+        "by": "partial-hypergraph named drop/grab portals and heterogeneous chain swimlane cuts in visual graph editors",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s23",
+      "source": "ncd-arxiv-2612-04311",
+      "quote": "The key point of the heterogeneous taped category is that it grants us an SMC of modules , packaged with taped chains of expressions across distinct mathematical scopes.",
+      "says": {
+        "covers": "heterogeneous swimlane cuts separating pure computation, Datalog rules, proofs, and host effects in @lionlang/repl",
+        "by": "partial-hypergraph named drop/grab portals and heterogeneous chain swimlane cuts in visual graph editors",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s24",
+      "source": "ncd-piedeleu-zanasi-2025",
+      "quote": "It takes a computer science perspective: rather than using category theory as a starting point, we build on intuitions from formal language theory, treating string diagrams as a syntax with its semantics.",
+      "says": {
+        "covers": "named drop/grab portal nodes in @lionlang/repl semantic-graph editor eliminating long-range wire spaghetti",
+        "by": "partial-hypergraph named drop/grab portals and heterogeneous chain swimlane cuts in visual graph editors",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s25",
+      "source": "ncd-lean-effects-schedule",
+      "quote": "If every transfer of a list goes down the preorder,\n  $s \\preceq t$, one transfer to a step, and two equivalent chains share a direction, then\n  the list has a schedule.",
+      "says": {
+        "covers": "reusable Lion-native multi-port hypergraph and partial-cut assembly verifier library for bidirectional workflows",
+        "by": "outer-package multi-port hypergraph partial-cut, bidirectional phase-schedule, and transfer-move verifier library",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s26",
+      "source": "ncd-lean-congruence-graphs",
+      "quote": "`TapedExpr.unified_move` states the ruling in any context `pre` and `post`: the unified graphs\nof `pre ++ moveBefore ++ post` and `pre ++ moveAfter ++ post` are equal up to a renaming of\nthe node UIDs",
+      "says": {
+        "covers": "cost-guided glue-congruent transfer-move equivalence checker for materialization-vs-recomputation boundaries",
+        "by": "outer-package multi-port hypergraph partial-cut, bidirectional phase-schedule, and transfer-move verifier library",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s27",
+      "source": "ncd-bonchi-2016",
+      "quote": "We interpret diagrams combinatorially as typed hypergraphs and establish the precise correspondence between diagram rewriting modulo the laws of SMCs on the one hand and double pushout (DPO) rewriting of hypergraphs, subject to a soundness condition called convexity, on the other.",
+      "says": {
+        "covers": "reusable Lion-native multi-port hypergraph and partial-cut assembly verifier library for bidirectional workflows",
+        "by": "outer-package multi-port hypergraph partial-cut, bidirectional phase-schedule, and transfer-move verifier library",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s28",
+      "source": "ncd-bonchi-2016",
+      "quote": "An important role in many such approaches is played by equational theories of diagrams, typically oriented and applied as rewrite rules.",
+      "says": {
+        "covers": "cost-guided glue-congruent transfer-move equivalence checker for materialization-vs-recomputation boundaries",
+        "by": "outer-package multi-port hypergraph partial-cut, bidirectional phase-schedule, and transfer-move verifier library",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s29",
+      "source": "ncd-lean-axes-unit",
+      "quote": "`AffineGuard.live_iff_mem_interval` shows that for a stride of `1` or `-1` the live\npositions are the interval the diagram library writes under a formula",
+      "says": {
+        "covers": "exact affine-guarded index interval, box-corner, and dead-row verification with zero-solver proof certificates",
+        "by": "affine-guarded axis interval, box-corner, and empty-row verification",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s30",
+      "source": "ncd-arxiv-2612-04311",
+      "quote": "By instead recalculating the scores from the already saved queries and keys, attention backprop becomes tractable",
+      "says": {
+        "covers": "kernel-verified algebraic equivalence proofs between saved-intermediate and recomputed-intermediate pipelines",
+        "by": "glue-congruent saved-vs-recomputed algebraic equivalence proofs",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s31",
+      "source": "ncd-cockett-2020",
+      "quote": "The reverse derivative is a fundamental operation in machine learning and automatic differentiation. This paper gives a direct axiomatization of a category with a reverse derivative operation, in a similar style to that given by Cartesian differential categories for a forward derivative.",
+      "says": {
+        "covers": "native tensor broadcasting, reverse-derivative automatic differentiation, and BorelStoch probability kernels inside @lionlang/core",
+        "by": "core-embedded reverse-derivative automatic differentiation, tensor broadcasting, and BorelStoch floating-point kernels",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s32",
+      "source": "ncd-cruttwell-2022",
+      "quote": "We propose a categorical semantics of gradient-based machine learning algorithms in terms of lenses, parametrised maps, and reverse derivative categories.",
+      "says": {
+        "covers": "native tensor broadcasting, reverse-derivative automatic differentiation, and BorelStoch probability kernels inside @lionlang/core",
+        "by": "core-embedded reverse-derivative automatic differentiation, tensor broadcasting, and BorelStoch floating-point kernels",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s33",
+      "source": "ncd-lean-axes-unit",
+      "quote": "Two laws define the unit. A fold over an axis ignores the unit, so that an\nassociative operation sends it to its null result, `a([𝕌]) = a([])`, and a pointwise\noperation preserves it, `f(𝕌) = 𝕌`.",
+      "says": {
+        "covers": "implicit global null-as-universal-unit coercion across Lion arithmetic and aggregate folds",
+        "by": "implicit global null-as-universal-unit coercion in arithmetic and aggregates",
+        "is": true
+      }
+    },
+    {
+      "id": "ncd-s34",
+      "source": "ncd-lean-congruence-graphs",
+      "quote": "A morphism `f : E ⊗ A ⟶ B` of the backward chain, with `E`\nexogenous and `A`, `B` endogenous, is endogenously linear when it is linear in `A` for\nevery value of `E`.",
+      "says": {
+        "defines": "endogenous linearity"
+      }
+    },
+    {
+      "id": "ncd-s35",
+      "source": "ncd-lean-effects-schedule",
+      "quote": "The lift of a state equals the state\nfollowed by the $n$-fold copy exactly when the state is deterministic",
+      "says": {
+        "defines": "unified broadcast determinism theorem"
+      }
+    }
+  ]
+}

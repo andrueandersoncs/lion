@@ -12,7 +12,7 @@ import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { isLatticeMerge } from "@/logic/aggregates";
-import { classifyNonMonotonicForm, isDatabaseCoordinationFree } from "@/logic/calm-kernel";
+import { classifyEffectTier, classifyNonMonotonicForm, type EffectTier, isDatabaseCoordinationFree, joinEffectTiers } from "@/logic/calm-kernel";
 import { type CompiledRule, headsOf } from "@/logic/compile";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
 import { factsName, originalName } from "@/logic/magic-kernel";
@@ -33,6 +33,8 @@ export interface CalmAnalysis {
   readonly coordinatedRelations: readonly string[];
   /** True when every relation is confluent and the database has no invariants. */
   readonly coordinationFree: boolean;
+  /** Three-tier categorical effect stratification per relation (`cartesian` < `markov` < `linear`). */
+  readonly effectTiers: Readonly<Record<string, EffectTier>>;
   /** Exact non-monotonic points of order found in the database. */
   readonly points: readonly CoordinationPoint[];
 }
@@ -102,15 +104,28 @@ const addPoint = (points: CoordinationPoint[], seen: Set<string>, target: string
   }
 };
 
-/** Recursively scans a compiled rule literal for negation, counterfactual assuming, or opaque host calls. */
-const scanLiteralForNonMonotonicity = (term: unknown, headName: string, points: CoordinationPoint[], seen: Set<string>): void => {
+/** Monotonically raises a relation's recorded effect tier in `tiers` via `joinEffectTiers`. */
+const bumpEffectTier = (tiers: Map<string, EffectTier>, headName: string, tier: EffectTier): void => {
+  const prev = (tiers).get(headName) ?? "cartesian";
+  const next = joinEffectTiers(prev, tier);
+  if (next !== prev) {
+    (tiers).set(headName, next);
+  }
+};
+
+/** Recursively scans a compiled rule literal for negation, counterfactual assuming, opaque host calls, and three-tier effect stratification. */
+const scanLiteralForNonMonotonicity = (term: unknown, headName: string, points: CoordinationPoint[], seen: Set<string>, tiers: Map<string, EffectTier>): void => {
   if (term instanceof LogicForm) {
+    bumpEffectTier(tiers, headName, classifyEffectTier(term.form));
     const nonMono = classifyNonMonotonicForm(term.form);
     if (nonMono !== undefined) {
       addPoint(points, seen, headName, nonMono, (nonMono === "negation" ? `Rule for "${headName}" uses negation ("not").` : `Rule for "${headName}" evaluates counterfactual "assuming".`));
       return;
     }
   } else if ((term instanceof DeferredCall) && isOpaque(term)) {
+    const calleeName = (typeof term.callee) === "string" ? term.callee : "opaque-host";
+    const callTier = classifyEffectTier(calleeName);
+    bumpEffectTier(tiers, headName, (callTier === "cartesian" ? "markov" : callTier));
     addPoint(points, seen, headName, "opaque-host", `Rule for "${headName}" calls an opaque host function.`);
   }
   let children: readonly unknown[] = [];
@@ -120,7 +135,7 @@ const scanLiteralForNonMonotonicity = (term: unknown, headName: string, points: 
     children = term.args;
   }
   for (const child of children) {
-    scanLiteralForNonMonotonicity(child, headName, points, seen);
+    scanLiteralForNonMonotonicity(child, headName, points, seen, tiers);
   }
 };
 
@@ -139,13 +154,13 @@ const checkHeadAggregates = (head: Atom, headName: string, aggregates: readonly 
 };
 
 /** Analyzes one compiled Datalog rule for direct non-monotonicity and records head-to-body dependencies. */
-const analyzeRule = (rule: CompiledRule, deps: Map<string, Set<string>>, coordinated: Set<string>, points: CoordinationPoint[], seen: Set<string>): void => {
+const analyzeRule = (rule: CompiledRule, deps: Map<string, Set<string>>, coordinated: Set<string>, points: CoordinationPoint[], seen: Set<string>, tiers: Map<string, EffectTier>): void => {
   const beforeLen = (points).length;
   for (const head of headsOf(rule)) {
     const headName = originalName(head.relation.name);
     checkHeadAggregates(head, headName, rule.aggregates, points, seen);
     for (const literal of rule.body) {
-      scanLiteralForNonMonotonicity(literal, headName, points, seen);
+      scanLiteralForNonMonotonicity(literal, headName, points, seen, tiers);
     }
     if ((points).length > beforeLen) {
       (coordinated).add(headName);
@@ -161,12 +176,23 @@ const analyzeRule = (rule: CompiledRule, deps: Map<string, Set<string>>, coordin
   }
 };
 
-/** Computes the fixed-point closure of coordinated relations along rule dependencies. */
-const propagateDependencies = (deps: ReadonlyMap<string, ReadonlySet<string>>, coordinated: Set<string>, points: CoordinationPoint[]): void => {
+/** Computes the fixed-point closure of coordinated relations and three-tier effect levels along rule dependencies. */
+const propagateDependencies = (deps: ReadonlyMap<string, ReadonlySet<string>>, coordinated: Set<string>, points: CoordinationPoint[], tiers: Map<string, EffectTier>): void => {
   let changed = true;
   while (changed) {
     changed = false;
     for (const [headName, bodyDeps] of deps) {
+      for (const d of bodyDeps) {
+        (() => {
+  const prev = (tiers).get(headName) ?? "cartesian";
+  const depTier = (tiers).get(d) ?? "cartesian";
+  const joined = joinEffectTiers(prev, depTier);
+  if (joined !== prev) {
+    (tiers).set(headName, joined);
+    changed = true;
+  }
+})();
+      }
       if ((coordinated).has(headName)) {
         continue;
       }
@@ -193,19 +219,21 @@ export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
     }
   }
   const deps = new Map<string, Set<string>>();
+  const tiers = new Map<string, EffectTier>();
   for (const rule of writtenRules(database.rules)) {
     if (!(rule.given)) {
-      analyzeRule(rule, deps, coordinated, points, seen);
+      analyzeRule(rule, deps, coordinated, points, seen, tiers);
     }
   }
-  propagateDependencies(deps, coordinated, points);
+  propagateDependencies(deps, coordinated, points, tiers);
   for (let i = 0; i < (database.invariants).length; i += 1) {
     (points).push({ "kind": "invariant", "reason": `Invariant #${i + 1} enforces a global assertion across commits.`, "target": `invariant#${i + 1}` });
   }
   const allRelations = [...([...(database.relations).keys()])].sort();
   const confluentRelations = (allRelations).filter(((name) => !((coordinated).has(name))));
   const coordinatedRelations = (allRelations).filter(((name) => (coordinated).has(name)));
-  return { confluentRelations, coordinatedRelations, "coordinationFree": isDatabaseCoordinationFree((coordinatedRelations).length, (database.invariants).length), points };
+  const effectTiers: Record<string, EffectTier> = Object.fromEntries((allRelations).map(((name) => [name, ((tiers).get(name) ?? "cartesian")])));
+  return { confluentRelations, coordinatedRelations, "coordinationFree": isDatabaseCoordinationFree((coordinatedRelations).length, (database.invariants).length), effectTiers, points };
 };
 
 /** Wire-encodes all stored tuples from the specified confluent relations. */

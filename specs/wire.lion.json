@@ -25,10 +25,15 @@
     {
       "from": "@/evaluation/wire-kernel",
       "names": [
+        "DAG_TAG",
+        "DEFAULT_DAG_MAX_DEPTH",
+        "DEFAULT_DAG_MAX_EXPANDED_NODES",
         "ESCAPED_TAG",
         "RATIONAL_TAG",
         "SCALARSET_TAG",
         "classifyWireKeys",
+        "validateDagBudget",
+        "validateDagReference",
         "validateRationalPair",
         "wrapWireRecord"
       ]
@@ -49,6 +54,13 @@
       ]
     }
   ],
+  "interfaces": {
+    "WireDagOptions": "{\n  readonly maxDepth?: number;\n  readonly maxExpandedNodes?: number;\n}",
+    "WireDagDocument": "{\n  readonly \"$lion/dag\": 1;\n  readonly nodes: readonly WireDagRecord[];\n  readonly root: number;\n}"
+  },
+  "types": {
+    "WireDagRecord": "readonly [0, boolean | null | number | string] | readonly [1, readonly number[]] | readonly [2, readonly number[]]"
+  },
   "functions": [
     {
       "name": "isWireRationalOk",
@@ -898,6 +910,366 @@
         ],
         "decodeWire"
       ]
+    },
+    {
+      "name": "dagError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["message", "string"]],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": ["effect/fail", ["new", "LogicError", { "message": "message" }]]
+    },
+    {
+      "name": "internDagRecord",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["records", "WireDagRecord[]"],
+        ["index", "Map<string, number>"],
+        ["record", "WireDagRecord"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "key", [".call", ["global", "JSON"], "stringify", "record"]],
+        ["define", "hit", ["map/get", "index", "key"]],
+        ["if", ["not", ["=", "hit", ["undefined"]]], ["return", "hit"]],
+        ["define", "id", ["array/length", "records"]],
+        ["array/push!", "records", "record"],
+        ["map/set!", "index", "key", "id"],
+        ["return", "id"]
+      ]
+    },
+    {
+      "name": "encodeDagNode",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["records", "WireDagRecord[]"],
+        ["index", "Map<string, number>"],
+        ["value", "unknown"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "value", ["null"]], ["not", ["=", ["typeof", "value"], "object"]]],
+          ["return", ["internDagRecord", "records", "index", ["as", ["array/make", 0, "value"], "WireDagRecord"]]]
+        ],
+        [
+          "if",
+          ["value/array?", "value"],
+          [
+            "begin",
+            ["define", "refs", ["array/map", "value", ["lambda", ["item"], ["encodeDagNode", "records", "index", "item"]]]],
+            ["return", ["internDagRecord", "records", "index", ["as", ["array/make", 1, "refs"], "WireDagRecord"]]]
+          ]
+        ],
+        ["define", "refs", ["array/make"], "number[]"],
+        [
+          "for-of",
+          ["k", "v"],
+          ["object/entries", ["as", "value", "Record<string, unknown>"]],
+          ["array/push!", "refs", ["internDagRecord", "records", "index", ["as", ["array/make", 0, "k"], "WireDagRecord"]]],
+          ["array/push!", "refs", ["encodeDagNode", "records", "index", "v"]]
+        ],
+        ["return", ["internDagRecord", "records", "index", ["as", ["array/make", 2, "refs"], "WireDagRecord"]]]
+      ]
+    },
+    {
+      "name": "encodeWireDag",
+      "doc": "Opt-in valid-JSON content-addressed acyclic DAG compression for Lion wire values (`$lion/dag` v1). Ideal for repeated `why`/proof trees; keep standard `encodeWire` default for shallow specs.",
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "WireDagDocument",
+      "body": [
+        "begin",
+        ["define", "wired", ["encodeWire", ["cond", [["=", "value", ["undefined"]], ["null"]], ["else", "value"]]]],
+        ["define", "records", ["array/make"], "WireDagRecord[]"],
+        ["define", "index", ["map/new", "string, number"]],
+        ["define", "root", ["encodeDagNode", "records", "index", "wired"]],
+        ["define", "doc", {}, "Record<string, unknown>"],
+        ["set-index!", "doc", "DAG_TAG", 1],
+        ["set-index!", "doc", ["quote", "nodes"], "records"],
+        ["set-index!", "doc", ["quote", "root"], "root"],
+        ["return", ["as", ["as", "doc", "unknown"], "WireDagDocument"]]
+      ]
+    },
+    {
+      "name": "checkDagBudget",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["nodes", "number"],
+        ["maxNodes", "number"],
+        ["depth", "number"],
+        ["maxDepth", "number"]
+      ],
+      "returns": "Effect.Effect<void, LogicError>",
+      "body": [
+        "begin",
+        ["define", "status", ["validateDagBudget", "nodes", "maxNodes", "depth", "maxDepth"]],
+        [
+          "if",
+          ["=", "status", "nodes-exceeded"],
+          ["return", ["dagError", ["template", "Wire DAG expansion exceeded budget of ", "maxNodes", " nodes."]]]
+        ],
+        [
+          "if",
+          ["=", "status", "depth-exceeded"],
+          ["return", ["dagError", ["template", "Wire DAG nesting exceeded maximum depth of ", "maxDepth", "."]]]
+        ],
+        ["return", ["effect/succeed", ["undefined"]]]
+      ]
+    },
+    {
+      "name": "asDagInt",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["value", "unknown"]],
+      "returns": "number | undefined",
+      "body": [
+        "begin",
+        ["if", ["=", ["typeof", "value"], "number"], ["return", "value"]],
+        [
+          "if",
+          ["and", ["instanceof", "value", "Exact"], ["=", [".", "value", "d"], ["bigint/from", 1]]],
+          ["return", ["ts/call", ["global", "Number"], [".", "value", "n"]]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "decodeDagArrayRecord",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["payload", "unknown"],
+        ["idx", "number"],
+        ["values", "readonly unknown[]"],
+        ["counts", "readonly number[]"],
+        ["depths", "readonly number[]"],
+        ["maxNodes", "number"],
+        ["maxDepth", "number"]
+      ],
+      "returns": "Effect.Effect<{ readonly count: number; readonly depth: number; readonly value: unknown[] }, LogicError>",
+      "body": [
+        "effect/gen",
+        ["if", ["not", ["value/array?", "payload"]], ["return", ["yield*", ["dagError", "Wire DAG array record expects a list of references."]]]],
+        ["let", "total", 1, "number"],
+        ["let", "maxChildDepth", 0, "number"],
+        ["define", "out", ["array/make"], "unknown[]"],
+        [
+          "for-of",
+          "rawRef",
+          "payload",
+          ["define", "ref", ["asDagInt", "rawRef"]],
+          [
+            "if",
+            ["or", ["=", "ref", ["undefined"]], ["not", ["validateDagReference", "ref", "idx"]]],
+            ["return", ["yield*", ["dagError", ["template", "Wire DAG reference ", "rawRef", " must name an earlier record."]]]]
+          ],
+          ["set!", "total", ["number/add", "total", ["??", ["index", "counts", "ref"], 1]]],
+          ["define", "childDepth", ["number/add", ["??", ["index", "depths", "ref"], 0], 1]],
+          ["if", ["number/greaterThan", "childDepth", "maxChildDepth"], ["set!", "maxChildDepth", "childDepth"]],
+          ["yield*", ["checkDagBudget", "total", "maxNodes", "maxChildDepth", "maxDepth"]],
+          ["array/push!", "out", ["index", "values", "ref"]]
+        ],
+        ["return", { "count": "total", "depth": "maxChildDepth", "value": "out" }]
+      ]
+    },
+    {
+      "name": "decodeDagObjectRecord",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["payload", "unknown"],
+        ["idx", "number"],
+        ["values", "readonly unknown[]"],
+        ["counts", "readonly number[]"],
+        ["depths", "readonly number[]"],
+        ["maxNodes", "number"],
+        ["maxDepth", "number"]
+      ],
+      "returns": "Effect.Effect<{ readonly count: number; readonly depth: number; readonly value: Record<string, unknown> }, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["or", ["not", ["value/array?", "payload"]], ["not", ["=", ["number/remainder", ["array/length", "payload"], 2], 0]]],
+          ["return", ["yield*", ["dagError", "Wire DAG object record expects an even list of key/value references."]]]
+        ],
+        ["let", "total", 1, "number"],
+        ["let", "maxChildDepth", 0, "number"],
+        ["define", "out", {}, "Record<string, unknown>"],
+        ["define", "seen", ["set/new", "string"]],
+        [
+          "for",
+          ["let", "i", 0],
+          ["number/lessThan", "i", ["array/length", "payload"]],
+          ["assign", "i", "+=", 2],
+          ["define", "kRef", ["asDagInt", ["index", "payload", "i"]]],
+          ["define", "vRef", ["asDagInt", ["index", "payload", ["number/add", "i", 1]]]],
+          [
+            "if",
+            [
+              "or",
+              ["=", "kRef", ["undefined"]],
+              ["not", ["validateDagReference", "kRef", "idx"]],
+              ["=", "vRef", ["undefined"]],
+              ["not", ["validateDagReference", "vRef", "idx"]]
+            ],
+            ["return", ["yield*", ["dagError", "Wire DAG object references must name earlier records."]]]
+          ],
+          ["define", "key", ["index", "values", "kRef"]],
+          ["if", ["not", ["=", ["typeof", "key"], "string"]], ["return", ["yield*", ["dagError", "Wire DAG object key reference must point to a string."]]]],
+          ["if", ["set/has?", "seen", "key"], ["return", ["yield*", ["dagError", ["template", "Wire DAG object contains duplicate key \"", "key", "\"."]]]]],
+          ["set/add!", "seen", "key"],
+          ["set!", "total", ["number/add", "total", ["number/add", 1, ["??", ["index", "counts", "vRef"], 1]]]],
+          ["define", "childDepth", ["number/add", ["??", ["index", "depths", "vRef"], 0], 1]],
+          ["if", ["number/greaterThan", "childDepth", "maxChildDepth"], ["set!", "maxChildDepth", "childDepth"]],
+          ["yield*", ["checkDagBudget", "total", "maxNodes", "maxChildDepth", "maxDepth"]],
+          ["set-index!", "out", "key", ["index", "values", "vRef"]]
+        ],
+        ["return", { "count": "total", "depth": "maxChildDepth", "value": "out" }]
+      ]
+    },
+    {
+      "name": "decodeDagRecordAt",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["record", "unknown"],
+        ["idx", "number"],
+        ["values", "unknown[]"],
+        ["counts", "number[]"],
+        ["depths", "number[]"],
+        ["maxNodes", "number"],
+        ["maxDepth", "number"]
+      ],
+      "returns": "Effect.Effect<void, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["or", ["not", ["value/array?", "record"]], ["not", ["=", ["array/length", "record"], 2]]],
+          ["return", ["yield*", ["dagError", "Wire DAG record must be a [kind, payload] pair."]]]
+        ],
+        ["define", "kind", ["asDagInt", ["index", "record", 0]]],
+        ["define", "payload", ["index", "record", 1]],
+        [
+          "if",
+          ["=", "kind", 0],
+          [
+            "begin",
+            [
+              "if",
+              ["or", ["value/array?", "payload"], ["isPlainRecord", "payload"]],
+              ["return", ["yield*", ["dagError", "Wire DAG scalar record cannot hold a container."]]]
+            ],
+            ["array/push!", "values", "payload"],
+            ["array/push!", "counts", 1],
+            ["array/push!", "depths", 0],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "kind", 1],
+          [
+            "begin",
+            ["define", "res", ["yield*", ["decodeDagArrayRecord", "payload", "idx", "values", "counts", "depths", "maxNodes", "maxDepth"]]],
+            ["array/push!", "values", [".", "res", "value"]],
+            ["array/push!", "counts", [".", "res", "count"]],
+            ["array/push!", "depths", [".", "res", "depth"]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "kind", 2],
+          [
+            "begin",
+            ["define", "res", ["yield*", ["decodeDagObjectRecord", "payload", "idx", "values", "counts", "depths", "maxNodes", "maxDepth"]]],
+            ["array/push!", "values", [".", "res", "value"]],
+            ["array/push!", "counts", [".", "res", "count"]],
+            ["array/push!", "depths", [".", "res", "depth"]],
+            ["return"]
+          ]
+        ],
+        ["return", ["yield*", ["dagError", ["template", "Unknown wire DAG record kind: ", "kind", "."]]]]
+      ]
+    },
+    {
+      "name": "decodeWireDag",
+      "doc": "Decodes an opt-in `$lion/dag` v1 document in a single linear pass, enforcing strict forward-only acyclicity (`ref < idx`) and mandatory node/depth budgets before restoring exact Lion values via `decodeWire`.",
+      "runtimeOnly": true,
+      "params": [
+        ["document", "unknown"],
+        ["options?", "WireDagOptions"]
+      ],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          ["not", ["isPlainRecord", "document"]],
+          ["return", ["yield*", ["dagError", "Wire DAG document must be a JSON object."]]]
+        ],
+        [
+          "if",
+          ["not", ["=", ["asDagInt", ["index", "document", "DAG_TAG"]], 1]],
+          ["return", ["yield*", ["dagError", "Wire DAG document requires \"$lion/dag\": 1."]]]
+        ],
+        ["define", "nodes", ["index", "document", "nodes"]],
+        ["define", "root", ["asDagInt", ["index", "document", "root"]]],
+        [
+          "if",
+          ["not", ["value/array?", "nodes"]],
+          ["return", ["yield*", ["dagError", "Wire DAG document requires a \"nodes\" array."]]]
+        ],
+        [
+          "if",
+          ["or", ["=", "root", ["undefined"]], ["not", ["validateDagReference", "root", ["array/length", "nodes"]]]],
+          ["return", ["yield*", ["dagError", "Wire DAG root index is out of bounds."]]]
+        ],
+        ["define", "maxNodes", ["??", ["?.", "options", "maxExpandedNodes"], "DEFAULT_DAG_MAX_EXPANDED_NODES"]],
+        ["define", "maxDepth", ["??", ["?.", "options", "maxDepth"], "DEFAULT_DAG_MAX_DEPTH"]],
+        ["define", "values", ["array/make"], "unknown[]"],
+        ["define", "counts", ["array/make"], "number[]"],
+        ["define", "depths", ["array/make"], "number[]"],
+        [
+          "for-range",
+          "idx",
+          0,
+          ["array/length", "nodes"],
+          ["yield*", ["decodeDagRecordAt", ["index", "nodes", "idx"], "idx", "values", "counts", "depths", "maxNodes", "maxDepth"]]
+        ],
+        ["return", ["yield*", ["decodeWire", ["index", "values", "root"]]]]
+      ]
+    },
+    {
+      "name": "stringifyWireDag",
+      "doc": "Serializes a Lion value using opt-in acyclic DAG compression (`encodeWireDag`) to compact JSON text.",
+      "runtimeOnly": true,
+      "params": [
+        ["value", "unknown"],
+        ["space?", "number | string"]
+      ],
+      "returns": "string",
+      "body": [".call", ["global", "JSON"], "stringify", ["encodeWireDag", "value"], ["null"], "space"]
+    },
+    {
+      "name": "parseWireDag",
+      "doc": "Parses opt-in `$lion/dag` JSON text back into an exact Lion value with bounded expansion decoding.",
+      "runtimeOnly": true,
+      "params": [
+        ["text", "string"],
+        ["options?", "WireDagOptions"]
+      ],
+      "returns": "Effect.Effect<unknown, LogicError>",
+      "body": ["effect/flatMap", ["readJson", "text"], ["lambda", ["doc"], ["decodeWireDag", "doc", "options"]]]
     }
   ],
   "theorems": [

@@ -3,9 +3,13 @@ import { Arbitrary, Effect, Exit, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
 import {
   decodeWire,
+  decodeWireDag,
   encodeWire,
+  encodeWireDag,
   parseWire,
+  parseWireDag,
   stringifyWire,
+  stringifyWireDag,
 } from "@/evaluation/wire";
 import { sameValue } from "@/logic/terms";
 import { safeStdlib } from "@/modules";
@@ -106,5 +110,99 @@ describe("wire JSON codec for exact Lion values", () => {
         );
         expect(Exit.isFailure(badEscape)).toBe(true);
       })
+  );
+
+  it.effect.prop(
+    "encodeWireDag / decodeWireDag round-trips exact rationals, repeated subtrees, and colliding $lion/dag tags losslessly",
+    {
+      d: denominator,
+      n: numerator,
+      repeats: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 3, maximum: 8 }))
+      ),
+      text: simpleText,
+    },
+    ({ d, n, repeats, text }) =>
+      Effect.gen(function* () {
+        const exact = fromRational(ratio(BigInt(n), BigInt(d)));
+        const sharedLeaf = {
+          dagTagCollision: { "$lion/dag": 1 },
+          label: text,
+          value: exact,
+        };
+        let tree: unknown = sharedLeaf;
+        for (let i = 0; i < repeats; i += 1) {
+          tree = { left: tree, right: tree };
+        }
+        const dagText = stringifyWireDag(tree);
+        const plainText = stringifyWire(tree);
+        expect(() => JSON.parse(dagText)).not.toThrow();
+        // Repeated diamond tree compresses strictly smaller than plain wire JSON.
+        expect(dagText.length).toBeLessThan(plainText.length);
+        const restored = yield* parseWireDag(dagText);
+        expect(sameValue(restored, tree)).toBe(true);
+      }),
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "decodeWireDag enforces forward-only acyclicity and blocks billion-laughs expansion bombs with LogicError",
+    {
+      depth: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 14, maximum: 22 }))
+      ),
+      maxNodes: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 100, maximum: 4000 }))
+      ),
+    },
+    ({ depth, maxNodes }) =>
+      Effect.gen(function* () {
+        const bombNodes: unknown[] = [[0, "x"]];
+        for (let i = 1; i <= depth; i += 1) {
+          bombNodes.push([1, [i - 1, i - 1]]);
+        }
+        const bombDoc = { "$lion/dag": 1, nodes: bombNodes, root: depth };
+        const budgetExit = yield* Effect.exit(
+          decodeWireDag(bombDoc, { maxExpandedNodes: maxNodes })
+        );
+        expect(Exit.isFailure(budgetExit)).toBe(true);
+
+        // Self-reference (ref === idx) and forward reference (ref > idx) must fail.
+        const selfCycle = yield* Effect.exit(
+          decodeWireDag({ "$lion/dag": 1, nodes: [[1, [0]]], root: 0 })
+        );
+        expect(Exit.isFailure(selfCycle)).toBe(true);
+
+        const forwardRef = yield* Effect.exit(
+          decodeWireDag({
+            "$lion/dag": 1,
+            nodes: [
+              [1, [1]],
+              [0, "later"],
+            ],
+            root: 0,
+          })
+        );
+        expect(Exit.isFailure(forwardRef)).toBe(true);
+
+        // Duplicate key inside an object record must fail.
+        const dupKey = yield* Effect.exit(
+          decodeWireDag({
+            "$lion/dag": 1,
+            nodes: [
+              [0, "k"],
+              [0, 1],
+              [2, [0, 1, 0, 1]],
+            ],
+            root: 2,
+          })
+        );
+        expect(Exit.isFailure(dupKey)).toBe(true);
+
+        // Smoke-check encodeWireDag always produces valid $lion/dag v1 envelope.
+        const small = encodeWireDag({ ok: true });
+        expect(small["$lion/dag"]).toBe(1);
+      }),
+    { arbitrary: { runs: 25 } }
   );
 });

@@ -1,0 +1,461 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "declarative-context-curation-view",
+      "Declarative lossless working-memory curation view (context_omit / context_replace) over immutable L2 messages with invariant-enforced tool-pair safety and overflow-only compaction"
+    ],
+    [
+      "candidate",
+      "per-turn-resource-meter-and-descriptive-prompt",
+      "Tail-positioned one-line per-turn resource meter from usage_log paired with a concise (~200-word) purely descriptive default runtime system prompt"
+    ],
+    [
+      "candidate",
+      "sandboxed-general-exec-and-timeout-control",
+      "Fix AGENT_TOOL_SCHEMAS vs runTool drift, expose sandboxed in-memory lion-eval, and offer opt-in policy-gated shell-exec with model-chosen timeout_s bounded by a host ceiling"
+    ],
+    [
+      "candidate",
+      "output-spill-and-middle-truncation",
+      "Apply uniform head+tail middle output truncation with lossless spill pointers across all @lionlang/agent tools including read-file"
+    ],
+    [
+      "candidate",
+      "agent-harness-tier-profiles",
+      "Capability-tier harness profiles (frontier-minimal vs guided-scaffold) plus task-level paired permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST eval statistics in @lionlang/metrics"
+    ],
+    [
+      "candidate",
+      "destructive-in-place-transcript-file",
+      "Expose conversation history as a mutable JSON file overwritten destructively in place by the model via bash (Freehand transcript.json)"
+    ],
+    [
+      "candidate",
+      "unsandboxed-ambient-host-bash",
+      "Run unrestricted host bash with ambient user credentials and zero host-level policy or sandbox (Freehand local CLI default)"
+    ],
+    [
+      "candidate",
+      "mandatory-shell-runtime-in-core",
+      "Require an external POSIX bash subprocess and filesystem transcript inside @lionlang/core"
+    ],
+    [
+      "candidate",
+      "verified-declarative-journal-harness",
+      "Declarative Datalog harness.json, lossless append-only JournaledDatabase, epoch-frozen KV-cache-stable prompt prefix, sandboxed queryMemory, unsafe_tool_request invariants, and proof/refines contract"
+    ],
+
+    ["weighed_in", "declarative-context-curation-view", "freehand-harness"],
+    ["weighed_in", "per-turn-resource-meter-and-descriptive-prompt", "freehand-harness"],
+    ["weighed_in", "sandboxed-general-exec-and-timeout-control", "freehand-harness"],
+    ["weighed_in", "output-spill-and-middle-truncation", "freehand-harness"],
+    ["weighed_in", "agent-harness-tier-profiles", "freehand-harness"],
+    ["weighed_in", "destructive-in-place-transcript-file", "freehand-harness"],
+    ["weighed_in", "unsandboxed-ambient-host-bash", "freehand-harness"],
+    ["weighed_in", "mandatory-shell-runtime-in-core", "freehand-harness"],
+    ["weighed_in", "verified-declarative-journal-harness", "freehand-harness"],
+
+    [
+      "uses",
+      "declarative-context-curation-view",
+      "declarative lossless context_omit and context_replace view over append-only L2 message journal with invariant-enforced tool-call pairing"
+    ],
+    [
+      "uses",
+      "per-turn-resource-meter-and-descriptive-prompt",
+      "tail-positioned per-turn resource meter from usage_log and concise descriptive runtime prompt"
+    ],
+    [
+      "uses",
+      "sandboxed-general-exec-and-timeout-control",
+      "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s"
+    ],
+    [
+      "uses",
+      "output-spill-and-middle-truncation",
+      "uniform head-and-tail middle output truncation with spill pointers across all agent tools"
+    ],
+    [
+      "uses",
+      "agent-harness-tier-profiles",
+      "model-tier harness presets with paired task-level permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST evaluation"
+    ],
+    [
+      "uses",
+      "destructive-in-place-transcript-file",
+      "destructive in-place mutable transcript.json edited directly by shell commands"
+    ],
+    [
+      "uses",
+      "unsandboxed-ambient-host-bash",
+      "unsandboxed ambient-credential host bash execution without host policy invariants"
+    ],
+    [
+      "uses",
+      "mandatory-shell-runtime-in-core",
+      "mandatory external POSIX bash subprocess runtime in @lionlang/core"
+    ],
+    [
+      "uses",
+      "verified-declarative-journal-harness",
+      "declarative Datalog agent harness with lossless journal, sandboxed queryMemory, policy invariants, and proof/refines contract"
+    ],
+
+    [
+      "offers",
+      "declarative-context-curation-view",
+      "model-controlled working-memory pruning and condensing over immutable L2 messages with zero dangling tool calls"
+    ],
+    [
+      "offers",
+      "declarative-context-curation-view",
+      "overflow-only fallback compaction preserving ready-busy refinement contract"
+    ],
+    [
+      "offers",
+      "per-turn-resource-meter-and-descriptive-prompt",
+      "per-turn active context, token, cache, cost, and elapsed time meter visible to the model at prompt tail"
+    ],
+    [
+      "offers",
+      "per-turn-resource-meter-and-descriptive-prompt",
+      "concise ~200-word descriptive default runtime system prompt for @lionlang/agent without prescriptive workflows"
+    ],
+    [
+      "offers",
+      "sandboxed-general-exec-and-timeout-control",
+      "full LLM schema exposure for all 13 implemented @lionlang/agent tools plus sandboxed in-memory lion-eval"
+    ],
+    [
+      "offers",
+      "sandboxed-general-exec-and-timeout-control",
+      "opt-in policy-gated shell execution with model-specified per-command timeout_s bounded by host ceiling"
+    ],
+    [
+      "offers",
+      "output-spill-and-middle-truncation",
+      "uniform head-and-tail middle truncation across read-file and all agent tools preserving tail exit codes with lossless spill handle"
+    ],
+    [
+      "offers",
+      "agent-harness-tier-profiles",
+      "frontier-minimal vs guided-scaffold capability-tier profiles in @lionlang/agent"
+    ],
+    [
+      "offers",
+      "agent-harness-tier-profiles",
+      "paired task-level permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST harness eval statistics in @lionlang/metrics"
+    ],
+    [
+      "offers",
+      "destructive-in-place-transcript-file",
+      "arbitrary raw provider-native transcript editing including direct base64 image injection via bash"
+    ],
+    [
+      "offers",
+      "unsandboxed-ambient-host-bash",
+      "zero-friction local host command execution without container or approval setup"
+    ],
+    [
+      "offers",
+      "mandatory-shell-runtime-in-core",
+      "built-in POSIX shell primitive inside @lionlang/core"
+    ],
+    [
+      "offers",
+      "verified-declarative-journal-harness",
+      "declarative Datalog harness with sandboxed queryMemory, policy-blocked tool invariants, and kernel-verified ready-busy refinement"
+    ],
+
+    ["concern", "fh-kv-cache-edit-breakeven"],
+    ["concern", "fh-self-mgmt-zero-accuracy-gain"],
+    ["concern", "fh-meter-prefix-cache-and-pricing-drift"],
+    ["concern", "fh-shell-prompt-injection-and-exfiltration"],
+    ["concern", "fh-weak-model-crutch-to-cage-reversal"],
+    ["concern", "fh-output-spill-storage-and-pii"],
+    ["concern", "fh-small-n-eval-power-and-moving-tier"],
+    ["concern", "fh-destructive-transcript-breaks-provenance"],
+    ["concern", "fh-unsandboxed-bash-breaks-policy-invariants"],
+
+    ["concern_meta", "fh-kv-cache-edit-breakeven", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "fh-self-mgmt-zero-accuracy-gain", "inherent_limit", "always_on"],
+    ["concern_meta", "fh-meter-prefix-cache-and-pricing-drift", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "fh-shell-prompt-injection-and-exfiltration", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "fh-weak-model-crutch-to-cage-reversal", "inherent_limit", "always_on"],
+    ["concern_meta", "fh-output-spill-storage-and-pii", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "fh-small-n-eval-power-and-moving-tier", "inherent_limit", "always_on"],
+    ["concern_meta", "fh-destructive-transcript-breaks-provenance", "composability_break", "always_on"],
+    ["concern_meta", "fh-unsandboxed-bash-breaks-policy-invariants", "composability_break", "always_on"],
+
+    [
+      "mitigation",
+      "fh-kv-cache-edit-breakeven",
+      "Keep byte-0 instructions and epoch-frozen L0 untouched, surface cache-hit rate in the tail meter, and curate only at large subtask boundaries where remaining turns exceed the exact KV cache breakeven horizon (K>=10 at 50% prune on 10x cache discount, K>=25 on 24x Anthropic write/read ratio)"
+    ],
+    [
+      "mitigation",
+      "fh-meter-prefix-cache-and-pricing-drift",
+      "Emit the one-line meter strictly at the prompt tail (never in byte-0 instructions), keep reasoning_effort fixed per session, and omit USD cost whenever model pricing is unknown rather than displaying hardcoded rates"
+    ],
+    [
+      "mitigation",
+      "fh-shell-prompt-injection-and-exfiltration",
+      "Keep shell-exec strictly opt-in outside @lionlang/core via an explicit ShellAdapter, strip *KEY*/*SECRET*/*TOKEN* env vars by default, enforce pre_exec and unsafe_tool_request invariants inside container/VM isolation, and cap timeout_s at a host ceiling"
+    ],
+    [
+      "mitigation",
+      "fh-output-spill-storage-and-pii",
+      "Enforce bounded spill byte budgets, retention GC, and excise() scrubbing when spilled outputs are stored in JournaledDatabase, while keeping truncation markers explicit with byte offsets and retrieval handles"
+    ],
+
+    [
+      "alternative_in_lion",
+      "destructive-in-place-transcript-file",
+      "declarative-context-curation-view over immutable L2 message relation preserving why provenance, db/as-of, db/history, excise, and invariant-enforced tool-call pairing"
+    ],
+    [
+      "alternative_in_lion",
+      "unsandboxed-ambient-host-bash",
+      "sandboxed-general-exec-and-timeout-control pairing in-memory safeStdlib lion-eval with strictly opt-in policy-gated and env-scrubbed container shell-exec"
+    ],
+    [
+      "alternative_in_lion",
+      "mandatory-shell-runtime-in-core",
+      "keep @lionlang/core 100% pure in-memory and mount opt-in shell execution only in @lionlang/agent host adapters"
+    ],
+
+    [
+      "assumption",
+      "fh-a-runtime-claim-significant",
+      "Freehand's main-table normalized runtime advantage over first-party harnesses is statistically significant (p < 0.05) and holds across all lockstep cells"
+    ],
+    [
+      "assumption",
+      "fh-a-self-mgmt-drives-accuracy",
+      "Freehand's editable transcript.json self-management accounts for a substantial share of its frontier accuracy gain"
+    ],
+    [
+      "assumption",
+      "fh-a-freehand-zero-presets",
+      "Freehand's open-source runtime contains no hardcoded output truncation, rollback repair, or threshold auto-compaction code"
+    ],
+    [
+      "assumption",
+      "fh-a-lion-schemas-match-runtool",
+      "@lionlang/agent AGENT_TOOL_SCHEMAS already exposes all tools implemented by runTool"
+    ],
+    [
+      "assumption",
+      "fh-a-lion-readfile-capped",
+      "@lionlang/agent caps read-file output at maxToolOutputChars using head+tail middle truncation"
+    ],
+    [
+      "assumption",
+      "fh-a-lion-declarative-curation-safe",
+      "Lion can deliver declarative working-memory curation over immutable L2 messages while preserving why provenance, tool-pair invariants, and ready-busy refinement"
+    ],
+
+    [
+      "expects",
+      "fh-a-runtime-claim-significant",
+      { "counted": "fh lockstep cells where Freehand is slower than first-party" },
+      0
+    ],
+    [
+      "expects",
+      "fh-a-self-mgmt-drives-accuracy",
+      { "covers": "accuracy gain from model-side transcript editing alone", "by": "destructive in-place mutable transcript.json edited directly by shell commands" },
+      true
+    ],
+    [
+      "expects",
+      "fh-a-freehand-zero-presets",
+      { "covers": "zero preset truncation or threshold compaction code in runtime", "by": "destructive in-place mutable transcript.json edited directly by shell commands" },
+      true
+    ],
+    [
+      "expects",
+      "fh-a-lion-schemas-match-runtool",
+      { "counted": "fh unexposed implemented agent tools" },
+      0
+    ],
+    [
+      "expects",
+      "fh-a-lion-readfile-capped",
+      { "lion has": "uniform head-and-tail middle truncation across read-file and all agent tools preserving tail exit codes with lossless spill handle" },
+      true
+    ],
+    [
+      "expects",
+      "fh-a-lion-declarative-curation-safe",
+      { "lion has": "declarative Datalog harness with sandboxed queryMemory, policy-blocked tool invariants, and kernel-verified ready-busy refinement" },
+      true
+    ],
+
+    [
+      "obligation",
+      "fh-ob-paper-stats-and-runtime",
+      "Audit Freehand's score, cost, Holm-Bonferroni survival, runtime significance, and lockstep coverage claims mathematically"
+    ],
+    [
+      "obligation",
+      "fh-ob-cache-edit-breakeven",
+      "Prove exact integer KV prompt-cache breakeven turn horizons for destructive transcript editing under 10x and Anthropic 24x write/read pricing via proof/bounds"
+    ],
+    [
+      "obligation",
+      "fh-ob-lion-agent-audit",
+      "Audit @lionlang/agent at HEAD across tool schema exposure, resource meter, compaction, truncation, and security invariants"
+    ],
+    [
+      "obligation",
+      "fh-ob-declarative-curation-invariants",
+      "Prove lossless L2 provenance, invariant-checked tool-call pairing, and ready-busy refinement for declarative context curation in Lion"
+    ],
+
+    ["lead", "fh-lead-paper-and-code", "Audit arXiv:2612.02442v1 claims, microsoft/FreeHand source code, and independent minimal-harness precedents (Pi, mini-swe-agent)", 4],
+    ["lead", "fh-lead-lion-audit", "Audit @lionlang/agent runtime/models/harness and prove KV cache breakeven and declarative curation invariants", 4],
+    ["pursues", "fh-lead-paper-and-code", { "covers": "per-turn active context, token, cache, cost, and elapsed time meter visible to the model at prompt tail", "by": "tail-positioned per-turn resource meter from usage_log and concise descriptive runtime prompt" }],
+    ["pursues", "fh-lead-lion-audit", { "counted": "fh unexposed implemented agent tools" }]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", "freehand-harness"],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "fh-ob-paper-stats-and-runtime", "bounded", "?detail"],
+    [
+      "stated",
+      {
+        "result": "Freehand paper statistical audit",
+        "measure": "primary first-party Holm-Bonferroni score survival percent",
+        "bound": "exact",
+        "unit": "percent"
+      },
+      "?holmPrimary"
+    ],
+    [
+      "stated",
+      {
+        "result": "Freehand paper statistical audit",
+        "measure": "all 42 pairwise Holm-Bonferroni score survival percent",
+        "bound": "exact",
+        "unit": "percent"
+      },
+      "?holmAll"
+    ],
+    [
+      "stated",
+      {
+        "result": "Freehand paper statistical audit",
+        "measure": "lockstep validation task coverage percent",
+        "bound": "exact",
+        "unit": "percent"
+      },
+      "?lockCov"
+    ],
+    [
+      "stated",
+      { "counted": "fh lockstep cells where Freehand is slower than first-party" },
+      "?slowerFp"
+    ],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Aggregate frontier score (+5.1 pp, p<0.001) and cost (-49.2%, p<0.001) hold, but only ",
+        ["number/toString", "?holmPrimary"],
+        "% (4/11) of primary first-party and ",
+        ["number/toString", "?holmAll"],
+        "% (9/42) of all pairwise score tests survive Holm-Bonferroni; main-table Macro dt vs first-party (-1.2 min, p=0.380) is null, and lockstep validation spans only ",
+        ["number/toString", "?lockCov"],
+        "% (44/946) of tasks with Freehand slower than first-party on ",
+        ["number/toString", "?slowerFp"],
+        "/10 cells"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "fh-ob-cache-edit-breakeven", "proved", "?detail"],
+    ["stated", { "counted": "fh cache10 prune50 min turns" }, "?k10_50"],
+    ["stated", { "counted": "fh cache10 prune20 min turns" }, "?k10_20"],
+    ["stated", { "counted": "fh anthropic prune50 min turns" }, "?ka_50"],
+    ["stated", { "counted": "fh anthropic prune20 min turns" }, "?ka_20"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/valid? = true: prefix-busting transcript edits require at least ",
+        ["number/toString", "?k10_50"],
+        " remaining turns at 50% prune (",
+        ["number/toString", "?k10_20"],
+        " at 20% prune) under 10x cache discount (GPT-6-astra/SubQ Savant), and ",
+        ["number/toString", "?ka_50"],
+        " turns at 50% prune (",
+        ["number/toString", "?ka_20"],
+        " at 20% prune) under Anthropic 24x write/read cache pricing"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "fh-ob-lion-agent-audit", "proved", "?detail"],
+    ["stated", { "counted": "fh exposed schema agent tools" }, "?exp"],
+    ["stated", { "counted": "fh implemented runtime agent tools" }, "?impl"],
+    ["stated", { "counted": "fh unexposed implemented agent tools" }, "?unexp"],
+    ["stated", { "counted": "fh uncapped read-file stored chars" }, "?chars"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Host audit at HEAD proves ",
+        ["number/toString", "?exp"],
+        " of ",
+        ["number/toString", "?impl"],
+        " implemented tools are exposed in AGENT_TOOL_SCHEMAS (",
+        ["number/toString", "?unexp"],
+        " retrieval tools invisible to LLM), read-file stores ",
+        ["number/toString", "?chars"],
+        " uncapped chars despite maxToolOutputChars=500, no per-turn meter or default descriptive prompt is emitted, and no shell/lion-eval tool exists, while sandboxed queryMemory, policy invariants, and proof/refines already pass"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "fh-ob-declarative-curation-invariants", "proved", "?detail"],
+    ["stated", { "counted": "fh curation tokens before" }, "?before"],
+    ["stated", { "counted": "fh curation tokens after replace" }, "?afterRep"],
+    ["stated", { "counted": "fh curation tokens after paired omit" }, "?afterOmit"],
+    ["stated", { "counted": "fh curation lossless l2 count" }, "?l2"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/valid? = true: declarative context_replace/context_omit cuts active tokens from ",
+        ["number/toString", "?before"],
+        " to ",
+        ["number/toString", "?afterRep"],
+        " (replace) or ",
+        ["number/toString", "?afterOmit"],
+        " (paired omit), keeps all ",
+        ["number/toString", "?l2"],
+        " L2 messages lossless with valid why provenance, catches unpaired tool-result omission before API dispatch, and certifies ready<->busy refinement"
+      ]
+    ]
+  ],
+  "fh-framed"
+]

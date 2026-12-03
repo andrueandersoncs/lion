@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 460 questions have been decided, 240 records explain them, and of what the records assert, 1252 hold when Lion is run, 0 are broken, 632 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 462 questions have been decided, 242 records explain them, and of what the records assert, 1272 hold when Lion is run, 0 are broken, 634 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -464,7 +464,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`research-core-parity-and-history-day-cache`](#research-core-parity-and-history-day-cache) | `sync-research-core-parity-local-day-cache-and-spec-first-guideline` | [Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule](#research-core-parity-and-history-day-cache) |
 | 2026-12-03 | [`multi-package-spec-extraction-design`](#multi-package-spec-extraction-design) | `multi-package-spec-extraction-and-declarative-esm-barrels` | [Multi-package recursive spec extraction, declarative ESM barrels, and host-boundary ratchet](#multi-package-spec-extraction) |
 | 2026-12-03 | [`outer-pure-spec-extraction-design`](#outer-pure-spec-extraction-design) | `outer-pure-spec-extraction-and-spec-native-policy` | [Extract pure zero-I/O outer modules as verified Lion specs and add spec-native Datalog policy](#outer-pure-spec-extraction) |
+| 2026-12-03 | [`freehand-stage1-agent-harness`](#freehand-stage1-agent-harness) | `declarative-freehand-stage1-harness` | [Implement Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics](#freehand-stage1-agent-harness) |
 | 2026-12-03 | [`ui-upgrades-and-repl-prune-design`](#ui-upgrades-and-repl-prune-design) | `ui-upgrades-and-repl-prune` | [Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps](#ui-upgrades-and-repl-prune) |
+| 2026-12-03 | [`leanncd-stage1-adoptions`](#leanncd-stage1-adoptions) | `gated-stage1-leanncd-adoptions` | [Adopt Stage-1 LeanNCD Mechanisms Across Core, Metrics, Examples, and REPL](#leanncd-stage1) |
 | 2026-12-03 | [`repl-on-lion-ui-migration`](#repl-on-lion-ui-migration) | `repl-on-lion-ui` | [Migrate @lionlang/repl onto @lionlang/ui with <lion-semantic-graph> Custom Element and plain Vite](#repl-on-lion-ui) |
 
 <a id="program-representation"></a>
@@ -10727,6 +10729,46 @@ Recorded 2026-12-03 in `history/notes/outer-pure-spec-extraction.json`.
 - Holds when Lion is run: `outer-kernel-differential-testing` is `enabled`. "kernel-differential.test.ts differentially property-tests verified-kernel specs across both @lionlang/core and outer workspace packages against Lion evaluation."
 - Holds when Lion is run: `spec-native-policy-queries` is `enforced`. "policy/invariants/spec-native-policy.json enforces duplicate tooling export detection, duplicate spec targets, and dangling registerIn checks directly as Lion Datalog queries over specs/**/*.lion.json."
 
+<a id="freehand-stage1-agent-harness"></a>
+
+## freehand-stage1-agent-harness
+
+Now: `declarative-freehand-stage1-harness`.
+
+- 2026-12-03 `freehand-stage1-agent-harness`: `declarative-freehand-stage1-harness` over `mutable-transcript-and-unsandboxed-bash`, `mandatory-shell-in-core`: "We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics." (`freehand-stage1-agent-harness.json`)
+
+<a id="freehand-stage1-agent-harness"></a>
+
+### Implement Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics
+
+Recorded 2026-12-03 in `history/notes/freehand-stage1-agent-harness.json`.
+
+**Context.** Research run freehand-harness (arXiv:2612.02442v1, microsoft/FreeHand @ 2d62ab6124) identified two concrete @lionlang/agent bugs (7 of 13 implemented runTool tools missing from AGENT_TOOL_SCHEMAS, and uncapped read-file output with prefix-only capToolOutput) plus three high-leverage harness improvements (tail-positioned resource meter + concise descriptive default prompt, declarative lossless context curation with overflow-only compaction, and capability-tier profiles with paired task-level evaluation statistics) while rejecting destructive transcript.json mutation, unsandboxed ambient bash, and mandatory core shell dependencies.
+
+**Decision.** We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics.
+
+**Consequences.** All five Stage-1 proposals land in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec growth, verified by property-based tests and executable history probes, and reflected in the research model.
+
+**Alternatives considered.**
+
+- Adopt Freehand's mutable in-place transcript.json edited via unsandboxed host bash. Destructively mutating transcript.json breaks Lion's lossless append-only L2 message journal, why provenance, db/as-of, db/history, GDPR excise, and declarative tool-call pairing invariants, while unsandboxed host bash disables policy_blocked_prefix and exposes local credentials.
+- Add a mandatory POSIX bash runtime inside @lionlang/core. Violates Lion's core guarantee that every Lion program evaluates entirely in memory.
+- Leave @lionlang/agent unchanged with 7 unexposed retrieval tools and uncapped read-file output. Leaves memory-query, log-*, and sessions-* unreachable to LLMs via AGENT_TOOL_SCHEMAS, allows unbounded read-file context blowups, provides no per-turn resource meter or descriptive default prompt, and forces fixed-threshold compaction even on frontier reasoning models.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `freehand-stage1-agent-harness`: `declarative-freehand-stage1-harness`. "We will implement all five Freehand Stage-1 proposals strictly in @lionlang/agent and @lionlang/metrics with zero @lionlang/core spec changes: complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s, a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt, declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode, uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file, and explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics."
+- Holds when Lion is run: `freehand-tier-profiles-and-paired-stats` is `supported`. "explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics"
+- Holds when Lion is run: rule `metrics-paired-task-harness-statistics` holds. "explicit frontier-minimal vs guided-scaffold tier profiles paired with task-level permutation/cluster-bootstrap/Wilcoxon/Holm-Bonferroni/TOST evaluation statistics"
+- Holds when Lion is run: `freehand-tool-schema-and-general-exec` is `supported`. "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s"
+- Holds when Lion is run: rule `agent-tool-schema-and-sandboxed-exec` holds. "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s"
+- Holds when Lion is run: `freehand-tail-meter-and-descriptive-prompt` is `supported`. "a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt"
+- Holds when Lion is run: rule `agent-tail-meter-preserves-prefix-cache` holds. "a tail-positioned per-turn resource meter paired with a concise descriptive default system prompt"
+- Holds when Lion is run: `freehand-declarative-context-curation` is `supported`. "declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode"
+- Holds when Lion is run: rule `agent-declarative-curation-lossless-invariant` holds. "declarative lossless context curation (context_omit/context_replace) with invariant-enforced tool-call pairing and overflow-only compaction mode"
+- Holds when Lion is run: `freehand-middle-truncation-and-spill` is `supported`. "uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file"
+- Holds when Lion is run: rule `agent-uniform-middle-truncation-with-spill` holds. "uniform head-and-tail middle output truncation with bounded spill storage across all tools including read-file"
+
 <a id="ui-upgrades-and-repl-prune-design"></a>
 
 ## ui-upgrades-and-repl-prune-design
@@ -10762,6 +10804,46 @@ Recorded 2026-12-03 in `history/notes/ui-upgrades-and-repl-prune.json`.
 - Holds when Lion is run: `ui-opaque-island-preserved` is `supported`. "adds formally verified opaque island child preservation"
 - Holds when Lion is run: `ui-native-dialog-and-popover` is `supported`. "native <dialog>.showModal() with focus restoration, Popover API primitives (popover, menu, tooltip, palette, toast)"
 - Holds when Lion is run: `ui-browser-async-ports-and-shortcuts` is `supported`. "typed async browser host ports + global keyboard shortcuts"
+
+<a id="leanncd-stage1-adoptions"></a>
+
+## leanncd-stage1-adoptions
+
+Now: `gated-stage1-leanncd-adoptions`.
+
+- 2026-12-03 `leanncd-stage1-adoptions`: `gated-stage1-leanncd-adoptions` over `core-tensor-ad-and-global-null-unit`, `unbounded-default-dag-json`: "Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable." (`leanncd-stage1.json`)
+
+<a id="leanncd-stage1"></a>
+
+### Adopt Stage-1 LeanNCD Mechanisms Across Core, Metrics, Examples, and REPL
+
+Recorded 2026-12-03 in `history/notes/leanncd-stage1.json`.
+
+**Context.** The leanncd deep-research run (research/runs/leanncd/report.md) identified five gated Stage-1 mechanisms worth adopting from MIT LIDS's Grab, Drop, Glue and mit-zardini-lab/leanncd without bloating @lionlang/core or breaking exactness and composability.
+
+**Decision.** Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable. Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability). Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup. Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant. Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence. Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes.
+
+**Consequences.** Ships all five gated Stage-1 LeanNCD adoptions with verified Lion spec kernels, property-based tests, standalone modular policy enforcement, an outer Lion hypergraph/schedule verifier library, and interactive REPL portal/swimlane UI verified with a screen recording.
+
+**Alternatives considered.**
+
+- Embed full categorical tensor broadcasting, reverse-derivative AD, and BorelStoch floating-point kernels into @lionlang/core. Duplicates host ML frameworks, introduces irrational float paths incompatible with exact rationals, and bloats @lionlang/core (deferred in research/runs/leanncd/report.md).
+- Adopt global implicit null-as-universal-unit coercion across arithmetic and aggregate folds. Breaks strict typed numeric errors and exact solver soundness (deferred in research/runs/leanncd/report.md).
+- Make JSON DAG value-repository compression the default wire format for all Lion JSON files. Empirical probes proved wrapper overhead inflates shallow specs (-12.3% on specs/wire.lion.json, -3.58% on specs/calm.lion.json), so DAG compression must remain opt-in and expansion-budgeted.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `leanncd-stage1-adoptions`: `gated-stage1-leanncd-adoptions`. "Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable."
+- Holds when Lion is run: rule `repl-partial-hypergraph-portals-and-lanes` holds. "Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes."
+- Holds when Lion is run: `repl-portals-and-swimlanes` is `supported`. "Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes."
+- Holds when Lion is run: rule `calm-three-tier-effect-stratification` holds. "Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability)."
+- Holds when Lion is run: `calm-three-tier-effects` is `supported`. "Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability)."
+- Holds when Lion is run: rule `wire-dag-opt-in-bounded` holds. "Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup."
+- Holds when Lion is run: `wire-dag-bounded-codec` is `supported`. "Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup."
+- Holds when Lion is run: rule `spec-proof-trust-audit` holds. "Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant."
+- Holds when Lion is run: `spec-proof-trust-policy` is `supported`. "Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant."
+- Holds when Lion is run: rule `outer-hypergraph-schedule-library` holds. "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence."
+- Holds when Lion is run: `hypergraph-schedule-library` is `supported`. "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence."
 
 <a id="repl-on-lion-ui-migration"></a>
 

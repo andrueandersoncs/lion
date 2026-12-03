@@ -1,0 +1,150 @@
+{
+  "alternatives": [
+    {
+      "option": "Embed full categorical tensor broadcasting, reverse-derivative AD, and BorelStoch floating-point kernels into @lionlang/core",
+      "rejected": "Duplicates host ML frameworks, introduces irrational float paths incompatible with exact rationals, and bloats @lionlang/core (deferred in research/runs/leanncd/report.md)."
+    },
+    {
+      "option": "Adopt global implicit null-as-universal-unit coercion across arithmetic and aggregate folds",
+      "rejected": "Breaks strict typed numeric errors and exact solver soundness (deferred in research/runs/leanncd/report.md)."
+    },
+    {
+      "option": "Make JSON DAG value-repository compression the default wire format for all Lion JSON files",
+      "rejected": "Empirical probes proved wrapper overhead inflates shallow specs (-12.3% on specs/wire.lion.json, -3.58% on specs/calm.lion.json), so DAG compression must remain opt-in and expansion-budgeted."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable.",
+      "says": {
+        "area": "logic",
+        "because": "Each of the five Stage-1 mechanisms ranked worth adopting in research/runs/leanncd/report.md closes a probed gap with explicit gates and zero core bloat.",
+        "chose": "gated-stage1-leanncd-adoptions",
+        "decision": "leanncd-stage1-adoptions",
+        "over": [
+          "core-tensor-ad-and-global-null-unit",
+          "unbounded-default-dag-json"
+        ]
+      }
+    },
+    {
+      "quote": "Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability).",
+      "says": {
+        "area": "logic",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "calm-three-tier-effects",
+            "is": "supported"
+          }
+        ],
+        "rule": "calm-three-tier-effect-stratification",
+        "statement": "CALM static analysis and lint rules distinguish Cartesian deterministic pure forms, Markov non-copyable stochastic/host calls, and Linear non-discardable open drops."
+      }
+    },
+    {
+      "quote": "Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability).",
+      "says": {
+        "area": "logic",
+        "behavior": "calm-three-tier-effects",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup.",
+      "says": {
+        "area": "evaluation",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "wire-dag-bounded-codec",
+            "is": "supported"
+          }
+        ],
+        "rule": "wire-dag-opt-in-bounded",
+        "statement": "Opt-in JSON DAG wire compression enforces strict forward-only acyclicity and bounded expansion decoding while keeping standard JSON wire encoding default."
+      }
+    },
+    {
+      "quote": "Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup.",
+      "says": {
+        "area": "evaluation",
+        "behavior": "wire-dag-bounded-codec",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "spec-proof-trust-policy",
+            "is": "supported"
+          }
+        ],
+        "rule": "spec-proof-trust-audit",
+        "statement": "Every verified-kernel spec passes zero-bypass proof-trust and non-vacuity checks via policy/invariants/spec-proof-trust.json, and wire-kernel verifies wire tag and DAG round-trip invariants."
+      }
+    },
+    {
+      "quote": "Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant.",
+      "says": {
+        "area": "metrics",
+        "behavior": "spec-proof-trust-policy",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence.",
+      "says": {
+        "area": "library",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "hypergraph-schedule-library",
+            "is": "supported"
+          }
+        ],
+        "rule": "outer-hypergraph-schedule-library",
+        "statement": "Bidirectional chain schedule checking, partial-cut verification, and transfer-move hypergraph equivalence live as a composable outer Lion library without bloating @lionlang/core."
+      }
+    },
+    {
+      "quote": "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence.",
+      "says": {
+        "area": "library",
+        "behavior": "hypergraph-schedule-library",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes.",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "repl-portals-and-swimlanes",
+            "is": "supported"
+          }
+        ],
+        "rule": "repl-partial-hypergraph-portals-and-lanes",
+        "statement": "The @lionlang/repl semantic graph editor supports named drop/grab portals with a one-click glue toggle and heterogeneous effect/logic swimlane cuts."
+      }
+    },
+    {
+      "quote": "Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes.",
+      "says": {
+        "area": "editor",
+        "behavior": "repl-portals-and-swimlanes",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Ships all five gated Stage-1 LeanNCD adoptions with verified Lion spec kernels, property-based tests, standalone modular policy enforcement, an outer Lion hypergraph/schedule verifier library, and interactive REPL portal/swimlane UI verified with a screen recording.",
+  "context": "The leanncd deep-research run (research/runs/leanncd/report.md) identified five gated Stage-1 mechanisms worth adopting from MIT LIDS's Grab, Drop, Glue and mit-zardini-lab/leanncd without bloating @lionlang/core or breaking exactness and composability.",
+  "decision": "Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable. Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability). Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup. Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant. Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence. Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes.",
+  "title": "Adopt Stage-1 LeanNCD Mechanisms Across Core, Metrics, Examples, and REPL"
+}

@@ -1,0 +1,694 @@
+{
+  "module": "repl-editor-graph-portals",
+  "target": "packages/repl/src/editor/graph-portals.ts",
+  "tier": "compiled-module",
+  "description": "Pure partial-hypergraph drop/grab portal projection and heterogeneous swimlane layout for @lionlang/repl.",
+  "imports": [
+    {
+      "from": "@lionlang/core/logic/calm-kernel",
+      "names": ["classifyEffectTier"]
+    },
+    {
+      "from": "./types",
+      "typeNames": ["IndexedSemanticNode"]
+    }
+  ],
+  "types": {
+    "GraphSwimlane": "\"pure\" | \"logic\" | \"proof\" | \"effect\"",
+    "GraphPortalMode": "\"portals\" | \"glued\""
+  },
+  "interfaces": {
+    "PortalBadge": "{\n  readonly bindingId: string;\n  readonly crossLane: boolean;\n  readonly direction: \"drop\" | \"grab\";\n  readonly name: string;\n  readonly targetNodeIds: readonly string[];\n  readonly uid: string;\n}",
+    "PortalLink": "{\n  readonly bindingId: string;\n  readonly crossLane: boolean;\n  readonly dropNodeId: string;\n  readonly grabNodeId: string;\n  readonly name: string;\n  readonly uid: string;\n}",
+    "GraphPortalProjection": "{\n  readonly links: readonly PortalLink[];\n  readonly portalsByNodeId: ReadonlyMap<string, readonly PortalBadge[]>;\n  readonly swimlaneByNodeId: ReadonlyMap<string, GraphSwimlane>;\n  readonly swimlaneCounts: Readonly<Record<GraphSwimlane, number>>;\n}",
+    "private:DropOwner": "{\n  readonly name: string;\n  readonly ownerId: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "SWIMLANE_META",
+      "export": true,
+      "type": "Readonly<Record<GraphSwimlane, { readonly description: string; readonly label: string }>>",
+      "runtimeOnly": true,
+      "value": {
+        "effect": {
+          "description": [
+            "quote",
+            "Markov/Linear state drops & host effects (fact, retract, set!, ask)"
+          ],
+          "label": ["quote", "Effects"]
+        },
+        "logic": {
+          "description": [
+            "quote",
+            "Datalog relations, rules, queries & graph algorithms"
+          ],
+          "label": ["quote", "Logic"]
+        },
+        "proof": {
+          "description": ["quote", "Proof obligations, invariants & schemas"],
+          "label": ["quote", "Proofs"]
+        },
+        "pure": {
+          "description": ["quote", "Cartesian pure functions, bindings & data"],
+          "label": ["quote", "Pure"]
+        }
+      }
+    },
+    {
+      "name": "SWIMLANE_ORDER",
+      "export": true,
+      "type": "readonly GraphSwimlane[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "pure"],
+        ["quote", "logic"],
+        ["quote", "proof"],
+        ["quote", "effect"]
+      ]
+    },
+    {
+      "name": "LOGIC_FORMS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "exists"],
+          ["quote", "find"],
+          ["quote", "not"],
+          ["quote", "query"],
+          ["quote", "relation"],
+          ["quote", "rule"],
+          ["quote", "why"]
+        ]
+      ]
+    },
+    {
+      "name": "PROOF_FORMS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        ["array/make", ["quote", "invariant"], ["quote", "schema"]]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "extractHeadName",
+      "export": false,
+      "params": [
+        ["node", "IndexedSemanticNode"],
+        ["byId", "ReadonlyMap<string, IndexedSemanticNode>"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [".", "node", "specialForm"],
+          ["return", [".", "node", "specialForm"]]
+        ],
+        ["define", "firstChildId", ["index", [".", "node", "children"], 0]],
+        [
+          "if",
+          ["not", "firstChildId"],
+          ["return", ["undefined"]]
+        ],
+        ["define", "first", [".call", "byId", "get", "firstChildId"]],
+        [
+          "if",
+          [
+            "and",
+            "first",
+            [
+              "or",
+              ["value/equals?", [".", "first", "role"], ["quote", "operator"]],
+              ["value/equals?", [".", "first", "role"], ["quote", "callee"]]
+            ]
+          ],
+          [
+            "return",
+            [
+              "cond",
+              [["value/equals?", ["typeof", [".", "first", "value"]], ["quote", "string"]], [".", "first", "value"]],
+              ["else", [".", "first", "label"]]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "classifyNodeSwimlane",
+      "export": true,
+      "params": [
+        ["node", "IndexedSemanticNode"],
+        ["byId", "ReadonlyMap<string, IndexedSemanticNode>"]
+      ],
+      "returns": "GraphSwimlane",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "head", ["extractHeadName", "node", "byId"]],
+        [
+          "if",
+          "head",
+          [
+            "block",
+            [
+              "if",
+              [
+                "or",
+                [".call", "PROOF_FORMS", "has", "head"],
+                [".call", "head", "startsWith", ["quote", "proof/"]],
+                [".call", "head", "startsWith", ["quote", "schema/"]]
+              ],
+              ["return", ["quote", "proof"]]
+            ],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "head", ["quote", "assuming"]],
+                ["not", ["value/equals?", ["classifyEffectTier", "head"], ["quote", "cartesian"]]]
+              ],
+              ["return", ["quote", "effect"]]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [".call", "LOGIC_FORMS", "has", "head"],
+                [".call", "head", "startsWith", ["quote", "graph/"]],
+                [".call", "head", "startsWith", ["quote", "db/"]]
+              ],
+              ["return", ["quote", "logic"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", ["typeof", [".", "node", "value"]], ["quote", "string"]],
+            [".call", [".", "node", "value"], "startsWith", ["quote", "?"]]
+          ],
+          ["return", ["quote", "logic"]]
+        ],
+        ["return", ["quote", "pure"]]
+      ]
+    },
+    {
+      "name": "resolveVisibleOwner",
+      "export": false,
+      "params": [
+        ["nodeId", "string"],
+        ["visibleIds", "ReadonlySet<string>"],
+        ["byId", "ReadonlyMap<string, IndexedSemanticNode>"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "cursor", ["as", "nodeId", "string | null"]],
+        [
+          "while",
+          ["not", ["value/equals?", "cursor", null]],
+          [
+            "block",
+            [
+              "if",
+              [".call", "visibleIds", "has", "cursor"],
+              ["return", "cursor"]
+            ],
+            ["define", "entry", [".call", "byId", "get", "cursor"]],
+            [
+              "set!",
+              "cursor",
+              ["cond", ["entry", ["??", [".", "entry", "parentId"], null]], ["else", null]]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "collectDropOwners",
+      "export": false,
+      "params": [
+        ["allNodes", "readonly IndexedSemanticNode[]"],
+        ["visibleIds", "ReadonlySet<string>"],
+        ["byId", "ReadonlyMap<string, IndexedSemanticNode>"]
+      ],
+      "returns": "Map<string, DropOwner>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "owners", ["new", "Map<string, DropOwner>"]],
+        [
+          "for-of",
+          "node",
+          "allNodes",
+          [
+            "block",
+            ["define", "meaning", [".", "node", "meaning"]],
+            [
+              "if",
+              [
+                "or",
+                ["not", "meaning"],
+                ["not", ["value/equals?", [".", "meaning", "kind"], ["quote", "binding"]]]
+              ],
+              ["continue"]
+            ],
+            ["define", "binding", [".", "meaning", "binding"]],
+            ["define", "owner", ["resolveVisibleOwner", [".", "node", "id"], "visibleIds", "byId"]],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "owner", ["undefined"]]],
+                ["not", [".call", "owners", "has", [".", "binding", "id"]]]
+              ],
+              [
+                ".call",
+                "owners",
+                "set",
+                [".", "binding", "id"],
+                {
+                  "name": [".", "binding", "name"],
+                  "ownerId": "owner"
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return", "owners"]
+      ]
+    },
+    {
+      "name": "collectBindingGrabs",
+      "export": false,
+      "params": [
+        ["allNodes", "readonly IndexedSemanticNode[]"],
+        ["visibleIds", "ReadonlySet<string>"],
+        ["byId", "ReadonlyMap<string, IndexedSemanticNode>"],
+        ["dropOwnerByBinding", "ReadonlyMap<string, DropOwner>"]
+      ],
+      "returns": "Map<string, Set<string>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "grabsByBinding", ["new", "Map<string, Set<string>>"]],
+        [
+          "for-of",
+          "node",
+          "allNodes",
+          [
+            "block",
+            ["define", "meaning", [".", "node", "meaning"]],
+            [
+              "if",
+              [
+                "or",
+                ["not", "meaning"],
+                ["not", ["value/equals?", [".", "meaning", "kind"], ["quote", "name"]]]
+              ],
+              ["continue"]
+            ],
+            ["define", "bindingId", [".", [".", "meaning", "binding"], "id"]],
+            ["define", "drop", [".call", "dropOwnerByBinding", "get", "bindingId"]],
+            ["if", ["not", "drop"], ["continue"]],
+            ["define", "grabOwner", ["resolveVisibleOwner", [".", "node", "id"], "visibleIds", "byId"]],
+            [
+              "if",
+              [
+                "or",
+                ["value/equals?", "grabOwner", ["undefined"]],
+                ["value/equals?", "grabOwner", [".", "drop", "ownerId"]]
+              ],
+              ["continue"]
+            ],
+            [
+              "define",
+              "set",
+              ["??", [".call", "grabsByBinding", "get", "bindingId"], ["new", "Set<string>"]]
+            ],
+            [".call", "set", "add", "grabOwner"],
+            [".call", "grabsByBinding", "set", "bindingId", "set"]
+          ]
+        ],
+        ["return", "grabsByBinding"]
+      ]
+    },
+    {
+      "name": "computePortalProjection",
+      "export": true,
+      "params": [
+        ["visibleNodes", "readonly IndexedSemanticNode[]"],
+        ["allNodes", "readonly IndexedSemanticNode[]"],
+        ["byId", "ReadonlyMap<string, IndexedSemanticNode>"]
+      ],
+      "returns": "GraphPortalProjection",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "visibleIds",
+          [
+            "new",
+            "Set",
+            [".call", "visibleNodes", "map", ["lambda", ["n"], [".", "n", "id"]]]
+          ]
+        ],
+        ["define", "swimlaneByNodeId", ["new", "Map<string, GraphSwimlane>"]],
+        [
+          "define",
+          "swimlaneCounts",
+          [
+            "as",
+            {
+              "effect": 0,
+              "logic": 0,
+              "proof": 0,
+              "pure": 0
+            },
+            "Record<GraphSwimlane, number>"
+          ]
+        ],
+        [
+          "for-of",
+          "node",
+          "visibleNodes",
+          [
+            "block",
+            ["define", "lane", ["classifyNodeSwimlane", "node", "byId"]],
+            [".call", "swimlaneByNodeId", "set", [".", "node", "id"], "lane"],
+            [
+              "set-index!",
+              "swimlaneCounts",
+              "lane",
+              ["number/add", ["index", "swimlaneCounts", "lane"], 1]
+            ]
+          ]
+        ],
+        ["define", "dropOwnerByBinding", ["collectDropOwners", "allNodes", "visibleIds", "byId"]],
+        [
+          "define",
+          "grabsByBinding",
+          ["collectBindingGrabs", "allNodes", "visibleIds", "byId", "dropOwnerByBinding"]
+        ],
+        [
+          "define",
+          "activeBindings",
+          [
+            ".call",
+            [".call", ["global", "Array"], "from", [".call", "grabsByBinding", "keys"]],
+            "sort",
+            [
+              "lambda",
+              ["a", "b"],
+              [
+                "begin",
+                ["define", "dropA", [".call", "dropOwnerByBinding", "get", "a"]],
+                ["define", "dropB", [".call", "dropOwnerByBinding", "get", "b"]],
+                ["define", "nodeA", ["cond", ["dropA", [".call", "byId", "get", [".", "dropA", "ownerId"]]], ["else", ["undefined"]]]],
+                ["define", "nodeB", ["cond", ["dropB", [".call", "byId", "get", [".", "dropB", "ownerId"]]], ["else", ["undefined"]]]],
+                ["define", "orderA", ["cond", ["nodeA", [".", "nodeA", "order"]], ["else", 0]]],
+                ["define", "orderB", ["cond", ["nodeB", [".", "nodeB", "order"]], ["else", 0]]],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [["value/equals?", "orderA", "orderB"], [".call", "a", "localeCompare", "b"]],
+                    ["else", ["number/subtract", "orderA", "orderB"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "links", ["as", ["array/make"], "PortalLink[]"]],
+        ["define", "mutablePortals", ["new", "Map<string, PortalBadge[]>"]],
+        [
+          "define",
+          "pushBadge",
+          [
+            "lambda",
+            [["nodeId", "string"], ["badge", "PortalBadge"]],
+            [
+              "begin",
+              ["define", "list", ["??", [".call", "mutablePortals", "get", "nodeId"], ["array/make"]]],
+              [".call", "list", "push", "badge"],
+              [".call", "mutablePortals", "set", "nodeId", "list"]
+            ]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "activeBindings", "length"],
+          [
+            "block",
+            ["define", "bindingId", ["index", "activeBindings", "i"]],
+            ["if", ["not", "bindingId"], ["continue"]],
+            ["define", "drop", [".call", "dropOwnerByBinding", "get", "bindingId"]],
+            ["define", "grabSet", [".call", "grabsByBinding", "get", "bindingId"]],
+            [
+              "if",
+              [
+                "or",
+                ["not", "drop"],
+                ["not", "grabSet"],
+                ["value/equals?", [".", "grabSet", "size"], 0]
+              ],
+              ["continue"]
+            ],
+            ["define", "uid", ["template", ["quote", "α"], ["number/add", "i", 1]]],
+            [
+              "define",
+              "grabIds",
+              [
+                ".call",
+                [".call", ["global", "Array"], "from", "grabSet"],
+                "sort",
+                [
+                  "lambda",
+                  ["a", "b"],
+                  [
+                    "begin",
+                    ["define", "na", [".call", "byId", "get", "a"]],
+                    ["define", "nb", [".call", "byId", "get", "b"]],
+                    [
+                      "return",
+                      [
+                        "number/subtract",
+                        ["cond", ["na", [".", "na", "order"]], ["else", 0]],
+                        ["cond", ["nb", [".", "nb", "order"]], ["else", 0]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "dropLane", ["??", [".call", "swimlaneByNodeId", "get", [".", "drop", "ownerId"]], ["quote", "pure"]]],
+            ["let", "anyCrossLane", false],
+            [
+              "for-of",
+              "grabId",
+              "grabIds",
+              [
+                "block",
+                [
+                  "define",
+                  "crossLane",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      ["??", [".call", "swimlaneByNodeId", "get", "grabId"], ["quote", "pure"]],
+                      "dropLane"
+                    ]
+                  ]
+                ],
+                ["if", "crossLane", ["set!", "anyCrossLane", true]],
+                [
+                  ".call",
+                  "links",
+                  "push",
+                  {
+                    "bindingId": "bindingId",
+                    "crossLane": "crossLane",
+                    "dropNodeId": [".", "drop", "ownerId"],
+                    "grabNodeId": "grabId",
+                    "name": [".", "drop", "name"],
+                    "uid": "uid"
+                  }
+                ],
+                [
+                  "pushBadge",
+                  "grabId",
+                  {
+                    "bindingId": "bindingId",
+                    "crossLane": "crossLane",
+                    "direction": ["quote", "grab"],
+                    "name": [".", "drop", "name"],
+                    "targetNodeIds": ["array/make", [".", "drop", "ownerId"]],
+                    "uid": "uid"
+                  }
+                ]
+              ]
+            ],
+            [
+              "pushBadge",
+              [".", "drop", "ownerId"],
+              {
+                "bindingId": "bindingId",
+                "crossLane": "anyCrossLane",
+                "direction": ["quote", "drop"],
+                "name": [".", "drop", "name"],
+                "targetNodeIds": "grabIds",
+                "uid": "uid"
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "links": "links",
+            "portalsByNodeId": "mutablePortals",
+            "swimlaneByNodeId": "swimlaneByNodeId",
+            "swimlaneCounts": "swimlaneCounts"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "computeSwimlanePositions",
+      "export": true,
+      "params": [
+        ["visibleNodes", "readonly IndexedSemanticNode[]"],
+        ["basePositions", "Readonly<Record<string, { readonly x: number; readonly y: number }>>"],
+        ["swimlaneByNodeId", "ReadonlyMap<string, GraphSwimlane>"]
+      ],
+      "returns": "Readonly<Record<string, { readonly x: number; readonly y: number }>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "byLane", ["new", "Map<GraphSwimlane, IndexedSemanticNode[]>"]],
+        [
+          "for-of",
+          "lane",
+          "SWIMLANE_ORDER",
+          [".call", "byLane", "set", "lane", ["array/make"]]
+        ],
+        [
+          "for-of",
+          "node",
+          "visibleNodes",
+          [
+            "block",
+            ["define", "lane", ["??", [".call", "swimlaneByNodeId", "get", [".", "node", "id"]], ["quote", "pure"]]],
+            ["define", "bucket", [".call", "byLane", "get", "lane"]],
+            ["if", "bucket", [".call", "bucket", "push", "node"]]
+          ]
+        ],
+        [
+          "define",
+          "out",
+          ["as", {}, "Record<string, { readonly x: number; readonly y: number }>"]
+        ],
+        ["define", "COL_STEP", 310],
+        ["define", "SUB_ROW_STEP", 185],
+        ["define", "BAND_GAP", 100],
+        ["define", "MAX_COLS_PER_BAND", 8],
+        ["let", "cursorY", 0],
+        [
+          "for-of",
+          "lane",
+          "SWIMLANE_ORDER",
+          [
+            "block",
+            ["define", "laneNodes", ["??", [".call", "byLane", "get", "lane"], ["array/make"]]],
+            ["if", ["value/equals?", [".", "laneNodes", "length"], 0], ["continue"]],
+            [
+              ".call",
+              "laneNodes",
+              "sort",
+              [
+                "lambda",
+                ["a", "b"],
+                [
+                  "begin",
+                  ["define", "pa", ["index", "basePositions", [".", "a", "id"]]],
+                  ["define", "pb", ["index", "basePositions", [".", "b", "id"]]],
+                  ["define", "xa", ["cond", ["pa", [".", "pa", "x"]], ["else", ["number/multiply", [".", "a", "order"], "COL_STEP"]]]],
+                  ["define", "xb", ["cond", ["pb", [".", "pb", "x"]], ["else", ["number/multiply", [".", "b", "order"], "COL_STEP"]]]],
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [["value/equals?", "xa", "xb"], ["number/subtract", [".", "a", "order"], [".", "b", "order"]]],
+                      ["else", ["number/subtract", "xa", "xb"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "subRows",
+              [".call", ["global", "Math"], "ceil", ["number/divide", [".", "laneNodes", "length"], "MAX_COLS_PER_BAND"]]
+            ],
+            [
+              "for-range",
+              "idx",
+              0,
+              [".", "laneNodes", "length"],
+              [
+                "block",
+                ["define", "node", ["index", "laneNodes", "idx"]],
+                ["if", ["not", "node"], ["continue"]],
+                [
+                  "define",
+                  "subRow",
+                  [".call", ["global", "Math"], "floor", ["number/divide", "idx", "MAX_COLS_PER_BAND"]]
+                ],
+                ["define", "col", ["number/remainder", "idx", "MAX_COLS_PER_BAND"]],
+                [
+                  "set-index!",
+                  "out",
+                  [".", "node", "id"],
+                  {
+                    "x": ["number/multiply", "col", "COL_STEP"],
+                    "y": ["number/add", "cursorY", ["number/multiply", "subRow", "SUB_ROW_STEP"]]
+                  }
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "cursorY",
+              [
+                "number/add",
+                "cursorY",
+                ["number/add", ["number/multiply", "subRows", "SUB_ROW_STEP"], "BAND_GAP"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    }
+  ],
+  "theorems": []
+}

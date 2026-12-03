@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
+  AGENT_TOOL_SCHEMAS,
   computeBackoffMs,
   createSubqModelAdapter,
   FIREWORKS_DEFAULT_COMPACT_THRESHOLD,
@@ -216,7 +217,9 @@ describe("@lionlang/agent SubQ Savant Chat Completions integration", () => {
         expect(req1?.reasoning_effort).toBe("high");
 
         // Every tool schema satisfies strict mode: additionalProperties=false & every property in required.
-        expect(req1?.tools?.length).toBe(6);
+        expect(req1?.tools?.length).toBe(
+          Object.keys(AGENT_TOOL_SCHEMAS).length
+        );
         for (const t of req1?.tools ?? []) {
           const propKeys = Object.keys(t.function.parameters.properties ?? {});
           const reqKeys = new Set(t.function.parameters.required ?? []);

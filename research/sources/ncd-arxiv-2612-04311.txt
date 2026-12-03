@@ -1,0 +1,705 @@
+Skip to main content
+Report GitHub Issue
+×
+Title:
+Content selection saved. Describe the issue below:
+Description:
+Submit without GitHub
+Submit in GitHub
+Why HTML?
+Report Issue
+Back to Abstract
+Download PDF
+Contents
+Reading mode
+Colour theme
+Abstract
+1 Motivation and Related Work
+2 A Motivating Example
+Hidden Transfers
+Backpropagation
+Heterogeneity and Tapes
+3 Abstract Composition with Category theory
+3.1 Symmetric Monoidal Categories and Hypergraphs
+3.2 Hypergraphs: Just put the Morphisms in the Bag
+3.3 An Isolated Chain, 𝐆𝐁 ⁡ ( 𝒞 ) \mathbf{GB}(\mathcal{C})
+3.4 The Heterogeneous Taped Category
+3.4.1 Structure Functors
+3.4.2 The Heterogeneous Taped Category
+3.4.3 Congruence
+3.4.4 Summary
+4 Deep Learning, In Particular
+4.1 The Chains
+4.2 Broadcasting
+4.3 Backpropagation
+4.4 Optimizing the Backpropagation
+4.5 The Module Category
+5 Further Representations
+5.1 The Abstract Templates of Alg
+5.2 Partial Hypergraphs
+5.3 Gated Sparsity as a Transfer
+5.3.1 Benefits of the Sparse Axis Form
+5.4 UNets
+6 Conclusion
+References
+License: CC BY 4.0
+arXiv:2612.04311v1 [cs.LG] 02 Dec 2026
+Grab, Drop, Glue: Formalizing Deep Learning’s Data Flows
+Vincent Abbott
+vtabbott@mit.edu
+Affiliation: Laboratory for Information and Decision Systems, Massachusetts Institute of Technology
+  
+Gioele Zardini
+gzardini@mit.edu
+Affiliation: Laboratory for Information and Decision Systems, Massachusetts Institute of Technology
+Abstract
+Deep learning models implement a mathematical function. Simple enough – but these functions behave in a manner not found in other fields of mathematics, complicating a mathematical analysis. Functions are broadcast over additional axes, load parameters, save values for backpropagation, and in some cases have random aspects and are hence better described as Markov processes. Components are modules, and their composition captures all these dynamics at once. Indeed, models exhibit additional atypical data transfer dynamics, reusing values and even employing LIFO tapes as in UNets. This packaged, heterogeneous, modular form of deep learning components is critical for developing a perspective which captures and optimizes processes such as backpropagation. In this work, we introduce the heterogeneous taped category to capture these dynamics formally, bringing us closer to developing a mathematically tractable form of deep learning models.
+1 Motivation and Related Work
+In deep learning models, there is a notion of the “main flow” of activations throughout the algorithm from input to final output. If we try and write this out as the formal expression of a model, however, we would find that the weights are missing as inputs. In fact, models have a whole host of “atypical” data flows missing from a pure sequential view. Parameters are loaded for the forward process, and saved for the backward ( Rumelhart et al., 1986 ) . Reindexing stores an index once, then reuses it ( DeepSeek-AI, 2025 ; GLM-5-Team, 2026 ) . UNets deposit activations from successively smaller views on a tape, then reload them in LIFO order ( Ronneberger et al., 2015 ) .
+Though all of these patterns can be brute-forced into a functional view of an algorithm, this discards properties that our intuition correctly identifies as meaningful classes of how models can treat data. The parameter input of an activation-weight matrix multiply is the one we care about for training. Furthermore, if our aim is to develop a formal representation which can compress and grok model architectures ( Abbott, 2024 ) , it is useful to compress reuse and UNets into classes of data flow pattern which can be ablated or explored along its natural degrees of freedom.
+Taking this into account, we realize that a “proper” representation of deep learning models must take into account various forms of data flow, natively, which can then be dissected using mathematical tools. Building such a representation becomes a study in the composition of systems, and thus the mathematics of composition — category theory ( Mac Lane, 1978 ; Fong & Spivak, 2019 ) — becomes pertinent. Extending the most common categorical description of composed systems, symmetric monoidal categories ( Selinger, 2010 ) , to accommodate various forms of data flow then means that we can impose our findings on any SMC system. Whether that structure describes deterministic, random, or algorithmic systems, our findings will still hold.
+Category theory, effectively, provides tools to relate a mathematical description to a library of existing work. An extensive amount of work has been done on describing backpropagation as a compositional process ( Fong et al., 2019 ; Cruttwell et al., 2022 ; Gavranović, 2024 ; Gavranović et al., 2024 ) . In this manner, a categorical description can natively derive a backwards pass, circumventing the need for a package such as PyTorch ( Paszke et al., 2019 ) . It provides access to a tractable hypergraph form ( Bonchi et al., 2016 ; Bonchi et al., 2022 ; Piedeleu & Zanasi, 2025 ) , which grants access to a flexible form of composed systems. Category theory can also describe a variety of mathematical scopes, including random processes ( Fritz, 2020 ; Fritz et al., 2023 ) . Category theory also provides the modular structure we need of interacting chains ( Riley, 2018 ; Clarke et al., 2024 ; Chiribella et al., 2008 ; Román, 2020 ) . Finally, it provides us with human-readable diagrams with rich algebraic structure ( Joyal & Street, 1991 ; Selinger, 2010 ) , which can be refined for deep learning models and their unique broadcasting behaviour ( Abbott, 2024 ; Abbott & Zardini, 2026 ) , which relates to the practical matter of deriving efficient GPU algorithms ( Abbott & Zardini, 2025 ; Abbott et al., 2025 ) . By using category theory, our representation can piggyback off these existing algebraic tools.
+We build this representation in a series of steps. Section 2 provides a motivating example, which hints at the tools we will develop in later sections. Section 3 covers a general category theoretic approach – the heterogeneous taped category – which provides the structure for packaged modules and data transfers to be represented. Section 4 applies this mathematics to deep learning models, integrating it with broadcasting and both theoretically representing and practically optimizing backpropagation. Section 5 shows how these tools provide for more general representations: data reuse, gated sparsity, and UNets. Furthermore, we provide an agent-generated Lean library 1 1
+1
+The Lean library is available at https://github.com/mit-zardini-lab/leanncd . to provide a usable structure for this mathematics. These contributions ultimately enable us to represent, analyze, and optimize deep learning models as they are used in practice.
+2 A Motivating Example
+Let’s consider how we would mathematically wish to express a dropout ( Srivastava et al., 2014 ) followed by a linear layer and an elementwise nonlinearity. This is not as straightforward as it seems. Let’s first try to write it out as a standard ad-hoc expression, as in Figure 3 .
+Figure 3: A dropout, a linear layer and an elementwise σ \sigma , as an ad-hoc expression mapping ℝ m → ℝ f \mathbb{R}^{m}\to\mathbb{R}^{f} .
+σ ⁡ ( linear ⁡ ( dropout ⁡ ( x ) ) ) Input = y Output \overset{\text{Input}}{{\color[rgb]{0.8789,0.5664,0.1016}\sigma}({\color[rgb]{0.7422,0.0625,0.8789}\mathrm{linear}}({\color[rgb]{0.418,0.7031,0.1016}\mathrm{dropout}}(x)))}\quad=\quad\overset{\text{Output}}{y}
+Hidden Transfers
+But Figure 3 is not a full mathematical expression — there are hidden inputs, weights and random seeds — which form part of an appropriate mathematical or practical analysis but are missing here. We can thus add these, as in Figure 6 ;
+Figure 6: For full analysis, we must show the hidden inputs. Weights for the linear layer, and random seeds for dropout.
+σ ⁡ ( matmul ⁡ ( W , dropout ⁡ ( ω , x ) ) ) = y {\color[rgb]{0.8789,0.5664,0.1016}\sigma}({\color[rgb]{0.7422,0.0625,0.8789}\mathrm{matmul}}(W,{\color[rgb]{0.418,0.7031,0.1016}\mathrm{dropout}}(\omega,x)))\quad=\quad y
+Backpropagation
+With this fuller expression, we can start thinking about backpropagation ( Rumelhart et al., 1986 ) . Naturally, the dynamics of backpropagation are among the first concepts a mathematical or practical analysis might be concerned with. We can start by looking at the data flows of Figure 6 with its backwards pass in Figure 7 .
+Figure 7: We can diagram the backpropagation of Figure 6 , with data flows shown.
+Figure 7 shows a host of interesting properties which an appropriate representation must capture. Firstly, there seems to be some heterogeneity: dropout’s random seed is of a different kind to a linear layer’s parameter. Secondly, we stumble upon a sort of mathematical tape, the levels drop and grab values in interesting ways, whether it’s drawing on hidden inputs or LIFO depositing information for the backwards pass. Thirdly, we observe that there is a reflected compositional structure. Packaging each of the steps, we see that the backwards structure is a transformation and reflection of the forward.
+Heterogeneity and Tapes
+Notice how the random seed is not back propagated the same way as the linear parameter. Indeed, it is a completely different kind of thing to the rest of the expression. The random seed ω : [ ℝ , m ] \omega:[\mathbb{R},m] is a probability measure ω ∼ ℬ ​ ( p ) iid m \omega\sim\mathcal{B}(p)^{m}_{\mathrm{iid}} . As an unparameterized probability measure, back propagation isn’t defined. Back propagation — in its essential form — requires determinism. Contrast the random seed to everything else in the expression, which are deterministic functions. We want to therefore cleave apart the expression, while having transfers, to maintain our core chain of deterministic parameters and activation flows, as in Figure 3 . Additionally, while structurally being related to the components of the forward process, the backwards process itself is distinct — it runs in reverse. Thus, we require a proper representation to handle mathematical heterogeneity of chains.
+Figure 8: The core expression of Figure 6 can be separated into chains transferring data. 3 3
+3
+These chains may live in distinct mathematical spaces — such as random seeds being (inputless) Markov processes, or parameters being “swappable” independently of the other chains between initialized or loaded values. Across the chains, expressions are nonetheless packaged, and can be transformed and reversed to attain a backwards expression.
+3 Abstract Composition with Category theory
+As we have seen, the representation of deep learning models requires layered abstractions which can handle composition. We need to build a precise, yet extendable, structure in which to plug in the patterns we need. We will use category theory — the mathematics of abstraction and composition ( Mac Lane, 1978 ; Fong & Spivak, 2019 ) — as our base framework. In particular, we will use a “plug-and-play” approach to category theory, setting up systems such that if certain properties hold, some manageable compositional structure emerges. For instance, rather than focusing on deterministic or Markov systems individually, we will develop a framework which only requires us to assume sequential composition, parallel products, and symmetry, which then provides insight to both. This provides many advantages. Deductions can be reused and the difficulty of incorporating a new system into our framework is minimized as the structural axioms are kept to a minimum. Therefore, this section develops tools that are in actuality broader than just deep learning models. We will plug in the particularities of deep learning models in Section 4 .
+3.1 Symmetric Monoidal Categories and Hypergraphs
+The fundamental compositional structure we will be working with is symmetric monoidal categories ( Mac Lane, 1978 ; Selinger, 2010 ) — SMCs. These are systems equipped with sequential composition ( o 9 \mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}} ), parallel products ( ⊗ \otimes ), and rearrangements ( [ μ ] [\mu] ), which must allow for symmetric permutations. A category is a collection of composable expressions called morphisms . Each has a domain and codomain object , a symbol which anchors (sequential and associative) composition . A monoidal category is further equipped with (parallel) products . For the category of sets and functions 𝐒𝐞𝐭 \mathbf{Set} , this is the Cartesian product, while for the category of probability spaces and Markov processes, it’s the joint distribution ( Fritz, 2020 ) . These are distinct in their particulars, but similar in their structural behaviour, and thus we can adopt a remarkably unified analysis of the compositional structure of these systems. Finally, we have rearrangements . These are morphisms with special structural properties which “map data without changing it”. The natural rearrangements of a particular category are powerful. Dice rolls, D6 ∗ * 2 ≠ \neq 2D6, provide a nice example of how naturality differs between categories (see Figure 11 ). SMCs are monoidal categories equipped with natural permutations (symmetries), and are our particular focus.
+Figure 11: Naturality refers to the property where a transform before and after a target morphism are equal, given some standard alteration of the target. Copying is natural for functions, but not for random processes. Copying an input to equivalent functions is the same as copying the output, which does not hold for copying the result of a dice roll ( Fox, 1976 ; Fritz, 2020 ) .
+Functions
+x ↦ ⟨ x , x ⟩ ↦ ⟨ f ⁡ ( x ) , f ⁡ ( x ) ⟩ = x ↦ f ⁡ ( x ) ↦ ⟨ f ⁡ ( x ) , f ⁡ ( x ) ⟩ \begin{array}[]{c}x\mapsto\langle x,x\rangle\mapsto\langle f(x),f(x)\rangle\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.55}]{Draft2/cat_dice_copy_f}}}\end{array}=\begin{array}[]{c}x\mapsto f(x)\mapsto\langle f(x),f(x)\rangle\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.55}]{Draft2/cat_dice_f_copy}}}\end{array}
+Dice Rolls
+2D6 ≠ D6 ∗ 2 \begin{array}[]{c}\text{2D6}\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.55}]{Draft2/cat_dice_two_rolls}}}\end{array}\neq\begin{array}[]{c}\text{D6 }*\text{ 2}\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.55}]{Draft2/cat_dice_one_roll}}}\end{array}
+Definition 1 (Symmetric Monoidal Category) .
+A symmetric monoidal category 𝒞 \mathcal{C} contains objects and morphisms, and is equipped with sequential composition ( o 9 \mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}} ), parallel products ( ⊗ \otimes ), and rearrangements so that;
+•
+Objects X ∈ Ob ⁡ 𝒞 X\in\operatorname{Ob}{\mathcal{C}} can be built up via associative products ∏ i ∈ I X i ∈ Ob ⁡ 𝒞 \prod_{i\in I}X_{i}\in\operatorname{Ob}{\mathcal{C}} , and include the unit object 𝟙 = ∏ i ∈ ∅ \mathbbm{1}=\prod_{i\in\emptyset} . They are diagrammed as arrowed wires, placed into products by vertical stacking,
+Unit Object (empty space)
+Lone Object
+(Associative) Product Object
+•
+Morphisms are the fundamental, composable expressions of a category. Each f ∈ Mo ⁡ 𝒞 f\in\operatorname{Mo}{\mathcal{C}} has a domain and codomain object, notated as f : X → Y f:X\to Y , which anchors their associative composition . The product of morphisms has, as domain and codomain, the product of constituents.
+Lone Morphism
+(Sequential) Composition
+(Parallel) Product
+•
+Rearrangements Given a family of objects ( X i ) i ∈ I (X_{i})_{i\in I} and a finite map μ : J → I \mu:J\to I , the rearrangement [ μ ] ( X i ) i ∈ I : ∏ i ∈ I X i → ∏ j ∈ J X μ ⁡ ( j ) [\mu]_{(X_{i})_{i\in I}}:\prod_{i\in I}X_{i}\to\prod_{j\in J}X_{\mu(j)} draws its j th j^{\text{th}} output from the μ ​ ( j ) th \mu(j)^{\text{th}} input. Each category has a set of allowed mappings, which restrict the allowed rearrangements.
+   [ μ ] \begin{array}[]{c}[\mu]\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.6}]{Draft2/cat_mu}}}\end{array}
+Depending on the category, a certain class of rearrangements is natural . For SMCs, permutation rearrangements are always natural. Natural rearrangements, such as permutations in SMCs, obey;
+∏ i ∈ I f i o 9 [ μ ] ( Y i ) i ∈ I = [ μ ] ( X i ) i ∈ I o 9 ∏ j ∈ J f μ ⁡ ( j ) \prod_{i\in I}f_{i}\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}[\mu]_{(Y_{i})_{i\in I}}=[\mu]_{(X_{i})_{i\in I}}\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}\prod_{j\in J}f_{\mu(j)}
+= \vbox{\hbox{\includegraphics[scale={0.6}]{Draft2/cat_nat_left}}}=\vbox{\hbox{\includegraphics[scale={0.6}]{Draft2/cat_nat_right}}}
+•
+Structural Properties . The monoidal category obeys bifunctoriality , letting parallel products compose in parallel, and the identity (rearrangement with μ = Id I \mu=\operatorname{Id}_{I} ) is the composition unit.
+o 9 = \vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_bif_fh}}}\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_bif_gk}}}=\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_bif_rows}}}
+= \vbox{\hbox{\includegraphics[scale={0.6}]{Draft2/cat_id_left}}}=\vbox{\hbox{\includegraphics[scale={0.6}]{Draft2/cat_id_right}}}
+3.2 Hypergraphs: Just put the Morphisms in the Bag
+You’ll notice with the compositional structure above that it’s very broad, a host of distinct “categories” are described by it, each of which may have its own particular definition of an object, morphism, composition, or product. This allows us to start working with structural properties, such as correspondence to diagrams, without getting stuck on particulars. An especially useful universal correspondence are with hypergraphs ( Piedeleu & Zanasi, 2025 ) . A hypergraph representation uses named nodes to indicate composition, products, and rearrangements, removing degrees of freedom from how expressions are symbolically built up from these tools. By the structural properties of SMCs, these do not lose generality. We construct hypergraphs by wrapping each morphism with unique names for its objects. Composition and rearrangements then force names to be equivalent, as in Figure 12 . The hypergraph form allows the structure to be expressed via a bag of morphisms, as in Figure 13 .
+Symbolic Form
+Hypergraph Form
+Figure 12: An SMC uses parallel products and sequential composition to express generic composed systems. They can be expressed as hypergraphs, where the product and compositional structure is represented by a “bag” of morphisms and nodes, removing the degree-of-freedom from how products and compositions are arranged. Nodes indicate how morphisms relate, and each has a UID such as α \alpha , β \beta or γ \gamma .
+Figure 13: The Hypergraph form in Figure 12 allows a parallel- and sequential-composed expression to be represented as a bag of components, linked by their domain and codomain nodes. This minimizes the structurally degrees of freedom of an expression related to the order of composition and products, as well as rearrangements, assisting algebraic analysis.
+3.3 An Isolated Chain, 𝐆𝐁 ⁡ ( 𝒞 ) \mathbf{GB}(\mathcal{C})
+We can use these same named nodes to establish a workable form for residual chains which can grab and drop data within a larger expression. This builds on the existing Para structure (which has been used to categorically capture the hidden parameters of deep learning models) ( Cruttwell et al., 2022 ; Capucci et al., 2022 ) , but with extensions to natively incorporate drops and named slots. We do this via a grab-drop category 𝐆𝐁 ⁡ ( 𝒞 ) \mathbf{GB}(\mathcal{C}) layered on top of an SMC 𝒞 \mathcal{C} , which additionally seeds the morphisms of 𝐆𝐁 ⁡ ( 𝒞 ) \mathbf{GB}(\mathcal{C}) with named tape seed morphisms, grabs λ α ​ ( P ) : 𝟙 → P \lambda^{\alpha}(P):\mathbbm{1}\to P and drops σ β ​ ( P ) : P → 𝟙 \sigma^{\beta}(P):P\to\mathbbm{1} .
+Definition 2 (Grab-Drop Category, 𝐆𝐁 ⁡ ( 𝒞 ) \mathbf{GB}(\mathcal{C}) ) .
+The grab-drop category 𝐆𝐁 ⁡ ( 𝒞 ) \mathbf{GB}(\mathcal{C}) extends an SMC 𝒞 \mathcal{C} , but additionally supplies;
+•
+Tape Seed Morphisms for each object P ∈ Ob ⁡ 𝒞 P\in\operatorname{Ob}{\mathcal{C}} , we have grabs λ α ​ ( P ) : 𝟙 → P \lambda^{\alpha}(P):\mathbbm{1}\to P and drops σ β ​ ( P ) : P → 𝟙 \sigma^{\beta}(P):P\to\mathbbm{1} with names α , β ∈ 𝐔𝐈𝐃 \alpha,\beta\in\mathbf{UID} .
+Grab Drop \begin{array}[]{c}\textup{{Grab}}\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={1.4}]{GrabDrop/gb_seed_grab}}}\end{array}\qquad\qquad\begin{array}[]{c}\textup{{Drop}}\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={1.4}]{Draft2/gb_seed_drop}}}\end{array}
+•
+Realization Γ \Gamma maps from Mo ⁡ 𝐆𝐁 ⁡ ( 𝒞 ) → ( 𝒞 / sym ) \operatorname{Mo}{\mathbf{GB}(\mathcal{C})}\to(\mathcal{C}/\mathrm{sym}) by constructing a hypergraph in 𝒞 \mathcal{C} using grabs as additional hypergraph domain nodes, and drops as hypergraph codomain nodes. This generates expressions equal up to symmetric isomorphisms among the grab/drop locations. Two expressions in 𝐆𝐁 ⁡ ( 𝒞 ) \mathbf{GB}(\mathcal{C}) are congruent ≈ Γ \approx_{\Gamma} if they are equal in this manner under Γ \Gamma .
+Figure 14: A grab-drop expression in 𝐆𝐁 ⁡ ( 𝒞 ) \mathbf{GB}(\mathcal{C}) is realized as a hypergraph where grabs become domain nodes, and drops codomain nodes.
+3.4 The Heterogeneous Taped Category
+The grab-drop expressions describe the chains of a taped expression. As we saw in Section 2 , we want these taped chains to be packageable and, hence, form an SMC of their own with composition, products and rearrangements. Furthermore, they should accommodate distinct mathematical scopes. One chain may be random, while another is deterministic, or even goes in reverse. Nonetheless, these should relate to a meaningful underlying expression. Finally, we set up transfers between these chains. To accommodate this, we first need the concept of a structure functor and the contravariant (i.e. reversed) case, as this covers the relationship between chains and a meaningful, unified expression.
+3.4.1 Structure Functors
+In order to relate mathematically heterogeneous chains to a unified expression, we employ functors. A functor F : 𝒞 → 𝒟 F:\mathcal{C}\to\mathcal{D} is a structure-preserving map between categories 𝒞 \mathcal{C} and 𝒟 \mathcal{D} . They provide a map over objects, Ob ⁡ F : Ob ⁡ 𝒞 → Ob ⁡ 𝒟 \operatorname{Ob}{F}:\operatorname{Ob}{\mathcal{C}}\to\operatorname{Ob}{\mathcal{D}} and over morphisms Mo ⁡ F : Mo ⁡ 𝒞 → Mo ⁡ 𝒟 \operatorname{Mo}{F}:\operatorname{Mo}{\mathcal{C}}\to\operatorname{Mo}{\mathcal{D}} which ensure that composition is preserved. For the monoidal case, we also want the monoidal and rearrangement structure to be preserved. Hence, we utilize what we call structure functors .
+Definition 3 (Structure Functor) .
+A structure functor F : 𝒞 → 𝒟 F:\mathcal{C}\to\mathcal{D} between SMCs supplies;
+•
+A map between objects, Ob ⁡ F : Ob ⁡ 𝒞 → Ob ⁡ 𝒟 \operatorname{Ob}{F}:\operatorname{Ob}{\mathcal{C}}\to\operatorname{Ob}{\mathcal{D}} which distributes over products so that ;
+F ⁡ ( ∏ k ∈ K X k ) = ∏ k ∈ K F ⁡ ( X k ) ; F\Big(\prod_{k\in K}X_{k}\Big)=\prod_{k\in K}F(X_{k});
+​ ⟼ 𝐹 ​ \vbox{\hbox{\includegraphics[scale={0.55}]{Draft2/cat_fun_obj_C}}}\overset{F}{\longmapsto}\vbox{\hbox{\includegraphics[scale={0.55}]{Draft2/cat_fun_obj_F}}}
+•
+A map between morphisms, Mo ⁡ F : Mo ⁡ 𝒞 → Mo ⁡ 𝒟 \operatorname{Mo}{F}:\operatorname{Mo}{\mathcal{C}}\to\operatorname{Mo}{\mathcal{D}} which maps objects and preserves products, composition, and rearrangements.
+f o 9 g ​ ⟼ 𝐹 ​ F ⁡ ( f o 9 g ) = F ​ f o 9 F ​ g \begin{array}[]{c}f\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}g\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_compose_C}}}\end{array}\overset{F}{\longmapsto}\begin{array}[]{c}F(f\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}g)=Ff\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}Fg\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_compose_F}}}\end{array}
+f ⊗ h ​ ⟼ 𝐹 ​ F ⁡ ( f ⊗ h ) = F ​ f ⊗ F ​ h \begin{array}[]{c}f\otimes h\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_product_C}}}\end{array}\overset{F}{\longmapsto}\begin{array}[]{c}F(f\otimes h)=Ff\otimes Fh\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_product_F}}}\end{array}
+[ μ ] ( X i ) ​ ⟼ 𝐹 ​ [ μ ] ( F ​ X i ) \begin{array}[]{c}[\mu]_{(X_{i})}\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_mu_C}}}\end{array}\overset{F}{\longmapsto}\begin{array}[]{c}[\mu]_{(FX_{i})}\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_mu_F}}}\end{array}
+Furthermore, to manage reverse chains we may have contravariant functors. These are functors which swap domains and codomains, and reverse composition and rearrangements. As categories supply symbolic expressions, all the algebra stands if we flip everything. If composition represents a left-to-right data flow, then the reversed case represents a right-to-left data flow. There is one point to address, though. We have defined rearrangements explicitly in one direction, so in the reversed category rearrangements flow data right to left. In a reversed linear category, this is naturally supplied by a summation. To have an SMC, we thankfully just need permutations to exist, which are the same forwards and in reverse.
+Definition 4 (Contravariant Structure Functor) .
+A contravariant structure functor between SMCs 𝒞 \mathcal{C} and 𝒟 \mathcal{D} , R : 𝒞 → 𝒟 R:\mathcal{C}\to\mathcal{D} supplies,
+•
+A map between objects, Ob ⁡ R : Ob ⁡ 𝒞 → Ob ⁡ 𝒟 \operatorname{Ob}{R}:\operatorname{Ob}{\mathcal{C}}\to\operatorname{Ob}{\mathcal{D}} which is distributive over products,
+R ⁡ ( ∏ i ∈ I X i ) = ∏ i ∈ I R ⁡ ( X i ) R\Big(\prod_{i\in I}X_{i}\Big)=\prod_{i\in I}R(X_{i})
+​ ⟼ 𝑅 ​ \vbox{\hbox{\includegraphics[scale={0.55}]{Draft2/cat_fun_obj_C}}}\overset{R}{\longmapsto}\vbox{\hbox{\includegraphics[scale={0.55}]{Draft2/cat_con_obj_R}}}
+•
+A map between morphisms, Mo ⁡ R : Mo ⁡ 𝒞 → Mo ⁡ 𝒟 \operatorname{Mo}{R}:\operatorname{Mo}{\mathcal{C}}\to\operatorname{Mo}{\mathcal{D}} , which maps objects via the object map Ob ⁡ R \operatorname{Ob}{R} and swaps the domain and codomain, reverses composition, sends the rearrangements of 𝒞 \mathcal{C} to the rearrangements of 𝒟 \mathcal{D} read in reverse, and preserves products.
+f o 9 g ​ ⟼ 𝑅 ​ R ⁡ ( f o 9 g ) = R ​ g o 9 R ​ f \begin{array}[]{c}f\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}g\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_compose_C}}}\end{array}\overset{R}{\longmapsto}\begin{array}[]{c}R(f\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}g)=Rg\mathbin{\raise 2.58334pt\hbox{\vtop{\halign{#\cr\hfil$\scriptscriptstyle\mathrm{o}$\hfil\cr\hfil$\scriptscriptstyle\mathrm{9}$\hfil\crcr}}}}Rf\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_con_compose_R}}}\end{array}
+f ⊗ h ​ ⟼ 𝑅 ​ R ⁡ ( f ⊗ h ) = R ​ f ⊗ R ​ h \begin{array}[]{c}f\otimes h\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_product_C}}}\end{array}\overset{R}{\longmapsto}\begin{array}[]{c}R(f\otimes h)=Rf\otimes Rh\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_con_product_R}}}\end{array}
+[ μ ] ​ ⟼ 𝑅 ​ reversed rearrangement \begin{array}[]{c}[\mu]\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_fun_mu_C}}}\end{array}\overset{R}{\longmapsto}\begin{array}[]{c}\text{reversed rearrangement}\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_con_mu_R}}}\end{array}
+Equipped with functors, we can now conceptualize the different chains as belonging to various categories, 𝒞 i \mathcal{C}_{i} , which can all be mapped to a unified scope 𝒯 \mathcal{T} via corresponding unification functors F i : 𝒞 i → 𝒯 F_{i}:\mathcal{C}_{i}\to\mathcal{T} . These may be inclusion functors, if we want a chain to work with a subcategory of 𝒯 \mathcal{T} , or reverse functors, which allow a chain to express data moving in the opposite direction. The proper form for an HTC can thus be seen as ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ \mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle .
+3.4.2 The Heterogeneous Taped Category
+Now, we can handle heterogeneous expressions which relate to a meaningful, unified expression. This will be done by the heterogeneous taped category, or HTC. Given a target category 𝒯 \mathcal{T} , and an I I -family of categories ( 𝒞 i ) i ∈ I (\mathcal{C}_{i})_{i\in I} and structure functors ( F i ) i ∈ I (F_{i})_{i\in I} which map F i : 𝒞 i → 𝒯 F_{i}:\mathcal{C}_{i}\to\mathcal{T} , the HTC ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ \mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle tapes together 𝐆𝐁 ⁡ ( 𝒞 i ) \mathbf{GB}(\mathcal{C}_{i}) expressions such that drops and grabs act as transfers between chains, and the functors act to realize a unified expression. The HTC packages together expressions from each chain as morphisms within itself, forming an SMC of packaged modules. We say that HTC expressions are equal if all their cuts into 𝐆𝐁 ⁡ ( 𝒞 i ) \mathbf{GB}(\mathcal{C}_{i}) are, up to universal renaming, meaning their identity can be understood by the constituent chains. Furthermore, we provide unification as the realization map Γ : ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ → 𝒯 \Gamma:\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle\to\mathcal{T} , along which congruence may be defined.
+Definition 5 (Heterogeneous Taped Category) .
+A heterogeneous taped category ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ \mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle is built from an I-family of SMCs ( 𝒞 i ) i ∈ I (\mathcal{C}_{i})_{i\in I} and structure functors ( F i ) i ∈ I (F_{i})_{i\in I} (which may be contravariant). It is equipped with an I-family of cut functors κ j : ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ → 𝐆𝐁 ⁡ ( 𝒞 j ) \kappa_{j}:\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle\to\mathbf{GB}(\mathcal{C}_{j}) and a glue map Γ : ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ → 𝒯 \Gamma:\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle\to\mathcal{T} . Taping ⊠ \boxtimes is diagrammed with a double dotted line. Expressions from the HTC are equal if they are equal for all cuts.
+•
+Objects ⊠ i ∈ I X i ∈ Ob ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ \mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}X_{i}\in\operatorname{Ob}{\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle} are built from an I-family of objects X i ∈ Ob ⁡ 𝒞 i X_{i}\in\operatorname{Ob}{\mathcal{C}_{i}} . The unit object of the HTC is provided by stacking the unit object of chains, ⊠ i ∈ I 𝟙 \mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\mathbbm{1} .
+•
+Morphisms are seeded from taping morphisms from each 𝒞 i \mathcal{C}_{i} , yielding ⊠ i ∈ I f i : ⊠ i ∈ I X i → ⊠ i ∈ I Y i \mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}f_{i}:\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}X_{i}\to\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}Y_{i} , or from transfers τ s , t α ​ ( P s , P t ) \tau^{\alpha}_{s,t}(P_{s},P_{t}) from chain s to t. Cuts isolate each chain from taped expressions, and convert transfers into respective grabs or drops. Cuts are functors, defining composition.
+Taped Morphism
+Transfers
+•
+Structural Restrictions of transfers . Transfers τ s , t α ​ ( P s , P t ) \tau^{\alpha}_{s,t}(P_{s},P_{t}) must obey F s ​ ( P s ) = F t ​ ( P t ) F_{s}(P_{s})=F_{t}(P_{t}) , so that they map to a coherent expression in 𝒯 \mathcal{T} . Transfers are introduced as grab-drop pairs, ensuring data flows in a coherent manner. Over I, we define a flow preorder so that transfers flow down it along s ⪯ I t s\preceq_{I}t .
+Flow Swap Down I I
+Flow Swap Up I I
+  
+  
+•
+Monoidal Products over ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ \mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle are defined to be distributive, so that for j ∈ I j\in I we have κ j ​ ( m ⊗ n ) = κ j ​ ( m ) ⊗ κ j ​ ( n ) \kappa_{j}(m\otimes n)=\kappa_{j}(m)\otimes\kappa_{j}(n)
+( ⊠ i ∈ I f i ) ⊗ ( ⊠ i ∈ I g i ) = ⊠ i ∈ I ( f i ⊗ g i ) \Big(\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}f_{i}\Big)\otimes\Big(\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}g_{i}\Big)=\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}(f_{i}\otimes g_{i})
+= \vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_htc_prod_left}}}=\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_htc_prod_right}}}
+•
+Rearrangements are allowed if they are allowed in all 𝒞 i \mathcal{C}_{i} , and natural if they are natural in all 𝒞 i \mathcal{C}_{i} . We have;
+[ μ ] ( ⊠ i ∈ I X i ​ k ) k ∈ K = ⊠ i ∈ I [ μ ] ( X i ​ k ) k ∈ K [\mu]_{(\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}X_{ik})_{k\in K}}=\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}[\mu]_{(X_{ik})_{k\in K}}
+= \vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_htc_swap_left}}}=\vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/cat_htc_swap_right}}}
+For μ : J → K \mu:J\to K , the rearrangement of a family of stacked objects X k := ⊠ i ∈ I X i ​ k X_{k}:=\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}X_{ik} is the stack of the rearrangements of each chain,
+[ μ ] : ∏ k ∈ K ⊠ i ∈ I X i ​ k → ∏ j ∈ J ⊠ i ∈ I X i ​ μ ​ ( j ) = ⊠ i ∈ I ( [ μ ] ( X i ​ k ) k ∈ K : ∏ k ∈ K X i ​ k → ∏ j ∈ J X i ​ μ ​ ( j ) ) . [\mu]:\prod_{k\in K}\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}X_{ik}\to\prod_{j\in J}\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}X_{i\mu(j)}\quad=\quad\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\Big([\mu]_{(X_{ik})_{k\in K}}:\prod_{k\in K}X_{ik}\to\prod_{j\in J}X_{i\mu(j)}\Big).
+The same map μ \mu acts on every chain, so a rearrangement never moves a wire from one chain to another.
+•
+Gluing an HTC via Γ : ⊠ i ∈ I ⟨ 𝒞 i , F i ⟩ → 𝒯 \Gamma:\mathop{\vbox{\hbox{\large$\boxtimes$}}}\displaylimits_{i\in I}\langle\mathcal{C}_{i},F_{i}\rangle\to\mathcal{T} maps each of the 𝐆𝐁 ⁡ ( 𝒞 i ) \mathbf{GB}(\mathcal{C}_{i}) cuts to 𝐆𝐁 ⁡ ( 𝒯 ) \mathbf{GB}(\mathcal{T}) via the functor F i F_{i} , and assembles these into a hypergraph, as shown in Figure 15 . Owing to swapping domains and codomains, a contravariant F i F_{i} turns the grabs of its chain into drops of 𝒯 \mathcal{T} , and its drops into grabs.
+Figure 15: Here, we see the symbolic form of an expression over three chains, with the last being reversed, using double-dotted lines to separate chains, along with the hypergraphs of its cuts, and the unified form which glues the cuts together. The cuts isolate the chains, and we have highlighted the shared transfers for convenience. Hypergraphs are effectively “bags” of morphisms, and to achieve the unified case we rename λ , ζ ↦ α \lambda,\zeta\mapsto{\color[rgb]{0.8516,0.3711,0.0078}\alpha} , κ , ξ ↦ γ \kappa,\xi\mapsto{\color[rgb]{0.1055,0.6211,0.4648}\gamma} , and μ , η ↦ β \mu,\eta\mapsto{\color[rgb]{0.457,0.4375,0.7031}\beta} , thereby tying the expressions together.
+3.4.3 Congruence
+The HTC gives us a representational basis for interacting chains from which an algebra emerges. If chains represent various parts of a computational process, we may be interested in optimizations which preserve algebraic equivalence. This is done, for example, in deriving the backpropagation of Flash Attention ( Dao et al., 2022 ; Abbott & Zardini, 2025 ) where we do a storage-recomputation tradeoff. These tricks can be captured by the concept of HTC congruence , which can “slide” morphisms across the tape. Two expressions are said to be congruent if they are equivalent under a glue. In Figure 16 , we see how this corresponds to sliding across transfers. If morphisms represent calculations and transfers represent storing in a tape, this corresponds to a calculation-storage-trade-off. This may be assisted by introducing multiple grabs of the same name. Algebraically, this corresponds to there being a copy in the glued target category.
+Figure 16: Sliding across a transfer allows for congruent expressions to be derived. These are, upon realization, mathematically interchangeable.
+Figure 19: Multiple grabs, upon merging the hypergraph, are realized as a copy.
+⟼ Γ \vbox{\hbox{\hbox to88.29pt{\vbox to90.34pt{\pgfpicture\makeatletter\hbox{\hskip 44.14493pt\lower-45.16875pt\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@begingroup@{stroke=#000000} \lxSVG@begingroup@{fill=#000000} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.4pt} \lx@inpgf@ignorespaces\nullfont\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} {{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-44.14493pt}{-45.16875pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -61.08 -62.5)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@begingroup@{_scopebegin=1} {
+{}}{{}}{{}}{}{
+{}}{}{}\lx@inpgf@ignorespaces{{}}{}{
+{}}{}{}\lx@inpgf@ignorespaces
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+}}{
+}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-42.30183pt}{26.18379pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -58.53 36.23)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+}}{
+}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-42.30183pt}{14.6382pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -58.53 20.25)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+}}{
+}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-42.30183pt}{-21.83762pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -58.53 -30.22)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@closescope
+\lxSVG@closescope {\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}\hss}\lxSVG@discardpath\lxSVG@closescope \hss}}\lxSVG@closescope\endpgfpicture}}}}\quad\overset{\Gamma}{\longmapsto}\quad\vbox{\hbox{\includegraphics[scale={0.5}]{Draft/d5_multi_grab_glued}}}
+3.4.4 Summary
+The key point of the heterogeneous taped category is that it grants us an SMC of modules , packaged with taped chains of expressions across distinct mathematical scopes. The HTC acts as any other SMC, we can compose, take products, use rearrangements, and form hypergraphs. Indeed, we can build HTCs of HTCs, or apply generic constructs such as array-broadcasting. They provide us a basis to discuss the multi-leveled mathematics of deep learning architectures.
+4 Deep Learning, In Particular
+The HTC allows us to view the modules of a deep learning architecture as packaged chains which transfer and may live in distinct mathematical scopes, or categories. We can now move on to defining precisely what these are, which we will do in three parts (a) identify the categories at work (b) define how broadcasting interacts with these and finally (c) show how this relates to the expression and practical optimization of backprop.
+4.1 The Chains
+We will start by describing the interaction of randomness and the core chain. The random component of modules can be seen as seed-generating Markov kernels with an empty input, r : 𝟙 → Ω r:\mathbbm{1}\to\Omega . These live in the category BorelStoch (BS) ( Fritz, 2020 ; Fritz et al., 2023 ) , which has Markov kernels between Borel spaces, which cover countable and real spaces and their products. Meanwhile, the core chain lives in a category of piecewise analytic functions (PAP) ( Lee et al., 2020 ) , a more appropriate category than smooth functions given the use of ReLU \mathrm{ReLU} s and max \max s in models. We then use inclusion into BS for the unification functor, allowing the glued expression to describe a random process.
+Figure 22: The HTC for random seeds and the core activation flow corresponds to 𝐁𝐒 ⊠ ⟨ PAP , ↪ 𝐁𝐒 ⟩ \mathbf{BS}\boxtimes\langle\mathrm{PAP},\hookrightarrow_{\mathbf{BS}}\rangle
+Expression in 𝐁𝐒 ⊠ ⟨ PAP , ↪ 𝐁𝐒 ⟩ = \begin{array}[]{c}\textup{\small Expression in $\mathbf{BS}\boxtimes\langle\mathrm{PAP},\hookrightarrow_{\mathbf{BS}}\rangle$}\\[2.15277pt]
+\vbox{\hbox{\includegraphics[scale={0.6}]{Draft2/dl_random_box}}}\;=\;\vbox{\hbox{\hbox to127.05pt{\vbox to107.83pt{\pgfpicture\makeatletter\hbox{\hskip 63.52533pt\lower-53.9134pt\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@begingroup@{stroke=#000000} \lxSVG@begingroup@{fill=#000000} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.4pt} \lx@inpgf@ignorespaces\nullfont\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} {{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-63.52533pt}{-53.9134pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -87.9 -74.6)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@begingroup@{_scopebegin=1} {
+{}}{{}}{{}}{}{
+{}}{}{}\lx@inpgf@ignorespaces{{}}{}{
+{}}{}{}\lx@inpgf@ignorespaces
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+}}{
+}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{13.94583pt}{45.40564pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 19.3 62.83)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+}}{
+}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-61.31377pt}{9.27736pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -84.84 12.84)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@closescope
+\lxSVG@closescope {\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}\hss}\lxSVG@discardpath\lxSVG@closescope \hss}}\lxSVG@closescope\endpgfpicture}}}}\end{array}
+4.2 Broadcasting
+In Weaves, Wires, and Morphisms ( Abbott & Zardini, 2026 ) , broadcasting is defined for any SMC 𝒞 \mathcal{C} and indexing category ℐ \mathcal{I} to supply an Array-Broadcasted category [ 𝒞 ; ℐ ] [\mathcal{C};\mathcal{I}] . Lifting [ − ; − ] [-;-] provides a mechanism to place an expression in monoidal parallel, allowing for broadcasting information to be shown and worked with. We can substitute our 𝐁𝐒 ⊠ ⟨ PAP , ↪ 𝐁𝐒 ⟩ \mathbf{BS}\boxtimes\langle\mathrm{PAP},\hookrightarrow_{\mathbf{BS}}\rangle category into the base category of lifting – a trick hinted at in WWM – to show, for example, how dropout’s ℬ ⁡ ( p ) : 𝟙 → 2 \mathcal{B}(p):\mathbbm{1}\to 2 random seed and ⊙ : 2 × ℝ → ℝ \odot:2\times\mathbb{R}\to\mathbb{R} core are lifted together, with each output using its own Bernoulli distribution, as shown in Figure 23 .
+= = = \vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/dl_lift_box}}}\;=\;\vbox{\hbox{\hbox to80.31pt{\vbox to41.72pt{\pgfpicture\makeatletter\hbox{\hskip 31.61812pt\lower-14.03242pt\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@begingroup@{stroke=#000000} \lxSVG@begingroup@{fill=#000000} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.4pt} \lx@inpgf@ignorespaces\nullfont\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-14.54646pt}{-0.3751pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -20.13 -0.52)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.18}\lxSVG@begingroup@{stroke-opacity=0.18} \lxSVG@fill@opacity{0.18}\lxSVG@begingroup@{fill-opacity=0.18} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.18}\lxSVG@begingroup@{stroke-opacity=0.18} \lxSVG@fill@opacity{0.18}\lxSVG@begingroup@{fill-opacity=0.18} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-13.82376pt}{0.3476pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -19.13 0.48)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-23.08229pt}{-7.20377pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -31.94 -9.97)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.35}\lxSVG@begingroup@{stroke-opacity=0.35} \lxSVG@fill@opacity{0.35}\lxSVG@begingroup@{fill-opacity=0.35} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.35}\lxSVG@begingroup@{stroke-opacity=0.35} \lxSVG@fill@opacity{0.35}\lxSVG@begingroup@{fill-opacity=0.35} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-22.35959pt}{-6.48106pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -30.94 -8.97)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-31.61812pt}{-14.03242pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -43.75 -19.42)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-30.89542pt}{-13.30972pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -42.75 -18.42)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@closescope {{
+{}{}{}}}{\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}\hss}\lxSVG@discardpath\lxSVG@closescope \hss}}\lxSVG@closescope\endpgfpicture}}}}\;=\;\vbox{\hbox{\hbox to124.51pt{\vbox to105.56pt{\pgfpicture\makeatletter\hbox{\hskip 53.7207pt\lower-45.95168pt\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@begingroup@{stroke=#000000} \lxSVG@begingroup@{fill=#000000} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.4pt} \lx@inpgf@ignorespaces\nullfont\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-36.64905pt}{-32.29436pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -50.71 -44.69)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.18}\lxSVG@begingroup@{stroke-opacity=0.18} \lxSVG@fill@opacity{0.18}\lxSVG@begingroup@{fill-opacity=0.18} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.18}\lxSVG@begingroup@{stroke-opacity=0.18} \lxSVG@fill@opacity{0.18}\lxSVG@begingroup@{fill-opacity=0.18} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-35.86612pt}{-31.27052pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -49.63 -43.27)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-45.18488pt}{-39.12302pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -62.52 -54.13)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.35}\lxSVG@begingroup@{stroke-opacity=0.35} \lxSVG@fill@opacity{0.35}\lxSVG@begingroup@{fill-opacity=0.35} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.35}\lxSVG@begingroup@{stroke-opacity=0.35} \lxSVG@fill@opacity{0.35}\lxSVG@begingroup@{fill-opacity=0.35} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-44.40195pt}{-38.09918pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -61.44 -52.72)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-53.7207pt}{-45.95168pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -74.33 -63.58)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-52.93777pt}{-44.92784pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -73.25 -62.17)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@closescope {{
+{}{}{}}}{\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}\hss}\lxSVG@discardpath\lxSVG@closescope \hss}}\lxSVG@closescope\endpgfpicture}}}}\;=\;\vbox{\hbox{\hbox to117.92pt{\vbox to125.03pt{\pgfpicture\makeatletter\hbox{\hskip 58.96027pt\lower-62.51355pt\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@begingroup@{stroke=#000000} \lxSVG@begingroup@{fill=#000000} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.4pt} \lx@inpgf@ignorespaces\nullfont\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} {{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-58.96027pt}{-62.51355pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -81.58 -86.5)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@begingroup@{_scopebegin=1} {
+{}}{{}}{{}}{}{
+{}}{}{}\lx@inpgf@ignorespaces{{}}{}{
+{}}{}{}\lx@inpgf@ignorespaces
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+}}{
+}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-55.00298pt}{52.94814pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -76.11 73.26)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+}}{
+}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-56.8355pt}{13.45773pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -78.64 18.62)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@closescope
+\lxSVG@closescope {\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}\hss}\lxSVG@discardpath\lxSVG@closescope \hss}}\lxSVG@closescope\endpgfpicture}}}}
+Figure 23: Batch lifting an expression a a -fold is shown by placing a wire over it, simultaneously updating its input and output shapes. If the base expression happens to be an HTC, we get parallel products within its chains by its monoidal product rules.
+The process shown in Figure 23 is inner broadcasting , as the entire module is broadcasted together, and holds for the random seed of an expression as each process is calculated independently. However, consider how when we batch lift a linear map the parameter is not broadcast – each index uses the same parameter. Thankfully, the Yoneda sliding result from WWM comes in handy. Copying is natural in a deterministic category ( Fox, 1976 ; Fritz, 2020 ) , and therefore if weights are generated by a W : 𝟙 → ℝ m ​ f W:\mathbbm{1}\to\mathbb{R}^{mf} process, then lifting this process [ W ; a ] : 𝟙 → [ ℝ ; m ​ f ​ a ] [W;a]:\mathbbm{1}\to[\mathbb{R};mfa] is equivalent to generating the weights once, and making a repeat over the a axis. This repeat can then be congruently slid past the transfers into the core activation flow. This is outer broadcasting whereby broadcasting does not ultimately affect the transfers.
+= \vbox{\hbox{\includegraphics[scale={0.5}]{Draft2/dl_outer_lift}}}\;=\;\vbox{\hbox{\hbox to145.11pt{\vbox to128.09pt{\pgfpicture\makeatletter\hbox{\hskip 64.01917pt\lower-57.21375pt\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@begingroup@{stroke=#000000} \lxSVG@begingroup@{fill=#000000} \lxSVG@setlinewidth{\the\pgflinewidth}\lxSVG@begingroup@{stroke-width=0.4pt} \lx@inpgf@ignorespaces\nullfont\hbox to0.0pt{\lxSVG@begingroup@{_scopebegin=1}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-46.94751pt}{-43.55643pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -64.96 -60.27)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.18}\lxSVG@begingroup@{stroke-opacity=0.18} \lxSVG@fill@opacity{0.18}\lxSVG@begingroup@{fill-opacity=0.18} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.18}\lxSVG@begingroup@{stroke-opacity=0.18} \lxSVG@fill@opacity{0.18}\lxSVG@begingroup@{fill-opacity=0.18} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-46.1646pt}{-42.7735pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -63.88 -59.19)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-55.48334pt}{-50.38509pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -76.77 -69.72)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{\lx@inpgf@ignorespaces}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.35}\lxSVG@begingroup@{stroke-opacity=0.35} \lxSVG@fill@opacity{0.35}\lxSVG@begingroup@{fill-opacity=0.35} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lxSVG@begingroup@{_scopebegin=1} \lxSVG@stroke@opacity{0.35}\lxSVG@begingroup@{stroke-opacity=0.35} \lxSVG@fill@opacity{0.35}\lxSVG@begingroup@{fill-opacity=0.35} \lx@inpgf@ignorespaces
+\lxSVG@closescope }{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-54.70042pt}{-49.60216pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -75.69 -68.63)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-64.01917pt}{-57.21375pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -88.58 -79.17)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+{{}}\lx@inpgf@ignorespaces\hbox{\hbox{{\lxSVG@begingroup@{_scopebegin=1} {{}{}{{
+{}{}}}{
+{}{}}
+{{}{{\lx@inpgf@ignorespaces}}}{{}{\lx@inpgf@ignorespaces}}{}{{}{\lx@inpgf@ignorespaces}}
+{\lx@inpgf@ignorespaces
+}{{{{\lx@inpgf@ignorespaces}}\lxSVG@begingroup@{_scopebegin=1} \lxSVG@transformcm{1.0}{0.0}{0.0}{1.0}{-63.23625pt}{-56.43082pt}\lxSVG@begingroup@{transform=matrix(1.0 0.0 0.0 1.0 -87.5 -78.08)} \pgfsys@hbox{61}\lxSVG@closescope }}}
+\lxSVG@closescope }}}
+\lxSVG@closescope {{
+{}{}{}}}{\lx@inpgf@ignorespaces}{\lx@inpgf@ignorespaces}\hss}\lxSVG@discardpath\lxSVG@closescope \hss}}\lxSVG@closescope\endpgfpicture}}}}
+≈ Γ \vbox{\hbox{\includegraphics[scale={0.45}]{Draft2/dl_outer_repeat}}}\;\approx_{\Gamma}\;\vbox{\hbox{\includegraphics[scale={0.45}]{Draft2/dl_outer_slid}}}
+Figure 24: For lifting weights, the repeated axes yield identical results across indexes, and therefore lifting is congruent to reusing the weights. This results in outer broadcasting .
+4.3 Backpropagation
+The final chains of an expression are generated during backpropagation. What is backpropagation, really? In the general case, given a function f : X → Y f:X\to Y , backpropagation generates a reverse derivative ( Cockett et al., 2020 ) R ​ f : X ⊗ Y cot → X cot Rf:X\otimes Y^{\mathrm{cot}}\to X^{\mathrm{cot}} . Given some point x : 𝟙 → X x:\mathbbm{1}\to X , we then have a linear map between cotangent spaces from Y Y to X X . The X X input may include activations or parameters. In this form, we can always express backpropagation as a reverse, compositional process, as shown in Figure 25 . This is the approach typically taken in categorical deep learning as a general, compositional expression of backprop as a functor ( Fong et al., 2019 ; Gavranović et al., 2024 ) . As in Categorical Foundations of Gradient Based Learning ( Cruttwell et al., 2022 ) , we can add additional chains related to weight updates.
+Figure 25: In the general case, we can express backprop as a functor by adding a reverse chain which grabs from the core flow and supplies weight updates. Morphisms remain compositionally packaged.
+4.4 Optimizing the Backpropagation
+Using HTC congruence, the general case expression of Figure 25 can be optimized. At the level of individual modules, we may choose to transfer data other than the input activation X X . For example, exponents can transfer their output directly, and a non-parameterized linear operation – such as a copy, summation, or a reindexing – does not need to transfer any data. These hold via congruence under gluing as valid forms. This can be seen in Figure 26 .
+General Case
+Copy
+Exponents
+Figure 26: Using congruence, the composable general case of backprop can optimize the data passed through.
+We can also perform optimizations across modules by deriving congruent expressions with desirable compute-storage trade-offs. A particularly important case is attention (Figure 27 ). Here, we use q q to represent the query sequence length, and x x for the key/value sequence length. In the naive presentation, the dominating factor of attention’s transfer cost is the [ ℝ , q ​ x ] [\mathbb{R},qx] scores matrix. By instead recalculating the scores from the already saved queries and keys, attention backprop becomes tractable ( Dao et al., 2022 ) . This is in addition to the optimizations of Figure 26 , such as only saving the exponent’s output directly.
+Naive: The tape saves Q Q , K K , V V , O O , ℓ − 1 \ell^{-1} and the exponential E E of the scores, of size q × x q\times x
+≈ Γ \approx_{\Gamma}
+Recomputed: The tape saves Q Q , K K , V V , O O and ℓ − 1 \ell^{-1} . The reverse chain recomputes E E from Q Q and K K
+Figure 27: The q × x q\times x sized scores overwhelm memory in the naive backwards pass of attention. Instead, we use the congruent form where the scores are recalculated, among other congruent optimizations.
+4.5 The Module Category
+Overall, this layered representation of model components – interpreting them as a broadcasted stack of chains indicating parameters, randomness, a forward process, and a backwards process – forms an HTC, which we call the module category , or Mod . This provides a tractable SMC which describes the mathematics of models as used in practice, with tools to perform analysis and optimizations.
+5 Further Representations
+So far, we have been developing tools to capture the compositional structure of modules, and how such a structure is of use for going from composed modular components to full-fledged and analysable mathematical expressions. The infrastructure we have set up can yield additional representational tools. We can interpret an expression of a deep learning model as living in an abstract space Alg ( Abbott & Zardini, 2026 ) , which allows various mathematical interpretations, providing extendability. We can utilize partially constructed hypergraphs, using the drop-grab infrastructure within an expression for representational convenience. This unlocks a mechanism for dealing with sparsity and its various transforms. Finally, we can use the forward-reverse tape to capture UNets as the composition of paired modules.
+5.1 The Abstract Templates of Alg
+In practice, models are more than their mathematics. A function such as exp : ℝ → ℝ \exp:\mathbb{R}\to\mathbb{R} may appear in the definition of a model but, in practice, be an algorithm between floating point values exp FP32 : FP32 → FP32 \exp_{\mathrm{FP32}}:\mathrm{FP32}\to\mathrm{FP32} which has non-functional side-effects, such as computational resource usage. These details – such as quantizations – are important to implementations. Nonetheless, the model does have some underlying mathematical meaning detached from specific implementations. Furthermore, when describing a model, the structural properties can be captured without always elaborating full mathematical details, which can often be deduced from a sufficient description. So, what are we ultimately showing when we express a model? One way to address this is to state that the expressions we are working with are – in actuality – located in some symbolic templating SMC Alg , as in Weaves, Wires, and Morphisms ( Abbott & Zardini, 2026 ) . Then, to provide mathematical meaning, we assert that there exists a monoidal functor F : 𝐀𝐥𝐠 → 𝐌𝐨𝐝 F:\mathbf{Alg}\to\mathbf{Mod} (Section 4.5 ) which realizes this symbolic template as a mathematical expression, allowing Alg to maintain auxiliary information such as quantization details.
+5.2 Partial Hypergraphs
+A common data flow pattern in deep learning models is the long-range reuse of transferred values. In Attention Is All You Need ( Vaswani et al., 2017 ) , the encoder generates a value reused by the decoders. More recently, reindexed attention has been used by GLM5.3 and DeepSeek V4.1 ( GLM-5-Team, 2026 ; DeepSeek-AI, 2026 ) . These patterns save some value, which is later reused. The raw way to represent this is to have a monoidal product segment which is reused. However, this leads to cluttered diagrammatic expressions. Long-range data flows stand out from the short data flows that predominate in models. Therefore, we can use drops and grabs within an expression as a notational trick. Formally, this can be thought of as the expression being a partially constructed hypergraph, which supplies the information to be tied together.
+= \vbox{\hbox{\includegraphics[scale={0.42}]{Draft2/rep_partial_raw}}}\;=\;\vbox{\hbox{\includegraphics[scale={0.42}]{Draft2/rep_partial_grab}}}
+Figure 28: In reindex attention, the chosen keys and values of an early indexing layer are reused. This can be cleanly expressed by drops and grabs in a partial hypergraph.
+5.3 Gated Sparsity as a Transfer
+Other mathematically interesting patterns that occur in deep learning models are sparsities generated by gates, as in mixtures of experts ( Shazeer et al., 2017 ) . These hold data at only some indexes of an axis, and are ignored elsewhere. This leads to the mathematical form we see in Figure 29 ;
+Figure 29: This output gives the weights of the k k chosen indexes. This output indicates which k k of the n n indexes are chosen, and selects which part of the linear map to use.
+Alternatively, we may view the gate as producing a vector of size n, but which is only populated at k of its values with non-zeroes. Then, we can just take the expression as the below;
+Figure 30: We can instead use a single output, which is zero at all but k values. Then, the matrix multiplication acts as a combination select-and-weigh.
+This sparse axis needs additional support. Rather than zeroes, we need the “empty” values to be the associative unit 𝕌 \mathbb{U} , which is defined to be neutral with elementwise operations, so that f : ℝ → ℝ f:\mathbb{R}\to\mathbb{R} maps f : 𝕌 ↦ 𝕌 f:\mathbb{U}\mapsto\mathbb{U} , and associative operations a : [ ℝ ; n ] → [ ℝ ; n ] a:[\mathbb{R};n]\to[\mathbb{R};n] map it to their null result, a ⁡ ( [ 𝕌 ] ) = a ⁡ ( [ ] ) a([\mathbb{U}])=a([\,]) . This does require all fundamental functions to be elementwise or associative, which holds for deep learning models. Therefore, the “ ℝ \mathbb{R} ” in deep learning models is really functionally ℝ ∪ { 𝕌 } \mathbb{R}\cup\{\mathbb{U}\} . A sparse axis k k of n n can then be viewed as having an auxiliary value n k ≡ [ n ; k ] n^{k}\equiv[n;k] which indicates the indexes over which we operate, along with a catalogue of the remaining values for the arrays in which it appears, so [ ℝ ; k ​ of ​ n ] [\mathbb{R};k\text{ of }n] only needs data of shape [ ℝ ; k ] [\mathbb{R};k] . This is the basis of the trick used in Figures 29 and 30 . We can support this transform easily, furthermore, by utilizing drops and grabs for this auxiliary value, as in Figure 31 .
+≡ ≡ \vbox{\hbox{\includegraphics[scale={0.48}]{Draft2/rep_sparse_aux_a}}}\;\equiv\;\vbox{\hbox{\includegraphics[scale={0.48}]{Draft2/rep_sparse_aux_b}}}\;\equiv\;\vbox{\hbox{\includegraphics[scale={0.48}]{Draft2/rep_sparse_aux_c}}}
+Figure 31: Using drops and grabs in a partial hypergraph, we can manage the auxiliary selection of a sparse axis.
+5.3.1 Benefits of the Sparse Axis Form
+This sparse axis form fills an important representational gap of managing TopK \mathrm{TopK} expressions. Used in mixtures of experts, and indexed attention ( DeepSeek-AI, 2025 ) , TopK \mathrm{TopK} operations are critical for performant code. However, their mathematical behaviour is distinct, and awkwardly fits within the standard patterns we find in models. By setting up sparse axes, we are able to manage their behaviour at a high-level much like we would any other expression. The associative unit they provide offers a more pragmatic representation of other concepts, such as masked attention ( Vaswani et al., 2017 ) , as well. The drop-grab and partial hypergraph infrastructure we set up, then, serves to provide a route from a useful, high-level form we want to work with to the precise details of models.
+5.4 UNets
+We can use the HTC framework to capture other data flow patterns that occur in deep learning models. UNets have a particularly interesting data flow ( Ronneberger et al., 2015 ) . Used in vision models, they take an image, and downscale it in stages and save these intermediate representations. Then, we run this process in reverse, upscaling the image while loading from these intermediate stages. Each stage, then, has a forward downscale, a transfer, and a backwards upscale, stacked together. It falls within the HTC description in this manner, as in Figure 32 .
+Figure 32: A UNet of three stages as a taped expression over a forward chain and a reversed chain. Each stage is a packaged column: a downscale, the transfer of its intermediate representation, and the upscale that grabs it. At the end, a transfer moves the final downscale to the upscale chain.
+6 Conclusion
+In this work, we developed a composable framework to capture the interacting, heterogeneous processes that occur within deep learning models. This provides the necessary structure to capture the mathematics of deep learning models as they are used in practice. This rests on an extendable framework – heterogeneous taped categories – that can readily accept novel patterns. Furthermore, by borrowing from the library of prior work in categorical deep learning, as in the case of broadcasting and backpropagation, we see that this supports the analysis of real models and provides algebraic tools for optimization. Finally, we showed that this framework guides insight into the structure of common data flow patterns: data reuse, gated sparsity, and UNets. Assisted by human-readable diagrams and a formalization by agents in Lean, this provides a foundation for future work which treats architectures as systems that can be optimized mathematically.
+References
+Abbott (2024)
+Vincent Abbott.
+Neural Circuit Diagrams: Robust Diagrams for the
+Communication, Implementation, and Analysis of Deep Learning
+Architectures.
+Transactions on Machine Learning Research , 2024.
+URL https://openreview.net/forum?id=RyZB4qXEgt .
+Abbott & Zardini (2025)
+Vincent Abbott and Gioele Zardini.
+FlashAttention on a Napkin: A Diagrammatic Approach to
+Deep Learning IO-Awareness.
+Transactions on Machine Learning Research , 2025.
+URL https://openreview.net/forum?id=pF2ukh7HxA .
+Abbott & Zardini (2026)
+Vincent Abbott and Gioele Zardini.
+Weaves, wires, and morphisms: Formalizing and implementing the
+algebra of deep learning, 2026.
+Abbott et al. (2025)
+Vincent Abbott, Kotaro Kamiya, Gerard Glowacki, et al.
+Accelerating Machine Learning Systems via Category
+Theory: Applications to Spherical Attention for Gene Regulatory
+Networks.
+In Artificial General Intelligence: 18th International
+Conference, AGI 2025, Reykjavic, Iceland, August 10–13, 2025, Proceedings,
+Part I , pp. 1–11, Berlin, Heidelberg, 2025. Springer-Verlag.
+ISBN 978-3-032-00685-1.
+doi: 10.1007/978-3-032-00686-8_1 .
+URL https://doi.org/10.1007/978-3-032-00686-8_1 .
+Bonchi et al. (2016)
+Filippo Bonchi, Fabio Gadducci, Aleks Kissinger, et al.
+Rewriting modulo symmetric monoidal structure.
+In Proceedings of the 31st Annual ACM/IEEE Symposium on Logic
+in Computer Science (LICS) , pp. 710–719, 2016.
+arXiv:1602.06771.
+Bonchi et al. (2022)
+Filippo Bonchi, Fabio Gadducci, Aleks Kissinger, et al.
+String diagram rewrite theory II: Rewriting with symmetric monoidal
+structure.
+Mathematical Structures in Computer Science , 2022.
+Capucci et al. (2022)
+Matteo Capucci, Bruno Gavranović, Jules Hedges, and Eigil Fjeldgren
+Rischel.
+Towards foundations of categorical cybernetics.
+In Proceedings of the Fourth International Conference on
+Applied Category Theory (ACT 2021) , volume 372 of EPTCS , 2022.
+Chiribella et al. (2008)
+Giulio Chiribella, Giacomo Mauro D’Ariano, and Paolo Perinotti.
+Quantum circuit architecture.
+Physical Review Letters , 101(6):060401,
+2008.
+arXiv:0712.1325.
+Clarke et al. (2024)
+Bryce Clarke, Derek Elkins, Jeremy Gibbons, et al.
+Profunctor optics, a categorical update.
+Compositionality , 6, 2024.
+Cockett et al. (2020)
+Robin Cockett, Geoffrey Cruttwell, Jonathan Gallagher, et al.
+Reverse derivative categories.
+In 28th EACSL Annual Conference on Computer Science Logic (CSL
+2020) , volume 152 of LIPIcs , pp. 18:1–18:16, 2020.
+Cruttwell et al. (2022)
+Geoffrey S. H. Cruttwell, Bruno Gavranović, Neil Ghani, et al.
+Categorical Foundations of Gradient-Based Learning.
+In European Symposium on Programming , pp. 1–28. Springer,
+2022.
+Dao et al. (2022)
+Tri Dao, Dan Fu, Stefano Ermon, et al.
+FlashAttention: Fast and Memory-Efficient Exact
+Attention with IO-Awareness.
+In Advances in Neural Information Processing Systems ,
+volume 35, 2022.
+DeepSeek-AI (2025)
+DeepSeek-AI.
+DeepSeek-V3.2: Pushing the Frontier of Open Large
+Language Models, 2025.
+DeepSeek-AI (2026)
+DeepSeek-AI.
+DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache
+Compression.
+https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash , 2026.
+Fong & Spivak (2019)
+Brendan Fong and David I. Spivak.
+Seven Sketches in Compositionality: An Invitation to
+Applied Category Theory .
+Cambridge University Press, 2019.
+Fong et al. (2019)
+Brendan Fong, David I. Spivak, and Rémy Tuyéras.
+Backprop as Functor: A compositional perspective on supervised
+learning.
+In Proceedings of the 34th Annual ACM/IEEE Symposium on Logic
+in Computer Science . IEEE, 2019.
+Fox (1976)
+Thomas Fox.
+Coalgebras and cartesian categories.
+Communications in Algebra , 4(7):665–667,
+1976.
+doi: 10.1080/00927877608822127 .
+URL https://doi.org/10.1080/00927877608822127 .
+Fritz (2020)
+Tobias Fritz.
+A synthetic approach to Markov kernels, conditional independence
+and theorems on sufficient statistics.
+Advances in Mathematics , 370:107239, 2020.
+Fritz et al. (2023)
+Tobias Fritz, Tomáš Gonda, Paolo Perrone, and Eigil Fjeldgren Rischel.
+Representable Markov categories and comparison of statistical
+experiments in categorical probability.
+Theoretical Computer Science , 961:113896, 2023.
+ISSN 0304-3975.
+doi: https://doi.org/10.1016/j.tcs.2023.113896 .
+URL
+https://www.sciencedirect.com/science/article/pii/S0304397523002098 .
+Gavranović (2024)
+Bruno Gavranović.
+Fundamental Components of Deep Learning: A
+Category-Theoretic Approach .
+PhD thesis, University of Strathclyde, 2024.
+Gavranović et al. (2024)
+Bruno Gavranović, Paul Lessard, Andrew Dudzik, et al.
+Position: Categorical Deep Learning is an Algebraic
+Theory of All Architectures.
+In International Conference on Machine Learning , 2024.
+GLM-5-Team (2026)
+GLM-5-Team.
+GLM-5: from Vibe Coding to Agentic Engineering.
+https://huggingface.co/zai-org/GLM-5.3 , 2026.
+Joyal & Street (1991)
+André Joyal and Ross Street.
+The Geometry of Tensor Calculus, I.
+Advances in Mathematics , 88(1):55–112,
+1991.
+Lee et al. (2020)
+Wonyeol Lee, Hangyeol Yu, Xavier Rival, and Hongseok Yang.
+On correctness of automatic differentiation for non-differentiable
+functions.
+In Advances in Neural Information Processing Systems , 2020.
+Mac Lane (1978)
+Saunders Mac Lane.
+Categories for the Working Mathematician , volume 5 of
+Graduate Texts in Mathematics .
+Springer, 2nd edition, 1978.
+Paszke et al. (2019)
+Adam Paszke, Sam Gross, Francisco Massa, et al.
+PyTorch: An Imperative Style, High-Performance Deep
+Learning Library.
+In Advances in Neural Information Processing Systems ,
+volume 32, 2019.
+Piedeleu & Zanasi (2025)
+Robin Piedeleu and Fabio Zanasi.
+An Introduction to String Diagrams for Computer
+Scientists .
+Cambridge University Press, 2025.
+ISBN 9781009625708.
+Riley (2018)
+Mitchell Riley.
+Categories of optics, 2018.
+Román (2020)
+Mario Román.
+Comb diagrams for discrete-time feedback, 2020.
+arXiv:2003.06214.
+Ronneberger et al. (2015)
+Olaf Ronneberger, Philipp Fischer, and Thomas Brox.
+U-Net: Convolutional Networks for Biomedical Image
+Segmentation.
+In Medical Image Computing and Computer-Assisted Intervention
+(MICCAI) , pp. 234–241, 2015.
+Rumelhart et al. (1986)
+David E. Rumelhart, Geoffrey E. Hinton, and Ronald J. Williams.
+Learning Representations by Back-Propagating Errors.
+Nature , 323(6088):533–536, 1986.
+Selinger (2010)
+Peter Selinger.
+A Survey of Graphical Languages for Monoidal Categories.
+In Bob Coecke (ed.), New Structures for Physics , volume 813 of
+Lecture Notes in Physics , pp. 289–355. Springer, 2010.
+Shazeer et al. (2017)
+Noam Shazeer, Azalia Mirhoseini, Krzysztof Maziarz, et al.
+Outrageously Large Neural Networks: The Sparsely-Gated
+Mixture-of-Experts Layer.
+In International Conference on Learning Representations , 2017.
+Srivastava et al. (2014)
+Nitish Srivastava, Geoffrey Hinton, Alex Krizhevsky, et al.
+Dropout: A Simple Way to Prevent Neural Networks from
+Overfitting.
+Journal of Machine Learning Research , 15(56):1929–1958, 2014.
+Vaswani et al. (2017)
+Ashish Vaswani, Noam Shazeer, Niki Parmar, et al.
+Attention is All You Need.
+In Advances in Neural Information Processing Systems ,
+volume 30, 2017.
+Experimental support, please
+view the build logs
+for errors. Generated by
+L
+A
+T
+E
+xml
+.
+Instructions for reporting errors
+We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+methods listed below:
+Click the "Report Issue" ( ) button, located in the page header.
+Tip: You can select the relevant text first, to include it in your report.
+Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+all.
+Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions .
+We gratefully acknowledge support from our major funders ,
+member institutions , ,
+and all contributors.
+About &middot;
+Help &middot;
+Contact &middot;
+Subscribe &middot;
+Copyright &middot;
+Privacy &middot;
+Accessibility &middot;
+Operational Status (opens in new tab)

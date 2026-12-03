@@ -227,4 +227,53 @@ describe("the lint of a list written as a call", () => {
       }),
     { arbitrary: { runs: 50 } }
   );
+
+  it.effect.prop(
+    "markov-copy-risk and linear-drop-in-rule fire iff stochastic or side-channel ops appear unquoted inside a Datalog rule",
+    {
+      inRule: Schema.Boolean,
+      op: Schema.Literals([
+        "number/add",
+        "ask",
+        "time/now",
+        "jev/ask",
+        "set!",
+        "console/log",
+      ]),
+      quoted: Schema.Boolean,
+    },
+    ({ inRule, op, quoted }) =>
+      Effect.gen(function* () {
+        let callExpr: unknown[];
+        if (op === "number/add") {
+          callExpr = ["number/add", "?x", 1];
+        } else if (op === "set!") {
+          callExpr = ["set!", "acc", "?x"];
+        } else {
+          callExpr = [op, "?x"];
+        }
+        const inner = quoted ? ["quote", callExpr] : callExpr;
+        const program = inRule
+          ? [
+              "begin",
+              ["relation", "src", ["x"]],
+              ["relation", "out", ["y"]],
+              ["rule", ["out", "?y"], ["src", "?x"], ["=", "?y", inner]],
+            ]
+          : ["begin", ["define", "acc", 0], inner];
+        const linted = yield* lint(program);
+        const hasMarkov = linted.some((item) =>
+          item.warning.includes("markov-copy-risk")
+        );
+        const hasLinear = linted.some((item) =>
+          item.warning.includes("linear-drop-in-rule")
+        );
+        const isMarkovOp =
+          op === "ask" || op === "time/now" || op === "jev/ask";
+        const isLinearOp = op === "set!" || op === "console/log";
+        expect(hasMarkov).toBe(inRule && !quoted && isMarkovOp);
+        expect(hasLinear).toBe(inRule && !quoted && isLinearOp);
+      }),
+    { arbitrary: { runs: 40 } }
+  );
 });

@@ -1,0 +1,123 @@
+[
+  {
+    "area": "host",
+    "case": "freehand-tool-schema-and-general-exec",
+    "program": [
+      "begin",
+      ["define", "models", ["repo/read", ["quote", "packages/agent/src/models.ts"]]],
+      ["define", "runtime", ["repo/read", ["quote", "packages/agent/src/runtime.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "models", ["quote", "memory-query"]],
+            ["string/includes", "models", ["quote", "log-search"]],
+            ["string/includes", "models", ["quote", "lion-eval"]],
+            ["string/includes", "models", ["quote", "context-curate"]],
+            ["string/includes", "models", ["quote", "SHELL_EXEC_TOOL_SCHEMA"]],
+            ["string/includes", "models", ["quote", "buildAgentToolSchemas"]],
+            ["string/includes", "runtime", ["quote", "createNodeShellAdapter"]],
+            ["string/includes", "runtime", ["quote", "filterShellEnv"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "freehand-tail-meter-and-descriptive-prompt",
+    "program": [
+      "begin",
+      ["define", "models", ["repo/read", ["quote", "packages/agent/src/models.ts"]]],
+      ["define", "runtime", ["repo/read", ["quote", "packages/agent/src/runtime.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "models", ["quote", "DEFAULT_AGENT_SYSTEM_PROMPT"]],
+            ["string/includes", "models", ["quote", "formatResourceMeterLine"]],
+            ["string/includes", "runtime", ["quote", "resourceMeter"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "freehand-declarative-context-curation",
+    "program": [
+      "begin",
+      ["define", "harness", ["repo/read", ["quote", "packages/agent/src/harness.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "harness", ["quote", "context_omit"]],
+            ["string/includes", "harness", ["quote", "context_replace"]],
+            ["string/includes", "harness", ["quote", "dangling_curated_tool"]],
+            ["string/includes", "harness", ["quote", "auto_compact_mode"]],
+            ["string/includes", "harness", ["quote", "overflow_compaction_requested"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "freehand-middle-truncation-and-spill",
+    "program": [
+      "begin",
+      ["define", "runtime", ["repo/read", ["quote", "packages/agent/src/runtime.ts"]]],
+      ["define", "harness", ["repo/read", ["quote", "packages/agent/src/harness.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "runtime", ["quote", "truncateMiddleWithSpill"]],
+            ["string/includes", "harness", ["quote", "tool_output_spill"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "freehand-tier-profiles-and-paired-stats",
+    "program": [
+      "begin",
+      ["define", "models", ["repo/read", ["quote", "packages/agent/src/models.ts"]]],
+      ["define", "files", ["repo/files", ["quote", "packages/metrics/src/harness-stats.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "models", ["quote", "AGENT_TIER_PROFILES"]],
+            ["number/greaterThan", ["array/length", "files"], 0],
+            ["string/includes", ["repo/read", ["quote", "packages/metrics/src/harness-stats.ts"]], ["quote", "pairedSignFlipPermutation"]],
+            ["string/includes", ["repo/read", ["quote", "packages/metrics/src/harness-stats.ts"]], ["quote", "hierarchicalClusterBootstrap"]],
+            ["string/includes", ["repo/read", ["quote", "packages/metrics/src/harness-stats.ts"]], ["quote", "wilcoxonSignedRank"]],
+            ["string/includes", ["repo/read", ["quote", "packages/metrics/src/harness-stats.ts"]], ["quote", "holmBonferroniAdjust"]],
+            ["string/includes", ["repo/read", ["quote", "packages/metrics/src/harness-stats.ts"]], ["quote", "evaluateTostEquivalence"]],
+            ["string/includes", ["repo/read", ["quote", "packages/metrics/src/harness-stats.ts"]], ["quote", "pairedInteractionDiD"]],
+            ["string/includes", ["repo/read", ["quote", "packages/metrics/src/harness-stats.ts"]], ["quote", "stratifiedCompare"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

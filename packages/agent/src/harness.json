@@ -22,6 +22,57 @@
   ],
   [
     "relation",
+    "policy_blocked_command",
+    ["fragment"],
+    {
+      "certified": true,
+      "description": "Command fragments forbidden for opt-in shell-exec commands",
+      "key": ["fragment"]
+    }
+  ],
+  [
+    "relation",
+    "context_omit",
+    ["seq", "reason"],
+    {
+      "certified": true,
+      "description": "Declaratively omits a message sequence from the active prompt view while preserving immutable L2 history",
+      "key": ["seq"]
+    }
+  ],
+  [
+    "relation",
+    "context_replace",
+    ["seq", "summary", "tokens"],
+    {
+      "certified": true,
+      "description": "Declaratively replaces a message sequence's active prompt view with a concise summary while preserving immutable L2 history",
+      "key": ["seq"]
+    }
+  ],
+  [
+    "relation",
+    "overflow_compaction_requested",
+    ["up_to"],
+    {
+      "certified": true,
+      "description": "Explicit overflow or model-requested compaction trigger used when auto_compact_mode is overflow_only",
+      "key": ["up_to"]
+    }
+  ],
+  [
+    "relation",
+    "tool_output_spill",
+    ["id", "tool", "total_chars", "content"],
+    {
+      "certified": true,
+      "description": "Bounded addressable spill store for full tool outputs truncated in the middle from the active transcript",
+      "fulltext": ["content"],
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
     "message",
     ["seq", "role", "content", "tokens"],
     {
@@ -269,11 +320,15 @@
   ],
   [
     "fact",
+    ["config", "auto_compact_mode", "threshold"],
     ["config", "compact_threshold", 4000],
     ["config", "max_tool_steps", 8],
     ["policy_blocked_prefix", ".."],
     ["policy_blocked_prefix", ".git/"],
-    ["policy_blocked_prefix", "/etc/"]
+    ["policy_blocked_prefix", "/etc/"],
+    ["policy_blocked_command", "auth.json"],
+    ["policy_blocked_command", "/etc/shadow"],
+    ["policy_blocked_command", "printenv"]
   ],
   ["relation", "compaction_max", ["cutoff"]],
   [
@@ -294,7 +349,35 @@
     ["active_message", "?seq", "?role", "?content", "?tokens"],
     ["message", "?seq", "?role", "?content", "?tokens"],
     ["compaction_cutoff", "?cut"],
-    ["number/greaterThan", "?seq", "?cut"]
+    ["number/greaterThan", "?seq", "?cut"],
+    ["not", ["context_omit", "?seq", "?_"]],
+    ["not", ["context_replace", "?seq", "?_", "?_"]]
+  ],
+  [
+    "rule",
+    ["active_message", "?seq", "?role", "?summary", "?new_tokens"],
+    ["message", "?seq", "?role", "?_", "?_"],
+    ["compaction_cutoff", "?cut"],
+    ["number/greaterThan", "?seq", "?cut"],
+    ["not", ["context_omit", "?seq", "?_"]],
+    ["context_replace", "?seq", "?summary", "?new_tokens"]
+  ],
+  ["relation", "dangling_curated_tool", ["id"]],
+  [
+    "rule",
+    ["dangling_curated_tool", "?id"],
+    ["tool_request", "?id", "?tseq", "?_", "?_"],
+    ["tool_result", "?id", "?rseq", "?_", "?_", "?_"],
+    ["active_message", "?tseq", "?_", "?_", "?_"],
+    ["context_omit", "?rseq", "?_"]
+  ],
+  [
+    "rule",
+    ["dangling_curated_tool", "?id"],
+    ["tool_request", "?id", "?tseq", "?_", "?_"],
+    ["tool_result", "?id", "?rseq", "?_", "?_", "?_"],
+    ["active_message", "?rseq", "?_", "?_", "?_"],
+    ["context_omit", "?tseq", "?_"]
   ],
   ["relation", "active_reasoning_trace", ["turn_seq", "format", "trace"]],
   [
@@ -434,6 +517,36 @@
     ["policy_blocked_prefix", "?prefix"],
     ["string/includes", "?p", "?prefix"]
   ],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      ["string/concat", "Blocked command policy: ", "?frag"]
+    ],
+    ["tool_request", "?id", "?_", "shell-exec", "?args"],
+    ["value/object?", "?args"],
+    ["object/has?", "?args", "command"],
+    ["=", "?cmd", ["object/get", "?args", "command"]],
+    ["value/string?", "?cmd"],
+    ["policy_blocked_command", "?frag"],
+    ["string/includes", "?cmd", "?frag"]
+  ],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      ["string/concat", "Blocked command path policy: ", "?prefix"]
+    ],
+    ["tool_request", "?id", "?_", "shell-exec", "?args"],
+    ["value/object?", "?args"],
+    ["object/has?", "?args", "command"],
+    ["=", "?cmd", ["object/get", "?args", "command"]],
+    ["value/string?", "?cmd"],
+    ["policy_blocked_prefix", "?prefix"],
+    ["string/includes", "?cmd", "?prefix"]
+  ],
   ["relation", "safe_pending_tool", ["id", "turn_seq", "tool", "args"]],
   [
     "rule",
@@ -445,10 +558,27 @@
   [
     "rule",
     ["needs_compaction", "?up_to", "?tokens"],
+    ["config", "auto_compact_mode", "threshold"],
     ["active_tokens", "?tokens"],
     ["config", "compact_threshold", "?threshold"],
     ["number/greaterThanOrEqualTo", "?tokens", "?threshold"],
     ["latest_msg_seq", "?up_to"],
+    ["compaction_cutoff", "?cut"],
+    ["number/greaterThan", "?up_to", "?cut"],
+    [
+      "=",
+      "?cid",
+      ["string/concat", "compact:", ["object/json-stringify", "?up_to"]]
+    ],
+    ["not", ["act_done", "?cid", "?_"]],
+    ["not", ["act_failed", "?cid", "?_"]]
+  ],
+  [
+    "rule",
+    ["needs_compaction", "?up_to", "?tokens"],
+    ["config", "auto_compact_mode", "overflow_only"],
+    ["overflow_compaction_requested", "?up_to"],
+    ["active_tokens", "?tokens"],
     ["compaction_cutoff", "?cut"],
     ["number/greaterThan", "?up_to", "?cut"],
     [
@@ -650,6 +780,11 @@
       ["want_act", "?_", "infer", "?_"],
       ["safe_pending_tool", "?_", "?_", "?_", "?_"]
     ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    ["dangling_curated_tool", "?id"],
     { "assert": "none" }
   ],
   [

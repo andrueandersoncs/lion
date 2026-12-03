@@ -11161,9 +11161,13 @@ History-independent, SHA-256 content-addressed Prolly trees with localized prefi
 
 SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing, snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.
 
-#### `@lionlang/core/logic/calm` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`
+#### `@lionlang/core/logic/calm` & `@lionlang/core/logic/calm-kernel` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`, `classifyEffectTier`, `isCopyNatural`, `isDiscardNatural`, `joinEffectTiers`
 
-Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus order-independent monotonic delta exchange.
+Static CALM monotonicity analysis partitioning coordination-free confluent relations (including lattice-merged keys) from non-monotonic points of order, plus three-tier categorical effect stratification (`effectTiers`: `"cartesian"` copy+discard-natural, `"markov"` discard-only probabilistic/non-deterministic, and `"linear"` stateful/I/O) enforced by the `markov-copy-risk` and `linear-drop-in-rule` lints in `@lionlang/core/analysis/lint`, and order-independent monotonic delta exchange.
+
+#### `@lionlang/core/evaluation/wire` — `encodeWireDag`, `decodeWireDag`, `stringifyWireDag`, `parseWireDag`
+
+Opt-in valid-JSON acyclic DAG wire codec (`$lion/dag`) deduplicating repeated subtrees via forward-only integer references with bounded expansion (`maxExpandedNodes`, `maxDepth`) to prevent billion-laughs bombs while keeping default `encodeWire`/`decodeWire` output unchanged.
 
 #### `@lionlang/core/logic/spine` — `LsmSpine`, `spillRelation`, `evictSpilledRelations`, `saveSpineToObjectStore`, `loadSpineFromObjectStore`
 

@@ -1,0 +1,1254 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "https://github.com/andrueandersoncs/lion/blob/main/research/probes/fh-paper-audit.json"
+   ],
+   [
+    "quote",
+    "Lion formal probes for Freehand paper audit, KV cache breakeven, and declarative curation (fh-paper-audit, fh-declarative-curation)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261203000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "https://github.com/andrueandersoncs/lion/blob/main/research/probes/freehand/run.mjs"
+   ],
+   [
+    "quote",
+    "Live @lionlang/agent host audit probe (tool schemas, meter, compaction, truncation, sandbox, refinement)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261203000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l1"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"holm_primary_pct\": 36.36"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand paper statistical audit",
+     "measure": "primary first-party Holm-Bonferroni score survival percent",
+     "bound": "exact",
+     "percent": 36.36
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l1"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l2"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"holm_all42_pct\": 21.43"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand paper statistical audit",
+     "measure": "all 42 pairwise Holm-Bonferroni score survival percent",
+     "bound": "exact",
+     "percent": 21.43
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l2"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l3"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"lockstep_task_coverage_pct\": 4.65"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand paper statistical audit",
+     "measure": "lockstep validation task coverage percent",
+     "bound": "exact",
+     "percent": 4.65
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l3"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l4"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"tb_sci_astra_slower_pct\": 66.86"
+   ],
+   [
+    "quote",
+    {
+     "result": "Freehand paper statistical audit",
+     "measure": "TB-Science GPT-6-astra runtime increase vs Codex percent",
+     "bound": "exact",
+     "percent": 66.86
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l4"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l5"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"cache10_prune50_min_turns\": 10,\n  \"cache10_prune50_valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh cache10 prune50 min turns",
+     "n": 10
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l5"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json proof/bounds output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l6"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"cache10_prune20_min_turns\": 37,\n  \"cache10_prune20_valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh cache10 prune20 min turns",
+     "n": 37
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l6"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json proof/bounds output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l7"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"anthropic_prune50_min_turns\": 25,\n  \"anthropic_prune50_valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh anthropic prune50 min turns",
+     "n": 25
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l7"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json proof/bounds output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l8"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"anthropic_prune20_min_turns\": 97,\n  \"anthropic_prune20_valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh anthropic prune20 min turns",
+     "n": 97
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l8"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json proof/bounds output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l9"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"cache10_prune50_min_turns\": 10,\n  \"cache10_prune50_valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-kv-cache-edit-breakeven",
+     "by": "declarative lossless context_omit and context_replace view over append-only L2 message journal with invariant-enforced tool-call pairing",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l9"
+   ],
+   [
+    "quote",
+    "fh-paper-audit.json proof/bounds output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l10"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"tokens_before_curation\": 4500"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh curation tokens before",
+     "n": 4500
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l10"
+   ],
+   [
+    "quote",
+    "fh-declarative-curation.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l11"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"safe_replace_result\": {\n    \"dangling\": [],\n    \"l2_count\": 5,\n    \"provenance_valid\": true,\n    \"tokens_after\": 780"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh curation tokens after replace",
+     "n": 780
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l11"
+   ],
+   [
+    "quote",
+    "fh-declarative-curation.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l12"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"safe_paired_omit_result\": {\n    \"dangling\": [],\n    \"l2_count\": 5,\n    \"tokens_after\": 550"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh curation tokens after paired omit",
+     "n": 550
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l12"
+   ],
+   [
+    "quote",
+    "fh-declarative-curation.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l13"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"safe_replace_result\": {\n    \"dangling\": [],\n    \"l2_count\": 5,\n    \"provenance_valid\": true,\n    \"tokens_after\": 780"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh curation lossless l2 count",
+     "n": 5
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l13"
+   ],
+   [
+    "quote",
+    "fh-declarative-curation.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l14"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"broken_omit_dangling\": [\n    \"call-1\"\n  ],\n  \"refinement_holds\": true,\n  \"refinement_valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "model-controlled working-memory pruning and condensing over immutable L2 messages with zero dangling tool calls",
+     "by": "declarative lossless context_omit and context_replace view over append-only L2 message journal with invariant-enforced tool-call pairing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l14"
+   ],
+   [
+    "quote",
+    "fh-declarative-curation.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l15"
+   ],
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"refinement_holds\": true,\n  \"refinement_valid\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "overflow-only fallback compaction preserving ready-busy refinement contract",
+     "by": "declarative lossless context_omit and context_replace view over append-only L2 message journal with invariant-enforced tool-call pairing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l15"
+   ],
+   [
+    "quote",
+    "fh-declarative-curation.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l16"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"exposedSchemaToolCount\": 6"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh exposed schema agent tools",
+     "n": 6
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l16"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l17"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"implementedRunToolCount\": 13"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh implemented runtime agent tools",
+     "n": 13
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l17"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l18"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"unexposedImplementedToolCount\": 7"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh unexposed implemented agent tools",
+     "n": 7
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l18"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l19"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"readFileOutputUncapped\": true,\n  \"storedToolTextLength\": 6035"
+   ],
+   [
+    "quote",
+    {
+     "counted": "fh uncapped read-file stored chars",
+     "n": 6035
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l19"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l20"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"harnessHasCurationRelations\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "model-controlled working-memory pruning and condensing over immutable L2 messages with zero dangling tool calls",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l20"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l21"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"harnessForcesThresholdCompactionBeforeInfer\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "overflow-only fallback compaction preserving ready-busy refinement contract",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l21"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l22"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"meterInjectedIntoPrompt\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "per-turn active context, token, cache, cost, and elapsed time meter visible to the model at prompt tail",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l22"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l23"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"defaultSystemPromptPassedByResolve\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "concise ~200-word descriptive default runtime system prompt for @lionlang/agent without prescriptive workflows",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l23"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l24"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"hasLionEvalTool\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "full LLM schema exposure for all 13 implemented @lionlang/agent tools plus sandboxed in-memory lion-eval",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l24"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l25"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"hasShellToolInRuntime\": false,\n  \"hasShellToolInSchemas\": false,\n  \"hasTimeoutParamInSchemas\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "opt-in policy-gated shell execution with model-specified per-command timeout_s bounded by host ceiling",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l25"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l26"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"capToolOutputDoesMiddleTruncation\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "uniform head-and-tail middle truncation across read-file and all agent tools preserving tail exit codes with lossless spill handle",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l26"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l27"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"defaultCompactThresholdFireworks\": 4000,\n  \"defaultCompactThresholdSubq\": 256000"
+   ],
+   [
+    "quote",
+    {
+     "lion": "frontier-minimal vs guided-scaffold capability-tier profiles in @lionlang/agent",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l27"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l28"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"contractRefines\": true,\n  \"contractValid\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "paired task-level permutation, cluster bootstrap, Wilcoxon, Holm-Bonferroni, and TOST harness eval statistics in @lionlang/metrics",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l28"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l29"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"contractRefines\": true,\n  \"contractValid\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "arbitrary raw provider-native transcript editing including direct base64 image injection via bash",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l29"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l30"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"hasShellToolInRuntime\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "zero-friction local host command execution without container or approval setup",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l30"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l31"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"hasShellToolInRuntime\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "built-in POSIX shell primitive inside @lionlang/core",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l31"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l32"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"contractRefines\": true,\n  \"contractValid\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "declarative Datalog harness with sandboxed queryMemory, policy-blocked tool invariants, and kernel-verified ready-busy refinement",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l32"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l33"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"policyBlockedUnsafeCalls\": [\n    \"call_blocked_1\"\n  ],\n  \"queryMemoryBlocksWrites\": true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative Datalog harness with sandboxed queryMemory, policy-blocked tool invariants, and kernel-verified ready-busy refinement",
+     "by": "declarative Datalog agent harness with lossless journal, sandboxed queryMemory, policy invariants, and proof/refines contract",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l33"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l34"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"unexposedImplementedToolCount\": 7"
+   ],
+   [
+    "quote",
+    {
+     "covers": "full LLM schema exposure for all 13 implemented @lionlang/agent tools plus sandboxed in-memory lion-eval",
+     "by": "complete AGENT_TOOL_SCHEMAS registration with sandboxed lion-eval and opt-in policy-gated shell-exec with bounded timeout_s",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l34"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "fh-l35"
+   ],
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "\"readFileOutputUncapped\": true,\n  \"storedToolTextLength\": 6035"
+   ],
+   [
+    "quote",
+    {
+     "covers": "fh-output-spill-storage-and-pii",
+     "by": "uniform head-and-tail middle output truncation with spill pointers across all agent tools",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "fh-l35"
+   ],
+   [
+    "quote",
+    "freehand/run.mjs output"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-probes-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "fh-lead-lion-audit"
+   ],
+   27
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-host-fh-2026-12-03"
+   ],
+   [
+    "quote",
+    "fh-lead-lion-audit"
+   ],
+   28
+  ]
+ ],
+ "recorded"
+]

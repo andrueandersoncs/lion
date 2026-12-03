@@ -178,6 +178,35 @@
       ]
     },
     {
+      "name": "MARKOV_STOCHASTIC_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        "ask",
+        "time/now",
+        "random",
+        "math/random",
+        "jev/ask",
+        "jev/classify",
+        "jev/score"
+      ]
+    },
+    {
+      "name": "LINEAR_DROP_OPS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "set!"],
+        "console/log",
+        "console/warn",
+        "console/error"
+      ]
+    },
+    {
       "name": "q",
       "export": false,
       "afterFunctions": true,
@@ -3120,6 +3149,28 @@
               "STRICT_GUARD_OPS"
             ]
           ]
+        ],
+        ["rel", "markov_copy_risk", "at", "op"],
+        [
+          "rule",
+          ["array/make", "markov_copy_risk", "?call", "?op"],
+          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "rule"]]],
+          ["notQuoted", "?r"],
+          ["array/make", "inside", "?call", "?r"],
+          ["notQuoted", "?call"],
+          ["array/make", ["quote", "head"], "?call", "?op"],
+          ["array/make", ["quote", "in"], "?op", ["q", "MARKOV_STOCHASTIC_OPS"]]
+        ],
+        ["rel", "linear_drop_in_rule", "at", "op"],
+        [
+          "rule",
+          ["array/make", "linear_drop_in_rule", "?call", "?op"],
+          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "rule"]]],
+          ["notQuoted", "?r"],
+          ["array/make", "inside", "?call", "?r"],
+          ["notQuoted", "?call"],
+          ["array/make", ["quote", "head"], "?call", "?op"],
+          ["array/make", ["quote", "in"], "?op", ["q", "LINEAR_DROP_OPS"]]
         ]
       ]
     }
@@ -4315,6 +4366,26 @@
                     "?op"
                   ]
                 ]
+              ],
+              [
+                "kv",
+                "markovCopyRisk",
+                [
+                  "array/make",
+                  "find",
+                  ["array/make", "array/make", "?p", "?op"],
+                  ["array/make", "markov_copy_risk", "?p", "?op"]
+                ]
+              ],
+              [
+                "kv",
+                "linearDropInRule",
+                [
+                  "array/make",
+                  "find",
+                  ["array/make", "array/make", "?p", "?op"],
+                  ["array/make", "linear_drop_in_rule", "?p", "?op"]
+                ]
               ]
             ]
           ]
@@ -4823,7 +4894,7 @@
                 [
                   "as",
                   "raw",
-                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly listAsCall: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proseClaim: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly sharedRace: [string, string][];\n        readonly strictBooleanGuard: [string, string][];\n        readonly unclosedResource: [string, string][];\n      }"
+                  "{\n        readonly bareVarFact: [string, string][];\n        readonly joinFanout: FanoutRow[];\n        readonly linearDropInRule: [string, string][];\n        readonly listAsCall: [string, string][];\n        readonly markovCopyRisk: [string, string][];\n        readonly mixedAgg: [string, string][];\n        readonly multiGoal: [string, string][];\n        readonly proseClaim: [string, string][];\n        readonly proxyLength: [string, string][];\n        readonly sharedRace: [string, string][];\n        readonly strictBooleanGuard: [string, string][];\n        readonly unclosedResource: [string, string][];\n      }"
                 ]
               ],
               [
@@ -5188,6 +5259,40 @@
                               "quote",
                               " evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting \"and\"/\"or\" instead."
                             ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [".", "found", "markovCopyRisk"],
+                        [
+                          "lambda",
+                          ["_at", "op"],
+                          [
+                            "template",
+                            ["quote", "markov-copy-risk: non-deterministic/Markov call \""],
+                            "op",
+                            ["quote", "\" inside a Datalog rule body breaks copy-naturality under backtracking and re-evaluation; sample it outside the rule and pass the value as a fact."]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [".", "found", "linearDropInRule"],
+                        [
+                          "lambda",
+                          ["_at", "op"],
+                          [
+                            "template",
+                            ["quote", "linear-drop-in-rule: side-channel drop or mutation \""],
+                            "op",
+                            ["quote", "\" inside a Datalog rule body breaks discardability and order independence; move side effects outside the rule."]
                           ]
                         ]
                       ]

@@ -1,0 +1,62 @@
+[
+  "begin",
+  [
+    "define",
+    "save_scores",
+    [
+      "lambda",
+      ["q", "k", "b", "dy"],
+      [
+        "begin",
+        ["define", "e", ["number/add", ["number/multiply", "q", "k"], "b"]],
+        ["number/multiply", "dy", "e"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "recompute_scores",
+    [
+      "lambda",
+      ["q", "k", "b", "dy"],
+      [
+        "number/multiply",
+        "dy",
+        ["number/add", ["number/multiply", "q", "k"], "b"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "glue_eq",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?q", "?k", "?b", "?dy"],
+          [
+            "and",
+            ["schema/fits?", "?q", "value/number?"],
+            ["schema/fits?", "?k", "value/number?"],
+            ["schema/fits?", "?b", "value/number?"],
+            ["schema/fits?", "?dy", "value/number?"],
+            [
+              "not",
+              [
+                "=",
+                ["save_scores", "?q", "?k", "?b", "?dy"],
+                ["recompute_scores", "?q", "?k", "?b", "?dy"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  {
+    "transfer_move_proved": ["object/get", "glue_eq", "proved"],
+    "transfer_move_valid": ["proof/valid?", "glue_eq"]
+  }
+]

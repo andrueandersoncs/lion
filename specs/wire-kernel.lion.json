@@ -24,6 +24,24 @@
       "value": "$lion/scalarset"
     },
     {
+      "name": "DAG_TAG",
+      "doc": "Wire envelope tag for opt-in acyclic DAG value-repository JSON compression.",
+      "type": "string",
+      "value": "$lion/dag"
+    },
+    {
+      "name": "DEFAULT_DAG_MAX_EXPANDED_NODES",
+      "doc": "Default expansion node budget blocking billion-laughs exponential DAG blowup during decoding.",
+      "type": "number",
+      "value": 1000000
+    },
+    {
+      "name": "DEFAULT_DAG_MAX_DEPTH",
+      "doc": "Default maximum DAG nesting depth enforced during decoding.",
+      "type": "number",
+      "value": 256
+    },
+    {
       "name": "WIRE_DIGITS",
       "type": "string",
       "export": false,
@@ -37,8 +55,9 @@
     }
   ],
   "types": {
-    "WireRecordKind": "\"escaped\" | \"plain\" | \"rational\" | \"scalarset\"",
-    "RationalPairStatus": "\"bad-pair\" | \"ok\" | \"too-many-digits\" | \"zero-denominator\""
+    "WireRecordKind": "\"dag\" | \"escaped\" | \"plain\" | \"rational\" | \"scalarset\"",
+    "RationalPairStatus": "\"bad-pair\" | \"ok\" | \"too-many-digits\" | \"zero-denominator\"",
+    "DagBudgetStatus": "\"depth-exceeded\" | \"nodes-exceeded\" | \"ok\""
   },
   "functions": [
     {
@@ -107,6 +126,19 @@
           "scalarset"
         ],
         [
+          [
+            "value/equals?",
+            [
+              "array/at",
+              "keys",
+              0,
+              ""
+            ],
+            "DAG_TAG"
+          ],
+          "dag"
+        ],
+        [
           "else",
           "plain"
         ]
@@ -164,6 +196,101 @@
         [
           "else",
           "rec"
+        ]
+      ]
+    },
+    {
+      "name": "unwrapWireRecord",
+      "doc": "Inverse of `wrapWireRecord`: unwraps an `$lion/escaped` envelope or returns plain records unchanged.",
+      "params": [
+        [
+          "rec",
+          "Record<string, unknown>"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "cond",
+        [
+          [
+            "value/equals?",
+            [
+              "classifyWireKeys",
+              [
+                "object/keys",
+                "rec"
+              ]
+            ],
+            "escaped"
+          ],
+          [
+            "object/get",
+            "rec",
+            "ESCAPED_TAG"
+          ]
+        ],
+        [
+          "else",
+          "rec"
+        ]
+      ]
+    },
+    {
+      "name": "validateDagReference",
+      "doc": "Enforces strict forward-only acyclicity for DAG value-repository references (`0 <= ref < currentIndex` and integer).",
+      "params": [
+        [
+          "ref",
+          "number"
+        ],
+        [
+          "currentIndex",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["value/integer?", "ref"],
+        ["number/greaterThanOrEqualTo", "ref", 0],
+        ["number/lessThan", "ref", "currentIndex"]
+      ]
+    },
+    {
+      "name": "validateDagBudget",
+      "doc": "Checks expanded node count and nesting depth against decoding budgets to block billion-laughs exponential DAG blowup.",
+      "params": [
+        [
+          "expandedNodes",
+          "number"
+        ],
+        [
+          "maxExpandedNodes",
+          "number"
+        ],
+        [
+          "depth",
+          "number"
+        ],
+        [
+          "maxDepth",
+          "number"
+        ]
+      ],
+      "returns": "DagBudgetStatus",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThan", "expandedNodes", "maxExpandedNodes"],
+          "nodes-exceeded"
+        ],
+        [
+          ["number/greaterThan", "depth", "maxDepth"],
+          "depth-exceeded"
+        ],
+        [
+          "else",
+          "ok"
         ]
       ]
     },
@@ -698,6 +825,84 @@
             2
           ],
           "too-many-digits"
+        ]
+      ]
+    },
+    {
+      "name": "wire record wrap/unwrap round-trip bijection holds across plain and all reserved $lion/* tags including $lion/dag",
+      "goal": [
+        "and",
+        ["=", ["unwrapWireRecord", ["wrapWireRecord", ["quote", {"a": 1}]]], ["quote", {"a": 1}]],
+        ["=", ["unwrapWireRecord", ["wrapWireRecord", ["quote", {"$lion/rational": ["1", "3"]}]]], ["quote", {"$lion/rational": ["1", "3"]}]],
+        ["=", ["unwrapWireRecord", ["wrapWireRecord", ["quote", {"$lion/escaped": {"x": 2}}]]], ["quote", {"$lion/escaped": {"x": 2}}]],
+        ["=", ["unwrapWireRecord", ["wrapWireRecord", ["quote", {"$lion/scalarset": ["p", 0, 2]}]]], ["quote", {"$lion/scalarset": ["p", 0, 2]}]],
+        ["=", ["unwrapWireRecord", ["wrapWireRecord", ["quote", {"$lion/dag": 1}]]], ["quote", {"$lion/dag": 1}]],
+        ["=", ["classifyWireKeys", ["object/keys", ["wrapWireRecord", ["quote", {"$lion/dag": 1}]]]], "escaped"]
+      ]
+    },
+    {
+      "name": "validateDagReference enforces strict forward-only acyclicity (0 <= ref < currentIndex) for all integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ref", "?idx"],
+          [
+            "and",
+            ["schema/fits?", "?ref", "value/integer?"],
+            ["schema/fits?", "?idx", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["=", ["validateDagReference", "?ref", "?idx"], true],
+                ["or", ["number/lessThan", "?ref", 0], ["number/greaterThanOrEqualTo", "?ref", "?idx"]]
+              ],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?ref", 0],
+                ["number/lessThan", "?ref", "?idx"],
+                ["=", ["validateDagReference", "?ref", "?idx"], false]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "validateDagBudget blocks every node or depth overflow while accepting all in-budget counts",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?nodes", "?maxN", "?depth", "?maxD"],
+          [
+            "and",
+            ["schema/fits?", "?nodes", "value/integer?"],
+            ["schema/fits?", "?maxN", "value/integer?"],
+            ["schema/fits?", "?depth", "value/integer?"],
+            ["schema/fits?", "?maxD", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThan", "?nodes", "?maxN"],
+                ["not", ["=", ["validateDagBudget", "?nodes", "?maxN", "?depth", "?maxD"], "nodes-exceeded"]]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?nodes", "?maxN"],
+                ["number/greaterThan", "?depth", "?maxD"],
+                ["not", ["=", ["validateDagBudget", "?nodes", "?maxN", "?depth", "?maxD"], "depth-exceeded"]]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?nodes", "?maxN"],
+                ["number/lessThanOrEqualTo", "?depth", "?maxD"],
+                ["not", ["=", ["validateDagBudget", "?nodes", "?maxN", "?depth", "?maxD"], "ok"]]
+              ]
+            ]
+          ]
         ]
       ]
     }
