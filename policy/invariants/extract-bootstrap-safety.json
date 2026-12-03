@@ -1,0 +1,37 @@
+[
+  "begin",
+  [
+    "relation",
+    "extract_cli_bootstrap_dep",
+    ["from_file", "imported_target", "kind"],
+    {
+      "certified": true,
+      "description": "Disallowed static runtime import from packages/metrics/extract.ts (or its static transitive closure) to a spec-generated target or Stage-1 extractor module",
+      "key": ["from_file", "imported_target", "kind"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "extract-cli-bootstrap-hazard",
+      "remove static runtime import from {subject} ({detail}) and load Stage-1/spec-generated modules dynamically inside extract.ts so Stage-0 bootstrap recovery always boots even when generated targets are stale or missing"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "extract-cli-bootstrap-hazard", "?from", "?detail"],
+    ["extract_cli_bootstrap_dep", "?from", "?target", "?kind"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "static runtime import of ",
+        "?kind",
+        " ",
+        "?target"
+      ]
+    ]
+  ]
+]
