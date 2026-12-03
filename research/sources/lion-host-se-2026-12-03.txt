@@ -1,0 +1,352 @@
+Lion host audit probes for full-repo-spec-extraction built at commit 956fbe64 (core 0.25.0), 2026-12-03.
+
+== probe 1: monorepo-non-test-ts-inventory
+{
+  "outerGeneratedFiles": 2,
+  "outerHostAndJsxFiles": 188,
+  "outerNonTestFiles": 229,
+  "perPackage": {
+    "agent": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 0,
+      "hostIoOrFramework": 3,
+      "pureTsExtractable": 0,
+      "totalNonTestFiles": 3,
+      "tsAstScannerOrTooling": 0,
+      "uiJsxTsx": 0
+    },
+    "cli": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 0,
+      "hostIoOrFramework": 12,
+      "pureTsExtractable": 1,
+      "totalNonTestFiles": 13,
+      "tsAstScannerOrTooling": 0,
+      "uiJsxTsx": 0
+    },
+    "core": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 152,
+      "hostIoOrFramework": 9,
+      "pureTsExtractable": 1,
+      "totalNonTestFiles": 162,
+      "tsAstScannerOrTooling": 0,
+      "uiJsxTsx": 0
+    },
+    "examples": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 0,
+      "hostIoOrFramework": 5,
+      "pureTsExtractable": 0,
+      "totalNonTestFiles": 5,
+      "tsAstScannerOrTooling": 0,
+      "uiJsxTsx": 0
+    },
+    "history": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 0,
+      "hostIoOrFramework": 11,
+      "pureTsExtractable": 1,
+      "totalNonTestFiles": 13,
+      "tsAstScannerOrTooling": 1,
+      "uiJsxTsx": 0
+    },
+    "metrics": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 1,
+      "hostIoOrFramework": 62,
+      "pureTsExtractable": 14,
+      "totalNonTestFiles": 89,
+      "tsAstScannerOrTooling": 12,
+      "uiJsxTsx": 0
+    },
+    "repl": {
+      "generatedExternal": 1,
+      "generatedFromLionSpec": 0,
+      "hostIoOrFramework": 5,
+      "pureTsExtractable": 7,
+      "totalNonTestFiles": 74,
+      "tsAstScannerOrTooling": 0,
+      "uiJsxTsx": 61
+    },
+    "site-runtime": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 0,
+      "hostIoOrFramework": 8,
+      "pureTsExtractable": 6,
+      "totalNonTestFiles": 14,
+      "tsAstScannerOrTooling": 0,
+      "uiJsxTsx": 0
+    },
+    "typesafe-ai": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 0,
+      "hostIoOrFramework": 1,
+      "pureTsExtractable": 0,
+      "totalNonTestFiles": 1,
+      "tsAstScannerOrTooling": 0,
+      "uiJsxTsx": 0
+    },
+    "ui": {
+      "generatedExternal": 0,
+      "generatedFromLionSpec": 1,
+      "hostIoOrFramework": 7,
+      "pureTsExtractable": 9,
+      "totalNonTestFiles": 17,
+      "tsAstScannerOrTooling": 0,
+      "uiJsxTsx": 0
+    }
+  },
+  "totals": {
+    "generatedExternal": 1,
+    "generatedFromLionSpec": 154,
+    "hostIoOrFramework": 123,
+    "pureTsExtractable": 39,
+    "totalNonTestFiles": 391,
+    "tsAstScannerOrTooling": 13,
+    "uiJsxTsx": 61
+  }
+}
+
+== probe 2: specs-and-toolchain-readiness
+{
+  "specsByPkg": {
+    "core": 152,
+    "metrics": 1,
+    "ui": 1
+  },
+  "specsByTier": {
+    "verified-kernel": 49,
+    "compiled-module": 105
+  },
+  "toolchainAudit": {
+    "biomeHasManualNonCoreSpecExclusions": true,
+    "extractBatchRecursesSubdirs": false,
+    "extractCoreSupportsDeclarativeBarrelSynthesis": false,
+    "gitattributesMarksSpecGeneratedTs": false,
+    "policyHasOuterPackageHostBoundaryRatchet": false,
+    "totalSpecs": 154,
+    "totalTheorems": 225
+  }
+}
+
+== probe 3: bundler-and-dependency-topology
+{
+  "bunToolingPackages": [
+    "history",
+    "metrics"
+  ],
+  "bundledPackages": [
+    "agent",
+    "cli",
+    "core",
+    "examples",
+    "repl",
+    "site-runtime",
+    "typesafe-ai",
+    "ui"
+  ],
+  "tsAstPolicyFileCount": 7,
+  "tsAstPolicyFiles": [
+    "packages/metrics/src/policy/duplicate-tooling-exports.ts",
+    "packages/metrics/src/policy/policy-extension-exports.ts",
+    "packages/metrics/src/policy/policy-modularity.ts",
+    "packages/metrics/src/policy/repo-probe-ops.ts",
+    "packages/metrics/src/policy/unscaled-test-timeout.ts",
+    "packages/metrics/src/policy/vitest-shared-config.ts",
+    "packages/metrics/src/policy.ts"
+  ],
+  "workspaceEdges": [
+    "agent -> core",
+    "cli -> core",
+    "cli -> repl",
+    "cli -> ui",
+    "examples -> core",
+    "examples -> typesafe-ai",
+    "history -> core",
+    "metrics -> core",
+    "repl -> core",
+    "repl -> typesafe-ai",
+    "site-runtime -> core",
+    "site-runtime -> ui",
+    "typesafe-ai -> core",
+    "ui -> core"
+  ]
+}
+
+== probe 4: pure-outer-extractable-candidates-and-registries
+{
+  "pureOuterCandidateCount": 38,
+  "pureOuterCandidates": [
+    {
+      "lines": 674,
+      "rel": "packages/cli/src/ossie.ts"
+    },
+    {
+      "lines": 62,
+      "rel": "packages/history/src/changelog.ts"
+    },
+    {
+      "lines": 252,
+      "rel": "packages/metrics/src/bayesian-posterior.ts"
+    },
+    {
+      "lines": 140,
+      "rel": "packages/metrics/src/codelet-credit.ts"
+    },
+    {
+      "lines": 2727,
+      "rel": "packages/metrics/src/extract-ts-core.ts"
+    },
+    {
+      "lines": 1557,
+      "rel": "packages/metrics/src/grid-cases.ts"
+    },
+    {
+      "lines": 487,
+      "rel": "packages/metrics/src/loop.ts"
+    },
+    {
+      "lines": 5808,
+      "rel": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "lines": 29,
+      "rel": "packages/metrics/src/policy/types.ts"
+    },
+    {
+      "lines": 188,
+      "rel": "packages/metrics/src/probe-ast.ts"
+    },
+    {
+      "lines": 173,
+      "rel": "packages/metrics/src/reach-health.ts"
+    },
+    {
+      "lines": 92,
+      "rel": "packages/metrics/src/report.ts"
+    },
+    {
+      "lines": 213,
+      "rel": "packages/metrics/src/skill-eval.ts"
+    },
+    {
+      "lines": 288,
+      "rel": "packages/metrics/src/vitest-failures.ts"
+    },
+    {
+      "lines": 855,
+      "rel": "packages/metrics/src/workloads.ts"
+    },
+    {
+      "lines": 67,
+      "rel": "packages/metrics/affected.ts"
+    },
+    {
+      "lines": 397,
+      "rel": "packages/repl/src/editor/document.ts"
+    },
+    {
+      "lines": 22,
+      "rel": "packages/repl/src/editor/editor.worker.ts"
+    },
+    {
+      "lines": 105,
+      "rel": "packages/repl/src/editor/environment.ts"
+    },
+    {
+      "lines": 61,
+      "rel": "packages/repl/src/editor/fixtures.ts"
+    },
+    {
+      "lines": 146,
+      "rel": "packages/repl/src/editor/types.ts"
+    },
+    {
+      "lines": 69,
+      "rel": "packages/repl/src/editor/worker-client.ts"
+    },
+    {
+      "lines": 7,
+      "rel": "packages/repl/src/lib/utils.ts"
+    },
+    {
+      "lines": 65,
+      "rel": "packages/site-runtime/src/example-speed.ts"
+    },
+    {
+      "lines": 392,
+      "rel": "packages/site-runtime/src/llms-txt.ts"
+    },
+    {
+      "lines": 120,
+      "rel": "packages/site-runtime/src/package-readme.ts"
+    },
+    {
+      "lines": 410,
+      "rel": "packages/site-runtime/src/render-index.ts"
+    },
+    {
+      "lines": 149,
+      "rel": "packages/site-runtime/src/render-ui-html.ts"
+    },
+    {
+      "lines": 374,
+      "rel": "packages/site-runtime/src/site-catalog.ts"
+    },
+    {
+      "lines": 263,
+      "rel": "packages/ui/src/artifact.ts"
+    },
+    {
+      "lines": 76,
+      "rel": "packages/ui/src/bindings.ts"
+    },
+    {
+      "lines": 665,
+      "rel": "packages/ui/src/craft-rules.ts"
+    },
+    {
+      "lines": 107,
+      "rel": "packages/ui/src/dom.ts"
+    },
+    {
+      "lines": 597,
+      "rel": "packages/ui/src/lower-proof.ts"
+    },
+    {
+      "lines": 981,
+      "rel": "packages/ui/src/lower-ui.ts"
+    },
+    {
+      "lines": 1240,
+      "rel": "packages/ui/src/render-rich.ts"
+    },
+    {
+      "lines": 122,
+      "rel": "packages/ui/src/types.ts"
+    },
+    {
+      "lines": 463,
+      "rel": "packages/ui/src/vdom.ts"
+    }
+  ],
+  "registryArrayFileCount": 30,
+  "sampleRegistryArrayFiles": [
+    "packages/agent/src/runtime.ts",
+    "packages/cli/src/ingest.ts",
+    "packages/cli/src/ossie.ts",
+    "packages/history/src/dist-freshness.ts",
+    "packages/history/src/record.ts",
+    "packages/history/src/repo.ts",
+    "packages/metrics/src/at-risk.ts",
+    "packages/metrics/src/benchmarks.ts",
+    "packages/metrics/src/capability.ts",
+    "packages/metrics/src/code.ts",
+    "packages/metrics/src/efficacy.ts",
+    "packages/metrics/src/generated-paths.ts",
+    "packages/metrics/src/grid-cases.ts",
+    "packages/metrics/src/mcp-repo.ts",
+    "packages/metrics/src/merge-driver.ts"
+  ]
+}

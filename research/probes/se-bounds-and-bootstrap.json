@@ -1,0 +1,103 @@
+[
+  "begin",
+  [
+    "define",
+    "pct2",
+    [
+      "lambda",
+      ["num", "den"],
+      [
+        "number/divide",
+        ["number/round", ["number/multiply", 10000, ["number/divide", "num", "den"]]],
+        100
+      ]
+    ]
+  ],
+  [
+    "define",
+    "pure_wave_bounds",
+    [
+      "proof/bounds",
+      "?cov",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 0],
+        ["number/lessThanOrEqualTo", "?k", 38],
+        ["=", "?cov", ["number/divide", ["number/add", 154, "?k"], 391]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "non_jsx_ceiling_bounds",
+    [
+      "proof/bounds",
+      "?cov",
+      [
+        "and",
+        ["schema/fits?", "?k", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?k", 38],
+        ["number/lessThanOrEqualTo", "?k", 165],
+        ["=", "?cov", ["number/divide", ["number/add", 154, "?k"], 391]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "staged_bootstrap_cycles",
+    [
+      "begin",
+      ["relation", "staged_dep", ["from", "to"]],
+      [
+        "fact",
+        ["staged_dep", "stage0-extract-ts-core", "core"],
+        ["staged_dep", "lion-compiler", "stage0-extract-ts-core"],
+        ["staged_dep", "extract-ts", "lion-compiler"],
+        ["staged_dep", "extract-ts", "core"],
+        ["staged_dep", "metrics-rest", "extract-ts"],
+        ["staged_dep", "history", "extract-ts"],
+        ["staged_dep", "ui", "extract-ts"],
+        ["staged_dep", "cli", "extract-ts"],
+        ["staged_dep", "cli", "ui"],
+        ["staged_dep", "site-runtime", "extract-ts"],
+        ["staged_dep", "site-runtime", "ui"],
+        ["staged_dep", "agent", "extract-ts"],
+        ["staged_dep", "typesafe-ai", "extract-ts"],
+        ["staged_dep", "repl", "extract-ts"],
+        ["staged_dep", "repl", "typesafe-ai"]
+      ],
+      ["find", "?cycle", ["graph/cycles", "staged_dep", "?_", "?cycle"]]
+    ]
+  ],
+  [
+    "define",
+    "naive_bootstrap_cycles",
+    [
+      "begin",
+      ["relation", "naive_dep", ["from", "to"]],
+      [
+        "fact",
+        ["naive_dep", "extract-ts", "metrics-spec-target"],
+        ["naive_dep", "metrics-spec-target", "extract-ts"]
+      ],
+      ["find", "?cycle", ["graph/cycles", "naive_dep", "?_", "?cycle"]]
+    ]
+  ],
+  {
+    "core_generated_pct": ["pct2", 152, 162],
+    "outer_generated_pct": ["pct2", 2, 229],
+    "monorepo_current_generated_pct": ["pct2", 154, 391],
+    "bundled_packages_pct": ["pct2", 8, 10],
+    "bun_only_auto_discovery_max_pct": ["pct2", 2, 10],
+    "pure_wave_min_pct": ["pct2", ["number/multiply", 391, ["object/get", "pure_wave_bounds", "min"]], 391],
+    "pure_wave_max_pct": ["pct2", ["number/multiply", 391, ["object/get", "pure_wave_bounds", "max"]], 391],
+    "pure_wave_outer_pct": ["pct2", 40, 229],
+    "pure_wave_bounds_valid": ["proof/valid?", "pure_wave_bounds"],
+    "non_jsx_ceiling_max_pct": ["pct2", ["number/multiply", 391, ["object/get", "non_jsx_ceiling_bounds", "max"]], 391],
+    "irreducible_jsx_and_seed_floor_pct": ["pct2", 72, 391],
+    "non_jsx_ceiling_bounds_valid": ["proof/valid?", "non_jsx_ceiling_bounds"],
+    "staged_bootstrap_cycle_count": ["array/length", "staged_bootstrap_cycles"],
+    "naive_bootstrap_cycle_count": ["array/length", "naive_bootstrap_cycles"]
+  }
+]

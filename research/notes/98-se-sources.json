@@ -1,0 +1,196 @@
+{
+  "sources": [
+    {
+      "id": "se-cakeml-home",
+      "url": "https://cakeml.org/",
+      "title": "CakeML: A Verified Implementation of ML",
+      "publisher": "CakeML",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["se-lead-verified-extraction-tcb"]
+    },
+    {
+      "id": "se-compcert-overview",
+      "url": "https://compcert.org/compcert-C.html",
+      "title": "CompCert C Compiler Overview",
+      "publisher": "CompCert",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["se-lead-verified-extraction-tcb"]
+    },
+    {
+      "id": "se-rocq-extraction",
+      "url": "https://rocq-prover.org/doc/V9.0.0/refman/addendum/extraction.html",
+      "title": "Rocq Prover Reference Manual: Extraction of programs",
+      "publisher": "Rocq Prover",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["se-lead-verified-extraction-tcb"]
+    },
+    {
+      "id": "se-vite-features",
+      "url": "https://vite.dev/guide/features.html",
+      "title": "Vite Guide: Features (Glob Import and Dynamic Import)",
+      "publisher": "Vite",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["se-lead-static-barrel-codegen"]
+    },
+    {
+      "id": "se-tanstack-file-routing",
+      "url": "https://tanstack.com/router/latest/docs/framework/react/routing/file-based-routing",
+      "title": "TanStack Router: File-Based Routing",
+      "publisher": "TanStack",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["se-lead-static-barrel-codegen"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "se-s1",
+      "source": "se-cakeml-home",
+      "quote": "The ecosystem includes a proven-correct compiler that can bootstrap itself.",
+      "says": {
+        "adopted": "verified-kernel Lion spec extraction for pure zero-I/O outer-package modules above thin host shells",
+        "in": "CakeML"
+      }
+    },
+    {
+      "id": "se-s2",
+      "source": "se-cakeml-home",
+      "quote": "The first one is a proof-producing synthesis tool (called the translator). It generates CakeML AST from ML-like functions in HOL and proves that the generated AST has the same behaviour as the HOL function.",
+      "says": {
+        "covers": "verified-kernel Lion spec extraction for pure zero-I/O outer-package logic and catalogs (38 files across 6 outer packages)",
+        "by": "verified-kernel Lion spec extraction for pure zero-I/O outer-package modules above thin host shells",
+        "is": true
+      }
+    },
+    {
+      "id": "se-s3",
+      "source": "se-cakeml-home",
+      "quote": "The CakeML compiler has been bootstrapped inside HOL. By bootstrapped we mean that the compiler has compiled itself.",
+      "says": {
+        "covers": "explicit staged bootstrap stratification keeping core -> compiler -> outer extraction strictly acyclic",
+        "by": "per-package thin host boundary manifest with monotonic Lion policy ratchet and staged bootstrap stratification",
+        "is": true
+      }
+    },
+    {
+      "id": "se-s4",
+      "source": "se-compcert-overview",
+      "quote": "The system's assembler and linker are then called to produce object files and executable files, respectively. This part is not yet formally verified. A benefit of using the standard assembler and linker is that object files produced by CompCert can be linked with existing libraries compiled with gcc .",
+      "says": {
+        "adopted": "per-package thin host boundary manifest with monotonic Lion policy ratchet and staged bootstrap stratification",
+        "in": "CompCert"
+      }
+    },
+    {
+      "id": "se-s5",
+      "source": "se-compcert-overview",
+      "quote": "A benefit of using the standard assembler and linker is that object files produced by CompCert can be linked with existing libraries compiled with gcc .",
+      "says": {
+        "covers": "declarative per-package host-boundary classification and monotonic extraction ratchet for outer packages",
+        "by": "per-package thin host boundary manifest with monotonic Lion policy ratchet and staged bootstrap stratification",
+        "is": true
+      }
+    },
+    {
+      "id": "se-s6",
+      "source": "se-rocq-extraction",
+      "quote": "As for Extract Constant , this command should be used with care: The ML code provided by the user is currently not checked at all by extraction, even for syntax errors.",
+      "says": {
+        "covers": "unchecked host FFI, JSX, and effectful string blobs inside runtimeOnly JSON specs degrade IDE ergonomics without adding formal guarantees",
+        "by": "opaque runtimeOnly JSON-wrapped JSX and unchecked host FFI extraction targeting 100% generated TypeScript",
+        "is": false
+      }
+    },
+    {
+      "id": "se-s7",
+      "source": "se-rocq-extraction",
+      "quote": "As for Extract Constant , this command should be used with care: The ML code provided by the user is currently not checked at all by extraction, even for syntax errors.",
+      "says": {
+        "duplicates": "checked TypeScript and JSX host boundary tooling with unverified JSON-embedded strings",
+        "by": "opaque runtimeOnly JSON-wrapped JSX and unchecked host FFI extraction targeting 100% generated TypeScript"
+      }
+    },
+    {
+      "id": "se-s8",
+      "source": "se-rocq-extraction",
+      "quote": "It is the user's responsibility to be sure that no overflow or other bad events occur in practice.",
+      "says": {
+        "covers": "host FFI boundary hazards (numeric precision, strict evaluation, and untrusted wire inputs) when crossing from verified kernels into host shells",
+        "by": "verified-kernel Lion spec extraction for pure zero-I/O outer-package modules above thin host shells",
+        "is": false
+      }
+    },
+    {
+      "id": "se-s9",
+      "source": "se-vite-features",
+      "quote": "You should also be aware that all the arguments in the import.meta.glob must be passed as literals . You can NOT use variables or expressions in them.",
+      "says": {
+        "covers": "bundler-compatible static ESM imports for generated registries across all 8 bundled packages",
+        "by": "runtime top-level-await directory auto-discovery via dynamic import(pathToFileURL(...))",
+        "is": false
+      }
+    },
+    {
+      "id": "se-s10",
+      "source": "se-vite-features",
+      "quote": "These rules are enforced to prevent accidentally importing files that are not intended to be bundled. For example, without these rules, import(foo) would bundle everything in the file system.",
+      "says": {
+        "covers": "runtime dynamic import(pathToFileURL(...)) directory auto-discovery fails static bundler resolution across 8 of 10 Lion packages (80%)",
+        "by": "runtime top-level-await directory auto-discovery via dynamic import(pathToFileURL(...))",
+        "is": false
+      }
+    },
+    {
+      "id": "se-s11",
+      "source": "se-tanstack-file-routing",
+      "quote": "When using TanStack Router's file-based routing through one of the supported bundlers, our plugin will automatically generate your route configuration through your bundler's dev and build processes .",
+      "says": {
+        "adopted": "declarative Lion spec barrel synthesis emitting static ESM TypeScript registries via bun run extract",
+        "in": "TanStack Router"
+      }
+    },
+    {
+      "id": "se-s12",
+      "source": "se-tanstack-file-routing",
+      "quote": "When using TanStack Router's file-based routing through one of the supported bundlers, our plugin will automatically generate your route configuration through your bundler's dev and build processes .",
+      "says": {
+        "covers": "declarative barrel and registry synthesis from Lion specs across all packages",
+        "by": "declarative Lion spec barrel synthesis emitting static ESM TypeScript registries via bun run extract",
+        "is": true
+      }
+    },
+    {
+      "id": "se-s13",
+      "source": "se-tanstack-file-routing",
+      "quote": "When using TanStack Router's file-based routing through one of the supported bundlers, our plugin will automatically generate your route configuration through your bundler's dev and build processes .",
+      "says": {
+        "covers": "bundler-compatible static ESM imports for generated registries across all 8 bundled packages",
+        "by": "declarative Lion spec barrel synthesis emitting static ESM TypeScript registries via bun run extract",
+        "is": true
+      }
+    },
+    {
+      "id": "se-s14",
+      "source": "se-tanstack-file-routing",
+      "quote": "Both flat and directory routes can be mixed together to create a route tree that uses the best of both worlds where it makes sense.",
+      "says": {
+        "covers": "zero handwritten merge conflicts on spec-synthesized TypeScript registries",
+        "by": "declarative Lion spec barrel synthesis emitting static ESM TypeScript registries via bun run extract",
+        "is": true
+      }
+    },
+    {
+      "id": "se-s15",
+      "source": "se-tanstack-file-routing",
+      "quote": "Both flat and directory routes can be mixed together to create a route tree that uses the best of both worlds where it makes sense.",
+      "says": {
+        "adopted": "recursive multi-package spec discovery with manifest-driven merge=lion-generated and Biome exclusions",
+        "in": "TanStack Router"
+      }
+    }
+  ]
+}
