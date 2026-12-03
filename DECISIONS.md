@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 461 questions have been decided, 241 records explain them, and of what the records assert, 1264 hold when Lion is run, 0 are broken, 633 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 462 questions have been decided, 242 records explain them, and of what the records assert, 1269 hold when Lion is run, 0 are broken, 634 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -467,6 +467,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`freehand-stage1-agent-harness`](#freehand-stage1-agent-harness) | `declarative-freehand-stage1-harness` | [Implement Freehand Stage-1 proposals across @lionlang/agent and @lionlang/metrics](#freehand-stage1-agent-harness) |
 | 2026-12-03 | [`ui-upgrades-and-repl-prune-design`](#ui-upgrades-and-repl-prune-design) | `ui-upgrades-and-repl-prune` | [Upgrade @lionlang/ui with opaque islands, native dialog/popover, and async ports while pruning unused REPL shadcn/deps](#ui-upgrades-and-repl-prune) |
 | 2026-12-03 | [`leanncd-stage1-adoptions`](#leanncd-stage1-adoptions) | `gated-stage1-leanncd-adoptions` | [Adopt Stage-1 LeanNCD Mechanisms Across Core, Metrics, Examples, and REPL](#leanncd-stage1) |
+| 2026-12-03 | [`turbo-docs-cache-policy`](#turbo-docs-cache-policy) | `turbo-docs-cache-invariant` | [DevEx and anti-recurrence improvements from leanncd Stage-1](#leanncd-devex-improvements) |
 
 <a id="program-representation"></a>
 
@@ -10843,3 +10844,36 @@ Recorded 2026-12-03 in `history/notes/leanncd-stage1.json`.
 - Holds when Lion is run: `spec-proof-trust-policy` is `supported`. "Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant."
 - Holds when Lion is run: rule `outer-hypergraph-schedule-library` holds. "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence."
 - Holds when Lion is run: `hypergraph-schedule-library` is `supported`. "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence."
+
+<a id="turbo-docs-cache-policy"></a>
+
+## turbo-docs-cache-policy
+
+Now: `turbo-docs-cache-invariant`.
+
+- 2026-12-03 `turbo-docs-cache-policy`: `turbo-docs-cache-invariant` over `manual-turbo-force`: "enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs" (`leanncd-devex-improvements.json`)
+
+<a id="leanncd-devex-improvements"></a>
+
+### DevEx and anti-recurrence improvements from leanncd Stage-1
+
+Recorded 2026-12-03 in `history/notes/leanncd-devex-improvements.json`.
+
+**Context.** During the leanncd Stage-1 adoption session, four concrete friction sources surfaced: (1) @lionlang/site-runtime#build in turbo.json cached docs/ outputs without docs-model/** or history/releases/** in inputs, restoring stale docs during pre-commit; (2) extract-ts complexity-ceiling failures did not remind authors that flat cond string-equality clauses compile to O(1) lookup tables; (3) packages/metrics/src/lion.ts required a 3rd options argument unlike core run(), and guidelines/testing.md did not document @lionlang/repl's vitest + Arbitrary.checkEffect convention; (4) REPL active-button contrast and single-row swimlane layout regressions were caught only by manual screenshot review.
+
+**Decision.** We will enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs, add an actionable lookup-table hint to extract-ts complexity-ceiling diagnostics, make lion.run options optional in packages/metrics/src/lion.ts and document REPL vitest Arbitrary.checkEffect in guidelines/testing.md, and guard REPL portals, glued wires, active-state axe-core contrast, and swimlane aspect ratio in packages/repl/e2e/editor.spec.ts.
+
+**Consequences.** Eliminates four recurring agent and human friction classes via permanent automated gates: turbo-docs-cache policy invariant (extracted from a Lion spec), actionable spec complexity hints, consistent metrics lion.run + testing docs, and Playwright axe-core/aspect-ratio e2e coverage for REPL portals and swimlanes.
+
+**Alternatives considered.**
+
+- Leave the friction items as one-off workarounds (manually passing --force to turbo build and inspecting screenshots by hand). Leaves stale Turbo docs-cache restores, opaque complexity-ceiling errors, inconsistent lion.run options, and unguarded REPL active-state contrast/layout regressions free to recur.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `turbo-docs-cache-policy`: `turbo-docs-cache-invariant`. "enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs"
+- Holds when Lion is run: rule `turbo-docs-cache-inputs-required` holds. "enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs"
+- Holds when Lion is run: `turbo-docs-cache-invariant` is `supported`. "enforce turbo.json docs-model inputs via a modular Lion-extracted policy invariant so turbo build never restores stale docs"
+- Holds when Lion is run: `extract-complexity-lookup-hint` is `supported`. "add an actionable lookup-table hint to extract-ts complexity-ceiling diagnostics"
+- Holds when Lion is run: `metrics-lion-run-optional-options` is `supported`. "make lion.run options optional in packages/metrics/src/lion.ts and document REPL vitest Arbitrary.checkEffect in guidelines/testing.md"
+- Holds when Lion is run: `repl-portals-swimlanes-e2e-gate` is `supported`. "guard REPL portals, glued wires, active-state axe-core contrast, and swimlane aspect ratio in packages/repl/e2e/editor.spec.ts"

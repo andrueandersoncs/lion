@@ -16,6 +16,7 @@ import {
   verifyBootstrapFixedPoint,
 } from "../extract-batch.ts";
 import {
+  checkCoreComplexityCeiling,
   validateSpecExpressions,
   verifyAndExtractSpec,
 } from "../extract-ts.ts";
@@ -724,5 +725,34 @@ describe("verified Lion -> TypeScript extractor", () => {
       expect(COMPILER_FILES.has(compilerFile)).toBe(true);
       expect(COMPILER_FILES.has(batchFile)).toBe(false);
     }
+  );
+
+  it.prop(
+    "checkCoreComplexityCeiling flags core functions above complexity 14 with an actionable lookup-table hint",
+    {
+      branches: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 18, minimum: 1 }))
+      ),
+      isCoreTarget: Schema.Boolean,
+    },
+    ({ branches, isCoreTarget }) => {
+      const checks = Array.from(
+        { length: branches },
+        (_, i) => `if (x === "k${i}") return ${i};`
+      ).join("\n  ");
+      const code = `export const f = (x: string): number => {\n  ${checks}\n  return -1;\n};\n`;
+      const target = isCoreTarget
+        ? "packages/core/src/logic/sample.ts"
+        : "packages/metrics/src/sample.ts";
+      const errors = checkCoreComplexityCeiling(code, target);
+      const cyclomatic = branches + 1;
+      if (isCoreTarget && cyclomatic > 14) {
+        expect(errors.length).toBe(1);
+        expect(errors[0]).toContain("lookup table");
+      } else {
+        expect(errors).toEqual([]);
+      }
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

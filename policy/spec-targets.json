@@ -665,6 +665,10 @@
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
     },
     {
+      "spec": "specs/metrics/policy-turbo-docs-cache.lion.json",
+      "target": "packages/metrics/src/policy/turbo-docs-cache.ts"
+    },
+    {
       "spec": "specs/metrics/policy-types.lion.json",
       "target": "packages/metrics/src/policy/types.ts"
     },
@@ -976,6 +980,7 @@
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
+    "packages/metrics/src/policy/turbo-docs-cache.ts",
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/reach-health-kernel.ts",

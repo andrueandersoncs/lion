@@ -381,3 +381,82 @@ test("primary workflow is keyboard reachable and has no serious axe violations",
     )
   ).toEqual([]);
 });
+
+const PORTALS_SWIMLANES_FIXTURE = JSON.stringify([
+  "begin",
+  ["define", "rate", 3],
+  ["define", "bonus", ["number/add", "rate", 7]],
+  ["schema", "Positive", ["schema/and", "value/integer?"]],
+  ["relation", "tier", ["name", "score"]],
+  ["fact", ["tier", "alpha", "rate"]],
+  ["fact", ["tier", "beta", "bonus"]],
+  ["invariant", ["tier", "ghost", -1], { assert: "none" }],
+  ["query", ["tier", "?who", "?s"]],
+]);
+
+test("partial-hypergraph portals, glued wires, and swimlanes maintain accessible active contrast and bounded layout aspect ratio", async ({
+  page,
+}) => {
+  await gotoEditor(page);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "portals-swimlanes.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(PORTALS_SWIMLANES_FIXTURE),
+  });
+  await page.locator(".react-flow__controls-fitview").click();
+
+  const portalToggle = page.getByTestId("graph-portal-toggle");
+  await expect(portalToggle).toContainText("Portals (");
+  await expect(page.locator(".graph-portal-badge").first()).toBeVisible();
+
+  // Toggle glued wires and verify active pressed button has accessible contrast via axe-core.
+  await portalToggle.click();
+  await expect(portalToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(portalToggle).toContainText("Glued wires (");
+  const gluedAxe = await new AxeBuilder({ page })
+    .include('[data-testid="graph-portal-controls"]')
+    .analyze();
+  expect(
+    gluedAxe.violations.filter(({ impact }) =>
+      impact ? SERIOUS_IMPACTS.has(impact) : false
+    )
+  ).toEqual([]);
+
+  // Toggle swimlanes and assert bounded layout aspect ratio (prevents ultra-wide single-row collapse)
+  // plus zero serious axe-core contrast violations across active swimlane controls.
+  await portalToggle.click();
+  const swimlaneToggle = page.getByTestId("graph-swimlane-toggle");
+  await swimlaneToggle.click();
+  await expect(swimlaneToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("graph-swimlane-filters")).toBeVisible();
+  await page.locator(".react-flow__controls-fitview").click();
+
+  const swimlaneAxe = await new AxeBuilder({ page })
+    .include('[data-testid="graph-portal-controls"]')
+    .analyze();
+  expect(
+    swimlaneAxe.violations.filter(({ impact }) =>
+      impact ? SERIOUS_IMPACTS.has(impact) : false
+    )
+  ).toEqual([]);
+
+  const aspectRatio = await page
+    .locator(".react-flow__node")
+    .evaluateAll((nodes) => {
+      const boxes = nodes
+        .map((n) => n.getBoundingClientRect())
+        .filter((b) => b.width > 0 && b.height > 0);
+      const minX = Math.min(...boxes.map((b) => b.left));
+      const maxX = Math.max(...boxes.map((b) => b.right));
+      const minY = Math.min(...boxes.map((b) => b.top));
+      const maxY = Math.max(...boxes.map((b) => b.bottom));
+      return (maxX - minX) / Math.max(1, maxY - minY);
+    });
+  expect(aspectRatio).toBeLessThan(4);
+
+  // Filter to Logic swimlane and verify isolated lane nodes.
+  await page.getByTestId("swimlane-filter-logic").click();
+  await expect(
+    page.locator('.graph-swimlane-badge[data-swimlane="logic"]').first()
+  ).toBeVisible();
+});

@@ -209,6 +209,7 @@ packages/metrics/src/lion-compiler.ts merge=lion-generated
 packages/metrics/src/loop.ts merge=lion-generated
 packages/metrics/src/mutations.ts merge=lion-generated
 packages/metrics/src/policy/spec-proof-trust.ts merge=lion-generated
+packages/metrics/src/policy/turbo-docs-cache.ts merge=lion-generated
 packages/metrics/src/policy/types.ts merge=lion-generated
 packages/metrics/src/probe-ast.ts merge=lion-generated
 packages/metrics/src/reach-health-kernel.ts merge=lion-generated
