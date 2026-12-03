@@ -110,7 +110,7 @@
             [
               "string/includes",
               "extensionsSrc",
-              ["quote", "unscaledTestTimeoutExtension"]
+              ["quote", "loadPolicyExtensions"]
             ],
             [
               "string/includes",

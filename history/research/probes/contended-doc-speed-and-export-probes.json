@@ -60,6 +60,7 @@
     "program": [
       "begin",
       ["define", "files", ["repo/files", "policy/invariants"]],
+      ["define", "extFiles", ["repo/files", "packages/metrics/src/policy"]],
       ["define", "exts", ["repo/read", "packages/metrics/src/policy/extensions.ts"]],
       [
         "cond",
@@ -67,7 +68,8 @@
           [
             "and",
             ["array/includes?", "files", "policy/invariants/repo-probe-ops-parity.json"],
-            ["string/includes", "exts", "repoProbeOpsParityExtension"]
+            ["array/includes?", "extFiles", "packages/metrics/src/policy/repo-probe-ops.ts"],
+            ["string/includes", "exts", "loadPolicyExtensions"]
           ],
           ["quote", "enforced"]
         ],

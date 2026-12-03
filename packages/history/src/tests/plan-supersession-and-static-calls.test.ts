@@ -15,6 +15,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
+  REEXEC_ENV_VAR,
+  shouldCheckDistFreshnessInCommand,
+} from "../../history.ts";
+import {
   discoverDistBuiltPackages as discoverFromCache,
   findStaleBuiltPackages as findStaleFromCache,
   probeInputPaths,
@@ -195,5 +199,25 @@ describe("lexical static repo calls, supersession-aware expectations, and unifie
       }
     },
     { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "shouldCheckDistFreshnessInCommand skips redundant dist scans iff LION_DIST_REFRESHED, LION_HISTORY_REEXECED, or LION_ALLOW_STALE_DIST is 1",
+    {
+      allowStale: flagArb,
+      distRefreshed: flagArb,
+      reexeced: flagArb,
+    },
+    ({ allowStale, distRefreshed, reexeced }) => {
+      const env: NodeJS.ProcessEnv = {
+        ...(allowStale ? { LION_ALLOW_STALE_DIST: "1" } : {}),
+        ...(distRefreshed ? { LION_DIST_REFRESHED: "1" } : {}),
+        ...(reexeced ? { [REEXEC_ENV_VAR]: "1" } : {}),
+      };
+      expect(shouldCheckDistFreshnessInCommand(env)).toBe(
+        !(allowStale || distRefreshed || reexeced)
+      );
+    },
+    { arbitrary: { runs: 20 } }
   );
 });

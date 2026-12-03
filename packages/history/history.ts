@@ -57,22 +57,30 @@ interface Outcome {
   readonly text: string;
 }
 
+/**
+ * Returns `true` when a command should verify built `dist/` freshness inside
+ * `withFreshDist`. Skips redundant checks when the parent CLI process already
+ * rebuilt and re-execed (`LION_DIST_REFRESHED=1` or `LION_HISTORY_REEXECED=1`)
+ * or when `LION_ALLOW_STALE_DIST=1` is explicitly set.
+ */
+export const shouldCheckDistFreshnessInCommand = (
+  env: NodeJS.ProcessEnv = process.env
+): boolean =>
+  env.LION_DIST_REFRESHED !== "1" &&
+  env[REEXEC_ENV_VAR] !== "1" &&
+  env.LION_ALLOW_STALE_DIST !== "1";
+
 const withFreshDist = (
   runCommand: () => Effect.Effect<Outcome, unknown>
 ): Effect.Effect<Outcome, unknown> => {
-  const rebuilt = ensureBuiltPackagesFresh(REPOSITORY);
-  if (!rebuilt.ok) {
-    return Effect.succeed({
-      ok: false,
-      text: `Failed to rebuild stale workspace package(s): ${rebuilt.rebuilt.join(", ")}`,
-    });
-  }
-  const freshness = checkBuiltDistFreshness(REPOSITORY);
-  if (!freshness.ok) {
-    return Effect.succeed({
-      ok: false,
-      text: freshness.message ?? "Built dist/ is stale. Run: bun run build",
-    });
+  if (shouldCheckDistFreshnessInCommand()) {
+    const freshness = checkBuiltDistFreshness(REPOSITORY);
+    if (!freshness.ok) {
+      return Effect.succeed({
+        ok: false,
+        text: freshness.message ?? "Built dist/ is stale. Run: bun run build",
+      });
+    }
   }
   return runCommand();
 };
