@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 491 questions have been decided, 259 records explain them, and of what the records assert, 1345 hold when Lion is run, 0 are broken, 663 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 492 questions have been decided, 260 records explain them, and of what the records assert, 1347 hold when Lion is run, 0 are broken, 664 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -494,6 +494,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`stage0-extract-core-split-and-ratchet`](#stage0-extract-core-split-and-ratchet) | `stage0-extract-core-split-and-ratchet` | [Self-refreshing single-command extract --bootstrap and Stage-0 extract-ts-core modular split](#self-refreshing-bootstrap-and-stage0-split) |
 | 2026-12-03 | [`docs-model-repo-semantic-3way-merge`](#docs-model-repo-semantic-3way-merge) | `lion-extracted-docs-model-semantic-merge` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 | 2026-12-03 | [`guideline-bullet-length-and-merge-safety-policy`](#guideline-bullet-length-and-merge-safety-policy) | `modular-docs-model-merge-safety-policy` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
+| 2026-12-03 | [`extract-merge-driver-pure-engines`](#extract-merge-driver-pure-engines) | `lion-extracted-semantic-merge-engines-and-ceiling-retirement` | [Extract pure semantic merge engines into Lion spec and retire merge-driver.ts legacy line ceiling](#root-extract-semantic-merge-engines) |
 | 2026-12-03 | [`neural-circuit-diagram-architecture`](#neural-circuit-diagram-architecture) | `declarative-circuit-scene-and-island` | [Declarative Neural Circuit Diagram compiler and <lion-circuit-diagram> island](#neural-circuit-diagram) |
 | 2026-12-03 | [`object-key-guard-and-binding-hints-design`](#object-key-guard-and-binding-hints-design) | `unified-string-key-guard-and-named-binding-hints` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
 | 2026-12-03 | [`spec-enum-validation-design`](#spec-enum-validation-design) | `table-driven-spec-enum-validation-and-fail-closed-emitters` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
@@ -11500,6 +11501,36 @@ Recorded 2026-12-03 in `history/notes/root-docs-model-semantic-merge.json`.
 Now: `modular-docs-model-merge-safety-policy`.
 
 - 2026-12-03 `guideline-bullet-length-and-merge-safety-policy`: `modular-docs-model-merge-safety-policy` over `unbounded-guideline-mega-bullets`: "enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters" (`root-docs-model-semantic-merge.json`)
+
+<a id="extract-merge-driver-pure-engines"></a>
+
+## extract-merge-driver-pure-engines
+
+Now: `lion-extracted-semantic-merge-engines-and-ceiling-retirement`.
+
+- 2026-12-03 `extract-merge-driver-pure-engines`: `lion-extracted-semantic-merge-engines-and-ceiling-retirement` over `raise-merge-driver-legacy-line-ceiling`: "extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS" (`root-extract-semantic-merge-engines.json`)
+
+<a id="root-extract-semantic-merge-engines"></a>
+
+### Extract pure semantic merge engines into Lion spec and retire merge-driver.ts legacy line ceiling
+
+Recorded 2026-12-03 in `history/notes/root-extract-semantic-merge-engines.json`.
+
+**Context.** After registering docs-model-repo in SEMANTIC_MERGE_RULES, handwritten packages/metrics/src/merge-driver.ts reached 1,406/1,420 lines (only 14 lines below its grandfathered ceiling) because ~950 lines of pure zero-I/O Lion JSON and Markdown 3-way merge engines remained handwritten inside the host-boundary file.
+
+**Decision.** We will extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS.
+
+**Consequences.** Shrinks handwritten packages/metrics/src/merge-driver.ts from 1,406 lines to under 550 lines (-900+ handwritten host LOC), retires its grandfathered LEGACY_TOOLING_FILE_CEILINGS exception permanently so it is governed by the universal 1,000-line ceiling, and keeps all existing merge-driver exports and tests intact.
+
+**Alternatives considered.**
+
+- Keep bumping the ratcheted grandfather ceiling for packages/metrics/src/merge-driver.ts above 1,420 lines whenever new semantic mergers are added. Leaves ~950 lines of pure zero-I/O merge algorithms handwritten inside a host-boundary file and perpetuates monolith growth under a grandfathered ceiling exception.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-merge-driver-pure-engines`: `lion-extracted-semantic-merge-engines-and-ceiling-retirement`. "extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: rule `merge-driver-delegates-pure-engines-and-obeys-universal-ceiling` holds. "extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `merge-driver-pure-engines-extracted-and-ceiling-retired` is `supported`. "extract all pure semantic 3-way merge engines (formatCompactLionJson, mergeLionFactDocJson, mergeFrictionJson, mergeMessageRulesJson, mergeResearchReadmeMarkdown, mergeLionProgramJson, mergePolicyInvariantsJson) from packages/metrics/src/merge-driver.ts into specs/metrics/semantic-merge-engines.lion.json and retire merge-driver.ts from LEGACY_TOOLING_FILE_CEILINGS"
 
 <a id="neural-circuit-diagram-architecture"></a>
 
