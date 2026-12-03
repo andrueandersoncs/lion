@@ -16,7 +16,7 @@
  *    `policy/repo-invariants.json` and line count in `packages/metrics/src/tests/policy.test.ts`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import ts from "typescript";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
@@ -320,6 +320,127 @@ export const collectLegacyPolicyMonolithMetrics = (
   return metrics;
 };
 
+const recordImportClauseBindings = (
+  clause: ts.ImportClause,
+  targetFile: string,
+  bindings: Map<string, string>
+): void => {
+  if (clause.name !== undefined) {
+    bindings.set(clause.name.text, targetFile);
+  }
+  const named = clause.namedBindings;
+  if (named === undefined || !ts.isNamedImports(named)) {
+    return;
+  }
+  for (const el of named.elements) {
+    if (!el.isTypeOnly) {
+      bindings.set(el.name.text, targetFile);
+    }
+  }
+};
+
+const unwrapExpr = (expr: ts.Expression): ts.Expression => {
+  let cur = expr;
+  while (
+    ts.isParenthesizedExpression(cur) ||
+    ts.isAsExpression(cur) ||
+    ts.isSatisfiesExpression(cur)
+  ) {
+    cur = cur.expression;
+  }
+  return cur;
+};
+
+const findExtensionsArrayExpr = (
+  sf: ts.SourceFile
+): ts.ArrayLiteralExpression | undefined => {
+  for (const stmt of sf.statements) {
+    if (!ts.isVariableStatement(stmt)) {
+      continue;
+    }
+    for (const decl of stmt.declarationList.declarations) {
+      if (
+        ts.isIdentifier(decl.name) &&
+        decl.name.text === "POLICY_EXTENSIONS" &&
+        decl.initializer !== undefined
+      ) {
+        const init = unwrapExpr(decl.initializer);
+        if (ts.isArrayLiteralExpression(init)) {
+          return init;
+        }
+      }
+    }
+  }
+  return undefined;
+};
+
+/** Parses a static `extensions.ts` source via AST and returns registered `./<file>.ts` basenames. */
+export const findRegisteredExtensionModules = (
+  extensionsSource: string
+): ReadonlySet<string> => {
+  const sf = ts.createSourceFile(
+    "extensions.ts",
+    extensionsSource,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS
+  );
+  const bindings = new Map<string, string>();
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      stmt.importClause !== undefined &&
+      !stmt.importClause.isTypeOnly &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      stmt.moduleSpecifier.text.startsWith("./")
+    ) {
+      recordImportClauseBindings(
+        stmt.importClause,
+        basename(stmt.moduleSpecifier.text),
+        bindings
+      );
+    }
+  }
+  const registered = new Set<string>();
+  const arrayExpr = findExtensionsArrayExpr(sf);
+  if (arrayExpr === undefined) {
+    return registered;
+  }
+  for (const el of arrayExpr.elements) {
+    const inner = unwrapExpr(el);
+    if (ts.isIdentifier(inner)) {
+      const target = bindings.get(inner.text);
+      if (target !== undefined) {
+        registered.add(target);
+      }
+    }
+  }
+  return registered;
+};
+
+/** Lists all policy extension collector filenames under `packages/metrics/src/policy/`. */
+export const listPolicyExtensionFiles = (repoRoot: string): readonly string[] =>
+  listPolicyPluginFiles(join(repoRoot, "packages/metrics/src/policy"));
+
+/** Counts declared `["rule", ["policy_violation", ...], ...]` forms in a parsed Lion program. */
+export const countPolicyViolationRules = (program: unknown): number => {
+  if (!Array.isArray(program)) {
+    return 0;
+  }
+  let count = 0;
+  for (const form of program) {
+    if (
+      Array.isArray(form) &&
+      form[0] === "rule" &&
+      Array.isArray(form[1]) &&
+      form[1][0] === "policy_violation"
+    ) {
+      count += 1;
+    }
+  }
+  return count;
+};
+
 const q = (value: string): readonly ["quote", string] => ["quote", value];
 
 export const collectPolicyModularityAtoms = (repoRoot: string): unknown[] => {
@@ -353,6 +474,11 @@ export const collectPolicyModularityAtoms = (repoRoot: string): unknown[] => {
       );
       atoms.push(["policy_extension_module", q(rel), validSpec]);
       atoms.push([
+        "policy_extension_registration",
+        q(rel),
+        autoDiscovers ? validSpec : registeredSlugs.has(slug),
+      ]);
+      atoms.push([
         "policy_extension_status",
         q(slug),
         autoDiscovers ? validSpec : registeredSlugs.has(slug),
@@ -369,6 +495,12 @@ export const collectPolicyModularityAtoms = (repoRoot: string): unknown[] => {
       item.actual,
       item.ceiling,
     ]);
+    if (
+      item.path === "policy/repo-invariants.json" &&
+      item.metric === "policy_violation_rules"
+    ) {
+      atoms.push(["monolithic_policy_rule_count", item.actual]);
+    }
   }
 
   const invDir = join(repoRoot, "policy/invariants");
