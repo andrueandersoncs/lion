@@ -27,6 +27,10 @@ import {
   STATIC_GENERATED_FILES,
 } from "./generated-paths.ts";
 import { gitEnvForCwd } from "./git-env.ts";
+import {
+  mergeBiomeSpecBlock,
+  mergeGitattributesSpecBlock,
+} from "./marker-block-merge.ts";
 
 export const GENERATED_MERGE_DRIVER_NAME = "lion-generated";
 export const GENERATED_MERGE_DRIVER_CMD =
@@ -1201,6 +1205,19 @@ export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [
         preferOursOnConflict: opts?.preferOursOnConflict,
       }),
     name: "history-core",
+  },
+  {
+    gitattributesPatterns: [".gitattributes"],
+    match: (repoPath) => repoPath === ".gitattributes",
+    merge: (base, ours, theirs) =>
+      mergeGitattributesSpecBlock(base, ours, theirs),
+    name: "gitattributes-spec-targets",
+  },
+  {
+    gitattributesPatterns: ["biome.jsonc"],
+    match: (repoPath) => repoPath === "biome.jsonc",
+    merge: (base, ours, theirs) => mergeBiomeSpecBlock(base, ours, theirs),
+    name: "biome-spec-targets",
   },
 ];
 

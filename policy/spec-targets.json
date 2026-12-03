@@ -681,6 +681,14 @@
       "target": "packages/metrics/src/loop.ts"
     },
     {
+      "spec": "specs/metrics/marker-block-merge.lion.json",
+      "target": "packages/metrics/src/marker-block-merge.ts"
+    },
+    {
+      "spec": "specs/metrics/merge-file-sets.lion.json",
+      "target": "packages/metrics/src/merge-file-sets.ts"
+    },
+    {
       "spec": "specs/metrics/mutations.lion.json",
       "target": "packages/metrics/src/mutations.ts"
     },
@@ -695,6 +703,10 @@
     {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-tsdown-asset-exports.lion.json",
+      "target": "packages/metrics/src/policy/tsdown-asset-exports.ts"
     },
     {
       "spec": "specs/metrics/policy-turbo-docs-cache.lion.json",
@@ -725,8 +737,16 @@
       "target": "packages/metrics/src/skill-eval.ts"
     },
     {
+      "spec": "specs/metrics/spec-dsl-hints.lion.json",
+      "target": "packages/metrics/src/spec-dsl-hints.ts"
+    },
+    {
       "spec": "specs/metrics/spec-grammar-rules.lion.json",
       "target": "packages/metrics/src/spec-grammar-rules.ts"
+    },
+    {
+      "spec": "specs/metrics/tsdown-asset-exports-kernel.lion.json",
+      "target": "packages/metrics/src/tsdown-asset-exports-kernel.ts"
     },
     {
       "spec": "specs/metrics/vitest-failures.lion.json",
@@ -1060,10 +1080,13 @@
     "packages/metrics/src/harness-stats.ts",
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/loop.ts",
+    "packages/metrics/src/marker-block-merge.ts",
+    "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
+    "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/probe-ast.ts",
@@ -1071,7 +1094,9 @@
     "packages/metrics/src/reach-health.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/skill-eval.ts",
+    "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-grammar-rules.ts",
+    "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/workloads.ts",
     "packages/repl/src/editor/document.ts",

@@ -15,7 +15,6 @@ import {
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { Effect } from "effect";
-import { classifyMergeFiles, type MergeFileSets } from "./affected.ts";
 import {
   type ExtractionResult,
   normalizeTrailingNewline,
@@ -26,6 +25,7 @@ import {
   type LionModuleSpec,
 } from "./extract-ts-core.ts";
 import type { Lion } from "./lion.ts";
+import { classifyMergeFiles, type MergeFileSets } from "./merge-file-sets.ts";
 import {
   hydrateBarrelSpec,
   listSpecFilesRecursive,
