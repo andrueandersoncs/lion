@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   GENERATED_PREFIXES,
@@ -19,6 +19,10 @@ import {
   POLICY_INVARIANTS_PATH,
   type SemanticMergeResult,
 } from "./merge-driver.ts";
+import {
+  listSpecFilesRecursive,
+  SPEC_TARGETS_MANIFEST_FILE,
+} from "./spec-manifest.ts";
 
 // Generated path constants are loaded from `policy/generated-artifacts.json` via `./generated-paths.ts`.
 
@@ -45,21 +49,14 @@ export const extractSpecTarget = (raw: string): string | undefined => {
   return undefined;
 };
 
-/** Collects every generated target declared in `specs/*.lion.json` plus static generated outputs. */
+/** Collects every generated target declared in `specs/**\/*.lion.json` plus static generated outputs. */
 export const generatedPathsOf = (root: string): ReadonlySet<string> => {
   const out = new Set<string>(STATIC_GENERATED_FILES);
-  const specsDir = join(root, "specs");
-  if (existsSync(specsDir)) {
-    for (const file of readdirSync(specsDir)) {
-      if (!file.endsWith(".lion.json")) {
-        continue;
-      }
-      const target = extractSpecTarget(
-        readFileSync(join(specsDir, file), "utf8")
-      );
-      if (target !== undefined) {
-        out.add(target);
-      }
+  out.add(SPEC_TARGETS_MANIFEST_FILE);
+  for (const absPath of listSpecFilesRecursive(root)) {
+    const target = extractSpecTarget(readFileSync(absPath, "utf8"));
+    if (target !== undefined) {
+      out.add(target);
     }
   }
   return out;

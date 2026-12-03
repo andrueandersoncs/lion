@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 456 questions have been decided, 236 records explain them, and of what the records assert, 1228 hold when Lion is run, 0 are broken, 628 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 457 questions have been decided, 237 records explain them, and of what the records assert, 1232 hold when Lion is run, 0 are broken, 629 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -462,6 +462,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity`](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) | `snapshot-invariant-db-as-of-grid-row-sound-new-file-consumer-scoping-and-single-policy-modularity-extension` | [Eliminate db/as-of snapshot pair surprise, scope new_file blast radius in affected, and consolidate overlapping policy modularity extensions](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) |
 | 2026-12-03 | [`policy-modularity-vitest-shared-config-and-playbook`](#policy-modularity-vitest-shared-config-and-playbook) | `modular-ast-policy-gates-and-canonical-playbook` | [Enforce modular policy architecture, AST-verified shared Vitest configs, and canonical anti-recurrence agent playbook](#policy-modularity-vitest-shared-config-and-playbook) |
 | 2026-12-03 | [`research-core-parity-and-history-day-cache`](#research-core-parity-and-history-day-cache) | `sync-research-core-parity-local-day-cache-and-spec-first-guideline` | [Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule](#research-core-parity-and-history-day-cache) |
+| 2026-12-03 | [`multi-package-spec-extraction-design`](#multi-package-spec-extraction-design) | `multi-package-spec-extraction-and-declarative-esm-barrels` | [Multi-package recursive spec extraction, declarative ESM barrels, and host-boundary ratchet](#multi-package-spec-extraction) |
 
 <a id="program-representation"></a>
 
@@ -10657,3 +10658,36 @@ Recorded 2026-12-03 in `history/notes/research-core-parity-and-history-day-cache
 - Holds when Lion is run: `history-fingerprint-keys-working-tree-local-day` is `keyed`. "Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4)."
 - Holds when Lion is run: rule `guidelines-spec-first-anti-workaround-rule` holds. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
 - Holds when Lion is run: `guidelines-codify-spec-first-anti-workaround` is `documented`. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
+
+<a id="multi-package-spec-extraction-design"></a>
+
+## multi-package-spec-extraction-design
+
+Now: `multi-package-spec-extraction-and-declarative-esm-barrels`.
+
+- 2026-12-03 `multi-package-spec-extraction-design`: `multi-package-spec-extraction-and-declarative-esm-barrels` over `flat-specs-and-manual-exclusions`, `runtime-dynamic-import-auto-discovery`: "Extend bun run extract to recursively discover specs/<pkg>/**/*.lion.json (preserving --changed and transitive fromSpec tracking), drive .gitattributes merge=lion-generated and biome.jsonc exclusions from a single policy/spec-targets.json manifest, synthesize declarative static ESM barrels and registries in extract-ts-core.ts and specs/lion-compiler.lion.json (verified by Stage 1 === Stage 2 === Stage 0 bootstrap), and enforce a per-package thin host-boundary ratchet with acyclic staged bootstrap in policy/invariants/outer-host-boundary.json." (`multi-package-spec-extraction.json`)
+
+<a id="multi-package-spec-extraction"></a>
+
+### Multi-package recursive spec extraction, declarative ESM barrels, and host-boundary ratchet
+
+Recorded 2026-12-03 in `history/notes/multi-package-spec-extraction.json`.
+
+**Context.** Before Milestone 1 of full-repo-spec-extraction, listSpecFiles only read flat specs/*.lion.json, .gitattributes did not mark spec-generated .ts targets as merge=lion-generated, biome.jsonc required manual exclusions for each non-core target, LionModuleSpec lacked declarative static ESM barrel/registry synthesis, and no policy invariant ratcheted outer-package host boundaries or staged bootstrap acyclicity.
+
+**Decision.** Extend bun run extract to recursively discover specs/<pkg>/**/*.lion.json (preserving --changed and transitive fromSpec tracking), drive .gitattributes merge=lion-generated and biome.jsonc exclusions from a single policy/spec-targets.json manifest, synthesize declarative static ESM barrels and registries in extract-ts-core.ts and specs/lion-compiler.lion.json (verified by Stage 1 === Stage 2 === Stage 0 bootstrap), and enforce a per-package thin host-boundary ratchet with acyclic staged bootstrap in policy/invariants/outer-host-boundary.json. Recursive specs/<pkg>/**/*.lion.json discovery and single policy/spec-targets.json manifest sync drive .gitattributes merge=lion-generated and biome.jsonc generated-target exclusions automatically. Declarative static ESM barrel and registry synthesis in extract-ts-core.ts and specs/lion-compiler.lion.json emits deterministic sorted ESM imports, re-exports, and array/record registries across outer packages. Per-package thin host-boundary policy ratchet in policy/invariants/outer-host-boundary.json enforces per-package pure/host ceilings and acyclic staged bootstrap across all 10 packages.
+
+**Consequences.** Every extracted TypeScript target across all 10 packages auto-resolves on git merge via merge=lion-generated, stays excluded from Biome without manual edits, supports declarative static ESM barrel synthesis with Stage 1 === Stage 2 === Stage 0 fixed-point parity, and is governed by a ratcheted per-package host-boundary policy invariant.
+
+**Alternatives considered.**
+
+- Keep flat specs/*.lion.json discovery and manual biome.jsonc / .gitattributes exclusions. Breaks down across 10 workspace packages, requires manual Biome/gitattributes edits per spec, and leaves handwritten outer barrels prone to merge conflicts.
+- Use runtime dynamic import() directory auto-discovery for all outer registries. 8 of 10 Lion workspace packages (80%) are statically bundled with tsdown, Vite, or bun build, which cannot bundle dynamic runtime import(variable) expressions.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `multi-package-spec-extraction-design`: `multi-package-spec-extraction-and-declarative-esm-barrels`. "Extend bun run extract to recursively discover specs/<pkg>/**/*.lion.json (preserving --changed and transitive fromSpec tracking), drive .gitattributes merge=lion-generated and biome.jsonc exclusions from a single policy/spec-targets.json manifest, synthesize declarative static ESM barrels and registries in extract-ts-core.ts and specs/lion-compiler.lion.json (verified by Stage 1 === Stage 2 === Stage 0 bootstrap), and enforce a per-package thin host-boundary ratchet with acyclic staged bootstrap in policy/invariants/outer-host-boundary.json."
+- Holds when Lion is run: rule `spec-target-manifest-single-source` holds. "Recursive specs/<pkg>/**/*.lion.json discovery and single policy/spec-targets.json manifest sync drive .gitattributes merge=lion-generated and biome.jsonc generated-target exclusions automatically."
+- Holds when Lion is run: `spec-target-manifest-sync` is `synced`. "Recursive specs/<pkg>/**/*.lion.json discovery and single policy/spec-targets.json manifest sync drive .gitattributes merge=lion-generated and biome.jsonc generated-target exclusions automatically."
+- Holds when Lion is run: `declarative-esm-barrel-synthesis` is `supported`. "Declarative static ESM barrel and registry synthesis in extract-ts-core.ts and specs/lion-compiler.lion.json emits deterministic sorted ESM imports, re-exports, and array/record registries across outer packages."
+- Holds when Lion is run: `outer-host-boundary-policy-ratchet` is `enforced`. "Per-package thin host-boundary policy ratchet in policy/invariants/outer-host-boundary.json enforces per-package pure/host ceilings and acyclic staged bootstrap across all 10 packages."

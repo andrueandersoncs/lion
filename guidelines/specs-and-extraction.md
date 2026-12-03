@@ -8,9 +8,9 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 ## What Is Generated vs. Handwritten
 
-- **Generated from `specs/*.lion.json`:** every file carrying the `// Generated from specs/...` header (132 non-test modules in `packages/core/src` plus `packages/metrics/src/lion-compiler.ts`). Generated `.ts` files and `specs/` are excluded from Biome (`biome.jsonc`) because the compiler emits canonical formatting deterministically.
-- **Handwritten TypeScript host boundary (`packages/core/src`):** only the 10 Effect service, error, type, and schema boundary files (`errors/evaluation.ts`, `schemas/*.ts`, `services/*.ts`, `types/evaluation.ts`) and test files (`*.test.ts`).
-- **Other packages:** `@lionlang/cli`, `@lionlang/repl`, `@lionlang/ui`, `@lionlang/site-runtime`, `@lionlang/history`, `@lionlang/metrics` (except `lion-compiler.ts`), and `@lionlang/typesafe-ai` are handwritten TypeScript.
+- **Generated from `specs/**/*.lion.json`:** every file carrying the `// Generated from specs/...` header across all packages (`specs/*.lion.json` and `specs/<pkg>/**/*.lion.json`). All generated targets are tracked in `policy/spec-targets.json`, which automatically synchronizes `.gitattributes` (`merge=lion-generated`) and Biome exclusions (`biome.jsonc`) on `bun run extract`.
+- **Declarative static ESM barrels & registries:** a spec with `barrel` (`entries`, `registries`) synthesizes deterministic static ESM imports, re-exports, and `array`/`record` registries across all 10 packages (including bundled `tsdown`/`vite`/`bun build` targets), collecting cross-spec `registerIn` entries automatically without handwritten barrel merge conflicts.
+- **Per-package thin host boundaries:** `policy/invariants/outer-host-boundary.json` classifies and ratchets pure-extractable and host/UI boundary counts across all 10 packages while enforcing acyclic Stage-0 bootstrap (`extract-ts-core.ts` and `extract-ts-barrel.ts` stay outside spec self-dependency).
 
 ## Commands and Iteration Loop
 
