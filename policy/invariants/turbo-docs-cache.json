@@ -1,0 +1,47 @@
+[
+  "begin",
+  [
+    "relation",
+    "turbo_docs_cache_task",
+    [
+      "task",
+      "caches_docs_output",
+      "cache_enabled",
+      "has_docs_model_input",
+      "has_history_releases_input"
+    ],
+    {
+      "certified": true,
+      "description": "Audit record of every turbo.json task that outputs generated files under docs/",
+      "key": ["task"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "turbo-docs-cache-missing-input",
+      "add `../../docs-model/**` and `../../history/releases/**` to `{subject}` inputs in `turbo.json` (or set `\"cache\": false`) so cached builds never restore stale docs"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "turbo-docs-cache-missing-input",
+      "?task",
+      "turbo task caches outputs under docs/ without declaring ../../docs-model/** in inputs"
+    ],
+    ["turbo_docs_cache_task", "?task", true, true, false, "?_"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "turbo-docs-cache-missing-input",
+      "?task",
+      "turbo task caches outputs under docs/ without declaring ../../history/releases/** in inputs"
+    ],
+    ["turbo_docs_cache_task", "?task", true, true, "?_", false]
+  ]
+]

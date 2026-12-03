@@ -8,7 +8,7 @@ import { Cause, Effect, Exit } from "effect";
 type Run = (
   program: unknown,
   environment: Record<string, unknown>,
-  options: { readonly database: unknown }
+  options?: { readonly database?: unknown }
 ) => Effect.Effect<unknown, unknown>;
 
 /** What the tools use of one version of the evaluator. */

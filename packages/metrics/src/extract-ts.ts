@@ -692,7 +692,7 @@ export const validateEmittedTypeScript = (
   return transpileCheckBun(code, target);
 };
 
-const checkCoreComplexityCeiling = (
+export const checkCoreComplexityCeiling = (
   code: string,
   target: string
 ): readonly string[] => {
@@ -702,7 +702,7 @@ const checkCoreComplexityCeiling = (
   const metrics = measureSource(target, code);
   if (metrics.worst.cyclomatic > CORE_COMPLEXITY_CEILING) {
     return [
-      `${target}: function "${metrics.worst.name}" has cyclomatic complexity ${metrics.worst.cyclomatic} (ceiling ${CORE_COMPLEXITY_CEILING})`,
+      `${target}: function "${metrics.worst.name}" has cyclomatic complexity ${metrics.worst.cyclomatic} (ceiling ${CORE_COMPLEXITY_CEILING}) — hint: flatten cond string-equality clauses so lion-compiler emits an O(1) lookup table, or split into smaller helpers`,
     ];
   }
   return [];
