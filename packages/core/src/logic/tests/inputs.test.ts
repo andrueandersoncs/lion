@@ -60,8 +60,6 @@ const fromEach = (facts: readonly unknown[], from: readonly string[]) =>
     return rows;
   });
 
-const OPTIONS = { timeout: 120_000 };
-
 describe("an algorithm input bound by another goal", () => {
   it.effect.prop(
     "gives the rows of the same call with each value written in",
@@ -92,8 +90,7 @@ describe("an algorithm input bound by another goal", () => {
           stdlib
         );
         expect(rows).toEqual(yield* fromEach(facts, from));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -162,8 +159,7 @@ describe("an algorithm input bound by another goal", () => {
             expected
           );
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -190,8 +186,7 @@ describe("an algorithm input bound by another goal", () => {
             computed: true,
           });
         }
-      }),
-    OPTIONS
+      })
   );
 });
 
@@ -274,7 +269,6 @@ describe("a host algorithm with several inputs", () => {
             [...new Set(expected.map(key))].sort()
           );
         }
-      }),
-    OPTIONS
+      })
   );
 });

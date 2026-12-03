@@ -18,6 +18,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
+import { scaledTestTimeoutMs } from "../../../../vitest.shared.ts";
 import {
   filterStagedHistoryRenames,
   historyFingerprint,
@@ -406,7 +407,7 @@ describe("a probe that runs a command", () => {
           );
         })
       ),
-    { arbitrary: { runs: 60 }, timeout: 300_000 }
+    { arbitrary: { runs: 60 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 });
 
@@ -533,7 +534,7 @@ describe("the observations of a build", () => {
           }
         })
       ),
-    { arbitrary: { runs: 60 }, timeout: 300_000 }
+    { arbitrary: { runs: 60 }, timeout: scaledTestTimeoutMs(300_000) }
   );
 
   it.prop(

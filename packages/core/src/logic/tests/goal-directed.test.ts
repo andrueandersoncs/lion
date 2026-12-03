@@ -369,8 +369,6 @@ describe("goal-directed queries", () => {
   );
 });
 
-const OPTIONS = { timeout: 120_000 };
-
 const questions = Arbitrary.array(ask, { minLength: 1, maxLength: 6 });
 
 describe("goal-directed queries over a model of claims", () => {
@@ -396,8 +394,7 @@ describe("goal-directed queries over a model of claims", () => {
             })
           ).toEqual(expected);
         }
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -411,8 +408,7 @@ describe("goal-directed queries over a model of claims", () => {
             database: new LogicDatabase({ goalDirected }),
           }).pipe(Effect.map(sorted));
         expect(yield* answer(true)).toEqual(yield* answer(false));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -432,8 +428,7 @@ describe("goal-directed queries over a model of claims", () => {
         const keys = (items: readonly unknown[]) =>
           items.map((item) => valueKey(item)).sort();
         expect(keys(rows.map(({ q }) => q))).toEqual(keys(disputedOf(world)));
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -461,7 +456,6 @@ describe("goal-directed queries over a model of claims", () => {
             })
           ).toEqual(expected);
         }
-      }),
-    OPTIONS
+      })
   );
 });

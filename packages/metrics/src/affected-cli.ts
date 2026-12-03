@@ -54,6 +54,7 @@ import {
   saveSpilledReachIndex,
 } from "./spine-reach.ts";
 import { logCheck, readPassedChecksForTree } from "./telemetry.ts";
+import { extractFailureHighlights as extractFailureHighlightsImpl } from "./vitest-failures.ts";
 
 export interface AffectedCliOptions {
   readonly against: string | undefined;
@@ -455,40 +456,12 @@ export const runWithConcurrency = async <T, R>(
   return results;
 };
 
-const ANSI_ESCAPE_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
-const FAIL_LINE_RE = /^\s*FAIL\s+(.+)$/;
-const REPLAY_LINE_RE = /^\s*Replay:\s*(\[[^\n]+\])\s*$/;
-const LINE_SPLIT_RE = /\r?\n/;
-
 /**
  * Extracts unique Vitest `FAIL` test headers and fast-check `Replay:` tokens
  * from command output (stripping ANSI escapes) so `affected --run` can surface
  * reproducible failure seeds in its final summary.
  */
-export const extractFailureHighlights = (
-  output: string
-): {
-  readonly failedTests: readonly string[];
-  readonly replays: readonly string[];
-} => {
-  const failedTests = new Set<string>();
-  const replays = new Set<string>();
-  const clean = output.replace(ANSI_ESCAPE_RE, "");
-  for (const line of clean.split(LINE_SPLIT_RE)) {
-    const failMatch = FAIL_LINE_RE.exec(line);
-    if (failMatch?.[1] !== undefined) {
-      failedTests.add(failMatch[1].trim());
-    }
-    const replayMatch = REPLAY_LINE_RE.exec(line);
-    if (replayMatch?.[1] !== undefined) {
-      replays.add(replayMatch[1].trim());
-    }
-  }
-  return {
-    failedTests: [...failedTests],
-    replays: [...replays],
-  };
-};
+export const extractFailureHighlights = extractFailureHighlightsImpl;
 
 const spawnAsync = (
   program: string,

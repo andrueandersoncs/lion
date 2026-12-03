@@ -244,7 +244,7 @@ const agrees = (outcome: Outcome, answer: Answer, value: unknown) => {
 /** What a find of the one value finds: the value when it fits. */
 const found = (fits: boolean, value: Json) => (fits ? [value] : []);
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 300 } };
+const OPTIONS = { arbitrary: { runs: 300 } };
 
 describe("a schema that asks about itself", () => {
   it.effect.prop(

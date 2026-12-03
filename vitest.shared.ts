@@ -69,6 +69,26 @@ export const computeSharedVitestConfig = (
 };
 
 /**
+ * Computes a host-load- and V8-trace-scaled Vitest timeout (ms) for tests or
+ * hooks whose base budget differs from `BASE_VITEST_TIMEOUT_MS` (120s).
+ */
+export const scaledTestTimeoutMs = (
+  baseMs: number,
+  loadAvg1m: number = loadavg()[0] ?? 0,
+  cpuCount: number = Math.max(1, cpus().length),
+  env: Readonly<Record<string, string | undefined>> = process.env
+): number => {
+  const envScale = Number(env.LION_TRACE_TIMEOUT_SCALE ?? 1);
+  return computeSharedVitestConfig(
+    loadAvg1m,
+    cpuCount,
+    baseMs,
+    MAX_LOAD_SCALE,
+    Number.isFinite(envScale) && envScale > 1 ? envScale : 1
+  ).testTimeout;
+};
+
+/**
  * Shared Vitest test options for all Lion workspaces.
  */
 export const sharedVitestTestConfig = (): SharedVitestConfig => {

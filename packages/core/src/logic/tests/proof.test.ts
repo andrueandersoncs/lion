@@ -25,8 +25,6 @@ import {
 import { ratio } from "@/numbers/exact";
 import { attempt } from "./programs";
 
-const OPTIONS = { timeout: 120_000 };
-
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
@@ -115,8 +113,7 @@ describe("rule induction and proof kernel", () => {
         const expected = !subtract && edgeLo >= targetLo;
         expect(proof.proved).toBe(expected);
         expect(valid).toBe(expected);
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -201,8 +198,7 @@ describe("rule induction and proof kernel", () => {
         const expected = baseLo >= targetLo;
         expect(proof.proved).toBe(expected);
         expect(valid).toBe(expected);
-      }),
-    OPTIONS
+      })
   );
 
   it.effect.prop(
@@ -295,8 +291,7 @@ describe("rule induction and proof kernel", () => {
             whyValid: true,
           },
         });
-      }),
-    OPTIONS
+      })
   );
 
   it.prop(

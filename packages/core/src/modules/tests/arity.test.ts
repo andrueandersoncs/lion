@@ -15,7 +15,7 @@ import { afterAll, beforeAll, vi } from "vitest";
 import { run } from "@/evaluation/evaluate";
 import { stdlib } from "@/modules";
 
-const OPTIONS = { timeout: 120_000, arbitrary: { runs: 300 } };
+const OPTIONS = { arbitrary: { runs: 300 } };
 
 const ANY = Number.POSITIVE_INFINITY;
 
@@ -349,8 +349,7 @@ describe("how many arguments a library function takes", {
             }
           }
         }
-      }),
-    { timeout: 120_000 }
+      })
   );
 });
 

@@ -76,6 +76,11 @@ import {
   writeFileAtomic,
 } from "../reach.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import {
+  extractVitestJsonFailures,
+  formatCommandFailureTail,
+  formatVitestFailureReport,
+} from "../vitest-failures.ts";
 import { between, element, word } from "./generators.ts";
 
 /** The evaluator of the working tree, loaded once. */
@@ -2086,6 +2091,131 @@ describe("load-aware affected concurrency and early pre-commit docs guard", () =
       });
     },
     { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "extractVitestJsonFailures and formatVitestFailureReport bound failure counts and lines, handle suite crashes, strip ANSI, and round-trip FAIL and Replay tokens",
+    {
+      failedCount: between(1, 14),
+      maxFailures: between(1, 6),
+      maxMessageLines: between(1, 4),
+      passedCount: between(0, 5),
+      seed: between(1, 999_999),
+      suite: word,
+      withSuiteCrash: boolean,
+    },
+    ({
+      failedCount,
+      maxFailures,
+      maxMessageLines,
+      passedCount,
+      seed,
+      suite,
+      withSuiteCrash,
+    }) => {
+      const rootDir = "/repo/root";
+      const replayToken = `[0,"${seed}",0,0,[0,0],"PropertyError"]`;
+      const assertions = [
+        ...Array.from({ length: passedCount }, (_, idx) => ({
+          failureMessages: [],
+          fullName: `passing-${idx}`,
+          status: "passed",
+        })),
+        ...Array.from({ length: failedCount }, (_, idx) => ({
+          failureMessages: [
+            `\u001b[31mError: failed-${idx}\u001b[39m\nline-2-${idx}\nline-3-${idx}\nline-4-${idx}\nline-5-${idx}\n\u001b[33mReplay: ${replayToken}\u001b[39m`,
+          ],
+          fullName: `failing-${idx}`,
+          status: "failed",
+        })),
+      ];
+      const testResults: unknown[] = [
+        {
+          assertionResults: assertions,
+          name: `${rootDir}/packages/core/src/tests/${suite}.test.ts`,
+          status: "failed",
+        },
+      ];
+      if (withSuiteCrash) {
+        testResults.push({
+          assertionResults: [],
+          message: "\u001b[31mSyntaxError: boom\u001b[39m\nsecond line",
+          name: `${rootDir}/packages/core/src/tests/crash-${suite}.test.ts`,
+          status: "failed",
+        });
+      }
+      const expectedTotal = failedCount + (withSuiteCrash ? 1 : 0);
+      const summary = extractVitestJsonFailures(
+        { testResults },
+        { maxFailures, maxMessageLines, rootDir }
+      );
+      expect(summary.totalFailed).toBe(expectedTotal);
+      expect(summary.failures.length).toBe(
+        Math.min(expectedTotal, maxFailures)
+      );
+      expect(summary.replays).toContain(replayToken);
+      for (const entry of summary.failures) {
+        expect(entry.file.startsWith(rootDir)).toBe(false);
+        expect(entry.messages.length).toBeLessThanOrEqual(maxMessageLines);
+        for (const msg of entry.messages) {
+          expect(msg.includes("\u001b[")).toBe(false);
+        }
+      }
+      const lines = formatVitestFailureReport(summary);
+      const joined = lines.join("\n");
+      const highlights = extractFailureHighlights(joined);
+      expect(highlights.failedTests.length).toBe(summary.failures.length);
+      expect(highlights.replays).toContain(replayToken);
+      const overflow = expectedTotal - summary.failures.length;
+      if (overflow > 0) {
+        expect(lines.at(-1)).toContain(`... and ${overflow} more failing test`);
+      } else {
+        expect(lines.some((line) => line.includes("... and "))).toBe(false);
+      }
+    },
+    { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "formatCommandFailureTail bounds non-empty ANSI-stripped lines and refusedMap surfaces structured failures for extractFailureHighlights",
+    {
+      folder: word,
+      lineCount: between(1, 20),
+      maxLines: between(1, 10),
+      seed: between(1, 999_999),
+      testName: word,
+    },
+    ({ folder, lineCount, maxLines, seed, testName }) => {
+      const rawOutput = Array.from(
+        { length: lineCount },
+        (_, idx) => `\u001b[31mline-${idx}\u001b[39m\n   `
+      ).join("\n");
+      const tail = formatCommandFailureTail(rawOutput, maxLines);
+      expect(tail.length).toBe(Math.min(lineCount, maxLines));
+      expect(tail.at(-1)).toBe(`  line-${lineCount - 1}`);
+      for (const line of tail) {
+        expect(line.includes("\u001b[")).toBe(false);
+      }
+
+      const replay = `[0,"${seed}",0,0,[0,0],"Fail"]`;
+      const refused = refusedMap([
+        {
+          failures: [
+            `  FAIL packages/${folder}/src/tests/a.test.ts > ${testName}`,
+            `    Replay: ${replay}`,
+          ],
+          folder: `packages/${folder}`,
+          passed: false,
+        },
+      ]);
+      expect(refused).toBeDefined();
+      const extracted = extractFailureHighlights(refused ?? "");
+      expect(extracted.failedTests).toContain(
+        `packages/${folder}/src/tests/a.test.ts > ${testName}`
+      );
+      expect(extracted.replays).toContain(replay);
+    },
+    { arbitrary: { runs: 40 } }
   );
 
   it.prop(

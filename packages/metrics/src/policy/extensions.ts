@@ -8,7 +8,9 @@
  */
 import { compositeVitestTsconfigExtension } from "./composite-vitest-tsconfig.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
+import { unscaledTestTimeoutExtension } from "./unscaled-test-timeout.ts";
 
 export const POLICY_EXTENSIONS: readonly PolicyExtensionSpec[] = [
   compositeVitestTsconfigExtension,
+  unscaledTestTimeoutExtension,
 ];

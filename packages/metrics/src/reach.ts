@@ -44,6 +44,11 @@ import {
   scaleTestTimeout as scaleTestTimeoutImpl,
   traceTimeoutScale as traceTimeoutScaleImpl,
 } from "./timeout.ts";
+import {
+  extractVitestJsonFailures,
+  formatCommandFailureTail,
+  formatVitestFailureReport,
+} from "./vitest-failures.ts";
 
 /** Where the map and the traces it is built from are kept. */
 export const REACH = join(REPOSITORY, "out/reach");
@@ -425,7 +430,11 @@ const traceVitest = (
   folder: string,
   log: (line: string) => void,
   files?: readonly string[]
-): { readonly passed: boolean; readonly reached: Reached[] } => {
+): {
+  readonly failures: readonly string[];
+  readonly passed: boolean;
+  readonly reached: Reached[];
+} => {
   const name = folder.split("/")[1] as string;
   const traces = join(REACH, name);
   rmSync(traces, { force: true, recursive: true });
@@ -457,16 +466,39 @@ const traceVitest = (
   );
   const scope =
     files !== undefined && files.length > 0 ? ` (${files.length} files)` : "";
+  const passed = ran.status === 0;
   log(
-    `${folder}: vitest${scope} ${ran.status === 0 ? "passed" : "failed"} in ${Math.round((Date.now() - started) / 1000)} s`
+    `${folder}: vitest${scope} ${passed ? "passed" : "failed"} in ${Math.round((Date.now() - started) / 1000)} s`
   );
   const durations = new Map<string, number>();
+  let parsedReport: VitestReport | undefined;
   if (existsSync(report)) {
-    const results = JSON.parse(readFileSync(report, "utf8")) as VitestReport;
-    for (const result of results.testResults) {
-      durations.set(result.name, (result.endTime - result.startTime) / 1000);
+    try {
+      parsedReport = JSON.parse(readFileSync(report, "utf8")) as VitestReport;
+      for (const result of parsedReport.testResults ?? []) {
+        durations.set(result.name, (result.endTime - result.startTime) / 1000);
+      }
+    } catch {
+      // Fall back to stderr/stdout failure tail if Vitest crashed mid-report.
     }
   }
+  const failures: readonly string[] = passed
+    ? []
+    : (() => {
+        const jsonSummary = extractVitestJsonFailures(parsedReport, {
+          rootDir: root,
+        });
+        const formatted =
+          jsonSummary.totalFailed > 0
+            ? formatVitestFailureReport(jsonSummary)
+            : formatCommandFailureTail(
+                [ran.stderr ?? "", ran.stdout ?? ""].filter(Boolean).join("\n")
+              );
+        for (const line of formatted) {
+          log(line);
+        }
+        return formatted;
+      })();
   const exists = (path: string) => existsSync(join(root, path));
   const commonDir = gitCommonDir(root);
   const reached = readdirSync(traces)
@@ -484,7 +516,7 @@ const traceVitest = (
         commonDir
       );
     });
-  return { passed: ran.status === 0, reached };
+  return { failures, passed, reached };
 };
 
 /**
@@ -493,12 +525,23 @@ const traceVitest = (
  * map lacks is never picked. Nothing when every run passed.
  */
 export const refusedMap = (
-  runs: readonly { readonly folder: string; readonly passed: boolean }[]
+  runs: readonly {
+    readonly failures?: readonly string[];
+    readonly folder: string;
+    readonly passed: boolean;
+  }[]
 ): string | undefined => {
-  const failed = runs.filter((run) => !run.passed).map((run) => run.folder);
+  const failedRuns = runs.filter((run) => !run.passed);
+  const failed = failedRuns.map((run) => run.folder);
+  const details = failedRuns
+    .filter((run) => (run.failures?.length ?? 0) > 0)
+    .map((run) => `${run.folder}:\n${(run.failures ?? []).join("\n")}`);
   return failed.length === 0
     ? undefined
-    : `The tests of ${failed.join(", ")} failed, so the map would lack what their failing files reached. No map was written: make the tests pass, with nothing else running, and map again.`;
+    : [
+        `The tests of ${failed.join(", ")} failed, so the map would lack what their failing files reached. No map was written: make the tests pass, with nothing else running, and map again.`,
+        ...details,
+      ].join("\n");
 };
 
 /** Runs one command of a test script, and gives its record: a check every change reaches. */
@@ -507,7 +550,11 @@ const timeCommand = (
   folder: string,
   command: string,
   log: (line: string) => void
-): { readonly passed: boolean; readonly reached: Reached } => {
+): {
+  readonly failures: readonly string[];
+  readonly passed: boolean;
+  readonly reached: Reached;
+} => {
   const started = Date.now();
   const ran = spawnSync("sh", ["-c", command], {
     cwd: join(root, folder),
@@ -518,7 +565,16 @@ const timeCommand = (
   log(
     `${folder}: ${command} ${passed ? "passed" : "failed"} in ${Math.round(seconds)} s`
   );
+  const failures = passed
+    ? []
+    : formatCommandFailureTail(
+        [ran.stderr ?? "", ran.stdout ?? ""].filter(Boolean).join("\n")
+      );
+  for (const line of failures) {
+    log(line);
+  }
   return {
+    failures,
     passed,
     reached: {
       package: folder,
@@ -719,11 +775,19 @@ export const mapReachChanged = (
     byFolder.set(folder, list);
   }
   const updated: Reached[] = [];
-  const runs: { folder: string; passed: boolean }[] = [];
+  const runs: {
+    readonly failures?: readonly string[];
+    readonly folder: string;
+    readonly passed: boolean;
+  }[] = [];
   for (const folder of [...byFolder.keys()].sort()) {
     const relFiles = (byFolder.get(folder) ?? []).sort();
     const traced = traceVitest(root, folder, log, relFiles);
-    runs.push({ folder, passed: traced.passed });
+    runs.push({
+      failures: traced.failures,
+      folder,
+      passed: traced.passed,
+    });
     updated.push(...traced.reached);
   }
   const refused = refusedMap(runs);
@@ -892,12 +956,20 @@ export const mapReach = (
 
   const { commands, vitestFolders } = partitionPackageTasks(specs);
   const tests: Reached[] = [];
-  const runs: { folder: string; passed: boolean }[] = [];
+  const runs: {
+    readonly failures?: readonly string[];
+    readonly folder: string;
+    readonly passed: boolean;
+  }[] = [];
 
   // Phase 1: run fast non-Vitest commands first so failures surface in seconds.
   for (const { command, folder } of commands) {
     const checked = timeCommand(root, folder, command, log);
-    runs.push({ folder: `${folder} (${command})`, passed: checked.passed });
+    runs.push({
+      failures: checked.failures,
+      folder: `${folder} (${command})`,
+      passed: checked.passed,
+    });
     tests.push(checked.reached);
   }
   const commandRefused = refusedMap(runs);
@@ -922,7 +994,11 @@ export const mapReach = (
   }
   for (const folder of toTrace) {
     const traced = traceVitest(root, folder, log);
-    runs.push({ folder, passed: traced.passed });
+    runs.push({
+      failures: traced.failures,
+      folder,
+      passed: traced.passed,
+    });
     tests.push(...traced.reached);
     if (traced.passed) {
       savePackageCheckpoint({ commit, folder, reached: traced.reached });
