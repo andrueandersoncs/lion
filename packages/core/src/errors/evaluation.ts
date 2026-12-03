@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { sameValue, show } from "@/logic/terms";
+import { namedBinding, sameValue, show } from "@/logic/terms";
 import { isSpecialFormName } from "@/schemas/evaluation";
 import { ExactExpressionSchema } from "@/schemas/lion-expression";
 
@@ -158,6 +158,17 @@ export const asString = (name: string) =>
   `To mean the string itself, write ["quote", "${name}"].`;
 
 /**
+ * Describes a bound name (relation, schema, function, or logic variable)
+ * alongside how to quote it when the string itself may have been meant.
+ */
+export const asNamedString = (value: unknown): string | undefined => {
+  const named = namedBinding(value);
+  return named === undefined
+    ? undefined
+    : `the ${named[0]} "${named[1]}". ${asString(named[1])}`;
+};
+
+/**
  * Raised when a program breaks a rule of Lion: by relations, rules, facts,
  * and queries, and by a call that gives a function the wrong number of
  * arguments.
@@ -260,10 +271,15 @@ export const wrongArgument = (
   at: number,
   expected: string,
   got: unknown
-) =>
-  new LogicError({
-    message: `${show(fn)} takes ${expected} as argument ${at + 1} but got ${show(got)}.`,
+) => {
+  const named =
+    expected === "a string" || expected.startsWith("a string ")
+      ? asNamedString(got)
+      : undefined;
+  return new LogicError({
+    message: `${show(fn)} takes ${expected} as argument ${at + 1} but got ${named ?? `${show(got)}.`}`,
   });
+};
 
 /** Failures that steer evaluation, which pass out of a call as they are. */
 const STEERING = new WeakSet<object>();

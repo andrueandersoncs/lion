@@ -344,6 +344,19 @@ const lambdaForm = ({ body, parameters, returns, written }: LambdaInfo) =>
 export const nameOf = (fn: unknown): string | undefined =>
   (typeof fn) === "function" ? (((RELATIONS.get(fn))?.name ?? (SCHEMAS.get(fn))?.name) ?? FUNCTION_NAMES.get(fn)) : undefined;
 
+/** The kind and name of a bound value (logic variable, relation, schema, or named function), if it has one. */
+export const namedBinding = (value: unknown): readonly [string, string] | undefined => {
+  if (value instanceof LogicVariable) {
+    return ["logic variable", `?${value.name}`];
+  }
+  const name = nameOf(value);
+  if (name === undefined) {
+    return undefined;
+  }
+  const kind = relationOf(value) !== undefined ? "relation" : (schemaOf(value) !== undefined ? "schema" : "function");
+  return [kind, name];
+};
+
 const writeFunction = (fn: LionFunction, writer: Writer, callee?: unknown): unknown => {
   const name = nameOf(fn);
   if (name !== undefined) {

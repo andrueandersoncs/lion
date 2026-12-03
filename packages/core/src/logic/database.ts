@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { asString, computedAddedTo, inventsIntoAggregate, type LogicError, logicError, producedNonData, type ResourceLimitError, takes } from "@/errors/evaluation";
+import { asNamedString, computedAddedTo, inventsIntoAggregate, type LogicError, logicError, producedNonData, type ResourceLimitError, takes } from "@/errors/evaluation";
 import { madeNow } from "@/evaluation/environment";
 import { aggregateCall, aggregator, LATTICE_AGGREGATES } from "@/logic/aggregates";
 import { aggregatesOf, type CompiledQuery, type CompiledRule, compileQuery, compileRule, compiling, equalityGoals, headsOf, isPlainRule, type Literal, questionPlans, whereTargetGoal, withMerge } from "@/logic/compile";
@@ -20,7 +20,7 @@ import { boundsGoal, proveGoal, sensitivityGoal } from "@/logic/proof";
 import { applyQueryOptions, type Assertion, assertionProblem, exampleOf, parseQueryOptions, validateRelationParts } from "@/logic/query-options";
 import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
 import { asked, components, dependencyEdges, equalityHome, type Flow, flowsOf, forbiddenQuestions, isOpaque, mentioned, reachableFrom, stronglyConnected } from "@/logic/strata";
-import { Atom, compareValues, type CustomMerge, type DeferredCall, getOrSet, isData, isForm, isGroundValue, type LionFunction, LogicForm, logicKey, LogicValue, LogicVariable, makeRelationValue, memoWeak, mergeKey, type MergeKind, mergeLabel, nameOf, pushMap, type RelationInfo, type RelationMetadata, relationOf, render, replaceVariables, schemaOf, show, termVariables, valueKey } from "@/logic/terms";
+import { Atom, compareValues, type CustomMerge, type DeferredCall, getOrSet, isData, isForm, isGroundValue, type LionFunction, LogicForm, logicKey, LogicValue, LogicVariable, makeRelationValue, memoWeak, mergeKey, type MergeKind, mergeLabel, pushMap, type RelationInfo, type RelationMetadata, render, replaceVariables, schemaOf, show, termVariables, valueKey } from "@/logic/terms";
 import { holdsUnknown } from "@/logic/weights";
 import { LionAskerService } from "@/services/asker";
 import { LionDatabaseService } from "@/services/database";
@@ -504,19 +504,9 @@ const groundTuple = (database: LogicDatabase, atom: Atom): Effect.Effect<Tuple, 
   return at < 0 ? Effect.succeed(atom.args) : logicError(factNotDataMessage((atom.relation.columns[at] as string), show(atom), atom.args[at]));
 })));
 
-/** The kind of function a name stands for. */
-const kindOf = (fn: unknown) => {
-  if (relationOf(fn) !== undefined) {
-    return "relation";
-  }
-  return schemaOf(fn) === undefined ? "function" : "schema";
-};
-
 /** What an argument is, when it is not data. A string that is a name is the usual cause: it evaluated to what it names, so the message says how to write the string itself. */
-const notData = (arg: unknown) => {
-  const [kind, name] = arg instanceof LogicVariable ? ["logic variable", `?${arg.name}`] : [kindOf(arg), nameOf(arg)];
-  return name === undefined ? `${show(arg)}, which ${(termVariables(arg)).length > 0 ? "waits for a logic variable" : "is not data"}.` : `the ${kind} "${name}". ${asString(name)}`;
-};
+const notData = (arg: unknown) =>
+  asNamedString(arg) ?? `${show(arg)}, which ${(termVariables(arg)).length > 0 ? "waits for a logic variable" : "is not data"}.`;
 
 /** Forgets what was derived. */
 const touch = (database: LogicDatabase) => {

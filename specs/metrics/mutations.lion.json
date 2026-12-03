@@ -11664,12 +11664,12 @@
             "core",
             [
               "quote",
-              "logic/database.ts"
+              "errors/evaluation.ts"
             ]
           ],
           "find": [
             "quote",
-            "asString(name)}`;"
+            "asString(named[1])}`;"
           ],
           "replace": [
             "quote",
@@ -11680,6 +11680,10 @@
             [
               "quote",
               "src/logic/tests/fact-data.test.ts"
+            ],
+            [
+              "quote",
+              "src/modules/tests/object-errors.test.ts"
             ]
           ]
         },

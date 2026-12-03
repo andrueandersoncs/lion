@@ -124,6 +124,7 @@
         ["quote", "effect/sync"],
         ["quote", "effect/try"],
         ["quote", "effect/void"],
+        ["quote", "func/raise"],
         ["quote", "map/clear!"],
         ["quote", "map/delete!"],
         ["quote", "map/entries"],
@@ -359,6 +360,43 @@
         "function.returnType": ["quote", "use \"returns\" instead of \"returnType\""],
         "function.exported": ["quote", "use \"export\" instead of \"exported\""],
         "constant.exported": ["quote", "use \"export\" instead of \"exported\""]
+      }
+    },
+    {
+      "name": "SPEC_SCHEMA_ALLOWED_ENUMS",
+      "export": true,
+      "type": "Readonly<Record<string, readonly string[]>>",
+      "runtimeOnly": true,
+      "value": {
+        "barrelRegistry.kind": ["array/make", ["quote", "array"], ["quote", "record"]],
+        "classMethod.kind": [
+          "array/make",
+          ["quote", "constructor"],
+          ["quote", "get"],
+          ["quote", "method"],
+          ["quote", "set"]
+        ],
+        "constant.numericMode": ["array/make", ["quote", "bigint"], ["quote", "number"]],
+        "function.numericMode": ["array/make", ["quote", "bigint"], ["quote", "number"]],
+        "module.numericMode": ["array/make", ["quote", "bigint"], ["quote", "number"]],
+        "module.tier": ["array/make", ["quote", "compiled-module"], ["quote", "verified-kernel"]],
+        "theorem.kind": ["array/make", ["quote", "calc"], ["quote", "invariant"], ["quote", "prove"]]
+      }
+    },
+    {
+      "name": "SPEC_SCHEMA_ENUM_HINTS",
+      "export": true,
+      "type": "Readonly<Record<string, string>>",
+      "runtimeOnly": true,
+      "value": {
+        "barrelRegistry.kind=list": ["quote", "use \"array\" instead of \"list\""],
+        "barrelRegistry.kind=map": ["quote", "use \"record\" instead of \"map\""],
+        "barrelRegistry.kind=object": ["quote", "use \"record\" instead of \"object\""],
+        "classMethod.kind=ctor": ["quote", "use \"constructor\" instead of \"ctor\""],
+        "classMethod.kind=getter": ["quote", "use \"get\" instead of \"getter\""],
+        "classMethod.kind=setter": ["quote", "use \"set\" instead of \"setter\""],
+        "module.tier=kernel": ["quote", "use \"verified-kernel\" instead of \"kernel\""],
+        "module.tier=module": ["quote", "use \"compiled-module\" instead of \"module\""]
       }
     },
     {
@@ -726,9 +764,100 @@
           [".call", ["global", "Object"], "keys", "rec"],
           [
             "block",
-            ["if", [".call", "allowed", "includes", "key"], ["continue"]],
-            ["define", "hintKey", ["template", "section", ["quote", "."], "key"]],
-            ["define", "explicitHint", ["index", "SPEC_SCHEMA_KEY_HINTS", "hintKey"]],
+            ["define", "fieldKey", ["template", "section", ["quote", "."], "key"]],
+            [
+              "if",
+              [".call", "allowed", "includes", "key"],
+              [
+                "block",
+                ["define", "allowedEnum", ["index", "SPEC_SCHEMA_ALLOWED_ENUMS", "fieldKey"]],
+                ["if", ["value/equals?", "allowedEnum", ["undefined"]], ["continue"]],
+                ["define", "enumVal", ["index", "rec", "key"]],
+                ["if", ["value/equals?", "enumVal", ["undefined"]], ["continue"]],
+                [
+                  "if",
+                  [
+                    "and",
+                    ["value/equals?", ["typeof", "enumVal"], ["quote", "string"]],
+                    [".call", "allowedEnum", "includes", "enumVal"]
+                  ],
+                  ["continue"]
+                ],
+                [
+                  "define",
+                  "enumHint",
+                  [
+                    "cond",
+                    [
+                      ["value/equals?", ["typeof", "enumVal"], ["quote", "string"]],
+                      ["index", "SPEC_SCHEMA_ENUM_HINTS", ["template", "fieldKey", ["quote", "="], "enumVal"]]
+                    ],
+                    ["else", ["undefined"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "enumSuffix",
+                  [
+                    "cond",
+                    [
+                      ["not", ["value/equals?", "enumHint", ["undefined"]]],
+                      ["template", ["quote", " ("], "enumHint", ["quote", ")"]]
+                    ],
+                    [
+                      "else",
+                      [
+                        "begin",
+                        [
+                          "define",
+                          "enumSuggestion",
+                          [
+                            "cond",
+                            [
+                              ["value/equals?", ["typeof", "enumVal"], ["quote", "string"]],
+                              ["nearestNameInSorted", "enumVal", "allowedEnum", 3]
+                            ],
+                            ["else", null]
+                          ]
+                        ],
+                        [
+                          "cond",
+                          [
+                            ["not", ["value/equals?", "enumSuggestion", null]],
+                            ["template", ["quote", " (did you mean \""], "enumSuggestion", ["quote", "\"?)"]]
+                          ],
+                          [
+                            "else",
+                            [
+                              "template",
+                              ["quote", " (allowed: "],
+                              [".call", "allowedEnum", "join", ["quote", ", "]],
+                              ["quote", ")"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "errors",
+                  "push",
+                  [
+                    "template",
+                    "where",
+                    ["quote", ": invalid "],
+                    "fieldKey",
+                    ["quote", " "],
+                    [".call", ["global", "JSON"], "stringify", "enumVal"],
+                    "enumSuffix"
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            ["define", "explicitHint", ["index", "SPEC_SCHEMA_KEY_HINTS", "fieldKey"]],
             [
               "if",
               ["not", ["value/equals?", "explicitHint", ["undefined"]]],

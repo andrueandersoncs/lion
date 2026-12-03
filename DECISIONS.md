@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 489 questions have been decided, 258 records explain them, and of what the records assert, 1341 hold when Lion is run, 0 are broken, 661 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 491 questions have been decided, 259 records explain them, and of what the records assert, 1345 hold when Lion is run, 0 are broken, 663 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -495,6 +495,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`docs-model-repo-semantic-3way-merge`](#docs-model-repo-semantic-3way-merge) | `lion-extracted-docs-model-semantic-merge` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 | 2026-12-03 | [`guideline-bullet-length-and-merge-safety-policy`](#guideline-bullet-length-and-merge-safety-policy) | `modular-docs-model-merge-safety-policy` | [Semantic 3-way merge for docs-model/repo/*.json and modular guideline bullet-length policy](#root-docs-model-semantic-merge) |
 | 2026-12-03 | [`neural-circuit-diagram-architecture`](#neural-circuit-diagram-architecture) | `declarative-circuit-scene-and-island` | [Declarative Neural Circuit Diagram compiler and <lion-circuit-diagram> island](#neural-circuit-diagram) |
+| 2026-12-03 | [`object-key-guard-and-binding-hints-design`](#object-key-guard-and-binding-hints-design) | `unified-string-key-guard-and-named-binding-hints` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
+| 2026-12-03 | [`spec-enum-validation-design`](#spec-enum-validation-design) | `table-driven-spec-enum-validation-and-fail-closed-emitters` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
 
 <a id="program-representation"></a>
 
@@ -11530,3 +11532,45 @@ Recorded 2026-12-03 in `history/notes/neural-circuit-diagram.json`.
 - Holds when Lion is run: rule `neural-circuit-diagram-declarative-invariant` holds. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
 - Holds when Lion is run: `declarative-neural-circuit-diagram` is `supported`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
 - Holds when Lion is run: `ui-island-data-and-action-bridge` is `supported`. "Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui."
+
+<a id="object-key-guard-and-binding-hints-design"></a>
+
+## object-key-guard-and-binding-hints-design
+
+Now: `unified-string-key-guard-and-named-binding-hints`.
+
+- 2026-12-03 `object-key-guard-and-binding-hints-design`: `unified-string-key-guard-and-named-binding-hints` over `uncaught-schema-defect-on-non-string-keys`, `duplicated-kind-formatting-per-module`: "unify bound-name formatting via namedBinding/asNamedString across database notData, wrongArgument (for string arguments), and object/* InvalidKeyError/InvalidPathError guards" (`spec-enum-and-object-key-guards.json`)
+
+<a id="spec-enum-and-object-key-guards"></a>
+
+### Fail-closed spec enum validation and string-key guards with binding hints
+
+Recorded 2026-12-03 in `history/notes/spec-enum-and-object-key-guards.json`.
+
+**Context.** Authoring the declarative Neural Circuit Diagram element and Lion programs surfaced two systemic gaps: (1) setting classMethod.kind to "getter" silently fell through in both Stage 0 and Stage 1 emitMethodSig to emit a regular method, breaking CustomElementRegistry.define only at browser runtime; (2) passing a bound relation name as an unquoted key to object/get crashed with an uncaught Effect Schema defect inside KeyNotFoundError, silently coerced in methodOf, and omitted the quote hint in invalidPath and string-expecting wrongArgument diagnostics.
+
+**Decision.** Add table-driven enum-value validation (SPEC_SCHEMA_ALLOWED_ENUMS / SPEC_SCHEMA_ENUM_HINTS) to specs/metrics/spec-grammar-rules.lion.json, fail closed in Stage 0 and Stage 1 emitMethodSig, enforce spec-invalid-enum-value in policy/invariants/spec-native-policy.json, and unify bound-name formatting via namedBinding/asNamedString across database notData, wrongArgument (for string arguments), and object/* InvalidKeyError/InvalidPathError guards.
+
+**Consequences.** Eliminates two recurring failure classes at the root: (1) invalid enum values in specs/**/*.lion.json fail immediately with actionable hints at extraction and policy check time instead of silently miscompiling; (2) non-string keys and shadowed relation/function names passed to object/* or string-taking stdlib functions fail with typed catchable errors and an explicit ["quote", name] fix instead of uncaught Schema defects or ambiguous messages.
+
+**Alternatives considered.**
+
+- Add one-off workarounds in individual UI specs and example programs without fixing the spec validator, compiler, or object/* module. Leaves the entire class of invalid spec enum values (such as classMethod.kind="getter" silently miscompiling to a plain method) and non-string keys in object/* (crashing object/get with an uncaught Effect Schema defect and hiding relation-shadowing hints across string-taking stdlib functions) open to recur.
+- Only check classMethod.kind in Stage 0 extract-ts-core.ts. Diverges from Stage 1 specs/lion-compiler.lion.json, omits the other six finite enum fields in LionModuleSpec, and fails to guard specs declaratively in Lion Datalog repo policy.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `spec-enum-validation-design`: `table-driven-spec-enum-validation-and-fail-closed-emitters`. "Add table-driven enum-value validation (SPEC_SCHEMA_ALLOWED_ENUMS / SPEC_SCHEMA_ENUM_HINTS) to specs/metrics/spec-grammar-rules.lion.json, fail closed in Stage 0 and Stage 1 emitMethodSig, enforce spec-invalid-enum-value in policy/invariants/spec-native-policy.json"
+- Stated, not checked by running Lion: decided `object-key-guard-and-binding-hints-design`: `unified-string-key-guard-and-named-binding-hints`. "unify bound-name formatting via namedBinding/asNamedString across database notData, wrongArgument (for string arguments), and object/* InvalidKeyError/InvalidPathError guards"
+- Holds when Lion is run: rule `spec-enum-validation-invariant` holds. "invalid enum values in specs/**/*.lion.json fail immediately with actionable hints at extraction and policy check time instead of silently miscompiling"
+- Holds when Lion is run: rule `object-string-key-guard-invariant` holds. "non-string keys and shadowed relation/function names passed to object/* or string-taking stdlib functions fail with typed catchable errors and an explicit ["quote", name] fix instead of uncaught Schema defects or ambiguous messages"
+- Holds when Lion is run: `spec-enum-validation-fail-closed` is `supported`. "invalid enum values in specs/**/*.lion.json fail immediately with actionable hints at extraction and policy check time"
+- Holds when Lion is run: `object-string-key-guard-and-binding-hints` is `supported`. "non-string keys and shadowed relation/function names passed to object/* or string-taking stdlib functions fail with typed catchable errors and an explicit ["quote", name] fix"
+
+<a id="spec-enum-validation-design"></a>
+
+## spec-enum-validation-design
+
+Now: `table-driven-spec-enum-validation-and-fail-closed-emitters`.
+
+- 2026-12-03 `spec-enum-validation-design`: `table-driven-spec-enum-validation-and-fail-closed-emitters` over `silent-method-kind-fallthrough`, `stage0-only-kind-check`: "Add table-driven enum-value validation (SPEC_SCHEMA_ALLOWED_ENUMS / SPEC_SCHEMA_ENUM_HINTS) to specs/metrics/spec-grammar-rules.lion.json, fail closed in Stage 0 and Stage 1 emitMethodSig, enforce spec-invalid-enum-value in policy/invariants/spec-native-policy.json" (`spec-enum-and-object-key-guards.json`)

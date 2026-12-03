@@ -25,7 +25,7 @@ export const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = { "Array": "u
 
 export const JS_RESERVED_KEYWORD_HINTS: Readonly<Record<string, string>> = { "case": "use [\"switch\", expr, [caseVal, body], [\"default\", fallback]]", "catch": "use [\"try\", body, \"err\", handler]", "class": "declare classes via the spec's top-level \"classes\" array", "const": "use [\"define\", name, value]", "debugger": "not supported in Lion specs", "default": "use [\"default\", body] inside a [\"switch\", ...] branch", "delete": "use [\"object/remove\", obj, key] or [\"map/delete!\", m, k]", "do": "use [\"while\", cond, body]", "else": "use [\"else\", value] inside [\"cond\", ...] or 4-arg [\"if\", test, then, else]", "enum": "declare union types via the spec's top-level \"types\" map", "export": "set \"export\": true on the spec function/constant entry", "extends": "declare inheritance in the spec's top-level \"classes\" or \"interfaces\" metadata", "finally": "use [\"try\", body, \"err\", handler]", "function": "use [\"lambda\", [params...], body] or [\"ts/fn\", [params...], body]", "implements": "declare interface conformance in the spec's top-level \"classes\" metadata", "import": "declare imports in the spec's top-level \"imports\" array", "interface": "declare interfaces in the spec's top-level \"interfaces\" map", "package": "not a valid Lion spec operator", "private": "set \"export\": false on the spec function/constant entry", "protected": "not a valid Lion spec operator", "public": "set \"export\": true on the spec function/constant entry", "static": "declare static members via the spec's top-level \"classes\" metadata", "var": "use [\"let\", name, value] for mutable bindings or [\"define\", name, value] for const", "void": "use [\"undefined\"] instead of void", "with": "not supported in strict TypeScript" };
 
-export const EXTRA_SLASH_OPERATORS: readonly string[] = ["array/pop!", "array/push!", "array/set!", "array/sort-by", "bigint/from", "effect/fail", "effect/flatMap", "effect/forEach", "effect/gen", "effect/gen-self", "effect/map", "effect/succeed", "effect/suspend", "effect/sync", "effect/try", "effect/void", "map/clear!", "map/delete!", "map/entries", "map/from", "map/get", "map/has?", "map/keys", "map/new", "map/set!", "map/size", "map/values", "number/fromBigint", "number/isFinite", "number/isSafeInteger", "object/spread", "set/add!", "set/delete!", "set/from", "set/has?", "set/new", "set/size", "set/values", "ts/async-lambda", "ts/await", "ts/bigint", "ts/call", "ts/call-t", "ts/fn", "ts/gen", "ts/inst", "ts/opt-call", "ts/opt-index", "ts/opt-mcall", "ts/satisfies", "weakmap/new"];
+export const EXTRA_SLASH_OPERATORS: readonly string[] = ["array/pop!", "array/push!", "array/set!", "array/sort-by", "bigint/from", "effect/fail", "effect/flatMap", "effect/forEach", "effect/gen", "effect/gen-self", "effect/map", "effect/succeed", "effect/suspend", "effect/sync", "effect/try", "effect/void", "func/raise", "map/clear!", "map/delete!", "map/entries", "map/from", "map/get", "map/has?", "map/keys", "map/new", "map/set!", "map/size", "map/values", "number/fromBigint", "number/isFinite", "number/isSafeInteger", "object/spread", "set/add!", "set/delete!", "set/from", "set/has?", "set/new", "set/size", "set/values", "ts/async-lambda", "ts/await", "ts/bigint", "ts/call", "ts/call-t", "ts/fn", "ts/gen", "ts/inst", "ts/opt-call", "ts/opt-index", "ts/opt-mcall", "ts/satisfies", "weakmap/new"];
 
 const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
 
@@ -40,6 +40,10 @@ export const EMPTY_GENERIC_COLLECTIONS: Readonly<Record<string, string>> = { "Ma
 export const SPEC_SCHEMA_ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = { "barrel": ["entries", "registries"], "barrelEntry": ["export", "from", "key", "reExportNames", "reExportTypeNames", "registry"], "barrelRegistry": ["doc", "kind", "name", "type"], "class": ["abstract", "afterFunctions", "doc", "export", "extends", "fields", "implements", "methods", "name", "typeParams"], "classField": ["doc", "init", "modifiers", "name", "optional", "type"], "classMethod": ["async", "body", "doc", "generator", "kind", "localNames", "modifiers", "name", "params", "returns", "runtimeOnly", "typeParams"], "constant": ["afterFunctions", "doc", "export", "mutable", "name", "numericMode", "runtimeOnly", "type", "value"], "function": ["async", "body", "doc", "export", "functionDecl", "generator", "localNames", "name", "nullAsUndefined", "numericMode", "params", "returns", "runtimeOnly", "typeParams"], "import": ["from", "fromSpec", "lionAliases", "names", "typeNames"], "module": ["barrel", "classes", "constants", "description", "dynamicTypes", "exportNames", "fileDirectives", "functions", "imports", "interfaces", "module", "numericMode", "reExports", "registerIn", "statements", "target", "theorems", "tier", "types"], "reExport": ["from", "names", "typeNames"], "registerIn": ["barrel", "export", "key", "reExportNames", "reExportTypeNames", "registry"], "theorem": ["goal", "kind", "name", "spec"] };
 
 export const SPEC_SCHEMA_KEY_HINTS: Readonly<Record<string, string>> = { "import.default": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a default import", "import.namespace": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a namespace import", "theorem.quantified": "use \"goal\" for theorem statements (e.g. [\"not\", [\"exists\", [...], ...]])", "theorem.statement": "use \"goal\" instead of \"statement\"", "function.returnType": "use \"returns\" instead of \"returnType\"", "function.exported": "use \"export\" instead of \"exported\"", "constant.exported": "use \"export\" instead of \"exported\"" };
+
+export const SPEC_SCHEMA_ALLOWED_ENUMS: Readonly<Record<string, readonly string[]>> = { "barrelRegistry.kind": ["array", "record"], "classMethod.kind": ["constructor", "get", "method", "set"], "constant.numericMode": ["bigint", "number"], "function.numericMode": ["bigint", "number"], "module.numericMode": ["bigint", "number"], "module.tier": ["compiled-module", "verified-kernel"], "theorem.kind": ["calc", "invariant", "prove"] };
+
+export const SPEC_SCHEMA_ENUM_HINTS: Readonly<Record<string, string>> = { "barrelRegistry.kind=list": "use \"array\" instead of \"list\"", "barrelRegistry.kind=map": "use \"record\" instead of \"map\"", "barrelRegistry.kind=object": "use \"record\" instead of \"object\"", "classMethod.kind=ctor": "use \"constructor\" instead of \"ctor\"", "classMethod.kind=getter": "use \"get\" instead of \"getter\"", "classMethod.kind=setter": "use \"set\" instead of \"setter\"", "module.tier=kernel": "use \"verified-kernel\" instead of \"kernel\"", "module.tier=module": "use \"compiled-module\" instead of \"module\"" };
 
 const SUPPORTED_SPEC_OPERATOR_SET: ReadonlySet<string> = new Set(SUPPORTED_SPEC_OPERATORS);
 
@@ -114,11 +118,30 @@ const checkObjectKeys = (section: string, where: string, obj: unknown, errors: s
   const rec = obj as Record<string, unknown>;
   for (const key of Object.keys(rec)) {
     {
+      const fieldKey = `${section}.${key}`;
       if (allowed.includes(key)) {
-        continue;
+        {
+          const allowedEnum = SPEC_SCHEMA_ALLOWED_ENUMS[fieldKey];
+          if (allowedEnum === undefined) {
+            continue;
+          }
+          const enumVal = rec[key];
+          if (enumVal === undefined) {
+            continue;
+          }
+          if (((typeof enumVal) === "string") && allowedEnum.includes(enumVal)) {
+            continue;
+          }
+          const enumHint = (typeof enumVal) === "string" ? SPEC_SCHEMA_ENUM_HINTS[`${fieldKey}=${enumVal}`] : undefined;
+          const enumSuffix = enumHint !== undefined ? ` (${enumHint})` : (() => {
+  const enumSuggestion = (typeof enumVal) === "string" ? nearestNameInSorted(enumVal, allowedEnum, 3) : null;
+  enumSuggestion !== null ? ` (did you mean "${enumSuggestion}"?)` : ` (allowed: ${allowedEnum.join(", ")})`;
+})();
+          errors.push(`${where}: invalid ${fieldKey} ${JSON.stringify(enumVal)}${enumSuffix}`);
+          continue;
+        }
       }
-      const hintKey = `${section}.${key}`;
-      const explicitHint = SPEC_SCHEMA_KEY_HINTS[hintKey];
+      const explicitHint = SPEC_SCHEMA_KEY_HINTS[fieldKey];
       if (explicitHint !== undefined) {
         {
           errors.push(`${where}: unknown ${section} key "${key}" (${explicitHint})`);

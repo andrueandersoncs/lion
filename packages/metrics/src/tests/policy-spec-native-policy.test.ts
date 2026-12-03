@@ -54,12 +54,39 @@ describe("spec-native Lion Datalog policy queries", () => {
           theorems: [],
           tier: "compiled-module",
         });
+        const badEnumSpec = atomsForLionSpec("specs/ui/bad-enum.lion.json", {
+          classes: [
+            {
+              methods: [
+                {
+                  body: ["return", 1],
+                  kind: "getter" as unknown as "get",
+                  name: fnName,
+                  params: [],
+                  returns: "number",
+                },
+              ],
+              name: "BadEl",
+            },
+          ],
+          description: "bad enum",
+          functions: [],
+          module: "bad-enum",
+          target: `packages/ui/src/${targetSlug}-enum.ts`,
+          theorems: [],
+          tier: "compiled-module",
+        });
 
         const report = yield* evaluateRepoPolicy(
           lion,
           policyProgram,
           emptyFacts({
-            extraAtoms: [...dupSpecA, ...dupSpecB, ...badCoreSpec],
+            extraAtoms: [
+              ...dupSpecA,
+              ...dupSpecB,
+              ...badCoreSpec,
+              ...badEnumSpec,
+            ],
             workspacePkgs: [],
           })
         );
@@ -69,6 +96,7 @@ describe("spec-native Lion Datalog policy queries", () => {
         expect(kinds.has("spec-duplicate-target")).toBe(true);
         expect(kinds.has("spec-dangling-register-in")).toBe(true);
         expect(kinds.has("spec-core-forbidden-io")).toBe(true);
+        expect(kinds.has("spec-invalid-enum-value")).toBe(true);
       }),
     { arbitrary: { runs: 10 } }
   );

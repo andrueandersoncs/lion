@@ -6,7 +6,7 @@
  */
 
 import { Effect, flow, Record, Schema } from "effect";
-import { ArithmeticError, atLeast, KeyNotFoundError, type LogicError, logicError, takes } from "@/errors/evaluation";
+import { ArithmeticError, asNamedString, atLeast, KeyNotFoundError, type LogicError, logicError, takes } from "@/errors/evaluation";
 import { readJson } from "@/evaluation/reading";
 import { show as written } from "@/logic/terms";
 import { combining, over, overEffect } from "@/modules/lib/shared";
@@ -33,8 +33,14 @@ const failObjError = (tag: string, fields: Record<string, unknown>, message: str
 const notAnObject = (actual: unknown) =>
   failObjError("NotAnObjectError", { actual }, `Expected an object, but found ${show(actual)}.`);
 
+const nonString = (value: unknown): string =>
+  asNamedString(value) ?? `${show(value)}.`;
+
+const invalidKey = (key: unknown) =>
+  failObjError("InvalidKeyError", { key }, `A key must be a string, but found ${nonString(key)}`);
+
 const invalidPath = (path: unknown) =>
-  failObjError("InvalidPathError", { path }, `A path must be a string such as "a.b.0", but found ${show(path)}.`);
+  failObjError("InvalidPathError", { path }, `A path must be a string such as "a.b.0", but found ${nonString(path)}`);
 
 const pathTraversal = (path: string, key: string, current: unknown) =>
   failObjError("PathTraversalError", { current, key, path }, `Cannot follow "${path}" at "${key}": ${show(current)} has no such key.`);
@@ -84,7 +90,10 @@ const methodOf = (obj: unknown, key: unknown) => {
   if (hasNoMethods(obj)) {
     return notAnObject(obj);
   }
-  const method = ((obj as Record<string, unknown>))[(key as string)];
+  if ((typeof key) !== "string") {
+    return invalidKey(key);
+  }
+  const method = ((obj as Record<string, unknown>))[key];
   if ((typeof method) !== "function") {
     return failObjError("NotAFunctionError", { "actual": method, "key": key as string }, `"${key as string}" is not a method; it is ${show(method)}.`);
   }
@@ -138,9 +147,12 @@ const Entries = Schema.Record(Schema.String, Schema.Unknown);
 
 const NUMERIC_KEY_REGEX = /^\d+$/;
 
-export const module = { "symbol": Symbol("object"), "get": takes([2, 3], ((obj: unknown, key: string, ...missing: unknown[]): Effect.Effect<unknown, ObjectModuleError> => {
+export const module = { "symbol": Symbol("object"), "get": takes([2, 3], ((obj: unknown, key: unknown, ...missing: unknown[]): Effect.Effect<unknown, ObjectModuleError> => {
   if (!(isObject(obj))) {
     return notAnObject(obj);
+  }
+  if ((typeof key) !== "string") {
+    return invalidKey(key);
   }
   if (Object.hasOwn(obj, key)) {
     return Effect.succeed(((obj as Record<string, unknown>))[key]);

@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "spec-enum-validation-fail-closed",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/spec-enum-and-object-key-guards.json",
+      "policy:spec-invalid-enum-value"
+    ],
+    [
+      "friction_lesson",
+      "object-string-key-guard-and-binding-hints",
+      "agent",
+      "library",
+      "promoted",
+      "history/notes/spec-enum-and-object-key-guards.json",
+      "probe:object-string-key-guard-and-binding-hints"
+    ]
+  ]
+]

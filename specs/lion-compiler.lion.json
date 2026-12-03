@@ -9265,6 +9265,30 @@
           ]
         ],
         [
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
+              "func/raise"
+            ]
+          ],
+          [
+            "string/concat",
+            "((): never => { throw new Error(String(",
+            [
+              "compileExpr",
+              [
+                "array/at",
+                "args",
+                0
+              ],
+              "env"
+            ],
+            ")); })()"
+          ]
+        ],
+        [
           "else",
           [
             "compileV4InteropCall",
@@ -21886,7 +21910,11 @@
             ]
           ],
           [
-            "else",
+            [
+              "value/equals?",
+              "mKind",
+              "method"
+            ],
             [
               "begin",
               [
@@ -21982,6 +22010,31 @@
                 "paramsTs",
                 ")",
                 "retAnn"
+              ]
+            ]
+          ],
+          [
+            "else",
+            [
+              "func/raise",
+              [
+                "string/concat",
+                "Invalid classMethod.kind ",
+                [
+                  "object/json-stringify",
+                  "mKind"
+                ],
+                " on ",
+                [
+                  "object/json-stringify",
+                  [
+                    "object/get",
+                    "m",
+                    "name",
+                    ""
+                  ]
+                ],
+                " (allowed: constructor, get, method, set)"
               ]
             ]
           ]

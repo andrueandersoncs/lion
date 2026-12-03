@@ -12229,7 +12229,7 @@
               [
                 "array/length",
                 [
-                  "object/get",
+                  "array/at",
                   "others",
                   1
                 ]

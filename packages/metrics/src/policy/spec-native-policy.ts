@@ -19,6 +19,48 @@ const pkgOfTarget = (target: string): string =>
 
 const q = (value: string): readonly ["quote", string] => ["quote", value];
 
+const pushEnumFact = (
+  atoms: unknown[],
+  relPath: string,
+  field: string,
+  value: unknown
+): void => {
+  if (value !== undefined) {
+    atoms.push([
+      "spec_enum_field",
+      q(relPath),
+      q(field),
+      q(typeof value === "string" ? value : JSON.stringify(value)),
+    ]);
+  }
+};
+
+const pushSpecEnumFacts = (
+  atoms: unknown[],
+  relPath: string,
+  spec: LionModuleSpec
+): void => {
+  pushEnumFact(atoms, relPath, "module.tier", spec.tier);
+  pushEnumFact(atoms, relPath, "module.numericMode", spec.numericMode);
+  for (const fn of spec.functions) {
+    pushEnumFact(atoms, relPath, "function.numericMode", fn.numericMode);
+  }
+  for (const c of spec.constants ?? []) {
+    pushEnumFact(atoms, relPath, "constant.numericMode", c.numericMode);
+  }
+  for (const th of spec.theorems ?? []) {
+    pushEnumFact(atoms, relPath, "theorem.kind", th.kind);
+  }
+  for (const cls of spec.classes ?? []) {
+    for (const m of cls.methods ?? []) {
+      pushEnumFact(atoms, relPath, "classMethod.kind", m.kind);
+    }
+  }
+  for (const reg of spec.barrel?.registries ?? []) {
+    pushEnumFact(atoms, relPath, "barrelRegistry.kind", reg.kind);
+  }
+};
+
 /** Projects spec-native Lion Datalog facts directly from a parsed `LionModuleSpec`. */
 export const atomsForLionSpec = (
   relPath: string,
@@ -27,6 +69,7 @@ export const atomsForLionSpec = (
   const atoms: unknown[] = [];
   const pkg = pkgOfTarget(spec.target);
   atoms.push(["spec_target_owner", q(relPath), q(pkg), q(spec.target)]);
+  pushSpecEnumFacts(atoms, relPath, spec);
 
   for (const fn of spec.functions) {
     if (fn.export !== false) {
@@ -98,6 +141,9 @@ export const specNativePolicyExtension: PolicyExtensionSpec = {
     }
     if (violation.kind === "spec-core-forbidden-io") {
       return `remove forbidden host I/O import "${violation.detail}" from @lionlang/core spec "${violation.subject}"`;
+    }
+    if (violation.kind === "spec-invalid-enum-value") {
+      return `replace invalid enum value (${violation.detail}) in spec "${violation.subject}" with an allowed LionModuleSpec enum value`;
     }
     return undefined;
   },

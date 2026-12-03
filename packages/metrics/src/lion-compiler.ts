@@ -1002,6 +1002,9 @@ const compileExtraInteropCall = (head: unknown, args: unknown, env: unknown): st
   if (head === "number/isSafeInteger") {
     return `${"Number.isSafeInteger("}${compileExpr(((args as unknown as readonly unknown[])).at(0), env)}${")"}`;
   }
+  if (head === "func/raise") {
+    return `${"((): never => { throw new Error(String("}${compileExpr(((args as unknown as readonly unknown[])).at(0), env)}${")); })()"}`;
+  }
   return compileV4InteropCall(head, args, env);
 };
 
@@ -2175,10 +2178,13 @@ const emitMethodSig = (m: unknown, paramsTs: unknown): string => {
   if (mKind === "set") {
     return `${mods}${"set "}${__get(m, "name", "")}${"("}${paramsTs}${")"}`;
   }
-  const tpStr = Object.hasOwn((m as unknown as Record<string, unknown>), "typeParams") ? `${"<"}${__get(m, "typeParams", "")}${">"}` : "";
-  const asyncKw = __get(m, "async", false) === true ? "async " : "";
-  const star = __get(m, "generator", false) === true ? "*" : "";
-  return `${mods}${asyncKw}${star}${__get(m, "name", "")}${tpStr}${"("}${paramsTs}${")"}${retAnn}`;
+  if (mKind === "method") {
+    const tpStr = Object.hasOwn((m as unknown as Record<string, unknown>), "typeParams") ? `${"<"}${__get(m, "typeParams", "")}${">"}` : "";
+    const asyncKw = __get(m, "async", false) === true ? "async " : "";
+    const star = __get(m, "generator", false) === true ? "*" : "";
+    return `${mods}${asyncKw}${star}${__get(m, "name", "")}${tpStr}${"("}${paramsTs}${")"}${retAnn}`;
+  }
+  return ((((): never => { throw new Error(String(`${"Invalid classMethod.kind "}${JSON.stringify(mKind)}${" on "}${JSON.stringify(__get(m, "name", ""))}${" (allowed: constructor, get, method, set)"}`)); })()) as unknown as string);
 };
 
 /** Attaches returnType to a class method compile environment. */

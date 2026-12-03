@@ -61,7 +61,44 @@
     }
   ],
   [
+    "relation",
+    "spec_enum_field",
+    ["spec_path", "field", "value"],
+    {
+      "certified": true,
+      "description": "Finite enum field value declared in a Lion spec JSON",
+      "key": ["spec_path", "field", "value"]
+    }
+  ],
+  [
+    "relation",
+    "spec_enum_allowed",
+    ["field", "value"],
+    {
+      "certified": true,
+      "description": "Allowed enum values for each finite LionModuleSpec enum field",
+      "key": ["field", "value"]
+    }
+  ],
+  [
     "fact",
+    ["spec_enum_allowed", "barrelRegistry.kind", "array"],
+    ["spec_enum_allowed", "barrelRegistry.kind", "record"],
+    ["spec_enum_allowed", "classMethod.kind", "constructor"],
+    ["spec_enum_allowed", "classMethod.kind", "get"],
+    ["spec_enum_allowed", "classMethod.kind", "method"],
+    ["spec_enum_allowed", "classMethod.kind", "set"],
+    ["spec_enum_allowed", "constant.numericMode", "bigint"],
+    ["spec_enum_allowed", "constant.numericMode", "number"],
+    ["spec_enum_allowed", "function.numericMode", "bigint"],
+    ["spec_enum_allowed", "function.numericMode", "number"],
+    ["spec_enum_allowed", "module.numericMode", "bigint"],
+    ["spec_enum_allowed", "module.numericMode", "number"],
+    ["spec_enum_allowed", "module.tier", "compiled-module"],
+    ["spec_enum_allowed", "module.tier", "verified-kernel"],
+    ["spec_enum_allowed", "theorem.kind", "calc"],
+    ["spec_enum_allowed", "theorem.kind", "invariant"],
+    ["spec_enum_allowed", "theorem.kind", "prove"],
     [
       "policy_hint",
       "spec-duplicate-tooling-export",
@@ -81,6 +118,11 @@
       "policy_hint",
       "spec-core-forbidden-io",
       "remove forbidden host I/O import `{detail}` from @lionlang/core spec `{subject}`"
+    ],
+    [
+      "policy_hint",
+      "spec-invalid-enum-value",
+      "replace invalid enum value ({detail}) in spec `{subject}` with an allowed LionModuleSpec enum value"
     ]
   ],
   [
@@ -133,5 +175,12 @@
       ["string/startsWith", "?from", "node:"],
       ["string/startsWith", "?from", "bun:"]
     ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "spec-invalid-enum-value", "?spec", "?detail"],
+    ["spec_enum_field", "?spec", "?field", "?val"],
+    ["not", ["spec_enum_allowed", "?field", "?val"]],
+    ["=", "?detail", ["string/concat", "?field", "=", "?val"]]
   ]
 ]

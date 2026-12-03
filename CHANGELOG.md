@@ -292,6 +292,8 @@
 - Stage-0 spec type declarations and pure module/import/header/JSDoc helpers live in packages/metrics/src/extract-ts-barrel.ts (re-exported by extract-ts-core.ts), shrinking extract-ts-core.ts and ratcheting its legacy ceiling down from 2780 to 2600 without adding a new host file. (`stage0-extract-core-split-and-ratchet` is `supported`)
 - add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (`docs-model-repo-semantic-merge-registered` is `supported`)
 - Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui. (`declarative-neural-circuit-diagram` is `supported`; `ui-island-data-and-action-bridge` is `supported`)
+- non-string keys and shadowed relation/function names passed to object/* or string-taking stdlib functions fail with typed catchable errors and an explicit ["quote", name] fix (`object-string-key-guard-and-binding-hints` is `supported`)
+- invalid enum values in specs/**/*.lion.json fail immediately with actionable hints at extraction and policy check time (`spec-enum-validation-fail-closed` is `supported`)
 
 ### Fixed
 
@@ -552,6 +554,8 @@
 - add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (`docs-model-repo-semantic-3way-merge`: `lion-extracted-docs-model-semantic-merge` over `manual-guidelines-conflict-resolution`)
 - enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters (`guideline-bullet-length-and-merge-safety-policy`: `modular-docs-model-merge-safety-policy` over `unbounded-guideline-mega-bullets`)
 - Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui. (`neural-circuit-diagram-architecture`: `declarative-circuit-scene-and-island` over `core-circuit-primitives`, `hardcoded-model-scene`)
+- unify bound-name formatting via namedBinding/asNamedString across database notData, wrongArgument (for string arguments), and object/* InvalidKeyError/InvalidPathError guards (`object-key-guard-and-binding-hints-design`: `unified-string-key-guard-and-named-binding-hints` over `uncaught-schema-defect-on-non-string-keys`, `duplicated-kind-formatting-per-module`)
+- Add table-driven enum-value validation (SPEC_SCHEMA_ALLOWED_ENUMS / SPEC_SCHEMA_ENUM_HINTS) to specs/metrics/spec-grammar-rules.lion.json, fail closed in Stage 0 and Stage 1 emitMethodSig, enforce spec-invalid-enum-value in policy/invariants/spec-native-policy.json (`spec-enum-validation-design`: `table-driven-spec-enum-validation-and-fail-closed-emitters` over `silent-method-kind-fallthrough`, `stage0-only-kind-check`)
 
 ### Rules
 
@@ -885,6 +889,8 @@
 - enforce a modular Lion-extracted docs-model-merge-safety policy invariant requiring every docs-model/repo/*.json file to round-trip through semantic merge and capping guideline bullet line length at 1050 characters (rule `docs-model-guidelines-stay-modular-and-mergeable`)
 - add a Lion-extracted 3-way semantic merger for docs-model/repo/*.json registered in SEMANTIC_MERGE_RULES and .gitattributes that merges keyed facts and quoted line arrays via LCS alignment while failing closed on conflicting same-line edits (rule `docs-model-repo-uses-semantic-3way-merge`)
 - Add a verified circuit-layout-kernel, a generic declarative compositional circuit-scene compiler, and a <lion-circuit-diagram> Custom Element hosted via ui/island with data serialization and lion-island-action dispatch in @lionlang/ui. (rule `neural-circuit-diagram-declarative-invariant`)
+- non-string keys and shadowed relation/function names passed to object/* or string-taking stdlib functions fail with typed catchable errors and an explicit ["quote", name] fix instead of uncaught Schema defects or ambiguous messages (rule `object-string-key-guard-invariant`)
+- invalid enum values in specs/**/*.lion.json fail immediately with actionable hints at extraction and policy check time instead of silently miscompiling (rule `spec-enum-validation-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 
