@@ -18,7 +18,15 @@ export interface AffectedDocProbes {
   readonly probes: readonly string[];
 }
 
-const REPO_FILE_CALLS = new Set(["repo/files", "repo/json", "repo/read"]);
+/** File-reading `repo/*` probe ops tracked for generated-doc impact notices. */
+export const DOC_PROBE_FILE_OPS = [
+  "repo/exports",
+  "repo/files",
+  "repo/json",
+  "repo/read",
+] as const;
+
+const REPO_FILE_CALLS = new Set<string>(DOC_PROBE_FILE_OPS);
 const TRAILING_SLASH_RE = /\/+$/;
 const REGEX_META_RE = /[.+^${}()|[\]\\]/g;
 

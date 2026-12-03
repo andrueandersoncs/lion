@@ -409,17 +409,25 @@ export interface PackageRunPlan {
 /** Purely groups picked tests/checks by package into ordered runnable command invocations. */
 export const planPackageRuns = (
   tests: readonly Reached[],
-  options?: { readonly maxWorkers?: number }
+  options?: {
+    readonly fileExists?: (repoRelPath: string) => boolean;
+    readonly maxWorkers?: number;
+  }
 ): PackageRunPlan[] => {
   const workerArgs =
     options?.maxWorkers !== undefined && options.maxWorkers >= 1
       ? [`--maxWorkers=${Math.floor(options.maxWorkers)}`]
       : [];
+  const fileExists = options?.fileExists;
   const folders = [...new Set(tests.map((t) => t.package))].sort();
   return folders.flatMap((folder) => {
     const mine = tests.filter((t) => t.package === folder);
     const files = mine
-      .filter((t) => !t.test.includes(": "))
+      .filter(
+        (t) =>
+          !t.test.includes(": ") &&
+          (fileExists === undefined || fileExists(t.test))
+      )
       .map((t) => t.test.slice(folder.length + 1));
     const shellCommands = mine
       .filter((t) => t.test.includes(": "))
@@ -870,10 +878,10 @@ const runNormalPicked = async (
     timeoutScale === undefined
       ? undefined
       : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
-  const plans = planPackageRuns(
-    normal,
-    maxWorkers === undefined ? undefined : { maxWorkers }
-  );
+  const plans = planPackageRuns(normal, {
+    fileExists: (rel) => existsSync(join(REPOSITORY, rel)),
+    ...(maxWorkers === undefined ? {} : { maxWorkers }),
+  });
   const totalCommands = plans.reduce(
     (sum, plan) => sum + plan.commands.length,
     0
