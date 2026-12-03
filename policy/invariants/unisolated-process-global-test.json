@@ -1,0 +1,26 @@
+[
+  "begin",
+  [
+    "relation",
+    "unisolated_process_global_test",
+    ["path", "detail"],
+    {
+      "certified": true,
+      "description": "Process-global state probe or mutation executed inside an active Vitest concurrent test scope without { concurrent: false }",
+      "key": ["path", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "unisolated-process-global-test",
+      "isolate tests using process-global state with { concurrent: false } on the enclosing describe/it in {subject} ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "unisolated-process-global-test", "?path", "?detail"],
+    ["unisolated_process_global_test", "?path", "?detail"]
+  ]
+]

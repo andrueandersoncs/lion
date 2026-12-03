@@ -4,7 +4,7 @@
  *   bun run history write          build the model and write every page history/outputs.json names
  *   bun run history check          build the model, and fail when a check finds something or a page is out of date
  *   bun run history plan <topic>        evaluate a plan note's Lion assertions and probes to check completion
- *   bun run history new-note <topic>    scaffold a schema-valid plan note + starter probe under history/
+ *   bun run history new-note <topic> [--friction]  scaffold a schema-valid plan note + starter probe (and optional friction ledger)
  *   bun run history at-risk [ref]       evaluate existing probes reading files changed since <ref> (default HEAD)
  *   bun run history unclaimed [ref]     list feat/fix commits in <ref>..HEAD (default main) lacking a history claim
  *   bun run history merge-probes <ref>  fold legacy probes.json from <ref> into probes/*.json
@@ -49,7 +49,7 @@ import {
 import { RESEARCH } from "./src/research.ts";
 
 const USAGE =
-  "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] | at-risk [--staged | ref] | unclaimed [ref] | merge-probes <ref> | ask <expression or file>";
+  "Usage: bun run history write | check | plan <topic or file> | new-note <topic> [--area <area>] [--behavior <word>] [--title <title>] [--friction] | at-risk [--staged | ref] | unclaimed [ref] | merge-probes <ref> | ask <expression or file>";
 
 /** What a command printed, and whether it succeeded. */
 interface Outcome {

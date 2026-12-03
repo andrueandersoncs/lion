@@ -170,6 +170,42 @@ describe("history CLI helpers, scaffolding, friction ledgers, and unclaimed comm
         } finally {
           rmSync(dir, { force: true, recursive: true });
         }
+
+        const parsedWithFriction = parseNewNoteArgs([
+          topic,
+          "--area",
+          area,
+          "--friction",
+        ]);
+        expect(parsedWithFriction?.friction).toBe(true);
+        const frictionDir = mkdtempSync(join(tmpdir(), "lion-new-note-fr-"));
+        try {
+          const created = writePlanScaffold(frictionDir, {
+            area,
+            friction: true,
+            topic,
+          });
+          expect(created.ok).toBe(true);
+          const frictionFile = join(
+            frictionDir,
+            "policy",
+            "friction",
+            `${topic}.json`
+          );
+          expect(existsSync(frictionFile)).toBe(true);
+          expect(readFileSync(frictionFile, "utf8")).toContain(
+            "friction_lesson"
+          );
+          const dup = writePlanScaffold(frictionDir, {
+            area,
+            friction: true,
+            topic,
+          });
+          expect(dup.ok).toBe(false);
+          expect(dup.text).toContain("Refusing to overwrite");
+        } finally {
+          rmSync(frictionDir, { force: true, recursive: true });
+        }
       }),
     { arbitrary: { runs: 10 } }
   );

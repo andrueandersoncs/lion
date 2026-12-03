@@ -19,6 +19,7 @@ import {
   classifyMergeFiles,
   classifyScopedRootChange,
   isNonRuntimeRootFile,
+  isPackageTestFile,
   isRuntimeRootFile,
   lockPackageSegments,
   matchesRepositoryScope,
@@ -274,8 +275,10 @@ const model = (
   const packages = new Set(m.tests.flatMap((t) => [t.package, ...t.packages]));
   const inPackage = (f: string) =>
     [...packages].filter((p) => f.startsWith(`${p}/`));
+  const reachesDist = (t: Reached, f: string) =>
+    !isPackageTestFile(f) && inPackage(f).some((p) => t.packages.includes(p));
   const reachedBy = (t: Reached, f: string) =>
-    t.reaches.includes(f) || inPackage(f).some((p) => t.packages.includes(p));
+    t.reaches.includes(f) || reachesDist(t, f);
   const unmapped = (f: string) => !m.tests.some((t) => reachedBy(t, f));
   // A change read by function: the names it touches in each file it does
   // not change whole. A function no test ran is read as its whole file.
@@ -299,7 +302,7 @@ const model = (
   };
   const picksIn = (change: Change, t: Reached, f: string) =>
     touches(change, t, f) ||
-    inPackage(f).some((p) => t.packages.includes(p)) ||
+    reachesDist(t, f) ||
     t.repository ||
     f === t.test ||
     (unmapped(f) &&
@@ -2657,5 +2660,57 @@ describe("knownFilesForMap preserves incremental --map --only scope", () => {
       }
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "package test files (*.test.ts, *.test.tsx, /tests/) never trigger downstream reaches_package tests while production package files still do",
+    {
+      ext: element([".test.ts", ".test.tsx", ".ts"] as const),
+      inTestsDir: boolean,
+      stem: word,
+    },
+    ({ ext, inTestsDir, stem }) =>
+      Effect.gen(function* () {
+        const changedFile = inTestsDir
+          ? `packages/core/src/logic/tests/${stem}${ext}`
+          : `packages/core/src/logic/${stem}${ext}`;
+        const expectedIsTest = inTestsDir || ext !== ".ts";
+        expect(isPackageTestFile(changedFile)).toBe(expectedIsTest);
+
+        const ownTest = "packages/core/src/logic/tests/own.test.ts";
+        const downstreamTest = "packages/ui/src/tests/downstream.test.ts";
+        const testMap: ReachMap = {
+          commit: "c0",
+          tests: [
+            {
+              package: "packages/core",
+              packages: [],
+              reaches: [ownTest, changedFile],
+              repository: false,
+              seconds: 1,
+              test: ownTest,
+            },
+            {
+              package: "packages/ui",
+              packages: ["packages/core"],
+              reaches: [downstreamTest],
+              repository: false,
+              seconds: 1,
+              test: downstreamTest,
+            },
+          ],
+        };
+        const evaluator = yield* Effect.promise(() => lion);
+        const got = yield* pick(
+          evaluator,
+          testMap,
+          [{ files: [changedFile], id: "edit" }],
+          []
+        );
+        const picked = got.tests.edit ?? [];
+        expect(picked).toContain(ownTest);
+        expect(picked.includes(downstreamTest)).toBe(!expectedIsTest);
+      }),
+    { arbitrary: { runs: 30 } }
   );
 });

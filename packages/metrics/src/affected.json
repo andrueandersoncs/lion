@@ -28,6 +28,19 @@
     ["string/startsWith", "?f", ["string/concat", "?p", "/"]]
   ],
 
+  ["relation", "package_test_file", ["file"]],
+  [
+    "rule",
+    ["package_test_file", "?f"],
+    ["in_package", "?_", "?f", "?_"],
+    [
+      "or",
+      ["string/endsWith", "?f", ".test.ts"],
+      ["string/endsWith", "?f", ".test.tsx"],
+      ["string/includes", "?f", "/tests/"]
+    ]
+  ],
+
   ["relation", "reached", ["change", "file"]],
   [
     "rule",
@@ -39,6 +52,7 @@
     "rule",
     ["reached", "?c", "?f"],
     ["in_package", "?c", "?f", "?p"],
+    ["not", ["package_test_file", "?f"]],
     ["reaches_package", "?_", "?p"]
   ],
 
@@ -67,6 +81,7 @@
     "rule",
     ["picked", "?c", "?t"],
     ["in_package", "?c", "?f", "?p"],
+    ["not", ["package_test_file", "?f"]],
     ["reaches_package", "?t", "?p"]
   ],
   [

@@ -1,0 +1,73 @@
+{
+  "title": "Concurrency-safe test isolation policy, sound test-file blast-radius scoping, and probe DSL scaffolding ergonomics",
+  "context": "Three recurring DevEx friction classes surfaced during the prior development cycle. First, enabling package-wide Vitest concurrency (`sequence: { concurrent: true }` in `packages/core/vitest.config.ts`) exposed hidden process-global test hazards one-by-one at pre-commit time (`durability-failpoints.test.ts` failpoints, `compiled.test.ts` `process.memoryUsage().heapUsed`) because no static policy checked that process-global state probes/mutations inside concurrent scopes are isolated with `{ concurrent: false }`. Second, editing test files inside `packages/core/src/**/tests/**` falsely triggered `reaches_package` for every downstream package (`repl`, `ui`, `typesafe-ai`, `cli`, `history`, `site-runtime`, `metrics`), turning test-only edits into 137-test, 257-second full-monorepo pre-commit runs even though `tsdown.config.ts` excludes `*.test.ts` and `/tests/` from built `dist/`. Third, `bun run history new-note <topic>` was undocumented in `AGENTS.md` and `guidelines/recording-changes.md`, did not support scaffolding `policy/friction/<topic>.json`, and `plan.ts` did not suggest `cond` for `if` or show the quoted string-list signature for `repo/includes-tokens?`.",
+  "decision": "Add a modular TypeScript AST policy extension `unisolated-process-global-test` in `policy/invariants/unisolated-process-global-test.json` + `packages/metrics/src/policy/unisolated-process-global-test.ts` registered in `POLICY_EXTENSIONS` that flags process-global state probes/mutations (`process.memoryUsage`, `process.chdir`, `process.exitCode` writes, `process.env` writes/deletes, `vi.stubEnv`/`vi.stubGlobal`/`vi.useFakeTimers`/`vi.spyOn(process, ...)`, and failpoint arming/clearing) inside active Vitest concurrent scopes without `{ concurrent: false }`. Narrow `reaches_package` cross-package propagation in `packages/metrics/src/affected.json` (and matching `isPackageTestFile` helper in `packages/metrics/src/affected.ts`) so package test files (`*.test.ts`, `*.test.tsx`, `/tests/`) never trigger downstream built-`dist/` `reaches_package` tests while preserving direct `reaches`, self-test, and same-package `unmapped` soundness. Expand `packages/history/src/plan.ts` with `if -> cond` and common probe alias suggestions, explicit `repo/includes-tokens?` list-argument hints, `--friction` scaffolding in `bun run history new-note <topic>`, and document `history new-note` plus the probe DSL cheatsheet in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (rebuilt via `bun run docs`). Record promoted friction lessons in `policy/friction/concurrency-safety-policy-test-blast-radius-and-probe-ergonomics.json`.",
+  "consequences": "Concurrency-unsafe tests fail fast in `< 1s` at `bun run policy` across all workspace packages; editing test files inside library packages no longer triggers unrelated downstream package suites in `affected --run`; and `bun run history new-note <topic> --friction` plus expanded probe hints and docs eliminate first-pass probe authoring friction.",
+  "claims": [
+    {
+      "quote": "Add a modular TypeScript AST policy extension `unisolated-process-global-test` in `policy/invariants/unisolated-process-global-test.json` + `packages/metrics/src/policy/unisolated-process-global-test.ts` registered in `POLICY_EXTENSIONS` that flags process-global state probes/mutations (`process.memoryUsage`, `process.chdir`, `process.exitCode` writes, `process.env` writes/deletes, `vi.stubEnv`/`vi.stubGlobal`/`vi.useFakeTimers`/`vi.spyOn(process, ...)`, and failpoint arming/clearing) inside active Vitest concurrent scopes without `{ concurrent: false }`.",
+      "says": {
+        "decision": "modular-ast-unisolated-process-global-test-policy",
+        "chose": "typescript-ast-concurrency-scope-policy-extension",
+        "over": ["discovering-process-global-test-flakes-at-precommit-runtime"],
+        "because": "Detecting unisolated process-global mutations and heap measurements statically across concurrent Vitest packages and describe.concurrent suites catches concurrency races in under one second before tests run.",
+        "area": "tests"
+      }
+    },
+    {
+      "quote": "Add a modular TypeScript AST policy extension `unisolated-process-global-test` in `policy/invariants/unisolated-process-global-test.json` + `packages/metrics/src/policy/unisolated-process-global-test.ts` registered in `POLICY_EXTENSIONS` that flags process-global state probes/mutations (`process.memoryUsage`, `process.chdir`, `process.exitCode` writes, `process.env` writes/deletes, `vi.stubEnv`/`vi.stubGlobal`/`vi.useFakeTimers`/`vi.spyOn(process, ...)`, and failpoint arming/clearing) inside active Vitest concurrent scopes without `{ concurrent: false }`.",
+      "says": {
+        "rule": "policy-enforces-isolation-of-process-global-tests-in-concurrent-suites",
+        "holds": true,
+        "statement": "policy/invariants/unisolated-process-global-test.json and PolicyExtension enforce unisolated-process-global-test across all workspace packages with declarative policy_hint",
+        "area": "tests",
+        "predicts": [
+          {
+            "behavior": "unisolated-process-global-test-policy",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Narrow `reaches_package` cross-package propagation in `packages/metrics/src/affected.json` (and matching `isPackageTestFile` helper in `packages/metrics/src/affected.ts`) so package test files (`*.test.ts`, `*.test.tsx`, `/tests/`) never trigger downstream built-`dist/` `reaches_package` tests while preserving direct `reaches`, self-test, and same-package `unmapped` soundness.",
+      "says": {
+        "decision": "exclude-package-test-files-from-reaches-package-propagation",
+        "chose": "package-test-file-guard-on-reaches-package-rules",
+        "over": ["triggering-every-downstream-package-on-core-test-edits"],
+        "because": "Library package test files are excluded from tsdown dist builds, so excluding them from reaches_package eliminates cross-package blast radius without weakening self-test, direct-reach, or same-package unmapped soundness.",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "Narrow `reaches_package` cross-package propagation in `packages/metrics/src/affected.json` (and matching `isPackageTestFile` helper in `packages/metrics/src/affected.ts`) so package test files (`*.test.ts`, `*.test.tsx`, `/tests/`) never trigger downstream built-`dist/` `reaches_package` tests while preserving direct `reaches`, self-test, and same-package `unmapped` soundness.",
+      "says": {
+        "rule": "affected-excludes-package-test-files-from-downstream-reaches-package",
+        "holds": true,
+        "statement": "packages/metrics/src/affected.json and packages/metrics/src/affected.ts exclude package test files from cross-package reaches_package propagation",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "affected-test-file-package-scoping",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "Expand `packages/history/src/plan.ts` with `if -> cond` and common probe alias suggestions, explicit `repo/includes-tokens?` list-argument hints, `--friction` scaffolding in `bun run history new-note <topic>`, and document `history new-note` plus the probe DSL cheatsheet in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (rebuilt via `bun run docs`).",
+      "says": {
+        "rule": "history-new-note-friction-scaffold-probe-hints-and-docs",
+        "holds": true,
+        "statement": "history new-note supports --friction, plan.ts suggests cond for if and list syntax for repo/includes-tokens?, and AGENTS.md plus guidelines/recording-changes.md document them from docs-model",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "probe-dsl-ergonomics-and-new-note-docs",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}
