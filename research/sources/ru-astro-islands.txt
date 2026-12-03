@@ -1,0 +1,399 @@
+Skip to content
+Search
+GitHub
+Discord
+Select theme
+Dark Light Auto
+Select language
+English Deutsch Português do Brasil Español 简体中文 正體中文 Français हिन्दी العربية 日本語 한국어 Polski Русский Italiano
+Menu
+Tutorial
+Guide
+Reference
+Ecosystem
+Introduction
+Unit 1 - Setup
+Unit 2 - Pages
+Unit 3 - Components
+Unit 4 - Layouts
+Unit 5 - Astro API
+Unit 6 - Astro Islands
+Welcome, world!
+Why Astro?
+Islands architecture
+Courses
+Start a new project
+Installation
+Project structure
+Develop and build
+Configuration
+Configuration overview
+Editor setup
+TypeScript
+Environment variables
+Working with integrations
+Build with AI
+Dev toolbar
+Routing and navigation
+Pages
+Routing
+Endpoints
+Middleware
+Internationalization (i18n)
+Prefetch
+View transitions
+Build your UI
+Components
+Layouts
+Styles and CSS
+Fonts
+Syntax Highlighting
+Scripts and event handling
+Front-end frameworks
+Add content to your site
+Markdown
+Content collections
+Images
+Data fetching
+Server rendering
+On-demand rendering
+Server islands
+Actions
+Sessions
+Route caching
+Upgrade
+Upgrade Astro
+Major upgrade guides
+v7.0
+v6.0
+v5.0
+v4.0
+v3.0
+v2.0
+v1.0
+Troubleshooting
+How-to recipes
+Recipes overview
+Installing a Vite or Rollup plugin
+Analyze bundle size
+Build a custom image component
+Build HTML forms in Astro pages
+Build forms with API routes
+Use Bun with Astro
+Call endpoints from the server
+Verify a Captcha
+Customize file names in the build output
+Build your Astro site with Docker
+Dynamically import images
+Add icons to external links
+Add i18n features
+Create a dev toolbar app
+Add last modified time
+Add reading time
+Add an RSS feed
+Share state between Astro components
+Share state between islands
+Using streaming to improve page performance
+Style rendered Markdown with Tailwind Typography
+Migrate to Astro
+Site migration overview
+Create React App
+Docusaurus
+Eleventy
+Gatsby
+GitBook
+Gridsome
+Hugo
+Jekyll
+Next.js
+NuxtJS
+Pelican
+SvelteKit
+VuePress
+WordPress
+Contribute to Astro
+Astro Template Syntax
+Template expressions reference
+Template directives reference
+Configuration Reference
+CLI Commands
+Imports reference
+Routing Reference
+Runtime API
+Render context
+astro:actions
+astro/app
+astro:assets
+astro:config
+astro:content
+astro:env
+astro/fetch
+astro/hono
+astro:i18n
+astro:middleware
+astro:static-paths
+astro:transitions
+astro/zod
+Markdown processors
+Sätteri
+Unified
+Other development APIs
+Integration API
+Adapter API
+Renderer API
+Content Loader API
+Image Service API
+Dev Toolbar App API
+Session Driver API
+Font Provider API
+Cache Provider API
+Logger API
+Container API (experimental)
+Programmatic Astro API (experimental)
+Experimental features
+Configuring experimental flags
+Client prerendering
+Intellisense for collections
+Chrome DevTools workspace
+SVG optimization
+Collection storage
+Incremental builds
+Parallel prerendering
+Static redirect page
+Vite plugin
+Legacy flags
+Error reference
+UI frameworks
+Alpine.js
+Preact
+React
+SolidJS
+Svelte
+Vue
+Adapters
+Cloudflare
+Netlify
+Node
+Vercel
+Other official integrations
+Markdoc
+MDX
+Partytown
+Sitemap
+Deployment guides
+Deployment overview
+AWS
+AWS via Flightcontrol
+AWS via SST
+Azion
+Buddy
+Cleavr
+Clever Cloud
+Cloudflare
+CloudRay
+Deno Deploy
+DeployHQ
+EdgeOne Pages
+Firebase
+Fleek
+Fly.io
+GitHub Pages
+GitLab Pages
+Google Cloud
+Heroku
+Hostinger
+is*hosting
+Microsoft Azure
+Netlify
+Prisma Compute
+Railway
+Render
+Seenode
+Sevalla
+Stormkit
+Surge
+Vercel
+Wix
+Zeabur
+Zephyr Cloud
+Zerops
+Content management systems
+CMS overview
+ApostropheCMS
+Builder.io
+ButterCMS
+Caisy
+CloudCannon
+Contentful
+Cosmic
+Craft CMS
+Craft Cross CMS
+Crystallize
+DatoCMS
+Decap CMS
+Directus
+Drupal
+EmDash
+Flotiq
+Front Matter CMS
+Ghost
+GitCMS
+HackMD
+Hashnode
+Hygraph
+JekyllPad
+Keystatic
+KeystoneJS
+Kontent.ai
+microCMS
+Optimizely CMS
+Pages CMS
+Payload CMS
+Prepr CMS
+Prismic
+Sanity
+Sitecore XM
+Sitepins
+Spinal
+Statamic
+Storyblok
+Strapi
+StudioCMS
+TinaCMS
+Umbraco
+Vault CMS
+WordPress
+Zero
+Backend services
+Backend services overview
+Appwrite
+Axiom
+Firebase
+Neon
+Prisma Postgres
+Scalekit
+Sentry
+Supabase
+Turso
+Xata
+Image and video hosting
+Media hosting overview
+Cloudinary
+ImageKit
+Mux
+E-commerce
+Authentication
+Testing
+Sponsored by
+GitHub
+Discord
+Select theme
+Dark Light Auto
+Select language
+English Deutsch Português do Brasil Español 简体中文 正體中文 Français हिन्दी العربية 日本語 한국어 Polski Русский Italiano
+Sponsored by
+On this page
+Overview
+A brief history
+What is an island?
+Island components
+Client islands
+Server islands
+On this page
+Overview
+A brief history
+What is an island?
+Island components
+Client islands
+Server islands
+Learn Astro with Coding in Public
+150+ video lessons
+Get 20% off
+Islands architecture
+Astro helped pioneer and popularize a new frontend architecture pattern called Islands Architecture. Islands architecture works by rendering the majority of your page to fast, static HTML with smaller “islands” of JavaScript added when interactivity or personalization is needed on the page (an image carousel, for example). This avoids the monolithic JavaScript payloads that slow down the responsiveness of many other, modern JavaScript web frameworks.
+A brief history
+Section titled “A brief history”
+The term “component island” was first coined by Etsy’s frontend architect Katie Sylor-Miller in 2019. This idea was then expanded on and documented in this post by Preact creator Jason Miller on August 11, 2020.
+The general idea of an “Islands” architecture is deceptively simple: render HTML pages on the server, and inject placeholders or slots around highly dynamic regions […] that can then be “hydrated” on the client into small self-contained widgets, reusing their server-rendered initial HTML.
+— Jason Miller, Creator of Preact
+The technique that this architectural pattern builds on is also known as partial or selective hydration.
+In contrast, most JavaScript-based web frameworks hydrate & render an entire website as one large JavaScript application (also known as a single-page application, or SPA). SPAs provide simplicity and power but suffer from page-load performance problems due to heavy client-side JavaScript usage.
+SPAs have their place, even embedded inside an Astro page . But, SPAs lack the native ability to selectively and strategically hydrate, making them a heavy-handed choice for most projects on the web today.
+Astro became popular as the first mainstream JavaScript web framework with selective hydration built-in, using that same component islands pattern first coined by Sylor-Miller. We’ve since expanded and evolved on Sylor-Miller’s original work, which helped to inspire a similar component island approach to dynamically server-rendered content.
+What is an island?
+Section titled “What is an island?”
+In Astro, an island is an enhanced UI component on an otherwise static page of HTML.
+A client island is an interactive JavaScript UI component that is hydrated separately from the rest of the page, while a server island is a UI component that server-renders its dynamic content separately from the rest of the page.
+Both islands run expensive or slower processes independently, on a per-component basis, for optimized page loads.
+Island components
+Section titled “Island components”
+Astro components are the building blocks of your page template. They render to static HTML with no client-side runtime.
+Think of a client island as an interactive widget floating in a sea of otherwise static, lightweight, server-rendered HTML. Server islands can be added for personalized or dynamic server-rendered elements, such as a logged in visitor’s profile picture.
+Header (interactive island)
+Sidebar (static HTML)
+Static content like text, images, etc.
+Image carousel (interactive island)
+Footer (static HTML)
+Source: Islands Architecture: Jason Miller
+An island always runs in isolation from other islands on the page, and multiple islands can exist on a page. Client islands can still share state and communicate with each other, even though they run in different component contexts.
+This flexibility allows Astro to support multiple UI frameworks like React , Preact , Svelte , Vue , and SolidJS . Because they are independent, you can even mix several frameworks on each page.
+Tip
+Although most developers will stick to just one UI framework, Astro supports multiple frameworks in the same project. This allows you to:
+Choose the framework that is best for each component.
+Learn a new framework without needing to start a new project.
+Collaborate with others even when working in different frameworks.
+Incrementally convert an existing site to another framework with no downtime.
+Client islands
+Section titled “Client islands”
+By default, Astro will automatically render every UI component to just HTML & CSS, stripping out all client-side JavaScript automatically.
+src/pages/index.astro < MyReactComponent />
+">
+This may sound strict, but this behavior is what keeps Astro websites fast by default and protects developers from accidentally sending unnecessary or unwanted JavaScript that might slow down their website.
+Turning any static UI component into an interactive island requires only a client:* directive. Astro then automatically builds and bundles your client-side JavaScript for optimized performance.
+src/pages/index.astro <!-- This component is now interactive on the page!
+The rest of your website remains static. -->
+< MyReactComponent client:load />
+">
+With islands, client-side JavaScript is only loaded for the explicit interactive components that you mark using client:* directives.
+And because interaction is configured at the component level, you can handle different loading priorities for each component based on its usage. For example, client:idle tells a component to load when the browser becomes idle, and client:visible tells a component to load only once it enters the viewport.
+Benefits of client islands
+The most obvious benefit of building with Astro islands is performance: the majority of your website is converted to fast, static HTML and JavaScript is only loaded for the individual components that need it. JavaScript is one of the slowest assets that you can load per-byte, so every byte counts.
+Another benefit is parallel loading. In the example illustration above, the low-priority “image carousel” island doesn’t need to block the high-priority “header” island. The two load in parallel and hydrate in isolation, meaning that the header becomes interactive immediately without having to wait for the heavier carousel lower down the page.
+Even better, you can tell Astro exactly how and when to render each component. If that image carousel is really expensive to load, you can attach a special client directive that tells Astro to only load the carousel when it becomes visible on the page. If the user never sees it, it never loads.
+In Astro, it’s up to you as the developer to explicitly tell Astro which components on the page need to also run in the browser. Astro will only hydrate exactly what’s needed on the page and leave the rest of your site as static HTML.
+Client islands are the secret to Astro’s fast-by-default performance story!
+Read more about using JavaScript framework components in your project.
+Server islands
+Section titled “Server islands”
+Server islands are a way to move expensive or slow server-side code out of the way of the main rendering process, making it easy to combine high-performance static HTML and dynamic server-generated components.
+Add the server:defer directive to any Astro component on your page to turn it into its own server island:
+src/pages/index.astro ---
+import Avatar from " ../components/Avatar.astro " ;
+---
+< Avatar server:defer />
+">
+This breaks up your page with smaller areas of server-rendered content that each load in parallel.
+Your page’s main content can be rendered immediately with placeholder content, such as a generic avatar, until your island’s own content is available. With server islands, having small components of personalized content does not delay the rendering of an otherwise static page.
+This rendering pattern was built to be portable. It does not depend on any server infrastructure so it will work with any host, from a Node.js server in a Docker container to the serverless provider of your choice.
+Benefits of server islands
+One benefit of server islands is the ability to render the more highly dynamic parts of your page on the fly. This allows the outer shell and main content to be more aggressively cached, providing faster performance.
+Another benefit is providing a great visitor experience. Server islands are optimized and load quickly, often even before the browser has even painted the page. But in the short time it takes for your islands to render, you can display custom fallback content and prevent any layout shift.
+An example of a site that benefits from Astro’s server islands is an e-commerce storefront. Although the main content of product pages change infrequently, these pages typically have some dynamic pieces:
+The user’s avatar in the header.
+Special deals and sales for the product.
+User reviews.
+Using server islands for these elements, your visitor will see the most important part of the page, your product, immediately. Generic avatars, loading spinners, and store announcements can be displayed as fallback content until the personalized parts are available.
+Read more about using server islands in your project.
+Learn
+Learn Astro with James Q Quick
+Build your first site with 35 interactive Scrimba lessons
+Get 20% off
+Edit page
+Translate this page
+Previous
+Why Astro?
+Next
+Courses
+Contribute
+Community
+Sponsor
