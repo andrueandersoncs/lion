@@ -6,6 +6,13 @@ import {
   extractMonotonicDelta,
   mergeMonotonicDelta,
 } from "@/logic/calm";
+import {
+  classifyEffectTier,
+  type EffectTier,
+  isCopyNatural,
+  isDiscardNatural,
+  joinEffectTiers,
+} from "@/logic/calm-kernel";
 import { LogicDatabase } from "@/logic/database";
 import { sameValue } from "@/logic/terms";
 import { safeStdlib } from "@/modules";
@@ -224,5 +231,81 @@ describe("CALM monotonicity analysis and coordination-free lattice sync", () => 
         });
         expect(sameValue(ansAB, ansBA)).toBe(true);
       })
+  );
+
+  it.prop(
+    "effect-tier join-semilattice and copy/discard naturality obey Cartesian < Markov < Linear laws",
+    {
+      a: Schema.Literals(["cartesian", "markov", "linear"]),
+      b: Schema.Literals(["cartesian", "markov", "linear"]),
+      c: Schema.Literals(["cartesian", "markov", "linear"]),
+    },
+    ({ a, b, c }) => {
+      const rank: Record<EffectTier, number> = {
+        cartesian: 0,
+        linear: 2,
+        markov: 1,
+      };
+      expect(joinEffectTiers(a, a)).toBe(a);
+      expect(joinEffectTiers(a, b)).toBe(joinEffectTiers(b, a));
+      expect(joinEffectTiers(joinEffectTiers(a, b), c)).toBe(
+        joinEffectTiers(a, joinEffectTiers(b, c))
+      );
+      expect(rank[joinEffectTiers(a, b)]).toBe(Math.max(rank[a], rank[b]));
+      expect(isCopyNatural(a)).toBe(a === "cartesian");
+      expect(isDiscardNatural(a)).toBe(a !== "linear");
+    }
+  );
+
+  it.effect.prop(
+    "analyzeCalm stratifies pure, opaque-Markov, and linear-drop rules and propagates effect tiers along dependencies",
+    {
+      callKind: Schema.Literals(["pure", "markov-host", "linear-drop"]),
+      value: metricVal,
+    },
+    ({ callKind, value }) =>
+      Effect.gen(function* () {
+        const db = new LogicDatabase();
+        const hostEnv = {
+          ...safeStdlib,
+          "console/log": (x: unknown) => x,
+          "custom/sample": (x: unknown) => x,
+        };
+        const stepGoalByKind = {
+          "linear-drop": ["=", "?y", ["console/log", "?x"]],
+          "markov-host": ["=", "?y", ["custom/sample", "?x"]],
+          pure: ["=", "?y", ["number/add", "?x", 1]],
+        } as const;
+        const stepGoal = stepGoalByKind[callKind];
+        yield* run(
+          [
+            "begin",
+            ["relation", "src", ["x"]],
+            ["relation", "mid", ["y"]],
+            ["relation", "sink", ["y"]],
+            ["fact", ["src", value]],
+            ["rule", ["mid", "?y"], ["src", "?x"], stepGoal],
+            ["rule", ["sink", "?y"], ["mid", "?y"]],
+          ],
+          hostEnv,
+          { database: db }
+        );
+        const analysis = analyzeCalm(db);
+        const expectedTierByKind: Readonly<
+          Record<typeof callKind, EffectTier>
+        > = {
+          "linear-drop": "linear",
+          "markov-host": "markov",
+          pure: "cartesian",
+        };
+        const expectedTier = expectedTierByKind[callKind];
+        expect(analysis.effectTiers.src).toBe("cartesian");
+        expect(analysis.effectTiers.mid).toBe(expectedTier);
+        expect(analysis.effectTiers.sink).toBe(expectedTier);
+        expect(classifyEffectTier("fact")).toBe("linear");
+        expect(classifyEffectTier("ask")).toBe("markov");
+        expect(classifyEffectTier("number/add")).toBe("cartesian");
+      }),
+    { arbitrary: { runs: 25 } }
   );
 });

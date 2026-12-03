@@ -38,8 +38,13 @@
     {
       "from": "@/logic/calm-kernel",
       "names": [
+        "classifyEffectTier",
         "classifyNonMonotonicForm",
-        "isDatabaseCoordinationFree"
+        "isDatabaseCoordinationFree",
+        "joinEffectTiers"
+      ],
+      "typeNames": [
+        "EffectTier"
       ]
     },
     {
@@ -98,7 +103,7 @@
   },
   "interfaces": {
     "CoordinationPoint": "{\n  readonly kind: CoordinationKind;\n  readonly reason: string;\n  readonly target: string;\n}",
-    "CalmAnalysis": "{\n  /** Relations whose facts and derivations converge without coordination. */\n  readonly confluentRelations: readonly string[];\n  /** Relations whose semantics depend on order or global state. */\n  readonly coordinatedRelations: readonly string[];\n  /** True when every relation is confluent and the database has no invariants. */\n  readonly coordinationFree: boolean;\n  /** Exact non-monotonic points of order found in the database. */\n  readonly points: readonly CoordinationPoint[];\n}",
+    "CalmAnalysis": "{\n  /** Relations whose facts and derivations converge without coordination. */\n  readonly confluentRelations: readonly string[];\n  /** Relations whose semantics depend on order or global state. */\n  readonly coordinatedRelations: readonly string[];\n  /** True when every relation is confluent and the database has no invariants. */\n  readonly coordinationFree: boolean;\n  /** Three-tier categorical effect stratification per relation (`cartesian` < `markov` < `linear`). */\n  readonly effectTiers: Readonly<Record<string, EffectTier>>;\n  /** Exact non-monotonic points of order found in the database. */\n  readonly points: readonly CoordinationPoint[];\n}",
     "MonotonicDelta": "{\n  /** Wire-encoded `[relation, ...args]` tuples strictly from confluent relations. */\n  readonly facts: readonly (readonly unknown[])[];\n  readonly kind: \"lion-monotonic-delta\";\n  readonly version: 1;\n}"
   },
   "functions": [
@@ -449,64 +454,48 @@
       ]
     },
     {
-      "name": "scanLiteralForNonMonotonicity",
-      "doc": "Recursively scans a compiled rule literal for negation, counterfactual assuming, or opaque host calls.",
+      "name": "bumpEffectTier",
+      "doc": "Monotonically raises a relation's recorded effect tier in `tiers` via `joinEffectTiers`.",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "term",
-          "unknown"
-        ],
-        [
-          "headName",
-          "string"
-        ],
-        [
-          "points",
-          "CoordinationPoint[]"
-        ],
-        [
-          "seen",
-          "Set<string>"
-        ]
+        ["tiers", "Map<string, EffectTier>"],
+        ["headName", "string"],
+        ["tier", "EffectTier"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["define", "prev", ["??", ["map/get", "tiers", "headName"], ["quote", "cartesian"]]],
+        ["define", "next", ["joinEffectTiers", "prev", "tier"]],
+        ["if", ["not", ["=", "next", "prev"]], ["map/set!", "tiers", "headName", "next"]]
+      ]
+    },
+    {
+      "name": "scanLiteralForNonMonotonicity",
+      "doc": "Recursively scans a compiled rule literal for negation, counterfactual assuming, opaque host calls, and three-tier effect stratification.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["term", "unknown"],
+        ["headName", "string"],
+        ["points", "CoordinationPoint[]"],
+        ["seen", "Set<string>"],
+        ["tiers", "Map<string, EffectTier>"]
       ],
       "returns": "void",
       "body": [
         "begin",
         [
           "if",
-          [
-            "instanceof",
-            "term",
-            "LogicForm"
-          ],
+          ["instanceof", "term", "LogicForm"],
           [
             "begin",
-            [
-              "define",
-              "nonMono",
-              [
-                "classifyNonMonotonicForm",
-                [
-                  ".",
-                  "term",
-                  "form"
-                ]
-              ]
-            ],
+            ["bumpEffectTier", "tiers", "headName", ["classifyEffectTier", [".", "term", "form"]]],
+            ["define", "nonMono", ["classifyNonMonotonicForm", [".", "term", "form"]]],
             [
               "if",
-              [
-                "not",
-                [
-                  "=",
-                  "nonMono",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
+              ["not", ["=", "nonMono", ["undefined"]]],
               [
                 "begin",
                 [
@@ -517,126 +506,66 @@
                   "nonMono",
                   [
                     "cond",
-                    [
-                      [
-                        "=",
-                        "nonMono",
-                        "negation"
-                      ],
-                      [
-                        "template",
-                        "Rule for \"",
-                        "headName",
-                        "\" uses negation (\"not\")."
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "template",
-                        "Rule for \"",
-                        "headName",
-                        "\" evaluates counterfactual \"assuming\"."
-                      ]
-                    ]
+                    [["=", "nonMono", "negation"], ["template", "Rule for \"", "headName", "\" uses negation (\"not\")."]],
+                    ["else", ["template", "Rule for \"", "headName", "\" evaluates counterfactual \"assuming\"."]]
                   ]
                 ],
-                [
-                  "return"
-                ]
+                ["return"]
               ]
             ]
           ],
           [
             "if",
+            ["and", ["instanceof", "term", "DeferredCall"], ["isOpaque", "term"]],
             [
-              "and",
+              "begin",
               [
-                "instanceof",
-                "term",
-                "DeferredCall"
+                "define",
+                "calleeName",
+                [
+                  "cond",
+                  [["=", ["typeof", [".", "term", "callee"]], "string"], [".", "term", "callee"]],
+                  ["else", "opaque-host"]
+                ]
+              ],
+              ["define", "callTier", ["classifyEffectTier", "calleeName"]],
+              [
+                "bumpEffectTier",
+                "tiers",
+                "headName",
+                [
+                  "cond",
+                  [["=", "callTier", "cartesian"], "markov"],
+                  ["else", "callTier"]
+                ]
               ],
               [
-                "isOpaque",
-                "term"
-              ]
-            ],
-            [
-              "addPoint",
-              "points",
-              "seen",
-              "headName",
-              "opaque-host",
-              [
-                "template",
-                "Rule for \"",
+                "addPoint",
+                "points",
+                "seen",
                 "headName",
-                "\" calls an opaque host function."
+                "opaque-host",
+                ["template", "Rule for \"", "headName", "\" calls an opaque host function."]
               ]
             ]
           ]
         ],
-        [
-          "let",
-          "children",
-          [
-            "array/make"
-          ],
-          "readonly unknown[]"
-        ],
+        ["let", "children", ["array/make"], "readonly unknown[]"],
         [
           "if",
-          [
-            "instanceof",
-            "term",
-            "LogicForm"
-          ],
-          [
-            "set!",
-            "children",
-            [
-              ".",
-              "term",
-              "parts"
-            ]
-          ],
+          ["instanceof", "term", "LogicForm"],
+          ["set!", "children", [".", "term", "parts"]],
           [
             "if",
-            [
-              "or",
-              [
-                "instanceof",
-                "term",
-                "DeferredCall"
-              ],
-              [
-                "instanceof",
-                "term",
-                "Atom"
-              ]
-            ],
-            [
-              "set!",
-              "children",
-              [
-                ".",
-                "term",
-                "args"
-              ]
-            ]
+            ["or", ["instanceof", "term", "DeferredCall"], ["instanceof", "term", "Atom"]],
+            ["set!", "children", [".", "term", "args"]]
           ]
         ],
         [
           "for-of",
           "child",
           "children",
-          [
-            "scanLiteralForNonMonotonicity",
-            "child",
-            "headName",
-            "points",
-            "seen"
-          ]
+          ["scanLiteralForNonMonotonicity", "child", "headName", "points", "seen", "tiers"]
         ]
       ]
     },
@@ -813,6 +742,10 @@
         [
           "seen",
           "Set<string>"
+        ],
+        [
+          "tiers",
+          "Map<string, EffectTier>"
         ]
       ],
       "returns": "void",
@@ -874,7 +807,8 @@
               "literal",
               "headName",
               "points",
-              "seen"
+              "seen",
+              "tiers"
             ]
           ],
           [
@@ -944,122 +878,69 @@
     },
     {
       "name": "propagateDependencies",
-      "doc": "Computes the fixed-point closure of coordinated relations along rule dependencies.",
+      "doc": "Computes the fixed-point closure of coordinated relations and three-tier effect levels along rule dependencies.",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        [
-          "deps",
-          "ReadonlyMap<string, ReadonlySet<string>>"
-        ],
-        [
-          "coordinated",
-          "Set<string>"
-        ],
-        [
-          "points",
-          "CoordinationPoint[]"
-        ]
+        ["deps", "ReadonlyMap<string, ReadonlySet<string>>"],
+        ["coordinated", "Set<string>"],
+        ["points", "CoordinationPoint[]"],
+        ["tiers", "Map<string, EffectTier>"]
       ],
       "returns": "void",
       "body": [
         "begin",
-        [
-          "let",
-          "changed",
-          true
-        ],
+        ["let", "changed", true],
         [
           "while",
           "changed",
-          [
-            "set!",
-            "changed",
-            false
-          ],
+          ["set!", "changed", false],
           [
             "for-of",
-            [
-              "headName",
-              "bodyDeps"
-            ],
+            ["headName", "bodyDeps"],
             "deps",
             [
-              "if",
+              "for-of",
+              "d",
+              "bodyDeps",
               [
-                "set/has?",
-                "coordinated",
-                "headName"
-              ],
-              [
-                "continue"
+                "begin",
+                ["define", "prev", ["??", ["map/get", "tiers", "headName"], ["quote", "cartesian"]]],
+                ["define", "depTier", ["??", ["map/get", "tiers", "d"], ["quote", "cartesian"]]],
+                ["define", "joined", ["joinEffectTiers", "prev", "depTier"]],
+                [
+                  "if",
+                  ["not", ["=", "joined", "prev"]],
+                  ["begin", ["map/set!", "tiers", "headName", "joined"], ["set!", "changed", true]]
+                ]
               ]
             ],
+            ["if", ["set/has?", "coordinated", "headName"], ["continue"]],
             [
               "define",
               "dep",
               [
                 "array/find",
-                [
-                  "array/make",
-                  [
-                    "spread",
-                    "bodyDeps"
-                  ]
-                ],
-                [
-                  "lambda",
-                  [
-                    "d"
-                  ],
-                  [
-                    "set/has?",
-                    "coordinated",
-                    "d"
-                  ]
-                ]
+                ["array/make", ["spread", "bodyDeps"]],
+                ["lambda", ["d"], ["set/has?", "coordinated", "d"]]
               ]
             ],
             [
               "if",
-              [
-                "not",
-                [
-                  "=",
-                  "dep",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
+              ["not", ["=", "dep", ["undefined"]]],
               [
                 "begin",
-                [
-                  "set/add!",
-                  "coordinated",
-                  "headName"
-                ],
+                ["set/add!", "coordinated", "headName"],
                 [
                   "array/push!",
                   "points",
                   {
                     "kind": "dependency",
-                    "reason": [
-                      "template",
-                      "Relation \"",
-                      "headName",
-                      "\" depends on coordinated relation \"",
-                      "dep",
-                      "\"."
-                    ],
+                    "reason": ["template", "Relation \"", "headName", "\" depends on coordinated relation \"", "dep", "\"."],
                     "target": "headName"
                   }
                 ],
-                [
-                  "set!",
-                  "changed",
-                  true
-                ]
+                ["set!", "changed", true]
               ]
             ]
           ]
@@ -1232,6 +1113,14 @@
           ]
         ],
         [
+          "define",
+          "tiers",
+          [
+            "map/new",
+            "string, EffectTier"
+          ]
+        ],
+        [
           "for-of",
           "rule",
           [
@@ -1258,7 +1147,8 @@
               "deps",
               "coordinated",
               "points",
-              "seen"
+              "seen",
+              "tiers"
             ]
           ]
         ],
@@ -1266,7 +1156,8 @@
           "propagateDependencies",
           "deps",
           "coordinated",
-          "points"
+          "points",
+          "tiers"
         ],
         [
           "for-range",
@@ -1364,6 +1255,23 @@
           ]
         ],
         [
+          "define",
+          "effectTiers",
+          [
+            "object/fromEntries",
+            [
+              "array/map",
+              "allRelations",
+              [
+                "lambda",
+                ["name"],
+                ["array/make", "name", ["??", ["map/get", "tiers", "name"], ["quote", "cartesian"]]]
+              ]
+            ]
+          ],
+          "Record<string, EffectTier>"
+        ],
+        [
           "return",
           {
             "confluentRelations": "confluentRelations",
@@ -1383,6 +1291,7 @@
                 ]
               ]
             ],
+            "effectTiers": "effectTiers",
             "points": "points"
           }
         ]

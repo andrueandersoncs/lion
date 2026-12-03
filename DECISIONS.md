@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 456 questions have been decided, 236 records explain them, and of what the records assert, 1228 hold when Lion is run, 0 are broken, 628 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 457 questions have been decided, 237 records explain them, and of what the records assert, 1238 hold when Lion is run, 0 are broken, 629 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -462,6 +462,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity`](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) | `snapshot-invariant-db-as-of-grid-row-sound-new-file-consumer-scoping-and-single-policy-modularity-extension` | [Eliminate db/as-of snapshot pair surprise, scope new_file blast radius in affected, and consolidate overlapping policy modularity extensions](#db-as-of-snapshot-interop-scoped-new-files-and-unified-policy-modularity) |
 | 2026-12-03 | [`policy-modularity-vitest-shared-config-and-playbook`](#policy-modularity-vitest-shared-config-and-playbook) | `modular-ast-policy-gates-and-canonical-playbook` | [Enforce modular policy architecture, AST-verified shared Vitest configs, and canonical anti-recurrence agent playbook](#policy-modularity-vitest-shared-config-and-playbook) |
 | 2026-12-03 | [`research-core-parity-and-history-day-cache`](#research-core-parity-and-history-day-cache) | `sync-research-core-parity-local-day-cache-and-spec-first-guideline` | [Sync research core obligations with policy parity, key history cache by local day, and codify spec-first anti-workaround rule](#research-core-parity-and-history-day-cache) |
+| 2026-12-03 | [`leanncd-stage1-adoptions`](#leanncd-stage1-adoptions) | `gated-stage1-leanncd-adoptions` | [Adopt Stage-1 LeanNCD Mechanisms Across Core, Metrics, Examples, and REPL](#leanncd-stage1) |
 
 <a id="program-representation"></a>
 
@@ -10657,3 +10658,43 @@ Recorded 2026-12-03 in `history/notes/research-core-parity-and-history-day-cache
 - Holds when Lion is run: `history-fingerprint-keys-working-tree-local-day` is `keyed`. "Export a single canonical localDay helper from packages/history/src/git.ts and include WORKING_TREE_DAY in packages/history/src/cache.ts historyFingerprint (removing the duplicate --diff-filter=R flag and bumping CACHE_VERSION to 4)."
 - Holds when Lion is run: rule `guidelines-spec-first-anti-workaround-rule` holds. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
 - Holds when Lion is run: `guidelines-codify-spec-first-anti-workaround` is `documented`. "Codify the spec-first anti-workaround principle in docs-model/repo/guidelines.json (specs-and-extraction) and record all three lessons in policy/friction/research-core-parity-and-history-day-cache.json."
+
+<a id="leanncd-stage1-adoptions"></a>
+
+## leanncd-stage1-adoptions
+
+Now: `gated-stage1-leanncd-adoptions`.
+
+- 2026-12-03 `leanncd-stage1-adoptions`: `gated-stage1-leanncd-adoptions` over `core-tensor-ad-and-global-null-unit`, `unbounded-default-dag-json`: "Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable." (`leanncd-stage1.json`)
+
+<a id="leanncd-stage1"></a>
+
+### Adopt Stage-1 LeanNCD Mechanisms Across Core, Metrics, Examples, and REPL
+
+Recorded 2026-12-03 in `history/notes/leanncd-stage1.json`.
+
+**Context.** The leanncd deep-research run (research/runs/leanncd/report.md) identified five gated Stage-1 mechanisms worth adopting from MIT LIDS's Grab, Drop, Glue and mit-zardini-lab/leanncd without bloating @lionlang/core or breaking exactness and composability.
+
+**Decision.** Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable. Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability). Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup. Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant. Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence. Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes.
+
+**Consequences.** Ships all five gated Stage-1 LeanNCD adoptions with verified Lion spec kernels, property-based tests, standalone modular policy enforcement, an outer Lion hypergraph/schedule verifier library, and interactive REPL portal/swimlane UI verified with a screen recording.
+
+**Alternatives considered.**
+
+- Embed full categorical tensor broadcasting, reverse-derivative AD, and BorelStoch floating-point kernels into @lionlang/core. Duplicates host ML frameworks, introduces irrational float paths incompatible with exact rationals, and bloats @lionlang/core (deferred in research/runs/leanncd/report.md).
+- Adopt global implicit null-as-universal-unit coercion across arithmetic and aggregate folds. Breaks strict typed numeric errors and exact solver soundness (deferred in research/runs/leanncd/report.md).
+- Make JSON DAG value-repository compression the default wire format for all Lion JSON files. Empirical probes proved wrapper overhead inflates shallow specs (-12.3% on specs/wire.lion.json, -3.58% on specs/calm.lion.json), so DAG compression must remain opt-in and expansion-budgeted.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `leanncd-stage1-adoptions`: `gated-stage1-leanncd-adoptions`. "Adopt the five Stage-1 LeanNCD mechanisms across @lionlang/core, @lionlang/metrics, @lionlang/examples, and @lionlang/repl while keeping core minimal, exact, and composable."
+- Holds when Lion is run: rule `repl-partial-hypergraph-portals-and-lanes` holds. "Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes."
+- Holds when Lion is run: `repl-portals-and-swimlanes` is `supported`. "Upgrade the @lionlang/repl semantic graph editor with partial-hypergraph named drop/grab portals, hover-highlight and click-to-jump navigation, a raw-edge glue toggle, and heterogeneous effect swimlanes."
+- Holds when Lion is run: rule `calm-three-tier-effect-stratification` holds. "Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability)."
+- Holds when Lion is run: `calm-three-tier-effects` is `supported`. "Extend Lion CALM and lint analysis with three-tier Cartesian, Markov, and Linear effect stratification (copy-naturality and open-drop non-discardability)."
+- Holds when Lion is run: rule `wire-dag-opt-in-bounded` holds. "Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup."
+- Holds when Lion is run: `wire-dag-bounded-codec` is `supported`. "Add an opt-in valid-JSON acyclic DAG wire codec (encodeWireDag and decodeWireDag) with strict forward-only references (ref < idx) and mandatory expansion budgets blocking billion-laughs blowup."
+- Holds when Lion is run: rule `spec-proof-trust-audit` holds. "Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant."
+- Holds when Lion is run: `spec-proof-trust-policy` is `supported`. "Enforce paired non-vacuity concrete witnesses, zero-bypass proof-trust audits, and verified wire encode/decode round-trip theorems via a standalone modular policy invariant."
+- Holds when Lion is run: rule `outer-hypergraph-schedule-library` holds. "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence."
+- Holds when Lion is run: `hypergraph-schedule-library` is `supported`. "Provide a pure outer-package Lion library for multi-port hypergraph partial-cut validation, bidirectional phase-direction schedule checking, and transfer-move unified-graph equivalence."

@@ -19,7 +19,9 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   FoldHorizontalIcon,
+  GitBranchIcon,
   KeyboardIcon,
+  LayersIcon,
   PencilIcon,
   PlayIcon,
   PlusIcon,
@@ -30,6 +32,15 @@ import {
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  computePortalProjection,
+  computeSwimlanePositions,
+  type GraphPortalMode,
+  type GraphSwimlane,
+  type PortalBadge,
+  SWIMLANE_META,
+  SWIMLANE_ORDER,
+} from "./graph-portals";
 import type {
   DocumentProjection,
   EditIntent,
@@ -45,24 +56,30 @@ interface GraphPort {
 
 interface GraphNodeData extends Record<string, unknown> {
   readonly canUnfoldExact: boolean;
+  readonly hoveredPortalUid: string | null;
   readonly inputPorts: readonly GraphPort[];
   readonly literalDraft?: string;
   readonly onDelete: (id: string) => void;
   readonly onEdit: (id: string) => void;
+  readonly onHoverPortal: (uid: string | null) => void;
   readonly onInsert: (id: string) => void;
   readonly onIntent: (intent: EditIntent) => void;
+  readonly onJumpPortal: (targetIds: readonly string[]) => void;
   readonly onLiteralDraftChange: (id: string, value?: string) => void;
   readonly onReorder: (id: string, direction: -1 | 1) => void;
   readonly onRun: (id: string) => void;
   readonly onUnfold: (id: string) => void;
   readonly onWrap: (id: string) => void;
   readonly outputPorts: readonly GraphPort[];
+  readonly portals: readonly PortalBadge[];
   readonly presentation?: GraphNodePresentation;
   /** True when the selected node means, or binds, the same binding. */
   readonly related: boolean;
   readonly semantic: IndexedSemanticNode;
+  readonly showSwimlaneBadge: boolean;
   readonly siblingCount: number;
   readonly stale: boolean;
+  readonly swimlane: GraphSwimlane;
   readonly unfolded: boolean;
 }
 
@@ -1132,24 +1149,99 @@ function GraphNodeHeader({
   );
 }
 
+function GraphNodePortalStrip({
+  hoveredPortalUid,
+  onHoverPortal,
+  onJumpPortal,
+  portals,
+  showSwimlaneBadge,
+  swimlane,
+}: {
+  readonly hoveredPortalUid: string | null;
+  readonly onHoverPortal: (uid: string | null) => void;
+  readonly onJumpPortal: (targetIds: readonly string[]) => void;
+  readonly portals: readonly PortalBadge[];
+  readonly showSwimlaneBadge: boolean;
+  readonly swimlane: GraphSwimlane;
+}) {
+  if (!showSwimlaneBadge && portals.length === 0) {
+    return null;
+  }
+  return (
+    <div className="graph-node-portals">
+      {showSwimlaneBadge ? (
+        <span
+          className="graph-swimlane-badge"
+          data-swimlane={swimlane}
+          title={SWIMLANE_META[swimlane].description}
+        >
+          {SWIMLANE_META[swimlane].label}
+        </span>
+      ) : null}
+      {portals.map((portal) => {
+        const isDrop = portal.direction === "drop";
+        const highlighted = hoveredPortalUid === portal.uid;
+        return (
+          <button
+            className={cn(
+              "graph-portal-badge",
+              isDrop ? "drop-portal" : "grab-portal",
+              portal.crossLane && "graph-portal-cross-lane",
+              highlighted && "graph-portal-highlighted"
+            )}
+            data-portal-direction={portal.direction}
+            data-portal-uid={portal.uid}
+            key={`${portal.direction}:${portal.uid}:${portal.bindingId}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onJumpPortal(portal.targetNodeIds);
+            }}
+            onMouseEnter={() => onHoverPortal(portal.uid)}
+            onMouseLeave={() => onHoverPortal(null)}
+            title={
+              isDrop
+                ? `Drop portal ${portal.uid} (${portal.name}) → click to jump to ${portal.targetNodeIds.length} grab(s)`
+                : `Grab portal ${portal.uid} (${portal.name}) ← click to jump to drop site`
+            }
+            type="button"
+          >
+            <span aria-hidden>{isDrop ? "↓" : "↑"}</span>
+            <span>{portal.uid}</span>
+            <span className="graph-portal-name">{portal.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 const SemanticGraphNode = memo(function SemanticGraphNode({
   data,
   selected,
   literalKind,
 }: SemanticGraphNodeProps) {
   const {
+    hoveredPortalUid,
     inputPorts,
     literalDraft,
+    onHoverPortal,
     onIntent,
+    onJumpPortal,
     onLiteralDraftChange,
     onRun,
     outputPorts,
+    portals,
     presentation,
     related,
     semantic,
+    showSwimlaneBadge,
     stale,
+    swimlane,
     unfolded,
   } = data;
+  const portalMatched =
+    hoveredPortalUid !== null &&
+    portals.some((portal) => portal.uid === hoveredPortalUid);
   const hasHeader =
     !literalKind &&
     presentation?.mark !== "record" &&
@@ -1162,7 +1254,7 @@ const SemanticGraphNode = memo(function SemanticGraphNode({
         "graph-node relative w-60 rounded-xl bg-card text-card-foreground",
         presentation && "graph-node-presented",
         selected && "graph-node-selected",
-        related && !selected && "graph-node-related",
+        (related || portalMatched) && !selected && "graph-node-related",
         isInvalid(semantic) && "graph-node-invalid",
         stale && "graph-node-stale",
         unfolded && "graph-node-unfolded"
@@ -1170,6 +1262,7 @@ const SemanticGraphNode = memo(function SemanticGraphNode({
       data-color={getGraphNodeColorKey(semantic, presentation)}
       data-kind={semantic.kind}
       data-mark={presentation?.mark}
+      data-swimlane={swimlane}
       style={
         literalKind
           ? undefined
@@ -1214,6 +1307,14 @@ const SemanticGraphNode = memo(function SemanticGraphNode({
         presentation={presentation}
         semantic={semantic}
         stale={stale}
+      />
+      <GraphNodePortalStrip
+        hoveredPortalUid={hoveredPortalUid}
+        onHoverPortal={onHoverPortal}
+        onJumpPortal={onJumpPortal}
+        portals={portals}
+        showSwimlaneBadge={showSwimlaneBadge}
+        swimlane={swimlane}
       />
       {selected ? <GraphNodeCommandBar data={data} /> : null}
       {inputPorts.map((port, index) => (
@@ -1430,6 +1531,12 @@ export function SemanticGraph({
   >({});
   const [layoutRevision, setLayoutRevision] = useState(0);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [portalMode, setPortalMode] = useState<GraphPortalMode>("portals");
+  const [swimlanesEnabled, setSwimlanesEnabled] = useState(false);
+  const [activeSwimlane, setActiveSwimlane] = useState<GraphSwimlane | "all">(
+    "all"
+  );
+  const [hoveredPortalUid, setHoveredPortalUid] = useState<string | null>(null);
   const [flowInstance, setFlowInstance] = useState<ReactFlowInstance<
     GraphFlowNode,
     Edge
@@ -1459,7 +1566,7 @@ export function SemanticGraph({
     return selected ? bindingOf(selected)?.id : undefined;
   }, [byId, selectedId]);
 
-  const visibleSemanticNodes = useMemo(() => {
+  const baseVisibleSemanticNodes = useMemo(() => {
     const visible = projection.nodes.filter(
       (node) =>
         !(
@@ -1470,6 +1577,64 @@ export function SemanticGraph({
     );
     return visible.slice(0, 300);
   }, [projection.nodes, unfolded]);
+
+  const portalProjection = useMemo(
+    () =>
+      computePortalProjection(baseVisibleSemanticNodes, projection.nodes, byId),
+    [baseVisibleSemanticNodes, byId, projection.nodes]
+  );
+
+  const visibleSemanticNodes = useMemo(() => {
+    if (!swimlanesEnabled || activeSwimlane === "all") {
+      return baseVisibleSemanticNodes;
+    }
+    return baseVisibleSemanticNodes.filter(
+      (node) =>
+        portalProjection.swimlaneByNodeId.get(node.id) === activeSwimlane
+    );
+  }, [
+    activeSwimlane,
+    baseVisibleSemanticNodes,
+    portalProjection.swimlaneByNodeId,
+    swimlanesEnabled,
+  ]);
+
+  const effectivePositions = useMemo(
+    () =>
+      swimlanesEnabled
+        ? computeSwimlanePositions(
+            visibleSemanticNodes,
+            positions,
+            portalProjection.swimlaneByNodeId
+          )
+        : positions,
+    [
+      portalProjection.swimlaneByNodeId,
+      positions,
+      swimlanesEnabled,
+      visibleSemanticNodes,
+    ]
+  );
+
+  const jumpToPortalTarget = useCallback(
+    (targetIds: readonly string[]) => {
+      const targetId =
+        targetIds.find((id) => id !== selectedIdRef.current) ?? targetIds[0];
+      if (!targetId) {
+        return;
+      }
+      onSelect(targetId);
+      const pos = effectivePositions[targetId];
+      if (flowInstance && pos) {
+        flowInstance.setCenter(
+          pos.x + GRAPH_NODE_WIDTH / 2,
+          pos.y + GRAPH_NODE_HEIGHT / 2,
+          { duration: 220, zoom: Math.max(flowInstance.getZoom(), 0.85) }
+        );
+      }
+    },
+    [effectivePositions, flowInstance, onSelect]
+  );
   const visibleIds = useMemo(
     () => new Set(visibleSemanticNodes.map(({ id }) => id)),
     [visibleSemanticNodes]
@@ -1677,28 +1842,35 @@ export function SemanticGraph({
           initialWidth: GRAPH_NODE_WIDTH,
           id: semantic.id,
           type: getGraphNodeType(literalKind),
-          position: positions[semantic.id] ?? {
+          position: effectivePositions[semantic.id] ?? {
             x: semantic.path.length * -312,
             y: index * GRAPH_NODE_HEIGHT,
           },
           selected: semantic.id === selectedId,
           data: {
+            hoveredPortalUid,
             inputPorts,
             semantic,
             unfolded: unfolded.has(semantic.id),
             literalDraft: literalDrafts[semantic.id],
+            portals: portalProjection.portalsByNodeId.get(semantic.id) ?? [],
             presentation,
             related:
               selectedBinding !== undefined &&
               bindingOf(semantic)?.id === selectedBinding,
+            showSwimlaneBadge: swimlanesEnabled,
             siblingCount: semantic.parentId
               ? (byId.get(semantic.parentId)?.children.length ?? 1)
               : 1,
             stale,
+            swimlane:
+              portalProjection.swimlaneByNodeId.get(semantic.id) ?? "pure",
             onDelete,
             onEdit,
+            onHoverPortal: setHoveredPortalUid,
             onInsert,
             onIntent,
+            onJumpPortal: jumpToPortalTarget,
             onRun,
             outputPorts:
               semantic.parentId && visibleIds.has(semantic.parentId)
@@ -1717,6 +1889,9 @@ export function SemanticGraph({
       }),
     [
       byId,
+      effectivePositions,
+      hoveredPortalUid,
+      jumpToPortalTarget,
       literalDrafts,
       onDelete,
       onEdit,
@@ -1725,10 +1900,12 @@ export function SemanticGraph({
       onReorder,
       onRun,
       onWrap,
-      positions,
+      portalProjection.portalsByNodeId,
+      portalProjection.swimlaneByNodeId,
       selectedBinding,
       selectedId,
       stale,
+      swimlanesEnabled,
       toggleUnfolded,
       updateLiteralDraft,
       unfolded,
@@ -1739,28 +1916,56 @@ export function SemanticGraph({
     ]
   );
 
-  const edges = useMemo<Edge[]>(
-    () =>
-      visibleSemanticNodes.flatMap((node) =>
-        node.parentId && visibleIds.has(node.parentId)
-          ? [
-              {
-                id: `${node.id}->${node.parentId}`,
-                source: node.id,
-                target: node.parentId,
-                sourceHandle: `${SOURCE_HANDLE_PREFIX}${node.id}`,
-                targetHandle: `${TARGET_HANDLE_PREFIX}${node.id}`,
-                markerEnd: {
-                  color: "var(--graph-edge-ink)",
-                  type: MarkerType.ArrowClosed,
-                },
-                className: node.quoted ? "graph-edge-quoted" : "graph-edge",
+  const edges = useMemo<Edge[]>(() => {
+    const structuralEdges: Edge[] = visibleSemanticNodes.flatMap((node) =>
+      node.parentId && visibleIds.has(node.parentId)
+        ? [
+            {
+              id: `${node.id}->${node.parentId}`,
+              source: node.id,
+              target: node.parentId,
+              sourceHandle: `${SOURCE_HANDLE_PREFIX}${node.id}`,
+              targetHandle: `${TARGET_HANDLE_PREFIX}${node.id}`,
+              markerEnd: {
+                color: "var(--graph-edge-ink)",
+                type: MarkerType.ArrowClosed,
               },
-            ]
-          : []
-      ),
-    [visibleIds, visibleSemanticNodes]
-  );
+              className: node.quoted ? "graph-edge-quoted" : "graph-edge",
+            },
+          ]
+        : []
+    );
+    if (portalMode !== "glued") {
+      return structuralEdges;
+    }
+    const gluedEdges: Edge[] = portalProjection.links
+      .filter(
+        (link) =>
+          visibleIds.has(link.dropNodeId) && visibleIds.has(link.grabNodeId)
+      )
+      .map((link) => ({
+        animated: hoveredPortalUid === link.uid,
+        className: cn(
+          "graph-edge-portal-glued",
+          hoveredPortalUid === link.uid && "graph-edge-portal-highlighted"
+        ),
+        id: `portal-glue:${link.uid}:${link.dropNodeId}->${link.grabNodeId}`,
+        label: `${link.uid}: ${link.name}`,
+        markerEnd: {
+          color: "var(--vermilion)",
+          type: MarkerType.ArrowClosed,
+        },
+        source: link.dropNodeId,
+        target: link.grabNodeId,
+      }));
+    return [...structuralEdges, ...gluedEdges];
+  }, [
+    hoveredPortalUid,
+    portalMode,
+    portalProjection.links,
+    visibleIds,
+    visibleSemanticNodes,
+  ]);
 
   const reconnect = useCallback(
     (connection: Connection) => {
@@ -1823,6 +2028,89 @@ export function SemanticGraph({
     <div className="relative h-full min-h-0" data-testid="semantic-graph">
       <div className="graph-count">
         {projection.nodes.length} total · {visibleSemanticNodes.length} shown
+      </div>
+      <div
+        className="graph-overlay-controls"
+        data-testid="graph-portal-controls"
+      >
+        <Button
+          aria-pressed={portalMode === "glued"}
+          className="graph-overlay-btn"
+          data-testid="graph-portal-toggle"
+          onClick={() =>
+            setPortalMode((mode) => (mode === "portals" ? "glued" : "portals"))
+          }
+          size="sm"
+          title="Toggle partial-hypergraph drop/grab portals vs glued raw transfer wires"
+          variant={portalMode === "glued" ? "default" : "outline"}
+        >
+          <GitBranchIcon data-icon="inline-start" />
+          {portalMode === "glued"
+            ? `Glued wires (${portalProjection.links.length})`
+            : `Portals (${portalProjection.links.length})`}
+        </Button>
+        <Button
+          aria-pressed={swimlanesEnabled}
+          className="graph-overlay-btn"
+          data-testid="graph-swimlane-toggle"
+          onClick={() => {
+            setSwimlanesEnabled((enabled) => {
+              const next = !enabled;
+              if (!next) {
+                setActiveSwimlane("all");
+              }
+              return next;
+            });
+            setLayoutRevision((revision) => revision + 1);
+          }}
+          size="sm"
+          title="Toggle heterogeneous swimlane cuts (Pure, Logic, Proofs, Effects)"
+          variant={swimlanesEnabled ? "default" : "outline"}
+        >
+          <LayersIcon data-icon="inline-start" />
+          Swimlanes
+        </Button>
+        {swimlanesEnabled ? (
+          <fieldset
+            aria-label="Filter heterogeneous swimlane"
+            className="graph-swimlane-filters"
+            data-testid="graph-swimlane-filters"
+          >
+            <button
+              className={cn(
+                "graph-swimlane-chip",
+                activeSwimlane === "all" && "graph-swimlane-chip-active"
+              )}
+              data-testid="swimlane-filter-all"
+              onClick={() => {
+                setActiveSwimlane("all");
+                setLayoutRevision((revision) => revision + 1);
+              }}
+              type="button"
+            >
+              All ({baseVisibleSemanticNodes.length})
+            </button>
+            {SWIMLANE_ORDER.map((lane) => (
+              <button
+                className={cn(
+                  "graph-swimlane-chip",
+                  activeSwimlane === lane && "graph-swimlane-chip-active"
+                )}
+                data-swimlane={lane}
+                data-testid={`swimlane-filter-${lane}`}
+                key={lane}
+                onClick={() => {
+                  setActiveSwimlane(lane);
+                  setLayoutRevision((revision) => revision + 1);
+                }}
+                type="button"
+              >
+                {SWIMLANE_META[lane].label} (
+                {portalProjection.swimlaneCounts[lane]})
+              </button>
+            ))}
+          </fieldset>
+        ) : null}
       </div>
       <div className="graph-hint">
         Arrows navigate · Enter edits · A adds · ? for keys

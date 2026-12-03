@@ -7186,6 +7186,97 @@
         "… has a dependent schema that cannot be listed directly"
       ],
       "schema-not-enumerable"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "linear-drop-in-rule: side-channel drop or mutation \"…\" inside a Datalog rule body breaks discardability and order independence; move side effects outside the rule."
+      ],
+      "lint-warning"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "markov-copy-risk: non-deterministic/Markov call \"…\" inside a Datalog rule body breaks copy-naturality under backtracking and re-evaluation; sample it outside the rule and pass the value as a fact."
+      ],
+      "lint-warning"
+    ],
+    [
+      "reads",
+      ["quote", "Unknown wire DAG record kind: …."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG array record expects a list of references."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG document must be a JSON object."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG document requires \"$lion/dag\": 1."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG document requires a \"nodes\" array."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG expansion exceeded budget of … nodes."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG nesting exceeded maximum depth of …."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG object contains duplicate key \"…\"."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG object key reference must point to a string."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG object record expects an even list of key/value references."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG object references must name earlier records."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG record must be a [kind, payload] pair."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG reference … must name an earlier record."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG root index is out of bounds."],
+      "wire-format"
+    ],
+    [
+      "reads",
+      ["quote", "Wire DAG scalar record cannot hold a container."],
+      "wire-format"
     ]
   ]
 ]

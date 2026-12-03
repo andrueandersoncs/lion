@@ -830,6 +830,153 @@
   stroke-dasharray: 5 5;
 }
 
+.graph-edge-portal-glued .react-flow__edge-path {
+  stroke: var(--vermilion);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.graph-edge-portal-highlighted .react-flow__edge-path {
+  stroke: var(--vermilion);
+  stroke-width: 3;
+}
+
+.graph-overlay-controls {
+  position: absolute;
+  top: 2.85rem;
+  left: 0.75rem;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.graph-overlay-btn {
+  height: 1.75rem;
+  font-size: 0.75rem;
+}
+
+.graph-overlay-btn[aria-pressed="false"] {
+  background: color-mix(in oklab, var(--sheet) 94%, transparent);
+}
+
+.graph-overlay-btn[aria-pressed="true"] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.graph-swimlane-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.15rem 0.3rem;
+  background: color-mix(in oklab, var(--sheet) 94%, transparent);
+  border: 1px solid color-mix(in oklab, var(--crease) 78%, transparent);
+  border-radius: 0.375rem;
+}
+
+.graph-swimlane-chip {
+  padding: 0.125rem 0.45rem;
+  font-family: var(--font-code);
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+}
+
+.graph-swimlane-chip:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+
+.graph-swimlane-chip-active {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.graph-node-portals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.25rem 0.625rem 0.45rem;
+  border-top: 1px dashed color-mix(in oklab, var(--crease) 60%, transparent);
+}
+
+.graph-swimlane-badge {
+  padding: 0.0625rem 0.375rem;
+  font-family: var(--font-code);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  background: var(--muted);
+  border-radius: 0.25rem;
+}
+
+.graph-swimlane-badge[data-swimlane="logic"] {
+  color: var(--node-logic);
+  background: color-mix(in oklab, var(--node-logic) 16%, transparent);
+}
+
+.graph-swimlane-badge[data-swimlane="proof"] {
+  color: var(--node-define);
+  background: color-mix(in oklab, var(--node-define) 16%, transparent);
+}
+
+.graph-swimlane-badge[data-swimlane="effect"] {
+  color: var(--vermilion);
+  background: color-mix(in oklab, var(--vermilion) 16%, transparent);
+}
+
+.graph-portal-badge {
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+  padding: 0.0625rem 0.375rem;
+  font-family: var(--font-code);
+  font-size: 0.68rem;
+  color: var(--foreground);
+  cursor: pointer;
+  background: color-mix(in oklab, var(--sheet-muted) 88%, transparent);
+  border: 1px solid color-mix(in oklab, var(--crease) 85%, transparent);
+  border-radius: 9999px;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
+}
+
+.graph-portal-badge.drop-portal {
+  border-color: color-mix(in oklab, var(--node-define) 55%, transparent);
+}
+
+.graph-portal-badge.grab-portal {
+  border-color: color-mix(in oklab, var(--node-reference) 55%, transparent);
+}
+
+.graph-portal-badge.graph-portal-cross-lane {
+  border-color: color-mix(in oklab, var(--vermilion) 70%, transparent);
+}
+
+.graph-portal-badge.graph-portal-highlighted,
+.graph-portal-badge:hover {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--vermilion) 18%, var(--sheet));
+  border-color: var(--vermilion);
+}
+
+.graph-portal-name {
+  max-width: 6.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
 .graph-stage {
   position: relative;
   overflow: hidden;

@@ -2,7 +2,10 @@
   "module": "calm-kernel",
   "target": "packages/core/src/logic/calm-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified CALM (Consistency As Logical Monotonicity) join-semilattice and coordination-point classification kernel.",
+  "description": "Verified CALM (Consistency As Logical Monotonicity) join-semilattice, coordination-point, and three-tier Cartesian/Markov/Linear effect classification kernel.",
+  "types": {
+    "EffectTier": "\"cartesian\" | \"linear\" | \"markov\""
+  },
   "functions": [
     {
       "name": "isBuiltinLatticeAggregate",
@@ -120,6 +123,110 @@
           "=",
           "invariantCount",
           0
+        ]
+      ]
+    },
+    {
+      "name": "classifyEffectTier",
+      "doc": "Classifies a Lion form or call head into three categorical effect tiers: `cartesian` (deterministic pure; copy and discard natural), `markov` (stochastic/non-deterministic; discardable, never copy-natural), or `linear` (open side-channel drop/mutation; neither copyable nor discardable until closed).",
+      "params": [
+        [
+          "head",
+          "string"
+        ]
+      ],
+      "returns": "EffectTier",
+      "body": [
+        "cond",
+        [["value/equals?", "head", ["quote", "fact"]], "linear"],
+        [["value/equals?", "head", ["quote", "retract"]], "linear"],
+        [["value/equals?", "head", ["quote", "set!"]], "linear"],
+        [["value/equals?", "head", ["quote", "console/log"]], "linear"],
+        [["value/equals?", "head", ["quote", "console/warn"]], "linear"],
+        [["value/equals?", "head", ["quote", "console/error"]], "linear"],
+        [["value/equals?", "head", ["quote", "shared/write"]], "linear"],
+        [["value/equals?", "head", ["quote", "shared/update"]], "linear"],
+        [["value/equals?", "head", ["quote", "ask"]], "markov"],
+        [["value/equals?", "head", ["quote", "time/now"]], "markov"],
+        [["value/equals?", "head", ["quote", "random"]], "markov"],
+        [["value/equals?", "head", ["quote", "math/random"]], "markov"],
+        [["value/equals?", "head", ["quote", "jev/ask"]], "markov"],
+        [["value/equals?", "head", ["quote", "jev/classify"]], "markov"],
+        [["value/equals?", "head", ["quote", "jev/score"]], "markov"],
+        [["value/equals?", "head", ["quote", "opaque-host"]], "markov"],
+        ["else", "cartesian"]
+      ]
+    },
+    {
+      "name": "isCopyNatural",
+      "doc": "Whether duplicating/hoisting/outer-broadcasting a computation of `tier` preserves semantics (`true` iff `cartesian`; `2D6 != D6 * 2` for `markov` and `linear`).",
+      "params": [
+        [
+          "tier",
+          "EffectTier"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "value/equals?",
+        "tier",
+        "cartesian"
+      ]
+    },
+    {
+      "name": "isDiscardNatural",
+      "doc": "Whether an unused computation of `tier` may be dead-code-eliminated (`true` for `cartesian` and `markov`; `false` for open `linear` side-channel drops per GrabDropNotMarkov).",
+      "params": [
+        [
+          "tier",
+          "EffectTier"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "not",
+        [
+          "value/equals?",
+          "tier",
+          "linear"
+        ]
+      ]
+    },
+    {
+      "name": "joinEffectTiers",
+      "doc": "Least upper bound in the effect-tier join-semilattice (`cartesian < markov < linear`).",
+      "params": [
+        [
+          "a",
+          "EffectTier"
+        ],
+        [
+          "b",
+          "EffectTier"
+        ]
+      ],
+      "returns": "EffectTier",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["value/equals?", "a", "linear"],
+            ["value/equals?", "b", "linear"]
+          ],
+          "linear"
+        ],
+        [
+          [
+            "or",
+            ["value/equals?", "a", "markov"],
+            ["value/equals?", "b", "markov"]
+          ],
+          "markov"
+        ],
+        [
+          "else",
+          "cartesian"
         ]
       ]
     }
@@ -343,6 +450,50 @@
                   false
                 ]
               ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "Three-tier categorical rearrangement laws (GrabDropNotMarkov & UnifiedBroadcast): only cartesian is copy-natural, cartesian and markov are discard-natural, and linear open drops are neither",
+      "goal": [
+        "and",
+        ["=", ["isCopyNatural", "cartesian"], true],
+        ["=", ["isCopyNatural", "markov"], false],
+        ["=", ["isCopyNatural", "linear"], false],
+        ["=", ["isDiscardNatural", "cartesian"], true],
+        ["=", ["isDiscardNatural", "markov"], true],
+        ["=", ["isDiscardNatural", "linear"], false],
+        ["=", ["classifyEffectTier", ["quote", "fact"]], "linear"],
+        ["=", ["classifyEffectTier", ["quote", "retract"]], "linear"],
+        ["=", ["classifyEffectTier", ["quote", "set!"]], "linear"],
+        ["=", ["classifyEffectTier", ["quote", "ask"]], "markov"],
+        ["=", ["classifyEffectTier", ["quote", "time/now"]], "markov"],
+        ["=", ["classifyEffectTier", ["quote", "opaque-host"]], "markov"],
+        ["=", ["classifyEffectTier", ["quote", "number/add"]], "cartesian"],
+        ["=", ["classifyEffectTier", ["quote", "string/concat"]], "cartesian"]
+      ]
+    },
+    {
+      "name": "joinEffectTiers forms an associative, commutative, idempotent join-semilattice over cartesian < markov < linear",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?c"],
+          [
+            "and",
+            ["in", "?a", ["quote", ["cartesian", "markov", "linear"]]],
+            ["in", "?b", ["quote", ["cartesian", "markov", "linear"]]],
+            ["in", "?c", ["quote", ["cartesian", "markov", "linear"]]],
+            [
+              "or",
+              ["not", ["=", ["joinEffectTiers", "?a", "?a"], "?a"]],
+              ["not", ["=", ["joinEffectTiers", "?a", "?b"], ["joinEffectTiers", "?b", "?a"]]],
+              ["not", ["=", ["joinEffectTiers", ["joinEffectTiers", "?a", "?b"], "?c"], ["joinEffectTiers", "?a", ["joinEffectTiers", "?b", "?c"]]]],
+              ["not", ["=", ["joinEffectTiers", "?a", "cartesian"], "?a"]],
+              ["not", ["=", ["joinEffectTiers", "?a", "linear"], "linear"]]
             ]
           ]
         ]
