@@ -84,5 +84,34 @@
         ]
       ]
     ]
+  },
+  {
+    "area": "packages",
+    "case": "rex-live-api-rev31-and-e2e",
+    "program": [
+      "begin",
+      ["define", "clientSrc", ["repo/read", "packages/rex/src/client.ts"]],
+      ["define", "luaSrc", ["repo/read", "packages/rex/src/lua-kernel.ts"]],
+      ["define", "e2eSrc", ["repo/read", "packages/repl/e2e/editor.spec.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "clientSrc", ["quote", "session.view"]],
+            ["not", ["string/includes", "clientSrc", ["quote", "--params"]]],
+            ["not", ["string/includes", "clientSrc", ["quote", "\"--config\""]]],
+            ["not", ["string/includes", "luaSrc", ["quote", "keywords = {"]]],
+            ["string/includes", "e2eSrc", ["quote", "/?rex=1"]],
+            ["string/includes", "e2eSrc", ["quote", "AxeBuilder"]]
+          ],
+          ["quote", "fixed"]
+        ],
+        [
+          "else",
+          ["quote", "unfixed"]
+        ]
+      ]
+    ]
   }
 ]

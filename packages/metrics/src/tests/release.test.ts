@@ -15,6 +15,7 @@ import {
   findPackedManifestDrift,
   isRegistryPropagated,
   isUnresolvedProtocolSpec,
+  shouldSkipPublishedVersion,
 } from "../release-kernel.ts";
 import { REPOSITORY } from "../sources.ts";
 
@@ -71,6 +72,14 @@ describe("release-kernel and release CLI", () => {
       expect(classifyDepSpecDrift(actual, "")).toBe("ok");
       expect(isRegistryPropagated(actual, expected)).toBe(!stale);
       expect(isRegistryPropagated("", "")).toBe(false);
+      expect(
+        shouldSkipPublishedVersion(
+          [expected, `${major}.${minor + 2}.0`],
+          actual
+        )
+      ).toBe(!stale);
+      expect(shouldSkipPublishedVersion([expected], "")).toBe(false);
+      expect(shouldSkipPublishedVersion([], expected)).toBe(false);
     },
     { arbitrary: { runs: 50 } }
   );

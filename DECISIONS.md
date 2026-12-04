@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 529 questions have been decided, 293 records explain them, and of what the records assert, 1557 hold when Lion is run, 0 are broken, 701 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 531 questions have been decided, 295 records explain them, and of what the records assert, 1576 hold when Lion is run, 0 are broken, 703 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -529,12 +529,14 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`nonstop-research-stage3`](#nonstop-research-stage3) | `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` | [Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding](#nonstop-research-stage3) |
+| 2026-12-04 | [`jaz-harness-stage3`](#jaz-harness-stage3) | `jaz-stage3-hardening-and-live-eval` | [Implement JAZ Stage-3 host LOC reclamation, TUI/CLI ergonomics, test-determinism policy, and live multi-seed evaluation](#jaz-harness-stage3) |
 | 2026-12-04 | [`quality-metrics-verified-kernel`](#quality-metrics-verified-kernel) | `verified-kernel-spec-with-universal-proofs` | [Unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite with formal Lion proof](#cohesion-redundancy-consistency-metrics) |
 | 2026-12-04 | [`quality-policy-ratchet`](#quality-policy-ratchet) | `modular-spec-extracted-quality-ratchet-in-policy` | [Stage 1 & Stage 2 quality improvements: spec module conformance, message-rules sync/topic unification, cross-spec/TS/skill clone elimination, and policy quality ratchet](#quality-stage1-stage2-dedup-and-ratchet) |
 | 2026-12-04 | [`quality-six-cell-lion-proof-model`](#quality-six-cell-lion-proof-model) | `functional-lcom4-symbolic-ontology-and-lion-proofs` | [Unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite with formal Lion proof](#cohesion-redundancy-consistency-metrics) |
 | 2026-12-04 | [`quality-stage4-stage3-dedup-and-acyclic-core`](#quality-stage4-stage3-dedup-and-acyclic-core) | `clean-dedup-and-acyclic-core-with-ratchet` | [Stage 4 & Stage 3 quality improvements: escapeHtmlAttr/formatSnapshot/TS clone elimination and @lionlang/core circular import SCC elimination](#quality-stage4-stage3-dedup-and-acyclic-core) |
 | 2026-12-04 | [`quality-stage5-zero-cycles-and-tooling-dedup`](#quality-stage5-zero-cycles-and-tooling-dedup) | `zero-cyclic-files-and-tight-ts-dedup` | [Stage 5 quality improvements: 100% acyclic monorepo (3 -> 0 cyclic files) and handwritten TS clone elimination (16 -> <=8)](#quality-stage5-zero-cycles-and-tooling-dedup) |
 | 2026-12-04 | [`quality-stage6-conceptual-unification`](#quality-stage6-conceptual-unification) | `canonical-error-constructors-and-duplicate-export-removal` | [Stage 6 quality improvements: conceptual duplicate spec consolidation and canonical core error-constructor unification](#quality-stage6-conceptual-unification) |
+| 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
 
 <a id="program-representation"></a>
 
@@ -12255,7 +12257,7 @@ Recorded 2026-12-04 in `history/notes/rex-integration.json`.
 
 **Decision.** We will isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills. Wave 1 adds TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent, stateless Rex init.lua palette actions and lion rex setup with config-check rollback, automatic rex-open/forward plus $REX_BLOCK HTTP callbacks, and $REX_BLOCK-aware skills plus focused invariant-checked lion mcp Rex tools. Wave 2 introduces outer package @lionlang/rex with spec-extracted OSC/Lua/protocol/canvas kernels, help.all-validated Server API bindings, debounced rex events ingestion into JournaledDatabase, a declarative Datalog conductor enforcing unsafe_rex_write invariants with why provenance, and an opt-in watchable RexShellAdapter for @lionlang/agent. Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback.
 
-**Consequences.** Zero changes to @lionlang/core; pure OSC, Lua, protocol, and REPL Rex UI logic are spec-extracted from specs/rex/*.lion.json and specs/repl/rex-canvas-ui.lion.json; every gate from the rex-integration research run is enforced structurally and verified by property-based tests and live REPL e2e proof.
+**Consequences.** Zero changes to @lionlang/core; pure OSC, Lua, protocol, and REPL Rex UI logic are spec-extracted from specs/rex/*.lion.json and specs/repl/rex-canvas-ui.lion.json; every gate from the rex-integration research run is enforced structurally and verified by property-based tests and live REPL e2e proof. Live dogfooding against Rex 1.0.1 API revision 31 aligns rex config check/api call positional args, string keywords, session.view layer blocks, and text/html/vt formats alongside Playwright Rex Canvas and axe-core WCAG AA E2E verification.
 
 **Alternatives considered.**
 
@@ -12271,6 +12273,7 @@ Recorded 2026-12-04 in `history/notes/rex-integration.json`.
 - Holds when Lion is run: `rex-wave3-infinite-canvas-workspace` exists. "Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback"
 - Holds when Lion is run: rule `rex-never-in-core` holds. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
 - Holds when Lion is run: `rex-core-isolation` is `pure-in-memory`. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
+- Holds when Lion is run: `rex-live-api-rev31-and-e2e` is `fixed`. "Live dogfooding against Rex 1.0.1 API revision 31 aligns rex config check/api call positional args, string keywords, session.view layer blocks, and text/html/vt formats alongside Playwright Rex Canvas and axe-core WCAG AA E2E verification"
 
 <a id="jaz-harness-stage1"></a>
 
@@ -12653,6 +12656,46 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage3.json`.
 - Holds when Lion is run: rule `research-viewer-lazy-run-sharding-rule` holds. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
 - Holds when Lion is run: `research-viewer-lazy-run-sharding` is `supported`. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
 
+<a id="jaz-harness-stage3"></a>
+
+## jaz-harness-stage3
+
+Now: `jaz-stage3-hardening-and-live-eval`.
+
+- 2026-12-04 `jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval` over `leave-agent-host-near-ceiling`, `no-tui-or-cli-for-stage2`, `leave-test-determinism-unguarded`: "We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json." (`jaz-harness-stage3.json`)
+
+<a id="jaz-harness-stage3"></a>
+
+### Implement JAZ Stage-3 host LOC reclamation, TUI/CLI ergonomics, test-determinism policy, and live multi-seed evaluation
+
+Recorded 2026-12-04 in `history/notes/jaz-harness-stage3.json`.
+
+**Context.** With JAZ Stage 1 and Stage 2 merged into main, @lionlang/agent sits 48 LOC below its 4,300 handwritten host ceiling, Stage-2 capabilities lack TUI/CLI ergonomics, Stage-2 surfaced two recurring test-determinism failure classes (invalid @effect/vitest numRuns and fixed 40ms test sleeps), and JAZ's empirical claims remained unvalidated on a non-OpenAI live model stack.
+
+**Decision.** We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json.
+
+**Consequences.** Reclaims >500 LOC of @lionlang/agent host boundary headroom, exposes Stage-2 commands in agent.json TUI, prevents invalid numRuns and fixed-sleep test flakes via spec-extracted policy, ships bun run jaz-eval, and persists real cross-model live empirical JAZ benchmark results with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Leave @lionlang/agent handwritten host at 4,252/4,300 LOC without spec extraction. Leaves only 48 lines of headroom under outer-host-boundary.json and keeps pure tool-dispatch/status/memory-workspace logic inside runtime.ts.
+- Leave Stage-2 persisted helpers, subagent runs, and ATIF replay inaccessible from agent.json TUI and CLI. Forces manual TypeScript scripts instead of interactive /helpers, /subagents, /replay TUI commands and bun run jaz-eval.
+- Leave @effect/vitest invalid { numRuns } keys and standalone fixed setTimeout test sleeps unguarded. Allows silent 100-run property-test slowdowns and CPU-load scheduling flakes to recur across test suites.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval`. "We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json."
+- Holds when Lion is run: `jaz-stage3-live-empirical-eval-recorded` is `supported`. "run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json"
+- Holds when Lion is run: rule `research-jaz-live-eval-persisted` holds. "run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json"
+- Holds when Lion is run: `jaz-stage3-agent-host-loc-reclaimed` is `supported`. "extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet"
+- Holds when Lion is run: rule `agent-host-loc-reclaimed-via-spec` holds. "extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet"
+- Holds when Lion is run: `jaz-stage3-tui-replay-helpers-commands` is `supported`. "expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json"
+- Holds when Lion is run: rule `agent-tui-exposes-stage2-commands` holds. "expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json"
+- Holds when Lion is run: `jaz-stage3-test-determinism-and-hook-guards` is `supported`. "enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps"
+- Holds when Lion is run: rule `policy-test-determinism-guards-enforced` holds. "enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps"
+- Holds when Lion is run: `jaz-stage3-jaz-eval-cli-and-live-provider` is `supported`. "ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation"
+- Holds when Lion is run: rule `metrics-jaz-eval-cli-spec-generated` holds. "ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation"
+
 <a id="quality-metrics-verified-kernel"></a>
 
 ## quality-metrics-verified-kernel
@@ -12844,3 +12887,39 @@ Recorded 2026-12-04 in `history/notes/quality-stage6-conceptual-unification.json
 - Holds when Lion is run: `quality-stage6-duplicate-exports-removed` is `supported`. "eliminate the 3 duplicate/wrapper spec exports (`boxesOverlap` removed from `specs/ui/circuit-layout-kernel.lion.json` in favor of the formally verified `oracle-physics-kernel.ts#boxesOverlap`; `escapeHtml` and `escapeAttribute` forwarding wrappers removed from `specs/site-runtime/render-ui-html.lion.json` with callers importing directly from `@lionlang/ui/vdom`; and `specs/fts.lion.json` renamed canonically to `searchFulltext` without a redundant `searchRelation` alias)"
 - Holds when Lion is run: `quality-stage6-expects-constructors-unified` is `supported`. "add canonical `expects`, `expectsField`, and `expectsText` helpers in `packages/core/src/errors/evaluation.ts` alongside `expectsFor`, and unify ad-hoc `expects ... but found` and boolean-option error templates across `specs/mod-db.lion.json`, `specs/mod-proof.lion.json`, `specs/bmc.lion.json`, `specs/calc.lion.json`, `specs/simp.lion.json`, `specs/symbolic-temporal.lion.json`, `specs/temporal.lion.json`, `specs/trace.lion.json`, `specs/proof.lion.json`, `specs/query-options.lion.json`, `specs/sf-logic.lion.json`, `specs/aggregates.lion.json`, and `specs/fit.lion.json`, synchronizing `packages/metrics/src/message-rules.json`"
 - Holds when Lion is run: `quality-stage6-conceptual-ratchet-locked` is `supported`. "extend `specs/metrics/policy-quality-ratchet.lion.json` and `policy/invariants/quality-ratchet.json` to lock `DUPLICATE_SPEC_EXPORT_CEILING <= 11` and `MESSAGE_READINGS_CEILING <= 506`"
+
+<a id="lion-arch-dogfood-on-lion"></a>
+
+## lion-arch-dogfood-on-lion
+
+Now: `lion-monorepo-living-architecture`.
+
+- 2026-12-04 `lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture` over `synthetic-fixtures-only`: "Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md" (`lion-arch-dogfood.json`)
+
+<a id="lion-arch-dogfood"></a>
+
+### Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection
+
+Recorded 2026-12-04 in `history/notes/lion-arch-dogfood.json`.
+
+**Context.** Before publishing the new lion-arch workflow, dogfooding it on the Lion monorepo itself surfaced two structural class gaps: Reflexion only compared file-level imports (producing thousands of false divergences on package-level monorepo models) and `lion artifact --static-graph` / `lion diff --link` did not project declarative Lion `node`/`group`/`member`/`edge` programs into the viewer's `ViewerPagePayload` schema.
+
+**Decision.** Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md. Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops. Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link. Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene.
+
+**Consequences.** Lion's own 10-package architecture is canonically modeled and machine-verified on every commit, while monorepo Reflexion and declarative model-to-viewer projection work out of the box for every lion-arch adopter.
+
+**Alternatives considered.**
+
+- Leave lion-arch untested on Lion itself and ship only synthetic fixture tests. Leaves monorepo package-level Reflexion and declarative Lion-model static-graph projection gaps undetected before public release.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture`. "Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md"
+- Holds when Lion is run: rule `lion-monorepo-arch-model-live` holds. "Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md"
+- Holds when Lion is run: `lion-monorepo-arch-model` is `enforced`. "Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md"
+- Holds when Lion is run: rule `cli-monorepo-reflexion-granularity-rule` holds. "Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops"
+- Holds when Lion is run: `cli-monorepo-reflexion-granularity` is `supported`. "Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops"
+- Holds when Lion is run: rule `cli-arch-model-static-graph-projection-rule` holds. "Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link"
+- Holds when Lion is run: `cli-arch-model-static-graph-projection` is `supported`. "Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link"
+- Holds when Lion is run: rule `ci-living-arch-self-check-rule` holds. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
+- Holds when Lion is run: `ci-living-arch-self-check` is `enforced`. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"

@@ -1,0 +1,151 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave @lionlang/agent handwritten host at 4,252/4,300 LOC without spec extraction",
+      "rejected": "Leaves only 48 lines of headroom under outer-host-boundary.json and keeps pure tool-dispatch/status/memory-workspace logic inside runtime.ts."
+    },
+    {
+      "option": "Leave Stage-2 persisted helpers, subagent runs, and ATIF replay inaccessible from agent.json TUI and CLI",
+      "rejected": "Forces manual TypeScript scripts instead of interactive /helpers, /subagents, /replay TUI commands and bun run jaz-eval."
+    },
+    {
+      "option": "Leave @effect/vitest invalid { numRuns } keys and standalone fixed setTimeout test sleeps unguarded",
+      "rejected": "Allows silent 100-run property-test slowdowns and CPU-load scheduling flakes to recur across test suites."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json.",
+      "says": {
+        "area": "host",
+        "because": "Reclaiming agent host LOC headroom, exposing Stage-2 capabilities interactively in TUI/CLI, codifying Stage-2 test-determinism friction into policy, and collecting real live multi-seed paired empirical evidence closes the remaining operational and empirical gaps from the jaz-harness research run with zero @lionlang/core cost",
+        "chose": "jaz-stage3-hardening-and-live-eval",
+        "decision": "jaz-harness-stage3",
+        "over": [
+          "leave-agent-host-near-ceiling",
+          "no-tui-or-cli-for-stage2",
+          "leave-test-determinism-unguarded"
+        ]
+      }
+    },
+    {
+      "quote": "extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-stage3-agent-host-loc-reclaimed",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-stage3-agent-host-loc-reclaimed",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-host-loc-reclaimed-via-spec",
+        "statement": "@lionlang/agent extracts tool-and-status helpers into specs/agent/tool-and-status-helpers.lion.json, keeping packages/agent/src/runtime.ts <= 2,750 LOC and ratcheting package_host_loc_ceiling for agent <= 3,900"
+      }
+    },
+    {
+      "quote": "expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-stage3-tui-replay-helpers-commands",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-stage3-tui-replay-helpers-commands",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-tui-exposes-stage2-commands",
+        "statement": "packages/agent/src/agent.json exposes /helpers, /subagents, and /replay slash commands backed by AgentHost"
+      }
+    },
+    {
+      "quote": "enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-stage3-test-determinism-and-hook-guards",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-stage3-test-determinism-and-hook-guards",
+            "is": "supported"
+          }
+        ],
+        "rule": "policy-test-determinism-guards-enforced",
+        "statement": "policy/invariants/test-determinism-guards.json and spec-extracted packages/metrics/src/policy/test-determinism-guards.ts enforce invalid-prop-numruns and unbounded-test-sleep across all workspace test files"
+      }
+    },
+    {
+      "quote": "ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-stage3-jaz-eval-cli-and-live-provider",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-stage3-jaz-eval-cli-and-live-provider",
+            "is": "supported"
+          }
+        ],
+        "rule": "metrics-jaz-eval-cli-spec-generated",
+        "statement": "bun run jaz-eval runs spec-generated packages/metrics/jaz-eval.ts and packages/metrics/src/jaz-eval-cli.ts with strict flag validation, BudgetPool capping, and Claude/SubQ/Fireworks/dry-run providers"
+      }
+    },
+    {
+      "quote": "run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-stage3-live-empirical-eval-recorded",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-stage3-live-empirical-eval-recorded",
+            "is": "supported"
+          }
+        ],
+        "rule": "research-jaz-live-eval-persisted",
+        "statement": "research/sources/jaz-live-eval-2026-12-04.json records a live BudgetPool-capped multi-seed paired Claude evaluation of @lionlang/agent far-recall and metaOptimize"
+      }
+    }
+  ],
+  "consequences": "Reclaims >500 LOC of @lionlang/agent host boundary headroom, exposes Stage-2 commands in agent.json TUI, prevents invalid numRuns and fixed-sleep test flakes via spec-extracted policy, ships bun run jaz-eval, and persists real cross-model live empirical JAZ benchmark results with zero @lionlang/core changes.",
+  "context": "With JAZ Stage 1 and Stage 2 merged into main, @lionlang/agent sits 48 LOC below its 4,300 handwritten host ceiling, Stage-2 capabilities lack TUI/CLI ergonomics, Stage-2 surfaced two recurring test-determinism failure classes (invalid @effect/vitest numRuns and fixed 40ms test sleeps), and JAZ's empirical claims remained unvalidated on a non-OpenAI live model stack.",
+  "decision": "We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json.",
+  "title": "Implement JAZ Stage-3 host LOC reclamation, TUI/CLI ergonomics, test-determinism policy, and live multi-seed evaluation"
+}

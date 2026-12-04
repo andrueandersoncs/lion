@@ -17,6 +17,7 @@ import {
   createMemoryWorkspace,
   type ModelAdapter,
 } from "../../../agent/src/runtime.ts";
+import { parseJazEvalArgs } from "../../jaz-eval.ts";
 import {
   validateSpecExpressions,
   verifyAndExtractSpec,
@@ -27,6 +28,11 @@ import {
   replayEvaluateAtif,
   selectCostAdjustedParetoFrontier,
 } from "../jaz-eval.ts";
+import {
+  parseClaudeJsonResponse,
+  parseStructuredModelAction,
+  runJazEvalCli,
+} from "../jaz-eval-cli.ts";
 import {
   dominatesCostAdjusted,
   jazPromotionGateAllows,
@@ -431,5 +437,91 @@ describe("@lionlang/metrics JAZ Stage-2 statistical eval & spec-grammar guards",
         ).toBe(true);
       }),
     { arbitrary: { runs: 8 } }
+  );
+
+  it.effect.prop(
+    "parses Claude headless JSON, structured tool-call actions, strict jaz-eval CLI flags, and runs dry-run far-recall + metaOptimize + ATIF replay end-to-end",
+    {
+      answerTok: safeWord,
+      badFlag: safeWord,
+      inTok: intRange(10, 500),
+      outTok: intRange(5, 200),
+      seed: intRange(1, 500),
+    },
+    ({ answerTok, badFlag, inTok, outTok, seed }) =>
+      Effect.promise(async () => {
+        const claudeStdout = JSON.stringify([
+          { subtype: "init", type: "system" },
+          {
+            duration_ms: 420,
+            modelUsage: {
+              "claude-haiku-5-5": { canonicalModel: "claude-haiku-5-5" },
+            },
+            result: `\`\`\`json\n{"answer":"${answerTok}"}\n\`\`\``,
+            total_cost_usd: 0.0012,
+            type: "result",
+            usage: {
+              cache_creation_input_tokens: 100,
+              cache_read_input_tokens: 50,
+              input_tokens: inTok,
+              output_tokens: outTok,
+            },
+          },
+        ]);
+        const parsed = parseClaudeJsonResponse(claudeStdout);
+        expect(parsed.costUsd).toBeCloseTo(0.0012, 6);
+        expect(parsed.model).toBe("claude-haiku-5-5");
+        expect(parsed.usage).toEqual({
+          cachedTokens: 50,
+          completionTokens: outTok,
+          promptTokens: inTok + 100,
+        });
+
+        const ansAction = parseStructuredModelAction(parsed.result);
+        expect(ansAction.text).toBe(answerTok);
+
+        const toolAction = parseStructuredModelAction(
+          JSON.stringify({
+            toolCalls: [
+              { args: { query: answerTok }, id: "t1", tool: "log-search" },
+            ],
+          })
+        );
+        expect(toolAction.toolCalls?.[0]?.tool).toBe("log-search");
+
+        const badParsed = parseJazEvalArgs([`--unknown-${badFlag}`]);
+        expect(badParsed.unknownFlags).toContain(`unknown-${badFlag}`);
+        await expect(runJazEvalCli(badParsed)).rejects.toThrow(
+          "Unknown flag(s) for jaz-eval"
+        );
+
+        const dryOpts = parseJazEvalArgs([
+          "--dry-run",
+          "--tasks",
+          "2",
+          "--rounds",
+          "1",
+          "--seed",
+          String(seed),
+          "--json",
+        ]);
+        expect(dryOpts.unknownFlags).toEqual([]);
+        const report = await runJazEvalCli(dryOpts);
+        expect(report.live).toBe(false);
+        expect(report.farRecall?.baselinePassRate).toBe(0);
+        expect(report.farRecall?.treatmentPassRate).toBe(1);
+        expect(report.atifReplay?.passed).toBe(true);
+        expect(report.atifReplay?.replayedSteps).toBe(1);
+        expect(report.atifReplay?.liveSteps).toBe(1);
+        expect(report.metaOptimize?.promoted).toBe(true);
+        expect(report.metaOptimize?.persistedHelpers).toContain(
+          "calc_billing_net"
+        );
+        expect(report.metaOptimize?.iterations[0]?.costUsd).toBe(0);
+        expect(report.metaOptimize?.iterations[0]?.rejectionReason).toBe(
+          "static helper pre-validation failed"
+        );
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });

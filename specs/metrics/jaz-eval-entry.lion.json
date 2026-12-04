@@ -1,0 +1,156 @@
+{
+  "module": "metrics-jaz-eval-entry",
+  "target": "packages/metrics/jaz-eval.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for live and dry-run multi-seed JAZ agent evaluation (bun run jaz-eval).",
+  "imports": [
+    {
+      "from": "./src/jaz-eval-cli.ts",
+      "names": ["runJazEvalCli"],
+      "typeNames": ["JazEvalCliOptions"]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": ["readArguments"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KNOWN_JAZ_EVAL_FLAGS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "dry-run"],
+        ["quote", "help"],
+        ["quote", "json"]
+      ]
+    },
+    {
+      "name": "KNOWN_JAZ_EVAL_OPTIONS",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "budget"],
+        ["quote", "model"],
+        ["quote", "out"],
+        ["quote", "provider"],
+        ["quote", "rounds"],
+        ["quote", "seed"],
+        ["quote", "suite"],
+        ["quote", "tasks"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parsePositiveNum",
+      "export": false,
+      "params": [
+        ["raw", "string | undefined"],
+        ["fallback", "number"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "raw", ["undefined"]], ["return", "fallback"]],
+        ["define", "n", ["ts/call", ["global", "Number"], "raw"]],
+        ["if", ["and", [".call", ["global", "Number"], "isFinite", "n"], ["number/greaterThan", "n", 0]], ["return", "n"]],
+        ["return", "fallback"]
+      ]
+    },
+    {
+      "name": "parseJazEvalArgs",
+      "export": true,
+      "doc": "Parses bun run jaz-eval CLI arguments with strict unknown-flag validation.",
+      "params": [["argv", "readonly string[]"]],
+      "returns": "JazEvalCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", "KNOWN_JAZ_EVAL_OPTIONS"]],
+        ["define", "dryRun", [".call", "args", "flag", ["quote", "dry-run"]]],
+        ["define", "rawProvider", [".call", "args", "option", ["quote", "provider"]]],
+        [
+          "define",
+          "provider",
+          [
+            "as",
+            [
+              "cond",
+              ["dryRun", ["quote", "dry-run"]],
+              [["=", "rawProvider", ["quote", "subq"]], ["quote", "subq"]],
+              [["=", "rawProvider", ["quote", "fireworks"]], ["quote", "fireworks"]],
+              [["=", "rawProvider", ["quote", "dry-run"]], ["quote", "dry-run"]],
+              ["else", ["quote", "claude"]]
+            ],
+            "\"claude\" | \"dry-run\" | \"fireworks\" | \"subq\""
+          ]
+        ],
+        ["define", "rawSuite", [".call", "args", "option", ["quote", "suite"]]],
+        [
+          "define",
+          "suite",
+          [
+            "as",
+            [
+              "cond",
+              [["=", "rawSuite", ["quote", "far-recall"]], ["quote", "far-recall"]],
+              [["=", "rawSuite", ["quote", "meta-optimize"]], ["quote", "meta-optimize"]],
+              ["else", ["quote", "all"]]
+            ],
+            "\"all\" | \"far-recall\" | \"meta-optimize\""
+          ]
+        ],
+        ["define", "outPath", [".call", "args", "option", ["quote", "out"]]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["prop", "budgetUsd", ["parsePositiveNum", [".call", "args", "option", ["quote", "budget"]], 10]],
+            ["prop", "dryRun", ["or", "dryRun", ["=", "provider", ["quote", "dry-run"]]]],
+            ["prop", "help", [".call", "args", "flag", ["quote", "help"]]],
+            ["prop", "json", [".call", "args", "flag", ["quote", "json"]]],
+            ["prop", "model", ["??", [".call", "args", "option", ["quote", "model"]], ["quote", "haiku"]]],
+            ["when", ["!=", "outPath", ["undefined"]], "outPath", "outPath"],
+            ["prop", "provider", "provider"],
+            ["prop", "rounds", [".call", ["global", "Math"], "floor", ["parsePositiveNum", [".call", "args", "option", ["quote", "rounds"]], 3]]],
+            ["prop", "seed", [".call", ["global", "Math"], "floor", ["parsePositiveNum", [".call", "args", "option", ["quote", "seed"]], 20261204]]],
+            ["prop", "suite", "suite"],
+            ["prop", "tasks", [".call", ["global", "Math"], "floor", ["parsePositiveNum", [".call", "args", "option", ["quote", "tasks"]], 6]]],
+            ["prop", "unknownFlags", [".call", "args", "unknownFlags", "KNOWN_JAZ_EVAL_FLAGS"]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [".", ["global", "import.meta"], "main"],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "ts/await",
+              [
+                "runJazEvalCli",
+                [
+                  "parseJazEvalArgs",
+                  [".call", [".", ["global", "process"], "argv"], "slice", 2]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

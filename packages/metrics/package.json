@@ -27,6 +27,7 @@
     "worker": "bun run worker.ts",
     "merge-queue": "bun run merge-queue.ts",
     "proc-eval": "bun run proc-eval.ts",
+    "jaz-eval": "bun run jaz-eval.ts",
     "skill-eval": "bun run skill-eval.ts",
     "capability": "bun run capability.ts",
     "efficacy": "bun run efficacy.ts",

@@ -78,9 +78,11 @@ describe("@lionlang/rex Lua config patch & safe rollback properties", () => {
         const userLua = `-- custom user setting ${seed}\nlocal user_val = ${seed}\n`;
         writeFileSync(configPath, userLua, "utf8");
 
+        const seenArgs: string[][] = [];
         const fakeClient = createRexClient({
           binary: "/usr/local/bin/rex-mock",
           runner: (_bin, args) => {
+            seenArgs.push([...args]);
             if (args.includes("check")) {
               return Promise.resolve({
                 exitCode: checkPasses ? 0 : 1,
@@ -96,6 +98,15 @@ describe("@lionlang/rex Lua config patch & safe rollback properties", () => {
           configPath,
           rexClient: fakeClient,
         });
+
+        // Rex 1.0.1 API rev 31 takes `[PATH]` positionally (`rex config check <path>`), never `--config`.
+        const checkCall = seenArgs.find((a) => a.includes("check"));
+        expect(checkCall).toBeDefined();
+        expect(checkCall).not.toContain("--config");
+        expect(checkCall?.at(-1)).toBe(configPath);
+        const pluginLua = readFileSync(res.pluginPath, "utf8");
+        expect(pluginLua).not.toContain("keywords = {");
+        expect(pluginLua).toContain('keywords = "lion ');
 
         expect(res.checked).toBe(true);
         expect(res.backupPath).not.toBeNull();
@@ -123,5 +134,69 @@ describe("@lionlang/rex Lua config patch & safe rollback properties", () => {
         }
       }),
     { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "createRexClient conforms to live Rex 1.0.1 API rev 31 CLI contracts (positional JSON args, session.view, text/html/vt format)",
+    {
+      blockId: pick(["block:a1", "block:b2", "block:c3"]),
+      fmt: pick(["text", "html", "vt"] as const),
+      sessionId: pick(["session:s1", "session:s2"]),
+    },
+    ({ blockId, fmt, sessionId }) =>
+      Effect.promise(async () => {
+        const calls: string[][] = [];
+        const client = createRexClient({
+          binary: "/usr/local/bin/rex-mock",
+          runner: (_bin, args) => {
+            calls.push([...args]);
+            return Promise.resolve({
+              exitCode: 0,
+              stderr: "",
+              stdout: JSON.stringify({ content: "ok" }),
+            });
+          },
+        });
+        await client.inspectSession(sessionId);
+        await client.captureTerminalFormat(sessionId, blockId);
+        await client.captureTerminalFormat(sessionId, blockId, fmt);
+
+        expect(calls[0]).toEqual([
+          "--autostart=false",
+          "api",
+          "call",
+          "session.view",
+          JSON.stringify({ session_id: sessionId }),
+        ]);
+        expect(calls[1]).toEqual([
+          "--autostart=false",
+          "api",
+          "call",
+          "block.method",
+          JSON.stringify({
+            args: { format: "text" },
+            block_id: blockId,
+            method: "format",
+            session_id: sessionId,
+          }),
+        ]);
+        expect(calls[2]).toEqual([
+          "--autostart=false",
+          "api",
+          "call",
+          "block.method",
+          JSON.stringify({
+            args: { format: fmt },
+            block_id: blockId,
+            method: "format",
+            session_id: sessionId,
+          }),
+        ]);
+        for (const argv of calls) {
+          expect(argv).not.toContain("--params");
+          expect(argv).not.toContain("session.inspect");
+        }
+      }),
+    { arbitrary: { runs: 18 } }
   );
 });

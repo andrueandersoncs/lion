@@ -159,7 +159,7 @@
         "  name = \"lion_check_pane\",\n",
         "  title = \"Lion: Check / Verify File in Split…\",\n",
         "  category = \"Lion\",\n",
-        "  keywords = { \"lion\", \"check\", \"verify\", \"proof\", \"lint\" },\n",
+        "  keywords = \"lion check verify proof lint\",\n",
         "  run = function(ctx, _args)\n",
         "    local mode = rex.ui.pick({\n",
         "      title = \"Lion Action\",\n",
@@ -185,7 +185,7 @@
         "  name = \"lion_pick_query\",\n",
         "  title = \"Lion: Query Live Model / Research…\",\n",
         "  category = \"Lion\",\n",
-        "  keywords = { \"lion\", \"query\", \"research\", \"why\", \"database\" },\n",
+        "  keywords = \"lion query research why database\",\n",
         "  run = function(ctx, _args)\n",
         "    local choice = rex.ui.pick({\n",
         "      title = \"Lion Query\",\n",
@@ -212,7 +212,7 @@
         "  name = \"lion_sidecar_toggle\",\n",
         "  title = \"Lion: Toggle Diagnostics Sidecar\",\n",
         "  category = \"Lion\",\n",
-        "  keywords = { \"lion\", \"sidecar\", \"diagnostics\", \"watch\" },\n",
+        "  keywords = \"lion sidecar diagnostics watch\",\n",
         "  run = function(ctx, _args)\n",
         "    if sidecar_block_id ~= nil then\n",
         "      pcall(function() rex.call(\"block.close\", { session_id = ctx.session_id, block_id = sidecar_block_id }) end)\n",
@@ -229,7 +229,7 @@
         "  name = \"lion_open_canvas\",\n",
         "  title = \"Lion: Open Infinite-Canvas Rex Workspace\",\n",
         "  category = \"Lion\",\n",
-        "  keywords = { \"lion\", \"canvas\", \"repl\", \"graph\", \"rex\" },\n",
+        "  keywords = \"lion canvas repl graph rex\",\n",
         "  run = function(_ctx, _args)\n",
         "    rex.exec.start({ \"rex\", \"open\", LION_BRIDGE_URL })\n",
         "  end,\n",
@@ -245,7 +245,9 @@
         ["=", ["hasLionRexBlock", ["patchRexInitLua", "", "/p/lion-rex.lua", "cmd+shift+l", "cmd+shift+k", "cmd+shift+i", "cmd+shift+y"]], true],
         ["=", ["patchRexInitLua", ["patchRexInitLua", "-- user\n", "/p/lion-rex.lua", "cmd+shift+l", "cmd+shift+k", "cmd+shift+i", "cmd+shift+y"], "/p/lion-rex.lua", "cmd+shift+l", "cmd+shift+k", "cmd+shift+i", "cmd+shift+y"], ["patchRexInitLua", "-- user\n", "/p/lion-rex.lua", "cmd+shift+l", "cmd+shift+k", "cmd+shift+i", "cmd+shift+y"]],
         ["=", ["hasLionRexBlock", ["removeLionFromRexInitLua", ["patchRexInitLua", "-- user\n", "/p/lion-rex.lua", "cmd+shift+l", "cmd+shift+k", "cmd+shift+i", "cmd+shift+y"]]], false],
-        ["=", ["string/includes", ["removeLionFromRexInitLua", ["patchRexInitLua", "-- user\n", "/p/lion-rex.lua", "cmd+shift+l", "cmd+shift+k", "cmd+shift+i", "cmd+shift+y"]], "-- user"], true]
+        ["=", ["string/includes", ["removeLionFromRexInitLua", ["patchRexInitLua", "-- user\n", "/p/lion-rex.lua", "cmd+shift+l", "cmd+shift+k", "cmd+shift+i", "cmd+shift+y"]], "-- user"], true],
+        ["=", ["string/includes", ["renderLionRexLuaPlugin", "lion", "http://127.0.0.1:3000/?rex=1"], "keywords = {"], false],
+        ["=", ["string/includes", ["renderLionRexLuaPlugin", "lion", "http://127.0.0.1:3000/?rex=1"], "keywords = \"lion check verify proof lint\""], true]
       ]
     }
   ]
