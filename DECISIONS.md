@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 524 questions have been decided, 289 records explain them, and of what the records assert, 1529 hold when Lion is run, 0 are broken, 696 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 525 questions have been decided, 290 records explain them, and of what the records assert, 1539 hold when Lion is run, 0 are broken, 697 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -529,6 +529,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`nonstop-research-stage3`](#nonstop-research-stage3) | `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` | [Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding](#nonstop-research-stage3) |
+| 2026-12-04 | [`jaz-harness-stage3`](#jaz-harness-stage3) | `jaz-stage3-hardening-and-live-eval` | [Implement JAZ Stage-3 host LOC reclamation, TUI/CLI ergonomics, test-determinism policy, and live multi-seed evaluation](#jaz-harness-stage3) |
 | 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
 
 <a id="program-representation"></a>
@@ -12648,6 +12649,46 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage3.json`.
 - Holds when Lion is run: `citation-snowballing-and-github-harvester-fix` is `supported`. "@lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching"
 - Holds when Lion is run: rule `research-viewer-lazy-run-sharding-rule` holds. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
 - Holds when Lion is run: `research-viewer-lazy-run-sharding` is `supported`. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
+
+<a id="jaz-harness-stage3"></a>
+
+## jaz-harness-stage3
+
+Now: `jaz-stage3-hardening-and-live-eval`.
+
+- 2026-12-04 `jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval` over `leave-agent-host-near-ceiling`, `no-tui-or-cli-for-stage2`, `leave-test-determinism-unguarded`: "We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json." (`jaz-harness-stage3.json`)
+
+<a id="jaz-harness-stage3"></a>
+
+### Implement JAZ Stage-3 host LOC reclamation, TUI/CLI ergonomics, test-determinism policy, and live multi-seed evaluation
+
+Recorded 2026-12-04 in `history/notes/jaz-harness-stage3.json`.
+
+**Context.** With JAZ Stage 1 and Stage 2 merged into main, @lionlang/agent sits 48 LOC below its 4,300 handwritten host ceiling, Stage-2 capabilities lack TUI/CLI ergonomics, Stage-2 surfaced two recurring test-determinism failure classes (invalid @effect/vitest numRuns and fixed 40ms test sleeps), and JAZ's empirical claims remained unvalidated on a non-OpenAI live model stack.
+
+**Decision.** We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json.
+
+**Consequences.** Reclaims >500 LOC of @lionlang/agent host boundary headroom, exposes Stage-2 commands in agent.json TUI, prevents invalid numRuns and fixed-sleep test flakes via spec-extracted policy, ships bun run jaz-eval, and persists real cross-model live empirical JAZ benchmark results with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Leave @lionlang/agent handwritten host at 4,252/4,300 LOC without spec extraction. Leaves only 48 lines of headroom under outer-host-boundary.json and keeps pure tool-dispatch/status/memory-workspace logic inside runtime.ts.
+- Leave Stage-2 persisted helpers, subagent runs, and ATIF replay inaccessible from agent.json TUI and CLI. Forces manual TypeScript scripts instead of interactive /helpers, /subagents, /replay TUI commands and bun run jaz-eval.
+- Leave @effect/vitest invalid { numRuns } keys and standalone fixed setTimeout test sleeps unguarded. Allows silent 100-run property-test slowdowns and CPU-load scheduling flakes to recur across test suites.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval`. "We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json."
+- Holds when Lion is run: `jaz-stage3-live-empirical-eval-recorded` is `supported`. "run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json"
+- Holds when Lion is run: rule `research-jaz-live-eval-persisted` holds. "run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json"
+- Holds when Lion is run: `jaz-stage3-agent-host-loc-reclaimed` is `supported`. "extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet"
+- Holds when Lion is run: rule `agent-host-loc-reclaimed-via-spec` holds. "extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet"
+- Holds when Lion is run: `jaz-stage3-tui-replay-helpers-commands` is `supported`. "expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json"
+- Holds when Lion is run: rule `agent-tui-exposes-stage2-commands` holds. "expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json"
+- Holds when Lion is run: `jaz-stage3-test-determinism-and-hook-guards` is `supported`. "enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps"
+- Holds when Lion is run: rule `policy-test-determinism-guards-enforced` holds. "enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps"
+- Holds when Lion is run: `jaz-stage3-jaz-eval-cli-and-live-provider` is `supported`. "ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation"
+- Holds when Lion is run: rule `metrics-jaz-eval-cli-spec-generated` holds. "ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation"
 
 <a id="lion-arch-dogfood-on-lion"></a>
 

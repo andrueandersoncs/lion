@@ -3,7 +3,14 @@
   [
     "relation",
     "package_host_boundary",
-    ["pkg", "generated", "pure_extractable", "host_boundary", "stage0_seed", "total"],
+    [
+      "pkg",
+      "generated",
+      "pure_extractable",
+      "host_boundary",
+      "stage0_seed",
+      "total"
+    ],
     {
       "certified": true,
       "description": "Measured non-test TypeScript/TSX source classification counts per workspace package",
@@ -109,7 +116,6 @@
     ["package_pure_ceiling", "history", 0],
     ["package_pure_ceiling", "metrics", 0],
     ["package_pure_ceiling", "repl", 0],
-    ["package_pure_ceiling", "rex", 0],
     ["package_pure_ceiling", "site-runtime", 0],
     ["package_pure_ceiling", "typesafe-ai", 0],
     ["package_pure_ceiling", "ui", 0],
@@ -120,7 +126,6 @@
     ["package_host_ceiling", "history", 13],
     ["package_host_ceiling", "metrics", 79],
     ["package_host_ceiling", "repl", 7],
-    ["package_host_ceiling", "rex", 7],
     ["package_host_ceiling", "site-runtime", 8],
     ["package_host_ceiling", "typesafe-ai", 1],
     ["package_host_ceiling", "ui", 7],
@@ -131,18 +136,16 @@
     ["package_generated_floor", "history", 2],
     ["package_generated_floor", "metrics", 25],
     ["package_generated_floor", "repl", 14],
-    ["package_generated_floor", "rex", 6],
     ["package_generated_floor", "site-runtime", 9],
     ["package_generated_floor", "typesafe-ai", 1],
     ["package_generated_floor", "ui", 14],
-    ["package_host_loc_ceiling", "agent", 4300],
+    ["package_host_loc_ceiling", "agent", 3900],
     ["package_host_loc_ceiling", "cli", 12500],
     ["package_host_loc_ceiling", "core", 1100],
     ["package_host_loc_ceiling", "examples", 360],
     ["package_host_loc_ceiling", "history", 6500],
     ["package_host_loc_ceiling", "metrics", 29700],
     ["package_host_loc_ceiling", "repl", 5200],
-    ["package_host_loc_ceiling", "rex", 4000],
     ["package_host_loc_ceiling", "site-runtime", 2800],
     ["package_host_loc_ceiling", "typesafe-ai", 100],
     ["package_host_loc_ceiling", "ui", 7100],
@@ -183,13 +186,17 @@
     ],
     [
       "policy_hint",
-      "missing-package-boundary-config",
-      "declare package_pure_ceiling, package_host_ceiling, package_generated_floor, and package_host_loc_ceiling facts for packages/{subject} in policy/invariants/outer-host-boundary.json ({detail})"
-    ],
-    [
-      "policy_hint",
       "spec-manifest-drift",
       "run `bun run extract` to resynchronize {subject} from specs/**/*.lion.json ({detail})"
+    ],
+    ["package_pure_ceiling", "rex", 0],
+    ["package_host_ceiling", "rex", 7],
+    ["package_generated_floor", "rex", 6],
+    ["package_host_loc_ceiling", "rex", 4000],
+    [
+      "policy_hint",
+      "missing-package-boundary-config",
+      "declare package_pure_ceiling, package_host_ceiling, package_generated_floor, and package_host_loc_ceiling facts for packages/{subject} in policy/invariants/outer-host-boundary.json ({detail})"
     ]
   ],
   ["rule", ["bootstrap_reaches", "?a", "?b"], ["bootstrap_edge", "?a", "?b"]],
@@ -326,6 +333,16 @@
     "rule",
     [
       "policy_violation",
+      "spec-manifest-drift",
+      "?artifact",
+      "out of sync with specs/**/*.lion.json"
+    ],
+    ["spec_manifest_sync", "?artifact", false]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
       "missing-package-boundary-config",
       "?pkg",
       "missing package_pure_ceiling fact in policy/invariants/outer-host-boundary.json"
@@ -365,15 +382,5 @@
     ],
     ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
     ["not", ["exists", ["?max"], ["package_host_loc_ceiling", "?pkg", "?max"]]]
-  ],
-  [
-    "rule",
-    [
-      "policy_violation",
-      "spec-manifest-drift",
-      "?artifact",
-      "out of sync with specs/**/*.lion.json"
-    ],
-    ["spec_manifest_sync", "?artifact", false]
   ]
 ]

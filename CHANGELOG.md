@@ -6,6 +6,11 @@
 
 ### Changed
 
+- extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet (`jaz-stage3-agent-host-loc-reclaimed` is `supported`)
+- ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation (`jaz-stage3-jaz-eval-cli-and-live-provider` is `supported`)
+- run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json (`jaz-stage3-live-empirical-eval-recorded` is `supported`)
+- enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps (`jaz-stage3-test-determinism-and-hook-guards` is `supported`)
+- expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json (`jaz-stage3-tui-replay-helpers-commands` is `supported`)
 - Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene (`ci-living-arch-self-check` is `enforced`)
 - Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (`cli-arch-model-static-graph-projection` is `supported`)
 - Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (`cli-monorepo-reflexion-granularity` is `supported`)
@@ -13,10 +18,16 @@
 
 ### Decided
 
+- We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json. (`jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval` over `leave-agent-host-near-ceiling`, `no-tui-or-cli-for-stage2`, `leave-test-determinism-unguarded`)
 - Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture` over `synthetic-fixtures-only`)
 
 ### Rules
 
+- extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet (rule `agent-host-loc-reclaimed-via-spec`)
+- expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json (rule `agent-tui-exposes-stage2-commands`)
+- ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation (rule `metrics-jaz-eval-cli-spec-generated`)
+- enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps (rule `policy-test-determinism-guards-enforced`)
+- run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json (rule `research-jaz-live-eval-persisted`)
 - Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene (rule `ci-living-arch-self-check-rule`)
 - Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (rule `cli-arch-model-static-graph-projection-rule`)
 - Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (rule `cli-monorepo-reflexion-granularity-rule`)

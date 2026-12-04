@@ -70,6 +70,7 @@
           "bun run research-scout status && bun run research-runner digest # nonstop research frontier & digest",
           "bun run capability [--agents --budget 25]              # capability corpus grading",
           "bun run proc-eval [--agents --runner agy --compare-baseline --gepa-step --shared] # procedure eval & GEPA hill-climbing",
+          "bun run jaz-eval [--provider claude|subq|fireworks|dry-run --budget 10] # multi-seed paired agent harness eval",
           "bun run measure --against main && bun run bench --against main && bun run scale --against main",
           "bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check [--changed|--changed-packages]",
           "bun run mutate [--affected|--in <files>]               # mutation testing",
