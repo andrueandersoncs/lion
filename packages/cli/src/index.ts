@@ -56,7 +56,7 @@ import {
   uiCommand,
 } from "./ui-commands.ts";
 
-export const VERSION = "0.26.0";
+export const VERSION = "0.27.0";
 
 const file = Argument.String("file").pipe(
   Argument.withDescription(

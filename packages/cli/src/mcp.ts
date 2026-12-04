@@ -2155,7 +2155,7 @@ export const handleMcpRequest = (
         result: {
           capabilities: { tools: {} },
           protocolVersion: PROTOCOL_VERSION,
-          serverInfo: { name: "lion-mcp", version: "0.26.0" },
+          serverInfo: { name: "lion-mcp", version: "0.27.0" },
         },
       });
     case "ping":
