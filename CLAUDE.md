@@ -2,52 +2,104 @@
 
 # CLAUDE.md
 
-Follow the developer guidelines in AGENTS.md:
-
 @AGENTS.md
 
-AGENTS.md names a guideline in `guidelines/` for each kind of work. Read that guideline in full before you start the work it covers.
+# AGENTS.md - Developer Guidelines for Lion Project
 
-## Goals
+This document gives the essential rules, Unified Project Database procedure, commands, and guideline index for AI coding agents working on Lion.
 
-Every change aims for the goals in "Goals for Every Change" in AGENTS.md. Integrate a new feature deeply, so it works with every existing feature in plain code and in the logic layer. Leave Lion simpler than you found it, in its code and in its semantics, without removing a feature. Give every new feature and every bug a property-based test. Be ambitious: prefer one rule that removes special cases to another special case, and do the deeper work that takes. Lion stays a JSON-based Lisp that evaluates entirely in memory, with semantics approximately those of Scheme and Racket.
+## Project Overview
 
-## First principles
+Lion is a TypeScript monorepo. Its two main packages are:
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 152 of its 162 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (282 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with a `<lion-semantic-graph>` Custom Element inside an opaque `ui/island`
 
-Reason about every task from what it is for, not from what exists: no format, file, kind, rule, or tool stays only because it is there. Before you undo something that looks intentional, such as a recorded decision, a documented rule, a schema, or a format others rely on, ask the user in a short question with your recommendation. Do not write long plans for approval.
+It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
 
-## Complexity
+## Unified Project Database & Operating Procedure (Required)
 
-Measure before you call a change to `@lionlang/core` done: `bun run measure --against main` for the code and the semantics, `bun run bench --against main` for speed, and `bun run scale --against main` for how time and memory grow with the facts. Aim for the numbers to go down, and report them as they are, including the ones that went up. Add a new kind of expression, or a new place one can stand, to the interop grid in `packages/metrics/src/grid-cases.ts`; a cell that does not give what plain code gives is an exception to remove. See `guidelines/measuring.md`.
+Every task starts by grounding in Lion's namespaced **Unified Project Database** (`hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`; `improvement/` judge stays isolated on pinned published Lion CLI). Read [Operating Procedure](guidelines/operating-procedure.md#operating-procedure) in full for Datalog cookbooks, magnitude tiers (`XS`/`S`/`M`/`L`/`P-N`), and parallel multi-agent coordination:
+1. **Prime & Preflight**: Run `bun run project:prime --files <targets>` (or `--fast` for `XS` single-file edits) and query `work/preflight` before editing to surface spec-generated files, standing rules, friction traps, active peer `work/scope_lock`s, and reached tests.
+2. **Claim & Observe**: Record `work/task`, `work/lease` (Kleppmann `was`-fenced monotonic epoch), `work/scope_lock` (`read`/`write`), and `work/observation` (file hashes) in the Project DB; re-check `work/stale_observation` before acting on earlier assumptions.
+3. **Plan in Lion**: For `M`/`L`/`P-N` changes, reify the plan via `bun run history new-note <topic> [--friction]` and verify `bun run history plan <topic>` starts `[TODO]` and finishes `plan_complete`.
+4. **Verify & Land**: Edit specs (never generated TS), write property-based tests, log `work/friction_event` + `work/telemetry`, and land via `bun run merge-main` or `bun run merge-queue`. Hill-climb procedure effectiveness with `bun run proc-eval --gepa-step`.
 
-## Features and semantics
+## Goals for Every Change
 
-Keep the principle of least astonishment in mind whenever you consider a new feature or semantic. A feature should do what someone who knows Lion expects, both on its own and combined with every existing feature. Reuse the vocabulary and rules Lion already has. Walk through how the new behavior interacts with each existing feature. Point out existing surprises instead of building on them. Whenever you suggest adopting any feature, architecture, or change, automatically include its concrete caveats, tradeoffs, and Lion-specific impacts (core complexity, memory/latency/storage cost, exactness/determinism, composability, sandboxing, and package placement) without waiting to be asked. See `guidelines/designing-features.md`.
+> **IMPORTANT**: These goals apply to every feature, fix, and refactor. Treat the codebase as your own: leave Lion more unified, simpler, and better tested than you found it.
 
-## Specs and extraction
+Invariants: Lion MUST stay a JSON-based Lisp, evaluate entirely in memory, and keep Scheme/Racket semantics plus the logic layer.
 
-Most of `@lionlang/core` (132 of 142 non-test files) and `packages/metrics/src/lion-compiler.ts` are generated from `specs/*.lion.json` by Lion's self-hosted compiler. Never hand-edit a generated `.ts` file: edit its spec in `specs/` and run `bun run extract --changed` (or `bun run extract --spec specs/<name>.lion.json`). Every spec declares a `tier` (`verified-kernel` with zero `runtimeOnly` functions and grounded theorems, or `compiled-module`) enforced by `bun run policy`, and `.husky/pre-commit` enforces `bun run extract --changed --check`. See `guidelines/specs-and-extraction.md`.
+1. **Integrate deeply.** A new feature works with every existing feature in plain code and in the logic layer (`rule`, `query`, `find`, `assuming`, `why`, `proof/*`). See [Designing Features and Semantics](guidelines/designing-features.md#designing-features-and-semantics).
+2. **Reduce complexity.** Leave Lion simpler in code and semantics without removing a feature; measure before and after. See [Measuring Complexity](guidelines/measuring.md#measuring-complexity).
+3. **Test with properties.** Every new feature and bug gets property-based tests (`it.prop`/`it.effect.prop`) that fail without the change. See [Write Property-Based Tests](guidelines/testing.md#write-property-based-tests).
+4. **Be ambitious.** Prefer one unified rule that removes exceptions over a small patch that adds them.
+5. **Report what you measured.** Give numbers as they are, including complexity that grew or benchmarks that slowed.
+6. **Start from first principles.** Reason from purpose, not inertia; keep what earns its place, replace what does not.
+7. **Ask before undoing an intentional constraint.** Ask a short question with your recommendation before overturning a recorded decision, documented rule, schema, or relied-on format.
+8. **State caveats and tradeoffs upfront.** Automatically report `@lionlang/core` spec/complexity cost, memory/latency/storage overhead, exactness/determinism limits, composability (`assuming`, `db/*`, `why`, `proof/*`, `excise`, `LsmSpine`, `Prolly`, `CALM`), sandboxing risks, and package placement.
+9. **Persist all Lion-relevant research.** Any Lion-relevant research MUST run via `skills/lion-research/SKILL.md` and be stored in `research/`, never left as an ephemeral chat-only answer. See [Researching](guidelines/researching.md#researching).
 
-## Documentation
+## Guidelines
 
-All Lion documentation is authored as Lion programs in `docs-model/` and organized by the [Diátaxis](https://diataxis.fr/) framework (Tutorials, How-to guides, Reference, Explanation). Never hand-edit `README.md`, `packages/core/README.md`, `AGENTS.md`, `CLAUDE.md`, `guidelines/*.md`, `docs/docs.html`, `docs/llms.txt`, or `docs/llms-full.txt`: edit `docs-model/` and run `bun run docs`. Use every new feature in at least one runnable `doc_block` example (and a Reference entry); `docs-model/schema.json` enforces coverage via Lion Datalog rules. See `guidelines/documentation.md`.
+> **IMPORTANT**: Read the matching guideline in [`guidelines/`](guidelines/) in full before starting that kind of work (generated from `docs-model/repo/guidelines.json`).
 
-After every change to what Lion does, run the documentation procedure in `guidelines/documentation.md`, in order: run `bun run compare main --docs` and correct what differs; search `docs-model/` and each skill's `SKILL.md` and `references/` for sentences the change made untrue; give each new feature its Diátaxis coverage; run `bun run docs`; record the change in `history/notes/`; and report what the first two steps found.
+- **[Designing features and semantics](guidelines/designing-features.md)**: read it before you add a feature or change how something behaves. Follow the principle of least astonishment: reuse the vocabulary Lion has, apply one rule everywhere, walk through how the change meets each existing feature, add it to the interop grid, and keep equivalent programs equivalent.
+- **[Documentation](guidelines/documentation.md)**: read it before you report a change done. All documentation lives as Lion programs in `docs-model/` organized by the Diátaxis framework (Tutorials, How-to guides, Reference, Explanation). Never edit generated Markdown or HTML files by hand: update `docs-model/` and run `bun run docs` (and `bun run compare main --docs`).
+- **[Recording changes and decisions](guidelines/recording-changes.md)**: read it before you commit a change, make a design decision, or release. Every change and decision is recorded as claims in `history/notes/`. `CHANGELOG.md`, `DECISIONS.md`, and `docs/changelog.html` are written from them with `bun run history write`, and never edited by hand.
+- **[Measuring complexity](guidelines/measuring.md)**: read it before you call a change to `@lionlang/core` done. Measure the code, the semantics, the speed, and the growth beside `main`, aim for the numbers to go down, and report them as they are.
+- **[Testing](guidelines/testing.md)**: read it before you write or change a test. New behavior gets property-based tests with `it.prop` or `it.effect.prop`, not tests with fixed example inputs, and every bug gets the property it breaks.
+- **[Code style](guidelines/code-style.md)**: read it before you write TypeScript. It gives the compiler flags, the formatting, the order of imports, the naming, and where files go.
+- **[Effect and React patterns](guidelines/patterns.md)**: read it before you write Effect or React code, compile a special form, handle an error, or add a UI component. Patterns for Effect services, special forms, errors, and React.
+- **[Improving Lion by experiment](guidelines/improving.md)**: read it before you try to improve a score of Lion's. Record each experiment in `improvement/` as it happens: what you expect before the run, then `bun run loop observe`. The record judges with the published Lion, and an experiment never changes what scores it.
+- **[Researching](guidelines/researching.md)**: read it before any Lion-relevant research (external articles, papers, languages, comparisons, or design questions). **Mandatory:** All Lion-relevant research MUST be run via `skills/lion-research/SKILL.md` and stored in `research/` (the project's internal research model/ontology) for future reference and documentation — never left as an ephemeral chat-only answer. Every run starts from what earlier runs established, reuses their vocabulary, proves its conclusions with Lion programs kept in `research/probes/`, and is committed with its sources.
+- **[Specs and verified extraction](guidelines/specs-and-extraction.md)**: read it before you edit `@lionlang/core` or `specs/*.lion.json`. Almost all of `@lionlang/core` (and `lion-compiler.ts`) is generated from `specs/*.lion.json` by Lion's self-hosted compiler. Never hand-edit generated `.ts` files: edit the spec, run `bun run extract --changed`, and verify with `bun run extract --check` and `bun run policy`.
+- **[Operating procedure (DB-first & parallel agents)](guidelines/operating-procedure.md)**: read it at the start of every task or multi-agent session. Query the Unified Project Database (`bun run project:prime`, `work/preflight`) before editing, record leases/observations/plans in Lion, coordinate parallel workers via CALM fenced work and merge queues, and hill-climb with `bun run proc-eval`.
 
-## Changelog and decisions
+Keep `AGENTS.md` and `CLAUDE.md` under 200 lines each; `CLAUDE.md` auto-replicates from this ontology on `bun run docs`.
 
-Record every change and every design decision as claims in `history/notes/`, in the commit that makes it: each claim is words and what they say. A decision is a notes file with a title, its context, and claims for what it decides and what it asserts, which the model checks against Lion. Then run `bun run history write`, which writes `CHANGELOG.md`, `DECISIONS.md`, and `docs/changelog.html` from the model. Never edit those files by hand. A breaking change follows a decision. See `guidelines/recording-changes.md`.
+## Build, Lint, and Test Commands
 
-## Research
+Run all commands from the repository root using Turbo (`NEVER` use `npx` or `npm`; always use `bun` or `turbo`):
 
-**Mandatory:** All Lion-relevant research — including evaluating external articles, papers, languages, systems, or design trade-offs ("what can we learn from X for Lion?") — MUST be run via `skills/lion-research/SKILL.md` and stored in `research/` (the project's internal research model/ontology) for future reference and documentation, never left as an ephemeral chat-only answer. Every research run adds to the one Lion model in `research/` and is committed with it, so runs compound instead of starting over.
-- **Before you search**, rebuild the model and ask it what earlier runs found.
-- **Reuse their names** for features, techniques, sources, and candidates.
-- **Prove each conclusion** with a rule, over claims that quote a source or the output of a Lion program in `research/probes/`.
-- **When Lion changes**, run the probes again under a new source id, so the verdicts follow Lion as it is now.
+```bash
+bun install --frozen-lockfile && bun run prepare       # fresh worktree install + git hooks
+bun run project:prime [--files p1,p2] [--fast]         # prime Unified Project DB + work/preflight
+bun run queue <enqueue|claim|complete|status>          # live CALM work queue over shared SQLite WAL
+bun run merge-queue [--branches b1,b2] [--dry-run]     # speculative git-worktree batch merge conductor
+bun run mcp:repo                                       # live MCP server over Unified Project DB
+bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint
+bun run fix && bun run docs && bun run regen           # format, rebuild docs-model/, full regen
+bun run merge-main && bun run merge-main --continue    # worktree-safe sync + ff-only merge
+bun run release status && bun run release verify       # public release readiness & tarball verify
+bun run extract --changed                              # verify specs & regenerate changed TS
+bun run extract --check && bun run extract --bootstrap # full drift check & 3-stage bootstrap
+bun run policy && bun run variants && bun run oracle   # repo invariants, lints, numeric oracle
+bun run pairs && bun run stale                         # interop pairs & stale research check
+bun run capability [--agents --budget 25]              # capability corpus grading
+bun run proc-eval [--agents --compare-baseline --gepa-step --shared] # procedure eval & GEPA hill-climbing
+bun run measure --against main && bun run bench --against main && bun run scale --against main
+bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check --changed
+bun run mutate [--affected|--in <files>]               # mutation testing
+bun run loop status && bun run loop observe <label> --tries <direction>
+bun run history new-note <topic> [--friction]          # scaffold reified Lion plan + probes
+bun run history plan <topic>                           # evaluate plan assertions (`plan_complete`)
+bun run history write && bun run history check         # render CHANGELOG/DECISIONS & check
+bun run history unclaimed [ref]                        # find commits not claimed by a note
+bunx vitest run packages/<pkg>/src/.../file.test.ts    # single test file from root
+turbo test --filter=@lionlang/<pkg>                    # package tests (or typecheck / dev)
+```
 
-See `guidelines/researching.md` and `research/README.md`.
+## Commit Guidelines & Development Workflow
 
-## Testing
+- Use conventional commits; for `@lionlang/core` changes, include measured complexity & speed deltas vs the prior commit.
+- **Before coding**: Run `bun install --frozen-lockfile`, `bun run prepare`, and `bun run project:prime --files <targets>`. For multi-step plans, reify first via `bun run history new-note <topic> [--friction]` and confirm `bun run history plan <topic>` starts `[TODO]`.
+- **Before committing**: Reach `plan_complete` via `bun run history plan <topic>`, run `bun run history write`, `bun run check`, `bun run extract --check`, `bun run policy`, `bun run test` (`bun run affected --check` before merge), `bun run build`, core measurements (`measure`/`bench`/`scale`/`mutate`) when `@lionlang/core` changed, and [the documentation procedure](guidelines/documentation.md#after-every-change-the-documentation-procedure) (`bun run compare main --docs`, update `docs-model/`, `bun run docs`).
 
-Write property-based tests, not example-based unit tests. Use `it.prop` or `it.effect.prop` from `@effect/vitest` with Schemas or generators from `effect/Arbitrary`, and check behavior against a simpler model, a round trip, or an equivalence. Do not add tests with fixed example inputs (`it(...)` or `it.effect(...)`) for new behavior. When you find a bug, write the property it breaks, for every input and not only the one that failed, before you fix it. Run `bun run mutate` to confirm the properties fail on broken code. See `guidelines/testing.md` for the details and an example.
+## Completion Proof
+
+- For visual/UI changes, capture an end-to-end **screen recording** (do not commit proof into git). For language/CLI/tool/doc changes, report exact properties, `bun run compare` output, and measurements.
+- **Friction & improvement reflection**: Always report both **Agent friction** (highest friction sources and Lion improvements) and **Human friction** (issues the user caught in manual review and concrete gates to increase autonomy). Record recurring lessons in `policy/friction/<topic>.json` (legacy `policy/friction.json` is frozen) and enforce failure classes via standalone modular invariants in `policy/invariants/<topic>.json` + `packages/metrics/src/policy/<topic>.ts` (checked by `bun run policy`).
+
+---
+*Update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (then run `bun run docs`) whenever practices change.*

@@ -1,0 +1,222 @@
+// Generated from specs/agent/model-helpers.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Prefix-stable AI SDK v7 prompt formatting, resource meter formatting, encrypted reasoning extraction, usage extraction, and transient SubQ retry/backoff helpers for @lionlang/agent.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import { type ModelMessage } from "ai";
+import { type AgentModelPrompt, type AgentModelProvider, type ToModelMessagesOptions } from "./models.ts";
+import { estimateTokens, type AgentContextMessage, type AgentMemorySnapshot, type AgentModelRequest, type AgentModelUsage, type AgentResourceMeter } from "./runtime.ts";
+
+interface RetryableErrorShape {
+  readonly cause?: unknown;
+  readonly isRetryable?: boolean;
+  readonly message?: string;
+  readonly responseBody?: string;
+  readonly statusCode?: number;
+}
+
+interface ReasoningPartInput {
+  readonly providerMetadata?: Record<string, unknown>;
+  readonly text?: string;
+  readonly type?: string;
+}
+
+interface UsageInput {
+  readonly inputTokenDetails?: { readonly cacheReadTokens?: number };
+  readonly inputTokens?: number;
+  readonly outputTokenDetails?: { readonly reasoningTokens?: number };
+  readonly outputTokens?: number;
+}
+
+type AssistantPart = | {
+    readonly providerOptions: {
+      readonly subquadratic: { readonly encryptedContent: string };
+    };
+    readonly text: string;
+    readonly type: "reasoning";
+  }
+  | { readonly text: string; readonly type: "text" }
+  | {
+    readonly input: unknown;
+    readonly toolCallId: string;
+    readonly toolName: string;
+    readonly type: "tool-call";
+  };
+
+const ENCRYPTED_REASONING_RE: RegExp = /^rt1\.\d+\.[A-Za-z0-9+/=]+$/;
+
+const RETRYABLE_STATUS_RE: RegExp = /\b(429|502|503|504|529)\b/;
+
+const RETRYABLE_HTTP_STATUSES: ReadonlySet<number> = new Set([429, 502, 503, 504, 529]);
+
+const RETRYABLE_ERROR_CODES: readonly string[] = ["rate_limit_exceeded", "model_rejected_request", "model_backend_unavailable", "model_backend_error", "upstream_error", "authorization_failed", "model_backend_timeout", "model_overloaded"];
+
+/** Formats a single concise, deterministic [harness] resource line for the prompt tail. */
+export const formatResourceMeterLine = (meter: AgentResourceMeter): string => {
+  const windowPart = meter.contextWindow === undefined ? "" : ` / ${meter.contextWindow.toLocaleString("en-US")}`;
+  const costPart = meter.costUsd === undefined ? "" : ` | $${meter.costUsd.toFixed(4)}`;
+  const elapsedMin = ((meter.elapsedSeconds / 60)).toFixed(1);
+  return `[harness] turn ${meter.turn} | context ${meter.activeTokens.toLocaleString("en-US")}${windowPart} tokens | total in ${meter.totalPromptTokens.toLocaleString("en-US")} (cached ${meter.totalCachedTokens.toLocaleString("en-US")}, ${meter.cacheHitPercent.toFixed(1)}%) out ${meter.totalCompletionTokens.toLocaleString("en-US")}${costPart} | ${elapsedMin} min elapsed`;
+};
+
+const hasMemoryItems = (snapshot: AgentMemorySnapshot | undefined): boolean =>
+  (snapshot !== undefined) && ((snapshot.decisions.length > 0) || (snapshot.notes.length > 0));
+
+const formatMemoryBlock = (snapshot: AgentMemorySnapshot): string =>
+  JSON.stringify({ "active_decisions": snapshot.decisions, "notes": snapshot.notes });
+
+const toAssistantMessage = (msg: AgentContextMessage, provider: AgentModelProvider): ModelMessage => {
+  const hasTools = (msg.toolCalls?.length ?? 0) > 0;
+  const hasEncryptedReasoning = (provider === "subq") && ((typeof msg.encryptedReasoning) === "string") && (msg.encryptedReasoning.length > 0);
+  if (!((hasTools || hasEncryptedReasoning))) {
+    return { "content": msg.content, "role": "assistant" };
+  }
+  const parts = [] as AssistantPart[];
+  if (hasEncryptedReasoning && (msg.encryptedReasoning !== undefined)) {
+    (parts).push({ "providerOptions": { "subquadratic": { "encryptedContent": msg.encryptedReasoning } }, "text": "", "type": "reasoning" });
+  }
+  if (msg.content.length > 0) {
+    (parts).push({ "text": msg.content, "type": "text" });
+  }
+  for (const call of msg.toolCalls ?? []) {
+    (parts).push({ "input": call.args, "toolCallId": call.id, "toolName": call.tool, "type": "tool-call" });
+  }
+  return { "content": parts, "role": "assistant" };
+};
+
+const toToolMessage = (msg: AgentContextMessage): ModelMessage =>
+  ({ "content": [{ "output": { "type": "text", "value": msg.content }, "toolCallId": (msg.toolCallId ?? `tool-${msg.seq}`), "toolName": (msg.toolName ?? "tool"), "type": "tool-result" }], "role": "tool" });
+
+const buildTailUpdateContent = (request: AgentModelRequest): string | undefined => {
+  const sections = [] as string[];
+  if (hasMemoryItems(request.memoryDelta) && (request.memoryDelta !== undefined)) {
+    (sections).push(`<session_memory_update>\n${formatMemoryBlock(request.memoryDelta)}\n</session_memory_update>`);
+  }
+  if ((request.codelets !== undefined) && (request.codelets.length > 0)) {
+    (sections).push(`<active_codelets>\n${JSON.stringify(request.codelets)}\n</active_codelets>`);
+  }
+  if ((request.tailWarnings !== undefined) && (request.tailWarnings.length > 0)) {
+    for (const warning of request.tailWarnings) {
+      if ((warning.trim()).length > 0) {
+        (sections).push(warning);
+      }
+    }
+  }
+  if (request.resourceMeter !== undefined) {
+    (sections).push(formatResourceMeterLine(request.resourceMeter));
+  }
+  return sections.length > 0 ? sections.join("\n\n") : undefined;
+};
+
+const appendTailUpdate = (messages: ModelMessage[], content: string | undefined): void => {
+  if (content === undefined) {
+    return;
+  }
+  const tailMsg = { content, "role": "user" } as ModelMessage;
+  const last = messages.at(-1);
+  if ((last !== undefined) && (last.role === "user")) {
+    messages.splice((messages.length - 1), 0, tailMsg);
+  } else {
+    (messages).push(tailMsg);
+  }
+};
+
+/** Converts a Lion AgentModelRequest into a prefix-stable AI SDK v7 prompt. */
+export const toModelPrompt = (request: AgentModelRequest, options: ToModelMessagesOptions = {  }): AgentModelPrompt => {
+  const provider = options.provider ?? "subq";
+  const prefixSections = [] as string[];
+  if ((options.systemPrompt !== undefined) && (options.systemPrompt.length > 0)) {
+    (prefixSections).push(options.systemPrompt);
+  }
+  if (request.compactionSummary !== undefined) {
+    (prefixSections).push(`Compacted conversation summary:\n${request.compactionSummary}`);
+  }
+  const baseMemory = request.frozenMemory ?? { "decisions": request.decisions, "notes": request.notes };
+  if (hasMemoryItems(baseMemory)) {
+    (prefixSections).push(`Session memory:\n${formatMemoryBlock(baseMemory)}`);
+  }
+  const messages = [] as ModelMessage[];
+  for (const msg of request.messages) {
+    if (msg.role === "assistant") {
+      (messages).push(toAssistantMessage(msg, provider));
+    } else if (msg.role === "tool") {
+      (messages).push(toToolMessage(msg));
+    } else {
+      (messages).push({ "content": msg.content, "role": "user" });
+    }
+  }
+  appendTailUpdate(messages, buildTailUpdateContent(request));
+  const instructions = prefixSections.length > 0 ? prefixSections.join("\n\n") : undefined;
+  return { ...(instructions !== undefined ? { instructions } : {}), messages };
+};
+
+export const toModelMessages = (request: AgentModelRequest, options: ToModelMessagesOptions = {  }): ModelMessage[] =>
+  (toModelPrompt(request, options)).messages;
+
+export const isEncryptedReasoningTrace = (value: string): boolean =>
+  ENCRYPTED_REASONING_RE.test(value);
+
+export const isRetryableSubqError = (error: unknown): boolean => {
+  if ((error === null) || (error === undefined)) {
+    return false;
+  }
+  const rec = error as RetryableErrorShape;
+  if (((typeof rec.statusCode) === "number") && RETRYABLE_HTTP_STATUSES.has(rec.statusCode)) {
+    return true;
+  }
+  const haystack = (`${rec.message ?? ""} ${rec.responseBody ?? ""}`).toLowerCase();
+  if (RETRYABLE_STATUS_RE.test(haystack) || haystack.includes("econnreset") || haystack.includes("etimedout") || haystack.includes("socket hang up") || haystack.includes("premature close")) {
+    return true;
+  }
+  for (const code of RETRYABLE_ERROR_CODES) {
+    if (haystack.includes(code)) {
+      return true;
+    }
+  }
+  return rec.isRetryable === true;
+};
+
+export const computeBackoffMs = (attempt: number, baseDelayMs: number, maxDelayMs: number, randomValue: number): number => {
+  if (baseDelayMs <= 0) {
+    return 0;
+  }
+  const exp = Math.min(maxDelayMs, (baseDelayMs * Math.pow(2, attempt)));
+  const clampedRandom = Math.min(1, Math.max(0, randomValue));
+  return Math.round((exp * (0.5 + (0.5 * clampedRandom))));
+};
+
+export const extractEncryptedReasoning = (reasoning: readonly ReasoningPartInput[]): { readonly encryptedReasoning?: string; readonly reasoningText?: string } => {
+  const plaintextParts = [] as string[];
+  let encryptedReasoning = undefined as string | undefined;
+  for (const part of reasoning) {
+    const subqMeta = part.providerMetadata?.subquadratic as { readonly encryptedContent?: unknown } | undefined;
+    if (((typeof subqMeta?.encryptedContent) === "string") && (((subqMeta?.encryptedContent as string)).length > 0)) {
+      encryptedReasoning = subqMeta?.encryptedContent as string;
+    } else if (((typeof part.text) === "string") && (part.text.length > 0)) {
+      if (isEncryptedReasoningTrace(part.text)) {
+        encryptedReasoning = part.text;
+      } else {
+        (plaintextParts).push(part.text);
+      }
+    }
+  }
+  return { ...(encryptedReasoning !== undefined ? { encryptedReasoning } : {}), ...(plaintextParts.length > 0 ? { "reasoningText": plaintextParts.join("\n") } : {}) };
+};
+
+export const extractUsage = (usage: UsageInput): AgentModelUsage | undefined => {
+  if ((usage.inputTokens === undefined) && (usage.outputTokens === undefined) && (usage.inputTokenDetails?.cacheReadTokens === undefined) && (usage.outputTokenDetails?.reasoningTokens === undefined)) {
+    return undefined;
+  }
+  return { ...(usage.inputTokenDetails?.cacheReadTokens !== undefined ? { "cachedTokens": usage.inputTokenDetails?.cacheReadTokens as number } : {}), ...(usage.outputTokens !== undefined ? { "completionTokens": usage.outputTokens } : {}), ...(usage.inputTokens !== undefined ? { "promptTokens": usage.inputTokens } : {}), ...(usage.outputTokenDetails?.reasoningTokens !== undefined ? { "reasoningTokens": usage.outputTokenDetails?.reasoningTokens as number } : {}) };
+};
+
+export const estimateMessagesTokens = (messages: readonly ModelMessage[]): number => {
+  let total = 0;
+  for (const msg of messages) {
+    const text = (typeof msg.content) === "string" ? msg.content : JSON.stringify(msg.content);
+    total += estimateTokens(text);
+  }
+  return Math.max(1, total);
+};

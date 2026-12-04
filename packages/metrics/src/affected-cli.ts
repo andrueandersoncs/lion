@@ -58,9 +58,13 @@ import {
   selectAffectedConcurrency as selectAffectedConcurrencyImpl,
   selectContentionTimeoutScale as selectContentionTimeoutScaleImpl,
   selectRefreshTargets as selectRefreshTargetsImpl,
-  selectVitestMaxWorkers as selectVitestMaxWorkersImpl,
 } from "./affected-planning.ts";
 import { probeReads, rulePredictions } from "./at-risk.ts";
+import {
+  resolveComputeSlotDir,
+  selectVitestMaxWorkers as selectVitestMaxWorkersFromSlots,
+  withComputeSlot,
+} from "./compute-slots.ts";
 import { hunksOf, touchedBy } from "./functions.ts";
 import { assertWorktreeGitHealthy } from "./git-env.ts";
 import { load } from "./lion.ts";
@@ -100,7 +104,7 @@ export const runWithConcurrency = runWithConcurrencyImpl;
 export const extractFailureHighlights = extractFailureHighlightsImpl;
 export const findRuntimeFilesMissingDocs = findRuntimeFilesMissingDocsImpl;
 export const selectAffectedConcurrency = selectAffectedConcurrencyImpl;
-export const selectVitestMaxWorkers = selectVitestMaxWorkersImpl;
+export const selectVitestMaxWorkers = selectVitestMaxWorkersFromSlots;
 export const selectContentionTimeoutScale = selectContentionTimeoutScaleImpl;
 export const formatParallelProgress = formatParallelProgressImpl;
 export const formatAffectedTimingSummary = formatAffectedTimingSummaryImpl;
@@ -428,59 +432,71 @@ const runNormalPicked = async (
   if (normal.length === 0) {
     return [];
   }
-  const packageCount = new Set(normal.map((t) => t.package)).size || 1;
-  const concurrency = Math.min(defaultAffectedConcurrency(), packageCount);
-  const maxWorkers = selectVitestMaxWorkers(
-    cpus().length,
-    concurrency,
-    process.env.LION_VITEST_MAX_WORKERS
+  const slotDir = resolveComputeSlotDir(
+    reachMapStatus(REPOSITORY).shared?.path,
+    REPOSITORY
   );
-  const timeoutScale = selectContentionTimeoutScale(
-    concurrency,
-    process.env.LION_TRACE_TIMEOUT_SCALE
-  );
-  const extraEnv =
-    timeoutScale === undefined
-      ? undefined
-      : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
-  const plans = planPackageRuns(normal, {
-    fileExists: (rel) => existsSync(join(REPOSITORY, rel)),
-    ...(maxWorkers === undefined ? {} : { maxWorkers }),
-  });
-  const totalCommands = plans.reduce(
-    (sum, plan) => sum + plan.commands.length,
-    0
-  );
-  const buffered = concurrency > 1;
-  if (buffered) {
-    const workerNote =
-      maxWorkers === undefined ? "" : ` (--maxWorkers=${maxWorkers})`;
-    console.log(
-      `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}${workerNote}...`
+  return await withComputeSlot(slotDir, async (computeSlot) => {
+    const packageCount = new Set(normal.map((t) => t.package)).size || 1;
+    const concurrency = Math.min(defaultAffectedConcurrency(), packageCount);
+    const maxWorkers = selectVitestMaxWorkers(
+      cpus().length,
+      concurrency,
+      process.env.LION_VITEST_MAX_WORKERS,
+      loadavg()[0] ?? 0,
+      Math.max(1, computeSlot.activeSlots)
     );
-  }
-  let commandCursor = 0;
-  const results = await runWithConcurrency(plans, concurrency, async (plan) => {
-    const groupResults: PickedCommandResult[] = [];
-    for (const [program, ...words] of plan.commands) {
-      commandCursor += 1;
-      groupResults.push(
-        await runPickedCommand({
-          buffered,
-          cachedPasses,
-          cmdIndex: commandCursor,
-          ...(extraEnv === undefined ? {} : { extraEnv }),
-          folder: plan.folder,
-          program,
-          totalCommands,
-          tree,
-          words,
-        })
+    const timeoutScale = selectContentionTimeoutScale(
+      concurrency,
+      process.env.LION_TRACE_TIMEOUT_SCALE
+    );
+    const extraEnv =
+      timeoutScale === undefined
+        ? undefined
+        : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
+    const plans = planPackageRuns(normal, {
+      fileExists: (rel) => existsSync(join(REPOSITORY, rel)),
+      ...(maxWorkers === undefined ? {} : { maxWorkers }),
+    });
+    const totalCommands = plans.reduce(
+      (sum, plan) => sum + plan.commands.length,
+      0
+    );
+    const buffered = concurrency > 1;
+    if (buffered) {
+      const workerNote =
+        maxWorkers === undefined ? "" : ` (--maxWorkers=${maxWorkers})`;
+      console.log(
+        `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}${workerNote}...`
       );
     }
-    return groupResults;
+    let commandCursor = 0;
+    const results = await runWithConcurrency(
+      plans,
+      concurrency,
+      async (plan) => {
+        const groupResults: PickedCommandResult[] = [];
+        for (const [program, ...words] of plan.commands) {
+          commandCursor += 1;
+          groupResults.push(
+            await runPickedCommand({
+              buffered,
+              cachedPasses,
+              cmdIndex: commandCursor,
+              ...(extraEnv === undefined ? {} : { extraEnv }),
+              folder: plan.folder,
+              program,
+              totalCommands,
+              tree,
+              words,
+            })
+          );
+        }
+        return groupResults;
+      }
+    );
+    return results.flat();
   });
-  return results.flat();
 };
 
 /** Runs picked packages concurrently (bounded), auto-tracing untraced vitest files into the shared map and printing slowest checks. */

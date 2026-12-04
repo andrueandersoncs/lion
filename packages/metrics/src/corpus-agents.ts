@@ -174,9 +174,13 @@ export interface AgentsSummary {
   readonly costUsd: number;
   /** Tasks whose first try ran, of the tasks the agents worked. */
   readonly firstRan: number;
+  /** Total wall-clock minutes across worked tasks, when recorded. */
+  readonly minutes?: number;
   readonly models: readonly string[];
   /** Tasks left unworked because the budget would not cover them. */
   readonly notRun: number;
+  /** Total agent turns across worked tasks, when recorded. */
+  readonly turns?: number;
   readonly worked: number;
 }
 
@@ -184,6 +188,10 @@ export interface AgentsSummary {
 export const agentsLines = (summary: AgentsSummary): string[] => [
   `models: ${summary.models.length === 0 ? "unknown" : summary.models.join(", ")}`,
   `cost usd: ${summary.costUsd.toFixed(2)}`,
+  ...(summary.turns === undefined ? [] : [`turns: ${summary.turns}`]),
+  ...(summary.minutes === undefined
+    ? []
+    : [`minutes: ${summary.minutes.toFixed(2)}`]),
   `first tries that ran: ${summary.firstRan} of ${summary.worked}`,
   ...(summary.notRun === 0
     ? []

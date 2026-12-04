@@ -8,7 +8,7 @@
  * `docs-model/render-repo.json` to compute `README.md`, `AGENTS.md`,
  * `CLAUDE.md`, and `guidelines/*.md`.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -329,6 +329,73 @@ const collectReferenceMentionFacts = (
   }
 };
 
+const countNonTestTsFiles = (dir: string): number => {
+  if (!existsSync(dir)) {
+    return 0;
+  }
+  let count = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (
+        entry.name === "tests" ||
+        entry.name === "node_modules" ||
+        entry.name === "dist"
+      ) {
+        continue;
+      }
+      count += countNonTestTsFiles(full);
+    } else if (
+      entry.isFile() &&
+      entry.name.endsWith(".ts") &&
+      !entry.name.endsWith(".test.ts") &&
+      !entry.name.endsWith(".d.ts")
+    ) {
+      count += 1;
+    }
+  }
+  return count;
+};
+
+const computeRepoStats = (
+  repoRoot: string
+): readonly (readonly [key: string, value: string])[] => {
+  const specsDir = join(repoRoot, "specs");
+  const coreSrcDir = join(repoRoot, "packages/core/src");
+  const specFiles = existsSync(specsDir)
+    ? collectJsonFiles(specsDir).filter((f) => f.endsWith(".lion.json"))
+    : [];
+  let coreGenerated = 0;
+  for (const specFile of specFiles) {
+    try {
+      const parsed = JSON.parse(readFileSync(specFile, "utf8")) as {
+        readonly target?: unknown;
+      };
+      if (
+        typeof parsed.target === "string" &&
+        parsed.target.startsWith("packages/core/src/")
+      ) {
+        coreGenerated += 1;
+      }
+    } catch {
+      // Skip unreadable or non-JSON spec files while computing live repo stats.
+    }
+  }
+  const coreTotal = countNonTestTsFiles(coreSrcDir);
+  const coreHost = Math.max(0, coreTotal - coreGenerated);
+  const summary =
+    coreTotal > 0
+      ? `${coreGenerated} of its ${coreTotal} non-test files are generated from declarative Lion specs in \`specs/*.lion.json\` by Lion's self-hosted compiler (\`bun run extract\`) above a ${coreHost}-file TypeScript host boundary (${specFiles.length} specs repo-wide)`
+      : "its core modules are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a thin TypeScript host boundary";
+  return [
+    ["core_spec_generated", String(coreGenerated)],
+    ["core_total_files", String(coreTotal)],
+    ["core_host_boundary", String(coreHost)],
+    ["total_specs", String(specFiles.length)],
+    ["core_spec_summary", summary],
+  ];
+};
+
 const assertCoverageFacts = async (
   database: LogicDatabase,
   pages: readonly DocPage[],
@@ -489,6 +556,23 @@ export const loadDocsModel = async (
   const symbols = extractCodeSymbols(repoRoot);
   const releases = extractShippedReleases(repoRoot);
   await assertCoverageFacts(database, pages, symbols, releases);
+  const repoStats = computeRepoStats(repoRoot);
+  if (repoStats.length > 0 && database.relations.has("repo_stat")) {
+    await Effect.runPromise(
+      run(
+        [
+          "fact",
+          ...repoStats.map(([k, v]) => [
+            "repo_stat",
+            ["quote", k],
+            ["quote", v],
+          ]),
+        ],
+        stdlib,
+        { database }
+      )
+    );
+  }
 
   const violations = await checkDocsModelViolations(database);
   const repo = (await runJsonFile(

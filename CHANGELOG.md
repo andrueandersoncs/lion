@@ -7,6 +7,12 @@
 ### Added
 
 - Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core`. (`!=` added)
+- `policy/work-queue.json` (`calm-fenced-work-queue-ontology` added)
+- `bun run proc-eval` (`procedure-eval-cli` added)
+- `bun run project:prime` (`project-prime-cli` added)
+- `merge-queue.ts` (`speculative-merge-queue-conductor` added)
+- `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees (`merge-queue-cli` added)
+- `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) (`queue-cli` added)
 
 ### Changed
 
@@ -30,7 +36,21 @@
 - specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling (`affected-check-changed-scoping` is `supported`)
 - packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do' (`extraction-guards-validates-emitted-ts` is `supported`)
 - packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice (`history-plan-missing-quote-safe` is `supported`)
+- ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`) (`calm-fenced-work-queue-and-acls` is `enforced`)
+- SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers (`cli-and-reach-concurrency-hardened` is `enforced`)
+- add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks (`hash-id-sharding-and-lattice-ratchets` is `enforced`)
+- `commitMutex` + store-failure rollback (`journal-serialized-commits-with-rollback` is `enforced`)
+- ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` (`procedure-eval-and-gepa-wired` is `enforced`)
+- invariant-aware `LazyProllySpine` (`prolly-lazy-spine-under-invariants` is `active`)
+- ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission (`speculative-merge-queue-and-compute-slots` is `enforced`)
+- upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh (`unified-project-db-namespaced-refresh` is `enforced`)
+- cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime` (`unified-project-db-preflight-and-probes` is `enforced`)
 - specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry (`affected-cli-legacy-ceiling-retired` is `supported`)
+- tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans (`jaz-budget-pool-and-lifecycle-hooks` is `supported`)
+- guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping (`jaz-guarded-inloop-self-improvement` is `supported`)
+- a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export (`jaz-prefix-resumable-replay-adapter` is `supported`)
+- model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return (`jaz-recursive-subagent-invoke` is `supported`)
+- reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput (`jaz-reified-prompt-and-self-inspection` is `supported`)
 - packages/history/src/repo.ts provides repo/read-closure via resolveLocalTsClosure and re-export-aware repo/exports, wired into cache.ts, plan.ts, at-risk.ts, doc-probes.ts, and policy invariants so probes over extracted modules stay refactoring-invariant and cache-sound (`history-probe-module-closure` is `supported`)
 - packages/metrics/src/extract-ts-core.ts and specs/lion-compiler.lion.json unify set! for variable/property/index targets, support 3-argument if in expression position, accept plain objects and bare spread expressions in object/spread, and support try with finally while preserving Stage 1 === Stage 2 === Stage 0 bootstrap parity (`spec-compiler-unified-forms` is `supported`)
 
@@ -40,6 +60,7 @@
 - Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`). (`not-equal-documented` is `documented`)
 - specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax (`spec-dsl-spread-hint-and-guidelines` is `supported`)
 - Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds. (`anti-workaround-language-fix-guideline` is `documented`)
+- generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (`single-source-db-first-agents-docs` is `enforced`)
 - docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause (`testing-guideline-schema-literals-and-switch-default` is `supported`)
 
 ### Decided
@@ -51,8 +72,13 @@
 - wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items (`autofit-stage1-5-wiring-and-dx`: `end-to-end-stage1-wiring-and-dx-fixes` over `library-only-stage1-exports`, `undocumented-spec-and-testing-pitfalls`)
 - Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions. (`anti-workaround-language-fix-guideline-design`: `codify-root-language-fix-guideline-and-policy-load-error-guard` over `friction-entry-only`)
 - fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec (`tooling-papercuts-and-affected-check`: `root-cause-tooling-papercut-fixes` over `regex-workaround-for-swapped-args`, `growing-affected-cli-past-ceiling`)
+- generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (`agents-md-single-source-replication`: `single-source-auto-replicated-under-200-lines` over `separate-claude-body-prose`, `unbounded-monolithic-agents-md`)
+- implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency (`unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge` over `separate-siloed-models`, `naive-flat-unnamespaced-merge`, `external-dolt-or-postgres-control-plane`)
 - extract pure planning/formatting and subcommand runner helpers from packages/metrics/src/affected-cli.ts into Lion specs under specs/metrics/ so affected-cli.ts drops under 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS entry, and document Effect v4 Schema.Literals and Biome useDefaultSwitchClause guidance in docs-model/repo/guidelines.json (`retire-affected-cli-ceiling-and-schema-literals-doc`: `spec-extract-affected-cli-and-document-schema-literals` over `keep-affected-cli-legacy-ceiling`, `handwritten-ts-extraction-in-metrics`)
+- We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export. (`jaz-harness-stage1`: `declarative-jaz-stage1-agent-harness` over `core-llm-invoke-special-form`, `inprocess-python-repl-and-nested-prev-history`)
 - unify set!, 3-argument expression-position if, natural object/spread entries, and try/finally across Stage-0 and Stage-1 of the Lion spec compiler, and add module-closure repo/read-closure plus re-export-aware repo/exports to history probes with full cache and at-risk tracking (`unify-spec-compiler-and-probe-closures`: `unify-spec-compiler-and-probe-closures` over `spec-grammar-lint-hints-only`, `constraints-dump-cli-workaround`)
+- Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)` (`live-queue-and-merge-queue-clis`: `spec-extracted-queue-and-merge-queue-clis` over `handwritten-metrics-cli-files`, `library-only-queues`)
+- `resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees (`shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`)
 
 ### Rules
 
@@ -76,10 +102,26 @@
 - specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling (rule `affected-check-changed-scoping-rule`)
 - packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do' (rule `extraction-guards-validates-emitted-ts-rule`)
 - packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice (rule `history-plan-missing-quote-safe-rule`)
+- generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (rule `agents-and-claude-generated-from-one-source`)
+- add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks (rule `conflict-free-sharded-project-records`)
+- `commitMutex` + store-failure rollback, invariant-aware `LazyProllySpine`, SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers (rule `core-cli-concurrency-safe-for-multi-agent-db`)
+- ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`) (rule `multi-agent-work-queue-fenced-and-isolated`)
+- ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission (rule `parallel-landing-uses-speculative-merge-queue`)
+- ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts (rule `procedure-effectiveness-measured-and-hill-climbed`)
+- upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime` (rule `unified-project-db-lossless-and-fresh`)
 - specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry (rule `affected-cli-legacy-ceiling-retired-rule`)
 - docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause (rule `testing-guideline-schema-literals-and-switch-default-rule`)
+- tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans (rule `agent-budget-pool-hooks-and-return-guard`)
+- guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping (rule `agent-guarded-meta-optimize-heldout-gate`)
+- a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export (rule `agent-prefix-resumable-replay-adapter`)
+- model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return (rule `agent-recursive-subagent-invoke-over-cow`)
+- reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput (rule `agent-reified-prompt-and-structured-input`)
 - packages/history/src/repo.ts provides repo/read-closure via resolveLocalTsClosure and re-export-aware repo/exports, wired into cache.ts, plan.ts, at-risk.ts, doc-probes.ts, and policy invariants so probes over extracted modules stay refactoring-invariant and cache-sound (rule `history-probe-module-closure-rule`)
 - packages/metrics/src/extract-ts-core.ts and specs/lion-compiler.lion.json unify set! for variable/property/index targets, support 3-argument if in expression position, accept plain objects and bare spread expressions in object/spread, and support try with finally while preserving Stage 1 === Stage 2 === Stage 0 bootstrap parity (rule `spec-compiler-unified-forms-rule`)
+- `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` updated to document `bun run queue`, `bun run merge-queue`, and `bun run proc-eval --gepa-step` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines (rule `docs-cover-live-queue-merge-queue-and-gepa-clis`)
+- `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap (rule `merge-queue-cli-isolated-worktrees-and-cas-ref`)
+- `bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned (rule `proc-eval-agents-and-gepa-cli`)
+- `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation (rule `queue-cli-shared-wal-and-strict-flags`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 
@@ -2517,14 +2559,14 @@ Schemas say what a value must be, and one rule says what fits: whatever checks a
 
 ### Rules
 
-- Add a new kind of expression, or a new place one can stand, to the interop grid in `packages/metrics/src/grid-cases.ts` (rule `add-to-interop-grid`)
-- Be ambitious: prefer one rule that removes special cases to another special case, and do the deeper work that takes. (rule `be-ambitious`)
+- Add a row for a new kind of expression and a column for a new place, then run `bun run measure --grid`. (rule `add-to-interop-grid`)
+- **Be ambitious.** When the unified design needs deeper work, do that work (rule `be-ambitious`)
 - Benchmark times move by a few percent between runs, so `bun run bench` is run twice (rule `bench-twice`)
 - Before you write that a change fixes, breaks, or keeps something, in a changelog or a report, put the program in a file and run `bun run compare`. (rule `compare-before-claiming`)
 - Cover every case of a new feature: each form it adds, each place the form can stand, and each existing feature it meets. (rule `cover-every-case`)
 - Every exception in the interop grid is listed in `KNOWN`, and the record runs `bun run measure` to see that none is `NOT DOCUMENTED` (rule `grid-exceptions-documented`)
 - Lion evaluates a program entirely in memory: no file of the core imports a module of the host, such as `node:fs`, or calls `fetch`, `require`, or `process` (rule `in-memory-evaluation`)
-- Integrate a new feature deeply, so it works with every existing feature in plain code and in the logic layer. (rule `integrate-deeply`)
+- **Integrate deeply.** A new feature works together with every existing feature when it ships, in plain code and in the logic layer. (rule `integrate-deeply`)
 - Before you finish a change to the evaluator or the logic engine, run its properties once with a few thousand runs each, by raising `runs`, and then put the number back. (rule `many-runs-before-finishing`)
 - AGENTS.md asks that every change to core be measured before it is done (rule `measure-every-change`)
 - that the numbers go in the commit message also when they went up (rule `measurements-in-commit-message`)
@@ -2533,7 +2575,7 @@ Schemas say what a value must be, and one rule says what fits: whatever checks a
 - Do not write any file while `bun run mutate` runs, not even one outside the code (rule `no-edits-during-mutate`)
 - that a new exception in the grid be fixed rather than added to `KNOWN` (rule `no-new-grid-exceptions`)
 - Pay for it in the same change: find the rule that makes special cases redundant, and delete them. (rule `pay-for-what-you-add`)
-- Leave Lion simpler than you found it, in its code and in its semantics, without removing a feature. (rule `reduce-complexity`)
+- **Reduce complexity.** Each change should leave Lion simpler, in its code and in its semantics, without removing a feature. (rule `reduce-complexity`)
 - Each core commit since states its numbers, including the ones that grew (rule `report-what-measured`)
 - Where an argument waits for a logic variable, the list waits with it, as a list written with `array/make` does, so the lambda gives in a rule, a query, or a `find` what it gives in plain code with the values in place. (rule `same-as-plain-code`)
 - A generator can carry its own model (rule `generators-carry-models`)

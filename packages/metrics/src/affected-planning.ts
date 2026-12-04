@@ -186,24 +186,6 @@ export const selectAffectedConcurrency = (cpuCount: number, load1m: number, envV
   return Math.min(3, Math.max(1, Math.floor((safeCpus / 4))));
 };
 
-/** Selects a per-package vitest --maxWorkers budget for affected --run. */
-export const selectVitestMaxWorkers = (cpuCount: number, packageConcurrency: number, envValue?: string): number | undefined => {
-  if ((envValue !== undefined) && (envValue !== "")) {
-    {
-      const parsed = Number(envValue);
-      if (Number.isFinite(parsed) && (parsed >= 1)) {
-        return Math.floor(parsed);
-      }
-    }
-  }
-  const safePackages = Math.max(1, Math.floor(packageConcurrency));
-  if (safePackages <= 1) {
-    return undefined;
-  }
-  const safeCpus = Math.max(1, Math.floor(cpuCount));
-  return Math.max(1, Math.floor((safeCpus / safePackages)));
-};
-
 /** Selects LION_TRACE_TIMEOUT_SCALE for child test processes under multi-package concurrency. */
 export const selectContentionTimeoutScale = (packageConcurrency: number, envValue?: string): string | undefined => {
   if ((envValue !== undefined) && (envValue !== "")) {

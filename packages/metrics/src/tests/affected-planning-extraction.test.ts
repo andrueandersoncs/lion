@@ -30,8 +30,8 @@ import {
   selectAffectedConcurrency,
   selectContentionTimeoutScale,
   selectRefreshTargets,
-  selectVitestMaxWorkers,
 } from "../affected-planning.ts";
+import { selectVitestMaxWorkers } from "../compute-slots.ts";
 import {
   DEFAULT_TOOLING_FILE_LINE_CEILING,
   LEGACY_TOOLING_FILE_CEILINGS,

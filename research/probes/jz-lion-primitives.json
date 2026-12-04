@@ -1,0 +1,150 @@
+[
+  "begin",
+  ["relation", "hook_effect", ["hook", "stage", "kind", "key", "value"]],
+  ["relation", "effect_rank", ["kind", "rank"], { "key": ["kind"] }],
+  [
+    "fact",
+    ["effect_rank", "continue", 1],
+    ["effect_rank", "return", 2],
+    ["effect_rank", "raise", 3],
+    ["effect_rank", "abort", 4]
+  ],
+
+  ["relation", "winning_rank", ["stage", "rank"]],
+  [
+    "rule",
+    ["winning_rank", "?stage", ["aggregate/max", "?r"]],
+    ["hook_effect", "?_", "?stage", "?kind", "?_", "?_"],
+    ["effect_rank", "?kind", "?r"]
+  ],
+
+  ["relation", "winning_effect", ["stage", "kind", "value"]],
+  [
+    "rule",
+    ["winning_effect", "?stage", "?kind", "?val"],
+    ["hook_effect", "?_", "?stage", "?kind", "?_", "?val"],
+    ["effect_rank", "?kind", "?r"],
+    ["winning_rank", "?stage", "?r"]
+  ],
+
+  ["relation", "return_conflict", ["stage", "v1", "v2"]],
+  [
+    "rule",
+    ["return_conflict", "?stage", "?v1", "?v2"],
+    ["winning_effect", "?stage", "return", "?v1"],
+    ["winning_effect", "?stage", "return", "?v2"],
+    ["string/lessThan", "?v1", "?v2"]
+  ],
+
+  ["relation", "blackboard_conflict", ["stage", "key", "v1", "v2"]],
+  [
+    "rule",
+    ["blackboard_conflict", "?stage", "?k", "?v1", "?v2"],
+    ["hook_effect", "?_", "?stage", "blackboard_write", "?k", "?v1"],
+    ["hook_effect", "?_", "?stage", "blackboard_write", "?k", "?v2"],
+    ["string/lessThan", "?v1", "?v2"]
+  ],
+
+  ["define", "order_a",
+    ["assuming",
+      ["fact",
+        ["hook_effect", "h_logger", "repl_complete", "continue", "_", "logged"],
+        ["hook_effect", "h_validator", "repl_complete", "return", "_", "42"],
+        ["hook_effect", "h_budget", "repl_complete", "abort", "_", "BudgetPoolExhaustedError"]],
+      ["query", ["winning_effect", "repl_complete", "?kind", "?val"], { "order": "val" }]]],
+
+  ["define", "order_b",
+    ["assuming",
+      ["fact",
+        ["hook_effect", "h_budget", "repl_complete", "abort", "_", "BudgetPoolExhaustedError"],
+        ["hook_effect", "h_validator", "repl_complete", "return", "_", "42"],
+        ["hook_effect", "h_logger", "repl_complete", "continue", "_", "logged"]],
+      ["query", ["winning_effect", "repl_complete", "?kind", "?val"], { "order": "val" }]]],
+
+  ["define", "conflict_check",
+    ["assuming",
+      ["fact",
+        ["hook_effect", "h1", "invoke_complete", "return", "_", "alpha"],
+        ["hook_effect", "h2", "invoke_complete", "return", "_", "beta"],
+        ["hook_effect", "h1", "llm_enter", "blackboard_write", "cost", "0.10"],
+        ["hook_effect", "h2", "llm_enter", "blackboard_write", "cost", "0.25"]],
+      {
+        "return_conflicts": ["query", ["return_conflict", "invoke_complete", "?v1", "?v2"]],
+        "return_conflict_count": ["array/length", ["query", ["return_conflict", "invoke_complete", "?v1", "?v2"]]],
+        "blackboard_conflicts": ["query", ["blackboard_conflict", "llm_enter", "?k", "?v1", "?v2"]],
+        "blackboard_conflict_count": ["array/length", ["query", ["blackboard_conflict", "llm_enter", "?k", "?v1", "?v2"]]]
+      }]],
+
+  ["schema", "SubagentResult", {
+    "answer": "value/string?",
+    "confidence": ["schema/allOf", "value/number?", ["lambda", ["x"], ["and", ["number/greaterThanOrEqualTo", "x", 0], ["number/lessThanOrEqualTo", "x", 1]]]],
+    "source_seqs": ["schema/arrayOf", "value/integer?"]
+  }],
+
+  ["define", "schema_valid_ok", ["schema/fits?", { "answer": "D", "confidence": 0.95, "source_seqs": ["quote", [853, 953]] }, "SubagentResult"]],
+  ["define", "schema_invalid_rejected", ["schema/fits?", { "answer": "D", "confidence": 1.5, "source_seqs": ["quote", ["bad"]] }, "SubagentResult"]],
+
+  ["define", "catch_ordinary_raise",
+    ["func/catch",
+      ["lambda", [], ["func/raise", "recoverable-tool-error"]],
+      ["lambda", ["e"], ["object/get", "e", "value"]]]],
+
+  ["define", "refinement_with_subagent_and_budget",
+    ["proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda", ["a1", "a2"],
+            ["or",
+              ["=", "a1", "a2"],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "receive_user",
+            "request_tool",
+            "finish_tool",
+            "spawn_subagent",
+            "finish_subagent",
+            "budget_abort",
+            "schema_retry",
+            "finish_infer",
+            "overflow_compact",
+            "finish_compact"
+          ],
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda", ["s", "action"],
+            ["cond",
+              [["boolean/and", ["=", "action", "receive_user"], ["=", "s", "idle"]], "inferring"],
+              [["boolean/and", ["=", "action", "request_tool"], ["=", "s", "inferring"]], "tooling"],
+              [["boolean/and", ["=", "action", "finish_tool"], ["=", "s", "tooling"]], "inferring"],
+              [["boolean/and", ["=", "action", "spawn_subagent"], ["=", "s", "inferring"]], "subagenting"],
+              [["boolean/and", ["=", "action", "finish_subagent"], ["=", "s", "subagenting"]], "inferring"],
+              [["boolean/and", ["=", "action", "budget_abort"], ["=", "s", "inferring"]], "idle"],
+              [["boolean/and", ["=", "action", "budget_abort"], ["=", "s", "subagenting"]], "idle"],
+              [["boolean/and", ["=", "action", "schema_retry"], ["=", "s", "inferring"]], "inferring"],
+              [["boolean/and", ["=", "action", "finish_infer"], ["=", "s", "inferring"]], "idle"],
+              [["boolean/and", ["=", "action", "overflow_compact"], ["=", "s", "inferring"]], "compacting"],
+              [["boolean/and", ["=", "action", "finish_compact"], ["=", "s", "compacting"]], "inferring"],
+              ["else", "s"]]
+          ]
+        },
+        "map": ["lambda", ["s"], ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]]
+      }]],
+
+  {
+    "hook_order_independent": ["=", "order_a", "order_b"],
+    "hook_winner": "order_a",
+    "conflict_check": "conflict_check",
+    "schema_valid_ok": "schema_valid_ok",
+    "schema_invalid_rejected": "schema_invalid_rejected",
+    "catch_ordinary_raise": "catch_ordinary_raise",
+    "refinement_holds": ["object/get", "refinement_with_subagent_and_budget", "refines"],
+    "refinement_valid": ["proof/valid?", "refinement_with_subagent_and_budget"]
+  }
+]
