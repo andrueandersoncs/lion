@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1375 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 502 questions have been decided, 270 records explain them, and of what the records assert, 1381 hold when Lion is run, 0 are broken, 674 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -507,6 +507,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
 | 2026-12-04 | [`rex-integration-architecture`](#rex-integration-architecture) | `outer-rex-package-and-journaled-canvas` | [Integrate Lion with Rex across OSC 7501/7577, @lionlang/rex, RexShellAdapter, and unified infinite-canvas REPL](#rex-integration) |
+| 2026-12-04 | [`root-friction-and-marketing-workflow-design`](#root-friction-and-marketing-workflow-design) | `whole-class-root-hardening-and-marketing-workflow` | [Eliminate Rex-integration friction classes at the root and add AGENTS.md marketing materials workflow](#root-friction-and-marketing-workflow) |
 
 <a id="program-representation"></a>
 
@@ -11898,3 +11899,37 @@ Recorded 2026-12-04 in `history/notes/rex-integration.json`.
 - Holds when Lion is run: `rex-wave3-infinite-canvas-workspace` exists. "Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback"
 - Holds when Lion is run: rule `rex-never-in-core` holds. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
 - Holds when Lion is run: `rex-core-isolation` is `pure-in-memory`. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
+
+<a id="root-friction-and-marketing-workflow-design"></a>
+
+## root-friction-and-marketing-workflow-design
+
+Now: `whole-class-root-hardening-and-marketing-workflow`.
+
+- 2026-12-04 `root-friction-and-marketing-workflow-design`: `whole-class-root-hardening-and-marketing-workflow` over `point-fixes-per-symptom`: "eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow" (`root-friction-and-marketing-workflow.json`)
+
+<a id="root-friction-and-marketing-workflow"></a>
+
+### Eliminate Rex-integration friction classes at the root and add AGENTS.md marketing materials workflow
+
+Recorded 2026-12-04 in `history/notes/root-friction-and-marketing-workflow.json`.
+
+**Context.** During the Lion x Superlogical Rex integration (commit 9d9817e8), five structural friction classes surfaced: unguarded Spec DSL symbolic/shorthand heads and theorem keys, tsdown-unbundled relative new URL(..., import.meta.url) JSON reads, trailing-slash rootDir mismatches in isSafeStaticCandidate, hardcoded workspace/public package counts (and silent vacuous joins for unconfigured packages in outer-host-boundary), and missing [hidden] plus [data-lion-theme="dark"] token scoping in @lionlang/ui. Additionally, Lion's developer guidelines in AGENTS.md should require generating concise blog and Twitter/X marketing materials whenever features are implemented or upgraded.
+
+**Decision.** We will eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow. Specifically: pre-emit Spec DSL validation rejects all symbolic operators, common shorthand aliases, non-identifier heads, and wrong theorem schema keys before TypeScript emission; a modular spec-extracted bundled-asset-paths policy invariant bans unbundled relative new URL(..., import.meta.url) asset paths in tsdown-bundled packages; isSafeStaticCandidate normalizes trailing separators inside the verified repl-server-kernel while outer-host-boundary enforces package config completeness and repository tests discover workspace and public packages dynamically; @lionlang/ui styles.css provides symmetric [data-lion-theme="dark"] and [data-lion-theme="light"] scoping plus universal [hidden] display:none guards formally proved by verifyUiStylesheet; and AGENTS.md and CLAUDE.md instruct agents to generate concise blog and Twitter/X marketing materials whenever implementing or upgrading Lion features while staying under 200 lines each.
+
+**Consequences.** Eliminates five whole classes of recurring defects (Spec DSL symbolic/theorem authoring errors, tsdown-unbundled relative import.meta.url asset paths, trailing-separator static-path false 403s, hardcoded package counts and silent missing boundary configs, and broken [hidden] or nested dark-in-light @lionlang/ui islands) while standardizing concise blog and Twitter/X marketing materials after feature releases.
+
+**Alternatives considered.**
+
+- Leave per-app CSS color/hidden hacks, hardcoded package counts, ad-hoc URL path normalization, and partial Spec DSL hints in place. Each friction class recurs on every new spec, bundled package, dark UI island, or static-server caller; fixing only the individual symptom guarantees repeated manual debugging.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `root-friction-and-marketing-workflow-design`: `whole-class-root-hardening-and-marketing-workflow`. "eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow"
+- Holds when Lion is run: `spec-dsl-symbolic-and-theorem-guards` is `supported`. "pre-emit Spec DSL validation rejects all symbolic operators, common shorthand aliases, non-identifier heads, and wrong theorem schema keys before TypeScript emission"
+- Holds when Lion is run: `bundled-asset-paths-policy-invariant` is `supported`. "a modular spec-extracted bundled-asset-paths policy invariant bans unbundled relative new URL(..., import.meta.url) asset paths in tsdown-bundled packages"
+- Holds when Lion is run: `repl-server-kernel-trailing-sep-and-dynamic-packages` is `supported`. "isSafeStaticCandidate normalizes trailing separators inside the verified repl-server-kernel while outer-host-boundary enforces package config completeness and repository tests discover workspace and public packages dynamically"
+- Holds when Lion is run: `ui-scoped-dark-theme-and-hidden-stylesheet-proof` is `supported`. "@lionlang/ui styles.css provides symmetric [data-lion-theme="dark"] and [data-lion-theme="light"] scoping plus universal [hidden] display:none guards formally proved by verifyUiStylesheet"
+- Holds when Lion is run: `agents-marketing-materials-rule` is `supported`. "AGENTS.md and CLAUDE.md instruct agents to generate concise blog and Twitter/X marketing materials whenever implementing or upgrading Lion features while staying under 200 lines each"
+- Holds when Lion is run: rule `root-friction-classes-eliminated` holds. "eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow"

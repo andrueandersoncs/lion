@@ -451,14 +451,18 @@ export const serveBuiltRepl = async (
       return;
     }
     try {
+      const data = await readFile(candidate);
       res.writeHead(200, { "Content-Type": replMimeType(extname(candidate)) });
-      res.end(await readFile(candidate));
+      res.end(data);
     } catch {
       try {
+        const fallback = await readFile(resolveFsPath(rootDir, "index.html"));
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(await readFile(resolveFsPath(rootDir, "index.html")));
+        res.end(fallback);
       } catch {
-        res.writeHead(404);
+        if (!res.headersSent) {
+          res.writeHead(404);
+        }
         res.end("Not found");
       }
     }

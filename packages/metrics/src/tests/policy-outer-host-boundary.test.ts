@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -326,6 +333,15 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
                 ["quote", "policy/spec-targets.json"],
                 false,
               ],
+              [
+                "package_host_boundary",
+                ["quote", `unconfigured-${pkg}`],
+                0,
+                0,
+                0,
+                0,
+                0,
+              ],
             ],
           })
         );
@@ -338,18 +354,30 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
         expect(kinds.has("extractor-policy-coupling")).toBe(true);
         expect(kinds.has("stage0-seed-self-dependency")).toBe(true);
         expect(kinds.has("spec-manifest-drift")).toBe(true);
+        expect(kinds.has("missing-package-boundary-config")).toBe(true);
       }),
     { arbitrary: { runs: 10 } }
   );
 
   it.prop(
-    "live repository covers all 11 packages with acyclic Stage-0 bootstrap and synced spec manifest",
+    "live repository dynamically covers every workspace package under packages/ with acyclic Stage-0 bootstrap and synced spec manifest",
     {
       dummy: Arbitrary.schema(Schema.Literals([0])),
     },
     () => {
+      const workspaceDirs = readdirSync(join(REPOSITORY, "packages"), {
+        withFileTypes: true,
+      })
+        .filter(
+          (entry) =>
+            entry.isDirectory() &&
+            existsSync(join(REPOSITORY, "packages", entry.name, "package.json"))
+        )
+        .map((entry) => entry.name)
+        .sort();
       const counts = collectPackageBoundaryCounts(REPOSITORY);
-      expect(counts.length).toBe(11);
+      expect(counts.map((c) => c.pkg).sort()).toEqual(workspaceDirs);
+      expect(counts.length).toBeGreaterThanOrEqual(1);
       const manifest = buildSpecTargetManifest(REPOSITORY);
       const audit = auditBootstrapStratification(
         REPOSITORY,

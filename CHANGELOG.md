@@ -15,6 +15,11 @@
 - Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (`lockfile-workspace-version-sync-policy` is `enforced`)
 - Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (`release-automation-cli` is `supported`)
 - isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex (`rex-core-isolation` is `pure-in-memory`)
+- AGENTS.md and CLAUDE.md instruct agents to generate concise blog and Twitter/X marketing materials whenever implementing or upgrading Lion features while staying under 200 lines each (`agents-marketing-materials-rule` is `supported`)
+- a modular spec-extracted bundled-asset-paths policy invariant bans unbundled relative new URL(..., import.meta.url) asset paths in tsdown-bundled packages (`bundled-asset-paths-policy-invariant` is `supported`)
+- isSafeStaticCandidate normalizes trailing separators inside the verified repl-server-kernel while outer-host-boundary enforces package config completeness and repository tests discover workspace and public packages dynamically (`repl-server-kernel-trailing-sep-and-dynamic-packages` is `supported`)
+- pre-emit Spec DSL validation rejects all symbolic operators, common shorthand aliases, non-identifier heads, and wrong theorem schema keys before TypeScript emission (`spec-dsl-symbolic-and-theorem-guards` is `supported`)
+- @lionlang/ui styles.css provides symmetric [data-lion-theme="dark"] and [data-lion-theme="light"] scoping plus universal [hidden] display:none guards formally proved by verifyUiStylesheet (`ui-scoped-dark-theme-and-hidden-stylesheet-proof` is `supported`)
 
 ### Documentation
 
@@ -24,12 +29,14 @@
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling. (`release-automation-and-lockfile-version-policy-design`: `modular-lockfile-version-policy-and-spec-extracted-release-cli` over `manual-release-checklist`, `monolithic-policy-edit`)
 - isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills (`rex-integration-architecture`: `outer-rex-package-and-journaled-canvas` over `in-core-rex-wire-client`, `server-side-lua-canvas-state-module`, `unsandboxed-ambient-rex-terminal-write`)
+- eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow (`root-friction-and-marketing-workflow-design`: `whole-class-root-hardening-and-marketing-workflow` over `point-fixes-per-symptom`)
 
 ### Rules
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (rule `lockfile-workspace-version-must-match-package-json`)
 - Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (rule `release-cli-verifies-tarballs-and-topological-waves`)
 - isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex (rule `rex-never-in-core`)
+- eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow (rule `root-friction-classes-eliminated`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

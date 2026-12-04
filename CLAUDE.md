@@ -51,3 +51,7 @@ See `guidelines/researching.md` and `research/README.md`.
 ## Testing
 
 Write property-based tests, not example-based unit tests. Use `it.prop` or `it.effect.prop` from `@effect/vitest` with Schemas or generators from `effect/Arbitrary`, and check behavior against a simpler model, a round trip, or an equivalence. Do not add tests with fixed example inputs (`it(...)` or `it.effect(...)`) for new behavior. When you find a bug, write the property it breaks, for every input and not only the one that failed, before you fix it. Run `bun run mutate` to confirm the properties fail on broken code. See `guidelines/testing.md` for the details and an example.
+
+## Marketing
+
+Whenever you finish implementing a new feature for Lion (or upgrading an existing one), always generate concise, ready-to-post marketing materials for blogs and Twitter/X grounded in runnable examples and measured facts.

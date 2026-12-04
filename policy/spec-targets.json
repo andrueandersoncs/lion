@@ -673,6 +673,10 @@
       "target": "packages/metrics/src/bayesian-posterior.ts"
     },
     {
+      "spec": "specs/metrics/bundled-asset-path-kernel.lion.json",
+      "target": "packages/metrics/src/bundled-asset-path-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/cli-args-kernel.lion.json",
       "target": "packages/metrics/src/cli-args-kernel.ts"
     },
@@ -731,6 +735,10 @@
     {
       "spec": "specs/metrics/outer-boundary-kernel.lion.json",
       "target": "packages/metrics/src/outer-boundary-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-bundled-asset-paths.lion.json",
+      "target": "packages/metrics/src/policy/bundled-asset-paths.ts"
     },
     {
       "spec": "specs/metrics/policy-docs-model-merge-safety.lion.json",
@@ -1222,6 +1230,7 @@
     "packages/metrics/release.ts",
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/bayesian-posterior.ts",
+    "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
@@ -1237,6 +1246,7 @@
     "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
+    "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",

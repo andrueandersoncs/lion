@@ -116,12 +116,17 @@ describe("@lionlang/cli Rex MCP tools & /rex/callback HTTP route properties", ()
   );
 
   it.effect.prop(
-    "serveBuiltRepl normalizes trailing-slash directory URLs and serves index.html without 403",
+    "serveBuiltRepl normalizes trailing-slash directory URLs and falls back cleanly on missing assets without ERR_HTTP_HEADERS_SENT",
     {
+      missingAsset: pick([
+        "favicon.ico",
+        "missing.png",
+        "nested/unknown-route",
+      ]),
       portOffset: int(0, 400),
       withTrailingSlash: pick([true, false]),
     },
-    ({ portOffset, withTrailingSlash }) =>
+    ({ missingAsset, portOffset, withTrailingSlash }) =>
       Effect.promise(async () => {
         const dir = mkdtempSync(join(tmpdir(), "lion-repl-url-"));
         writeFileSync(
@@ -137,6 +142,15 @@ describe("@lionlang/cli Rex MCP tools & /rex/callback HTTP route properties", ()
           const res = await fetch(`http://127.0.0.1:${port}/`);
           expect(res.status).toBe(200);
           expect(await res.text()).toContain("<h1>ok</h1>");
+
+          const missingRes = await fetch(
+            `http://127.0.0.1:${port}/${missingAsset}`
+          );
+          expect(missingRes.status).toBe(200);
+          expect(await missingRes.text()).toContain("<h1>ok</h1>");
+
+          const afterRes = await fetch(`http://127.0.0.1:${port}/`);
+          expect(afterRes.status).toBe(200);
         } finally {
           await new Promise<void>((ok) => server.close(() => ok()));
         }

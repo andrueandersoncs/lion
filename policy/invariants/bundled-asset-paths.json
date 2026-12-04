@@ -1,0 +1,43 @@
+[
+  "begin",
+  [
+    "relation",
+    "bundled_asset_url",
+    ["pkg", "file", "url_spec", "safe"],
+    {
+      "certified": true,
+      "description": "Audit of relative new URL(..., import.meta.url) asset references inside tsdown-bundled packages",
+      "key": ["pkg", "file", "url_spec"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "unbundled-import-meta-url",
+      "replace relative `new URL(..., import.meta.url)` in {subject} with a static JSON import (`import data from \"./file.json\" with { type: \"json\" }`) or copy the asset into `dist/` via `copy` in `tsdown.config.ts` ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "unbundled-import-meta-url",
+      "?file",
+      "?detail"
+    ],
+    ["bundled_asset_url", "?pkg", "?file", "?url_spec", false],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "tsdown package @lionlang/",
+        "?pkg",
+        " resolves ",
+        "?url_spec",
+        " against dist/ without a matching tsdown copy target"
+      ]
+    ]
+  ]
+]

@@ -19,7 +19,7 @@ export type ArityRange = readonly [number, number];
 
 type SpecialWalker = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean) => void;
 
-export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!=": "use [\"not\", [\"=\", a, b]]", "!==": "use [\"not\", [\"=\", a, b]]", "&&": "use [\"and\", ...]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", "array/append": "use [\"array/concat\", a, b]", "array/contains?": "use [\"array/includes?\", arr, item]", "array/get": "use [\"index\", arr, i] or [\"array/at\", arr, i]", "array/len": "use [\"array/length\", arr]", "array/pop": "use [\"array/pop!\", arr]", "array/push": "use [\"array/push!\", arr, item]", "array/set": "use [\"array/set!\", arr, i, value]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "map/clear": "use [\"map/clear!\", m]", "map/delete": "use [\"map/delete!\", m, k]", "map/has": "use [\"map/has?\", m, k]", "map/set": "use [\"map/set!\", m, k, v]", "number/div": "use [\"number/divide\", a, b]", "number/eq": "use [\"number/equals?\", a, b]", "number/gt": "use [\"number/greaterThan\", a, b]", "number/gte": "use [\"number/greaterThanOrEqualTo\", a, b]", "number/lt": "use [\"number/lessThan\", a, b]", "number/lte": "use [\"number/lessThanOrEqualTo\", a, b]", "number/minus": "use [\"number/subtract\", a, b]", "number/mul": "use [\"number/multiply\", a, b]", "number/plus": "use [\"number/add\", a, b]", "object/has": "use [\"object/has?\", obj, k]", "set/add": "use [\"set/add!\", s, v]", "set/delete": "use [\"set/delete!\", s, v]", "set/has": "use [\"set/has?\", s, v]", "string/append": "use [\"string/concat\", a, b]", "string/contains?": "use [\"string/includes\", s, sub]", "string/ends-with?": "use [\"string/endsWith\", s, suffix]", "string/len": "use [\"string/length\", s]", "string/starts-with?": "use [\"string/startsWith\", s, prefix]", "string/substr": "use [\"string/slice\", s, start, end]", "string/substring": "use [\"string/slice\", s, start, end]", "value/eq?": "use [\"value/equals?\", a, b]", "value/not-equals?": "use [\"not\", [\"value/equals?\", a, b]]", "||": "use [\"or\", ...]" };
+export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!=": "use [\"not\", [\"=\", a, b]]", "!==": "use [\"not\", [\"=\", a, b]]", "%": "use [\"number/remainder\", a, b]", "&": "use [\"bit/and\", a, b]", "&&": "use [\"and\", ...]", "*": "use [\"number/multiply\", a, b]", "**": "use [\"number/power\", a, b]", "+": "use [\"number/add\", a, b]", "-": "use [\"number/subtract\", a, b]", "...": "use [\"spread\", expr] in call or [\"array/make\", ...] position", "/": "use [\"number/divide\", a, b]", "<": "use [\"number/lessThan\", a, b]", "<<": "use [\"bit/shl\", a, b]", "<=": "use [\"number/lessThanOrEqualTo\", a, b]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", ">": "use [\"number/greaterThan\", a, b]", ">=": "use [\"number/greaterThanOrEqualTo\", a, b]", ">>": "use [\"bit/shr\", a, b]", ">>>": "use [\"bit/ushr\", a, b]", "^": "use [\"bit/xor\", a, b]", "array/append": "use [\"array/concat\", a, b]", "array/contains?": "use [\"array/includes?\", arr, item]", "array/get": "use [\"index\", arr, i] or [\"array/at\", arr, i]", "array/len": "use [\"array/length\", arr]", "array/pop": "use [\"array/pop!\", arr]", "array/push": "use [\"array/push!\", arr, item]", "array/set": "use [\"array/set!\", arr, i, value]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "eq?": "use [\"value/equals?\", a, b]", "map/clear": "use [\"map/clear!\", m]", "map/delete": "use [\"map/delete!\", m, k]", "map/has": "use [\"map/has?\", m, k]", "map/set": "use [\"map/set!\", m, k, v]", "neq": "use [\"not\", [\"=\", a, b]]", "nil?": "use [\"value/null?\", x]", "not=": "use [\"not\", [\"=\", a, b]]", "null?": "use [\"value/null?\", x]", "number/div": "use [\"number/divide\", a, b]", "number/eq": "use [\"number/equals?\", a, b]", "number/gt": "use [\"number/greaterThan\", a, b]", "number/gte": "use [\"number/greaterThanOrEqualTo\", a, b]", "number/lt": "use [\"number/lessThan\", a, b]", "number/lte": "use [\"number/lessThanOrEqualTo\", a, b]", "number/minus": "use [\"number/subtract\", a, b]", "number/mul": "use [\"number/multiply\", a, b]", "number/plus": "use [\"number/add\", a, b]", "object/has": "use [\"object/has?\", obj, k]", "set/add": "use [\"set/add!\", s, v]", "set/delete": "use [\"set/delete!\", s, v]", "set/has": "use [\"set/has?\", s, v]", "string/append": "use [\"string/concat\", a, b]", "string/contains?": "use [\"string/includes\", s, sub]", "string/ends-with?": "use [\"string/endsWith\", s, suffix]", "string/equals": "use [\"string/equals?\", a, b] or [\"=\", a, b]", "string/len": "use [\"string/length\", s]", "string/starts-with?": "use [\"string/startsWith\", s, prefix]", "string/substr": "use [\"string/slice\", s, start, end]", "string/substring": "use [\"string/slice\", s, start, end]", "string/trimEnd": "use [\".call\", s, \"trimEnd\"]", "string/trimStart": "use [\".call\", s, \"trimStart\"]", "tpl": "use [\"template\", ...]", "value/eq?": "use [\"value/equals?\", a, b]", "value/not-equals?": "use [\"not\", [\"value/equals?\", a, b]]", "|": "use [\"bit/or\", a, b]", "||": "use [\"or\", ...]", "~": "use [\"bit/not\", x]" };
 
 export const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = { "Array": "use [\"ts/call\", [\"global\", \"Array\"], ...]", "BigInt": "use [\"ts/call\", [\"global\", \"BigInt\"], ...]", "Boolean": "use [\"ts/call\", [\"global\", \"Boolean\"], ...]", "Date": "use [\"new\", \"Date\", ...] or [\"ts/call\", [\"global\", \"Date\"], ...]", "Error": "use [\"new\", \"Error\", ...] or [\"ts/call\", [\"global\", \"Error\"], ...]", "JSON": "use [\".call\", [\"global\", \"JSON\"], ...]", "Map": "use [\"new\", \"Map\", ...]", "Math": "use [\".call\", [\"global\", \"Math\"], ...]", "Number": "use [\"ts/call\", [\"global\", \"Number\"], ...]", "Object": "use [\"ts/call\", [\"global\", \"Object\"], ...]", "Promise": "use [\"new\", \"Promise\", ...] or [\".call\", [\"global\", \"Promise\"], ...]", "RangeError": "use [\"new\", \"RangeError\", ...]", "RegExp": "use [\"new\", \"RegExp\", ...] or [\"regex\", pattern, flags]", "Set": "use [\"new\", \"Set\", ...]", "String": "use [\"ts/call\", [\"global\", \"String\"], ...]", "Symbol": "use [\"ts/call\", [\"global\", \"Symbol\"], ...]", "TextDecoder": "use [\"new\", \"TextDecoder\", ...]", "TextEncoder": "use [\"new\", \"TextEncoder\", ...]", "TypeError": "use [\"new\", \"TypeError\", ...]", "Uint8Array": "use [\"new\", \"Uint8Array\", ...]", "WeakMap": "use [\"new\", \"WeakMap\", ...]", "WeakSet": "use [\"new\", \"WeakSet\", ...]" };
 
@@ -39,13 +39,17 @@ export const EMPTY_GENERIC_COLLECTIONS: Readonly<Record<string, string>> = { "Ma
 
 export const SPEC_SCHEMA_ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = { "barrel": ["entries", "registries"], "barrelEntry": ["export", "from", "key", "reExportNames", "reExportTypeNames", "registry"], "barrelRegistry": ["doc", "kind", "name", "type"], "class": ["abstract", "afterFunctions", "doc", "export", "extends", "fields", "implements", "methods", "name", "typeParams"], "classField": ["doc", "init", "modifiers", "name", "optional", "type"], "classMethod": ["async", "body", "doc", "generator", "kind", "localNames", "modifiers", "name", "params", "returns", "runtimeOnly", "typeParams"], "constant": ["afterFunctions", "doc", "export", "mutable", "name", "numericMode", "runtimeOnly", "type", "value"], "function": ["async", "body", "doc", "export", "functionDecl", "generator", "localNames", "name", "nullAsUndefined", "numericMode", "params", "returns", "runtimeOnly", "typeParams"], "import": ["from", "fromSpec", "lionAliases", "names", "typeNames"], "module": ["barrel", "classes", "constants", "description", "dynamicTypes", "exportNames", "fileDirectives", "functions", "imports", "interfaces", "module", "numericMode", "reExports", "registerIn", "statements", "target", "theorems", "tier", "types"], "reExport": ["from", "names", "typeNames"], "registerIn": ["barrel", "export", "key", "reExportNames", "reExportTypeNames", "registry"], "theorem": ["goal", "kind", "name", "spec"] };
 
-export const SPEC_SCHEMA_KEY_HINTS: Readonly<Record<string, string>> = { "import.default": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a default import", "import.namespace": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a namespace import", "theorem.quantified": "use \"goal\" for theorem statements (e.g. [\"not\", [\"exists\", [...], ...]])", "theorem.statement": "use \"goal\" instead of \"statement\"", "function.returnType": "use \"returns\" instead of \"returnType\"", "function.exported": "use \"export\" instead of \"exported\"", "constant.exported": "use \"export\" instead of \"exported\"" };
+export const SPEC_SCHEMA_KEY_HINTS: Readonly<Record<string, string>> = { "import.default": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a default import", "import.namespace": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a namespace import", "theorem.assert": "use \"goal\" instead of \"assert\"", "theorem.claim": "use \"goal\" instead of \"claim\"", "theorem.expr": "use \"goal\" instead of \"expr\"", "theorem.formula": "use \"goal\" instead of \"formula\"", "theorem.prop": "use \"goal\" instead of \"prop\"", "theorem.property": "use \"goal\" instead of \"property\"", "theorem.quantified": "use \"goal\" for theorem statements (e.g. [\"not\", [\"exists\", [...], ...]])", "theorem.statement": "use \"goal\" instead of \"statement\"", "function.returnType": "use \"returns\" instead of \"returnType\"", "function.exported": "use \"export\" instead of \"exported\"", "constant.exported": "use \"export\" instead of \"exported\"" };
 
 export const SPEC_SCHEMA_ALLOWED_ENUMS: Readonly<Record<string, readonly string[]>> = { "barrelRegistry.kind": ["array", "record"], "classMethod.kind": ["constructor", "get", "method", "set"], "constant.numericMode": ["bigint", "number"], "function.numericMode": ["bigint", "number"], "module.numericMode": ["bigint", "number"], "module.tier": ["compiled-module", "verified-kernel"], "theorem.kind": ["calc", "invariant", "prove"] };
 
 export const SPEC_SCHEMA_ENUM_HINTS: Readonly<Record<string, string>> = { "barrelRegistry.kind=list": "use \"array\" instead of \"list\"", "barrelRegistry.kind=map": "use \"record\" instead of \"map\"", "barrelRegistry.kind=object": "use \"record\" instead of \"object\"", "classMethod.kind=ctor": "use \"constructor\" instead of \"ctor\"", "classMethod.kind=getter": "use \"get\" instead of \"getter\"", "classMethod.kind=setter": "use \"set\" instead of \"setter\"", "module.tier=kernel": "use \"verified-kernel\" instead of \"kernel\"", "module.tier=module": "use \"compiled-module\" instead of \"module\"" };
 
 const SUPPORTED_SPEC_OPERATOR_SET: ReadonlySet<string> = new Set(SUPPORTED_SPEC_OPERATORS);
+
+const IDENT_HEAD_REGEX: RegExp = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+export const VALID_SYMBOLIC_SPEC_HEADS: ReadonlySet<string> = new Set([".", ".call", "=", "?.", "??", "define-destr", "for-of", "for-range", "in-op", "let-decl", "let-destr", "set!", "set-index!", "set-prop!", "yield*"]);
 
 const GENERIC_CALL_HEAD_REGEX: RegExp = /^([A-Za-z_$][A-Za-z0-9_$.]*)<(.+)>$/;
 
@@ -207,6 +211,22 @@ export const validateSpecSchema = (spec: unknown): readonly string[] => {
   checkArraySectionKeys("constant", "constants", rec.constants, errors);
   checkArraySectionKeys("function", "functions", rec.functions, errors);
   checkArraySectionKeys("theorem", "theorems", rec.theorems, errors);
+  const theorems = rec.theorems;
+  if (Array.isArray(theorems)) {
+    for (let i = 0; i < theorems.length; i += 1) {
+      {
+        const thm = theorems[i];
+        if (((typeof thm) !== "object") || (thm === null) || Array.isArray(thm)) {
+          continue;
+        }
+        const tRec = thm as Record<string, unknown>;
+        const tKind = tRec.kind;
+        if (((tKind === undefined) || (tKind === "prove")) && (tRec.goal === undefined)) {
+          errors.push(`theorems[${i}]: missing required theorem key "goal" (use { "name": "...", "goal": [...] })`);
+        }
+      }
+    }
+  }
   checkArraySectionKeys("reExport", "reExports", rec.reExports, errors);
   checkArraySectionKeys("registerIn", "registerIn", rec.registerIn, errors);
   const barrel = rec.barrel;
@@ -515,12 +535,12 @@ const walkTryForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ct
 const walkCallForm = (head: string, expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   const genericMatch = GENERIC_CALL_HEAD_REGEX.exec(head);
   const unshadowed = !((shadowed.has(head) || ctx.declaredNames.has(head)));
-  if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
+  if ((head === "-") && (expr.length === 2)) {
+    ctx.errors.push(`${ctx.where}: bare unary "-" is rejected in Lion specs (use ["number/subtract", 0, x] or a negative number literal)`);
+  } else if (Object.hasOwn(INVALID_OPERATOR_HINTS, head)) {
     ctx.errors.push(`${ctx.where}: invalid Lion spec operator "${head}" (${INVALID_OPERATOR_HINTS[head]})`);
   } else if (((head === ".") || (head === "?.")) && (expr.length !== 3)) {
     ctx.errors.push(`${ctx.where}: "${head}" takes exactly 2 arguments (object, property), got ${expr.length - 1}`);
-  } else if ((head === "-") && (expr.length === 2)) {
-    ctx.errors.push(`${ctx.where}: bare unary "-" is rejected in Lion specs (use ["number/subtract", 0, x] or a negative number literal)`);
   } else if (genericMatch !== null) {
     {
       const fnName = genericMatch[1];
@@ -536,6 +556,8 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
       const suggestion = nearestNameInSorted(head, SUPPORTED_SPEC_OPERATORS, 4);
       ctx.errors.push(formatUnknownSpecOperatorError(ctx.where, head, suggestion));
     }
+  } else if (unshadowed && !(head.includes("/")) && !(VALID_SYMBOLIC_SPEC_HEADS.has(head)) && !(IDENT_HEAD_REGEX.test(head))) {
+    ctx.errors.push(`${ctx.where}: invalid symbolic Lion spec call head "${head}" (use canonical Lion spec operators such as ["number/add", ...], ["spread", ...], ["template", ...], or [".call", ...])`);
   }
   if ((head === "ts/call") && ((typeof expr[1]) === "string")) {
     checkCallArity((expr[1] as string), expr.slice(2), shadowed, ctx);

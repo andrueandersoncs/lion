@@ -183,6 +183,11 @@
     ],
     [
       "policy_hint",
+      "missing-package-boundary-config",
+      "declare package_pure_ceiling, package_host_ceiling, package_generated_floor, and package_host_loc_ceiling facts for packages/{subject} in policy/invariants/outer-host-boundary.json ({detail})"
+    ],
+    [
+      "policy_hint",
       "spec-manifest-drift",
       "run `bun run extract` to resynchronize {subject} from specs/**/*.lion.json ({detail})"
     ]
@@ -316,6 +321,50 @@
       "Stage-0 seed file must not import spec-generated modules at runtime"
     ],
     ["stage0_seed_status", "?path", "?_", true]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-package-boundary-config",
+      "?pkg",
+      "missing package_pure_ceiling fact in policy/invariants/outer-host-boundary.json"
+    ],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["exists", ["?max"], ["package_pure_ceiling", "?pkg", "?max"]]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-package-boundary-config",
+      "?pkg",
+      "missing package_host_ceiling fact in policy/invariants/outer-host-boundary.json"
+    ],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["exists", ["?max"], ["package_host_ceiling", "?pkg", "?max"]]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-package-boundary-config",
+      "?pkg",
+      "missing package_generated_floor fact in policy/invariants/outer-host-boundary.json"
+    ],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["exists", ["?min"], ["package_generated_floor", "?pkg", "?min"]]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-package-boundary-config",
+      "?pkg",
+      "missing package_host_loc_ceiling fact in policy/invariants/outer-host-boundary.json"
+    ],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["exists", ["?max"], ["package_host_loc_ceiling", "?pkg", "?max"]]]
   ],
   [
     "rule",

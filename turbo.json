@@ -52,7 +52,11 @@
       "cache": false
     },
     "@lionlang/cli#test": {
-      "dependsOn": ["@lionlang/core#build"]
+      "dependsOn": [
+        "@lionlang/core#build",
+        "@lionlang/rex#build",
+        "@lionlang/ui#build"
+      ]
     }
   }
 }
