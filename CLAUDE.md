@@ -11,10 +11,10 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 152 of its 162 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (300 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
-- **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with a `<lion-semantic-graph>` Custom Element inside an opaque `ui/island`
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 153 of its 163 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (348 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
-It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
+It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
 
 ## Unified Project Database & Operating Procedure (Required)
 
@@ -39,6 +39,7 @@ Invariants: Lion MUST stay a JSON-based Lisp, evaluate entirely in memory, and k
 7. **Ask before undoing an intentional constraint.** Ask a short question with your recommendation before overturning a recorded decision, documented rule, schema, or relied-on format.
 8. **State caveats and tradeoffs upfront.** Automatically report `@lionlang/core` spec/complexity cost, memory/latency/storage overhead, exactness/determinism limits, composability (`assuming`, `db/*`, `why`, `proof/*`, `excise`, `LsmSpine`, `Prolly`, `CALM`), sandboxing risks, and package placement.
 9. **Persist all Lion-relevant research.** Any Lion-relevant research MUST run via `skills/lion-research/SKILL.md` and be stored in `research/`, never left as an ephemeral chat-only answer. See [Researching](guidelines/researching.md#researching).
+10. **Fix entire problem classes at the root, never point symptoms.** Trace every bug or friction to its structural class (compiler/DSL boundary, duplicated source of truth, missing universal verifier, host architecture) and eliminate the entire class permanently.
 
 ## Guidelines
 
@@ -80,8 +81,9 @@ bun run pairs && bun run stale                         # interop pairs & stale r
 bun run research-scout status && bun run research-runner digest # nonstop research frontier & digest
 bun run capability [--agents --budget 25]              # capability corpus grading
 bun run proc-eval [--agents --concurrency 3 --compare-baseline --compare-v1 --gepa-step --shared] # 12-task GEPA eval
-bun run measure --against main && bun run bench --against main && bun run scale --against main
-bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check --changed
+bun run jaz-eval [--provider claude|subq|fireworks|dry-run --budget 10] # multi-seed paired agent harness eval
+bun run quality --proof && bun run measure --against main && bun run bench --against main && bun run scale --against main
+bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check [--changed|--changed-packages]
 bun run mutate [--affected|--in <files>]               # mutation testing
 bun run loop status && bun run loop observe <label> --tries <direction>
 bun run history new-note <topic> [--friction]          # scaffold reified Lion plan + probes
@@ -101,7 +103,8 @@ turbo test --filter=@lionlang/<pkg>                    # package tests (or typec
 ## Completion Proof
 
 - For visual/UI changes, capture an end-to-end **screen recording** (do not commit proof into git). For language/CLI/tool/doc changes, report exact properties, `bun run compare` output, and measurements.
-- **Friction & improvement reflection**: Always report both **Agent friction** (highest friction sources and Lion improvements) and **Human friction** (issues the user caught in manual review and concrete gates to increase autonomy). Record recurring lessons in `policy/friction/<topic>.json` (legacy `policy/friction.json` is frozen) and enforce failure classes via standalone modular invariants in `policy/invariants/<topic>.json` + `packages/metrics/src/policy/<topic>.ts` (checked by `bun run policy`).
+- **Marketing materials**: Whenever you finish implementing a new feature for Lion (or upgrading an existing one), always generate concise, ready-to-post marketing materials for blogs (a short technical announcement with runnable examples and measured facts) and Twitter/X (a tight launch thread plus standalone highlight posts).
+- **Friction & improvement reflection**: Always diagnose root causes and entire structural problem classes (never point fixes) for both **Agent friction** (highest friction sources and architectural fixes across Lion) and **Human friction** (issues caught in manual review and class-level gates). Record lessons in `policy/friction/<topic>.json` (legacy `policy/friction.json` is frozen) and enforce failure classes via standalone modular invariants in `policy/invariants/<topic>.json` + `packages/metrics/src/policy/<topic>.ts` (checked by `bun run policy`).
 
 ---
 *Update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (then run `bun run docs`) whenever practices change.*

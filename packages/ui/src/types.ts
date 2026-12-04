@@ -35,6 +35,10 @@ export const isUiKind = (kind: string): boolean =>
 export const isUiNode = (value: unknown): value is UiNode =>
   (typeof (value) === "object" && (value) !== null && !Array.isArray(value)) && (typeof (__get(value, "$ui", null)) === "string") && isUiKind((__get(value, "$ui", "") as unknown as string)) && (typeof (__get(value, "props", null)) === "object" && (__get(value, "props", null)) !== null && !Array.isArray(__get(value, "props", null))) && Array.isArray(__get(value, "children", null));
 
+/** Returns true when a value is a non-null, non-array object record. */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof (value) === "object" && (value) !== null && !Array.isArray(value);
+
 /** Returns true when an argument is a plain props record (not a UI node). */
 export const isPropsRecord = (value: unknown): value is UiProps =>
   (typeof (value) === "object" && (value) !== null && !Array.isArray(value)) && !(Object.hasOwn((value as unknown as Record<string, unknown>), "$ui"));

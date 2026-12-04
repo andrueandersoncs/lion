@@ -5,9 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { UiChild, UiNode, UiProps } from "@lionlang/ui/types";
+import type { UiNode } from "@lionlang/ui/types";
 import { buildOntologyTabUi, type OntologyTabUiState } from "./ontology-tab";
 import { formatLiveValue, type LiveServerStateSnapshot } from "./use-live-server";
+import { ui } from "./ui-helpers";
 
 export interface LiveServerPanelUiState {
   readonly activeTab: "branches" | "connect" | "ontology" | "schema" | "watch";
@@ -15,9 +16,6 @@ export interface LiveServerPanelUiState {
   readonly ontology: OntologyTabUiState;
   readonly peerUrl: string;
 }
-
-const ui = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined | false)[]): UiNode =>
-  ({ "$ui": kind, "children": children.filter(((c): c is UiChild => ((c !== null) && (c !== undefined)) && (c !== false))), props });
 
 const buildConnectTab = (liveServer: LiveServerStateSnapshot): UiNode => {
   const snap = liveServer.snapshot;

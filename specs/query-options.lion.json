@@ -232,13 +232,25 @@
       ]
     },
     {
-      "name": "readOptions",
-      "doc": "Reads the options record of a form, and fails with what is wrong with it.",
+      "name": "checkOptionRecord",
+      "doc": "Validates that `options` is a plain record whose keys all belong to `names`, using the standard options-record and unknown-option wording.",
       "runtimeOnly": true,
       "params": [
         [
+          "subject",
+          "string"
+        ],
+        [
           "form",
-          "keyof typeof FORMS"
+          "string"
+        ],
+        [
+          "example",
+          "string"
+        ],
+        [
+          "names",
+          "readonly string[]"
         ],
         [
           "options",
@@ -248,41 +260,6 @@
       "returns": "Effect.Effect<Record<string, unknown>, LogicError>",
       "body": [
         "begin",
-        [
-          "define",
-          "spec",
-          [
-            "index",
-            "FORMS",
-            "form"
-          ]
-        ],
-        [
-          "define",
-          "example",
-          [
-            ".",
-            "spec",
-            "example"
-          ]
-        ],
-        [
-          "define",
-          "names",
-          [
-            ".",
-            "spec",
-            "names"
-          ]
-        ],
-        [
-          "define",
-          "subject",
-          [
-            "capitalizeForm",
-            "form"
-          ]
-        ],
         [
           "if",
           [
@@ -426,124 +403,186 @@
           ]
         ],
         [
-          "define",
-          "count",
+          "return",
           [
-            "array/find",
+            "effect/succeed",
+            "options"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readOptions",
+      "doc": "Reads the options record of a form, and fails with what is wrong with it.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "form",
+          "keyof typeof FORMS"
+        ],
+        [
+          "options",
+          "unknown"
+        ]
+      ],
+      "returns": "Effect.Effect<Record<string, unknown>, LogicError>",
+      "body": [
+        "effect/flatMap",
+        [
+          "checkOptionRecord",
+          [
+            "capitalizeForm",
+            "form"
+          ],
+          "form",
+          [
+            ".",
             [
-              "array/make",
-              "limit",
-              "offset"
+              "index",
+              "FORMS",
+              "form"
             ],
+            "example"
+          ],
+          [
+            ".",
             [
-              "lambda",
+              "index",
+              "FORMS",
+              "form"
+            ],
+            "names"
+          ],
+          "options"
+        ],
+        [
+          "lambda",
+          [
+            "checked"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "count",
               [
-                "name"
-              ],
-              [
-                "and",
+                "array/find",
                 [
-                  "not",
-                  [
-                    "=",
-                    [
-                      "index",
-                      "options",
-                      "name"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
+                  "array/make",
+                  "limit",
+                  "offset"
                 ],
                 [
-                  "not",
+                  "lambda",
                   [
-                    "isCount",
+                    "name"
+                  ],
+                  [
+                    "and",
                     [
-                      "index",
-                      "options",
-                      "name"
+                      "not",
+                      [
+                        "=",
+                        [
+                          "index",
+                          "checked",
+                          "name"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "isCount",
+                        [
+                          "index",
+                          "checked",
+                          "name"
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
+            ],
             [
-              "=",
-              "count",
+              "if",
               [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "return",
-            [
-              "fail",
-              [
-                "template",
-                "The ",
-                "form",
-                " option \"",
-                "count",
-                "\" must be a whole number of at least 0, but found ",
+                "not",
                 [
-                  "show",
+                  "=",
+                  "count",
                   [
-                    "index",
-                    "options",
-                    "count"
+                    "undefined"
                   ]
-                ],
-                "."
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "assertVal",
-          [
-            ".",
-            "options",
-            "assert"
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "isValidAssert",
-                "assertVal"
+                ]
               ],
               [
-                "effect/succeed",
-                "options"
+                "return",
+                [
+                  "fail",
+                  [
+                    "template",
+                    "The ",
+                    "form",
+                    " option \"",
+                    "count",
+                    "\" must be a whole number of at least 0, but found ",
+                    [
+                      "show",
+                      [
+                        "index",
+                        "checked",
+                        "count"
+                      ]
+                    ],
+                    "."
+                  ]
+                ]
               ]
             ],
             [
-              "else",
+              "define",
+              "assertVal",
               [
-                "fail",
+                ".",
+                "checked",
+                "assert"
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
                 [
-                  "template",
-                  "The ",
-                  "form",
-                  " option \"assert\" must be \"some\" or \"none\", but found ",
                   [
-                    "show",
+                    "isValidAssert",
                     "assertVal"
                   ],
-                  "."
+                  [
+                    "effect/succeed",
+                    "checked"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "fail",
+                    [
+                      "template",
+                      "The ",
+                      "form",
+                      " option \"assert\" must be \"some\" or \"none\", but found ",
+                      [
+                        "show",
+                        "assertVal"
+                      ],
+                      "."
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -1581,6 +1620,36 @@
       ]
     },
     {
+      "name": "booleanOptionError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["form", "string"],
+        ["option", "string"],
+        ["value", "unknown"]
+      ],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": [
+        "fail",
+        ["template", "The ", "form", " option \"", "option", "\" must be true or false, but found ", ["show", "value"], "."]
+      ]
+    },
+    {
+      "name": "booleanMetaOptionError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["option", "string"],
+        ["name", "string"],
+        ["value", "unknown"]
+      ],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": [
+        "fail",
+        ["template", "The ", "option", " option of \"", "name", "\" must be true or false, but found ", ["show", "value"], "."]
+      ]
+    },
+    {
       "name": "parseRelationMetadata",
       "export": false,
       "runtimeOnly": true,
@@ -1778,18 +1847,13 @@
               [
                 "return",
                 [
-                  "fail",
+                  "booleanMetaOptionError",
                   [
-                    "template",
-                    "The certified option of \"",
-                    "name",
-                    "\" must be true or false, but found ",
-                    [
-                      "show",
-                      "certified"
-                    ],
-                    "."
-                  ]
+                    "quote",
+                    "certified"
+                  ],
+                  "name",
+                  "certified"
                 ]
               ]
             ],
@@ -1831,18 +1895,13 @@
               [
                 "return",
                 [
-                  "fail",
+                  "booleanMetaOptionError",
                   [
-                    "template",
-                    "The history option of \"",
-                    "name",
-                    "\" must be true or false, but found ",
-                    [
-                      "show",
-                      "history"
-                    ],
-                    "."
-                  ]
+                    "quote",
+                    "history"
+                  ],
+                  "name",
+                  "history"
                 ]
               ]
             ],
@@ -2767,19 +2826,13 @@
             [
               "else",
               [
-                "fail",
+                "booleanOptionError",
+                "define",
+                "persist",
                 [
-                  "template",
-                  "The define option \"persist\" must be true or false, but found ",
-                  [
-                    "show",
-                    [
-                      ".",
-                      "raw",
-                      "persist"
-                    ]
-                  ],
-                  "."
+                  ".",
+                  "raw",
+                  "persist"
                 ]
               ]
             ]
@@ -2977,19 +3030,13 @@
                   [
                     "yield*",
                     [
-                      "fail",
+                      "booleanOptionError",
+                      "query",
+                      "stats",
                       [
-                        "template",
-                        "The query option \"stats\" must be true or false, but found ",
-                        [
-                          "show",
-                          [
-                            ".",
-                            "raw",
-                            "stats"
-                          ]
-                        ],
-                        "."
+                        ".",
+                        "raw",
+                        "stats"
                       ]
                     ]
                   ]

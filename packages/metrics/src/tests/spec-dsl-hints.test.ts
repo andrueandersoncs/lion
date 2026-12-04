@@ -26,18 +26,23 @@ import {
   INVALID_OPERATOR_HINTS,
   JS_RESERVED_KEYWORD_HINTS,
   operatorsInNamespace,
+  VALID_SYMBOLIC_SPEC_HEADS,
+  validateSpecSchema,
 } from "../spec-grammar-rules.ts";
 import { buildSpecTargetManifest } from "../spec-manifest.ts";
 
 const HINT_FORM_RE = /\["([^"]+)"/g;
+const IDENT_RE = /^[a-z]{3,8}$/;
 const CORE_HINT_FORMS = new Set([
   "!=",
+  ".call",
   "=",
   "and",
   "index",
   "not",
   "or",
   "spread",
+  "template",
 ]);
 const SUPPORTED_OP_SET = new Set<string>(SUPPORTED_SPEC_OPERATORS);
 const ECMA_RESERVED_KEYWORDS = [
@@ -364,13 +369,17 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
   it.prop(
     "validateSpecExpressions rejects object-literal spread keys and bare for-loop variable headers with actionable hints while accepting object/spread, for-range, and C-style for",
     {
-      fnName: nameArb,
+      fnName: Arbitrary.schema(Schema.String.check(Schema.isPattern(IDENT_RE))),
       limit: Arbitrary.schema(
         Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 }))
       ),
-      varName: nameArb,
+      varName: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(IDENT_RE))
+      ),
     },
     ({ fnName, limit, varName }) => {
+      const fn = `fn_${fnName}`;
+      const v = `v_${varName}`;
       const makeSpec = (body: unknown): LionModuleSpec => ({
         description: "spread and for-loop guard test",
         functions: [
@@ -378,7 +387,7 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
             body,
             export: true,
             name: "f",
-            params: [[fnName, "() => Record<string, unknown>"]],
+            params: [[fn, "() => Record<string, unknown>"]],
             returns: "unknown",
             runtimeOnly: true,
           },
@@ -390,36 +399,132 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
       });
 
       const spreadErrs = validateSpecExpressions(
-        makeSpec(["return", { spread: [fnName] }])
+        makeSpec(["return", { spread: [fn] }])
       );
       expect(spreadErrs.some((e) => e.includes("object/spread"))).toBe(true);
 
       const validSpreadErrs = validateSpecExpressions(
-        makeSpec(["return", ["object/spread", ["...", [fnName]]]])
+        makeSpec(["return", ["object/spread", ["...", [fn]]]])
       );
       expect(validSpreadErrs).toEqual([]);
 
       const bareForErrs = validateSpecExpressions(
-        makeSpec(["for", varName, 0, limit, ["return", varName]])
+        makeSpec(["for", v, 0, limit, ["return", v]])
       );
       expect(bareForErrs.some((e) => e.includes("for-range"))).toBe(true);
 
       const validForRangeErrs = validateSpecExpressions(
-        makeSpec(["for-range", varName, 0, limit, ["return", varName]])
+        makeSpec(["for-range", v, 0, limit, ["return", v]])
       );
       expect(validForRangeErrs).toEqual([]);
 
       const validCForErrs = validateSpecExpressions(
         makeSpec([
           "for",
-          ["let", varName, 0],
-          ["number/lessThan", varName, limit],
-          ["assign", varName, "+=", 1],
-          ["return", varName],
+          ["let", v, 0],
+          ["number/lessThan", v, limit],
+          ["assign", v, "+=", 1],
+          ["return", v],
         ])
       );
       expect(validCForErrs).toEqual([]);
     },
-    { arbitrary: { runs: 25 } }
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.prop(
+    "validateSpecExpressions rejects arbitrary non-identifier symbolic call heads pre-emit while accepting VALID_SYMBOLIC_SPEC_HEADS",
+    {
+      badSymbol: Arbitrary.schema(
+        Schema.Literals([
+          "+=",
+          "-=",
+          "*=",
+          "<>",
+          ":=",
+          "|>",
+          "=>",
+          "#",
+          "@",
+          "??=",
+          "...",
+          ">",
+          "<",
+          ">=",
+          "<=",
+          "+",
+          "-",
+          "*",
+          "/",
+          "%",
+          "**",
+        ])
+      ),
+      wrongTheoremKey: Arbitrary.schema(
+        Schema.Literals([
+          "assert",
+          "claim",
+          "expr",
+          "formula",
+          "prop",
+          "property",
+          "quantified",
+          "statement",
+        ])
+      ),
+    },
+    ({ badSymbol, wrongTheoremKey }) => {
+      expect(VALID_SYMBOLIC_SPEC_HEADS.has(badSymbol)).toBe(false);
+      const exprErrors = validateSpecExpressions({
+        description: "symbolic head guard test",
+        functions: [
+          {
+            body: ["return", [badSymbol, "x", "x"]],
+            export: true,
+            name: "f",
+            params: [["x", "number"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "test-sym-guard",
+        target: "packages/metrics/src/tmp-sym-guard.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+      expect(exprErrors.length).toBeGreaterThanOrEqual(1);
+      expect(
+        exprErrors.some(
+          (e) =>
+            e.includes("invalid Lion spec operator") ||
+            e.includes("invalid symbolic Lion spec call head")
+        )
+      ).toBe(true);
+
+      const schemaErrors = validateSpecSchema({
+        description: "theorem key guard test",
+        functions: [],
+        module: "test-thm-key",
+        target: "packages/metrics/src/tmp-thm-key.ts",
+        theorems: [
+          {
+            name: "bad theorem",
+            [wrongTheoremKey]: ["=", 1, 1],
+          },
+        ],
+        tier: "verified-kernel",
+      });
+      expect(
+        schemaErrors.some(
+          (e) => e.includes(`"${wrongTheoremKey}"`) && e.includes('"goal"')
+        )
+      ).toBe(true);
+      expect(
+        schemaErrors.some((e) =>
+          e.includes('prove theorem requires a non-empty array "goal"')
+        )
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

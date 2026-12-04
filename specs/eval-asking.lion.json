@@ -31,12 +31,6 @@
       ]
     },
     {
-      "from": "@/logic/database",
-      "names": [
-        "askDatabase"
-      ]
-    },
-    {
       "from": "@/logic/terms",
       "names": [
         "isQuestion",
@@ -272,11 +266,12 @@
                   [
                     "yield*",
                     [
-                      "askDatabase",
+                      ".call",
                       [
                         "yield*",
                         "database"
                       ],
+                      "ask",
                       [
                         "as",
                         "value",

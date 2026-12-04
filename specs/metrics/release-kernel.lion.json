@@ -30,6 +30,20 @@
       ]
     },
     {
+      "name": "shouldSkipPublishedVersion",
+      "doc": "Returns true iff targetVersion is non-empty and already appears in the live npm registry publishedVersions list (enabling idempotent partial-workspace wave publishing).",
+      "params": [
+        ["publishedVersions", "readonly string[]"],
+        ["targetVersion", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "targetVersion"], 0],
+        ["array/includes?", "publishedVersions", "targetVersion"]
+      ]
+    },
+    {
       "name": "classifyDepSpecDrift",
       "doc": "Classifies a single packed dependency specifier against an optional expected internal workspace version (empty string for external deps).",
       "params": [
@@ -224,6 +238,16 @@
         ["=", ["isRegistryPropagated", "0.26.0", "0.26.0"], true],
         ["=", ["isRegistryPropagated", "0.25.0", "0.26.0"], false],
         ["=", ["isRegistryPropagated", "", ""], false]
+      ]
+    },
+    {
+      "name": "shouldSkipPublishedVersion holds iff non-empty target version is already in live published versions",
+      "goal": [
+        "and",
+        ["=", ["shouldSkipPublishedVersion", ["array/make", "0.25.0", "0.26.0"], "0.26.0"], true],
+        ["=", ["shouldSkipPublishedVersion", ["array/make", "0.25.0"], "0.26.0"], false],
+        ["=", ["shouldSkipPublishedVersion", ["array/make"], "0.1.0"], false],
+        ["=", ["shouldSkipPublishedVersion", ["array/make", "0.1.0"], ""], false]
       ]
     }
   ]

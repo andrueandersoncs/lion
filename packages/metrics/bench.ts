@@ -14,7 +14,12 @@ import { Effect } from "effect";
 import { BENCHMARKS, type Benchmark, timeOf } from "./src/benchmarks.ts";
 import { withCheckout } from "./src/checkout.ts";
 import { load } from "./src/lion.ts";
-import { assertKnownFlags, readArguments, table } from "./src/report.ts";
+import {
+  assertKnownFlags,
+  readArguments,
+  selectByNameWords,
+  table,
+} from "./src/report.ts";
 import { CORE, commitOf, REPOSITORY } from "./src/sources.ts";
 
 const args = readArguments(process.argv.slice(2), ["against", "source"]);
@@ -22,10 +27,7 @@ assertKnownFlags("bench", args, []);
 const ref = args.option("against");
 const commit = ref === undefined ? undefined : commitOf(ref);
 
-const chosen = BENCHMARKS.filter(
-  ({ name }) =>
-    args.rest.length === 0 || args.rest.some((word) => name.includes(word))
-);
+const chosen = selectByNameWords(BENCHMARKS, args.rest);
 
 /** Times the benchmarks on the evaluator in `source`, in this process. */
 const timesHere = (source: string, benchmarks: readonly Benchmark[]) =>

@@ -1,0 +1,599 @@
+{
+  "module": "ui-graph-layout-ops",
+  "target": "packages/ui/src/graph-layout-ops.ts",
+  "tier": "compiled-module",
+  "description": "Clustered layered graph operations: union diff graph construction, identical external-node bundling, minimal dotted-suffix label shortening, barycenter crossing minimization, and hierarchical group bounding boxes.",
+  "imports": [
+    {
+      "from": "./graph-layout-kernel.ts",
+      "fromSpec": "specs/ui/graph-layout-kernel.lion.json",
+      "names": [
+        "EXTERNAL_BUNDLE_THRESHOLD",
+        "computeNestedGroupHeaderPad",
+        "shouldBundleExternalCount"
+      ]
+    }
+  ],
+  "interfaces": {
+    "DiffGraphNode": "{\n  readonly bundledIds?: readonly string[] | undefined;\n  readonly ch?: string | undefined;\n  readonly fullLabel?: string | undefined;\n  readonly group: string;\n  readonly groups?: readonly string[] | undefined;\n  readonly id: string;\n  readonly kind?: string | undefined;\n  readonly label: string;\n  readonly metric: string;\n  readonly subtitle: string;\n  readonly tone: string;\n}",
+    "DiffGraphEdge": "{\n  readonly broken?: boolean | undefined;\n  readonly ch?: string | undefined;\n  readonly from: string;\n  readonly label: string;\n  readonly to: string;\n  readonly tone: string;\n  readonly via?: string | undefined;\n}",
+    "GroupRegionBox": "{\n  readonly depth: number;\n  readonly h: number;\n  readonly id: string;\n  readonly label: string;\n  readonly parent: string;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
+    "LayoutNodeBox": "{\n  readonly h: number;\n  readonly id: string;\n  readonly rank: number;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "unionGraphForDiff",
+      "export": true,
+      "doc": "Merges Before and After node/edge lists into a single union graph annotated with ch ('same'|'add'|'del'|'mod') so scrubbing Before->After has strictly zero layout movement.",
+      "params": [
+        ["baseNodes", "readonly DiffGraphNode[]"],
+        ["baseEdges", "readonly DiffGraphEdge[]"],
+        ["headNodes", "readonly DiffGraphNode[]"],
+        ["headEdges", "readonly DiffGraphEdge[]"]
+      ],
+      "returns": "{ readonly edges: readonly DiffGraphEdge[]; readonly nodes: readonly DiffGraphNode[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseNodeMap", ["new", "Map<string, DiffGraphNode>"]],
+        ["for-of", "n", "baseNodes", ["map/set!", "baseNodeMap", [".", "n", "id"], "n"]],
+        ["define", "headNodeMap", ["new", "Map<string, DiffGraphNode>"]],
+        ["for-of", "n", "headNodes", ["map/set!", "headNodeMap", [".", "n", "id"], "n"]],
+        ["define", "nodeIds", ["new", "Set<string>"]],
+        ["for-of", "n", "baseNodes", ["set/add!", "nodeIds", [".", "n", "id"]]],
+        ["for-of", "n", "headNodes", ["set/add!", "nodeIds", [".", "n", "id"]]],
+        ["define", "mergedNodes", ["as", ["array/make"], "DiffGraphNode[]"]],
+        [
+          "for-of",
+          "id",
+          "nodeIds",
+          [
+            "block",
+            ["define", "bn", ["map/get", "baseNodeMap", "id"]],
+            ["define", "hn", ["map/get", "headNodeMap", "id"]],
+            [
+              "if",
+              ["and", ["not", ["value/undefined?", "bn"]], ["not", ["value/undefined?", "hn"]]],
+              [
+                "block",
+                ["define", "changed", ["or", ["not", ["=", [".", "bn", "label"], [".", "hn", "label"]]], ["not", ["=", [".", "bn", "group"], [".", "hn", "group"]]], ["not", ["=", [".", "bn", "subtitle"], [".", "hn", "subtitle"]]], ["not", ["=", [".", "bn", "tone"], [".", "hn", "tone"]]]]],
+                ["array/push!", "mergedNodes", { "ch": ["cond", ["changed", ["quote", "mod"]], ["else", ["quote", "same"]]], "group": [".", "hn", "group"], "groups": [".", "hn", "groups"], "id": [".", "hn", "id"], "kind": [".", "hn", "kind"], "label": [".", "hn", "label"], "metric": [".", "hn", "metric"], "subtitle": [".", "hn", "subtitle"], "tone": ["cond", ["changed", ["quote", "accent"]], ["else", [".", "hn", "tone"]]] }]
+              ],
+              [
+                "if",
+                ["not", ["value/undefined?", "hn"]],
+                ["array/push!", "mergedNodes", { "ch": ["quote", "add"], "group": [".", "hn", "group"], "groups": [".", "hn", "groups"], "id": [".", "hn", "id"], "kind": [".", "hn", "kind"], "label": [".", "hn", "label"], "metric": [".", "hn", "metric"], "subtitle": [".", "hn", "subtitle"], "tone": ["cond", [["not", ["=", [".", "hn", "tone"], ["quote", ""]]], [".", "hn", "tone"]], ["else", ["quote", "ok"]]] }],
+                [
+                  "if",
+                  ["not", ["value/undefined?", "bn"]],
+                  ["array/push!", "mergedNodes", { "ch": ["quote", "del"], "group": [".", "bn", "group"], "groups": [".", "bn", "groups"], "id": [".", "bn", "id"], "kind": [".", "bn", "kind"], "label": [".", "bn", "label"], "metric": [".", "bn", "metric"], "subtitle": [".", "bn", "subtitle"], "tone": ["quote", "error"] }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "edgeKey", ["lambda", [["e", "DiffGraphEdge"]], ["template", [".", "e", "from"], ["quote", "->"], [".", "e", "to"], ["quote", "|"], [".", "e", "label"]], "string"]],
+        ["define", "baseEdgeMap", ["new", "Map<string, DiffGraphEdge>"]],
+        ["for-of", "e", "baseEdges", ["map/set!", "baseEdgeMap", ["edgeKey", "e"], "e"]],
+        ["define", "headEdgeMap", ["new", "Map<string, DiffGraphEdge>"]],
+        ["for-of", "e", "headEdges", ["map/set!", "headEdgeMap", ["edgeKey", "e"], "e"]],
+        ["define", "edgeKeys", ["new", "Set<string>"]],
+        ["for-of", "e", "baseEdges", ["set/add!", "edgeKeys", ["edgeKey", "e"]]],
+        ["for-of", "e", "headEdges", ["set/add!", "edgeKeys", ["edgeKey", "e"]]],
+        ["define", "mergedEdges", ["as", ["array/make"], "DiffGraphEdge[]"]],
+        [
+          "for-of",
+          "k",
+          "edgeKeys",
+          [
+            "block",
+            ["define", "be", ["map/get", "baseEdgeMap", "k"]],
+            ["define", "he", ["map/get", "headEdgeMap", "k"]],
+            [
+              "if",
+              ["and", ["not", ["value/undefined?", "be"]], ["not", ["value/undefined?", "he"]]],
+              ["array/push!", "mergedEdges", { "broken": [".", "he", "broken"], "ch": ["quote", "same"], "from": [".", "he", "from"], "label": [".", "he", "label"], "to": [".", "he", "to"], "tone": [".", "he", "tone"], "via": [".", "he", "via"] }],
+              [
+                "if",
+                ["not", ["value/undefined?", "he"]],
+                ["array/push!", "mergedEdges", { "broken": [".", "he", "broken"], "ch": ["quote", "add"], "from": [".", "he", "from"], "label": [".", "he", "label"], "to": [".", "he", "to"], "tone": ["cond", [["not", ["=", [".", "he", "tone"], ["quote", ""]]], [".", "he", "tone"]], ["else", ["quote", "ok"]]], "via": [".", "he", "via"] }],
+                [
+                  "if",
+                  ["not", ["value/undefined?", "be"]],
+                  ["array/push!", "mergedEdges", { "broken": [".", "be", "broken"], "ch": ["quote", "del"], "from": [".", "be", "from"], "label": [".", "be", "label"], "to": [".", "be", "to"], "tone": ["quote", "error"], "via": [".", "be", "via"] }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "edges": "mergedEdges", "nodes": "mergedNodes" }]
+      ]
+    },
+    {
+      "name": "shortenDottedLabels",
+      "export": true,
+      "doc": "Shortens dot-qualified node labels to their minimal unique trailing suffix across the graph while preserving fullLabel.",
+      "params": [["nodes", "readonly DiffGraphNode[]"]],
+      "returns": "readonly DiffGraphNode[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "dotted", [".call", "nodes", "filter", ["lambda", ["n"], [".call", [".", "n", "label"], "includes", ["quote", "."]]]]],
+        ["if", ["=", ["array/length", "dotted"], 0], ["return", "nodes"]],
+        ["define", "allParts", ["new", "Map<string, readonly string[]>"]],
+        ["for-of", "n", "nodes", ["map/set!", "allParts", [".", "n", "id"], [".call", [".", "n", "label"], "split", ["quote", "."]]]],
+        ["define", "chosen", ["new", "Map<string, string>"]],
+        [
+          "for-of",
+          "n",
+          "nodes",
+          [
+            "block",
+            ["define", "lbl", [".", "n", "label"]],
+            [
+              "if",
+              ["not", [".call", "lbl", "includes", ["quote", "."]]],
+              ["map/set!", "chosen", [".", "n", "id"], "lbl"],
+              [
+                "block",
+                ["define", "parts", ["??", ["map/get", "allParts", [".", "n", "id"]], ["array/make", "lbl"]]],
+                ["let", "best", "lbl"],
+                ["let", "take", 1],
+                [
+                  "while",
+                  ["number/lessThanOrEqualTo", "take", ["array/length", "parts"]],
+                  [
+                    "block",
+                    ["define", "cand", [".call", [".call", "parts", "slice", ["number/subtract", ["array/length", "parts"], "take"]], "join", ["quote", "."]]],
+                    ["let", "collision", false],
+                    [
+                      "for-of",
+                      "other",
+                      "nodes",
+                      [
+                        "if",
+                        ["not", ["=", [".", "other", "id"], [".", "n", "id"]]],
+                        [
+                          "block",
+                          ["define", "oParts", ["??", ["map/get", "allParts", [".", "other", "id"]], ["array/make", [".", "other", "label"]]]],
+                          ["define", "oCand", [".call", [".call", "oParts", "slice", ["number/max", 0, ["number/subtract", ["array/length", "oParts"], "take"]]], "join", ["quote", "."]]],
+                          ["if", ["or", ["=", "oCand", "cand"], ["=", [".", "other", "label"], "cand"]], ["set!", "collision", true]]
+                        ]
+                      ]
+                    ],
+                    ["if", ["not", "collision"], ["block", ["set!", "best", "cand"], ["break"]]],
+                    ["set!", "take", ["number/add", "take", 1]]
+                  ]
+                ],
+                ["map/set!", "chosen", [".", "n", "id"], "best"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "nodes",
+            "map",
+            [
+              "lambda",
+              ["n"],
+              {
+                "bundledIds": [".", "n", "bundledIds"],
+                "ch": [".", "n", "ch"],
+                "fullLabel": ["??", [".", "n", "fullLabel"], [".", "n", "label"]],
+                "group": [".", "n", "group"],
+                "groups": [".", "n", "groups"],
+                "id": [".", "n", "id"],
+                "kind": [".", "n", "kind"],
+                "label": ["??", ["map/get", "chosen", [".", "n", "id"]], [".", "n", "label"]],
+                "metric": [".", "n", "metric"],
+                "subtitle": [".", "n", "subtitle"],
+                "tone": [".", "n", "tone"]
+              }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bundleIdenticalExternals",
+      "export": true,
+      "doc": "Collapses >= threshold identically connected ungrouped unchanged external nodes into a single 'N outside systems' bundle node.",
+      "params": [
+        ["nodes", "readonly DiffGraphNode[]"],
+        ["edges", "readonly DiffGraphEdge[]"],
+        ["threshold", "number", "EXTERNAL_BUNDLE_THRESHOLD"]
+      ],
+      "returns": "{ readonly edges: readonly DiffGraphEdge[]; readonly nodes: readonly DiffGraphNode[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "buckets", ["new", "Map<string, DiffGraphNode[]>"]],
+        [
+          "for-of",
+          "n",
+          "nodes",
+          [
+            "block",
+            ["define", "isExt", ["=", [".", "n", "kind"], ["quote", "external"]]],
+            ["define", "ungrouped", ["=", [".", "n", "group"], ["quote", ""]]],
+            ["define", "unchanged", ["or", ["value/undefined?", [".", "n", "ch"]], ["=", [".", "n", "ch"], ["quote", ""]], ["=", [".", "n", "ch"], ["quote", "same"]]]],
+            [
+              "if",
+              ["and", "isExt", "ungrouped", "unchanged"],
+              [
+                "block",
+                ["define", "inc", [".call", [".call", [".call", "edges", "filter", ["lambda", ["e"], ["=", [".", "e", "to"], [".", "n", "id"]]]], "map", ["lambda", ["e"], ["template", [".", "e", "from"], ["quote", ":"], [".", "e", "label"], ["quote", ":"], ["??", [".", "e", "ch"], ["quote", "same"]]]]], "sort"]],
+                ["define", "outg", [".call", [".call", [".call", "edges", "filter", ["lambda", ["e"], ["=", [".", "e", "from"], [".", "n", "id"]]]], "map", ["lambda", ["e"], ["template", [".", "e", "to"], ["quote", ":"], [".", "e", "label"], ["quote", ":"], ["??", [".", "e", "ch"], ["quote", "same"]]]]], "sort"]],
+                ["define", "sig", ["template", [".call", "inc", "join", ["quote", ","]], ["quote", "||"], [".call", "outg", "join", ["quote", ","]]]],
+                ["define", "list", ["??", ["map/get", "buckets", "sig"], ["as", ["array/make"], "DiffGraphNode[]"]]],
+                ["array/push!", "list", "n"],
+                ["map/set!", "buckets", "sig", "list"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "remap", ["new", "Map<string, string>"]],
+        ["define", "bundleNodes", ["as", ["array/make"], "DiffGraphNode[]"]],
+        ["let", "bundleIdx", 0],
+        [
+          "for-of",
+          "entry",
+          ["object/entries", ["object/fromEntries", [".call", ["global", "Array"], "from", [".call", "buckets", "entries"]]]],
+          [
+            "block",
+            ["define", "groupList", ["index", "entry", 1]],
+            [
+              "if",
+              ["shouldBundleExternalCount", ["array/length", "groupList"], "threshold"],
+              [
+                "block",
+                ["set!", "bundleIdx", ["number/add", "bundleIdx", 1]],
+                ["define", "bid", ["template", ["quote", "__ext_bundle_"], "bundleIdx"]],
+                ["define", "ids", [".call", "groupList", "map", ["lambda", ["x"], [".", "x", "id"]]]],
+                ["for-of", "x", "groupList", ["map/set!", "remap", [".", "x", "id"], "bid"]],
+                [
+                  "array/push!",
+                  "bundleNodes",
+                  {
+                    "bundledIds": "ids",
+                    "ch": ["quote", "same"],
+                    "fullLabel": [".call", [".call", "groupList", "map", ["lambda", ["x"], [".", "x", "label"]]], "join", ["quote", ", "]],
+                    "group": ["quote", ""],
+                    "id": "bid",
+                    "kind": ["quote", "external"],
+                    "label": ["template", ["array/length", "groupList"], ["quote", " outside systems"]],
+                    "metric": ["quote", ""],
+                    "subtitle": [".call", [".call", [".call", "groupList", "slice", 0, 2], "map", ["lambda", ["x"], [".", "x", "label"]]], "join", ["quote", ", "]],
+                    "tone": ["quote", ""]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["=", ["array/length", "bundleNodes"], 0], ["return", { "edges": "edges", "nodes": "nodes" }]],
+        ["define", "keptNodes", ["array/concat", [".call", "nodes", "filter", ["lambda", ["n"], ["not", ["map/has?", "remap", [".", "n", "id"]]]]], "bundleNodes"]],
+        ["define", "seenEdge", ["new", "Set<string>"]],
+        ["define", "outEdges", ["as", ["array/make"], "DiffGraphEdge[]"]],
+        [
+          "for-of",
+          "e",
+          "edges",
+          [
+            "block",
+            ["define", "nf", ["??", ["map/get", "remap", [".", "e", "from"]], [".", "e", "from"]]],
+            ["define", "nt", ["??", ["map/get", "remap", [".", "e", "to"]], [".", "e", "to"]]],
+            ["define", "ek", ["template", "nf", ["quote", "->"], "nt", ["quote", "|"], [".", "e", "label"], ["quote", "|"], ["??", [".", "e", "ch"], ["quote", "same"]]]],
+            [
+              "if",
+              ["not", ["set/has?", "seenEdge", "ek"]],
+              [
+                "block",
+                ["set/add!", "seenEdge", "ek"],
+                ["array/push!", "outEdges", { "broken": [".", "e", "broken"], "ch": [".", "e", "ch"], "from": "nf", "label": [".", "e", "label"], "to": "nt", "tone": [".", "e", "tone"], "via": [".", "e", "via"] }]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "edges": "outEdges", "nodes": "keptNodes" }]
+      ]
+    },
+    {
+      "name": "barycenterOrderLayer",
+      "export": true,
+      "doc": "Orders nodes within a layered rank using neighbor barycenter coordinates and group clustering to minimize edge crossings.",
+      "params": [
+        ["bucket", "readonly DiffGraphNode[]"],
+        ["edges", "readonly DiffGraphEdge[]"],
+        ["prevOrder", "ReadonlyMap<string, number>"]
+      ],
+      "returns": "readonly DiffGraphNode[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "scores", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "n",
+          "bucket",
+          [
+            "block",
+            ["let", "sum", 0],
+            ["let", "cnt", 0],
+            [
+              "for-of",
+              "e",
+              "edges",
+              [
+                "block",
+                [
+                  "if",
+                  ["=", [".", "e", "to"], [".", "n", "id"]],
+                  [
+                    "block",
+                    ["define", "idx", ["map/get", "prevOrder", [".", "e", "from"]]],
+                    ["if", ["not", ["value/undefined?", "idx"]], ["block", ["set!", "sum", ["number/add", "sum", "idx"]], ["set!", "cnt", ["number/add", "cnt", 1]]]]
+                  ]
+                ],
+                [
+                  "if",
+                  ["=", [".", "e", "from"], [".", "n", "id"]],
+                  [
+                    "block",
+                    ["define", "idx", ["map/get", "prevOrder", [".", "e", "to"]]],
+                    ["if", ["not", ["value/undefined?", "idx"]], ["block", ["set!", "sum", ["number/add", "sum", "idx"]], ["set!", "cnt", ["number/add", "cnt", 1]]]]
+                  ]
+                ]
+              ]
+            ],
+            ["map/set!", "scores", [".", "n", "id"], ["cond", [["number/greaterThan", "cnt", 0], ["number/divide", "sum", "cnt"]], ["else", 1000000]]]
+          ]
+        ],
+        ["define", "copy", [".call", "bucket", "slice"]],
+        [
+          ".call",
+          "copy",
+          "sort",
+          [
+            "lambda",
+            ["a", "b"],
+            [
+              "begin",
+              ["define", "ga", [".", "a", "group"]],
+              ["define", "gb", [".", "b", "group"]],
+              ["if", ["and", ["not", ["=", "ga", "gb"]], ["not", ["=", "ga", ["quote", ""]]], ["not", ["=", "gb", ["quote", ""]]]], ["return", [".call", "ga", "localeCompare", "gb"]]],
+              ["define", "sa", ["??", ["map/get", "scores", [".", "a", "id"]], 1000000]],
+              ["define", "sb", ["??", ["map/get", "scores", [".", "b", "id"]], 1000000]],
+              ["if", ["not", ["=", "sa", "sb"]], ["return", ["number/subtract", "sa", "sb"]]],
+              ["return", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+            ]
+          ]
+        ],
+        ["return", "copy"]
+      ]
+    },
+    {
+      "name": "computeGroupRegions",
+      "export": true,
+      "doc": "Computes nested padded groupRegion bounding boxes from laid-out node boxes, gracefully omitting boxes for non-hierarchical overlapping groups.",
+      "params": [
+        ["nodes", "readonly DiffGraphNode[]"],
+        ["positions", "ReadonlyMap<string, LayoutNodeBox>"],
+        ["groupParents", "ReadonlyMap<string, string>", ["new", "Map<string, string>"]]
+      ],
+      "returns": "readonly GroupRegionBox[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "isAncestor", ["lambda", [["anc", "string"], ["desc", "string"]], ["begin", ["let", "cur", "desc"], ["let", "steps", 0], ["while", ["and", ["not", ["=", "cur", ["quote", ""]]], ["number/lessThan", "steps", 32]], ["block", ["define", "p", ["??", ["map/get", "groupParents", "cur"], ["quote", ""]]], ["if", ["=", "p", "anc"], ["return", true]], ["set!", "cur", "p"], ["set!", "steps", ["number/add", "steps", 1]]]], ["return", false]], "boolean"]],
+        ["define", "overlapping", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "n",
+          "nodes",
+          [
+            "if",
+            ["and", ["not", ["value/undefined?", [".", "n", "groups"]]], ["number/greaterThan", ["array/length", [".", "n", "groups"]], 1]],
+            [
+              "block",
+              ["define", "gs", [".", "n", "groups"]],
+              [
+                "for-of",
+                "g1",
+                "gs",
+                [
+                  "for-of",
+                  "g2",
+                  "gs",
+                  [
+                    "if",
+                    ["and", ["not", ["=", "g1", "g2"]], ["not", ["isAncestor", "g1", "g2"]], ["not", ["isAncestor", "g2", "g1"]]],
+                    ["block", ["set/add!", "overlapping", "g1"], ["set/add!", "overlapping", "g2"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "members", ["new", "Map<string, LayoutNodeBox[]>"]],
+        ["define", "addToGroupChain", ["lambda", [["gid", "string"], ["box", "LayoutNodeBox"]], ["begin", ["let", "cur", "gid"], ["let", "steps", 0], ["while", ["and", ["not", ["=", "cur", ["quote", ""]]], ["number/lessThan", "steps", 32]], ["block", ["if", ["not", ["set/has?", "overlapping", "cur"]], ["block", ["define", "arr", ["??", ["map/get", "members", "cur"], ["as", ["array/make"], "LayoutNodeBox[]"]]], ["array/push!", "arr", "box"], ["map/set!", "members", "cur", "arr"]]], ["set!", "cur", ["??", ["map/get", "groupParents", "cur"], ["quote", ""]]], ["set!", "steps", ["number/add", "steps", 1]]]]], "void"]],
+        [
+          "for-of",
+          "n",
+          "nodes",
+          [
+            "block",
+            ["define", "box", ["map/get", "positions", [".", "n", "id"]]],
+            ["if", ["value/undefined?", "box"], ["continue"]],
+            ["if", ["not", ["=", [".", "n", "group"], ["quote", ""]]], ["addToGroupChain", [".", "n", "group"], "box"]]
+          ]
+        ],
+        ["define", "depthOf", ["lambda", [["gid", "string"]], ["begin", ["let", "d", 0], ["let", "cur", "gid"], ["while", ["number/lessThan", "d", 32], ["block", ["define", "p", ["??", ["map/get", "groupParents", "cur"], ["quote", ""]]], ["if", ["=", "p", ["quote", ""]], ["return", "d"]], ["set!", "cur", "p"], ["set!", "d", ["number/add", "d", 1]]]], ["return", "d"]], "number"]],
+        ["define", "maxSubtreeDepthMap", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "gid",
+          [".call", ["global", "Array"], "from", [".call", "members", "keys"]],
+          [
+            "block",
+            ["define", "leafD", ["depthOf", "gid"]],
+            ["let", "cur", "gid"],
+            ["let", "steps", 0],
+            [
+              "while",
+              ["and", ["not", ["=", "cur", ["quote", ""]]], ["number/lessThan", "steps", 32]],
+              [
+                "block",
+                ["define", "prevMax", ["??", ["map/get", "maxSubtreeDepthMap", "cur"], 0]],
+                ["if", ["number/greaterThan", "leafD", "prevMax"], ["map/set!", "maxSubtreeDepthMap", "cur", "leafD"]],
+                ["set!", "cur", ["??", ["map/get", "groupParents", "cur"], ["quote", ""]]],
+                ["set!", "steps", ["number/add", "steps", 1]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "regions", ["as", ["array/make"], "GroupRegionBox[]"]],
+        [
+          "for-of",
+          "entry",
+          [".call", ["global", "Array"], "from", [".call", "members", "entries"]],
+          [
+            "block",
+            ["define", "gid", ["index", "entry", 0]],
+            ["define", "boxes", ["index", "entry", 1]],
+            ["if", ["=", ["array/length", "boxes"], 0], ["continue"]],
+            ["define", "depth", ["depthOf", "gid"]],
+            ["define", "maxSubD", ["??", ["map/get", "maxSubtreeDepthMap", "gid"], "depth"]],
+            ["define", "pad", ["number/add", 16, ["number/multiply", ["number/max", 0, ["number/subtract", "maxSubD", "depth"]], 16]]],
+            ["define", "headPad", ["computeNestedGroupHeaderPad", "depth", "maxSubD"]],
+            ["let", "minX", 1000000000],
+            ["let", "minY", 1000000000],
+            ["let", "maxX", -1000000000],
+            ["let", "maxY", -1000000000],
+            [
+              "for-of",
+              "b",
+              "boxes",
+              [
+                "block",
+                ["define", "bx1", ["number/subtract", [".", "b", "x"], ["number/divide", [".", "b", "w"], 2]]],
+                ["define", "by1", ["number/subtract", [".", "b", "y"], ["number/divide", [".", "b", "h"], 2]]],
+                ["define", "bx2", ["number/add", [".", "b", "x"], ["number/divide", [".", "b", "w"], 2]]],
+                ["define", "by2", ["number/add", [".", "b", "y"], ["number/divide", [".", "b", "h"], 2]]],
+                ["if", ["number/lessThan", "bx1", "minX"], ["set!", "minX", "bx1"]],
+                ["if", ["number/lessThan", "by1", "minY"], ["set!", "minY", "by1"]],
+                ["if", ["number/greaterThan", "bx2", "maxX"], ["set!", "maxX", "bx2"]],
+                ["if", ["number/greaterThan", "by2", "maxY"], ["set!", "maxY", "by2"]]
+              ]
+            ],
+            [
+              "array/push!",
+              "regions",
+              {
+                "depth": "depth",
+                "h": ["number/add", ["number/subtract", "maxY", "minY"], ["number/add", "pad", "headPad"]],
+                "id": "gid",
+                "label": "gid",
+                "parent": ["??", ["map/get", "groupParents", "gid"], ["quote", ""]],
+                "w": ["number/add", ["number/subtract", "maxX", "minX"], ["number/multiply", "pad", 2]],
+                "x": ["number/subtract", "minX", "pad"],
+                "y": ["number/subtract", "minY", "headPad"]
+              }
+            ]
+          ]
+        ],
+        [".call", "regions", "sort", ["lambda", ["a", "b"], ["cond", [["not", ["=", [".", "a", "depth"], [".", "b", "depth"]]], ["number/subtract", [".", "a", "depth"], [".", "b", "depth"]]], ["else", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]]]],
+        ["return", "regions"]
+      ]
+    },
+    {
+      "name": "fitLayoutToViewport",
+      "export": true,
+      "doc": "Shifts laid-out node positions and nested group regions and expands viewport bounds when needed so every node and nested group box lies strictly inside [0, width] x [0, height] with >= margin clearance.",
+      "params": [
+        ["positions", "ReadonlyMap<string, LayoutNodeBox>"],
+        ["groupRegions", "readonly GroupRegionBox[]"],
+        ["minWidth", "number"],
+        ["minHeight", "number"],
+        ["margin", "number", 16]
+      ],
+      "returns": "{ readonly groupRegions: readonly GroupRegionBox[]; readonly height: number; readonly positions: ReadonlyMap<string, LayoutNodeBox>; readonly width: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "minX", "margin"],
+        ["let", "minY", "margin"],
+        ["let", "maxX", 0],
+        ["let", "maxY", 0],
+        [
+          "for-of",
+          "b",
+          ["ts/call", ["global", "Array.from"], [".call", "positions", "values"]],
+          [
+            "block",
+            ["define", "x1", ["number/subtract", [".", "b", "x"], ["number/divide", [".", "b", "w"], 2]]],
+            ["define", "y1", ["number/subtract", [".", "b", "y"], ["number/divide", [".", "b", "h"], 2]]],
+            ["define", "x2", ["number/add", [".", "b", "x"], ["number/divide", [".", "b", "w"], 2]]],
+            ["define", "y2", ["number/add", [".", "b", "y"], ["number/divide", [".", "b", "h"], 2]]],
+            ["if", ["number/lessThan", "x1", "minX"], ["set!", "minX", "x1"]],
+            ["if", ["number/lessThan", "y1", "minY"], ["set!", "minY", "y1"]],
+            ["if", ["number/greaterThan", "x2", "maxX"], ["set!", "maxX", "x2"]],
+            ["if", ["number/greaterThan", "y2", "maxY"], ["set!", "maxY", "y2"]]
+          ]
+        ],
+        [
+          "for-of",
+          "r",
+          "groupRegions",
+          [
+            "block",
+            ["define", "rx2", ["number/add", [".", "r", "x"], [".", "r", "w"]]],
+            ["define", "ry2", ["number/add", [".", "r", "y"], [".", "r", "h"]]],
+            ["if", ["number/lessThan", [".", "r", "x"], "minX"], ["set!", "minX", [".", "r", "x"]]],
+            ["if", ["number/lessThan", [".", "r", "y"], "minY"], ["set!", "minY", [".", "r", "y"]]],
+            ["if", ["number/greaterThan", "rx2", "maxX"], ["set!", "maxX", "rx2"]],
+            ["if", ["number/greaterThan", "ry2", "maxY"], ["set!", "maxY", "ry2"]]
+          ]
+        ],
+        ["define", "dx", ["cond", [["number/lessThan", "minX", "margin"], ["number/subtract", "margin", "minX"]], ["else", 0]]],
+        ["define", "dy", ["cond", [["number/lessThan", "minY", "margin"], ["number/subtract", "margin", "minY"]], ["else", 0]]],
+        ["define", "width", [".call", ["global", "Math"], "max", "minWidth", [".call", ["global", "Math"], "ceil", ["number/add", ["number/add", "maxX", "dx"], "margin"]]]],
+        ["define", "height", [".call", ["global", "Math"], "max", "minHeight", [".call", ["global", "Math"], "ceil", ["number/add", ["number/add", "maxY", "dy"], "margin"]]]],
+        [
+          "if",
+          ["and", ["=", "dx", 0], ["=", "dy", 0]],
+          ["return", { "groupRegions": "groupRegions", "height": "height", "positions": "positions", "width": "width" }]
+        ],
+        ["define", "shiftedPos", ["new", "Map<string, LayoutNodeBox>"]],
+        [
+          "for-of",
+          "entry",
+          ["ts/call", ["global", "Array.from"], [".call", "positions", "entries"]],
+          [
+            "block",
+            ["define", "b", ["index", "entry", 1]],
+            ["map/set!", "shiftedPos", ["index", "entry", 0], { "h": [".", "b", "h"], "id": [".", "b", "id"], "rank": [".", "b", "rank"], "w": [".", "b", "w"], "x": ["number/add", [".", "b", "x"], "dx"], "y": ["number/add", [".", "b", "y"], "dy"] }]
+          ]
+        ],
+        [
+          "define",
+          "shiftedRegions",
+          [
+            ".call",
+            "groupRegions",
+            "map",
+            [
+              "lambda",
+              ["r"],
+              { "depth": [".", "r", "depth"], "h": [".", "r", "h"], "id": [".", "r", "id"], "label": [".", "r", "label"], "parent": [".", "r", "parent"], "w": [".", "r", "w"], "x": ["number/add", [".", "r", "x"], "dx"], "y": ["number/add", [".", "r", "y"], "dy"] }
+            ]
+          ]
+        ],
+        ["return", { "groupRegions": "shiftedRegions", "height": "height", "positions": "shiftedPos", "width": "width" }]
+      ]
+    }
+  ]
+}

@@ -8,6 +8,8 @@
 //   bun run extract --stage0          emit extractor specs via Stage-0 only (zero generated imports)
 //   bun run extract --bootstrap       prove Stage-1 === Stage-2 self-hosting compiler fixed point
 //   bun run extract --scaffold-kernel <pkg>/<name>  scaffold a verified-kernel spec + print DSL cheatsheet
+//   bun run extract --schema [--out <file.json>]    emit Draft 2020-12 JSON Schema for specs/**/*.lion.json
+//   bun run extract --lift <file.ts> [--out <spec>] lift strict TypeScript source into a LionModuleSpec JSON
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -29,12 +31,16 @@ import { CORE, REPOSITORY } from "./src/sources.ts";
 import {
   hydrateBarrelSpec,
   listSpecFilesRecursive,
+  loadSpecEntries,
   syncSpecTargetManifest,
 } from "./src/spec-manifest.ts";
 
 const STAGE0_RECOVERED_ENV = "LION_EXTRACT_STAGE0_RECOVERED";
 const VERIFIED_THEOREM_COMMENT_RE =
   /^ \* - \[(?:prove|invariant|calc)\] .*\n/gm;
+const PACKAGES_PREFIX_RE = /^packages\//;
+const SRC_SEGMENT_RE = /\/src\//;
+const TS_EXT_RE = /\.tsx?$/;
 
 const lazyRequire = createRequire(import.meta.url);
 
@@ -146,11 +152,7 @@ export const runStage0Emit = (
   readonly specCount: number;
 } => {
   const allDiscovered = listSpecFilesRecursive(repoRoot);
-  const allLoaded = allDiscovered.map((absPath) => ({
-    absPath,
-    relPath: relative(repoRoot, absPath).replaceAll("\\", "/"),
-    spec: JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec,
-  }));
+  const allLoaded = loadSpecEntries(repoRoot, allDiscovered);
   const targets = specFiles ?? listExtractorBootstrapSpecs(repoRoot);
   const emitted: string[] = [];
 
@@ -602,7 +604,183 @@ const loadStage1AndCoreWithRecovery = (
     })
   );
 
+const readOptValue = (
+  argv: readonly string[],
+  flag: string
+): string | undefined => {
+  const idx = argv.indexOf(flag);
+  return idx >= 0 && argv[idx + 1] !== undefined ? argv[idx + 1] : undefined;
+};
+
+export const emitSpecJsonSchemaText = (): string => {
+  const rulesMod = lazyRequire("./src/spec-grammar-rules.ts") as {
+    readonly buildSpecJsonSchema: () => Readonly<Record<string, unknown>>;
+  };
+  return `${JSON.stringify(rulesMod.buildSpecJsonSchema(), null, 2)}\n`;
+};
+
+export interface LiftedSpecVerification {
+  readonly emitted: string | undefined;
+  readonly errors: readonly string[];
+  readonly ok: boolean;
+}
+
+/**
+ * Validates a lifted `LionModuleSpec` fail-closed against spec schema/AST rules,
+ * Stage-0 TypeScript emission, and strict TypeScript parse/transpile checks.
+ * Uses `lazyRequire` so `extract.ts` preserves zero static imports of spec targets.
+ */
+export const verifyLiftedSpec = (
+  spec: LionModuleSpec,
+  specPath: string,
+  repoRoot: string = REPOSITORY
+): LiftedSpecVerification => {
+  const extractTsMod = lazyRequire("./src/extract-ts.ts") as {
+    readonly validateEmittedTypeScript: (
+      code: string,
+      target: string
+    ) => readonly string[];
+    readonly validateSpecExpressions: (
+      spec: LionModuleSpec,
+      repoRoot?: string
+    ) => readonly string[];
+  };
+  const specErrors = extractTsMod.validateSpecExpressions(spec, repoRoot);
+  if (specErrors.length > 0) {
+    return { emitted: undefined, errors: specErrors, ok: false };
+  }
+  let emitted: string;
+  try {
+    emitted = emitStage0Raw(spec, specPath, []);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      emitted: undefined,
+      errors: [`${specPath}: Stage-0 emit failed: ${message}`],
+      ok: false,
+    };
+  }
+  const syntaxErrors = extractTsMod.validateEmittedTypeScript(
+    emitted,
+    spec.target
+  );
+  if (syntaxErrors.length > 0) {
+    return { emitted, errors: syntaxErrors, ok: false };
+  }
+  return { emitted, errors: [], ok: true };
+};
+
+export const liftTypeScriptFileToSpecJson = (
+  repoRoot: string,
+  inputPath: string,
+  moduleName?: string,
+  targetPath?: string
+): {
+  readonly json: string;
+  readonly spec: LionModuleSpec;
+  readonly verification: LiftedSpecVerification;
+  readonly warnings: readonly string[];
+} => {
+  const absIn = existsSync(inputPath)
+    ? resolve(inputPath)
+    : resolve(repoRoot, inputPath);
+  const relIn = relative(repoRoot, absIn).replaceAll("\\", "/");
+  const baseSlug = relIn
+    .replace(PACKAGES_PREFIX_RE, "")
+    .replace(SRC_SEGMENT_RE, "-")
+    .replace(TS_EXT_RE, "")
+    .replaceAll("/", "-");
+  const liftMod = lazyRequire("./src/spec-lift.ts") as {
+    readonly liftTypeScriptToSpec: (
+      sourceText: string,
+      options: {
+        readonly description?: string | undefined;
+        readonly moduleName: string;
+        readonly targetPath: string;
+      }
+    ) => {
+      readonly spec: LionModuleSpec;
+      readonly warnings: readonly string[];
+    };
+  };
+  const sourceText = readFileSync(absIn, "utf8");
+  const result = liftMod.liftTypeScriptToSpec(sourceText, {
+    moduleName: moduleName ?? baseSlug,
+    targetPath: targetPath ?? relIn,
+  });
+  const verification = verifyLiftedSpec(
+    result.spec,
+    `specs/${moduleName ?? baseSlug}.lion.json`,
+    repoRoot
+  );
+  return {
+    json: `${JSON.stringify(result.spec, null, 2)}\n`,
+    spec: result.spec,
+    verification,
+    warnings: result.warnings,
+  };
+};
+
+const handleLiftFlag = (argv: readonly string[], liftPath: string): void => {
+  const { json, verification, warnings } = liftTypeScriptFileToSpecJson(
+    REPOSITORY,
+    liftPath,
+    readOptValue(argv, "--module"),
+    readOptValue(argv, "--target")
+  );
+  for (const w of warnings) {
+    console.warn(`[LIFT WARN] ${w}`);
+  }
+  const force = argv.includes("--force");
+  if (!verification.ok) {
+    for (const err of verification.errors) {
+      console.error(`[LIFT VERIFY ERROR] ${err}`);
+    }
+    if (!force) {
+      console.error(
+        `[LIFT] Refusing to emit invalid spec (${verification.errors.length} verification error(s)); pass --force to write raw output anyway.`
+      );
+      process.exitCode = 1;
+      return;
+    }
+    console.warn(
+      `[LIFT WARN] --force specified; writing unverified spec despite ${verification.errors.length} error(s).`
+    );
+  }
+  const outPath = readOptValue(argv, "--out");
+  if (outPath === undefined) {
+    process.stdout.write(json);
+    return;
+  }
+  const absOut = resolve(REPOSITORY, outPath);
+  mkdirSync(dirname(absOut), { recursive: true });
+  writeFileSync(absOut, json, "utf8");
+  console.log(
+    `[LIFT] ${verification.ok ? "Verified and wrote" : "Wrote (unverified)"} LionModuleSpec to ${outPath}`
+  );
+};
+
 const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
+  if (argv.includes("--schema")) {
+    const json = emitSpecJsonSchemaText();
+    const outPath = readOptValue(argv, "--out");
+    if (outPath === undefined) {
+      process.stdout.write(json);
+    } else {
+      const absOut = resolve(REPOSITORY, outPath);
+      mkdirSync(dirname(absOut), { recursive: true });
+      writeFileSync(absOut, json, "utf8");
+      console.log(
+        `[SCHEMA] Wrote Draft 2020-12 spec JSON Schema to ${outPath}`
+      );
+    }
+    return true;
+  }
+  const liftPath = readOptValue(argv, "--lift");
+  if (liftPath !== undefined) {
+    handleLiftFlag(argv, liftPath);
+    return true;
+  }
   if (argv.includes("--stage0")) {
     const explicit = resolveSpecArgs(argv);
     const { emitted, specCount } = runStage0Emit(

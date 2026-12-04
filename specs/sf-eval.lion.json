@@ -21,6 +21,7 @@
       "from": "@/evaluation/compiled",
       "names": [
         "andThen",
+        "compile",
         "Pending",
         "returned",
         "toEffect"
@@ -40,12 +41,6 @@
       "typeNames": [
         "Environment",
         "Scope"
-      ]
-    },
-    {
-      "from": "@/evaluation/evaluate.ts",
-      "names": [
-        "compile"
       ]
     },
     {

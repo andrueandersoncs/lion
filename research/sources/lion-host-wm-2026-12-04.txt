@@ -1,0 +1,43 @@
+Lion host audit for Wiremap research run at commit dac52884, 2026-12-04.
+
+{
+  "commit": "dac52884",
+  "date": "2026-12-04",
+  "repo_sandbox_audit": {
+    "dot_dot_blocked": true,
+    "symlink_escape_succeeded": true,
+    "symlink_escape_read": "SECRET_OUTSIDE_REPO_SENTINEL",
+    "symlink_escape_error": null,
+    "cli_exposes_repo_ops": false
+  },
+  "cli_diff_and_skills_audit": {
+    "cli_diff_has_derived_flag": true,
+    "cli_diff_has_apply_preview": true,
+    "cli_diff_has_markdown_format": false,
+    "cli_diff_has_link_flag": false,
+    "cli_has_fmt_command": false,
+    "has_claude_plugin_manifest": false,
+    "has_claude_marketplace_manifest": false,
+    "skill_runtime_files_total": 27,
+    "skill_installed_files_total": 2,
+    "skill_missing_runtime_files_count": 25,
+    "skill_installed_entries": 2
+  },
+  "ui_graph_and_artifact_audit": {
+    "artifact_runtime_bytes": 770286,
+    "artifact_styles_bytes": 41531,
+    "sample_standalone_artifact_bytes": 816320,
+    "worker_js_bytes": 620165,
+    "repl_elk_worker_bytes": 1433538,
+    "artifact_uses_external_google_fonts": true,
+    "artifact_supports_fragment_share": false,
+    "ui_graph_has_group_regions": false,
+    "ui_graph_has_crossing_minimization": false,
+    "ui_graph_has_diff_scrubber": false,
+    "ui_graph_has_external_bundling": false
+  },
+  "existing_lion_governance": {
+    "modular_policy_invariants_count": 26,
+    "spec_native_policy_exists": true
+  }
+}

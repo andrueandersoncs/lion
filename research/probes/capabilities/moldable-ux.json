@@ -1,0 +1,32 @@
+[
+  {
+    "feature": "contextual per-relation and per-entity moldable inspector views in @lionlang/repl and @lionlang/ui",
+    "id": "cap-mux-moldable-inspector-views",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "packages/repl/src/editor/*moldable*.ts"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
+    ],
+    "run": "moldable-ux"
+  },
+  {
+    "feature": "live text-to-fact extraction searches and inline dynamic document annotations in @lionlang/repl and @lionlang/ui",
+    "id": "cap-mux-dynamic-document-annotations",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "packages/repl/src/editor/*dynamic-doc*.ts"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
+    ],
+    "run": "moldable-ux"
+  },
+  {
+    "feature": "live evaluation and feedback around incomplete programs via typed-hole membranes",
+    "id": "cap-mux-typed-hole-membranes",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "packages/repl/src/editor/*typed-hole*.ts"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
+    ],
+    "run": "moldable-ux"
+  }
+]

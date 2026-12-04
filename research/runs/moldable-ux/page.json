@@ -1,0 +1,25 @@
+{
+  "title": "Moldable Contextual Views, Dynamic Documents & Typed Holes (L5 ux_pattern Pilot)",
+  "views": [
+    {
+      "title": "Weighed L5 ux_pattern candidates and verdicts",
+      "query": [
+        "find",
+        {"candidate": "?c", "verdict": "?v"},
+        ["and", ["weighed_in", "?c", "moldable-ux"], ["verdict", "?c", "?v"]]
+      ]
+    },
+    {
+      "title": "Caveats and mitigations for every weighed UX candidate",
+      "query": [
+        "find",
+        {"candidate": "?c", "concern": "?k", "kind": "?m"},
+        ["and", ["weighed_in", "?c", "moldable-ux"], ["caveat", "?c", "?k", "?_"], ["concern_meta", "?k", "?m", "?_"]]
+      ]
+    },
+    {
+      "title": "Proof obligations closed",
+      "query": ["query", ["closed_obligation", "mux-ob-zero-core-ux-adoption", "?status", "?detail"]]
+    }
+  ]
+}

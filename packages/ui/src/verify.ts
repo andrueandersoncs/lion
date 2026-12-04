@@ -2371,6 +2371,11 @@ const WRAP_ANYWHERE_RE = /\b(anywhere|break-word)\b/i;
 const ZERO_LENGTH_RE = /^0(px|rem|em|%)?$/i;
 const NOWRAP_OR_PRE_RE = /^(nowrap|pre)$/i;
 const FLEX_DISPLAY_RE = /^flex$/i;
+const FLEX_OR_GRID_DISPLAY_RE = /^(?:inline-)?(?:flex|grid)$/i;
+const DISPLAY_NONE_RE = /^none(?:\s*!important)?$/i;
+const HIDDEN_SELECTOR_RE = /(?:^|[\s,])\[hidden\](?:$|[\s,])/;
+const DARK_THEME_SELECTOR_RE = /\[data-lion-theme=['"]?dark['"]?\]/;
+const LIGHT_THEME_SELECTOR_RE = /\[data-lion-theme=['"]?light['"]?\]/;
 const COLUMN_DIR_RE = /column/i;
 const FLEX_WRAP_RE = /\bwrap\b/i;
 const COLLAPSE_WS_RE = /\s+/g;
@@ -2478,6 +2483,21 @@ const lowerSingleCssRuleToFacts = (
 ): void => {
   const sel = rule.selector.replace(COLLAPSE_WS_RE, " ").trim();
   lowerUniversalCssFacts(sel, rule.decls, facts);
+  const display = rule.decls.get("display") ?? "";
+  if (HIDDEN_SELECTOR_RE.test(sel) && DISPLAY_NONE_RE.test(display)) {
+    facts.push(["css_hidden_guard", sel]);
+  }
+  if (FLEX_OR_GRID_DISPLAY_RE.test(display)) {
+    facts.push(["css_flex_or_grid", sel]);
+  }
+  if (rule.decls.has("--lion-ui-bg") || rule.decls.has("--lion-ui-fg")) {
+    if (DARK_THEME_SELECTOR_RE.test(sel)) {
+      facts.push(["css_theme_tokens", "dark"]);
+    }
+    if (LIGHT_THEME_SELECTOR_RE.test(sel)) {
+      facts.push(["css_theme_tokens", "light"]);
+    }
+  }
   const gtc = rule.decls.get("grid-template-columns");
   if (gtc !== undefined) {
     facts.push([
@@ -2512,6 +2532,9 @@ const buildStylesheetDatalogProgram = (facts: readonly unknown[]): unknown => [
   "begin",
   ["relation", "css_universal_wrap", ["sel"]],
   ["relation", "css_universal_min_width", ["sel"]],
+  ["relation", "css_hidden_guard", ["sel"]],
+  ["relation", "css_flex_or_grid", ["sel"]],
+  ["relation", "css_theme_tokens", ["theme"]],
   ["relation", "css_grid_decl", ["sel", "value", "responsive"]],
   ["relation", "css_nowrap_decl", ["sel", "value", "contained"]],
   ["relation", "css_flex_bar", ["sel", "wraps"]],
@@ -2566,6 +2589,39 @@ const buildStylesheetDatalogProgram = (facts: readonly unknown[]): unknown => [
       "Horizontal flex header/summary/row omits flex-wrap: wrap and can push badges or metadata past its container on narrow screens",
     ],
     ["css_flex_bar", "?sel", 0],
+  ],
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/missing-hidden-attribute-guard",
+      "[hidden]",
+      "Stylesheet declares flex/grid display rules without a [hidden] { display: none !important; } guard, allowing layout rules to override the HTML hidden attribute",
+    ],
+    ["exists", ["?s"], ["css_flex_or_grid", "?s"]],
+    ["not", ["exists", ["?h"], ["css_hidden_guard", "?h"]]],
+  ],
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/asymmetric-theme-token-scoping",
+      '[data-lion-theme="dark"]',
+      'Stylesheet defines [data-lion-theme="light"] tokens without a matching [data-lion-theme="dark"] token block, breaking dark islands embedded inside light hosts',
+    ],
+    ["css_theme_tokens", "light"],
+    ["not", ["css_theme_tokens", "dark"]],
+  ],
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/asymmetric-theme-token-scoping",
+      '[data-lion-theme="light"]',
+      'Stylesheet defines [data-lion-theme="dark"] tokens without a matching [data-lion-theme="light"] token block, breaking light islands embedded inside dark hosts',
+    ],
+    ["css_theme_tokens", "dark"],
+    ["not", ["css_theme_tokens", "light"]],
   ],
 ];
 

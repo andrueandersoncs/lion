@@ -93,7 +93,8 @@
         "holmBonferroniAdjust",
         "pairedSignFlipPermutation",
         "stratifiedCompare",
-        "wilcoxonSignedRank"
+        "wilcoxonSignedRank",
+        "meanOf as meanNumbers"
       ],
       "typeNames": [
         "ClusterBootstrapResult",
@@ -1552,65 +1553,6 @@
               "turns"
             ]
           }
-        ]
-      ]
-    },
-    {
-      "name": "meanNumbers",
-      "export": false,
-      "params": [
-        [
-          "values",
-          "readonly number[]"
-        ]
-      ],
-      "returns": "number",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "values",
-              "length"
-            ],
-            0
-          ],
-          [
-            "return",
-            0
-          ]
-        ],
-        [
-          "let",
-          "sum",
-          0
-        ],
-        [
-          "for-of",
-          "v",
-          "values",
-          [
-            "assign",
-            "sum",
-            "+=",
-            "v"
-          ]
-        ],
-        [
-          "return",
-          [
-            "number/divide",
-            "sum",
-            [
-              ".",
-              "values",
-              "length"
-            ]
-          ]
         ]
       ]
     },

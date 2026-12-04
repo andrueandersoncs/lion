@@ -7,7 +7,7 @@
 //
 // Writes research/sources/<source id>.txt.
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { createProofEnvelope } from "../../../packages/core/src/logic/envelope.ts";
@@ -20,6 +20,7 @@ import {
   saveDatabase,
 } from "../../../packages/core/src/logic/snapshot.ts";
 import { stdlib } from "../../../packages/core/src/modules/index.ts";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const [id] = process.argv.slice(2);
 if (id === undefined) {
@@ -196,8 +197,8 @@ const lines = [
   "LogicDatabase stores all relations, facts, derived weights, and indexes in memory Maps/Sets; no out-of-core spill, read-replica WAL tailing, or multi-writer sync exists in packages/.",
 ];
 
-writeFileSync(
-  join("research", "sources", `${id}.txt`),
+emitOrSnapshot(
+  process.cwd(),
+  `research/sources/${id}.txt`,
   `${lines.join("\n")}\n`
 );
-console.log(lines.join("\n"));

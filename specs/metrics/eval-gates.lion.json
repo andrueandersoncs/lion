@@ -6,7 +6,15 @@
   "imports": [
     {
       "from": "node:crypto",
-      "names": ["createHash"]
+      "names": [
+        "createHash"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/envelope",
+      "names": [
+        "canonicalJson"
+      ]
     }
   ],
   "interfaces": {
@@ -22,7 +30,10 @@
       "name": "EVAL_VERSION",
       "export": true,
       "runtimeOnly": true,
-      "value": ["quote", "1"]
+      "value": [
+        "quote",
+        "1"
+      ]
     },
     {
       "name": "DEFAULT_INVARIANCE_SAMPLE_CAP",
@@ -33,100 +44,15 @@
   ],
   "functions": [
     {
-      "name": "canonicalJson",
-      "export": true,
-      "doc": "Deterministic JSON serialization with recursively sorted object keys.",
-      "params": [["value", "unknown"]],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            ["=", "value", ["null"]],
-            ["not", ["=", ["typeof", "value"], ["quote", "object"]]]
-          ],
-          ["return", ["??", [".call", ["global", "JSON"], "stringify", "value"], ["quote", "null"]]]
-        ],
-        [
-          "if",
-          [".call", ["global", "Array"], "isArray", "value"],
-          [
-            "return",
-            [
-              "template",
-              ["quote", "["],
-              [
-                ".call",
-                [
-                  ".call",
-                  "value",
-                  "map",
-                  ["lambda", ["item"], ["canonicalJson", "item"]]
-                ],
-                "join",
-                ["quote", ","]
-              ],
-              ["quote", "]"]
-            ]
-          ]
-        ],
-        ["define", "rec", ["as", "value", "Record<string, unknown>"]],
-        [
-          "define",
-          "keys",
-          [
-            ".call",
-            [
-              ".call",
-              [".call", ["global", "Object"], "keys", "rec"],
-              "filter",
-              [
-                "lambda",
-                ["k"],
-                ["not", ["=", ["index", "rec", "k"], ["undefined"]]]
-              ]
-            ],
-            "sort"
-          ]
-        ],
-        [
-          "define",
-          "pairs",
-          [
-            ".call",
-            "keys",
-            "map",
-            [
-              "lambda",
-              ["k"],
-              [
-                "template",
-                [".call", ["global", "JSON"], "stringify", "k"],
-                ["quote", ":"],
-                ["canonicalJson", ["index", "rec", "k"]]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "template",
-            ["quote", "{"],
-            [".call", "pairs", "join", ["quote", ","]],
-            ["quote", "}"]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "evalKey",
       "export": true,
       "doc": "Content-addressed SHA-256 comparability key over suite, evaluator definition, metric, split/seed, dropped/held-out items, and EVAL_VERSION.",
-      "params": [["config", "EvalKeyConfig"]],
+      "params": [
+        [
+          "config",
+          "EvalKeyConfig"
+        ]
+      ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
@@ -137,20 +63,96 @@
           {
             "dropped": [
               ".call",
-              [".call", ["global", "Array"], "from", ["??", [".", "config", "dropped"], ["array/make"]]],
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "from",
+                [
+                  "??",
+                  [
+                    ".",
+                    "config",
+                    "dropped"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ]
+              ],
               "sort"
             ],
-            "evaluator": [".", "config", "evaluator"],
+            "evaluator": [
+              ".",
+              "config",
+              "evaluator"
+            ],
             "heldOut": [
               ".call",
-              [".call", ["global", "Array"], "from", ["??", [".", "config", "heldOut"], ["array/make"]]],
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "from",
+                [
+                  "??",
+                  [
+                    ".",
+                    "config",
+                    "heldOut"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ]
+              ],
               "sort"
             ],
-            "metric": [".", "config", "metric"],
-            "seed": ["??", [".", "config", "seed"], ["null"]],
-            "split": ["??", [".", "config", "split"], ["null"]],
-            "suite": [".", "config", "suite"],
-            "version": ["??", [".", "config", "version"], "EVAL_VERSION"]
+            "metric": [
+              ".",
+              "config",
+              "metric"
+            ],
+            "seed": [
+              "??",
+              [
+                ".",
+                "config",
+                "seed"
+              ],
+              [
+                "null"
+              ]
+            ],
+            "split": [
+              "??",
+              [
+                ".",
+                "config",
+                "split"
+              ],
+              [
+                "null"
+              ]
+            ],
+            "suite": [
+              ".",
+              "config",
+              "suite"
+            ],
+            "version": [
+              "??",
+              [
+                ".",
+                "config",
+                "version"
+              ],
+              "EVAL_VERSION"
+            ]
           }
         ],
         [
@@ -159,12 +161,24 @@
             ".call",
             [
               ".call",
-              ["createHash", ["quote", "sha256"]],
+              [
+                "createHash",
+                [
+                  "quote",
+                  "sha256"
+                ]
+              ],
               "update",
-              ["canonicalJson", "payload"]
+              [
+                "canonicalJson",
+                "payload"
+              ]
             ],
             "digest",
-            ["quote", "hex"]
+            [
+              "quote",
+              "hex"
+            ]
           ]
         ]
       ]
@@ -172,12 +186,26 @@
     {
       "name": "checkBatchInvariance",
       "export": false,
-      "typeParams": ["T"],
+      "typeParams": [
+        "T"
+      ],
       "params": [
-        ["evaluate", "(items: readonly T[]) => readonly number[]"],
-        ["sampled", "readonly T[]"],
-        ["tolerance", "number"],
-        ["problems", "string[]"]
+        [
+          "evaluate",
+          "(items: readonly T[]) => readonly number[]"
+        ],
+        [
+          "sampled",
+          "readonly T[]"
+        ],
+        [
+          "tolerance",
+          "number"
+        ],
+        [
+          "problems",
+          "string[]"
+        ]
       ],
       "returns": "{ readonly checked: boolean; readonly maxDelta: number }",
       "runtimeOnly": true,
@@ -185,26 +213,107 @@
         "begin",
         [
           "if",
-          ["number/lessThan", [".", "sampled", "length"], 2],
-          ["return", { "checked": false, "maxDelta": 0 }]
+          [
+            "number/lessThan",
+            [
+              ".",
+              "sampled",
+              "length"
+            ],
+            2
+          ],
+          [
+            "return",
+            {
+              "checked": false,
+              "maxDelta": 0
+            }
+          ]
         ],
         [
           "define",
           "mid",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "floor",
-            ["number/divide", [".", "sampled", "length"], 2]
+            [
+              "number/divide",
+              [
+                ".",
+                "sampled",
+                "length"
+              ],
+              2
+            ]
           ]
         ],
-        ["define", "whole", ["evaluate", "sampled"]],
-        ["define", "firstHalf", ["evaluate", [".call", "sampled", "slice", 0, "mid"]]],
-        ["define", "secondHalf", ["evaluate", [".call", "sampled", "slice", "mid"]]],
-        ["define", "combined", [".call", "firstHalf", "concat", "secondHalf"]],
+        [
+          "define",
+          "whole",
+          [
+            "evaluate",
+            "sampled"
+          ]
+        ],
+        [
+          "define",
+          "firstHalf",
+          [
+            "evaluate",
+            [
+              ".call",
+              "sampled",
+              "slice",
+              0,
+              "mid"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "secondHalf",
+          [
+            "evaluate",
+            [
+              ".call",
+              "sampled",
+              "slice",
+              "mid"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "combined",
+          [
+            ".call",
+            "firstHalf",
+            "concat",
+            "secondHalf"
+          ]
+        ],
         [
           "if",
-          ["not", ["=", [".", "whole", "length"], [".", "combined", "length"]]],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "whole",
+                "length"
+              ],
+              [
+                ".",
+                "combined",
+                "length"
+              ]
+            ]
+          ],
           [
             "block",
             [
@@ -219,34 +328,129 @@
                 ]
               ]
             ],
-            ["return", { "checked": true, "maxDelta": [".", ["global", "Number"], "POSITIVE_INFINITY"] }]
+            [
+              "return",
+              {
+                "checked": true,
+                "maxDelta": [
+                  ".",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "POSITIVE_INFINITY"
+                ]
+              }
+            ]
           ]
         ],
-        ["let", "maxDelta", 0],
+        [
+          "let",
+          "maxDelta",
+          0
+        ],
         [
           "for-range",
           "i",
           0,
-          [".", "whole", "length"],
-          ["define", "w", ["??", ["index", "whole", "i"], 0]],
-          ["define", "c", ["??", ["index", "combined", "i"], 0]],
-          ["define", "delta", [".call", ["global", "Math"], "abs", ["number/subtract", "w", "c"]]],
+          [
+            ".",
+            "whole",
+            "length"
+          ],
+          [
+            "define",
+            "w",
+            [
+              "??",
+              [
+                "index",
+                "whole",
+                "i"
+              ],
+              0
+            ]
+          ],
+          [
+            "define",
+            "c",
+            [
+              "??",
+              [
+                "index",
+                "combined",
+                "i"
+              ],
+              0
+            ]
+          ],
+          [
+            "define",
+            "delta",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              [
+                "number/subtract",
+                "w",
+                "c"
+              ]
+            ]
+          ],
           [
             "if",
             [
               "or",
-              ["not", [".call", ["global", "Number"], "isFinite", "delta"]],
-              ["number/greaterThan", "delta", "maxDelta"]
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "delta"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                "delta",
+                "maxDelta"
+              ]
             ],
-            ["set!", "maxDelta", "delta"]
+            [
+              "set!",
+              "maxDelta",
+              "delta"
+            ]
           ]
         ],
         [
           "if",
           [
             "or",
-            ["not", [".call", ["global", "Number"], "isFinite", "maxDelta"]],
-            ["number/greaterThan", "maxDelta", "tolerance"]
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "maxDelta"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              "maxDelta",
+              "tolerance"
+            ]
           ],
           [
             "stmt",
@@ -256,90 +460,236 @@
               "push",
               [
                 "template",
-                ["quote", "Row-independence invariance failed: whole-vs-halves max delta "],
+                [
+                  "quote",
+                  "Row-independence invariance failed: whole-vs-halves max delta "
+                ],
                 "maxDelta",
-                ["quote", " exceeds tolerance "],
+                [
+                  "quote",
+                  " exceeds tolerance "
+                ],
                 "tolerance",
-                ["quote", "."]
+                [
+                  "quote",
+                  "."
+                ]
               ]
             ]
           ]
         ],
-        ["return", { "checked": true, "maxDelta": "maxDelta" }]
+        [
+          "return",
+          {
+            "checked": true,
+            "maxDelta": "maxDelta"
+          }
+        ]
       ]
     },
     {
       "name": "checkEvaluatorSanity",
       "export": true,
       "doc": "Pre-run evaluator sanity gate: checks finite scores, perfect-beats-constant respecting direction, latency cap, and capped whole-vs-halves row-independence invariance.",
-      "typeParams": ["T"],
+      "typeParams": [
+        "T"
+      ],
       "params": [
-        ["evaluator", "EvaluatorBatch<T>"],
-        ["items", "readonly T[]"],
-        ["options", "EvaluatorSanityOptions = {}"]
+        [
+          "evaluator",
+          "EvaluatorBatch<T>"
+        ],
+        [
+          "items",
+          "readonly T[]"
+        ],
+        [
+          "options",
+          "EvaluatorSanityOptions = {}"
+        ]
       ],
       "returns": "EvaluatorSanityResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "problems", ["as", ["array/make"], "string[]"]],
-        ["define", "greaterIsBetter", ["??", [".", "options", "greaterIsBetter"], true]],
+        [
+          "define",
+          "problems",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "greaterIsBetter",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "greaterIsBetter"
+            ],
+            true
+          ]
+        ],
         [
           "define",
           "cap",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "min",
             "DEFAULT_INVARIANCE_SAMPLE_CAP",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "max",
               1,
               [
                 ".call",
-                ["global", "Math"],
+                [
+                  "global",
+                  "Math"
+                ],
                 "floor",
-                ["??", [".", "options", "sampleCap"], "DEFAULT_INVARIANCE_SAMPLE_CAP"]
+                [
+                  "??",
+                  [
+                    ".",
+                    "options",
+                    "sampleCap"
+                  ],
+                  "DEFAULT_INVARIANCE_SAMPLE_CAP"
+                ]
               ]
             ]
           ]
         ],
-        ["define", "sampled", [".call", "items", "slice", 0, "cap"]],
-        ["define", "tolerance", ["??", [".", "options", "tolerance"], 1e-9]],
-        ["define", "startedAt", [".call", ["global", "Date"], "now"]],
+        [
+          "define",
+          "sampled",
+          [
+            ".call",
+            "items",
+            "slice",
+            0,
+            "cap"
+          ]
+        ],
+        [
+          "define",
+          "tolerance",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "tolerance"
+            ],
+            1e-9
+          ]
+        ],
+        [
+          "define",
+          "startedAt",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ],
         [
           "define",
           "perfectPreds",
           [
             "??",
-            [".", "options", "perfectPredictions"],
-            [".call", "evaluator", "evaluate", "sampled"]
+            [
+              ".",
+              "options",
+              "perfectPredictions"
+            ],
+            [
+              ".call",
+              "evaluator",
+              "evaluate",
+              "sampled"
+            ]
           ]
         ],
-        ["define", "constantVal", ["??", [".", "options", "constantPrediction"], 0]],
+        [
+          "define",
+          "constantVal",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "constantPrediction"
+            ],
+            0
+          ]
+        ],
         [
           "define",
           "constantPreds",
-          [".call", "sampled", "map", ["lambda", ["_x"], "constantVal"]]
+          [
+            ".call",
+            "sampled",
+            "map",
+            [
+              "lambda",
+              [
+                "_x"
+              ],
+              "constantVal"
+            ]
+          ]
         ],
         [
           "define",
           "perfectScore",
-          [".call", "evaluator", "score", "perfectPreds", "sampled"]
+          [
+            ".call",
+            "evaluator",
+            "score",
+            "perfectPreds",
+            "sampled"
+          ]
         ],
         [
           "define",
           "constantScore",
-          [".call", "evaluator", "score", "constantPreds", "sampled"]
+          [
+            ".call",
+            "evaluator",
+            "score",
+            "constantPreds",
+            "sampled"
+          ]
         ],
         [
           "define",
           "invariance",
           [
             "checkBatchInvariance",
-            [".", "evaluator", "evaluate"],
+            [
+              ".",
+              "evaluator",
+              "evaluate"
+            ],
             "sampled",
             "tolerance",
             "problems"
@@ -350,35 +700,77 @@
           "elapsedMs",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
             0,
-            ["number/subtract", [".call", ["global", "Date"], "now"], "startedAt"]
-          ]
-        ],
-        [
-          "if",
-          ["not", [".call", ["global", "Number"], "isFinite", "perfectScore"]],
-          [
-            "stmt",
             [
-              ".call",
-              "problems",
-              "push",
-              ["quote", "Evaluator sanity failed: perfectScore is not finite."]
+              "number/subtract",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ],
+              "startedAt"
             ]
           ]
         ],
         [
           "if",
-          ["not", [".call", ["global", "Number"], "isFinite", "constantScore"]],
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isFinite",
+              "perfectScore"
+            ]
+          ],
           [
             "stmt",
             [
               ".call",
               "problems",
               "push",
-              ["quote", "Evaluator sanity failed: constantScore is not finite."]
+              [
+                "quote",
+                "Evaluator sanity failed: perfectScore is not finite."
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isFinite",
+              "constantScore"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "problems",
+              "push",
+              [
+                "quote",
+                "Evaluator sanity failed: constantScore is not finite."
+              ]
             ]
           ]
         ],
@@ -387,28 +779,20 @@
           "beatsConstant",
           [
             "cond",
-            ["greaterIsBetter", ["number/greaterThan", "perfectScore", "constantScore"]],
-            ["else", ["number/lessThan", "perfectScore", "constantScore"]]
-          ]
-        ],
-        [
-          "if",
-          ["not", "beatsConstant"],
-          [
-            "stmt",
             [
-              ".call",
-              "problems",
-              "push",
+              "greaterIsBetter",
               [
-                "template",
-                ["quote", "Evaluator sanity failed: perfectScore ("],
+                "number/greaterThan",
                 "perfectScore",
-                ["quote", ") does not beat constantScore ("],
-                "constantScore",
-                ["quote", ") with greaterIsBetter="],
-                "greaterIsBetter",
-                ["quote", "."]
+                "constantScore"
+              ]
+            ],
+            [
+              "else",
+              [
+                "number/lessThan",
+                "perfectScore",
+                "constantScore"
               ]
             ]
           ]
@@ -416,9 +800,8 @@
         [
           "if",
           [
-            "and",
-            ["not", ["=", [".", "options", "maxLatencyMs"], ["undefined"]]],
-            ["number/greaterThan", "elapsedMs", [".", "options", "maxLatencyMs"]]
+            "not",
+            "beatsConstant"
           ],
           [
             "stmt",
@@ -428,11 +811,83 @@
               "push",
               [
                 "template",
-                ["quote", "Evaluator latency "],
+                [
+                  "quote",
+                  "Evaluator sanity failed: perfectScore ("
+                ],
+                "perfectScore",
+                [
+                  "quote",
+                  ") does not beat constantScore ("
+                ],
+                "constantScore",
+                [
+                  "quote",
+                  ") with greaterIsBetter="
+                ],
+                "greaterIsBetter",
+                [
+                  "quote",
+                  "."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "maxLatencyMs"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThan",
+              "elapsedMs",
+              [
+                ".",
+                "options",
+                "maxLatencyMs"
+              ]
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "problems",
+              "push",
+              [
+                "template",
+                [
+                  "quote",
+                  "Evaluator latency "
+                ],
                 "elapsedMs",
-                ["quote", "ms exceeds cap "],
-                [".", "options", "maxLatencyMs"],
-                ["quote", "ms."]
+                [
+                  "quote",
+                  "ms exceeds cap "
+                ],
+                [
+                  ".",
+                  "options",
+                  "maxLatencyMs"
+                ],
+                [
+                  "quote",
+                  "ms."
+                ]
               ]
             ]
           ]
@@ -442,12 +897,32 @@
           {
             "constantScore": "constantScore",
             "elapsedMs": "elapsedMs",
-            "invarianceChecked": [".", "invariance", "checked"],
-            "maxInvarianceDelta": [".", "invariance", "maxDelta"],
-            "ok": ["=", [".", "problems", "length"], 0],
+            "invarianceChecked": [
+              ".",
+              "invariance",
+              "checked"
+            ],
+            "maxInvarianceDelta": [
+              ".",
+              "invariance",
+              "maxDelta"
+            ],
+            "ok": [
+              "=",
+              [
+                ".",
+                "problems",
+                "length"
+              ],
+              0
+            ],
             "perfectScore": "perfectScore",
             "problems": "problems",
-            "sampledCount": [".", "sampled", "length"]
+            "sampledCount": [
+              ".",
+              "sampled",
+              "length"
+            ]
           }
         ]
       ]
@@ -456,34 +931,74 @@
       "name": "lineOverlapScore",
       "export": false,
       "params": [
-        ["aLines", "readonly string[]"],
-        ["bLines", "readonly string[]"]
+        [
+          "aLines",
+          "readonly string[]"
+        ],
+        [
+          "bLines",
+          "readonly string[]"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "bSet", ["new", "Set", "bLines"]],
-        ["let", "hits", 0],
+        [
+          "define",
+          "bSet",
+          [
+            "new",
+            "Set",
+            "bLines"
+          ]
+        ],
+        [
+          "let",
+          "hits",
+          0
+        ],
         [
           "for-of",
           "line",
           "aLines",
           [
             "if",
-            [".call", "bSet", "has", "line"],
-            ["set!", "hits", ["number/add", "hits", 1]]
+            [
+              ".call",
+              "bSet",
+              "has",
+              "line"
+            ],
+            [
+              "set!",
+              "hits",
+              [
+                "number/add",
+                "hits",
+                1
+              ]
+            ]
           ]
         ],
-        ["return", "hits"]
+        [
+          "return",
+          "hits"
+        ]
       ]
     },
     {
       "name": "resolveBasedOnAncestor",
       "export": false,
       "params": [
-        ["experiment", "ExperimentSnapshot"],
-        ["ancestors", "readonly ExperimentSnapshot[]"]
+        [
+          "experiment",
+          "ExperimentSnapshot"
+        ],
+        [
+          "ancestors",
+          "readonly ExperimentSnapshot[]"
+        ]
       ],
       "returns": "{ readonly base: ExperimentSnapshot | undefined; readonly resolution: \"baseline\" | \"closest-ancestor\" | \"parent\" }",
       "runtimeOnly": true,
@@ -491,7 +1006,20 @@
         "begin",
         [
           "if",
-          ["not", ["=", [".", "experiment", "basedOn"], ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "experiment",
+                "basedOn"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "block",
             [
@@ -501,32 +1029,138 @@
                 ".call",
                 "ancestors",
                 "find",
-                ["lambda", ["a"], ["=", [".", "a", "id"], [".", "experiment", "basedOn"]]]
+                [
+                  "lambda",
+                  [
+                    "a"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "a",
+                      "id"
+                    ],
+                    [
+                      ".",
+                      "experiment",
+                      "basedOn"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              ["not", ["=", "explicitParent", ["undefined"]]],
-              ["return", { "base": "explicitParent", "resolution": ["as", ["quote", "parent"], "const"] }]
+              [
+                "not",
+                [
+                  "=",
+                  "explicitParent",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "base": "explicitParent",
+                  "resolution": [
+                    "as",
+                    [
+                      "quote",
+                      "parent"
+                    ],
+                    "const"
+                  ]
+                }
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["=", [".", "ancestors", "length"], 0],
-          ["return", { "base": ["undefined"], "resolution": ["as", ["quote", "baseline"], "const"] }]
+          [
+            "=",
+            [
+              ".",
+              "ancestors",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            {
+              "base": [
+                "undefined"
+              ],
+              "resolution": [
+                "as",
+                [
+                  "quote",
+                  "baseline"
+                ],
+                "const"
+              ]
+            }
+          ]
         ],
-        ["define", "expLines", [".call", [".", "experiment", "code"], "split", ["quote", "\n"]]],
-        ["let", "best", ["index", "ancestors", 0], "ExperimentSnapshot | undefined"],
-        ["let", "bestScore", -1],
+        [
+          "define",
+          "expLines",
+          [
+            ".call",
+            [
+              ".",
+              "experiment",
+              "code"
+            ],
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ],
+        [
+          "let",
+          "best",
+          [
+            "index",
+            "ancestors",
+            0
+          ],
+          "ExperimentSnapshot | undefined"
+        ],
+        [
+          "let",
+          "bestScore",
+          -1
+        ],
         [
           "for-of",
           "cand",
           "ancestors",
           [
             "if",
-            ["=", [".", "cand", "id"], [".", "experiment", "id"]],
-            ["continue"]
+            [
+              "=",
+              [
+                ".",
+                "cand",
+                "id"
+              ],
+              [
+                ".",
+                "experiment",
+                "id"
+              ]
+            ],
+            [
+              "continue"
+            ]
           ],
           [
             "define",
@@ -534,16 +1168,40 @@
             [
               "lineOverlapScore",
               "expLines",
-              [".call", [".", "cand", "code"], "split", ["quote", "\n"]]
+              [
+                ".call",
+                [
+                  ".",
+                  "cand",
+                  "code"
+                ],
+                "split",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ]
             ]
           ],
           [
             "if",
-            ["number/greaterThan", "score", "bestScore"],
+            [
+              "number/greaterThan",
+              "score",
+              "bestScore"
+            ],
             [
               "block",
-              ["set!", "bestScore", "score"],
-              ["set!", "best", "cand"]
+              [
+                "set!",
+                "bestScore",
+                "score"
+              ],
+              [
+                "set!",
+                "best",
+                "cand"
+              ]
             ]
           ]
         ],
@@ -554,10 +1212,33 @@
             "resolution": [
               "cond",
               [
-                ["=", "best", ["undefined"]],
-                ["as", ["quote", "baseline"], "const"]
+                [
+                  "=",
+                  "best",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "as",
+                  [
+                    "quote",
+                    "baseline"
+                  ],
+                  "const"
+                ]
               ],
-              ["else", ["as", ["quote", "closest-ancestor"], "const"]]
+              [
+                "else",
+                [
+                  "as",
+                  [
+                    "quote",
+                    "closest-ancestor"
+                  ],
+                  "const"
+                ]
+              ]
             ]
           }
         ]
@@ -568,51 +1249,203 @@
       "export": true,
       "doc": "Computes a line-level diff for an experiment against its recorded basedOn parent or closest ancestor rather than an unrelated baseline.",
       "params": [
-        ["experiment", "ExperimentSnapshot"],
-        ["ancestors", "readonly ExperimentSnapshot[]"]
+        [
+          "experiment",
+          "ExperimentSnapshot"
+        ],
+        [
+          "ancestors",
+          "readonly ExperimentSnapshot[]"
+        ]
       ],
       "returns": "BasedOnDiff",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "resolved", ["resolveBasedOnAncestor", "experiment", "ancestors"]],
-        ["define", "base", [".", "resolved", "base"]],
-        ["define", "expLines", [".call", [".", "experiment", "code"], "split", ["quote", "\n"]]],
+        [
+          "define",
+          "resolved",
+          [
+            "resolveBasedOnAncestor",
+            "experiment",
+            "ancestors"
+          ]
+        ],
+        [
+          "define",
+          "base",
+          [
+            ".",
+            "resolved",
+            "base"
+          ]
+        ],
+        [
+          "define",
+          "expLines",
+          [
+            ".call",
+            [
+              ".",
+              "experiment",
+              "code"
+            ],
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ],
         [
           "if",
-          ["=", "base", ["undefined"]],
+          [
+            "=",
+            "base",
+            [
+              "undefined"
+            ]
+          ],
           [
             "return",
             {
               "added": "expLines",
-              "baseId": ["null"],
-              "basedOn": ["??", [".", "experiment", "basedOn"], ["null"]],
-              "experimentId": [".", "experiment", "id"],
-              "removed": ["array/make"],
-              "resolution": [".", "resolved", "resolution"],
+              "baseId": [
+                "null"
+              ],
+              "basedOn": [
+                "??",
+                [
+                  ".",
+                  "experiment",
+                  "basedOn"
+                ],
+                [
+                  "null"
+                ]
+              ],
+              "experimentId": [
+                ".",
+                "experiment",
+                "id"
+              ],
+              "removed": [
+                "array/make"
+              ],
+              "resolution": [
+                ".",
+                "resolved",
+                "resolution"
+              ],
               "unchangedCount": 0
             }
           ]
         ],
-        ["define", "baseLines", [".call", [".", "base", "code"], "split", ["quote", "\n"]]],
-        ["define", "baseSet", ["new", "Set", "baseLines"]],
-        ["define", "expSet", ["new", "Set", "expLines"]],
+        [
+          "define",
+          "baseLines",
+          [
+            ".call",
+            [
+              ".",
+              "base",
+              "code"
+            ],
+            "split",
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "baseSet",
+          [
+            "new",
+            "Set",
+            "baseLines"
+          ]
+        ],
+        [
+          "define",
+          "expSet",
+          [
+            "new",
+            "Set",
+            "expLines"
+          ]
+        ],
         [
           "define",
           "added",
-          [".call", "expLines", "filter", ["lambda", ["line"], ["not", [".call", "baseSet", "has", "line"]]]]
+          [
+            ".call",
+            "expLines",
+            "filter",
+            [
+              "lambda",
+              [
+                "line"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "baseSet",
+                  "has",
+                  "line"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "removed",
-          [".call", "baseLines", "filter", ["lambda", ["line"], ["not", [".call", "expSet", "has", "line"]]]]
+          [
+            ".call",
+            "baseLines",
+            "filter",
+            [
+              "lambda",
+              [
+                "line"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "expSet",
+                  "has",
+                  "line"
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "define",
           "unchangedCount",
           [
             ".",
-            [".call", "expLines", "filter", ["lambda", ["line"], [".call", "baseSet", "has", "line"]]],
+            [
+              ".call",
+              "expLines",
+              "filter",
+              [
+                "lambda",
+                [
+                  "line"
+                ],
+                [
+                  ".call",
+                  "baseSet",
+                  "has",
+                  "line"
+                ]
+              ]
+            ],
             "length"
           ]
         ],
@@ -620,16 +1453,48 @@
           "return",
           {
             "added": "added",
-            "baseId": [".", "base", "id"],
-            "basedOn": ["??", [".", "experiment", "basedOn"], [".", "base", "id"]],
-            "experimentId": [".", "experiment", "id"],
+            "baseId": [
+              ".",
+              "base",
+              "id"
+            ],
+            "basedOn": [
+              "??",
+              [
+                ".",
+                "experiment",
+                "basedOn"
+              ],
+              [
+                ".",
+                "base",
+                "id"
+              ]
+            ],
+            "experimentId": [
+              ".",
+              "experiment",
+              "id"
+            ],
             "removed": "removed",
-            "resolution": [".", "resolved", "resolution"],
+            "resolution": [
+              ".",
+              "resolved",
+              "resolution"
+            ],
             "unchangedCount": "unchangedCount"
           }
         ]
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "reExports": [
+    {
+      "from": "@lionlang/core/logic/envelope",
+      "names": [
+        "canonicalJson"
+      ]
+    }
+  ]
 }

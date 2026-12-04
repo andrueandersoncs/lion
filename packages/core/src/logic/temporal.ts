@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
+import { expects, expectsField, logicError, mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
 import { optionsObjectError } from "@/logic/bmc";
@@ -418,7 +418,7 @@ const stepColumnsError = (caller: string, name: string) =>
   logicError(`${caller} step relation "${name}" must have 2 (from, to) or 3 (from, action, to) columns.`);
 
 const boolPredicateError = (label: string, value: unknown) =>
-  logicError(`${label} predicate must return true or false, but returned ${show(value)}.`);
+  mustReturn(`${label} predicate`, "true or false", value);
 
 const unaryRelationError = (label: string, rel: RelationInfo) =>
   logicError(`${label} relation "${rel.name}" must have 1 column, but has ${rel.columns.length}.`);
@@ -461,7 +461,7 @@ const readInitialStates = (database: LogicDatabase, init: unknown, caller: strin
   if (Array.isArray(init)) {
     return Effect.succeed(init);
   }
-  return logicError(`${caller} expects "init" to be an array of initial states or a 1-column relation, but found ${show(init)}.`);
+  return expectsField(caller, "init", "an array of initial states or a 1-column relation", init);
 };
 
 /** Reads `(from, action, to)` triples from a 2- or 3-column step relation. */
@@ -496,7 +496,7 @@ const makeSuccessorFn = (database: LogicDatabase, step: unknown, actions: readon
     return makeRelationSuccessorFn(database, rel, caller);
   }
   if ((typeof step) !== "function") {
-    return logicError(`${caller} expects "step" to be a function or a 2/3-column relation, but found ${show(step)}.`);
+    return expectsField(caller, "step", "a function or a 2/3-column relation", step);
   }
   if (actions !== undefined) {
     return (validateRefinesStepArity(caller, step, 2, "(state, action)")).pipe(Effect.as(((state: unknown) => Effect.gen(function* () {
@@ -510,7 +510,7 @@ const makeSuccessorFn = (database: LogicDatabase, step: unknown, actions: readon
   return out;
 }))));
   }
-  return Effect.succeed(((state: unknown) => Effect.flatMap(call(step, state), ((raw) => Array.isArray(raw) ? Effect.succeed(raw.map(normalizeTransitionItem)) : logicError(`${caller} step function without "actions" must return an array of transitions, but returned ${show(raw)}.`)))));
+  return Effect.succeed(((state: unknown) => Effect.flatMap(call(step, state), ((raw) => Array.isArray(raw) ? Effect.succeed(raw.map(normalizeTransitionItem)) : mustReturn(`${caller} step function without "actions"`, "an array of transitions", raw)))));
 };
 
 const readStringArrayOption = (obj: Record<string, unknown>, key: string, caller: string): Effect.Effect<readonly string[] | undefined, EvaluationError> => {
@@ -519,7 +519,7 @@ const readStringArrayOption = (obj: Record<string, unknown>, key: string, caller
   }
   const value = obj[key];
   if (!((Array.isArray(value) && value.every(((v) => (typeof v) === "string"))))) {
-    return logicError(`${caller} expects "${key}" to be an array of strings, but found ${show(value)}.`);
+    return expectsField(caller, key, "an array of strings", value);
   }
   return Effect.succeed(value);
 };
@@ -794,7 +794,7 @@ const makeAbstractStepChecker = (database: LogicDatabase, abstractSpec: Record<s
     return (aFrom: unknown, aTo: unknown) => Effect.succeed(allowed.has(`${valueKey(aFrom)}=>${valueKey(aTo)}`));
   }
   if ((typeof step) !== "function") {
-    return yield* logicError(`proof/refines expects abstract.step to be a predicate/step function or relation, but found ${show(step)}.`);
+    return yield* expects("proof/refines", "abstract.step to be a predicate/step function or relation", step);
   }
   if (actions !== undefined) {
     yield* validateRefinesStepArity("proof/refines abstract", step, 2, "(state, action)");
@@ -896,7 +896,7 @@ export const proveRefinement = (database: LogicDatabase, spec: unknown): Effect.
     return yield* logicError("proof/refines expects \"concrete\" and \"abstract\" spec objects.");
   }
   if ((typeof spec.map) !== "function") {
-    return yield* logicError(`proof/refines expects "map" to be a refinement mapping function, but found ${show(spec.map)}.`);
+    return yield* expectsField("proof/refines", "map", "a refinement mapping function", spec.map);
   }
   if (("vars" in spec.concrete) && (spec.concrete.vars !== undefined)) {
     return yield* proveSymbolicRefinement(database, spec.concrete, spec.abstract, spec.map);

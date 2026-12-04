@@ -14,6 +14,7 @@
 
 import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import { join } from "node:path";
+import { unquotedString as unquoteString } from "@lionlang/core/logic/terms";
 import { Effect } from "effect";
 import {
   buildLockReverseGraph as buildLockReverseGraphImpl,
@@ -167,21 +168,6 @@ const RULES = join(import.meta.dirname, "affected.json");
 /** The rules, as the forms of their program. */
 const rules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES, "utf8")) as unknown[]).slice(1);
-
-const unquoteString = (form: unknown): string | undefined => {
-  if (typeof form === "string") {
-    return form;
-  }
-  if (
-    Array.isArray(form) &&
-    form.length === 2 &&
-    form[0] === "quote" &&
-    typeof form[1] === "string"
-  ) {
-    return form[1];
-  }
-  return undefined;
-};
 
 /**
  * Root-level non-runtime metadata/lint/editor files (such as `biome.jsonc`)
@@ -527,3 +513,59 @@ export const pick = (
       });
     })
   );
+
+/** Partitions mutations for `bun run affected --check --changed-packages` into `inScope` vs `outOfScope`. */
+export const scopeMutationsToChangedPackages = <
+  M extends { readonly package?: string | undefined },
+>(
+  mutations: readonly M[],
+  changedFiles: readonly string[]
+): {
+  readonly changedPackages: readonly string[];
+  readonly inScope: readonly M[];
+  readonly outOfScope: readonly M[];
+} => {
+  const pkgs = new Set<string>();
+  for (const raw of changedFiles) {
+    const file = raw.replaceAll("\\", "/");
+    const parts = file.split("/");
+    if (file.startsWith("packages/") && parts[1]) {
+      pkgs.add(`packages/${parts[1]}`);
+    } else if (file.startsWith("specs/") && file.endsWith(".lion.json")) {
+      pkgs.add(
+        parts.length >= 3 && parts[1] ? `packages/${parts[1]}` : "packages/core"
+      );
+    }
+  }
+  const inScope = mutations.filter((m) => pkgs.has(packageFolder(m.package)));
+  const outOfScope = mutations.filter(
+    (m) => !pkgs.has(packageFolder(m.package))
+  );
+  return { changedPackages: [...pkgs].sort(), inScope, outOfScope };
+};
+
+/** Selects active mutations for `--check` (optionally `--changed-packages`) and formats the headline. */
+export const planCheckMutations = <
+  M extends { readonly name: string; readonly package?: string | undefined },
+>(
+  allMutations: readonly M[],
+  skipped: ReadonlyMap<string, readonly string[]>,
+  changedFiles?: readonly string[]
+): { readonly active: readonly M[]; readonly headline: string } => {
+  const scoped = changedFiles
+    ? scopeMutationsToChangedPackages(allMutations, changedFiles)
+    : undefined;
+  const active = scoped?.inScope ?? allMutations;
+  const outSkip = (scoped?.outOfScope ?? []).filter((m) =>
+    skipped.has(m.name)
+  ).length;
+  const actSkip = active.filter((m) => skipped.has(m.name)).length;
+  const note =
+    outSkip > 0
+      ? ` (${outSkip} untouched-package mutation(s) outside scope)`
+      : "";
+  return {
+    active,
+    headline: `${active.length - actSkip} of ${active.length} ${scoped ? "changed-package " : ""}mutations: every test they name is picked for their change.${note}`,
+  };
+};

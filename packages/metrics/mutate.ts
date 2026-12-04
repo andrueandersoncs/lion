@@ -29,7 +29,6 @@
 // The mutations are made in copies of the working tree under `out/`, as it
 // stood when the run began, uncommitted changes included. So the code can
 // be edited while this runs; what is edited meanwhile is not checked.
-import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
@@ -52,7 +51,7 @@ import {
 import { MUTATIONS } from "./src/mutations.ts";
 import { readMap } from "./src/reach.ts";
 import { readArguments } from "./src/report.ts";
-import { CORE, REPOSITORY } from "./src/sources.ts";
+import { CORE, gitLines as git, REPOSITORY } from "./src/sources.ts";
 
 export interface MutateCliOptions {
   readonly affected: boolean;
@@ -184,11 +183,6 @@ const ownMutation = (options: MutateCliOptions): Mutation | undefined => {
   const tests = options.tests?.split(",") ?? DEFAULT_TESTS;
   return { file, find, name: `${find} becomes ${replace}`, replace, tests };
 };
-
-const git = (...words: string[]) =>
-  spawnSync("git", words, { cwd: REPOSITORY, encoding: "utf8" })
-    .stdout.split("\n")
-    .filter((line) => line !== "");
 
 /**
  * The names of the mutations the changes since a commit can reach, by the

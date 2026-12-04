@@ -6,7 +6,7 @@
  */
 
 import { LogicError } from "@/errors/evaluation";
-import { add, ceiling, compare, divide, floor, floorDiv, fromRational, gcd, isNumber, isZero, lcm, type LionNumber, multiply, negate, ONE, ratio, type Rational, subtract, toRational, ZERO } from "@/numbers/exact";
+import { abs, add, ceiling, compare, divide, floor, floorDiv, fromRational, gcd, isNumber, isZero, lcm, type LionNumber, multiply, negate, ONE, ratio, type Rational, subtract, toRational, ZERO } from "@/numbers/exact";
 
 export interface Linear {
   readonly coefficients: ReadonlyMap<string, Rational>;
@@ -90,9 +90,6 @@ export const fromNumber = (value: LionNumber): Rational => {
   }
   return toRational(value);
 };
-
-const abs = (a: bigint) =>
-  a < 0n ? -(a) : a;
 
 /** A rational as the Lion number it is, in its one form. */
 export const toNumber = (a: Rational): LionNumber =>

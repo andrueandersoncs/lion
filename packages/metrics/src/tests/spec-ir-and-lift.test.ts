@@ -1,0 +1,443 @@
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Schema } from "effect";
+import { emitSpecJsonSchemaText, verifyLiftedSpec } from "../../extract.ts";
+import {
+  emitModuleRaw,
+  type LionModuleSpec,
+  SUPPORTED_SPEC_OPERATORS,
+} from "../extract-ts-core.ts";
+import {
+  buildSpecJsonSchema,
+  findBareUndefinedOrNullStrings,
+  findConstReassignments,
+  SPEC_SCHEMA_ALLOWED_KEYS,
+  SPECIAL_WALKER_HEADS,
+  validateSpecAst,
+  validateSpecSchema,
+} from "../spec-grammar-rules.ts";
+import { liftTypeScriptToSpec } from "../spec-lift.ts";
+
+const int = (minimum: number, maximum: number) =>
+  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
+
+const identArb = Arbitrary.schema(
+  Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,8}$/))
+);
+
+const OPTIONS = { arbitrary: { runs: 40 } };
+
+describe("Wave B: single-source Spec IR pre-emit static checks, --schema, and TS->Spec lifter", () => {
+  it.prop(
+    "findConstReassignments and validateSpecAst catch immutable define + set!, respect let shadowing, and flag dotted local literals and bare nullish strings",
+    {
+      fieldName: identArb,
+      fnName: identArb,
+      initVal: int(-50, 50),
+      localName: identArb,
+      nextVal: int(-50, 50),
+    },
+    ({ fieldName, fnName, initVal, localName, nextVal }) => {
+      const badConstBody = [
+        "begin",
+        ["define", localName, initVal],
+        ["set!", localName, nextVal],
+        ["return", localName],
+      ];
+      const constErrs = findConstReassignments(
+        badConstBody,
+        `function ${fnName}`
+      );
+      expect(constErrs.length).toBe(1);
+      expect(constErrs[0]).toContain(
+        `cannot reassign immutable const "${localName}"`
+      );
+      expect(constErrs[0]).toContain(`["let", "${localName}"`);
+
+      // Shadowing via `let` in an inner block is valid and never flagged
+      const shadowedLetBody = [
+        "begin",
+        ["define", localName, initVal],
+        ["block", ["let", localName, initVal], ["set!", localName, nextVal]],
+        ["return", localName],
+      ];
+      expect(
+        findConstReassignments(shadowedLetBody, `function ${fnName}`)
+      ).toEqual([]);
+
+      // validateSpecAst catches const reassignment, dotted-local literal, bare undefined/null, and bad theorem shapes
+      const badSpec = {
+        constants: [
+          {
+            export: true,
+            name: "LIMIT",
+            runtimeOnly: true,
+            type: "number",
+            value: initVal,
+          },
+        ],
+        description: "synthetic invalid spec",
+        functions: [
+          {
+            body: [
+              "begin",
+              ["define", localName, initVal],
+              ["set!", localName, nextVal],
+              ["define", "missingVal", "undefined"],
+              ["return", `${localName}.${fieldName}`],
+            ],
+            export: true,
+            name: fnName,
+            params: [["opt", "number | undefined", "null"]],
+            returns: "number | undefined",
+            runtimeOnly: true,
+          },
+        ],
+        module: "test-invalid-ir",
+        target: "packages/metrics/src/test-invalid-ir.ts",
+        theorems: [
+          {
+            claim: ["=", 1, 1],
+            name: "missing goal theorem",
+            vars: ["?x"],
+          },
+        ],
+        tier: "verified-kernel",
+      } as unknown as LionModuleSpec;
+
+      const errs = validateSpecAst(badSpec, new Map());
+      expect(
+        errs.some((e) => e.includes("cannot reassign immutable const"))
+      ).toBe(true);
+      expect(
+        errs.some((e) =>
+          e.includes(`bare dotted string "${localName}.${fieldName}"`)
+        )
+      ).toBe(true);
+      expect(errs.some((e) => e.includes('bare string "undefined"'))).toBe(
+        true
+      );
+      expect(errs.some((e) => e.includes('bare string "null"'))).toBe(true);
+      expect(errs.some((e) => e.includes('unknown theorem key "vars"'))).toBe(
+        true
+      );
+      expect(errs.some((e) => e.includes('unknown theorem key "claim"'))).toBe(
+        true
+      );
+      expect(
+        errs.some((e) =>
+          e.includes('prove theorem requires a non-empty array "goal"')
+        )
+      ).toBe(true);
+
+      // findBareUndefinedOrNullStrings flags unquoted strings and ignores ["quote", ...] and ["undefined"]/["null"]
+      expect(
+        findBareUndefinedOrNullStrings(
+          [
+            "array/make",
+            "undefined",
+            "null",
+            ["undefined"],
+            ["null"],
+            ["quote", "undefined"],
+          ],
+          "test"
+        ).length
+      ).toBe(2);
+    },
+    OPTIONS
+  );
+
+  it("buildSpecJsonSchema and --schema emit Draft 2020-12 JSON Schema covering every canonical section and operator", () => {
+    const schema = buildSpecJsonSchema();
+    expect(schema.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
+    expect(schema.$ref).toBe("#/$defs/module");
+    const defs = schema.$defs as Record<string, Record<string, unknown>>;
+    for (const section of Object.keys(SPEC_SCHEMA_ALLOWED_KEYS)) {
+      expect(defs[section]).toBeDefined();
+      expect(defs[section]?.additionalProperties).toBe(false);
+    }
+    expect(schema["x-supported-operators"]).toEqual(SUPPORTED_SPEC_OPERATORS);
+    const parsedCli = JSON.parse(emitSpecJsonSchemaText()) as Record<
+      string,
+      unknown
+    >;
+    expect(parsedCli.$schema).toBe(
+      "https://json-schema.org/draft/2020-12/schema"
+    );
+  });
+
+  it.prop(
+    "liftTypeScriptToSpec lifts typed TypeScript modules into schema-valid LionModuleSpec that compiles cleanly via emitModuleRaw",
+    {
+      base: int(1, 20),
+      fnName: identArb,
+      modSlug: identArb,
+      step: int(1, 10),
+    },
+    ({ base, fnName, modSlug, step }) => {
+      const tsSource = `
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+export const BASE_OFFSET: number = ${base};
+
+export const ${fnName} = (items: readonly number[], limit: number = ${step}): number => {
+  const kept: number[] = [];
+  let total = BASE_OFFSET;
+  for (const item of items) {
+    if (item > limit) {
+      total += item;
+      kept.push(item);
+    } else {
+      total += 1;
+    }
+  }
+  const pairs: readonly (readonly [number, number])[] = kept.map((v) => [v, v]);
+  const inspect = (x: unknown): boolean => typeof x === "number";
+  const labeled = [{ x: total, y: pairs.length }].map(({ x, y }) => \`\${x}:\${y}\`);
+  const sums = pairs.map(([a, b]) => a + b);
+  return labeled.length + sums.length + (inspect(total) ? total : 0);
+};
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
+        description: "Property lifted module",
+        moduleName: `lifted-${modSlug}`,
+        targetPath: `packages/metrics/src/lifted-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      expect(validateSpecSchema(spec)).toEqual([]);
+      expect(validateSpecAst(spec, new Map())).toEqual([]);
+
+      const emitted = emitModuleRaw(
+        spec,
+        `specs/metrics/lifted-${modSlug}.lion.json`,
+        []
+      );
+      expect(emitted).toContain("export interface Point");
+      expect(emitted).toContain(`export const BASE_OFFSET: number = ${base};`);
+      expect(emitted).toContain(`export const ${fnName} =`);
+      expect(emitted).toContain("const kept = [] as number[];");
+      expect(emitted).toContain("(x: unknown) =>");
+      expect(emitted).toContain("const x = __p0.x;");
+      expect(emitted).toContain("const y = __p0.y;");
+      expect(emitted).toContain("const a = __p0[0];");
+      expect(emitted).toContain("const b = __p0[1];");
+      expect(emitted).toContain("let total = BASE_OFFSET;");
+      expect(emitted).toContain("for (const item of items)");
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "liftTypeScriptToSpec handles destructuring across all 4 binding sites, typed empty collections, and passes verifyLiftedSpec fail-closed validation",
+    {
+      aVal: int(1, 50),
+      bVal: int(1, 50),
+      fnName: identArb,
+      modSlug: identArb,
+    },
+    ({ aVal, bVal, fnName, modSlug }) => {
+      const tsSource = `
+export interface PairInput {
+  readonly left: number;
+  readonly right?: number | undefined;
+  readonly meta: { readonly label: string };
+}
+
+export function ${fnName}(
+  { left, right = ${bVal}, meta: { label } }: PairInput,
+  [head, ...tail]: readonly number[]
+): number {
+  const { left: copyLeft } = { left: left + ${aVal} };
+  let [first, second = 0] = [head, tail.length];
+  const counts: Map<string, number> = new Map();
+  const seen: Set<string> = new Set();
+  const index: Record<string, number> = {};
+  const pairs: readonly (readonly [string, number])[] = [[label, copyLeft]];
+  for (const [key, val] of pairs) {
+    counts.set(key, val);
+    seen.add(key);
+    index[key] = val;
+  }
+  const items: readonly { readonly n: number }[] = [{ n: first }, { n: second }];
+  let sum = right;
+  for (const { n } of items) {
+    sum += n;
+  }
+  const mapped = items.map(({ n }: { readonly n: number }) => n + 1);
+  const hasKey = label in index;
+  const errNote = new Error(label) instanceof Error ? 1 : 0;
+  return sum + mapped.length + counts.size + seen.size + (hasKey ? errNote : 0);
+}
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
+        description: "All-sites destructuring property test",
+        moduleName: `destr-${modSlug}`,
+        targetPath: `packages/metrics/src/destr-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/destr-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      expect(verified.emitted).toBeDefined();
+
+      const code = verified.emitted ?? "";
+      // Top-level destructured params -> synthetic __p0, __p1 with defaults + nested + rest slice
+      expect(code).toContain(
+        `export function ${fnName}(__p0: PairInput, __p1: readonly number[]): number`
+      );
+      expect(code).toContain("const left = __p0.left;");
+      expect(code).toContain(`const right = __p0.right ?? ${bVal};`);
+      expect(code).toContain("const label = __d0.label;");
+      expect(code).toContain("const head = __p1[0];");
+      expect(code).toContain("const tail = __p1.slice(1);");
+      // Local const/let destructuring spliced directly into enclosing block (not inner-scoped!)
+      expect(code).toContain("const copyLeft = __d1.left;");
+      expect(code).toContain("let first = __d2[0];");
+      expect(code).toContain("let second = __d2[1] ?? 0;");
+      // Typed empty collections preserved via `as`
+      expect(code).toContain("new Map() as Map<string, number>");
+      expect(code).toContain("new Set() as Set<string>");
+      expect(code).toContain("as Record<string, number>");
+      // for-of destructuring (both array & object patterns)
+      expect(code).toContain("for (const __item3 of pairs)");
+      expect(code).toContain("const key = __item3[0];");
+      expect(code).toContain("const val = __item3[1];");
+      expect(code).toContain("for (const __item4 of items)");
+      expect(code).toContain("const n = __item4.n;");
+      // Typed destructured lambda parameter
+      expect(code).toContain("(__p0: { readonly n: number }) =>");
+
+      // Fail-closed check: corrupting the spec fails verifyLiftedSpec
+      const corrupted = {
+        ...spec,
+        functions: [
+          {
+            body: [
+              "begin",
+              ["define", "x", 1],
+              ["set!", "x", 2],
+              ["return", "x"],
+            ],
+            export: true,
+            name: "broken",
+            params: [],
+            returns: "number",
+            runtimeOnly: true,
+          },
+        ],
+      } as unknown as LionModuleSpec;
+      const failed = verifyLiftedSpec(
+        corrupted,
+        `specs/metrics/broken-${modSlug}.lion.json`
+      );
+      expect(failed.ok).toBe(false);
+      expect(
+        failed.errors.some((e) => e.includes("cannot reassign immutable const"))
+      ).toBe(true);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "validateSpecAst enforces uniform bare-global rejection across dot and call forms with zero SPECIAL_WALKERS/walkCallForm shadowing",
+    {
+      globalName: Arbitrary.schema(
+        Schema.Literals([
+          "Array",
+          "Buffer",
+          "JSON",
+          "Math",
+          "Object",
+          "Promise",
+        ] as const)
+      ),
+      methodName: identArb,
+      modSlug: identArb,
+    },
+    ({ globalName, methodName, modSlug }) => {
+      // Dot/method forms live exclusively in SPECIAL_WALKER_HEADS; ts/call and ts/call-t live in walkCallForm.
+      for (const dotHead of [".", "?.", ".call", "ts/opt-mcall"]) {
+        expect(SPECIAL_WALKER_HEADS.has(dotHead)).toBe(true);
+      }
+      for (const callHead of ["ts/call", "ts/call-t"]) {
+        expect(SPECIAL_WALKER_HEADS.has(callHead)).toBe(false);
+      }
+
+      const forms: readonly {
+        readonly expr: unknown;
+        readonly head: string;
+      }[] = [
+        { expr: [".", globalName, methodName], head: "." },
+        { expr: ["?.", globalName, methodName], head: "?." },
+        { expr: [".call", globalName, methodName], head: ".call" },
+        {
+          expr: ["ts/opt-mcall", globalName, methodName],
+          head: "ts/opt-mcall",
+        },
+        { expr: ["ts/call", globalName, 1], head: "ts/call" },
+        { expr: ["ts/call-t", globalName, "string", 1], head: "ts/call-t" },
+      ];
+      for (const { expr, head } of forms) {
+        const badSpec = {
+          description: "bare global parity check",
+          functions: [
+            {
+              body: ["return", expr],
+              export: true,
+              name: "probe",
+              params: [],
+              returns: "unknown",
+              runtimeOnly: true,
+            },
+          ],
+          module: `parity-${modSlug}`,
+          target: `packages/metrics/src/parity-${modSlug}.ts`,
+          theorems: [],
+          tier: "compiled-module",
+        } as unknown as LionModuleSpec;
+        const errs = validateSpecAst(badSpec, new Map());
+        expect(
+          errs.some(
+            (e) =>
+              e.includes(`bare global "${globalName}" in "${head}"`) &&
+              e.includes(`["global", "${globalName}"]`)
+          )
+        ).toBe(true);
+      }
+
+      // Wrapping with ["global", globalName] passes across all forms
+      const okSpec = {
+        description: "wrapped global parity check",
+        functions: [
+          {
+            body: [
+              "begin",
+              ["define", "a", [".", ["global", globalName], methodName]],
+              ["define", "b", [".call", ["global", globalName], methodName]],
+              ["define", "c", ["ts/call", ["global", globalName], "a", "b"]],
+              ["return", "c"],
+            ],
+            export: true,
+            name: "probeOk",
+            params: [],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: `parity-ok-${modSlug}`,
+        target: `packages/metrics/src/parity-ok-${modSlug}.ts`,
+        theorems: [],
+        tier: "compiled-module",
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(okSpec, new Map())).toEqual([]);
+    },
+    OPTIONS
+  );
+});

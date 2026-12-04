@@ -20,7 +20,7 @@ import { SqliteObjectStore } from "../../cli/src/storage.ts";
 import { type AgentRunnerKind, DEFAULT_AGENT_MODEL, DEFAULT_PRINT_TIMEOUT, resolveAgentBinary, runAgentPromptAsync } from "./agent-runner.ts";
 import { analyzeAgentFailures, type FailureAnalysisReport, type RolloutRecord, screenCheating, type TraceCommandRecord, type TraceEventRecord } from "./failure-analysis.ts";
 import { cleanGitEnv } from "./git-env.ts";
-import { type ClusterBootstrapResult, evaluateTostEquivalence, hierarchicalClusterBootstrap, holmBonferroniAdjust, pairedSignFlipPermutation, type PermutationResult, stratifiedCompare, type StratifiedComparisonResult, type StratifiedSetting, type TaskObservation, type TostEquivalenceResult, type WilcoxonResult, wilcoxonSignedRank } from "./harness-stats.ts";
+import { type ClusterBootstrapResult, evaluateTostEquivalence, hierarchicalClusterBootstrap, holmBonferroniAdjust, meanOf as meanNumbers, pairedSignFlipPermutation, type PermutationResult, stratifiedCompare, type StratifiedComparisonResult, type StratifiedSetting, type TaskObservation, type TostEquivalenceResult, type WilcoxonResult, wilcoxonSignedRank } from "./harness-stats.ts";
 import { type Lion, load } from "./lion.ts";
 import { openRepoBrain, queryWorkPreflight } from "./mcp-repo.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
@@ -273,17 +273,6 @@ export const scoreProcedureTrace = (trace: ProcedureTrace, baselineOverride: num
   const earlyAssumptionCatchRatio = trace.totalAssumptions <= 0 ? 1 : Math.min(1, Math.max(0, (trace.earlyAssumptionCatches / trace.totalAssumptions)));
   const parallelConflictRate = trace.totalParallelOps <= 0 ? 0 : Math.min(1, Math.max(0, (trace.parallelConflicts / trace.totalParallelOps)));
   return { afi, "costUsd": trace.costUsd, earlyAssumptionCatchRatio, hfi, "magnitude": trace.magnitude, normalizedTurns, parallelConflictRate, "passed": trace.passed, "queriedBeforeFirstEdit": trace.queriedBeforeFirstEdit, "taskId": trace.taskId, "tokens": trace.tokens, "turns": trace.turns };
-};
-
-const meanNumbers = (values: readonly number[]): number => {
-  if (values.length === 0) {
-    return 0;
-  }
-  let sum = 0;
-  for (const v of values) {
-    sum += v;
-  }
-  return sum / values.length;
 };
 
 /** Aggregates a suite of ProcedureTraces across magnitude tiers into overall and per-magnitude procedure metrics. */

@@ -18,11 +18,13 @@ import {
   type Picked,
   packageFolder,
   pick,
+  planCheckMutations,
   type Reached,
   type ReachMap,
   readWorkingTreeEntry,
 } from "./affected.ts";
 import {
+  changedFilesForPackageScope,
   filterMutationsForCheckScope,
   sumSeconds as seconds,
   selectCheckMutations,
@@ -81,7 +83,7 @@ import {
   readRawMap,
   testFiles,
 } from "./reach.ts";
-import { CORE, REPOSITORY } from "./sources.ts";
+import { CORE, gitLines as git, REPOSITORY } from "./sources.ts";
 import {
   isSpilledIndexFresh,
   loadSpilledReachIndex,
@@ -111,11 +113,6 @@ export const formatAffectedTimingSummary = formatAffectedTimingSummaryImpl;
 export const canonicalCheckKey = canonicalCheckKeyImpl;
 
 const SPINE_DIR = join(REPOSITORY, "out/reach/spine");
-
-const git = (...words: string[]) =>
-  spawnSync("git", words, { cwd: REPOSITORY, encoding: "utf8" })
-    .stdout.split("\n")
-    .filter((line) => line !== "");
 
 /** Maps any changed `specs/*.lion.json` file to its declared generated target `.ts` path. */
 export const expandSpecTargets = (files: readonly string[]): string[] => {
@@ -597,10 +594,7 @@ const detectLiveMerge = ():
   const headCheck = spawnSync(
     "git",
     ["rev-parse", "--verify", "-q", "MERGE_HEAD"],
-    {
-      cwd: REPOSITORY,
-      encoding: "utf8",
-    }
+    { cwd: REPOSITORY, encoding: "utf8" }
   );
   if (headCheck.status !== 0) {
     return undefined;
@@ -610,14 +604,18 @@ const detectLiveMerge = ():
     cwd: REPOSITORY,
     encoding: "utf8",
   });
-  if (baseCheck.status !== 0) {
-    return undefined;
-  }
-  const mergeBase = baseCheck.stdout.trim();
-  return mergeHead.length > 0 && mergeBase.length > 0
-    ? { mergeBase, mergeHead }
-    : undefined;
+  const mergeBase = baseCheck.status === 0 ? baseCheck.stdout.trim() : "";
+  return mergeHead && mergeBase ? { mergeBase, mergeHead } : undefined;
 };
+
+const readLiveMergeSets = (mergeBase: string, mergeHead: string) =>
+  classifyMergeFiles({
+    headToWt: git("diff", "--name-only", "HEAD"),
+    mergeBaseToHead: git("diff", "--name-only", mergeBase, "HEAD"),
+    mergeBaseToMergeHead: git("diff", "--name-only", mergeBase, mergeHead),
+    mergeHeadToWt: git("diff", "--name-only", mergeHead),
+    untracked: git("ls-files", "--others", "--exclude-standard"),
+  });
 
 /** Builds the 3-way merge changes + `MergeSpec` for an active merge commit. */
 const buildMergeChanges = (
@@ -635,13 +633,7 @@ const buildMergeChanges = (
   };
   readonly spec: MergeSpec;
 } => {
-  const sets = classifyMergeFiles({
-    headToWt: git("diff", "--name-only", "HEAD"),
-    mergeBaseToHead: git("diff", "--name-only", mergeBase, "HEAD"),
-    mergeBaseToMergeHead: git("diff", "--name-only", mergeBase, mergeHead),
-    mergeHeadToWt: git("diff", "--name-only", mergeHead),
-    untracked: git("ls-files", "--others", "--exclude-standard"),
-  });
+  const sets = readLiveMergeSets(mergeBase, mergeHead);
   const conflictFiles = expandSpecTargets(sets.conflict);
   const headFiles = expandSpecTargets(sets.head);
   const otherFiles = expandSpecTargets(sets.other);
@@ -848,6 +840,24 @@ export const validateAffectedArgs = (
   return undefined;
 };
 
+const resolveScopedMutations = (
+  options: AffectedCliOptions
+): readonly Mutation[] => {
+  if (options.check && options.changedPackages) {
+    const scopedFiles = changedFilesForPackageScope(options.against, {
+      changedSince,
+      classifyLiveMerge: readLiveMergeSets,
+      detectLiveMerge,
+      expandSpecTargets,
+      mergeBaseMain: () => git("merge-base", "main", "HEAD")[0] || "HEAD",
+    });
+    return planCheckMutations(MUTATIONS, new Map(), scopedFiles).active;
+  }
+  return selectCheckMutations(options, MUTATIONS, () =>
+    changedSince(options.against ?? "HEAD")
+  );
+};
+
 /** Executes `bun run affected` with parsed CLI flags. */
 export const runAffectedCli = async (
   options: AffectedCliOptions
@@ -906,9 +916,7 @@ export const runAffectedCli = async (
   }
   const byFunctions = map.tests.some((t) => t.functions !== undefined);
   const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
-  const scopedMutations = selectCheckMutations(options, MUTATIONS, () =>
-    changedSince(options.against ?? "HEAD")
-  );
+  const scopedMutations = resolveScopedMutations(options);
   // Keep filterMutationsForCheckScope directly referenced for static probe traceability.
   const checked = filterMutationsForCheckScope(scopedMutations, undefined).map(
     (mutation) =>

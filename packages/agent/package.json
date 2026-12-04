@@ -21,6 +21,7 @@
     "@ai-sdk/fireworks": "^3.0.102",
     "@ai-sdk/subquadratic": "^3.0.0",
     "@lionlang/core": "workspace:*",
+    "@lionlang/rex": "workspace:*",
     "@opentui/core": "^0.1.107",
     "ai": "^7.0.187",
     "effect": "catalog:",

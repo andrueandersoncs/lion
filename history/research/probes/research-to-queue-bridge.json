@@ -1,0 +1,45 @@
+[
+  {
+    "area": "metrics",
+    "case": "research-roadmap-query",
+    "program": [
+      "begin",
+      ["define", "k", ["repo/files", "packages/metrics/src/research-promote-kernel.ts"]],
+      ["define", "m", ["repo/files", "packages/metrics/src/research-promote.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "k"], 0],
+            ["number/greaterThan", ["array/length", "m"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "research-promote-to-calm-queue",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/metrics/src/research-runner.ts"]],
+      ["define", "p", ["repo/read", "packages/metrics/src/research-promote.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "r", "promoteRoadmapCandidatesToQueue"],
+            ["string/includes", "r", "loadResearchRoadmap"],
+            ["string/includes", "p", "enqueueWorkTask"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

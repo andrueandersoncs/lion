@@ -9,12 +9,12 @@
 import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
-import type { LogicDatabase } from "@/logic/database";
+import { invalidateDatabaseModel, type LogicDatabase } from "@/logic/database";
 import { type Tuple, TupleSet } from "@/logic/model";
 import { type ObjectStore, ObjectStoreBlockStore, readJsonObject, writeJsonObject } from "@/logic/object-store";
 import { type BlockCacheStats, type BlockStore, buildProllyTree, CachedBlockStore, getProllyEntry, MemoryBlockStore, type ProllyEntry, type ProllyOptions, type ProllyRoot, readProllyEntries, scanProllyRange } from "@/logic/prolly";
 import { clampCompactionThreshold, clampLiveWeight, clampMaxCachedBlocks, clampMemtableLimit, retractWeightDelta, shouldCompactRuns, shouldFlushMemtable, zoneContainsPoint, zoneMayOverlap, zsetWeightStep } from "@/logic/spine-kernel";
-import { getOrSet, valueKey } from "@/logic/terms";
+import { getOrSet, projectKey, valueKey } from "@/logic/terms";
 import { isNumber, toNearest } from "@/numbers/exact";
 
 export interface SpineEntry {
@@ -162,9 +162,6 @@ const decodeRow = (raw: string): Effect.Effect<
   return { "key": parsed.k, "tuple": decoded as Tuple, "weight": parsed.w };
 });
 
-const projectKey = (positions: readonly number[], tuple: Tuple): string =>
-  valueKey(positions.map(((pos) => tuple[pos])));
-
 const mergeWeight = (acc: Map<string, MemRow>, key: string, tuple: Tuple, delta: number): void => {
   const existing = acc.get(key);
   if (existing === undefined) {
@@ -181,11 +178,6 @@ const mergeEncodedEntries = (entries: readonly ProllyEntry[], acc: Map<string, M
     mergeWeight(acc, decoded.key, decoded.tuple, decoded.weight);
   }
 });
-
-const invalidateDatabaseModel = (database: LogicDatabase): void => {
-  database.model = undefined;
-  database.goals.clear();
-};
 
 const requireRelationRows = (database: LogicDatabase, relationName: string): Effect.Effect<TupleSet, LogicError> => {
   const rows = database.facts.get(relationName);

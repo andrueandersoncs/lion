@@ -42,6 +42,8 @@ import {
   type FairSemaphoreOptions,
   isLoopbackHost,
   mapTagToErrorCode,
+  readBody,
+  readOptionalJson,
   toErrorBody,
 } from "./admission.ts";
 import {
@@ -52,6 +54,7 @@ import {
   LionRuntimeSession,
 } from "./mcp.ts";
 import { TenantHost } from "./tenants.ts";
+import { buildRexCallbackCommit } from "./ui-commands.ts";
 
 const DIGITS_ONLY_RE = /^\d+$/;
 const TENANT_ROUTE_PREFIX = "/v1/tenants/";
@@ -121,68 +124,6 @@ export interface RunningLionServer {
   readonly tenantHost?: TenantHost;
   readonly url: string;
 }
-
-const readBody = (
-  req: http.IncomingMessage,
-  maxBodyBytes: number
-): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const contentLengthHeader = req.headers["content-length"];
-    if (typeof contentLengthHeader === "string") {
-      const declared = Number(contentLengthHeader);
-      if (Number.isFinite(declared) && declared > maxBodyBytes) {
-        req.resume();
-        reject(
-          new ApiError({
-            code: "payload_too_large",
-            details: { contentLength: declared, maxBodyBytes },
-            message: `Request body (${declared} bytes) exceeds maxBodyBytes (${maxBodyBytes}).`,
-          })
-        );
-        return;
-      }
-    }
-    const chunks: Buffer[] = [];
-    let totalBytes = 0;
-    let rejected = false;
-    req.on("data", (chunk: Buffer) => {
-      if (rejected) {
-        return;
-      }
-      totalBytes += chunk.byteLength;
-      if (totalBytes > maxBodyBytes) {
-        rejected = true;
-        req.resume();
-        reject(
-          new ApiError({
-            code: "payload_too_large",
-            details: { maxBodyBytes, receivedBytes: totalBytes },
-            message: `Request body exceeds maxBodyBytes (${maxBodyBytes}).`,
-          })
-        );
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on("end", () => {
-      if (!rejected) {
-        resolve(Buffer.concat(chunks).toString("utf8"));
-      }
-    });
-    req.on("error", (err) => {
-      if (!rejected) {
-        reject(err);
-      }
-    });
-  });
-
-const readOptionalJson = async (
-  req: http.IncomingMessage,
-  maxBodyBytes: number
-): Promise<Record<string, unknown>> => {
-  const raw = (await readBody(req, maxBodyBytes)).trim();
-  return raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
-};
 
 const sendJson = (
   res: http.ServerResponse,
@@ -782,15 +723,33 @@ const handlePostRoute = async (
     }
     case "/v1/compact":
       return handleCompactPostRoute(session, req, res, ctx);
-    case "/v1/clone": {
-      const body = JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
-        readonly prefix: string;
-      };
-      await handleEffect(res, ctx, session.cloneStore(body.prefix));
+    case "/v1/clone":
+      await handleEffect(
+        res,
+        ctx,
+        session.cloneStore(
+          (
+            JSON.parse(await readBody(req, ctx.maxBodyBytes)) as {
+              readonly prefix: string;
+            }
+          ).prefix
+        )
+      );
       return true;
-    }
     case "/v1/watch":
       await handleWatchRoute(session, req, res, ctx);
+      return true;
+    case "/rex/callback":
+      await handleEffect(
+        res,
+        ctx,
+        session.commit(
+          buildRexCallbackCommit(
+            ctx.requestId,
+            await readOptionalJson(req, ctx.maxBodyBytes)
+          )
+        )
+      );
       return true;
     case "/v1/mcp": {
       const rpc = JSON.parse(
@@ -800,14 +759,9 @@ const handlePostRoute = async (
       if (response === undefined) {
         res.writeHead(204, { ...CORS_HEADERS, "x-request-id": ctx.requestId });
         res.end();
-        return true;
+      } else {
+        sendJson(res, 200, response, ctx.requestId);
       }
-      res.writeHead(200, {
-        ...CORS_HEADERS,
-        "content-type": "application/json; charset=utf-8",
-        "x-request-id": ctx.requestId,
-      });
-      res.end(JSON.stringify(response));
       return true;
     }
     default:

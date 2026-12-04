@@ -7,9 +7,7 @@
     {
       "from": "@lionlang/ui/types",
       "typeNames": [
-        "UiChild",
-        "UiNode",
-        "UiProps"
+        "UiNode"
       ]
     },
     {
@@ -18,85 +16,18 @@
         "LiveServerSnapshot",
         "LiveServerStateSnapshot"
       ]
+    },
+    {
+      "from": "./ui-helpers",
+      "names": [
+        "ui"
+      ]
     }
   ],
   "interfaces": {
     "OntologyTabUiState": "{\n  readonly answerQuestion: string;\n  readonly joinFrom: string;\n  readonly joinTo: string;\n  readonly ossieImportYaml: string;\n  readonly searchQuery: string;\n  readonly showOssieImport: boolean;\n}"
   },
   "functions": [
-    {
-      "name": "ui",
-      "export": false,
-      "params": [
-        [
-          "kind",
-          "UiNode[\"$ui\"]"
-        ],
-        [
-          "props",
-          "UiProps"
-        ],
-        [
-          "...children",
-          "readonly (UiChild | null | undefined | false)[]"
-        ]
-      ],
-      "returns": "UiNode",
-      "runtimeOnly": true,
-      "body": {
-        "$ui": "kind",
-        "children": [
-          ".call",
-          "children",
-          "filter",
-          [
-            "lambda",
-            [
-              [
-                "c",
-                ""
-              ]
-            ],
-            [
-              "and",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "c",
-                    [
-                      "null"
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    "c",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "c",
-                  false
-                ]
-              ]
-            ],
-            "c is UiChild"
-          ]
-        ],
-        "props": "props"
-      }
-    },
     {
       "name": "buildOntologyTabUi",
       "export": true,

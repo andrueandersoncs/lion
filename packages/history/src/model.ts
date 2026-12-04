@@ -20,7 +20,7 @@ import {
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
-import { saveDatabase } from "@lionlang/core/logic/snapshot";
+import { formatSnapshot, saveDatabase } from "@lionlang/core/logic/snapshot";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { publishedOf, readHistory } from "./git.ts";
@@ -44,20 +44,6 @@ const SOURCE = /\.src\.json$/;
 
 const readJson = (path: string): unknown =>
   JSON.parse(readFileSync(path, "utf8")) as unknown;
-
-/** One form per line and one fact per line, as `lion --database` saves. */
-export const formatSnapshot = (program: readonly unknown[]) => {
-  const [head, ...forms] = program;
-  const lines = forms.map((form) =>
-    Array.isArray(form) && form[0] === "fact"
-      ? `["fact",\n    ${form
-          .slice(1)
-          .map((fact) => JSON.stringify(fact))
-          .join(",\n    ")}]`
-      : JSON.stringify(form)
-  );
-  return `[${JSON.stringify(head)}${lines.map((line) => `,\n  ${line}`).join("")}]\n`;
-};
 
 /** A finding of the research: an assumption, and the evidence against it. */
 export interface Finding {

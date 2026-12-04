@@ -14,6 +14,8 @@
     {
       "from": "@/errors/evaluation",
       "names": [
+        "expects",
+        "expectsText",
         "logicError",
         "takes"
       ]
@@ -83,8 +85,7 @@
       "names": [
         "isGoal",
         "LogicForm",
-        "logicFunction",
-        "show"
+        "logicFunction"
       ]
     },
     {
@@ -207,27 +208,7 @@
             "proof/sensitivity",
             1,
             "a goal",
-            [
-              "lambda",
-              [
-                "goal"
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "proof/sensitivity expects a goal or boolean, but found "
-                ],
-                [
-                  "show",
-                  "goal"
-                ],
-                [
-                  "quote",
-                  "."
-                ]
-              ]
-            ],
+            "a goal or boolean",
             [
               "lambda",
               [
@@ -268,27 +249,7 @@
               2
             ],
             "a goal and optional options",
-            [
-              "lambda",
-              [
-                "goal"
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "proof/prove expects a goal or boolean, but found "
-                ],
-                [
-                  "show",
-                  "goal"
-                ],
-                [
-                  "quote",
-                  "."
-                ]
-              ]
-            ],
+            "a goal or boolean",
             [
               "lambda",
               [
@@ -346,27 +307,7 @@
             "proof/bounds",
             2,
             "a numeric expression and a goal",
-            [
-              "lambda",
-              [
-                "goal"
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "proof/bounds expects a goal, but found "
-                ],
-                [
-                  "show",
-                  "goal"
-                ],
-                [
-                  "quote",
-                  "."
-                ]
-              ]
-            ],
+            "a goal",
             [
               "lambda",
               [
@@ -405,27 +346,7 @@
             "proof/optimize",
             3,
             "a direction, a numeric objective, and a goal",
-            [
-              "lambda",
-              [
-                "goal"
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "proof/optimize expects a goal, but found "
-                ],
-                [
-                  "show",
-                  "goal"
-                ],
-                [
-                  "quote",
-                  "."
-                ]
-              ]
-            ],
+            "a goal",
             [
               "lambda",
               [
@@ -478,19 +399,10 @@
                           "kv",
                           "preError",
                           [
-                            "template",
-                            [
-                              "quote",
-                              "proof/optimize expects \"min\" or \"max\" as direction, but found "
-                            ],
-                            [
-                              "show",
-                              "direction"
-                            ],
-                            [
-                              "quote",
-                              "."
-                            ]
+                            "expectsText",
+                            "proof/optimize",
+                            "\"min\" or \"max\" as direction",
+                            "direction"
                           ]
                         ]
                       ]
@@ -568,7 +480,10 @@
           [
             "withDb",
             "proveLiveness",
-            "a liveness specification object"
+            [
+              "specOf",
+              "a liveness"
+            ]
           ]
         ],
         [
@@ -577,7 +492,10 @@
           [
             "withDb",
             "proveRefinement",
-            "a refinement specification object"
+            [
+              "specOf",
+              "a refinement"
+            ]
           ]
         ],
         [
@@ -586,7 +504,10 @@
           [
             "withDb",
             "proveInductiveInvariant",
-            "an inductive invariant specification object"
+            [
+              "specOf",
+              "an inductive invariant"
+            ]
           ]
         ],
         [
@@ -595,7 +516,10 @@
           [
             "withDb",
             "proveBoundedModelCheck",
-            "a bounded model checking specification object"
+            [
+              "specOf",
+              "a bounded model checking"
+            ]
           ]
         ],
         [
@@ -605,7 +529,10 @@
             "takes",
             1,
             "runSimplifier",
-            "a rewrite specification object"
+            [
+              "specOf",
+              "a rewrite"
+            ]
           ]
         ],
         [
@@ -635,7 +562,10 @@
             "takes",
             1,
             "runCalcProof",
-            "a calc proof specification object"
+            [
+              "specOf",
+              "a calc proof"
+            ]
           ]
         ],
         [
@@ -645,7 +575,10 @@
             "takes",
             1,
             "validateTrace",
-            "a trace validation specification object"
+            [
+              "specOf",
+              "a trace validation"
+            ]
           ]
         ],
         [
@@ -678,7 +611,10 @@
           [
             "withDb",
             "proveTransport",
-            "a proof transport specification object"
+            [
+              "specOf",
+              "a proof transport"
+            ]
           ]
         ],
         [
@@ -687,7 +623,10 @@
           [
             "withDb",
             "proveLaws",
-            "an algebraic law specification object"
+            [
+              "specOf",
+              "an algebraic law"
+            ]
           ]
         ],
         [
@@ -696,13 +635,33 @@
           [
             "withDb",
             "verifyFunction",
-            "a graduated verification specification object"
+            [
+              "specOf",
+              "a graduated verification"
+            ]
           ]
         ]
       ]
     }
   ],
   "functions": [
+    {
+      "name": "specOf",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "kind",
+        " specification object"
+      ]
+    },
     {
       "name": "withDb",
       "export": false,
@@ -769,8 +728,8 @@
           "string"
         ],
         [
-          "goalError",
-          "(goal: unknown) => string"
+          "goalKind",
+          "string"
         ],
         [
           "extract",
@@ -843,11 +802,10 @@
                   [
                     "return",
                     [
-                      "logicError",
-                      [
-                        "goalError",
-                        "goal"
-                      ]
+                      "expects",
+                      "formName",
+                      "goalKind",
+                      "goal"
                     ]
                   ]
                 ]

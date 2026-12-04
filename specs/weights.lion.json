@@ -26,9 +26,11 @@
     {
       "from": "@/logic/compile",
       "names": [
+        "compilable",
         "headsOf",
         "isPlainRule",
-        "makesValues"
+        "makesValues",
+        "planLiterals"
       ],
       "typeNames": [
         "CompiledRule",
@@ -48,15 +50,6 @@
       ]
     },
     {
-      "from": "@/logic/maintain",
-      "names": [
-        "readingOf"
-      ],
-      "typeNames": [
-        "Use"
-      ]
-    },
-    {
       "from": "@/logic/model",
       "names": [
         "addNet",
@@ -73,20 +66,21 @@
         "justify",
         "keeping",
         "keyColumns",
-        "MAX_LATTICE_ROUNDS",
         "matchValues",
+        "MAX_LATTICE_ROUNDS",
         "NO_VARS",
         "occurs",
         "plainRow",
         "plainTuple",
+        "registerRowDeriver",
         "rewriteInventedUnknowns",
         "rowProblem",
         "rowsOf",
         "selectsAlone",
         "splitNet",
         "startingFacts",
-        "TupleSet",
         "tupleOf",
+        "TupleSet",
         "tupleSetOf"
       ],
       "typeNames": [
@@ -111,9 +105,9 @@
     {
       "from": "@/logic/terms",
       "names": [
-        "Atom",
         "addMapSet",
         "answerKey",
+        "Atom",
         "callsOf",
         "compareValues",
         "getMapMap",
@@ -124,6 +118,8 @@
         "LogicValue",
         "LogicVariable",
         "memoWeak",
+        "mentioned",
+        "ownVariables",
         "patternParts",
         "pushMap",
         "sameValue",
@@ -177,7 +173,9 @@
     "private:Place": "{\n  readonly index: number;\n  readonly name: string | undefined;\n}",
     "private:Batch": "{\n  readonly ids: Map<string, Set<Tuple>>;\n  readonly rows: Map<string, TupleSet>;\n}",
     "private:Moved": "{\n  /** Each changed relation with the rows it lost beside the ones it has. */\n  readonly ever: (name: string) => Rows | undefined;\n  readonly gained: Batch;\n  readonly lost: Batch;\n  /** Each changed relation as it was before the change. */\n  readonly was: (name: string) => Rows | undefined;\n}",
-    "Kept": "{\n  /** The row's candidates by level, lowest first. */\n  readonly candidates: readonly (readonly [number, number])[];\n  readonly from: number;\n  /** The first, in sort order, of the relations of the row's group. */\n  readonly group: string;\n  readonly key: string;\n  readonly relation: string;\n  readonly seen: number;\n  readonly tuple: Tuple;\n  readonly until: number;\n}"
+    "Kept": "{\n  /** The row's candidates by level, lowest first. */\n  readonly candidates: readonly (readonly [number, number])[];\n  readonly from: number;\n  /** The first, in sort order, of the relations of the row's group. */\n  readonly group: string;\n  readonly key: string;\n  readonly relation: string;\n  readonly seen: number;\n  readonly tuple: Tuple;\n  readonly until: number;\n}",
+    "Use": "{\n  /**\n   * True when the goal stands in a question: then a row the relation gains\n   * changes what the rule gave, as a row it loses does.\n   */\n  readonly asked: boolean;\n  /** Where the goal stands in `body`. */\n  readonly at: number;\n  /**\n   * The goal, then what the rule's body matches and tests without asking:\n   * an answer that another change has ended is still found. Undefined when\n   * that cannot be ordered to run, so the goal cannot be followed.\n   */\n  readonly body: readonly Literal[] | undefined;\n  readonly relation: string;\n}",
+    "private:Reading": "{\n  /** The relations it mentions other than in a relation goal. */\n  readonly loose: ReadonlySet<string>;\n  readonly uses: readonly Use[];\n}"
   },
   "types": {
     "private:Some": "Entry | Entry[]",
@@ -445,6 +443,437 @@
           ],
           "ReadonlySet<string>"
         ]
+      ]
+    },
+    {
+      "name": "fresh",
+      "export": false,
+      "mutable": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": 0
+    },
+    {
+      "name": "readingOf",
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "(rule: CompiledRule) => Reading",
+      "value": [
+        "memoWeak",
+        [
+          "lambda",
+          [
+            "rule"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "plain",
+              [
+                "new",
+                "Map<Literal, Literal>"
+              ]
+            ],
+            [
+              "for-of",
+              "literal",
+              [
+                ".",
+                "rule",
+                "body"
+              ],
+              [
+                "if",
+                [
+                  "instanceof",
+                  "literal",
+                  "Atom"
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "plain",
+                    "set",
+                    "literal",
+                    [
+                      "relaxed",
+                      "literal"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "asks",
+                      "literal"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      ".call",
+                      "plain",
+                      "set",
+                      "literal",
+                      "literal"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "skeleton",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".call",
+                    "plain",
+                    "values"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "uses",
+              [
+                "array/make"
+              ],
+              "Use[]"
+            ],
+            [
+              "define",
+              "goals",
+              [
+                "new",
+                "Map<string, number>"
+              ]
+            ],
+            [
+              "define",
+              "count",
+              [
+                "lambda",
+                [
+                  [
+                    "goal",
+                    "Atom"
+                  ]
+                ],
+                [
+                  ".call",
+                  "goals",
+                  "set",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "goal",
+                      "relation"
+                    ],
+                    "name"
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "goals",
+                        "get",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "goal",
+                            "relation"
+                          ],
+                          "name"
+                        ]
+                      ],
+                      0
+                    ],
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "questions",
+              [
+                "lambda",
+                [
+                  [
+                    "term",
+                    "unknown"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "for-of",
+                    "goal",
+                    [
+                      "goalsIn",
+                      "term"
+                    ],
+                    [
+                      "count",
+                      "goal"
+                    ],
+                    [
+                      ".call",
+                      "uses",
+                      "push",
+                      [
+                        "use",
+                        "goal",
+                        "skeleton",
+                        true
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "literal",
+              [
+                ".",
+                "rule",
+                "body"
+              ],
+              [
+                "define",
+                "goal",
+                [
+                  "cond",
+                  [
+                    [
+                      "instanceof",
+                      "literal",
+                      "Atom"
+                    ],
+                    [
+                      ".call",
+                      "plain",
+                      "get",
+                      "literal"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "instanceof",
+                  "goal",
+                  "Atom"
+                ],
+                [
+                  "begin",
+                  [
+                    "count",
+                    "goal"
+                  ],
+                  [
+                    "define",
+                    "rest",
+                    [
+                      ".call",
+                      "skeleton",
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          "other"
+                        ],
+                        [
+                          "not",
+                          [
+                            "=",
+                            "other",
+                            "goal"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "uses",
+                    "push",
+                    [
+                      "use",
+                      "goal",
+                      "rest",
+                      false
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "as",
+                        "literal",
+                        "Atom"
+                      ],
+                      "args"
+                    ],
+                    "map",
+                    "questions"
+                  ]
+                ],
+                [
+                  "begin",
+                  [
+                    "questions",
+                    "literal"
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  "headsOf",
+                  "rule"
+                ],
+                "flatMap",
+                [
+                  "lambda",
+                  [
+                    "{ args }"
+                  ],
+                  "args",
+                  "",
+                  [
+                    "args"
+                  ]
+                ]
+              ],
+              "map",
+              "questions"
+            ],
+            [
+              "define",
+              "loose",
+              [
+                "new",
+                "Set<string>"
+              ]
+            ],
+            [
+              "for-of",
+              [
+                "destr",
+                "{ name }",
+                [
+                  "name"
+                ]
+              ],
+              [
+                ".call",
+                [
+                  "termsOf",
+                  "rule"
+                ],
+                "flatMap",
+                "mentioned"
+              ],
+              [
+                ".call",
+                "goals",
+                "set",
+                "name",
+                [
+                  "number/subtract",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "goals",
+                      "get",
+                      "name"
+                    ],
+                    0
+                  ],
+                  1
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/lessThan",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "goals",
+                      "get",
+                      "name"
+                    ],
+                    0
+                  ],
+                  0
+                ],
+                [
+                  "begin",
+                  [
+                    ".call",
+                    "loose",
+                    "add",
+                    "name"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "loose",
+                  "loose"
+                ],
+                [
+                  "kv",
+                  "uses",
+                  "uses"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "_rowDeriverRegistered",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "registerRowDeriver",
+        "deriveRows"
       ]
     }
   ],
@@ -18223,6 +18652,594 @@
         [
           "return",
           "out"
+        ]
+      ]
+    },
+    {
+      "name": "termsOf",
+      "doc": "The terms of a rule that can read relations: its body and its heads.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "rule",
+          "CompiledRule"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "array/make",
+        [
+          "spread",
+          [
+            ".",
+            "rule",
+            "body"
+          ]
+        ],
+        [
+          "spread",
+          [
+            ".call",
+            [
+              "headsOf",
+              "rule"
+            ],
+            "flatMap",
+            [
+              "lambda",
+              [
+                "{ args }"
+              ],
+              "args",
+              "",
+              [
+                "args"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "anything",
+      "doc": "A variable of its own, which fits any value.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "",
+      "body": [
+        "begin",
+        [
+          "assign",
+          "fresh",
+          "+=",
+          1
+        ],
+        [
+          "return",
+          [
+            "new",
+            "LogicVariable",
+            [
+              "template",
+              [
+                "quote",
+                "_any"
+              ],
+              "fresh"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "asks",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "number/greaterThan",
+        [
+          ".",
+          [
+            "mentioned",
+            "term"
+          ],
+          "length"
+        ],
+        0
+      ]
+    },
+    {
+      "name": "relaxed",
+      "doc": "A relation goal of a rule's body as a changed row is matched against it: an argument that asks a question fits any value, since what it asks may have changed too.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "goal",
+          "Atom"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "cond",
+        [
+          [
+            ".call",
+            [
+              ".",
+              "goal",
+              "args"
+            ],
+            "some",
+            "asks"
+          ],
+          [
+            "new",
+            "Atom",
+            [
+              ".",
+              "goal",
+              "relation"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "goal",
+                "args"
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  "arg"
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "asks",
+                      "arg"
+                    ],
+                    [
+                      "anything"
+                    ]
+                  ],
+                  [
+                    "else",
+                    "arg"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          "goal"
+        ]
+      ]
+    },
+    {
+      "name": "lifted",
+      "doc": "A relation goal that stands inside a question, as a goal of a body: its values and the variables the rule's body can bind stay, and everything else fits any value. `own` are the variables an `exists` around it keeps to itself.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "goal",
+          "Atom"
+        ],
+        [
+          "own",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "new",
+        "Atom",
+        [
+          ".",
+          "goal",
+          "relation"
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "goal",
+            "args"
+          ],
+          "map",
+          [
+            "lambda",
+            [
+              "arg"
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "instanceof",
+                  "arg",
+                  "LogicVariable"
+                ],
+                [
+                  "begin",
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [
+                        [
+                          "or",
+                          [
+                            ".",
+                            "arg",
+                            "anonymous"
+                          ],
+                          [
+                            ".call",
+                            "own",
+                            "has",
+                            [
+                              ".",
+                              "arg",
+                              "name"
+                            ]
+                          ]
+                        ],
+                        [
+                          "anything"
+                        ]
+                      ],
+                      [
+                        "else",
+                        "arg"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "cond",
+                  [
+                    [
+                      "or",
+                      [
+                        "instanceof",
+                        "arg",
+                        "LogicValue"
+                      ],
+                      [
+                        "asks",
+                        "arg"
+                      ]
+                    ],
+                    [
+                      "anything"
+                    ]
+                  ],
+                  [
+                    "else",
+                    "arg"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "goalsIn",
+      "doc": "The relation goals that stand in a term, however deep, each lifted.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "own",
+          "ReadonlySet<string>",
+          [
+            "new",
+            "Set"
+          ]
+        ]
+      ],
+      "returns": "Atom[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "instanceof",
+              "term",
+              "LogicValue"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "inner",
+          [
+            "cond",
+            [
+              [
+                "isForm",
+                "term",
+                "exists",
+                [
+                  "quote",
+                  "some"
+                ]
+              ],
+              [
+                "new",
+                "Set",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "own"
+                  ],
+                  [
+                    "spread",
+                    [
+                      "ownVariables",
+                      "term"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              "own"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "below",
+          [
+            ".call",
+            [
+              ".",
+              "term",
+              "read"
+            ],
+            "flatMap",
+            [
+              "lambda",
+              [
+                "part"
+              ],
+              [
+                "goalsIn",
+                "part",
+                "inner"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "instanceof",
+                "term",
+                "Atom"
+              ],
+              [
+                "array/make",
+                [
+                  "lifted",
+                  "term",
+                  "own"
+                ],
+                [
+                  "spread",
+                  "below"
+                ]
+              ]
+            ],
+            [
+              "else",
+              "below"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "ordered",
+      "doc": "A goal in front of some literals, ordered so each can run.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "goal",
+          "Atom"
+        ],
+        [
+          "rest",
+          "readonly Literal[]"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "compilable",
+        [
+          "lambda",
+          [],
+          [
+            "cond",
+            [
+              [
+                ".",
+                "goal",
+                "plain"
+              ],
+              [
+                "array/make",
+                "goal",
+                [
+                  "spread",
+                  [
+                    "planLiterals",
+                    "rest",
+                    [
+                      ".",
+                      "goal",
+                      "variables"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "planLiterals",
+                [
+                  "array/make",
+                  "goal",
+                  [
+                    "spread",
+                    "rest"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "use",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "goal",
+          "Atom"
+        ],
+        [
+          "rest",
+          "readonly Literal[]"
+        ],
+        [
+          "asked",
+          "boolean"
+        ]
+      ],
+      "returns": "Use",
+      "body": [
+        "begin",
+        [
+          "define",
+          "body",
+          [
+            "??",
+            [
+              "ordered",
+              "goal",
+              "rest"
+            ],
+            [
+              "ordered",
+              "goal",
+              [
+                ".call",
+                "rest",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "literal"
+                  ],
+                  [
+                    "instanceof",
+                    "literal",
+                    "Atom"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "asked",
+              "asked"
+            ],
+            [
+              "kv",
+              "at",
+              [
+                "??",
+                [
+                  "ts/opt-mcall",
+                  "body",
+                  "indexOf",
+                  "goal"
+                ],
+                0
+              ]
+            ],
+            [
+              "kv",
+              "body",
+              "body"
+            ],
+            [
+              "kv",
+              "relation",
+              [
+                ".",
+                [
+                  ".",
+                  "goal",
+                  "relation"
+                ],
+                "name"
+              ]
+            ]
+          ]
         ]
       ]
     }

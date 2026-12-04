@@ -6,6 +6,9 @@
  */
 
 import { createHash } from "node:crypto";
+import { canonicalJson } from "@lionlang/core/logic/envelope";
+
+export { canonicalJson } from "@lionlang/core/logic/envelope";
 
 export interface EvalKeyConfig {
   readonly dropped?: readonly string[];
@@ -62,20 +65,6 @@ export interface BasedOnDiff {
 export const EVAL_VERSION = "1";
 
 export const DEFAULT_INVARIANCE_SAMPLE_CAP = 2000;
-
-/** Deterministic JSON serialization with recursively sorted object keys. */
-export const canonicalJson = (value: unknown): string => {
-  if ((value === null) || ((typeof value) !== "object")) {
-    return JSON.stringify(value) ?? "null";
-  }
-  if (Array.isArray(value)) {
-    return `[${(value.map(((item) => canonicalJson(item)))).join(",")}]`;
-  }
-  const rec = value as Record<string, unknown>;
-  const keys = ((Object.keys(rec)).filter(((k) => rec[k] !== undefined))).sort();
-  const pairs = keys.map(((k) => `${JSON.stringify(k)}:${canonicalJson(rec[k])}`));
-  return `{${pairs.join(",")}}`;
-};
 
 /** Content-addressed SHA-256 comparability key over suite, evaluator definition, metric, split/seed, dropped/held-out items, and EVAL_VERSION. */
 export const evalKey = (config: EvalKeyConfig): string => {

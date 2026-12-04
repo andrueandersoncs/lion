@@ -1,0 +1,49 @@
+Lion + Rex host audit run at commit dac52884, 2026-12-04T16:21:31.217Z.
+
+== lion_head_audit
+{
+  "commit": "dac52884",
+  "timestamp": "2026-12-04T16:21:31.217Z",
+  "existing_osc7501_source_files": 0,
+  "existing_osc7577_source_files": 0,
+  "existing_rex_env_source_files": 0,
+  "core_node_io_import_files": 0,
+  "ui_has_opaque_island": true,
+  "ui_has_async_ports": true,
+  "repl_has_pan_zoom_semantic_graph": true,
+  "agent_has_shell_adapter": true,
+  "agent_has_cow_subagent_fork": true,
+  "agent_has_unsafe_tool_invariant": true,
+  "cli_has_serve_sse_mcp_gossip": true,
+  "cli_has_stdio_mcp": true,
+  "cli_has_rex_subcommand": false,
+  "rex_workspace_package_exists": false
+}
+
+== rex_live_api_audit
+{
+  "available": true,
+  "version_banner": "rex 1.0.1 | commit: fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0 | built: 2026-12-03T16:21:45Z | api: revision 31 (supports 0 to 31)",
+  "api_revision": 31,
+  "control_method_count": 74,
+  "block_creator_count": 3,
+  "block_creators": [
+    "com.superlogical.onboarding",
+    "com.superlogical.terminal",
+    "com.superlogical.tunnel"
+  ],
+  "terminal_block_method_count": 19,
+  "client_module_or_plugin_register_rpc_count": 0,
+  "has_data_connect": true,
+  "has_session_bootstrap": true,
+  "has_client_perform": true,
+  "has_client_set_script": true,
+  "has_terminal_format": true,
+  "has_terminal_program_status": true,
+  "has_terminal_write": true
+}
+
+== summary_lines
+Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.
+Lion foundations present at HEAD: ui_has_opaque_island=true, ui_has_async_ports=true, repl_has_pan_zoom_semantic_graph=true, agent_has_shell_adapter=true, agent_has_cow_subagent_fork=true, agent_has_unsafe_tool_invariant=true, cli_has_serve_sse_mcp_gossip=true, cli_has_stdio_mcp=true, cli_has_rex_subcommand=false, rex_workspace_package_exists=false.
+Live Rex Server (rex 1.0.1 | commit: fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0 | built: 2026-12-03T16:21:45Z | api: revision 31 (supports 0 to 31)) exposes 74 control API methods across API revision 31, 3 built-in block creators (com.superlogical.onboarding, com.superlogical.terminal, com.superlogical.tunnel), 19 terminal block methods, and 0 client module or third-party block plugin registration RPCs.

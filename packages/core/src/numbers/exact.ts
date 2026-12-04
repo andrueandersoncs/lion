@@ -18,7 +18,7 @@ type Rational = ExactRational;
 
 export type LionNumber = number | Exact;
 
-const abs = (a: bigint) =>
+export const abs = (a: bigint) =>
   a < 0n ? -(a) : a;
 
 /** The rational n / d, in lowest terms. */
@@ -113,6 +113,15 @@ export const toRational = (value: LionNumber): Rational => {
     READ.set(value, read);
   }
   return read;
+};
+
+/** Converts a Lion integer number to a bigint, or undefined if non-numeric or fractional. */
+export const toWholeBigInt = (value: unknown): bigint | undefined => {
+  if (!(isNumber(value))) {
+    return undefined;
+  }
+  const r = toRational(value);
+  return r.d === 1n ? r.n : undefined;
 };
 
 /** The digits of a decimal that count: those between its first and last nonzero ones. */

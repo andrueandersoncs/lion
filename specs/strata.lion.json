@@ -21,16 +21,19 @@
       "from": "@/logic/terms",
       "names": [
         "Atom",
-        "LogicValue",
         "buildOf",
         "isArgumentsOnly",
         "isForm",
+        "isObjectOrFn",
         "isPlainObject",
         "lambdaInfo",
+        "LogicValue",
         "memoWeak",
+        "mentioned",
         "pushMap",
         "relationOf",
-        "schemaOf"
+        "schemaOf",
+        "schemaParts"
       ],
       "typeNames": [
         "RelationInfo"
@@ -43,23 +46,6 @@
     "Stratum": "{\n  readonly members: ReadonlySet<string>;\n  readonly rules: readonly CompiledRule[];\n  /** True when the stratum contains recursion through `not` (3-valued WFS). */\n  readonly wellFounded: boolean;\n}"
   },
   "constants": [
-    {
-      "name": "NONE",
-      "export": false,
-      "type": "readonly RelationInfo[]",
-      "value": [
-        "array/make"
-      ]
-    },
-    {
-      "name": "HELD",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "weakmap/new",
-        "object, readonly RelationInfo[]"
-      ]
-    },
     {
       "name": "OPAQUE",
       "export": false,
@@ -126,174 +112,6 @@
       ]
     },
     {
-      "name": "schemaParts",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "term",
-          "unknown"
-        ]
-      ],
-      "returns": "readonly unknown[]",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "term"
-            ],
-            "function"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "named",
-              [
-                "schemaOf",
-                "term"
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "named",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "return",
-                [
-                  "??",
-                  [
-                    "?.",
-                    [
-                      "buildOf",
-                      "term"
-                    ],
-                    "args"
-                  ],
-                  "NONE"
-                ]
-              ]
-            ],
-            [
-              "return",
-              [
-                "cond",
-                [
-                  [
-                    "=",
-                    [
-                      ".",
-                      "named",
-                      "definition"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  "NONE"
-                ],
-                [
-                  "else",
-                  [
-                    "array/make",
-                    [
-                      ".",
-                      "named",
-                      "definition"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "value/array?",
-            "term"
-          ],
-          [
-            "return",
-            "term"
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "isPlainObject",
-                "term"
-              ],
-              [
-                "object/values",
-                "term"
-              ]
-            ],
-            [
-              "else",
-              "NONE"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "isObjectOrFn",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "term",
-          "unknown"
-        ]
-      ],
-      "returns": "term is object",
-      "body": [
-        "or",
-        [
-          "=",
-          [
-            "typeof",
-            "term"
-          ],
-          "function"
-        ],
-        [
-          "and",
-          [
-            "=",
-            [
-              "typeof",
-              "term"
-            ],
-            "object"
-          ],
-          [
-            "not",
-            [
-              "=",
-              "term",
-              [
-                "null"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "isInspectableData",
       "export": false,
       "runtimeOnly": true,
@@ -326,261 +144,6 @@
         [
           "isPlainObject",
           "term"
-        ]
-      ]
-    },
-    {
-      "name": "mention",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "term",
-          "unknown"
-        ],
-        [
-          "into",
-          "RelationInfo[]"
-        ],
-        [
-          "open?",
-          "Set<unknown>"
-        ]
-      ],
-      "returns": "void",
-      "body": [
-        "begin",
-        [
-          "define",
-          "relation",
-          [
-            "cond",
-            [
-              [
-                "instanceof",
-                "term",
-                "Atom"
-              ],
-              [
-                ".",
-                "term",
-                "relation"
-              ]
-            ],
-            [
-              "else",
-              [
-                "relationOf",
-                "term"
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              "relation",
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "array/push!",
-            "into",
-            "relation"
-          ]
-        ],
-        [
-          "if",
-          [
-            "instanceof",
-            "term",
-            "LogicValue"
-          ],
-          [
-            "begin",
-            [
-              "for-of",
-              "part",
-              [
-                ".",
-                "term",
-                "read"
-              ],
-              [
-                "mention",
-                "part",
-                "into",
-                "open"
-              ]
-            ],
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "isObjectOrFn",
-              "term"
-            ]
-          ],
-          [
-            "return"
-          ]
-        ],
-        [
-          "let",
-          "held",
-          [
-            "map/get",
-            "HELD",
-            "term"
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "held",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "isOpen",
-              [
-                "cond",
-                [
-                  [
-                    "=",
-                    "open",
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  false
-                ],
-                [
-                  "else",
-                  [
-                    "set/has?",
-                    "open",
-                    "term"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "parts",
-              [
-                "cond",
-                [
-                  "isOpen",
-                  "NONE"
-                ],
-                [
-                  "else",
-                  [
-                    "schemaParts",
-                    "term"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                [
-                  "array/length",
-                  "parts"
-                ],
-                0
-              ],
-              [
-                "return"
-              ]
-            ],
-            [
-              "define",
-              "found",
-              [
-                "array/make"
-              ],
-              "RelationInfo[]"
-            ],
-            [
-              "define",
-              "inside",
-              [
-                "??",
-                "open",
-                [
-                  "set/new",
-                  "unknown"
-                ]
-              ]
-            ],
-            [
-              "set/add!",
-              "inside",
-              "term"
-            ],
-            [
-              "for-of",
-              "part",
-              "parts",
-              [
-                "mention",
-                "part",
-                "found",
-                "inside"
-              ]
-            ],
-            [
-              "set!",
-              "held",
-              "found"
-            ],
-            [
-              "if",
-              [
-                "=",
-                "open",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "map/set!",
-                "HELD",
-                "term",
-                "held"
-              ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "found",
-          "held",
-          [
-            "array/push!",
-            "into",
-            "found"
-          ]
         ]
       ]
     },
@@ -886,38 +449,6 @@
         "term",
         [
           "set/new"
-        ]
-      ]
-    },
-    {
-      "name": "mentioned",
-      "doc": "The relations a term mentions, however deep.",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "term",
-          "unknown"
-        ]
-      ],
-      "returns": "readonly RelationInfo[]",
-      "body": [
-        "begin",
-        [
-          "define",
-          "found",
-          [
-            "array/make"
-          ],
-          "RelationInfo[]"
-        ],
-        [
-          "mention",
-          "term",
-          "found"
-        ],
-        [
-          "return",
-          "found"
         ]
       ]
     },
@@ -3093,6 +2624,14 @@
           ],
           7
         ]
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "mentioned"
       ]
     }
   ]

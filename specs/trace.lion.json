@@ -13,7 +13,9 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "logicError"
+        "expectsField",
+        "logicError",
+        "mustReturn"
       ]
     },
     {
@@ -153,17 +155,10 @@
             [
               "yield*",
               [
-                "logicError",
-                [
-                  "template",
-                  "label",
-                  " must return a boolean, but returned ",
-                  [
-                    "show",
-                    "out"
-                  ],
-                  "."
-                ]
+                "mustReturn",
+                "label",
+                "a boolean",
+                "out"
               ]
             ]
           ]
@@ -211,16 +206,11 @@
           [
             "return",
             [
-              "logicError",
-              [
-                "template",
-                "proof/trace expects \"trace\" to be a non-empty list of states, but found ",
-                [
-                  "show",
-                  "raw"
-                ],
-                "."
-              ]
+              "expectsField",
+              "proof/trace",
+              "trace",
+              "a non-empty list of states",
+              "raw"
             ]
           ]
         ],
@@ -357,16 +347,11 @@
           [
             "return",
             [
-              "logicError",
-              [
-                "template",
-                "proof/trace expects \"actions\" to be a non-empty record of transition predicates, but found ",
-                [
-                  "show",
-                  "raw"
-                ],
-                "."
-              ]
+              "expectsField",
+              "proof/trace",
+              "actions",
+              "a non-empty record of transition predicates",
+              "raw"
             ]
           ]
         ],
@@ -393,16 +378,11 @@
             [
               "return",
               [
-                "logicError",
-                [
-                  "template",
-                  "proof/trace expects \"actions\" to be a non-empty record of transition predicates, but found ",
-                  [
-                    "show",
-                    "fn"
-                  ],
-                  "."
-                ]
+                "expectsField",
+                "proof/trace",
+                "actions",
+                "a non-empty record of transition predicates",
+                "fn"
               ]
             ]
           ]
@@ -844,16 +824,11 @@
             [
               "yield*",
               [
-                "logicError",
-                [
-                  "template",
-                  "proof/trace expects \"init\" to be a function, but found ",
-                  [
-                    "show",
-                    "initFn"
-                  ],
-                  "."
-                ]
+                "expectsField",
+                "proof/trace",
+                "init",
+                "a function",
+                "initFn"
               ]
             ]
           ]

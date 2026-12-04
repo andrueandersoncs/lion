@@ -6,9 +6,10 @@
  */
 
 import { Effect, Exit } from "effect";
-import type { Environment } from "@/evaluation/environment";
+import { asWritten, type Environment, type Scope } from "@/evaluation/environment";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
+import type { LionExpressionType } from "@/schemas/lion-expression";
 
 interface Made {
   readonly before: Made | undefined;
@@ -16,6 +17,14 @@ interface Made {
 }
 
 export type Compiled = (environment: Environment, depth: number) => unknown;
+
+export type CompileFn = (expression: LionExpressionType, scope: Scope | undefined) => Compiled;
+
+export type ApplyInFn = (fn: unknown, args: readonly unknown[], callee: unknown, environment: Environment | undefined, depth: number | undefined) => unknown;
+
+let registeredCompile: CompileFn | undefined;
+
+let registeredApplyIn: ApplyInFn | undefined;
 
 /** The rest of an evaluation, as an Effect that makes its value. */
 export class Pending {
@@ -67,6 +76,32 @@ export const runAll = (nodes: readonly Compiled[], environment: Environment, dep
   }
   return before === undefined ? values : joined({ values, before });
 };
+
+/** Registers the root Lion expression compiler (breaks static circular imports with special-forms and base-forms). */
+export const registerCompiler = (fn: CompileFn): void => {
+  registeredCompile = fn;
+};
+
+/** Compiles a checked Lion expression in `scope` via the registered root compiler. */
+export const compile = (expression: LionExpressionType, scope: Scope | undefined): Compiled =>
+  ((registeredCompile as CompileFn))(expression, scope);
+
+/** Compiles each expression in the same scope. */
+export const compileAll = (expressions: readonly LionExpressionType[], scope: Scope | undefined): Compiled[] =>
+  expressions.map(((expression) => compile(expression, scope)));
+
+/** Registers `applyIn` from special-forms/function (breaks static circular import with special-forms/lambda). */
+export const registerApplyIn = (fn: ApplyInFn): void => {
+  registeredApplyIn = fn;
+};
+
+/** Dispatches a function call through the registered `applyIn` evaluator. */
+export const dispatchApplyIn = (fn: unknown, args: readonly unknown[], callee: unknown, environment: Environment | undefined, depth: number | undefined): unknown =>
+  ((registeredApplyIn as ApplyInFn))(fn, args, callee, environment, depth);
+
+/** Evaluates an expression in the scope of the evaluation. */
+export const evaluate = (expression: LionExpressionType): EvaluateResult =>
+  Effect.flatMap(Effect.service(LionEnvironmentService), ((environment) => toEffect((compile(expression, asWritten(environment)))(environment, 0))));
 
 /** How many calls deep compiled code goes on the JavaScript stack before a call starts again at the bottom of it. */
 export const DEEPEST = 100;

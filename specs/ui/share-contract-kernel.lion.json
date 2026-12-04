@@ -1,0 +1,158 @@
+{
+  "module": "ui-share-contract-kernel",
+  "target": "packages/ui/src/share-contract-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Single-source verified cross-runtime contract for zero-server #deflate-raw share fragments (format version, 16 KiB URL budget, and strict enum allowlist shared by @lionlang/cli, @lionlang/ui, and the compiled static viewer).",
+  "constants": [
+    {
+      "name": "SHARE_LINK_FORMAT",
+      "export": true,
+      "type": "number",
+      "value": 1
+    },
+    {
+      "name": "SHARE_LINK_MAX_BYTES",
+      "export": true,
+      "type": "number",
+      "value": 16384
+    }
+  ],
+  "functions": [
+    {
+      "name": "exceedsShareUrlBudget",
+      "export": true,
+      "doc": "Returns true iff a compressed base64url URL-fragment payload exceeds the 16 KiB cross-browser URL budget.",
+      "params": [["encodedBytes", "number"]],
+      "returns": "boolean",
+      "body": ["number/greaterThan", "encodedBytes", "SHARE_LINK_MAX_BYTES"]
+    },
+    {
+      "name": "isShareableFormatVersion",
+      "export": true,
+      "doc": "Returns true iff a decoded URL-fragment payload format version is supported by the zero-server viewer.",
+      "params": [["version", "number"]],
+      "returns": "boolean",
+      "body": ["=", "version", "SHARE_LINK_FORMAT"]
+    },
+    {
+      "name": "isValidShareWord",
+      "export": true,
+      "doc": "Canonical allowlist validator for enum fields (kind, presence, ch) in untrusted decoded zero-server URL-fragment payloads.",
+      "params": [
+        ["field", "string"],
+        ["value", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["=", "field", "kind"],
+          [
+            "or",
+            ["=", "value", "actor"],
+            ["=", "value", "service"],
+            ["=", "value", "job"],
+            ["=", "value", "store"],
+            ["=", "value", "channel"],
+            ["=", "value", "queue"],
+            ["=", "value", "external"],
+            ["=", "value", "library"],
+            ["=", "value", "ui"],
+            ["=", "value", "module"],
+            ["=", "value", "package"],
+            ["=", "value", "call"],
+            ["=", "value", "read"],
+            ["=", "value", "write"],
+            ["=", "value", "publish"],
+            ["=", "value", "consume"],
+            ["=", "value", "import"],
+            ["=", "value", "via"]
+          ]
+        ],
+        [
+          ["=", "field", "presence"],
+          [
+            "or",
+            ["=", "value", "built"],
+            ["=", "value", "observed"],
+            ["=", "value", "outside"],
+            ["=", "value", "planned"],
+            ["=", "value", "removed"]
+          ]
+        ],
+        [
+          ["=", "field", "ch"],
+          [
+            "or",
+            ["=", "value", "add"],
+            ["=", "value", "del"],
+            ["=", "value", "mod"],
+            ["=", "value", "same"]
+          ]
+        ],
+        ["else", false]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "exceedsShareUrlBudget strictly enforces the 16384-byte URL fragment ceiling",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?n", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThan", "?n", 16384],
+            ["=", ["exceedsShareUrlBudget", "?n"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "exceedsShareUrlBudget accepts all byte lengths at or below 16384",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?n", "value/integer?"]],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", "?n", 16384],
+            ["=", ["exceedsShareUrlBudget", "?n"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isShareableFormatVersion accepts only SHARE_LINK_FORMAT (1)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?v", "value/integer?"]],
+          [
+            "and",
+            ["not", ["=", "?v", 1]],
+            ["=", ["isShareableFormatVersion", "?v"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidShareWord accepts canonical words and rejects XSS payloads or unknown fields",
+      "goal": [
+        "and",
+        ["=", ["isValidShareWord", "kind", "service"], true],
+        ["=", ["isValidShareWord", "kind", "library"], true],
+        ["=", ["isValidShareWord", "presence", "observed"], true],
+        ["=", ["isValidShareWord", "presence", "planned"], true],
+        ["=", ["isValidShareWord", "ch", "add"], true],
+        ["=", ["isValidShareWord", "kind", "<script>"], false],
+        ["=", ["isValidShareWord", "ch", "javascript:alert(1)"], false],
+        ["=", ["isValidShareWord", "unknown", "service"], false]
+      ]
+    }
+  ]
+}

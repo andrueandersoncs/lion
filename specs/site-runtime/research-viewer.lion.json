@@ -5,6 +5,12 @@
   "description": "Lion Research Runs Viewer generator (docs/research.html) powered live by @lionlang/ui.",
   "imports": [
     {
+      "from": "node:crypto",
+      "names": [
+        "createHash"
+      ]
+    },
+    {
       "from": "node:fs",
       "names": [
         "existsSync",
@@ -43,6 +49,13 @@
       ]
     },
     {
+      "from": "./research-viewer-shards-kernel.ts",
+      "names": [
+        "selectInlineRunIds",
+        "shardFilenameForRun"
+      ]
+    },
+    {
       "from": "effect",
       "names": [
         "Effect"
@@ -78,6 +91,12 @@
       "names": [
         "GITHUB_REPO_URL"
       ]
+    },
+    {
+      "from": "@lionlang/ui/vdom",
+      "names": [
+        "escapeHtmlAttr"
+      ]
     }
   ],
   "types": {
@@ -89,7 +108,11 @@
     "ResearchRunEntry": "{\n  readonly badgeLabel: string;\n  readonly badgeTone: \"accent\" | \"muted\" | \"ok\" | \"warn\";\n  readonly baseline: string;\n  readonly builtCount: number;\n  readonly candidateCount: number;\n  readonly date: string;\n  readonly deferredCount: number;\n  readonly hasPageJson: boolean;\n  readonly id: string;\n  readonly liveProbeCount: number;\n  readonly liveVerifiedCandidates: number;\n  readonly question: string;\n  readonly readMinutes: number;\n  readonly searchText: string;\n  readonly sectionCount: number;\n  readonly sections: readonly ResearchSection[];\n  readonly sortOrder: number;\n  readonly sourcesNote: string;\n  readonly statusBucket: RunStatusBucket;\n  readonly steps: string;\n  readonly summary: string;\n  readonly supplementary: readonly ResearchSupplementaryDoc[];\n  readonly title: string;\n  readonly toBuildCount: number;\n  readonly topic: ResearchTopic;\n  readonly wordCount: number;\n}",
     "ResearchCorpus": "{\n  readonly candidates: readonly ResearchCandidateEntry[];\n  readonly claimCount: number;\n  readonly contradictionCount: number;\n  readonly liveProbeCount: number;\n  readonly runs: readonly ResearchRunEntry[];\n  readonly sourceCount: number;\n  readonly stepCount: number;\n  readonly totalBuiltCandidates: number;\n  readonly totalDeferredCandidates: number;\n  readonly totalToBuildCandidates: number;\n  readonly totalUniqueCandidates: number;\n}",
     "private:ResearchModelSnapshot": "{\n  readonly allCandidates: readonly {\n    readonly id: string;\n    readonly title: string;\n  }[];\n  readonly caveatRows: readonly {\n    readonly c: string;\n    readonly feature: string;\n    readonly kind: string;\n    readonly scope: string;\n  }[];\n  readonly claimCount: number;\n  readonly contradictionRows: readonly { readonly f: string }[];\n  readonly gateRows: readonly {\n    readonly c: string;\n    readonly feature: string;\n    readonly how: string;\n  }[];\n  readonly liveCandidateRows: readonly {\n    readonly c: string;\n    readonly f: string;\n    readonly pid: string;\n  }[];\n  readonly offersRows: readonly { readonly c: string; readonly f: string }[];\n  readonly passedRows: readonly {\n    readonly c: string;\n    readonly detail: string;\n    readonly reason: string;\n  }[];\n  readonly precedentRows: readonly {\n    readonly c: string;\n    readonly sys: string;\n  }[];\n  readonly rankRows: readonly { readonly c: string; readonly p: number }[];\n  readonly sourceCount: number;\n  readonly stageRows: readonly { readonly c: string; readonly s: number }[];\n  readonly toBuildRows: readonly { readonly c: string }[];\n  readonly verdictRows: readonly { readonly c: string; readonly v: string }[];\n  readonly weighedRows: readonly { readonly c: string; readonly r: string }[];\n}",
-    "BuildResearchPageOptions": "{\n  readonly corpus: ResearchCorpus;\n  readonly css: string;\n  readonly program: readonly unknown[];\n  readonly verification?: PublicArtifactVerificationBadge;\n}"
+    "ResearchViewerProgramOptions": "{\n  readonly inlineRunDocIds?: readonly string[];\n}",
+    "ResearchRunShard": "{\n  readonly bytes: number;\n  readonly content: string;\n  readonly filename: string;\n  readonly id: string;\n  readonly sha256: string;\n}",
+    "ResearchShardBundle": "{\n  readonly manifestJson: string;\n  readonly shards: readonly ResearchRunShard[];\n}",
+    "ResearchArtifactOutput": "{\n  readonly content: string;\n  readonly path: string;\n}",
+    "BuildResearchPageOptions": "{\n  readonly corpus: ResearchCorpus;\n  readonly css: string;\n  readonly program: readonly unknown[];\n  readonly shardBaseUrl?: string | undefined;\n  readonly verification?: PublicArtifactVerificationBadge | undefined;\n}"
   },
   "constants": [
     {
@@ -4648,12 +4671,89 @@
       ]
     },
     {
+      "name": "buildResearchRunShards",
+      "export": true,
+      "doc": "Builds deterministic per-run JSON shards and a SHA-256 manifest so docs/research.html can switch to lazy run-detail loading cleanly above threshold.",
+      "params": [
+        [
+          "corpus",
+          "ResearchCorpus"
+        ]
+      ],
+      "returns": "ResearchShardBundle",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "shards", ["as", ["array/make"], "ResearchRunShard[]"]],
+        ["define", "manifestEntries", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        [
+          "for-of",
+          "r",
+          [".", "corpus", "runs"],
+          [
+            "block",
+            ["define", "filename", ["shardFilenameForRun", [".", "r", "id"]]],
+            ["if", ["=", [".", "filename", "length"], 0], ["continue"]],
+            [
+              "define",
+              "content",
+              [
+                "string/concat",
+                [
+                  ".call",
+                  ["global", "JSON"],
+                  "stringify",
+                  {
+                    "baseline": [".", "r", "baseline"],
+                    "id": [".", "r", "id"],
+                    "sections": [".", "r", "sections"],
+                    "sourcesNote": [".", "r", "sourcesNote"],
+                    "supplementary": [".", "r", "supplementary"]
+                  }
+                ],
+                ["quote", "\n"]
+              ]
+            ],
+            ["define", "sha256", [".call", [".call", ["ts/call", "createHash", ["quote", "sha256"]], "update", "content", ["quote", "utf8"]], "digest", ["quote", "hex"]]],
+            ["define", "bytes", [".call", ["global", "Buffer"], "byteLength", "content", ["quote", "utf8"]]],
+            [".call", "shards", "push", { "bytes": "bytes", "content": "content", "filename": "filename", "id": [".", "r", "id"], "sha256": "sha256" }],
+            [".call", "manifestEntries", "push", { "bytes": "bytes", "filename": "filename", "id": [".", "r", "id"], "sha256": "sha256" }]
+          ]
+        ],
+        [
+          "define",
+          "manifestJson",
+          [
+            "string/concat",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              {
+                "entries": "manifestEntries",
+                "runCount": [".", "shards", "length"],
+                "version": 1
+              },
+              null,
+              2
+            ],
+            ["quote", "\n"]
+          ]
+        ],
+        ["return", { "manifestJson": "manifestJson", "shards": "shards" }]
+      ]
+    },
+    {
       "name": "buildResearchViewerProgram",
       "export": true,
       "params": [
         [
           "corpus",
           "ResearchCorpus"
+        ],
+        [
+          "options",
+          "ResearchViewerProgramOptions = {}"
         ]
       ],
       "returns": "readonly unknown[]",
@@ -4684,6 +4784,8 @@
             ]
           ]
         ],
+        ["define", "inlineIds", [".", "options", "inlineRunDocIds"]],
+        ["define", "inlineSet", ["cond", ["inlineIds", ["new", "Set<string>", "inlineIds"]], ["else", null]]],
         [
           "define",
           "runMetaFacts",
@@ -4812,14 +4914,19 @@
         ],
         [
           "define",
+          "docRuns",
+          [
+            "cond",
+            ["inlineSet", [".call", [".", "corpus", "runs"], "filter", ["lambda", [["r", "ResearchRunEntry"]], [".call", "inlineSet", "has", [".", "r", "id"]]]]],
+            ["else", [".", "corpus", "runs"]]
+          ]
+        ],
+        [
+          "define",
           "runDocFacts",
           [
             ".call",
-            [
-              ".",
-              "corpus",
-              "runs"
-            ],
+            "docRuns",
             "map",
             [
               "lambda",
@@ -11759,7 +11866,7 @@
                                     "ui/kv"
                                   ],
                                   {
-                                    "columns": 4,
+                                    "columns": 2,
                                     "items": [
                                       "array/make",
                                       [
@@ -15383,67 +15490,6 @@
       ]
     },
     {
-      "name": "escapeHtml",
-      "export": false,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        [
-          ".call",
-          [
-            ".call",
-            [
-              ".call",
-              "text",
-              "replaceAll",
-              [
-                "quote",
-                "&"
-              ],
-              [
-                "quote",
-                "&amp;"
-              ]
-            ],
-            "replaceAll",
-            [
-              "quote",
-              "<"
-            ],
-            [
-              "quote",
-              "&lt;"
-            ]
-          ],
-          "replaceAll",
-          [
-            "quote",
-            ">"
-          ],
-          [
-            "quote",
-            "&gt;"
-          ]
-        ],
-        "replaceAll",
-        [
-          "quote",
-          "\""
-        ],
-        [
-          "quote",
-          "&quot;"
-        ]
-      ]
-    },
-    {
       "name": "buildResearchPageHtml",
       "export": true,
       "params": [
@@ -15546,7 +15592,7 @@
                       ],
                       [
                         "ts/call",
-                        "escapeHtml",
+                        "escapeHtmlAttr",
                         [
                           "??",
                           [
@@ -15715,6 +15761,42 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "buildResearchArtifactOutputs",
+      "export": true,
+      "doc": "Produces docs/research.html (and per-run JSON shards + manifest under docs/research-shards/ whenever sharded is true).",
+      "params": [
+        ["options", "BuildResearchPageOptions"],
+        ["docsDir", "string"],
+        ["sharded", "boolean"]
+      ],
+      "returns": "readonly ResearchArtifactOutput[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "corpus", [".", "options", "corpus"]],
+        ["define", "out", ["as", ["array/make"], "ResearchArtifactOutput[]"]],
+        [
+          "if",
+          ["not", "sharded"],
+          [
+            "block",
+            [".call", "out", "push", { "content": ["buildResearchPageHtml", "options"], "path": ["ts/call", "join", "docsDir", ["quote", "research.html"]] }],
+            ["return", "out"]
+          ]
+        ],
+        ["define", "allIds", [".call", [".", "corpus", "runs"], "map", ["lambda", [["r", "ResearchRunEntry"]], [".", "r", "id"]]]],
+        ["define", "firstId", ["??", ["?.", ["index", [".", "corpus", "runs"], 0], "id"], ["quote", ""]]],
+        ["define", "inlineIds", ["selectInlineRunIds", "allIds", "firstId", true]],
+        ["define", "shardedProgram", ["buildResearchViewerProgram", "corpus", { "inlineRunDocIds": "inlineIds" }]],
+        ["define", "bundle", ["buildResearchRunShards", "corpus"]],
+        ["define", "shardsDir", ["ts/call", "join", "docsDir", ["quote", "research-shards"]]],
+        [".call", "out", "push", { "content": ["buildResearchPageHtml", { "corpus": "corpus", "css": [".", "options", "css"], "program": "shardedProgram", "shardBaseUrl": ["quote", "./research-shards/"], "verification": [".", "options", "verification"] }], "path": ["ts/call", "join", "docsDir", ["quote", "research.html"]] }],
+        [".call", "out", "push", { "content": [".", "bundle", "manifestJson"], "path": ["ts/call", "join", "shardsDir", ["quote", "manifest.json"]] }],
+        ["for-of", "shard", [".", "bundle", "shards"], [".call", "out", "push", { "content": [".", "shard", "content"], "path": ["ts/call", "join", "shardsDir", [".", "shard", "filename"]] }]],
+        ["return", "out"]
       ]
     }
   ],

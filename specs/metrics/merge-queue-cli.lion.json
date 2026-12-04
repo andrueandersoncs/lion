@@ -77,6 +77,12 @@
       "names": [
         "REPOSITORY"
       ]
+    },
+    {
+      "from": "./agent-runner.ts",
+      "names": [
+        "clampWorkerConcurrency as clampMergeWindow"
+      ]
     }
   ],
   "interfaces": {
@@ -97,43 +103,8 @@
   ],
   "functions": [
     {
-      "name": "clampMergeWindow",
-      "doc": "Clamps a requested speculative merge-queue window into [1, 16].",
-      "export": true,
-      "params": [
-        [
-          "windowSize",
-          "number"
-        ]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [
-          [
-            "number/lessThan",
-            "windowSize",
-            1
-          ],
-          1
-        ],
-        [
-          [
-            "number/greaterThan",
-            "windowSize",
-            16
-          ],
-          16
-        ],
-        [
-          "else",
-          "windowSize"
-        ]
-      ]
-    },
-    {
       "name": "gitExec",
-      "export": false,
+      "export": true,
       "params": [
         [
           "cwd",
@@ -1867,60 +1838,60 @@
                         "baseSha",
                         "currentTargetSha"
                       ],
+                      [
+                        "try",
                         [
-                          "try",
+                          "begin",
                           [
-                            "begin",
+                            "define",
+                            "res",
                             [
-                              "define",
-                              "res",
+                              "ts/await",
                               [
-                                "ts/await",
-                                [
-                                  "validateBatchInWorktree",
-                                  "repoRoot",
-                                  "wtDir",
-                                  "baseSha",
-                                  "batch",
-                                  "options",
-                                  "validatedShas"
-                                ]
+                                "validateBatchInWorktree",
+                                "repoRoot",
+                                "wtDir",
+                                "baseSha",
+                                "batch",
+                                "options",
+                                "validatedShas"
                               ]
-                            ],
-                            [
-                              "cleanupDetachedWorktree",
-                              "repoRoot",
-                              "wtDir"
-                            ],
-                            [
-                              "return",
-                              "res"
                             ]
                           ],
-                          "err",
                           [
-                            "block",
-                            [
-                              "cleanupDetachedWorktree",
-                              "repoRoot",
-                              "wtDir"
-                            ],
-                            [
-                              "return",
-                              {
-                                "error": [
-                                  "ts/call",
-                                  [
-                                    "global",
-                                    "String"
-                                  ],
-                                  "err"
+                            "cleanupDetachedWorktree",
+                            "repoRoot",
+                            "wtDir"
+                          ],
+                          [
+                            "return",
+                            "res"
+                          ]
+                        ],
+                        "err",
+                        [
+                          "block",
+                          [
+                            "cleanupDetachedWorktree",
+                            "repoRoot",
+                            "wtDir"
+                          ],
+                          [
+                            "return",
+                            {
+                              "error": [
+                                "ts/call",
+                                [
+                                  "global",
+                                  "String"
                                 ],
-                                "ok": false
-                              }
-                            ]
+                                "err"
+                              ],
+                              "ok": false
+                            }
                           ]
                         ]
+                      ]
                     ]
                   ],
                   [
@@ -2731,44 +2702,12 @@
       ]
     }
   ],
-  "theorems": [
+  "theorems": [],
+  "reExports": [
     {
-      "name": "clampMergeWindow always bounds speculative batch window inside [1, 16]",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            "?w"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?w",
-              "value/integer?"
-            ],
-            [
-              "or",
-              [
-                "number/lessThan",
-                [
-                  "clampMergeWindow",
-                  "?w"
-                ],
-                1
-              ],
-              [
-                "number/greaterThan",
-                [
-                  "clampMergeWindow",
-                  "?w"
-                ],
-                16
-              ]
-            ]
-          ]
-        ]
+      "from": "./agent-runner.ts",
+      "names": [
+        "clampWorkerConcurrency as clampMergeWindow"
       ]
     }
   ]

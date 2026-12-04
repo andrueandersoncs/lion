@@ -1,0 +1,125 @@
+[
+  {
+    "area": "host",
+    "case": "jaz-stage3-agent-host-loc-reclaimed",
+    "program": [
+      "begin",
+      ["define", "specFiles", ["repo/files", "specs/agent/*.lion.json"]],
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "rtLines", ["array/length", ["string/split", "rt", "\n"]]],
+      ["define", "bound", ["repo/read", "policy/invariants/outer-host-boundary.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specFiles", "specs/agent/tool-and-status-helpers.lion.json"],
+            ["string/includes", "rt", "./tool-and-status-helpers.ts"],
+            ["number/lessThan", "rtLines", 2750],
+            ["not", ["string/includes", "bound", "[\"package_host_loc_ceiling\", \"agent\", 4300]"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "jaz-stage3-tui-replay-helpers-commands",
+    "program": [
+      "begin",
+      ["define", "tui", ["repo/read", "packages/agent/src/agent.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "tui", "\"/helpers\""],
+            ["string/includes", "tui", "\"/subagents\""],
+            ["string/includes", "tui", "\"/replay\""]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "jaz-stage3-test-determinism-and-hook-guards",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants/*.json"]],
+      ["define", "specFiles", ["repo/files", "specs/metrics/*.lion.json"]],
+      ["define", "testFiles", ["repo/files", "packages/metrics/src/tests/*.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invFiles", "policy/invariants/test-determinism-guards.json"],
+            ["array/includes?", "specFiles", "specs/metrics/policy-test-determinism-guards.lion.json"],
+            ["array/includes?", "testFiles", "packages/metrics/src/tests/policy-test-determinism-guards.test.ts"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "jaz-stage3-jaz-eval-cli-and-live-provider",
+    "program": [
+      "begin",
+      ["define", "specFiles", ["repo/files", "specs/metrics/*.lion.json"]],
+      ["define", "rootPkg", ["repo/read", "package.json"]],
+      ["define", "metricsPkg", ["repo/read", "packages/metrics/package.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specFiles", "specs/metrics/jaz-eval-cli.lion.json"],
+            ["array/includes?", "specFiles", "specs/metrics/jaz-eval-entry.lion.json"],
+            ["string/includes", "rootPkg", "\"jaz-eval\""],
+            ["string/includes", "metricsPkg", "\"jaz-eval\""]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "jaz-stage3-live-empirical-eval-recorded",
+    "program": [
+      "begin",
+      ["define", "sources", ["repo/files", "research/sources/*.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "sources", "research/sources/jaz-live-eval-2026-12-04.json"],
+            [
+              "begin",
+              ["define", "raw", ["repo/read", "research/sources/jaz-live-eval-2026-12-04.json"]],
+              [
+                "and",
+                ["string/includes", "raw", "\"live\": true"],
+                ["string/includes", "raw", "\"farRecall\""],
+                ["string/includes", "raw", "\"metaOptimize\""],
+                ["string/includes", "raw", "\"totalCostUsd\""]
+              ]
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

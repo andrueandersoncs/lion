@@ -14,7 +14,6 @@ import {
 import {
   axisMatchesLock,
   boxContainsBox,
-  boxesOverlap,
   chamferCutSize,
   clampNumber,
   computeFitScale,
@@ -31,6 +30,7 @@ import {
 } from "../circuit-scene.ts";
 import { createUiSession } from "../index.ts";
 import { lowerUiToVNode } from "../lower-ui.ts";
+import { boxesOverlap } from "../oracle-physics-kernel.ts";
 import type { UiNode } from "../types.ts";
 
 const int = (minimum: number, maximum: number) =>

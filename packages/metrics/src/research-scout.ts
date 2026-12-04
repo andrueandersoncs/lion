@@ -286,7 +286,9 @@ export const harvestDiscoveryChannels = async (options: ScoutHarvestOptions): Pr
     await sleepFn((minGap - (now - prev)));
   }
   hostLastCall.set(host, Date.now());
-  const resp = await fetchFn(url, { "headers": { "user-agent": "lion-research-scout/1.0" } });
+  const s2Key = process.env["SEMANTIC_SCHOLAR_API_KEY"];
+  const headers = (host === "api.semanticscholar.org") && s2Key ? { "user-agent": "lion-research-scout/1.0", "x-api-key": s2Key } : { "user-agent": "lion-research-scout/1.0" };
+  const resp = await fetchFn(url, { headers });
   if (!(resp.ok)) {
     throw new Error(`HTTP ${resp.status} for ${url}`);
   }
@@ -327,7 +329,7 @@ export const harvestDiscoveryChannels = async (options: ScoutHarvestOptions): Pr
         }
         if (ch === "openalex") {
           {
-            const txt = await throttledFetchText(`https://api.openalex.org/works?filter=primary_topic.field.id:17&sort=publication_date:desc&per-page=${limit}`);
+            const txt = await throttledFetchText(`https://api.openalex.org/works?filter=primary_topic.subfield.id:1702|1706|1709|1710|1712&sort=publication_date:desc&per-page=${limit}`);
             const data = JSON.parse(txt) as { readonly results?: readonly Record<string, unknown>[] };
             for (const w of data.results || []) {
               {
@@ -376,7 +378,7 @@ export const harvestDiscoveryChannels = async (options: ScoutHarvestOptions): Pr
         }
         if (ch === "github") {
           {
-            const txt = await throttledFetchText(`https://api.github.com/search/repositories?q=topic:datalog+OR+topic:formal-verification+OR+topic:local-first&sort=updated&per_page=${limit}`);
+            const txt = await throttledFetchText(`https://api.github.com/search/repositories?q=datalog+OR+formal-verification+OR+local-first&sort=updated&per_page=${limit}`);
             const data = JSON.parse(txt) as { readonly items?: readonly Record<string, unknown>[] };
             for (const repo of data.items || []) {
               {
@@ -385,6 +387,53 @@ export const harvestDiscoveryChannels = async (options: ScoutHarvestOptions): Pr
                   continue;
                 }
                 rawLeads.push({ "channel": "github", "domain": "databases_ivm", "id": `gh-${String((repo["full_name"] || "repo"))}`, "isInbox": false, "level": "system", "leverageScore": 0.75, "noveltyScore": 0.7, "outOfModelMass": 0.3, "published": String((repo["pushed_at"] || "")), "summary": String((repo["description"] || "")), "title": String((repo["full_name"] || "")), "url": rUrl });
+              }
+            }
+          }
+        }
+        if (ch === "s2") {
+          {
+            const seedArxiv = "2408.15232";
+            const txt = await throttledFetchText(`https://api.semanticscholar.org/recommendations/v1/papers/forpaper/ARXIV:${seedArxiv}?limit=${limit}&fields=title,url,year,abstract`);
+            const data = JSON.parse(txt) as { readonly recommendedPapers?: readonly Record<string, unknown>[] };
+            for (const p of data.recommendedPapers || []) {
+              {
+                const pUrl = canonicalizeUrl(String((p["url"] || "")));
+                if (pUrl.length === 0) {
+                  continue;
+                }
+                rawLeads.push({ "channel": "s2", "domain": "ai_agents_neurosymbolic", "id": `s2-${shortHash(pUrl)}`, "isInbox": false, "level": "paradigm", "leverageScore": 0.8, "noveltyScore": 0.8, "outOfModelMass": 0.35, "published": String((p["year"] || "")), "summary": (String((p["abstract"] || p["title"] || ""))).slice(0, 280), "title": String((p["title"] || "")), "url": pUrl });
+              }
+            }
+          }
+        }
+        if (ch === "snowball") {
+          {
+            const seedWorkTxt = await throttledFetchText("https://api.openalex.org/works/https://doi.org/10.48550/arXiv.1504.04909");
+            const seedWork = JSON.parse(seedWorkTxt) as { readonly cited_by_api_url?: string; readonly referenced_works?: readonly string[] };
+            const citedUrl = seedWork.cited_by_api_url;
+            if (citedUrl) {
+              {
+                const fwdTxt = await throttledFetchText(`${citedUrl}&sort=publication_date:desc&per-page=${limit}`);
+                const fwdData = JSON.parse(fwdTxt) as { readonly results?: readonly Record<string, unknown>[] };
+                for (const w of fwdData.results || []) {
+                  {
+                    const wUrl = canonicalizeUrl(String((w["doi"] || w["id"] || "")));
+                    if (wUrl.length === 0) {
+                      continue;
+                    }
+                    rawLeads.push({ "channel": "snowball", "domain": "ai_agents_neurosymbolic", "id": `snow-fwd-${shortHash(wUrl)}`, "isInbox": false, "level": "paradigm", "leverageScore": 0.78, "noveltyScore": 0.78, "outOfModelMass": 0.4, "published": String((w["publication_date"] || "")), "summary": String((w["display_name"] || "")), "title": String((w["display_name"] || "")), "url": wUrl });
+                  }
+                }
+              }
+            }
+            for (const refWork of ((seedWork.referenced_works || [])).slice(0, limit)) {
+              {
+                const rUrl = canonicalizeUrl(refWork);
+                if (rUrl.length === 0) {
+                  continue;
+                }
+                rawLeads.push({ "channel": "snowball", "domain": "ai_agents_neurosymbolic", "id": `snow-ref-${shortHash(rUrl)}`, "isInbox": false, "level": "subfield", "leverageScore": 0.72, "noveltyScore": 0.75, "outOfModelMass": 0.4, "published": "", "summary": `Backward citation snowball reference: ${rUrl}`, "title": `Referenced work ${shortHash(rUrl)}`, "url": rUrl });
               }
             }
           }

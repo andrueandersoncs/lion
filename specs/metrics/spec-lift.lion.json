@@ -1,0 +1,1191 @@
+{
+  "module": "metrics-spec-lift",
+  "target": "packages/metrics/src/spec-lift.ts",
+  "tier": "compiled-module",
+  "description": "Deterministic TypeScript-to-LionModuleSpec AST lifter (`bun run extract --lift <file.ts>`) enabling developers and agents to author strict TypeScript and lift directly into canonical specs/**/*.lion.json.",
+  "imports": [
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "isArrayBindingPattern",
+        "isArrayLiteralExpression",
+        "isArrowFunction",
+        "isAsExpression",
+        "isAwaitExpression",
+        "isBinaryExpression",
+        "isBindingElement",
+        "isBlock",
+        "isBreakStatement",
+        "isCallExpression",
+        "isConditionalExpression",
+        "isContinueStatement",
+        "isElementAccessExpression",
+        "isExportDeclaration",
+        "isExpressionStatement",
+        "isForOfStatement",
+        "isForStatement",
+        "isFunctionDeclaration",
+        "isFunctionExpression",
+        "isIdentifier",
+        "isIfStatement",
+        "isImportDeclaration",
+        "isInterfaceDeclaration",
+        "isNamedExports",
+        "isNamedImports",
+        "isNewExpression",
+        "isNoSubstitutionTemplateLiteral",
+        "isNumericLiteral",
+        "isObjectBindingPattern",
+        "isObjectLiteralExpression",
+        "isParenthesizedExpression",
+        "isPrefixUnaryExpression",
+        "isPropertyAccessExpression",
+        "isPropertyAssignment",
+        "isRegularExpressionLiteral",
+        "isReturnStatement",
+        "isShorthandPropertyAssignment",
+        "isSpreadAssignment",
+        "isSpreadElement",
+        "isStringLiteral",
+        "isTemplateExpression",
+        "isThrowStatement",
+        "isTryStatement",
+        "isTypeAliasDeclaration",
+        "isTypeOfExpression",
+        "isVariableDeclarationList",
+        "isVariableStatement",
+        "isWhileStatement",
+        "NodeFlags",
+        "ScriptKind",
+        "ScriptTarget",
+        "SyntaxKind"
+      ],
+      "typeNames": [
+        "BinaryExpression",
+        "Block",
+        "Expression",
+        "ModifierLike",
+        "Node",
+        "NodeArray",
+        "ParameterDeclaration",
+        "SourceFile",
+        "Statement",
+        "VariableDeclaration"
+      ]
+    },
+    {
+      "from": "./extract-ts-core.ts",
+      "typeNames": [
+        "LionConstantSpec",
+        "LionFunctionSpec",
+        "LionImportSpec",
+        "LionModuleSpec",
+        "LionParamSpec",
+        "LionReExportSpec"
+      ]
+    }
+  ],
+  "interfaces": {
+    "LiftSpecOptions": "{\n  readonly description?: string | undefined;\n  readonly moduleName: string;\n  readonly targetPath: string;\n}",
+    "LiftSpecResult": "{\n  readonly spec: LionModuleSpec;\n  readonly warnings: readonly string[];\n}",
+    "private:LiftCtx": "{\n  readonly sf: SourceFile;\n  tempIdx: number;\n  readonly warnings: string[];\n}"
+  },
+  "constants": [
+    {
+      "name": "KNOWN_JS_GLOBALS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "Array"],
+          ["quote", "BigInt"],
+          ["quote", "Boolean"],
+          ["quote", "Buffer"],
+          ["quote", "console"],
+          ["quote", "Date"],
+          ["quote", "document"],
+          ["quote", "Error"],
+          ["quote", "globalThis"],
+          ["quote", "JSON"],
+          ["quote", "Map"],
+          ["quote", "Math"],
+          ["quote", "Number"],
+          ["quote", "Object"],
+          ["quote", "process"],
+          ["quote", "Promise"],
+          ["quote", "RegExp"],
+          ["quote", "Set"],
+          ["quote", "String"],
+          ["quote", "Symbol"],
+          ["quote", "Uint8Array"],
+          ["quote", "URL"],
+          ["quote", "window"]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "hasModifier",
+      "export": false,
+      "params": [
+        ["mods", "NodeArray<ModifierLike> | undefined"],
+        ["kind", "SyntaxKind"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "cond",
+          [["value/undefined?", "mods"], false],
+          ["else", [".call", "mods", "some", ["lambda", ["m"], ["=", [".", "m", "kind"], "kind"]]]]
+        ]
+      ]
+    },
+    {
+      "name": "nextTempName",
+      "export": false,
+      "params": [
+        ["prefix", "string"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "n", [".", "ctx", "tempIdx"]],
+        ["set-prop!", "ctx", "tempIdx", ["number/add", "n", 1]],
+        ["return", ["template", "prefix", "n"]]
+      ]
+    },
+    {
+      "name": "liftDestructuringPrelude",
+      "export": false,
+      "params": [
+        ["pattern", "Node"],
+        ["sourceVar", "string"],
+        ["isConst", "boolean"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "declOp", ["cond", ["isConst", ["quote", "define"]], ["else", ["quote", "let"]]]],
+        ["define", "prelude", ["as", ["array/make"], "unknown[]"]],
+        [
+          "if",
+          ["isObjectBindingPattern", "pattern"],
+          [
+            "block",
+            [
+              "for-of",
+              "el",
+              [".", "pattern", "elements"],
+              [
+                "if",
+                ["isBindingElement", "el"],
+                [
+                  "block",
+                  [
+                    "if",
+                    ["not", ["value/undefined?", [".", "el", "dotDotDotToken"]]],
+                    [
+                      "block",
+                      ["array/push!", [".", "ctx", "warnings"], ["template", ["quote", "Unsupported object rest destructuring: "], [".call", "el", "getText", [".", "ctx", "sf"]]]],
+                      ["continue"]
+                    ]
+                  ],
+                  ["define", "elName", [".", "el", "name"]],
+                  [
+                    "define",
+                    "propKey",
+                    [
+                      "cond",
+                      [
+                        ["not", ["value/undefined?", [".", "el", "propertyName"]]],
+                        [
+                          "cond",
+                          [["or", ["isIdentifier", [".", "el", "propertyName"]], ["isStringLiteral", [".", "el", "propertyName"]]], [".", [".", "el", "propertyName"], "text"]],
+                          ["else", [".call", [".", "el", "propertyName"], "getText", [".", "ctx", "sf"]]]
+                        ]
+                      ],
+                      [["isIdentifier", "elName"], [".", "elName", "text"]],
+                      ["else", [".call", "elName", "getText", [".", "ctx", "sf"]]]
+                    ]
+                  ],
+                  ["define", "baseAccess", ["array/make", ["quote", "."], "sourceVar", "propKey"]],
+                  [
+                    "define",
+                    "accessExpr",
+                    [
+                      "cond",
+                      [["not", ["value/undefined?", [".", "el", "initializer"]]], ["array/make", ["quote", "??"], "baseAccess", ["liftExpr", [".", "el", "initializer"], "ctx"]]],
+                      ["else", "baseAccess"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["isIdentifier", "elName"],
+                    ["array/push!", "prelude", ["array/make", "declOp", [".", "elName", "text"], "accessExpr"]],
+                    [
+                      "if",
+                      ["or", ["isObjectBindingPattern", "elName"], ["isArrayBindingPattern", "elName"]],
+                      [
+                        "block",
+                        ["define", "subVar", ["nextTempName", ["quote", "__d"], "ctx"]],
+                        ["array/push!", "prelude", ["array/make", ["quote", "define"], "subVar", "accessExpr"]],
+                        ["for-of", "subStmt", ["liftDestructuringPrelude", "elName", "subVar", "isConst", "ctx"], ["array/push!", "prelude", "subStmt"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["return", "prelude"]
+          ]
+        ],
+        [
+          "if",
+          ["isArrayBindingPattern", "pattern"],
+          [
+            "block",
+            ["let", "j", 0],
+            [
+              "for-of",
+              "el",
+              [".", "pattern", "elements"],
+              [
+                "block",
+                [
+                  "if",
+                  ["isBindingElement", "el"],
+                  [
+                    "block",
+                    ["define", "elName", [".", "el", "name"]],
+                    [
+                      "if",
+                      ["not", ["value/undefined?", [".", "el", "dotDotDotToken"]]],
+                      [
+                        "if",
+                        ["isIdentifier", "elName"],
+                        ["array/push!", "prelude", ["array/make", "declOp", [".", "elName", "text"], ["array/make", ["quote", ".call"], "sourceVar", ["quote", "slice"], "j"]]]
+                      ],
+                      [
+                        "block",
+                        ["define", "baseAccess", ["array/make", ["quote", "index"], "sourceVar", "j"]],
+                        [
+                          "define",
+                          "accessExpr",
+                          [
+                            "cond",
+                            [["not", ["value/undefined?", [".", "el", "initializer"]]], ["array/make", ["quote", "??"], "baseAccess", ["liftExpr", [".", "el", "initializer"], "ctx"]]],
+                            ["else", "baseAccess"]
+                          ]
+                        ],
+                        [
+                          "if",
+                          ["isIdentifier", "elName"],
+                          ["array/push!", "prelude", ["array/make", "declOp", [".", "elName", "text"], "accessExpr"]],
+                          [
+                            "if",
+                            ["or", ["isObjectBindingPattern", "elName"], ["isArrayBindingPattern", "elName"]],
+                            [
+                              "block",
+                              ["define", "subVar", ["nextTempName", ["quote", "__d"], "ctx"]],
+                              ["array/push!", "prelude", ["array/make", ["quote", "define"], "subVar", "accessExpr"]],
+                              ["for-of", "subStmt", ["liftDestructuringPrelude", "elName", "subVar", "isConst", "ctx"], ["array/push!", "prelude", "subStmt"]]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["set!", "j", ["number/add", "j", 1]]
+              ]
+            ],
+            ["return", "prelude"]
+          ]
+        ],
+        ["return", "prelude"]
+      ]
+    },
+    {
+      "name": "prependPreludeToBody",
+      "export": false,
+      "params": [
+        ["prelude", "readonly unknown[]"],
+        ["body", "unknown"],
+        ["isBlockBody", "boolean"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "prelude", "length"], 0], ["return", "body"]],
+        ["if", "isBlockBody", ["return", ["array/make", ["quote", "begin"], ["spread", "prelude"], ["spread", [".call", ["as", "body", "readonly unknown[]"], "slice", 1]]]]],
+        ["return", ["array/make", ["quote", "begin"], ["spread", "prelude"], ["array/make", ["quote", "return"], "body"]]]
+      ]
+    },
+    {
+      "name": "extractParamSpecsWithPrelude",
+      "export": false,
+      "params": [
+        ["params", "NodeArray<ParameterDeclaration>"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "{ readonly params: readonly LionParamSpec[]; readonly prelude: readonly unknown[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "LionParamSpec[]"]],
+        ["define", "prelude", ["as", ["array/make"], "unknown[]"]],
+        ["let", "idx", 0],
+        [
+          "for-of",
+          "p",
+          "params",
+          [
+            "block",
+            ["define", "pNode", [".", "p", "name"]],
+            ["define", "prefix", ["cond", [["not", ["value/undefined?", [".", "p", "dotDotDotToken"]]], ["quote", "..."]], ["else", ["quote", ""]]]],
+            ["define", "suffix", ["cond", [["not", ["value/undefined?", [".", "p", "questionToken"]]], ["quote", "?"]], ["else", ["quote", ""]]]],
+            ["define", "pType", ["cond", [["not", ["value/undefined?", [".", "p", "type"]]], [".call", [".", "p", "type"], "getText", [".", "ctx", "sf"]]], ["else", ["quote", "unknown"]]]],
+            [
+              "if",
+              ["or", ["isObjectBindingPattern", "pNode"], ["isArrayBindingPattern", "pNode"]],
+              [
+                "block",
+                ["define", "synth", ["template", ["quote", "__p"], "idx"]],
+                ["define", "pName", ["template", "synth", "suffix"]],
+                [
+                  "if",
+                  ["not", ["value/undefined?", [".", "p", "initializer"]]],
+                  ["array/push!", "out", ["array/make", "pName", "pType", ["liftExpr", [".", "p", "initializer"], "ctx"]]],
+                  ["array/push!", "out", ["array/make", "pName", "pType"]]
+                ],
+                ["for-of", "st", ["liftDestructuringPrelude", "pNode", "synth", true, "ctx"], ["array/push!", "prelude", "st"]]
+              ],
+              [
+                "block",
+                ["define", "rawName", [".call", "pNode", "getText", [".", "ctx", "sf"]]],
+                ["define", "pName", ["template", "prefix", "rawName", "suffix"]],
+                [
+                  "if",
+                  ["not", ["value/undefined?", [".", "p", "initializer"]]],
+                  ["array/push!", "out", ["array/make", "pName", "pType", ["liftExpr", [".", "p", "initializer"], "ctx"]]],
+                  ["array/push!", "out", ["array/make", "pName", "pType"]]
+                ]
+              ]
+            ],
+            ["set!", "idx", ["number/add", "idx", 1]]
+          ]
+        ],
+        ["return", { "params": "out", "prelude": "prelude" }]
+      ]
+    },
+    {
+      "name": "liftRegexLiteral",
+      "export": false,
+      "params": [["rawText", "string"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lastSlash", [".call", "rawText", "lastIndexOf", ["quote", "/"]]],
+        ["if", ["number/lessThanOrEqualTo", "lastSlash", 0], ["return", ["array/make", ["quote", "raw"], "rawText"]]],
+        ["define", "pat", [".call", "rawText", "slice", 1, "lastSlash"]],
+        ["define", "flags", [".call", "rawText", "slice", ["number/add", "lastSlash", 1]]],
+        ["return", ["array/make", ["quote", "regex"], "pat", "flags"]]
+      ]
+    },
+    {
+      "name": "liftAssignment",
+      "export": false,
+      "params": [
+        ["node", "BinaryExpression"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "opKind", [".", [".", "node", "operatorToken"], "kind"]],
+        ["define", "rhsBase", ["liftExpr", [".", "node", "right"], "ctx"]],
+        ["define", "lhs", [".", "node", "left"]],
+        ["define", "compoundOp", ["cond", [["=", "opKind", [".", "SyntaxKind", "PlusEqualsToken"]], ["quote", "number/add"]], [["=", "opKind", [".", "SyntaxKind", "MinusEqualsToken"]], ["quote", "number/subtract"]], [["=", "opKind", [".", "SyntaxKind", "AsteriskEqualsToken"]], ["quote", "number/multiply"]], ["else", ["quote", ""]]]],
+        ["define", "rhs", ["cond", [["not", ["=", "compoundOp", ["quote", ""]]], ["array/make", "compoundOp", ["liftExpr", "lhs", "ctx"], "rhsBase"]], ["else", "rhsBase"]]],
+        ["if", ["isIdentifier", "lhs"], ["return", ["array/make", ["quote", "set!"], [".", "lhs", "text"], "rhs"]]],
+        ["if", ["isPropertyAccessExpression", "lhs"], ["return", ["array/make", ["quote", "set-prop!"], ["liftExpr", [".", "lhs", "expression"], "ctx"], [".", [".", "lhs", "name"], "text"], "rhs"]]],
+        ["if", ["isElementAccessExpression", "lhs"], ["return", ["array/make", ["quote", "set-index!"], ["liftExpr", [".", "lhs", "expression"], "ctx"], ["liftExpr", [".", "lhs", "argumentExpression"], "ctx"], "rhs"]]],
+        ["array/push!", [".", "ctx", "warnings"], ["template", ["quote", "Unsupported assignment target: "], [".call", "node", "getText", [".", "ctx", "sf"]]]],
+        ["return", ["array/make", ["quote", "raw"], [".call", "node", "getText", [".", "ctx", "sf"]]]]
+      ]
+    },
+    {
+      "name": "liftBinaryExpr",
+      "export": false,
+      "params": [
+        ["node", "BinaryExpression"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "k", [".", [".", "node", "operatorToken"], "kind"]],
+        [
+          "if",
+          ["or", ["=", "k", [".", "SyntaxKind", "EqualsToken"]], ["=", "k", [".", "SyntaxKind", "PlusEqualsToken"]], ["=", "k", [".", "SyntaxKind", "MinusEqualsToken"]], ["=", "k", [".", "SyntaxKind", "AsteriskEqualsToken"]]],
+          ["return", ["liftAssignment", "node", "ctx"]]
+        ],
+        ["define", "a", ["liftExpr", [".", "node", "left"], "ctx"]],
+        ["define", "b", ["liftExpr", [".", "node", "right"], "ctx"]],
+        ["if", ["=", "k", [".", "SyntaxKind", "EqualsEqualsEqualsToken"]], ["return", ["array/make", ["quote", "="], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "ExclamationEqualsEqualsToken"]], ["return", ["array/make", ["quote", "not"], ["array/make", ["quote", "="], "a", "b"]]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "PlusToken"]], ["return", ["array/make", ["quote", "number/add"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "MinusToken"]], ["return", ["array/make", ["quote", "number/subtract"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "AsteriskToken"]], ["return", ["array/make", ["quote", "number/multiply"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "SlashToken"]], ["return", ["array/make", ["quote", "number/divide"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "PercentToken"]], ["return", ["array/make", ["quote", "number/remainder"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "LessThanToken"]], ["return", ["array/make", ["quote", "number/lessThan"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "LessThanEqualsToken"]], ["return", ["array/make", ["quote", "number/lessThanOrEqualTo"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "GreaterThanToken"]], ["return", ["array/make", ["quote", "number/greaterThan"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "GreaterThanEqualsToken"]], ["return", ["array/make", ["quote", "number/greaterThanOrEqualTo"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "AmpersandAmpersandToken"]], ["return", ["array/make", ["quote", "and"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "BarBarToken"]], ["return", ["array/make", ["quote", "or"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "QuestionQuestionToken"]], ["return", ["array/make", ["quote", "??"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "AmpersandToken"]], ["return", ["array/make", ["quote", "bit/and"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "BarToken"]], ["return", ["array/make", ["quote", "bit/or"], "a", "b"]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "InstanceOfKeyword"]], ["return", ["array/make", ["quote", "instanceof"], "a", [".call", [".", "node", "right"], "getText", [".", "ctx", "sf"]]]]],
+        ["if", ["=", "k", [".", "SyntaxKind", "InKeyword"]], ["return", ["array/make", ["quote", "in-op"], "a", "b"]]],
+        ["array/push!", [".", "ctx", "warnings"], ["template", ["quote", "Unsupported binary expression: "], [".call", "node", "getText", [".", "ctx", "sf"]]]],
+        ["return", ["array/make", ["quote", "raw"], [".call", "node", "getText", [".", "ctx", "sf"]]]]
+      ]
+    },
+    {
+      "name": "liftExpr",
+      "export": false,
+      "params": [
+        ["node", "Expression"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["isParenthesizedExpression", "node"], ["return", ["liftExpr", [".", "node", "expression"], "ctx"]]],
+        ["if", ["=", [".", "node", "kind"], [".", "SyntaxKind", "TrueKeyword"]], ["return", true]],
+        ["if", ["=", [".", "node", "kind"], [".", "SyntaxKind", "FalseKeyword"]], ["return", false]],
+        ["if", ["=", [".", "node", "kind"], [".", "SyntaxKind", "NullKeyword"]], ["return", ["array/make", ["quote", "null"]]]],
+        ["if", ["=", [".", "node", "kind"], [".", "SyntaxKind", "ThisKeyword"]], ["return", ["quote", "this"]]],
+        ["if", ["isNumericLiteral", "node"], ["return", ["ts/call", ["global", "Number"], [".", "node", "text"]]]],
+        ["if", ["or", ["isStringLiteral", "node"], ["isNoSubstitutionTemplateLiteral", "node"]], ["return", ["array/make", ["quote", "quote"], [".", "node", "text"]]]],
+        ["if", ["isRegularExpressionLiteral", "node"], ["return", ["liftRegexLiteral", [".", "node", "text"]]]],
+        [
+          "if",
+          ["isIdentifier", "node"],
+          [
+            "block",
+            ["define", "t", [".", "node", "text"]],
+            ["if", ["=", "t", ["quote", "undefined"]], ["return", ["array/make", ["quote", "undefined"]]]],
+            ["if", ["set/has?", "KNOWN_JS_GLOBALS", "t"], ["return", ["array/make", ["quote", "global"], "t"]]],
+            ["return", "t"]
+          ]
+        ],
+        [
+          "if",
+          ["isTemplateExpression", "node"],
+          [
+            "block",
+            ["define", "parts", ["as", ["array/make", ["quote", "template"]], "unknown[]"]],
+            ["if", ["number/greaterThan", [".", [".", [".", "node", "head"], "text"], "length"], 0], ["array/push!", "parts", ["array/make", ["quote", "quote"], [".", [".", "node", "head"], "text"]]]],
+            [
+              "for-of",
+              "sp",
+              [".", "node", "templateSpans"],
+              [
+                "block",
+                ["array/push!", "parts", ["liftExpr", [".", "sp", "expression"], "ctx"]],
+                ["if", ["number/greaterThan", [".", [".", [".", "sp", "literal"], "text"], "length"], 0], ["array/push!", "parts", ["array/make", ["quote", "quote"], [".", [".", "sp", "literal"], "text"]]]]
+              ]
+            ],
+            ["return", "parts"]
+          ]
+        ],
+        [
+          "if",
+          ["isArrayLiteralExpression", "node"],
+          [
+            "block",
+            ["define", "out", ["as", ["array/make", ["quote", "array/make"]], "unknown[]"]],
+            [
+              "for-of",
+              "el",
+              [".", "node", "elements"],
+              [
+                "if",
+                ["isSpreadElement", "el"],
+                ["array/push!", "out", ["array/make", ["quote", "spread"], ["liftExpr", [".", "el", "expression"], "ctx"]]],
+                ["array/push!", "out", ["liftExpr", "el", "ctx"]]
+              ]
+            ],
+            ["return", "out"]
+          ]
+        ],
+        [
+          "if",
+          ["isObjectLiteralExpression", "node"],
+          [
+            "block",
+            ["define", "hasSpread", [".call", [".", "node", "properties"], "some", ["lambda", ["p"], ["isSpreadAssignment", "p"]]]],
+            [
+              "if",
+              "hasSpread",
+              [
+                "block",
+                ["define", "entries", ["as", ["array/make", ["quote", "object/spread"]], "unknown[]"]],
+                [
+                  "for-of",
+                  "prop",
+                  [".", "node", "properties"],
+                  [
+                    "if",
+                    ["isSpreadAssignment", "prop"],
+                    ["array/push!", "entries", ["array/make", ["quote", "..."], ["liftExpr", [".", "prop", "expression"], "ctx"]]],
+                    [
+                      "if",
+                      ["isShorthandPropertyAssignment", "prop"],
+                      ["array/push!", "entries", ["array/make", ["quote", "prop"], [".", [".", "prop", "name"], "text"], [".", [".", "prop", "name"], "text"]]],
+                      [
+                        "if",
+                        ["isPropertyAssignment", "prop"],
+                        ["array/push!", "entries", ["array/make", ["quote", "prop"], [".call", [".", "prop", "name"], "getText", [".", "ctx", "sf"]], ["liftExpr", [".", "prop", "initializer"], "ctx"]]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["return", "entries"]
+              ]
+            ],
+            ["define", "obj", ["as", {}, "Record<string, unknown>"]],
+            [
+              "for-of",
+              "prop",
+              [".", "node", "properties"],
+              [
+                "if",
+                ["isShorthandPropertyAssignment", "prop"],
+                ["set-index!", "obj", [".", [".", "prop", "name"], "text"], [".", [".", "prop", "name"], "text"]],
+                [
+                  "if",
+                  ["isPropertyAssignment", "prop"],
+                  [
+                    "block",
+                    ["define", "rawK", [".", "prop", "name"]],
+                    ["define", "k", ["cond", [["isStringLiteral", "rawK"], [".", "rawK", "text"]], [["isIdentifier", "rawK"], [".", "rawK", "text"]], ["else", [".call", "rawK", "getText", [".", "ctx", "sf"]]]]],
+                    ["set-index!", "obj", "k", ["liftExpr", [".", "prop", "initializer"], "ctx"]]
+                  ]
+                ]
+              ]
+            ],
+            ["return", "obj"]
+          ]
+        ],
+        [
+          "if",
+          ["isPropertyAccessExpression", "node"],
+          [
+            "return",
+            ["array/make", ["cond", [["not", ["value/undefined?", [".", "node", "questionDotToken"]]], ["quote", "?."]], ["else", ["quote", "."]]], ["liftExpr", [".", "node", "expression"], "ctx"], [".", [".", "node", "name"], "text"]]
+          ]
+        ],
+        ["if", ["isElementAccessExpression", "node"], ["return", ["array/make", ["quote", "index"], ["liftExpr", [".", "node", "expression"], "ctx"], ["liftExpr", [".", "node", "argumentExpression"], "ctx"]]]],
+        [
+          "if",
+          ["isCallExpression", "node"],
+          [
+            "block",
+            ["define", "args", [".call", [".", "node", "arguments"], "map", ["lambda", ["a"], ["cond", [["isSpreadElement", "a"], ["array/make", ["quote", "spread"], ["liftExpr", [".", "a", "expression"], "ctx"]]], ["else", ["liftExpr", "a", "ctx"]]]]]],
+            ["define", "callee", [".", "node", "expression"]],
+            [
+              "if",
+              ["isPropertyAccessExpression", "callee"],
+              [
+                "return",
+                ["array/make", ["cond", [["not", ["value/undefined?", [".", "callee", "questionDotToken"]]], ["quote", "ts/opt-mcall"]], ["else", ["quote", ".call"]]], ["liftExpr", [".", "callee", "expression"], "ctx"], [".", [".", "callee", "name"], "text"], ["spread", "args"]]
+              ]
+            ],
+            [
+              "if",
+              ["isIdentifier", "callee"],
+              [
+                "block",
+                ["define", "fnName", [".", "callee", "text"]],
+                [
+                  "if",
+                  ["and", ["not", ["value/undefined?", [".", "node", "typeArguments"]]], ["number/greaterThan", [".", [".", "node", "typeArguments"], "length"], 0]],
+                  [
+                    "return",
+                    ["array/make", ["quote", "ts/call-t"], "fnName", [".call", [".call", [".", "node", "typeArguments"], "map", ["lambda", ["ta"], [".call", "ta", "getText", [".", "ctx", "sf"]]]], "join", ["quote", ", "]], ["spread", "args"]]
+                  ]
+                ],
+                ["if", ["set/has?", "KNOWN_JS_GLOBALS", "fnName"], ["return", ["array/make", ["quote", "ts/call"], ["array/make", ["quote", "global"], "fnName"], ["spread", "args"]]]],
+                ["return", ["array/make", "fnName", ["spread", "args"]]]
+              ]
+            ],
+            ["return", ["array/make", ["quote", "ts/call"], ["liftExpr", "callee", "ctx"], ["spread", "args"]]]
+          ]
+        ],
+        [
+          "if",
+          ["isNewExpression", "node"],
+          [
+            "block",
+            ["define", "base", [".call", [".", "node", "expression"], "getText", [".", "ctx", "sf"]]],
+            ["define", "tArgs", ["cond", [["and", ["not", ["value/undefined?", [".", "node", "typeArguments"]]], ["number/greaterThan", [".", [".", "node", "typeArguments"], "length"], 0]], ["template", ["quote", "<"], [".call", [".call", [".", "node", "typeArguments"], "map", ["lambda", ["ta"], [".call", "ta", "getText", [".", "ctx", "sf"]]]], "join", ["quote", ", "]], ["quote", ">"]]], ["else", ["quote", ""]]]],
+            ["define", "args", ["cond", [["value/undefined?", [".", "node", "arguments"]], ["array/make"]], ["else", [".call", [".", "node", "arguments"], "map", ["lambda", ["a"], ["liftExpr", "a", "ctx"]]]]]],
+            ["return", ["array/make", ["quote", "new"], ["template", "base", "tArgs"], ["spread", "args"]]]
+          ]
+        ],
+        ["if", ["isAsExpression", "node"], ["return", ["array/make", ["quote", "as"], ["liftExpr", [".", "node", "expression"], "ctx"], [".call", [".", "node", "type"], "getText", [".", "ctx", "sf"]]]]],
+        ["if", ["isAwaitExpression", "node"], ["return", ["array/make", ["quote", "ts/await"], ["liftExpr", [".", "node", "expression"], "ctx"]]]],
+        ["if", ["isTypeOfExpression", "node"], ["return", ["array/make", ["quote", "typeof"], ["liftExpr", [".", "node", "expression"], "ctx"]]]],
+        [
+          "if",
+          ["isPrefixUnaryExpression", "node"],
+          [
+            "block",
+            ["define", "op", [".", "node", "operator"]],
+            ["if", ["=", "op", [".", "SyntaxKind", "ExclamationToken"]], ["return", ["array/make", ["quote", "not"], ["liftExpr", [".", "node", "operand"], "ctx"]]]],
+            [
+              "if",
+              ["=", "op", [".", "SyntaxKind", "MinusToken"]],
+              [
+                "block",
+                ["if", ["isNumericLiteral", [".", "node", "operand"]], ["return", ["number/subtract", 0, ["ts/call", ["global", "Number"], [".", [".", "node", "operand"], "text"]]]]],
+                ["return", ["array/make", ["quote", "number/subtract"], 0, ["liftExpr", [".", "node", "operand"], "ctx"]]]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["isBinaryExpression", "node"], ["return", ["liftBinaryExpr", "node", "ctx"]]],
+        ["if", ["isConditionalExpression", "node"], ["return", ["array/make", ["quote", "cond"], ["array/make", ["liftExpr", [".", "node", "condition"], "ctx"], ["liftExpr", [".", "node", "whenTrue"], "ctx"]], ["array/make", ["quote", "else"], ["liftExpr", [".", "node", "whenFalse"], "ctx"]]]]],
+        [
+          "if",
+          ["or", ["isArrowFunction", "node"], ["isFunctionExpression", "node"]],
+          [
+            "block",
+            ["define", "isAsync", ["hasModifier", [".", "node", "modifiers"], [".", "SyntaxKind", "AsyncKeyword"]]],
+            ["define", "lp", ["liftLambdaParams", [".", "node", "parameters"], "ctx"]],
+            ["define", "rawBody", ["cond", [["isBlock", [".", "node", "body"]], ["liftBlock", [".", "node", "body"], "ctx", true]], ["else", ["liftExpr", [".", "node", "body"], "ctx"]]]],
+            ["define", "body", ["prependPreludeToBody", [".", "lp", "prelude"], "rawBody", ["isBlock", [".", "node", "body"]]]],
+            ["return", ["array/make", ["cond", ["isAsync", ["quote", "ts/async-lambda"]], ["else", ["quote", "lambda"]]], [".", "lp", "names"], "body"]]
+          ]
+        ],
+        ["array/push!", [".", "ctx", "warnings"], ["template", ["quote", "Unsupported expression lifted as raw: "], [".call", "node", "getText", [".", "ctx", "sf"]]]],
+        ["return", ["array/make", ["quote", "raw"], [".call", "node", "getText", [".", "ctx", "sf"]]]]
+      ]
+    },
+    {
+      "name": "liftLambdaParams",
+      "export": false,
+      "params": [
+        ["params", "NodeArray<ParameterDeclaration>"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "{ readonly names: readonly unknown[]; readonly prelude: readonly unknown[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "names", ["as", ["array/make"], "unknown[]"]],
+        ["define", "prelude", ["as", ["array/make"], "unknown[]"]],
+        ["let", "idx", 0],
+        [
+          "for-of",
+          "p",
+          "params",
+          [
+            "block",
+            ["define", "pNode", [".", "p", "name"]],
+            [
+              "if",
+              ["or", ["isObjectBindingPattern", "pNode"], ["isArrayBindingPattern", "pNode"]],
+              [
+                "block",
+                ["define", "synth", ["template", ["quote", "__p"], "idx"]],
+                [
+                  "if",
+                  ["not", ["value/undefined?", [".", "p", "type"]]],
+                  ["array/push!", "names", ["array/make", "synth", [".call", [".", "p", "type"], "getText", [".", "ctx", "sf"]]]],
+                  ["array/push!", "names", "synth"]
+                ],
+                [
+                  "if",
+                  ["not", ["value/undefined?", [".", "p", "initializer"]]],
+                  [
+                    "block",
+                    ["define", "srcVar", ["nextTempName", ["quote", "__d"], "ctx"]],
+                    ["array/push!", "prelude", ["array/make", ["quote", "define"], "srcVar", ["array/make", ["quote", "??"], "synth", ["liftExpr", [".", "p", "initializer"], "ctx"]]]],
+                    ["for-of", "st", ["liftDestructuringPrelude", "pNode", "srcVar", true, "ctx"], ["array/push!", "prelude", "st"]]
+                  ],
+                  ["for-of", "st", ["liftDestructuringPrelude", "pNode", "synth", true, "ctx"], ["array/push!", "prelude", "st"]]
+                ]
+              ],
+              [
+                "if",
+                ["not", ["value/undefined?", [".", "p", "type"]]],
+                ["array/push!", "names", ["array/make", [".call", "pNode", "getText", [".", "ctx", "sf"]], [".call", [".", "p", "type"], "getText", [".", "ctx", "sf"]]]],
+                ["array/push!", "names", [".call", "pNode", "getText", [".", "ctx", "sf"]]]
+              ]
+            ],
+            ["set!", "idx", ["number/add", "idx", 1]]
+          ]
+        ],
+        ["return", { "names": "names", "prelude": "prelude" }]
+      ]
+    },
+    {
+      "name": "liftVariableInit",
+      "export": false,
+      "params": [
+        ["decl", "VariableDeclaration"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "init", [".", "decl", "initializer"]],
+        ["if", ["value/undefined?", "init"], ["return", ["array/make", ["quote", "undefined"]]]],
+        [
+          "if",
+          ["not", ["value/undefined?", [".", "decl", "type"]]],
+          [
+            "block",
+            ["define", "typeText", [".call", [".", "decl", "type"], "getText", [".", "ctx", "sf"]]],
+            [
+              "if",
+              ["and", ["isArrayLiteralExpression", "init"], ["=", [".", [".", "init", "elements"], "length"], 0]],
+              ["return", ["array/make", ["quote", "as"], ["array/make", ["quote", "array/make"]], "typeText"]]
+            ],
+            [
+              "if",
+              ["and", ["isObjectLiteralExpression", "init"], ["=", [".", [".", "init", "properties"], "length"], 0]],
+              ["return", ["array/make", ["quote", "as"], {}, "typeText"]]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["isNewExpression", "init"],
+                ["or", ["value/undefined?", [".", "init", "typeArguments"]], ["=", [".", [".", "init", "typeArguments"], "length"], 0]],
+                ["or", ["value/undefined?", [".", "init", "arguments"]], ["=", [".", [".", "init", "arguments"], "length"], 0]]
+              ],
+              [
+                "block",
+                ["define", "ctor", [".call", [".", "init", "expression"], "getText", [".", "ctx", "sf"]]],
+                [
+                  "if",
+                  ["or", ["=", "ctor", ["quote", "Map"]], ["=", "ctor", ["quote", "Set"]]],
+                  ["return", ["array/make", ["quote", "as"], ["array/make", ["quote", "new"], "ctor"], "typeText"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["liftExpr", "init", "ctx"]]
+      ]
+    },
+    {
+      "name": "liftStatementToList",
+      "export": false,
+      "params": [
+        ["stmt", "Statement"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["isVariableStatement", "stmt"],
+          [
+            "block",
+            ["define", "dl", [".", "stmt", "declarationList"]],
+            ["define", "isConst", ["not", ["=", ["bit/and", [".", "dl", "flags"], [".", "NodeFlags", "Const"]], 0]]],
+            ["define", "out", ["as", ["array/make"], "unknown[]"]],
+            [
+              "for-of",
+              "decl",
+              [".", "dl", "declarations"],
+              [
+                "block",
+                ["define", "dName", [".", "decl", "name"]],
+                [
+                  "if",
+                  ["or", ["isObjectBindingPattern", "dName"], ["isArrayBindingPattern", "dName"]],
+                  [
+                    "if",
+                    ["not", ["value/undefined?", [".", "decl", "initializer"]]],
+                    [
+                      "block",
+                      ["define", "tempVar", ["nextTempName", ["quote", "__d"], "ctx"]],
+                      ["array/push!", "out", ["array/make", ["quote", "define"], "tempVar", ["liftVariableInit", "decl", "ctx"]]],
+                      ["for-of", "st", ["liftDestructuringPrelude", "dName", "tempVar", "isConst", "ctx"], ["array/push!", "out", "st"]]
+                    ]
+                  ],
+                  [
+                    "block",
+                    ["define", "vName", [".call", "dName", "getText", [".", "ctx", "sf"]]],
+                    [
+                      "if",
+                      ["value/undefined?", [".", "decl", "initializer"]],
+                      ["array/push!", "out", ["array/make", ["quote", "let-decl"], "vName", ["cond", [["not", ["value/undefined?", [".", "decl", "type"]]], [".call", [".", "decl", "type"], "getText", [".", "ctx", "sf"]]], ["else", ["quote", "unknown"]]]]],
+                      ["array/push!", "out", ["array/make", ["cond", ["isConst", ["quote", "define"]], ["else", ["quote", "let"]]], "vName", ["liftVariableInit", "decl", "ctx"]]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["return", "out"]
+          ]
+        ],
+        ["return", ["array/make", ["liftStatement", "stmt", "ctx"]]]
+      ]
+    },
+    {
+      "name": "liftBlock",
+      "export": false,
+      "params": [
+        ["block", "Block"],
+        ["ctx", "LiftCtx"],
+        ["asBegin", "boolean"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "head", ["cond", ["asBegin", ["quote", "begin"]], ["else", ["quote", "block"]]]],
+        ["define", "out", ["as", ["array/make", "head"], "unknown[]"]],
+        [
+          "for-of",
+          "st",
+          [".", "block", "statements"],
+          ["for-of", "lifted", ["liftStatementToList", "st", "ctx"], ["array/push!", "out", "lifted"]]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "liftStatement",
+      "export": false,
+      "params": [
+        ["stmt", "Statement"],
+        ["ctx", "LiftCtx"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["isBlock", "stmt"], ["return", ["liftBlock", "stmt", "ctx", false]]],
+        [
+          "if",
+          ["isVariableStatement", "stmt"],
+          [
+            "block",
+            ["define", "stmts", ["liftStatementToList", "stmt", "ctx"]],
+            ["if", ["=", [".", "stmts", "length"], 0], ["return", ["array/make", ["quote", "block"]]]],
+            ["if", ["=", [".", "stmts", "length"], 1], ["return", ["index", "stmts", 0]]],
+            ["return", ["array/make", ["quote", "block"], ["spread", "stmts"]]]
+          ]
+        ],
+        [
+          "if",
+          ["isReturnStatement", "stmt"],
+          [
+            "return",
+            ["cond", [["value/undefined?", [".", "stmt", "expression"]], ["array/make", ["quote", "return"]]], ["else", ["array/make", ["quote", "return"], ["liftExpr", [".", "stmt", "expression"], "ctx"]]]]
+          ]
+        ],
+        [
+          "if",
+          ["isIfStatement", "stmt"],
+          [
+            "block",
+            ["define", "c", ["liftExpr", [".", "stmt", "expression"], "ctx"]],
+            ["define", "t", ["liftStatement", [".", "stmt", "thenStatement"], "ctx"]],
+            ["if", ["value/undefined?", [".", "stmt", "elseStatement"]], ["return", ["array/make", ["quote", "if"], "c", "t"]]],
+            ["return", ["array/make", ["quote", "if"], "c", "t", ["liftStatement", [".", "stmt", "elseStatement"], "ctx"]]]
+          ]
+        ],
+        ["if", ["isWhileStatement", "stmt"], ["return", ["array/make", ["quote", "while"], ["liftExpr", [".", "stmt", "expression"], "ctx"], ["liftStatement", [".", "stmt", "statement"], "ctx"]]]],
+        [
+          "if",
+          ["isForOfStatement", "stmt"],
+          [
+            "block",
+            ["define", "init", [".", "stmt", "initializer"]],
+            [
+              "if",
+              ["and", ["isVariableDeclarationList", "init"], ["not", ["value/undefined?", ["index", [".", "init", "declarations"], 0]]]],
+              [
+                "block",
+                ["define", "d0", ["index", [".", "init", "declarations"], 0]],
+                ["define", "d0Name", [".", "d0", "name"]],
+                [
+                  "if",
+                  ["or", ["isObjectBindingPattern", "d0Name"], ["isArrayBindingPattern", "d0Name"]],
+                  [
+                    "block",
+                    ["define", "isConst", ["not", ["=", ["bit/and", [".", "init", "flags"], [".", "NodeFlags", "Const"]], 0]]],
+                    ["define", "itemVar", ["nextTempName", ["quote", "__item"], "ctx"]],
+                    ["define", "prelude", ["liftDestructuringPrelude", "d0Name", "itemVar", "isConst", "ctx"]],
+                    ["define", "rawBody", ["liftStatement", [".", "stmt", "statement"], "ctx"]],
+                    [
+                      "define",
+                      "loopBody",
+                      [
+                        "cond",
+                        [["isBlock", [".", "stmt", "statement"]], ["array/make", ["quote", "block"], ["spread", "prelude"], ["spread", [".call", ["as", "rawBody", "readonly unknown[]"], "slice", 1]]]],
+                        ["else", ["array/make", ["quote", "block"], ["spread", "prelude"], "rawBody"]]
+                      ]
+                    ],
+                    ["return", ["array/make", ["quote", "for-of"], "itemVar", ["liftExpr", [".", "stmt", "expression"], "ctx"], "loopBody"]]
+                  ]
+                ],
+                ["return", ["array/make", ["quote", "for-of"], [".call", "d0Name", "getText", [".", "ctx", "sf"]], ["liftExpr", [".", "stmt", "expression"], "ctx"], ["liftStatement", [".", "stmt", "statement"], "ctx"]]]
+              ]
+            ],
+            ["return", ["array/make", ["quote", "for-of"], [".call", "init", "getText", [".", "ctx", "sf"]], ["liftExpr", [".", "stmt", "expression"], "ctx"], ["liftStatement", [".", "stmt", "statement"], "ctx"]]]
+          ]
+        ],
+        [
+          "if",
+          ["isForStatement", "stmt"],
+          [
+            "block",
+            ["define", "init", [".", "stmt", "initializer"]],
+            ["define", "initLifted", ["cond", [["value/undefined?", "init"], ["array/make", ["quote", "block"]]], [["isVariableDeclarationList", "init"], ["begin", ["define", "d0", ["index", [".", "init", "declarations"], 0]], ["cond", [["value/undefined?", "d0"], ["array/make", ["quote", "block"]]], ["else", ["array/make", ["quote", "let"], [".call", [".", "d0", "name"], "getText", [".", "ctx", "sf"]], ["cond", [["not", ["value/undefined?", [".", "d0", "initializer"]]], ["liftExpr", [".", "d0", "initializer"], "ctx"]], ["else", 0]]]]]]], ["else", ["liftExpr", "init", "ctx"]]]],
+            ["define", "condLifted", ["cond", [["not", ["value/undefined?", [".", "stmt", "condition"]]], ["liftExpr", [".", "stmt", "condition"], "ctx"]], ["else", true]]],
+            ["define", "incrLifted", ["cond", [["not", ["value/undefined?", [".", "stmt", "incrementor"]]], ["liftExpr", [".", "stmt", "incrementor"], "ctx"]], ["else", ["array/make", ["quote", "block"]]]]],
+            ["return", ["array/make", ["quote", "for"], "initLifted", "condLifted", "incrLifted", ["liftStatement", [".", "stmt", "statement"], "ctx"]]]
+          ]
+        ],
+        [
+          "if",
+          ["isTryStatement", "stmt"],
+          [
+            "block",
+            ["define", "cb", [".", "stmt", "catchClause"]],
+            ["define", "errName", ["cond", [["and", ["not", ["value/undefined?", "cb"]], ["not", ["value/undefined?", [".", "cb", "variableDeclaration"]]]], [".call", [".", [".", "cb", "variableDeclaration"], "name"], "getText", [".", "ctx", "sf"]]], ["else", ["quote", "_err"]]]],
+            ["define", "catchBody", ["cond", [["not", ["value/undefined?", "cb"]], ["liftBlock", [".", "cb", "block"], "ctx", false]], ["else", ["array/make", ["quote", "block"]]]]],
+            ["return", ["array/make", ["quote", "try"], ["liftBlock", [".", "stmt", "tryBlock"], "ctx", false], "errName", "catchBody"]]
+          ]
+        ],
+        ["if", ["isThrowStatement", "stmt"], ["return", ["array/make", ["quote", "throw"], ["liftExpr", [".", "stmt", "expression"], "ctx"]]]],
+        ["if", ["isBreakStatement", "stmt"], ["return", ["array/make", ["quote", "break"]]]],
+        ["if", ["isContinueStatement", "stmt"], ["return", ["array/make", ["quote", "continue"]]]],
+        ["if", ["isExpressionStatement", "stmt"], ["return", ["liftExpr", [".", "stmt", "expression"], "ctx"]]],
+        ["array/push!", [".", "ctx", "warnings"], ["template", ["quote", "Unsupported statement lifted as raw: "], [".call", "stmt", "getText", [".", "ctx", "sf"]]]],
+        ["return", ["array/make", ["quote", "raw"], [".call", "stmt", "getText", [".", "ctx", "sf"]]]]
+      ]
+    },
+    {
+      "name": "liftTypeScriptToSpec",
+      "export": true,
+      "doc": "Parses strict TypeScript source code via the TypeScript compiler API and lifts imports, re-exports, interfaces, type aliases, constants, and functions into a canonical LionModuleSpec JSON structure.",
+      "params": [
+        ["sourceText", "string"],
+        ["options", "LiftSpecOptions"]
+      ],
+      "returns": "LiftSpecResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sf", ["createSourceFile", [".", "options", "targetPath"], "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
+        ["define", "warnings", ["as", ["array/make"], "string[]"]],
+        ["define", "ctx", { "sf": "sf", "tempIdx": 0, "warnings": "warnings" }],
+        ["define", "imports", ["as", ["array/make"], "LionImportSpec[]"]],
+        ["define", "reExports", ["as", ["array/make"], "LionReExportSpec[]"]],
+        ["define", "interfaces", ["as", {}, "Record<string, string>"]],
+        ["define", "types", ["as", {}, "Record<string, string>"]],
+        ["define", "constants", ["as", ["array/make"], "LionConstantSpec[]"]],
+        ["define", "functions", ["as", ["array/make"], "LionFunctionSpec[]"]],
+        [
+          "for-of",
+          "stmt",
+          [".", "sf", "statements"],
+          [
+            "block",
+            [
+              "if",
+              ["isImportDeclaration", "stmt"],
+              [
+                "block",
+                ["define", "specMod", [".", "stmt", "moduleSpecifier"]],
+                ["define", "from", ["cond", [["isStringLiteral", "specMod"], [".", "specMod", "text"]], ["else", [".call", "specMod", "getText", "sf"]]]],
+                ["define", "clause", [".", "stmt", "importClause"]],
+                ["define", "names", ["as", ["array/make"], "string[]"]],
+                ["define", "typeNames", ["as", ["array/make"], "string[]"]],
+                [
+                  "if",
+                  ["and", ["not", ["value/undefined?", "clause"]], ["not", ["value/undefined?", [".", "clause", "namedBindings"]]], ["isNamedImports", [".", "clause", "namedBindings"]]],
+                  [
+                    "for-of",
+                    "el",
+                    [".", [".", "clause", "namedBindings"], "elements"],
+                    [
+                      "block",
+                      ["define", "label", ["cond", [["not", ["value/undefined?", [".", "el", "propertyName"]]], ["template", [".", [".", "el", "propertyName"], "text"], ["quote", " as "], [".", [".", "el", "name"], "text"]]], ["else", [".", [".", "el", "name"], "text"]]]],
+                      ["if", ["or", [".", "clause", "isTypeOnly"], [".", "el", "isTypeOnly"]], ["array/push!", "typeNames", "label"], ["array/push!", "names", "label"]]
+                    ]
+                  ]
+                ],
+                ["define", "imp", ["as", { "from": "from" }, "Record<string, unknown>"]],
+                ["if", ["number/greaterThan", ["array/length", "names"], 0], ["set-prop!", "imp", "names", "names"]],
+                ["if", ["number/greaterThan", ["array/length", "typeNames"], 0], ["set-prop!", "imp", "typeNames", "typeNames"]],
+                ["array/push!", "imports", ["as", ["as", "imp", "unknown"], "LionImportSpec"]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["isExportDeclaration", "stmt"],
+              [
+                "block",
+                ["define", "mod", [".", "stmt", "moduleSpecifier"]],
+                ["define", "clause", [".", "stmt", "exportClause"]],
+                [
+                  "if",
+                  ["and", ["not", ["value/undefined?", "mod"]], ["isStringLiteral", "mod"], ["not", ["value/undefined?", "clause"]], ["isNamedExports", "clause"]],
+                  [
+                    "block",
+                    ["define", "names", ["as", ["array/make"], "string[]"]],
+                    ["define", "typeNames", ["as", ["array/make"], "string[]"]],
+                    [
+                      "for-of",
+                      "el",
+                      [".", "clause", "elements"],
+                      [
+                        "block",
+                        ["define", "label", ["cond", [["not", ["value/undefined?", [".", "el", "propertyName"]]], ["template", [".", [".", "el", "propertyName"], "text"], ["quote", " as "], [".", [".", "el", "name"], "text"]]], ["else", [".", [".", "el", "name"], "text"]]]],
+                        ["if", ["or", [".", "stmt", "isTypeOnly"], [".", "el", "isTypeOnly"]], ["array/push!", "typeNames", "label"], ["array/push!", "names", "label"]]
+                      ]
+                    ],
+                    ["define", "reExp", ["as", { "from": [".", "mod", "text"] }, "Record<string, unknown>"]],
+                    ["if", ["number/greaterThan", ["array/length", "names"], 0], ["set-prop!", "reExp", "names", "names"]],
+                    ["if", ["number/greaterThan", ["array/length", "typeNames"], 0], ["set-prop!", "reExp", "typeNames", "typeNames"]],
+                    ["array/push!", "reExports", ["as", ["as", "reExp", "unknown"], "LionReExportSpec"]]
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["isInterfaceDeclaration", "stmt"],
+              [
+                "block",
+                ["define", "isExp", ["hasModifier", [".", "stmt", "modifiers"], [".", "SyntaxKind", "ExportKeyword"]]],
+                ["define", "key", ["cond", ["isExp", [".", [".", "stmt", "name"], "text"]], ["else", ["template", ["quote", "private:"], [".", [".", "stmt", "name"], "text"]]]]],
+                ["define", "fullText", [".call", "stmt", "getText", "sf"]],
+                ["define", "braceIdx", [".call", "fullText", "indexOf", ["quote", "{"]]],
+                ["set-index!", "interfaces", "key", ["cond", [["number/greaterThanOrEqualTo", "braceIdx", 0], [".call", "fullText", "slice", "braceIdx"]], ["else", ["quote", "{}"]]]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["isTypeAliasDeclaration", "stmt"],
+              [
+                "block",
+                ["define", "isExp", ["hasModifier", [".", "stmt", "modifiers"], [".", "SyntaxKind", "ExportKeyword"]]],
+                ["define", "key", ["cond", ["isExp", [".", [".", "stmt", "name"], "text"]], ["else", ["template", ["quote", "private:"], [".", [".", "stmt", "name"], "text"]]]]],
+                ["set-index!", "types", "key", [".call", [".", "stmt", "type"], "getText", "sf"]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["isFunctionDeclaration", "stmt"],
+              [
+                "block",
+                ["define", "fName", ["cond", [["not", ["value/undefined?", [".", "stmt", "name"]]], [".", [".", "stmt", "name"], "text"]], ["else", ["quote", "anonymous"]]]],
+                ["define", "isExp", ["hasModifier", [".", "stmt", "modifiers"], [".", "SyntaxKind", "ExportKeyword"]]],
+                ["define", "isAsync", ["hasModifier", [".", "stmt", "modifiers"], [".", "SyntaxKind", "AsyncKeyword"]]],
+                ["define", "ret", ["cond", [["not", ["value/undefined?", [".", "stmt", "type"]]], [".call", [".", "stmt", "type"], "getText", "sf"]], ["else", ["quote", "void"]]]],
+                ["define", "ps", ["extractParamSpecsWithPrelude", [".", "stmt", "parameters"], "ctx"]],
+                ["define", "rawBody", ["cond", [["not", ["value/undefined?", [".", "stmt", "body"]]], ["liftBlock", [".", "stmt", "body"], "ctx", true]], ["else", ["array/make", ["quote", "begin"]]]]],
+                ["define", "body", ["prependPreludeToBody", [".", "ps", "prelude"], "rawBody", true]],
+                ["define", "fnObj", ["as", { "body": "body", "export": "isExp", "functionDecl": true, "name": "fName", "params": [".", "ps", "params"], "returns": "ret", "runtimeOnly": true }, "Record<string, unknown>"]],
+                ["if", "isAsync", ["set-prop!", "fnObj", "async", true]],
+                ["array/push!", "functions", ["as", ["as", "fnObj", "unknown"], "LionFunctionSpec"]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["isVariableStatement", "stmt"],
+              [
+                "block",
+                ["define", "isExp", ["hasModifier", [".", "stmt", "modifiers"], [".", "SyntaxKind", "ExportKeyword"]]],
+                ["define", "dl", [".", "stmt", "declarationList"]],
+                ["define", "isConst", ["not", ["=", ["bit/and", [".", "dl", "flags"], [".", "NodeFlags", "Const"]], 0]]],
+                [
+                  "for-of",
+                  "d",
+                  [".", "dl", "declarations"],
+                  [
+                    "block",
+                    ["define", "dName", [".call", [".", "d", "name"], "getText", "sf"]],
+                    ["define", "init", [".", "d", "initializer"]],
+                    [
+                      "if",
+                      ["and", ["not", ["value/undefined?", "init"]], ["or", ["isArrowFunction", "init"], ["isFunctionExpression", "init"]]],
+                      [
+                        "block",
+                        ["define", "isAsync", ["hasModifier", [".", "init", "modifiers"], [".", "SyntaxKind", "AsyncKeyword"]]],
+                        ["define", "ret", ["cond", [["not", ["value/undefined?", [".", "init", "type"]]], [".call", [".", "init", "type"], "getText", "sf"]], ["else", ["quote", "unknown"]]]],
+                        ["define", "ps", ["extractParamSpecsWithPrelude", [".", "init", "parameters"], "ctx"]],
+                        ["define", "rawBody", ["cond", [["isBlock", [".", "init", "body"]], ["liftBlock", [".", "init", "body"], "ctx", true]], ["else", ["liftExpr", [".", "init", "body"], "ctx"]]]],
+                        ["define", "body", ["prependPreludeToBody", [".", "ps", "prelude"], "rawBody", ["isBlock", [".", "init", "body"]]]],
+                        ["define", "fnObj", ["as", { "body": "body", "export": "isExp", "name": "dName", "params": [".", "ps", "params"], "returns": "ret", "runtimeOnly": true }, "Record<string, unknown>"]],
+                        ["if", "isAsync", ["set-prop!", "fnObj", "async", true]],
+                        ["array/push!", "functions", ["as", ["as", "fnObj", "unknown"], "LionFunctionSpec"]],
+                        ["continue"]
+                      ]
+                    ],
+                    ["define", "cObj", ["as", { "export": "isExp", "name": "dName", "runtimeOnly": true }, "Record<string, unknown>"]],
+                    ["if", ["not", "isConst"], ["set-prop!", "cObj", "mutable", true]],
+                    ["if", ["not", ["value/undefined?", [".", "d", "type"]]], ["set-prop!", "cObj", "type", [".call", [".", "d", "type"], "getText", "sf"]]],
+                    ["if", ["not", ["value/undefined?", "init"]], ["set-prop!", "cObj", "value", ["liftExpr", "init", "ctx"]]],
+                    ["array/push!", "constants", ["as", ["as", "cObj", "unknown"], "LionConstantSpec"]]
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            ["array/push!", "warnings", ["template", ["quote", "Skipped top-level statement: "], [".call", "stmt", "getText", "sf"]]]
+          ]
+        ],
+        ["define", "specObj", ["as", { "description": ["??", [".", "options", "description"], ["template", ["quote", "Lifted from "], [".", "options", "targetPath"]]], "functions": "functions", "module": [".", "options", "moduleName"], "target": [".", "options", "targetPath"], "theorems": ["array/make"], "tier": ["quote", "compiled-module"] }, "Record<string, unknown>"]],
+        ["if", ["number/greaterThan", ["array/length", "imports"], 0], ["set-prop!", "specObj", "imports", "imports"]],
+        ["if", ["number/greaterThan", ["array/length", "reExports"], 0], ["set-prop!", "specObj", "reExports", "reExports"]],
+        ["if", ["number/greaterThan", ["array/length", ["object/keys", "interfaces"]], 0], ["set-prop!", "specObj", "interfaces", "interfaces"]],
+        ["if", ["number/greaterThan", ["array/length", ["object/keys", "types"]], 0], ["set-prop!", "specObj", "types", "types"]],
+        ["if", ["number/greaterThan", ["array/length", "constants"], 0], ["set-prop!", "specObj", "constants", "constants"]],
+        ["return", { "spec": ["as", ["as", "specObj", "unknown"], "LionModuleSpec"], "warnings": "warnings" }]
+      ]
+    }
+  ],
+  "theorems": []
+}

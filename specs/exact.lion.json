@@ -671,7 +671,6 @@
   "functions": [
     {
       "name": "abs",
-      "export": false,
       "runtimeOnly": true,
       "params": [
         [
@@ -1776,6 +1775,79 @@
         [
           "return",
           "read"
+        ]
+      ]
+    },
+    {
+      "name": "toWholeBigInt",
+      "doc": "Converts a Lion integer number to a bigint, or undefined if non-numeric or fractional.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "bigint | undefined",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "isNumber",
+              "value"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "r",
+          [
+            "toRational",
+            "value"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "r",
+                  "d"
+                ],
+                [
+                  "ts/bigint",
+                  "1"
+                ]
+              ],
+              [
+                ".",
+                "r",
+                "n"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ]
       ]
     },

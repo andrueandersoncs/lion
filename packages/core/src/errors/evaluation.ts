@@ -140,6 +140,42 @@ export const computesWithUnknown = (what: string, form: "exists" | "some") =>
   `${what} computes with a variable that "${form}" owns. An unknown can stand as an argument, or inside a record or list, but nothing can compute with it.`;
 
 /**
+ * Shared suffix for validators that prepend an operation or schema name:
+ * `expects <what>, but found <shown>`.
+ */
+export const expectsSuffix = (what: string, value: unknown) =>
+  `expects ${what}, but found ${show(value)}`;
+
+/**
+ * Standard diagnostic text for an operation given an argument of the wrong
+ * kind: `<who> expects <what>, but found <shown>.`
+ */
+export const expectsText = (who: unknown, what: string, value: unknown) =>
+  `${who} ${expectsSuffix(what, value)}.`;
+
+/** Effect failure wrapper around `expectsText`. */
+export const expects = (who: unknown, what: string, value: unknown) =>
+  logicError(expectsText(who, what, value));
+
+/**
+ * Standard diagnostic for a callback or predicate returning a value of the
+ * wrong kind: `<who> must return <kind>, but returned <shown>.`
+ */
+export const mustReturn = (who: unknown, kind: string, value: unknown) =>
+  logicError(`${who} must return ${kind}, but returned ${show(value)}.`);
+
+/**
+ * Standard diagnostic for a specification record whose `field` has the wrong
+ * shape: `<who> expects "<field>" to be <what>, but found <shown>.`
+ */
+export const expectsField = (
+  who: unknown,
+  field: string,
+  what: string,
+  value: unknown
+) => expects(who, `"${field}" to be ${what}`, value);
+
+/**
  * What a graph algorithm given the wrong kind of value for one of its
  * columns is told, as it is called and as its relation is asked.
  */
@@ -148,7 +184,7 @@ export const expectsFor = (
   kind: string,
   column: unknown,
   value: unknown
-) => `${who} expects a ${kind} for "${column}", but found ${show(value)}.`;
+) => expectsText(who, `a ${kind} for "${column}"`, value);
 
 /**
  * How to write a string that is a name, so that it stays a string: said

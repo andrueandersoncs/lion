@@ -23,8 +23,8 @@ Repository: https://github.com/andrueandersoncs/lion
 ## Packages
 
 - `@lionlang/core` (v0.26.0): Evaluator with symmetric caller/callee lambda return contracts, sandbox metering & permissions (`safeStdlib`, `runWithMetrics`), WAL journal with branching/OCC/group-commit/SWMR replicas (`JournaledDatabase`, `ReadReplica`) and Raft-style in-memory Quorum WAL consensus (`quorum`), history-independent Prolly trees & O(diff) Merkle range-sync (`prolly`), SlateDB-style `ObjectStoreJournalStore` with CAS fencing/mark-and-sweep GC/zero-copy clones & `DurableObjectObjectStore`, CALM monotonicity analysis with solver-certified custom ACI merge lambdas & lattice delta sync (`calm`), out-of-core paged LSM relation spines (`spine`), Draft 2020-12 constrained-decoding program & relation JSON Schema export (`lionProgramJsonSchema`), RFC 6902 autofix, Ed25519 `ProofEnvelope`, profiler, Datalog logic engine with three-valued Well-Founded Semantics, Worst-Case Optimal Generic Join, and TLA+ two-state `was` action invariants, symbolic solver with snoc-fold & two-lookahead list induction (`proof/prove`, `proof/bounds`, `proof/rules`, `proof/sensitivity`, `proof/valid?`), and graph algorithms (`graph/`).
-- `@lionlang/ui` (v0.3.0): Declarative, interactive, and streaming UI bindings (`ui/stack`, `ui/card`, `ui/metric`, `ui/alert`, `ui/table`, `ui/slider`, `ui/input`, `ui/select`, `ui/toggle`, `ui/button`, `ui/why`, `ui/proof`, `ui/chart`, `ui/timeline`, `ui/diff`, `ui/source`) plus a zero-dependency DOM renderer (`@lionlang/ui/dom`) and stateful `createUiSession()`.
-- `@lionlang/cli` (v0.25.0): The `lion` CLI & `@lionlang/cli/client` SDK (`LionClient`) — evaluate files/stdin/`-e`, emit Draft 2020-12 constrained-decoding JSON Schemas (`lion schema`, `/v1/schema`, `lion_schema`), host `lion mcp` and CORS-enabled `lion serve` with durable `--store` (`file://`, `sqlite://`, `s3://`), SWMR `--replica`, Raft-style Quorum WAL consensus (`--quorum-node`, `--quorum-peer`, `/v1/quorum/*`), multi-tenant hibernation (`--multi-tenant`), WAL group commit, Prolly Merkle diff & anti-entropy gossip (`--peer`, `/v1/prolly/diff`, `/v1/sync/prolly`), `--spill-threshold`, bearer auth (`--auth-token`), reactive SSE `/v1/watch`, `lion check`, `lion inspect`, `lion diff --derived`, live-server Fold Map graph editor with Prolly diff/sync & schema inspector (`lion repl`), and `lion worker`.
+- `@lionlang/ui` (v0.4.0): Declarative, interactive, and streaming UI bindings (`ui/stack`, `ui/card`, `ui/metric`, `ui/alert`, `ui/table`, `ui/slider`, `ui/input`, `ui/select`, `ui/toggle`, `ui/button`, `ui/why`, `ui/proof`, `ui/chart`, `ui/timeline`, `ui/diff`, `ui/source`) plus a zero-dependency DOM renderer (`@lionlang/ui/dom`) and stateful `createUiSession()`.
+- `@lionlang/cli` (v0.26.0): The `lion` CLI & `@lionlang/cli/client` SDK (`LionClient`) — evaluate files/stdin/`-e`, emit Draft 2020-12 constrained-decoding JSON Schemas (`lion schema`, `/v1/schema`, `lion_schema`), host `lion mcp` and CORS-enabled `lion serve` with durable `--store` (`file://`, `sqlite://`, `s3://`), SWMR `--replica`, Raft-style Quorum WAL consensus (`--quorum-node`, `--quorum-peer`, `/v1/quorum/*`), multi-tenant hibernation (`--multi-tenant`), WAL group commit, Prolly Merkle diff & anti-entropy gossip (`--peer`, `/v1/prolly/diff`, `/v1/sync/prolly`), `--spill-threshold`, bearer auth (`--auth-token`), reactive SSE `/v1/watch`, `lion check`, `lion inspect`, `lion diff --derived`, live-server Fold Map graph editor with Prolly diff/sync & schema inspector (`lion repl`), and `lion worker`.
 - `@lionlang/typesafe-ai` (v0.1.1): Bindings for TypeSafe AI's Jev judgment primitives (`typesafe/noul`, `typesafe/choice`, `typesafe/score`, `typesafe/system-one`).
 
 ## Quick Start
@@ -160,7 +160,7 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 323 (Verified on every build)
+- **Live examples**: 324 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -5244,7 +5244,7 @@ Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 s
 `@lionlang/ui` provides 46 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
 
 - **Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
-- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus & skip-layer arcs), `ui/island` (hosting `` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
+- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus, skip-layer arcs, barycenter crossing minimization, nested `groupRegion` boxes, identical external-node bundling, minimal unique dotted-suffix labels, rule-violation badges, and zero-movement Before/After `strokeDashoffset` diff scrubbing), `ui/island` (hosting `` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
 - **Interactive Controls:** `ui/button`, `ui/input`, `ui/textarea`, `ui/select`, `ui/toggle`, `ui/checkbox`, `ui/slider`
 - **Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (live SMT counterexample models, `proof/optimize` witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards), `ui/frame`
 
@@ -5287,9 +5287,13 @@ Result:
 lion artifact packages/examples/graph-as-code-agent-memory.json \
   --title "Agent Knowledge Graph" \
   --out agent-knowledge-graph.html
+
+# Or emit a compact (~30 KB) static graph/diff viewer or zero-server #deflate-raw share URL:
+lion artifact diff-payload.json --static-graph --out architecture-diff.html
+lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.html
 ```
 
-Open `agent-knowledge-graph.html` directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — all queries, counterfactual branches, and formal proofs execute locally in the visitor's browser.
+Open `agent-knowledge-graph.html` directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — standalone artifacts make zero external font or CDN requests, and zero-server `#deflate-raw` links decode locally in `docs/view.html` via native `DecompressionStream("deflate-raw")` with strict allowlist validation.
 
 ---
 
@@ -10937,7 +10941,7 @@ lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--
   [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>]
 ```
 
-Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit` (accepting `idempotencyKey` or an `Idempotency-Key` header), `GET /v1/commits/:key`, `POST /v1/preview-acts`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie/import`, `GET /v1/quorum/status`, `POST /v1/quorum/elect`, `POST /v1/quorum/replicate`, `POST /v1/quorum/vote`, `POST /v1/quorum/append`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, `/v1/tenants/:id/`, and hierarchical actor threads via `POST /v1/threads`, `GET /v1/threads`, `GET /v1/threads/:id/lineage`, and `POST /v1/threads/:id/merge`.
+Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit` (accepting `idempotencyKey` or an `Idempotency-Key` header), `GET /v1/commits/:key`, `POST /v1/preview-acts`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `POST /rex/callback` (recording `$REX_BLOCK`-attributed UI review/research callbacks), `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie/import`, `GET /v1/quorum/status`, `POST /v1/quorum/elect`, `POST /v1/quorum/replicate`, `POST /v1/quorum/vote`, `POST /v1/quorum/append`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, `/v1/tenants/:id/`, and hierarchical actor threads via `POST /v1/threads`, `GET /v1/threads`, `GET /v1/threads/:id/lineage`, and `POST /v1/threads/:id/merge`. When attached to an interactive TTY with `$OSC7577_TOKEN` and `--store`, emits OSC 7501 status and secret-free HMAC-authenticated OSC 7577 resume metadata.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
@@ -10960,15 +10964,15 @@ Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled L
 lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>]
 ```
 
-Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`. Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to `lion_eval`, `lion_search`, and `lion_describe` payloads.
+Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), `lion_compact`, plus three focused Superlogical Rex workspace tools: `lion_rex_status`, `lion_rex_attention`, and `lion_rex_propose_write` (enforcing Lion's `unsafe_rex_write` Datalog invariant with kernel-verified `why` provenance). Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to `lion_eval`, `lion_search`, and `lion_describe` payloads.
 
 ### `lion diff `
 
 ```shell
-lion diff [--derived] <left> <right>
+lion diff [--derived] [--format json|markdown] [--git-base <ref>] [--evidence-before <path>] [--evidence-after <path>] [--link] [--viewer-url <url>] <left> [<right>]
 ```
 
-Compares two saved Lion database snapshots and prints added and removed relations, rules, invariants, base facts, and (with `--derived`) derived rows.
+Compares two saved Lion database snapshots (or compares a working-tree file against `--git-base `, treating absent base files on adoption PRs as an empty baseline) and prints added and removed relations, rules, invariants, base facts, and (with `--derived`) derived rows. Pass `--format markdown` for a PR change report separating semantic and derived impact from collapsed `` anchor churn (with credential scrubbing and 120-char snippet capping), and pass `--link` to emit a zero-server `#deflate-raw` viewer share URL (warning if over the 16 KiB URL budget).
 
 ### `lion schema`
 
@@ -11052,7 +11056,11 @@ Ingests JSON and JSONL sources declaratively from a manifest without aborting on
 | `lion verify [--require-proven] [--cache ] [--certify ]` | Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) with interface-split content-addressed caching and optional standalone replayable release certificates. |
 | `lion check-certificate [--artifact ]` | Independently verifies a release proof certificate against an artifact without re-running the full solver. |
 | `lion doc [topic]` | Offline documentation lookup with measured standard library Big-O `Cost:` annotations. See also `examples/learn-lion.json` for the single-file executable onboarding program. |
-| `lion skill install [--dir ] [--force]` | Installs Lion's agent skills (`lion-research`, `lion-reasoning`) into local coding-agent skill folders. |
+| `lion anchor [check] [--root ] [--model ] [--evidence ] [--reflexion] [--strict-secrets] [--deny-dir ]` | Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (`.lion/`) checks plus credential-secret linting. Pass `--reflexion` for two-sided static import Reflexion checking against modeled edges (automatically matching workspace package granularity for monorepo models or file-level granularity for module models, reporting `convergent`, `divergent`, and `absent` edges). |
+| `lion fmt [--check] [--separate-evidence] ` | Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative `define`/`set!` order). Pass `--separate-evidence` to split `anchor`/`known_anchor` facts into a sibling `evidence.json` file. |
+| `lion artifact [--out ] [--link] [--static-graph] [--viewer-url ]` | Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with `--static-graph` (automatically projecting declarative Lion `node`/`group`/`member`/`edge` architecture models into disjoint compound-group diagrams), or a zero-server `#deflate-raw` share URL with `--link`. |
+| `lion skill install [--dir ] [--force]` | Recursively installs Lion's agent skills (`lion-research`, `lion-reasoning`, `lion-arch` — including runtime `scripts/`, `references/`, and `assets/`, excluding `evals/`) into local coding-agent skill folders. |
+| `lion rex [status\|setup\|remove\|lua\|bridge] [--config ] [--server ] [--host ] [--port ] [--bridge-url ] [--skip-reload]` | Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and `rex config check` rollback, prints the generated Lua plugin, or runs the hardened loopback infinite-canvas bridge (also launchable via `lion repl --rex [--open]`). |
 
 ### Global flags
 
@@ -11315,6 +11323,128 @@ Section: Reference (Reference)
 > Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.26.0, statically verified by the docs build.
 
 Every shipped version of `@lionlang/core` and `@lionlang/cli` is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.
+
+### @lionlang/rex 0.1.0, @lionlang/cli 0.26.0 & @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace & Verified Dark Theme
+
+Ships `@lionlang/rex` 0.1.0 for Superlogical Rex (verified OSC 7501/7577 reporters, stateless Lua palette actions with `rex config check` rollback, live Rex 1.0.1 API revision 31 client, debounced event ingestion, Datalog `unsafe_rex_write` conductor with `why` provenance, `RexShellAdapter`, and ``); upgrades `@lionlang/cli` 0.26.0 with `lion rex`, `lion repl --rex [--open]`, `POST /rex/callback`, three Rex MCP tools, `lion anchor`, `lion fmt`, and markdown/zero-server `lion diff`/`lion artifact`; and upgrades `@lionlang/ui` 0.4.0 with symmetric dark/light theme tokens, universal `[hidden]` guards, and formal `verifyUiStylesheet` Datalog proofs.
+
+**Example: Release @lionlang/rex 0.1.0 & @lionlang/cli 0.26.0: unsafe_rex_write conductor guard and assuming approval simulation**
+
+```json
+[
+  "begin",
+  [
+    "relation",
+    "rex_block",
+    [
+      "id",
+      "owner",
+      "status"
+    ]
+  ],
+  [
+    "relation",
+    "rex_approval",
+    [
+      "block_id",
+      "approved"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "rex_block",
+      "block:agent-1",
+      "lion",
+      "blocked"
+    ],
+    [
+      "rex_block",
+      "block:prod-ssh",
+      "user",
+      "idle"
+    ]
+  ],
+  [
+    "relation",
+    "unsafe_rex_write",
+    [
+      "block_id",
+      "reason"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "unsafe_rex_write",
+      "?b",
+      "protected-user-pane"
+    ],
+    [
+      "rex_block",
+      "?b",
+      "user",
+      "?_"
+    ],
+    [
+      "not",
+      [
+        "rex_approval",
+        "?b",
+        true
+      ]
+    ]
+  ],
+  [
+    "define",
+    "blockedNow",
+    [
+      "query",
+      [
+        "unsafe_rex_write",
+        "?b",
+        "?r"
+      ]
+    ]
+  ],
+  [
+    "define",
+    "afterApproval",
+    [
+      "assuming",
+      [
+        "fact",
+        [
+          "rex_approval",
+          "block:prod-ssh",
+          true
+        ]
+      ],
+      [
+        "query",
+        [
+          "unsafe_rex_write",
+          "?b",
+          "?r"
+        ]
+      ]
+    ]
+  ],
+  {
+    "blockedNow": "blockedNow",
+    "afterApproval": "afterApproval"
+  }
+]
+```
+
+Result:
+
+```json
+{
+  "blockedNow": [{"b":"block:prod-ssh","r":"protected-user-pane"}],
+  "afterApproval": []
+}
+```
 
 ### @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 & @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* & Search, Dependent Schemas & Verified UI
 

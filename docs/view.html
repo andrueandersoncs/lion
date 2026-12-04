@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" data-lion-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lion Zero-Server Architecture Viewer</title>
+  <style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--lion-ui-bg, #0b0c10);
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(245, 158, 11, 0.13),
+    transparent 70%
+  );
+  color: var(--lion-ui-fg, #f8f7f4);
+  font-family: var(--lion-ui-font-sans, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+[data-lion-theme="light"] body {
+  background-image: radial-gradient(
+    ellipse 78% 36% at 50% -6%,
+    rgba(194, 101, 12, 0.08),
+    transparent 70%
+  );
+}
+.lion-artifact-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.lion-artifact-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.82rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-nav-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lion-artifact-nav a {
+  color: var(--lion-ui-muted, #a1a1aa);
+  text-decoration: none;
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--lion-ui-border, #27272a);
+}
+.lion-artifact-nav a:hover {
+  color: var(--lion-ui-fg, #fafafa);
+  border-color: var(--lion-ui-border-strong, #3f3f46);
+}
+.lion-artifact-nav a.is-brand {
+  color: var(--lion-ui-fg, #fafafa);
+  font-weight: 600;
+}
+.lion-artifact-nav a.is-studio {
+  color: var(--lion-ui-accent-bright, #fbbf24);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.lion-artifact-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--lion-ui-border, #27272a);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--lion-ui-muted, #a1a1aa);
+}
+.lion-artifact-source {
+  margin-top: 0.5rem;
+  border: 1px solid var(--lion-ui-border, #27272a);
+  border-radius: var(--lion-ui-radius, 10px);
+  padding: 0.75rem 1rem;
+  background: var(--lion-ui-surface, rgba(255,255,255,0.025));
+}
+.lion-artifact-source summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.lion-artifact-source pre {
+  margin: 0.75rem 0 0;
+  max-height: 360px;
+  overflow: auto;
+  font-family: var(--lion-ui-font-mono, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.lion-artifact-copy {
+  cursor: pointer;
+  border: 1px solid var(--lion-ui-border-strong, #3f3f46);
+  background: transparent;
+  color: var(--lion-ui-fg, #fafafa);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+.lion-artifact-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--lion-ui-ok-border, #10b981);
+  color: var(--lion-ui-ok, #34d399);
+}
+.lion-artifact-verified.is-failed {
+  border-color: var(--lion-ui-error-border, #f43f5e);
+  color: var(--lion-ui-error, #fda4af);
+}
+
+
+.lion-fv-shell { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; display: flex; flex-direction: column; gap: 1rem; }
+.lion-fv-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.lion-fv-title { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+.lion-fv-sub { margin: 0.2rem 0 0; font-size: 0.84rem; color: var(--lion-ui-muted, #a1a1aa); }
+.lion-fv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; padding: 0.6rem 0.8rem; border: 1px solid var(--lion-ui-border, #27272a); border-radius: 10px; background: var(--lion-ui-surface, rgba(255,255,255,0.03)); }
+.lion-fv-btn { cursor: pointer; border: 1px solid var(--lion-ui-border-strong, #3f3f46); background: var(--lion-ui-surface-elevated, #18181b); color: var(--lion-ui-fg, #fafafa); border-radius: 7px; padding: 0.35rem 0.75rem; font-size: 0.8rem; font-weight: 600; }
+.lion-fv-btn:hover { border-color: #f59e0b; }
+.lion-fv-btn.is-primary { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; }
+.lion-fv-range { flex: 1 1 200px; accent-color: #f59e0b; cursor: pointer; }
+.lion-fv-pct { min-width: 3rem; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: #a1a1aa; }
+.lion-fv-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.lion-fv-pill { padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid #27272a; background: #18181b; }
+.lion-fv-pill.is-add { color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+.lion-fv-pill.is-del { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }
+.lion-fv-pill.is-mod { color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }
+.lion-fv-pill.is-err { color: #ffffff; background: #e11d48; border-color: #f43f5e; }
+.lion-fv-stage { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1rem; align-items: start; }
+@media (max-width: 860px) { .lion-fv-stage { grid-template-columns: 1fr; } }
+.lion-fv-canvas { border: 1px solid #27272a; border-radius: 12px; background: #0f1117; padding: 0.85rem; overflow: auto; }
+.lion-fv-canvas svg { width: 100%; height: auto; display: block; }
+.lion-fv-panel { border: 1px solid #27272a; border-radius: 12px; background: rgba(255,255,255,0.025); padding: 0.9rem; font-size: 0.82rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.lion-fv-panel h3 { margin: 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; }
+.lion-fv-kv { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px dashed #27272a; padding-bottom: 0.3rem; }
+.lion-fv-err { padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid #f43f5e; background: rgba(244, 63, 94, 0.12); color: #fecdd3; font-size: 0.88rem; }
+.lion-fv-gbox { fill: rgba(148, 163, 184, 0.06); stroke: #3f3f46; stroke-dasharray: 4 3; stroke-width: 1.25; }
+.lion-fv-gbox-d1 { fill: rgba(245, 158, 11, 0.05); stroke: rgba(245, 158, 11, 0.35); }
+.lion-fv-glabel { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 600; fill: #a1a1aa; letter-spacing: 0.05em; text-transform: uppercase; }
+.lion-fv-nrect { fill: #18181b; stroke: #52525b; stroke-width: 1.6; cursor: pointer; }
+.lion-fv-nrect.is-add { stroke: #10b981; stroke-width: 2.4; }
+.lion-fv-nrect.is-del { stroke: #f43f5e; stroke-dasharray: 5 3; stroke-width: 2; }
+.lion-fv-nrect.is-mod { stroke: #f59e0b; stroke-width: 2.4; }
+.lion-fv-nrect.is-selected { filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.45)); stroke: #fbbf24; stroke-width: 2.8; }
+.lion-fv-nlabel { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 600; fill: #fafafa; pointer-events: none; }
+.lion-fv-nsub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; fill: #a1a1aa; pointer-events: none; }
+.lion-fv-edge { fill: none; stroke: #71717a; stroke-width: 1.9; }
+.lion-fv-edge.is-add { stroke: #10b981; stroke-width: 2.4; }
+.lion-fv-edge.is-del { stroke: #f43f5e; stroke-dasharray: 5 3; stroke-width: 2; }
+.lion-fv-edge.is-broken { stroke: #f43f5e; stroke-width: 2.5; }
+.lion-fv-epill { fill: #18181b; stroke: #3f3f46; stroke-width: 1; }
+.lion-fv-elabel { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; fill: #d4d4d8; }
+.lion-fv-vpill { fill: #e11d48; }
+.lion-fv-vtext { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; font-weight: 700; fill: #ffffff; }
+</style>
+</head>
+<body>
+  <main id="lion-viewer-root" class="lion-fv-shell" data-lion-theme="dark" data-deflate-raw="DecompressionStream">Loading Lion viewer…</main>
+  
+  <script>(()=>{var{defineProperty:ue,getOwnPropertyNames:Ae,getOwnPropertyDescriptor:Pe}=Object,He=Object.prototype.hasOwnProperty;function Ie(e){return this[e]}var Ve=(e)=>{var n=(we??=new WeakMap).get(e),d;if(n)return n;if(n=ue({},"__esModule",{value:!0}),e&&typeof e==="object"||typeof e==="function"){for(var l of Ae(e))if(!He.call(n,l))ue(n,l,{get:Ie.bind(e,l),enumerable:!(d=Pe(e,l))||d.enumerable})}return we.set(e,n),n},we;var Te=(e)=>e;function Oe(e,n){this[e]=Te.bind(null,n)}var je=(e,n)=>{for(var d in n)ue(e,d,{get:n[d],enumerable:!0,configurable:!0,set:Oe.bind(n,d)})};var Ye={};je(Ye,{DEMO_PAGE:()=>Ce,bootStaticViewer:()=>be,decodeFragmentBrowser:()=>_e,renderViewerPage:()=>ge,validPayloadWords:()=>de});var ke=3;var pe=(e)=>{if(e<0)return 0;if(e>1)return 1;return e},ve=(e,n)=>n>=2&&e>=n,Ge=(e,n)=>{let d=pe(n);if(e==="add")return d;if(e==="del")return 1-d;return 1},Me=(e,n,d)=>{let l=pe(d);if(e==="add"&&n>0)return n*(1-l);return 0};var Ee=(e,n)=>n>e?28+(n-e)*28:28;var Re=(e)=>{if(e.filter((r)=>r.label.includes(".")).length===0)return e;let d=new Map;for(let r of e)d.set(r.id,r.label.split("."));let l=new Map;for(let r of e){let m=r.label;if(!m.includes("."))l.set(r.id,m);else{let w=d.get(r.id)??[m],p=m,b=1;while(b<=w.length){let x=w.slice(w.length-b).join("."),o=!1;for(let i of e)if(i.id!==r.id){let c=d.get(i.id)??[i.label];if(c.slice(Math.max(0,c.length-b)).join(".")===x||i.label===x)o=!0}if(!o){p=x;break}b+=1}l.set(r.id,p)}}return e.map((r)=>({bundledIds:r.bundledIds,ch:r.ch,fullLabel:r.fullLabel??r.label,group:r.group,groups:r.groups,id:r.id,kind:r.kind,label:l.get(r.id)??r.label,metric:r.metric,subtitle:r.subtitle,tone:r.tone}))},Se=(e,n,d=ke)=>{let l=new Map;for(let o of e){let i=o.kind==="external",c=o.group==="",y=o.ch===void 0||o.ch===""||o.ch==="same";if(i&&c&&y){let v=n.filter((M)=>M.to===o.id).map((M)=>`${M.from}:${M.label}:${M.ch??"same"}`).sort(),u=n.filter((M)=>M.from===o.id).map((M)=>`${M.to}:${M.label}:${M.ch??"same"}`).sort(),G=`${v.join(",")}||${u.join(",")}`,_=l.get(G)??[];_.push(o),l.set(G,_)}}let r=new Map,m=[],w=0;for(let o of Object.entries(Object.fromEntries(Array.from(l.entries())))){let i=o[1];if(ve(i.length,d)){w+=1;let c=`__ext_bundle_${w}`,y=i.map((v)=>v.id);for(let v of i)r.set(v.id,c);m.push({bundledIds:y,ch:"same",fullLabel:i.map((v)=>v.label).join(", "),group:"",id:c,kind:"external",label:`${i.length} outside systems`,metric:"",subtitle:i.slice(0,2).map((v)=>v.label).join(", "),tone:""})}}if(m.length===0)return{edges:n,nodes:e};let p=[...e.filter((o)=>!r.has(o.id)),...m],b=new Set,x=[];for(let o of n){let i=r.get(o.from)??o.from,c=r.get(o.to)??o.to,y=`${i}->${c}|${o.label}|${o.ch??"same"}`;if(!b.has(y))b.add(y),x.push({broken:o.broken,ch:o.ch,from:i,label:o.label,to:c,tone:o.tone,via:o.via})}return{edges:x,nodes:p}},Ne=(e,n,d)=>{let l=new Map;for(let m of e){let w=0,p=0;for(let b of n){if(b.to===m.id){let x=d.get(b.from);if(x!==void 0)w+=x,p+=1}if(b.from===m.id){let x=d.get(b.to);if(x!==void 0)w+=x,p+=1}}l.set(m.id,p>0?w/p:1e6)}let r=e.slice();return r.sort((m,w)=>{let p=m.group,b=w.group;if(p!==b&&p!==""&&b!=="")return p.localeCompare(b);let x=l.get(m.id)??1e6,o=l.get(w.id)??1e6;if(x!==o)return x-o;return m.id.localeCompare(w.id)}),r},he=(e,n,d=new Map)=>{let l=(o,i)=>{let c=i,y=0;while(c!==""&&y<32){let v=d.get(c)??"";if(v===o)return!0;c=v,y+=1}return!1},r=new Set;for(let o of e)if(o.groups!==void 0&&o.groups.length>1){let i=o.groups;for(let c of i)for(let y of i)if(c!==y&&!l(c,y)&&!l(y,c))r.add(c),r.add(y)}let m=new Map,w=(o,i)=>{let c=o,y=0;while(c!==""&&y<32){if(!r.has(c)){let v=m.get(c)??[];v.push(i),m.set(c,v)}c=d.get(c)??"",y+=1}};for(let o of e){let i=n.get(o.id);if(i===void 0)continue;if(o.group!=="")w(o.group,i)}let p=(o)=>{let i=0,c=o;while(i<32){let y=d.get(c)??"";if(y==="")return i;c=y,i+=1}return i},b=new Map;for(let o of Array.from(m.keys())){let i=p(o),c=o,y=0;while(c!==""&&y<32){let v=b.get(c)??0;if(i>v)b.set(c,i);c=d.get(c)??"",y+=1}}let x=[];for(let o of Array.from(m.entries())){let i=o[0],c=o[1];if(c.length===0)continue;let y=p(i),v=b.get(i)??y,u=16+Math.max(0,v-y)*16,G=Ee(y,v),_=1e9,M=1e9,O=-1e9,A=-1e9;for(let j of c){let te=j.x-j.w/2,oe=j.y-j.h/2,J=j.x+j.w/2,h=j.y+j.h/2;if(te<_)_=te;if(oe<M)M=oe;if(J>O)O=J;if(h>A)A=h}x.push({depth:y,h:A-M+(u+G),id:i,label:i,parent:d.get(i)??"",w:O-_+u*2,x:_-u,y:M-G})}return x.sort((o,i)=>o.depth!==i.depth?o.depth-i.depth:o.id.localeCompare(i.id)),x},me=(e,n,d,l,r=16)=>{let m=r,w=r,p=0,b=0;for(let u of Array.from(e.values())){let G=u.x-u.w/2,_=u.y-u.h/2,M=u.x+u.w/2,O=u.y+u.h/2;if(G<m)m=G;if(_<w)w=_;if(M>p)p=M;if(O>b)b=O}for(let u of n){let G=u.x+u.w,_=u.y+u.h;if(u.x<m)m=u.x;if(u.y<w)w=u.y;if(G>p)p=G;if(_>b)b=_}let x=m<r?r-m:0,o=w<r?r-w:0,i=Math.max(d,Math.ceil(p+x+r)),c=Math.max(l,Math.ceil(b+o+r));if(x===0&&o===0)return{groupRegions:n,height:c,positions:e,width:i};let y=new Map;for(let u of Array.from(e.entries())){let G=u[1];y.set(u[0],{h:G.h,id:G.id,rank:G.rank,w:G.w,x:G.x+x,y:G.y+o})}return{groupRegions:n.map((u)=>({depth:u.depth,h:u.h,id:u.id,label:u.label,parent:u.parent,w:u.w,x:u.x+x,y:u.y+o})),height:c,positions:y,width:i}};var $e=(e,n,d)=>{let l=new Map;for(let h of e)l.set(h.id,0);let r=n.filter((h)=>h.broken!==!0);for(let h of e)for(let k of r){let E=l.get(k.from),P=l.get(k.to);if(E!==void 0&&P!==void 0&&E+1>P)l.set(k.to,Math.min(e.length-1,E+1))}let m=new Map;for(let h of e){let k=h.subtitle||h.kind||"",E=Math.max(134,Math.min(230,Math.ceil(Math.max(h.label.length*8.4,k.length*6.8)+36)));m.set(h.id,{h:k?54:40,w:E})}if(e.some((h)=>(h.group??"").length>0)){let h=new Set;for(let S of e){let N=S.group??"",L=0;while(N.length>0&&L<16)h.add(N),N=d.get(N)??"",L+=1}let k=new Map;for(let S of h){let N=d.get(S)??"",L=k.get(N)??[];L.push(S),k.set(N,L)}let E=(S)=>{let N=[],L=[...k.get(S)??[]].sort();for(let f of L){let g=E(f);if(g.localPos.size===0)continue;let R=26,B=(k.get(f)??[]).length>0?62:40,T=26,W=new Map,q=new Set,ye=0;for(let xe of g.localPos.entries()){let fe=xe[0],se=xe[1];q.add(fe),ye+=l.get(fe)??0,W.set(fe,{h:se.h,id:fe,rank:se.rank,w:se.w,x:se.x+R,y:se.y+B})}N.push({avgRank:ye/Math.max(1,q.size),h:g.h+B+T,id:f,localPos:W,members:q,w:g.w+R*2})}let z=e.filter((f)=>(f.group??"")===S);for(let f of z){let g=m.get(f.id)??{h:54,w:150},R=new Map,B=l.get(f.id)??0;R.set(f.id,{h:g.h,id:f.id,rank:B,w:g.w,x:g.w/2,y:g.h/2}),N.push({avgRank:B,h:g.h,id:f.id,localPos:R,members:new Set([f.id]),w:g.w})}if(N.length===0)return{h:0,localPos:new Map,w:0};let I=new Map;for(let f of N)I.set(f.id,0);let U=new Set;for(let f of r){let g=void 0,R=void 0;for(let B of N){if(B.members.has(f.from))g=B.id;if(B.members.has(f.to))R=B.id}if(g!==void 0&&R!==void 0&&g!==R)U.add(`${g}->${R}`)}for(let f of N)for(let g of U){let R=g.split("->"),B=R[0]??"",T=R[1]??"";if(U.has(`${T}->${B}`))continue;let W=I.get(B)??0,q=I.get(T)??0;if(W+1>q)I.set(T,Math.min(N.length-1,W+1))}let K=new Map;for(let f of N){let g=I.get(f.id)??0,R=K.get(g)??[];R.push(f),K.set(g,R)}let Q=Array.from(K.keys()).sort((f,g)=>f-g),ae=S===""?96:64,le=S===""?46:34,ie=[],ce=0,H=0;for(let f of Q){let g=K.get(f)??[];g.sort((T,W)=>T.avgRank!==W.avgRank?T.avgRank-W.avgRank:T.id.localeCompare(W.id));let R=Math.max(...g.map((T)=>T.w)),B=g.reduce((T,W)=>T+W.h,0)+Math.max(0,g.length-1)*le;if(ie.push({h:B,items:g,w:R}),ce+=R,B>H)H=B}ce+=Math.max(0,ie.length-1)*ae;let V=new Map,F=0;for(let f of ie){let g=(H-f.h)/2;for(let R of f.items){let B=F+(f.w-R.w)/2;for(let T of R.localPos.entries()){let W=T[0],q=T[1];V.set(W,{h:q.h,id:W,rank:q.rank,w:q.w,x:q.x+B,y:q.y+g})}g+=R.h+le}F+=f.w+ae}return{h:H,localPos:V,w:ce}},P=E(""),Z=72,ee=72,Y=Math.max(760,P.w+Z*2),X=Math.max(360,P.h+ee*2),re=(Y-P.w)/2,ne=(X-P.h)/2,t=new Map;for(let S of P.localPos.entries()){let N=S[0],L=S[1];t.set(N,{h:L.h,id:N,rank:L.rank,w:L.w,x:L.x+re,y:L.y+ne})}let s=he(e,t,d),a=me(t,s,Y,X);return{height:a.height,pos:a.positions,regions:a.groupRegions,width:a.width}}let p=new Map;for(let h of e){let k=l.get(h.id)??0,E=p.get(k)??[];E.push(h),p.set(k,E)}let b=Array.from(p.keys()).sort((h,k)=>h-k),x=new Map;for(let h of b){let k=Ne(p.get(h)??[],n,x);p.set(h,k);let E=new Map;k.forEach((P,Z)=>E.set(P.id,Z)),x=E}let o=128,i=58,c=84,y=104,v=64,u=b.map((h)=>Math.max(...(p.get(h)??[]).map((k)=>m.get(k.id)?.w??140))),G=u.reduce((h,k)=>h+k,0)+Math.max(0,b.length-1)*o,_=Math.max(120,...b.map((h)=>{let k=p.get(h)??[];return k.reduce((E,P)=>E+(m.get(P.id)?.h??54),0)+Math.max(0,k.length-1)*i})),M=Math.max(760,G+c*2),O=Math.max(340,_+y+v),A=new Map,j=(M-G)/2,te=y+(O-y-v)/2;b.forEach((h,k)=>{let E=p.get(h)??[],P=u[k]??140,Z=E.reduce((Y,X)=>Y+(m.get(X.id)?.h??54),0)+Math.max(0,E.length-1)*i,ee=te-Z/2;for(let Y of E){let X=m.get(Y.id)??{h:54,w:140};A.set(Y.id,{h:X.h,id:Y.id,rank:h,w:X.w,x:j+P/2,y:ee+X.h/2}),ee+=X.h+i}j+=P+o});let oe=he(e,A,d),J=me(A,oe,M,O);return{height:J.height,pos:J.positions,regions:J.groupRegions,width:J.width}};var De=1;var Le=(e)=>e===1,Be=(e,n)=>{if(e==="kind")return n==="actor"||n==="service"||n==="job"||n==="store"||n==="channel"||n==="queue"||n==="external"||n==="library"||n==="ui"||n==="module"||n==="package"||n==="call"||n==="read"||n==="write"||n==="publish"||n==="consume"||n==="import"||n==="via";if(e==="presence")return n==="built"||n==="observed"||n==="outside"||n==="planned"||n==="removed";if(e==="ch")return n==="add"||n==="del"||n==="mod"||n==="same";return!1};var Xe="http://www.w3.org/2000/svg",Fe=/^#/,Ce={base:"origin/main",edges:[{ch:"same",from:"web",kind:"call",label:"call",to:"orders"},{ch:"same",from:"orders",kind:"write",label:"write",to:"orders-db"},{ch:"del",from:"orders",kind:"call",label:"sync call",to:"legacy-sync"},{ch:"add",from:"orders",kind:"publish",label:"publish",to:"outbox"},{ch:"add",from:"outbox",kind:"consume",label:"consume",to:"billing"},{broken:!0,ch:"add",from:"billing",kind:"read",label:"direct read",to:"orders-db"},{ch:"same",from:"orders",kind:"call",label:"call",to:"stripe"},{ch:"same",from:"orders",kind:"call",label:"call",to:"sendgrid"},{ch:"same",from:"orders",kind:"call",label:"call",to:"datadog"}],groups:[{id:"edge",parent:""},{id:"core-platform",parent:""},{id:"orders-domain",parent:"core-platform"},{id:"billing-domain",parent:"core-platform"}],head:"feat/async-billing-outbox",nodes:[{ch:"same",group:"edge",id:"web",kind:"ui",label:"com.acme.edge.WebGateway",subtitle:"edge"},{ch:"mod",group:"orders-domain",id:"orders",kind:"service",label:"com.acme.orders.OrdersService",subtitle:"service · modified"},{ch:"same",group:"orders-domain",id:"orders-db",kind:"store",label:"com.acme.orders.OrdersDB",subtitle:"postgres"},{ch:"del",group:"billing-domain",id:"legacy-sync",kind:"service",label:"com.acme.billing.LegacySyncClient",subtitle:"removed"},{ch:"add",group:"orders-domain",id:"outbox",kind:"queue",label:"com.acme.orders.OrderEventsQueue",subtitle:"kafka · added"},{ch:"add",group:"billing-domain",id:"billing",kind:"service",label:"com.acme.billing.BillingWorker",subtitle:"service · added"},{ch:"same",group:"",id:"stripe",kind:"external",label:"Stripe API"},{ch:"same",group:"",id:"sendgrid",kind:"external",label:"SendGrid API"},{ch:"same",group:"",id:"datadog",kind:"external",label:"Datadog Metrics"}],title:"Orders Platform — Architecture Diff (PR #418)"},de=(e)=>{if(Array.isArray(e))return e.every((n)=>de(n));if(typeof e==="object"&&e!==null&&!Array.isArray(e)&&e!==null)for(let n of Object.entries(e)){let d=n[0],l=n[1];if((d==="kind"||d==="presence"||d==="ch")&&typeof l==="string"&&!Be(d,l))return!1;if(!de(l))return!1}return!0},_e=async(e)=>{let d=e.replace(Fe,"").split("~")[0]??"";if(d==="")return null;let l=d.replaceAll("-","+").replaceAll("_","/"),r=l.length%4,m=r===0?"":"=".repeat(4-r),w=atob(`${l}${m}`),p=new Uint8Array(w.length),b=0;while(b<w.length)p[b]=w.charCodeAt(b),b+=1;let x=new DecompressionStream("deflate-raw"),o=new Blob([p]).stream().pipeThrough(x),i=await new Response(o).text(),c=JSON.parse(i);if(!c||!Le(c.format)||typeof c.lion!=="string"||!de(c.page))throw Error("Fragment payload rejected by format/allowlist validator");return c},D=(e,n="",d=void 0)=>{let l=document.createElement(e);if(n!=="")l.className=n;if(d!==void 0)l.textContent=d;return l},C=(e,n={},d=void 0)=>{let l=document.createElementNS(Xe,e);for(let r of Object.entries(n))if(r[1]!==void 0)l.setAttribute(r[0],String(r[1]));if(d!==void 0)l.textContent=d;return l},ge=(e,n,d)=>{e.textContent="";let l=(n.nodes??[]).map((t)=>({ch:String(t.ch??"same"),group:String(t.group??""),id:String(t.id??""),kind:String(t.kind??"service"),label:String(t.label??t.id),metric:"",subtitle:String(t.subtitle??""),tone:""})),r=(n.edges??[]).map((t)=>({broken:t.broken===!0,ch:String(t.ch??"same"),from:String(t.from??t.src),label:String(t.label??t.kind),to:String(t.to??t.tgt),tone:""})),m=Se(Re(l),r),{nodes:w,edges:p}=m,b=new Map;for(let t of n.groups??[]){let s=String(t.id??""),a=String(t.parent??"");if(s!==""&&a!=="")b.set(s,a)}let x=$e(w,p,b),o=D("header","lion-fv-header"),i=D("div");i.appendChild(D("h1","lion-fv-title",n.title??"Lion Architecture Diff Viewer")),i.appendChild(D("p","lion-fv-sub",d)),o.appendChild(i);let c=w.filter((t)=>t.ch==="add").length+p.filter((t)=>t.ch==="add").length,y=w.filter((t)=>t.ch==="del").length+p.filter((t)=>t.ch==="del").length,v=w.filter((t)=>t.ch==="mod").length,u=p.filter((t)=>t.broken===!0).length,G=D("div","lion-fv-pills");if(G.appendChild(D("span","lion-fv-pill is-add",`+${c} added`)),G.appendChild(D("span","lion-fv-pill is-del",`-${y} removed`)),v>0)G.appendChild(D("span","lion-fv-pill is-mod",`~${v} modified`));if(u>0)G.appendChild(D("span","lion-fv-pill is-err",`${u} rule violation`));o.appendChild(G),e.appendChild(o);let _=D("div","lion-fv-toolbar"),M=D("button","lion-fv-btn","Before (0%)");M.type="button";let O=D("button","lion-fv-btn is-primary","Play Diff");O.type="button";let A=D("input","lion-fv-range");A.type="range",A.min="0",A.max="1",A.step="0.01",A.value="1",A.setAttribute("aria-label","Before to After diff progress");let j=D("button","lion-fv-btn","After (100%)");j.type="button";let te=D("span","lion-fv-pct","100%");_.append(M,O,A,j,te),e.appendChild(_);let oe=D("div","lion-fv-stage"),J=D("div","lion-fv-canvas"),h=D("aside","lion-fv-panel"),k=(t)=>{if(h.textContent="",h.appendChild(D("h3","",t?"Selected Component":"Zero-Movement Diff Inspector")),t===null){h.appendChild(D("p","","Scrub Before → After or click Play Diff. Every node keeps identical (x, y) coordinates while added edges draw in via stroke-dashoffset and removed elements fade out.")),h.appendChild(D("p","","Click any component in the graph to inspect its full qualified name, group, diff status, and edges."));return}let s=(a,S)=>{let N=D("div","lion-fv-kv");N.append(D("strong","",a),D("span","",S)),h.appendChild(N)};s("Label",t.label),s("Full Name",t.fullLabel??t.label),s("Kind",t.kind??"service"),s("Group",t.group!==""?t.group:"(ungrouped)"),s("Diff Status",t.ch??"same"),s("Incoming",String(p.filter((a)=>a.to===t.id).length)),s("Outgoing",String(p.filter((a)=>a.from===t.id).length))};k(null);let E=C("svg",{"aria-label":n.title??"Architecture diff graph",role:"img",viewBox:`0 0 ${x.width} ${x.height}`}),P=C("defs");for(let t of[["arr-same","#71717a"],["arr-add","#10b981"],["arr-del","#f43f5e"],["arr-broken","#f43f5e"]]){let s=C("marker",{id:t[0],markerHeight:8,markerWidth:8,orient:"auto-start-reverse",refX:6.5,refY:4});s.appendChild(C("path",{d:"M0,1 L7,4 L0,7 z",fill:t[1]})),P.appendChild(s)}E.appendChild(P);for(let t of x.regions){let s=C("g",{class:"lion-fv-gregion","data-group-id":t.id});s.appendChild(C("rect",{class:t.depth>0?"lion-fv-gbox lion-fv-gbox-d1":"lion-fv-gbox",height:t.h,rx:12,width:t.w,x:t.x,y:t.y})),s.appendChild(C("text",{class:"lion-fv-glabel",x:t.x+12,y:t.y+17},t.id)),E.appendChild(s)}let Z=[];for(let t of p){let s=x.pos.get(t.from),a=x.pos.get(t.to);if(s===void 0||a===void 0)continue;let S=a.x>s.x+(s.w+a.w)/2,N=s.x>a.x+(s.w+a.w)/2,L,z,I,U;if(S){let H=s.x+s.w/2+1,V=s.y,F=a.x-a.w/2-5,f=a.y,g=(H+F)/2;L=`M ${H} ${V} C ${g} ${V} ${g} ${f} ${F} ${f}`,z=g,I=(V+f)/2-14,U=Math.ceil(Math.max(1,Math.hypot(F-H,f-V))*1.15)}else if(N){let H=s.x,V=s.y-s.h/2,F=a.x,f=a.y-a.h/2-4,g=(H+F)/2,R=Math.min(V,f)-56;L=`M ${H} ${V} Q ${g} ${R} ${F} ${f}`,z=g,I=(V+2*R+f)/4,U=Math.ceil(Math.hypot(F-H,f-V)*1.35)}else{let H=a.y>s.y,V=s.x,F=H?s.y+s.h/2:s.y-s.h/2,f=a.x,g=H?a.y-a.h/2-5:a.y+a.h/2+5;L=`M ${V} ${F} L ${f} ${g}`,z=(V+f)/2+24,I=(F+g)/2,U=Math.ceil(Math.max(1,Math.hypot(f-V,g-F)))}let K=t.ch??"same",Q=C("g",{"data-diff-ch":K}),ae=t.broken?"arr-broken":K==="add"?"arr-add":K==="del"?"arr-del":"arr-same",le=`lion-fv-edge${t.broken?" is-broken":K==="add"?" is-add":K==="del"?" is-del":""}`,ie=C("path",{class:le,d:L,"marker-end":`url(#${ae})`,"stroke-dasharray":K==="add"?U:void 0,"stroke-dashoffset":0});if(Q.appendChild(ie),t.label.length>0&&(p.length<=10||K!=="same"||t.broken===!0||t.label!=="import")){let H=Math.ceil(t.label.length*6.5+14);Q.appendChild(C("rect",{class:"lion-fv-epill",height:18,rx:5,width:H,x:z-H/2,y:I-9})),Q.appendChild(C("text",{class:"lion-fv-elabel","dominant-baseline":"central","text-anchor":"middle",x:z,y:I},t.label))}if(t.broken===!0)Q.appendChild(C("rect",{class:"lion-fv-vpill",height:16,rx:8,width:48,x:z-24,y:I+13})),Q.appendChild(C("text",{class:"lion-fv-vtext","dominant-baseline":"central","text-anchor":"middle",x:z,y:I+21},"! rule"));E.appendChild(Q),Z.push({ch:K,g:Q,len:U,path:ie})}let ee=[],Y="";for(let t of w){let s=x.pos.get(t.id);if(s===void 0)continue;let a=t.ch??"same",S=C("g",{"data-diff-ch":a,"data-node-id":t.id,transform:`translate(${s.x}, ${s.y})`});if(t.fullLabel!==void 0&&t.fullLabel!==t.label)S.appendChild(C("title",{},t.fullLabel));let L=C("rect",{class:`lion-fv-nrect${a==="add"?" is-add":a==="del"?" is-del":a==="mod"?" is-mod":""}`,height:s.h,rx:10,width:s.w,x:(0-s.w)/2,y:(0-s.h)/2});S.appendChild(L);let z=a==="add"?"#10b981":a==="del"?"#f43f5e":a==="mod"?"#f59e0b":"#94a3b8";S.appendChild(C("circle",{cx:(0-s.w)/2+12,cy:(0-s.h)/2+12,fill:z,r:3.5}));let I=t.subtitle||t.kind||"";if(S.appendChild(C("text",{class:"lion-fv-nlabel","text-anchor":"middle",y:I?-4:4},t.label)),I!=="")S.appendChild(C("text",{class:"lion-fv-nsub","text-anchor":"middle",y:14},I));S.addEventListener("click",()=>{Y=Y===t.id?"":t.id;for(let U of ee)U.rect.classList.toggle("is-selected",U.id===Y);k(Y!==""?t:null)}),E.appendChild(S),ee.push({ch:a,g:S,id:t.id,rect:L})}J.appendChild(E),oe.append(J,h),e.appendChild(oe);let X=null,re=()=>{if(X!==null)clearInterval(X),X=null,O.textContent="Play Diff"},ne=(t)=>{let s=pe(t);A.value=String(s),te.textContent=`${Math.round(s*100)}%`;for(let a of ee)if(a.ch==="add"||a.ch==="del")a.g.style.setProperty("opacity",String(Ge(a.ch,s)));for(let a of Z)if(a.ch==="add")a.g.style.setProperty("opacity",s>0?"1":"0"),a.path.setAttribute("stroke-dashoffset",String(Me("add",a.len,s)));else if(a.ch==="del")a.g.style.setProperty("opacity",String(1-s))};A.addEventListener("input",()=>ne(Number(A.value))),M.addEventListener("click",()=>{re(),ne(0)}),j.addEventListener("click",()=>{re(),ne(1)}),O.addEventListener("click",()=>{if(X!==null){re();return}let t=0;ne(0),O.textContent="Pause",X=setInterval(()=>{if(t=Math.min(1,t+0.04),ne(t),t>=1)re()},36)}),ne(1)},be=async()=>{let e=document.getElementById("lion-viewer-root");if(e===null)return;try{{let n=document.getElementById("lion-static-payload"),d=n!==null&&n.textContent!==null?n.textContent.trim():"";if(d.length>0){let r=JSON.parse(d);if(!r||r.format!==De||!de(r.page))throw Error("Embedded payload rejected by allowlist validator");ge(e,r.page,`Offline single-file Lion viewer · zero external requests · Lion v${r.lion??"0.25.0"}`);return}let l=window.location.hash;if(l.length>1){let r=await _e(l);if(r!==null){ge(e,r.page,`Zero-server #deflate-raw fragment · decoded locally via DecompressionStream · Lion v${r.lion}`);return}}ge(e,Ce,"Interactive demo (no #fragment in URL) · 100% offline · zero-movement diff scrubber")}}catch(n){e.textContent="",e.appendChild(D("div","lion-fv-err",`Could not open Lion viewer payload: ${n instanceof Error?n.message:String(n)}`))}},We=()=>{if(globalThis?.window===void 0)return!1;return window.addEventListener("hashchange",()=>be()),be(),!0},ln=We();})();
+</script>
+</body>
+</html>

@@ -405,9 +405,9 @@ test("partial-hypergraph portals, glued wires, and swimlanes maintain accessible
     mimeType: "application/json",
     buffer: Buffer.from(PORTALS_SWIMLANES_FIXTURE),
   });
-  await page.locator(".react-flow__controls-fitview").click();
+  await page.getByRole("button", { name: "Fit view" }).click();
 
-  const portalToggle = page.getByTestId("graph-portal-toggle");
+  const portalToggle = page.getByTestId("portal-mode-toggle");
   await expect(portalToggle).toContainText("Portals (");
   await expect(page.locator(".graph-portal-badge").first()).toBeVisible();
 
@@ -416,7 +416,7 @@ test("partial-hypergraph portals, glued wires, and swimlanes maintain accessible
   await expect(portalToggle).toHaveAttribute("aria-pressed", "true");
   await expect(portalToggle).toContainText("Glued wires (");
   const gluedAxe = await new AxeBuilder({ page })
-    .include('[data-testid="graph-portal-controls"]')
+    .include(".graph-overlay-controls")
     .analyze();
   expect(
     gluedAxe.violations.filter(({ impact }) =>
@@ -427,14 +427,14 @@ test("partial-hypergraph portals, glued wires, and swimlanes maintain accessible
   // Toggle swimlanes and assert bounded layout aspect ratio (prevents ultra-wide single-row collapse)
   // plus zero serious axe-core contrast violations across active swimlane controls.
   await portalToggle.click();
-  const swimlaneToggle = page.getByTestId("graph-swimlane-toggle");
+  const swimlaneToggle = page.getByTestId("swimlane-layout-toggle");
   await swimlaneToggle.click();
   await expect(swimlaneToggle).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("graph-swimlane-filters")).toBeVisible();
-  await page.locator(".react-flow__controls-fitview").click();
+  await expect(page.locator(".graph-swimlane-filters")).toBeVisible();
+  await page.getByRole("button", { name: "Fit view" }).click();
 
   const swimlaneAxe = await new AxeBuilder({ page })
-    .include('[data-testid="graph-portal-controls"]')
+    .include(".graph-overlay-controls")
     .analyze();
   expect(
     swimlaneAxe.violations.filter(({ impact }) =>
@@ -443,7 +443,7 @@ test("partial-hypergraph portals, glued wires, and swimlanes maintain accessible
   ).toEqual([]);
 
   const aspectRatio = await page
-    .locator(".react-flow__node")
+    .locator(".graph-node-wrap")
     .evaluateAll((nodes) => {
       const boxes = nodes
         .map((n) => n.getBoundingClientRect())
@@ -461,4 +461,58 @@ test("partial-hypergraph portals, glued wires, and swimlanes maintain accessible
   await expect(
     page.locator('.graph-swimlane-badge[data-swimlane="logic"]').first()
   ).toBeVisible();
+});
+
+test("Rex Canvas (?rex=1) renders dark-themed island, hides graph context bar, passes axe WCAG AA contrast, and toggles cleanly", async ({
+  page,
+}) => {
+  await page.goto("/?rex=1");
+  await expect(page.locator('main[data-hydrated="true"]')).toBeVisible();
+
+  const darkIslandHost = page.locator('[data-lion-theme="dark"]');
+  await expect(darkIslandHost).toBeVisible();
+  await expect(page.getByTestId("rex-canvas")).toBeVisible();
+  await expect(
+    page.locator('[data-ui-key="rex-canvas-toolbar"]')
+  ).toBeVisible();
+  await expect(page.locator(".graph-context-bar")).toBeHidden();
+  await expect(page.locator(".graph-context-bar")).toHaveAttribute(
+    "hidden",
+    ""
+  );
+
+  // Verify the opaque <lion-rex-canvas> custom element mounts its Shadow DOM tiles.
+  await expect
+    .poll(async () =>
+      page
+        .getByTestId("rex-canvas")
+        .evaluate((el) => el.shadowRoot?.querySelectorAll(".tile").length ?? 0)
+    )
+    .toBeGreaterThanOrEqual(3);
+
+  // Run counterfactual `assuming` simulation directly from the toolbar.
+  await page
+    .getByRole("button", { name: "Simulate Approval (assuming)" })
+    .click();
+  const simNote = page.locator('[data-ui-key="rex-sim-note"]');
+  await expect(simNote).toBeVisible();
+  await expect(simNote).toContainText("assuming");
+
+  // Full axe-core audit on the dark Rex Canvas view (including WCAG AA color contrast).
+  const rexAxe = await new AxeBuilder({ page }).analyze();
+  expect(
+    rexAxe.violations.filter(({ impact }) =>
+      impact ? SERIOUS_IMPACTS.has(impact) : false
+    )
+  ).toEqual([]);
+
+  // Toggle back to the semantic graph and verify context bar + graph return cleanly.
+  await page.getByRole("button", { name: "Back to Graph" }).click();
+  await expect(page.getByTestId("semantic-graph")).toBeVisible();
+  await expect(page.locator(".graph-context-bar")).toBeVisible();
+
+  // Toggle back into Rex Canvas via the top bar control.
+  await page.getByTestId("toggle-rex-canvas").click();
+  await expect(page.getByTestId("rex-canvas")).toBeVisible();
+  await expect(page.locator(".graph-context-bar")).toBeHidden();
 });

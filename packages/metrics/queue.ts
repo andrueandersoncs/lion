@@ -6,17 +6,9 @@
  */
 
 import { type QueueCliOptions, runQueueCli } from "./src/queue-cli.ts";
-import { readArguments } from "./src/report.ts";
+import { parseOptionalNum, readArguments } from "./src/report.ts";
 
 export const KNOWN_QUEUE_FLAGS: readonly string[] = ["help", "json", "next"];
-
-const parseOptionalNum = (raw: string | undefined): number | undefined => {
-  if (raw === undefined) {
-    return undefined;
-  }
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : undefined;
-};
 
 /** Parses bun run queue arguments with strict unknown-flag detection. */
 export const parseQueueArgs = (argv: readonly string[]): QueueCliOptions => {

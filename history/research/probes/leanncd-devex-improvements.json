@@ -91,8 +91,8 @@
         [
           [
             "and",
-            ["string/includes", "e2e", ["quote", "graph-portal-toggle"]],
-            ["string/includes", "e2e", ["quote", "graph-swimlane-toggle"]],
+            ["string/includes", "e2e", ["quote", "portal-mode-toggle"]],
+            ["string/includes", "e2e", ["quote", "swimlane-layout-toggle"]],
             ["string/includes", "e2e", ["quote", "AxeBuilder"]]
           ],
           ["quote", "supported"]

@@ -3,6 +3,9 @@
   "target": "packages/metrics/src/affected-check-scope.ts",
   "tier": "compiled-module",
   "description": "Scopes bun run affected --check mutations to changed or --only selected files while preserving full-corpus checks when unscoped.",
+  "interfaces": {
+    "PackageScopeDeps": "{\n  readonly changedSince: (ref: string) => readonly string[];\n  readonly classifyLiveMerge: (mergeBase: string, mergeHead: string) => { readonly conflict: readonly string[]; readonly head: readonly string[] };\n  readonly detectLiveMerge: () => { readonly mergeBase: string; readonly mergeHead: string } | undefined;\n  readonly expandSpecTargets: (files: readonly string[]) => readonly string[];\n  readonly mergeBaseMain: () => string;\n}"
+  },
   "functions": [
     {
       "name": "normalizeScopeEntry",
@@ -171,6 +174,33 @@
             0
           ]
         ]
+      ]
+    },
+    {
+      "name": "changedFilesForPackageScope",
+      "export": true,
+      "doc": "Resolves changed files for --check --changed-packages; during an active 2-parent merge (MERGE_HEAD), scopes strictly to conflict U head so incoming MERGE_HEAD-only files do not pull untouched packages into scope.",
+      "params": [
+        ["against", "string | undefined"],
+        ["deps", "PackageScopeDeps"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["value/undefined?", "against"]], ["return", [".call", "deps", "expandSpecTargets", [".call", "deps", "changedSince", "against"]]]],
+        ["define", "liveMerge", [".call", "deps", "detectLiveMerge"]],
+        [
+          "if",
+          ["not", ["value/undefined?", "liveMerge"]],
+          [
+            "block",
+            ["define", "sets", [".call", "deps", "classifyLiveMerge", [".", "liveMerge", "mergeBase"], [".", "liveMerge", "mergeHead"]]],
+            ["define", "merged", ["array/make", ["spread", ["new", "Set", ["array/make", ["spread", [".", "sets", "conflict"]], ["spread", [".", "sets", "head"]]]]]]],
+            ["return", [".call", "deps", "expandSpecTargets", "merged"]]
+          ]
+        ],
+        ["return", [".call", "deps", "expandSpecTargets", [".call", "deps", "changedSince", [".call", "deps", "mergeBaseMain"]]]]
       ]
     },
     {

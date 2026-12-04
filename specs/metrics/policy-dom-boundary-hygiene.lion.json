@@ -1,0 +1,490 @@
+{
+  "module": "metrics-policy-dom-boundary-hygiene",
+  "target": "packages/metrics/src/policy/dom-boundary-hygiene.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy collector enforcing strict browser-DOM boundary hygiene via TypeScript AST: Node-only packages never import browser-DOM UI/REPL modules, and DOM-free @lionlang/ui subpaths contain zero bare browser DOM globals.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "posix"]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "forEachChild",
+        "isArrowFunction",
+        "isBindingElement",
+        "isBlock",
+        "isCallExpression",
+        "isExportDeclaration",
+        "isFunctionDeclaration",
+        "isFunctionExpression",
+        "isIdentifier",
+        "isImportDeclaration",
+        "isImportSpecifier",
+        "isMethodDeclaration",
+        "isMethodSignature",
+        "isParameter",
+        "isPropertyAccessExpression",
+        "isPropertyAssignment",
+        "isPropertySignature",
+        "isSourceFile",
+        "isStringLiteral",
+        "isVariableDeclaration",
+        "isVariableStatement",
+        "ScriptKind",
+        "ScriptTarget",
+        "SyntaxKind"
+      ],
+      "typeNames": ["Identifier", "Node"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "NodeDomImportViolation": "{\n  readonly filePath: string;\n  readonly specifier: string;\n  readonly targetModule: string;\n}",
+    "DomGlobalViolation": "{\n  readonly filePath: string;\n  readonly globalName: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "NODE_ONLY_PACKAGES",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "core"],
+        ["quote", "cli"],
+        ["quote", "history"],
+        ["quote", "metrics"],
+        ["quote", "rex"],
+        ["quote", "typesafe-ai"]
+      ]
+    },
+    {
+      "name": "DOM_FREE_UI_SUBPATH_FILES",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "packages/ui/src/artifact.ts"],
+        ["quote", "packages/ui/src/compile.ts"],
+        ["quote", "packages/ui/src/geometry-scene.ts"],
+        ["quote", "packages/ui/src/oracle.ts"],
+        ["quote", "packages/ui/src/skills.ts"],
+        ["quote", "packages/ui/src/types.ts"],
+        ["quote", "packages/ui/src/verify.ts"]
+      ]
+    },
+    {
+      "name": "BROWSER_DOM_PACKAGE_SPECIFIERS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "@lionlang/ui"],
+          ["quote", "@lionlang/ui/dom"],
+          ["quote", "@lionlang/ui/browser-runtime"],
+          ["quote", "@lionlang/ui/vdom"],
+          ["quote", "@lionlang/ui/lower-ui"],
+          ["quote", "@lionlang/ui/static-viewer.js"],
+          ["quote", "@lionlang/repl"]
+        ]
+      ]
+    },
+    {
+      "name": "BROWSER_DOM_RELATIVE_STEMS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "packages/ui/src/dom"],
+          ["quote", "packages/ui/src/browser-runtime"],
+          ["quote", "packages/ui/src/static-viewer"],
+          ["quote", "packages/ui/src/vdom"],
+          ["quote", "packages/ui/src/lower-ui"],
+          ["quote", "packages/ui/src/index"],
+          ["quote", "packages/ui/src/circuit-element"],
+          ["quote", "packages/ui/src/canvas-element"]
+        ]
+      ]
+    },
+    {
+      "name": "BROWSER_DOM_GLOBALS",
+      "export": true,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "customElements"],
+          ["quote", "document"],
+          ["quote", "HTMLButtonElement"],
+          ["quote", "HTMLCanvasElement"],
+          ["quote", "HTMLDivElement"],
+          ["quote", "HTMLElement"],
+          ["quote", "HTMLInputElement"],
+          ["quote", "IntersectionObserver"],
+          ["quote", "MutationObserver"],
+          ["quote", "NodeList"],
+          ["quote", "ResizeObserver"],
+          ["quote", "SVGElement"],
+          ["quote", "window"]
+        ]
+      ]
+    },
+    {
+      "name": "TS_JS_EXT_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "\\.(?:ts|tsx|js|mjs|cjs)$", ""]
+    },
+    {
+      "name": "domBoundaryHygieneExtension",
+      "export": true,
+      "afterFunctions": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectDomBoundaryHygieneAtoms", "repoRoot"]],
+        "formatHint": "formatDomBoundaryHint",
+        "name": ["quote", "dom-boundary-hygiene"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "classifyBrowserDomSpecifier",
+      "export": true,
+      "doc": "Returns the forbidden browser-DOM target module if an import specifier from a Node-only package targets browser-DOM UI or REPL code, else undefined.",
+      "params": [
+        ["importerRelPath", "string"],
+        ["specifier", "string"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["set/has?", "BROWSER_DOM_PACKAGE_SPECIFIERS", "specifier"], ["return", "specifier"]],
+        ["if", [".call", "specifier", "startsWith", ["quote", "@lionlang/repl/"]], ["return", "specifier"]],
+        ["if", ["not", [".call", "specifier", "startsWith", ["quote", "."]]], ["return", ["undefined"]]],
+        ["define", "normImporter", [".call", "importerRelPath", "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+        ["define", "resolved", [".call", "posix", "normalize", [".call", "posix", "join", ["dirname", "normImporter"], "specifier"]]],
+        ["if", [".call", "resolved", "startsWith", ["quote", "packages/repl/src/"]], ["return", "resolved"]],
+        ["define", "stem", [".call", "resolved", "replace", "TS_JS_EXT_RE", ["quote", ""]]],
+        ["if", ["set/has?", "BROWSER_DOM_RELATIVE_STEMS", "stem"], ["return", "resolved"]],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "auditNodeImportsForDomLeaks",
+      "export": true,
+      "doc": "Parses a TypeScript file via the TS compiler AST and reports any static or dynamic import targeting a browser-DOM UI or REPL module.",
+      "params": [
+        ["relPath", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "readonly NodeDomImportViolation[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["and", ["not", [".call", "sourceText", "includes", ["quote", "ui"]]], ["not", [".call", "sourceText", "includes", ["quote", "repl"]]]], ["return", ["array/make"]]],
+        ["define", "sf", ["createSourceFile", "relPath", "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
+        ["define", "found", ["as", ["array/make"], "NodeDomImportViolation[]"]],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "define",
+          "checkSpec",
+          [
+            "lambda",
+            [["spec", "string"]],
+            [
+              "begin",
+              ["define", "target", ["classifyBrowserDomSpecifier", "relPath", "spec"]],
+              [
+                "if",
+                ["and", ["not", ["value/undefined?", "target"]], ["not", ["set/has?", "seen", "spec"]]],
+                [
+                  "block",
+                  ["set/add!", "seen", "spec"],
+                  ["array/push!", "found", { "filePath": "relPath", "specifier": "spec", "targetModule": "target" }]
+                ]
+              ],
+              ["return"]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "visit",
+          [
+            "lambda",
+            [["node", "Node"]],
+            [
+              "begin",
+              [
+                "if",
+                ["and", ["isImportDeclaration", "node"], ["isStringLiteral", [".", "node", "moduleSpecifier"]]],
+                ["checkSpec", [".", [".", "node", "moduleSpecifier"], "text"]]
+              ],
+              [
+                "if",
+                ["and", ["isExportDeclaration", "node"], ["not", ["value/undefined?", [".", "node", "moduleSpecifier"]]], ["isStringLiteral", [".", "node", "moduleSpecifier"]]],
+                ["checkSpec", [".", [".", "node", "moduleSpecifier"], "text"]]
+              ],
+              [
+                "if",
+                ["and", ["isCallExpression", "node"], ["=", [".", [".", "node", "expression"], "kind"], [".", "SyntaxKind", "ImportKeyword"]], ["number/greaterThan", [".", [".", "node", "arguments"], "length"], 0]],
+                [
+                  "block",
+                  ["define", "arg0", ["index", [".", "node", "arguments"], 0]],
+                  ["if", ["and", ["not", ["value/undefined?", "arg0"]], ["isStringLiteral", "arg0"]], ["checkSpec", [".", "arg0", "text"]]]
+                ]
+              ],
+              ["forEachChild", "node", ["lambda", ["child"], ["begin", ["visit", "child"], ["return"]]]],
+              ["return"]
+            ]
+          ]
+        ],
+        ["visit", "sf"],
+        ["return", "found"]
+      ]
+    },
+    {
+      "name": "isNonGlobalIdentifierPosition",
+      "export": false,
+      "params": [["node", "Identifier"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "parent", [".", "node", "parent"]],
+        ["if", ["value/undefined?", "parent"], ["return", false]],
+        [
+          "return",
+          [
+            "or",
+            ["and", ["isPropertyAccessExpression", "parent"], ["=", [".", "parent", "name"], "node"]],
+            ["and", ["isPropertyAssignment", "parent"], ["=", [".", "parent", "name"], "node"]],
+            ["and", ["isPropertySignature", "parent"], ["=", [".", "parent", "name"], "node"]],
+            ["and", ["isMethodDeclaration", "parent"], ["=", [".", "parent", "name"], "node"]],
+            ["and", ["isMethodSignature", "parent"], ["=", [".", "parent", "name"], "node"]],
+            ["and", ["isParameter", "parent"], ["=", [".", "parent", "name"], "node"]],
+            ["and", ["isVariableDeclaration", "parent"], ["=", [".", "parent", "name"], "node"]],
+            ["and", ["isBindingElement", "parent"], ["=", [".", "parent", "name"], "node"]],
+            ["isImportSpecifier", "parent"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectBindingNames",
+      "export": false,
+      "params": [
+        ["bindingNode", "Node"],
+        ["out", "Set<string>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["isIdentifier", "bindingNode"], ["block", ["set/add!", "out", [".", "bindingNode", "text"]], ["return"]]],
+        ["forEachChild", "bindingNode", ["lambda", ["child"], ["begin", ["if", ["isBindingElement", "child"], ["collectBindingNames", [".", "child", "name"], "out"]], ["return"]]]]
+      ]
+    },
+    {
+      "name": "auditDomFreeUiSubpathForGlobals",
+      "export": true,
+      "doc": "Parses a DOM-free @lionlang/ui subpath via the TS compiler AST and reports any unshadowed bare browser DOM global identifier or type reference.",
+      "params": [
+        ["relPath", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "readonly DomGlobalViolation[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sf", ["createSourceFile", "relPath", "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "define",
+          "visit",
+          [
+            "lambda",
+            [["node", "Node"], ["shadowed", "ReadonlySet<string>"]],
+            [
+              "begin",
+              ["let", "nextShadowed", "shadowed"],
+              [
+                "if",
+                ["or", ["isArrowFunction", "node"], ["isFunctionDeclaration", "node"], ["isFunctionExpression", "node"], ["isMethodDeclaration", "node"]],
+                [
+                  "block",
+                  ["define", "scoped", ["new", "Set<string>", "shadowed"]],
+                  ["for-of", "p", [".", "node", "parameters"], ["collectBindingNames", [".", "p", "name"], "scoped"]],
+                  ["set!", "nextShadowed", "scoped"]
+                ]
+              ],
+              [
+                "if",
+                ["or", ["isBlock", "node"], ["isSourceFile", "node"]],
+                [
+                  "block",
+                  ["define", "scoped", ["new", "Set<string>", "nextShadowed"]],
+                  [
+                    "for-of",
+                    "st",
+                    [".", "node", "statements"],
+                    [
+                      "if",
+                      ["isVariableStatement", "st"],
+                      ["for-of", "d", [".", [".", "st", "declarationList"], "declarations"], ["collectBindingNames", [".", "d", "name"], "scoped"]]
+                    ]
+                  ],
+                  ["set!", "nextShadowed", "scoped"]
+                ]
+              ],
+              [
+                "if",
+                ["and", ["isIdentifier", "node"], ["set/has?", "BROWSER_DOM_GLOBALS", [".", "node", "text"]], ["not", ["set/has?", "nextShadowed", [".", "node", "text"]]], ["not", ["isNonGlobalIdentifierPosition", "node"]]],
+                ["set/add!", "seen", [".", "node", "text"]]
+              ],
+              ["forEachChild", "node", ["lambda", ["child"], ["begin", ["visit", "child", "nextShadowed"], ["return"]]]],
+              ["return"]
+            ]
+          ]
+        ],
+        ["visit", "sf", ["new", "Set<string>"]],
+        ["define", "sorted", [".call", ["array/make", ["spread", "seen"]], "sort"]],
+        ["return", [".call", "sorted", "map", ["lambda", ["globalName"], { "filePath": "relPath", "globalName": "globalName" }]]]
+      ]
+    },
+    {
+      "name": "walkTsFiles",
+      "export": false,
+      "params": [
+        ["absDir", "string"],
+        ["relDir", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "absDir"]], ["return"]],
+        ["define", "entries", [".call", ["readdirSync", "absDir", { "withFileTypes": true }], "sort", ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]]],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            ["define", "name", [".", "entry", "name"]],
+            ["if", ["or", ["=", "name", ["quote", "node_modules"]], ["=", "name", ["quote", "dist"]], [".call", "name", "startsWith", ["quote", "."]]], ["continue"]],
+            ["define", "childAbs", ["join", "absDir", "name"]],
+            ["define", "childRel", ["template", "relDir", ["quote", "/"], "name"]],
+            [
+              "if",
+              [".call", "entry", "isDirectory"],
+              ["walkTsFiles", "childAbs", "childRel", "out"],
+              [
+                "if",
+                ["and", [".call", "entry", "isFile"], ["or", [".call", "name", "endsWith", ["quote", ".ts"]], [".call", "name", "endsWith", ["quote", ".tsx"]]], ["not", [".call", "name", "endsWith", ["quote", ".d.ts"]]]],
+                ["array/push!", "out", "childRel"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectDomBoundaryHygieneAtoms",
+      "export": true,
+      "doc": "Collects node_imports_browser_dom_module and dom_free_ui_subpath_uses_browser_global Lion fact atoms across the workspace.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "pkg",
+          "NODE_ONLY_PACKAGES",
+          [
+            "block",
+            ["define", "relRoot", ["template", ["quote", "packages/"], "pkg", ["quote", "/src"]]],
+            ["define", "files", ["as", ["array/make"], "string[]"]],
+            ["walkTsFiles", ["join", "repoRoot", "relRoot"], "relRoot", "files"],
+            [
+              "for-of",
+              "relPath",
+              "files",
+              [
+                "block",
+                ["define", "src", ["readFileSync", ["join", "repoRoot", "relPath"], ["quote", "utf8"]]],
+                [
+                  "for-of",
+                  "v",
+                  ["auditNodeImportsForDomLeaks", "relPath", "src"],
+                  ["array/push!", "atoms", ["array/make", ["quote", "node_imports_browser_dom_module"], ["array/make", ["quote", "quote"], [".", "v", "filePath"]], ["array/make", ["quote", "quote"], [".", "v", "specifier"]], ["array/make", ["quote", "quote"], [".", "v", "targetModule"]]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "uiRel",
+          "DOM_FREE_UI_SUBPATH_FILES",
+          [
+            "block",
+            ["define", "absUi", ["join", "repoRoot", "uiRel"]],
+            ["if", ["not", ["existsSync", "absUi"]], ["continue"]],
+            ["define", "src", ["readFileSync", "absUi", ["quote", "utf8"]]],
+            [
+              "for-of",
+              "v",
+              ["auditDomFreeUiSubpathForGlobals", "uiRel", "src"],
+              ["array/push!", "atoms", ["array/make", ["quote", "dom_free_ui_subpath_uses_browser_global"], ["array/make", ["quote", "quote"], [".", "v", "filePath"]], ["array/make", ["quote", "quote"], [".", "v", "globalName"]]]]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatDomBoundaryHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "violation", "kind"], ["quote", "node-imports-browser-dom-module"]], ["return", ["template", ["quote", "remove browser-DOM import in "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", "); import a DOM-free subpath such as @lionlang/ui/geometry-scene or @lionlang/ui/artifact instead"]]]],
+        ["if", ["=", [".", "violation", "kind"], ["quote", "dom-free-ui-subpath-uses-browser-global"]], ["return", ["template", ["quote", "remove browser DOM global from DOM-free @lionlang/ui subpath "], [".", "violation", "subject"], ["quote", " ("], [".", "violation", "detail"], ["quote", "); move browser-only code into dom.ts, browser-runtime.ts, or static-viewer.ts"]]]],
+        ["return", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

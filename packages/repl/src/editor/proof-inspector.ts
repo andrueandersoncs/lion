@@ -6,7 +6,8 @@
  */
 
 import { verifyProof } from "@lionlang/core/logic/proof";
-import type { UiChild, UiNode, UiProps } from "@lionlang/ui/types";
+import { isRecord, type UiNode } from "@lionlang/ui/types";
+import { ui } from "./ui-helpers";
 
 export interface ProofLemmaSummary {
   readonly clause: readonly number[];
@@ -45,12 +46,6 @@ export interface ProofDemoPreset {
 }
 
 const PROOF_KINDS = new Set(["array-axiom", "bmc", "cases", "congruence", "dpll-t", "inductive-invariant", "induction", "k-induction", "lemma", "linear", "liveness", "refinement", "rewrite", "rewrite-eq", "rup", "sos", "split", "trivial"]);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  (((typeof value) === "object") && (value !== null)) && !(Array.isArray(value));
-
-const ui = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined | false)[]): UiNode =>
-  ({ "$ui": kind, "children": children.filter(((c): c is UiChild => ((c !== null) && (c !== undefined)) && (c !== false))), props });
 
 const proofKindOf = (proof: unknown): string => {
   if (isRecord(proof)) {

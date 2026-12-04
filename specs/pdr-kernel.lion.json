@@ -1,4 +1,5 @@
 {
+  "module": "pdr-kernel",
   "target": "packages/core/src/logic/pdr-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified IC3/PDR Farkas-certificate guard, B-side partitioning predicate, and monotone Farkas weight accumulation kernel.",

@@ -7,7 +7,7 @@
  */
 
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
+import { expects, expectsField, logicError } from "@/errors/evaluation";
 import { checkCalcCertificate as checkCalcKernel } from "@/logic/calc-kernel";
 import { type CalcOp, composeCalcOp, isValidCalcOp, negateCalcOp } from "@/logic/calc-ops";
 import { runSimplifier } from "@/logic/simp";
@@ -60,12 +60,12 @@ const buildCalcCertificate = (start: unknown, end: unknown, op: CalcOp, steps: r
 /** Parses and validates the `steps` array of a `proof/calc` specification. */
 const parseCalcSteps = (raw: unknown): Effect.Effect<readonly ParsedStep[], EvaluationError> => {
   if (!(Array.isArray(raw)) || ((raw).length === 0)) {
-    return logicError(`proof/calc expects "steps" to be a non-empty list of step objects, but found ${show(raw)}.`);
+    return expectsField("proof/calc", "steps", "a non-empty list of step objects", raw);
   }
   const out: ParsedStep[] = [];
   for (const item of raw) {
     if (!((isPlainObject(item) && ("to" in item)))) {
-      return logicError(`proof/calc expects "steps" to be a non-empty list of step objects, but found ${show(raw)}.`);
+      return expectsField("proof/calc", "steps", "a non-empty list of step objects", raw);
     }
     const op = item.op === undefined ? "=" : item.op;
     if (!(isValidCalcOp(op))) {
@@ -104,7 +104,7 @@ const verifyCalcStep = (from: unknown, step: ParsedStep, assumptions: readonly u
 export const runCalcProof = (spec: unknown): Effect.Effect<CalcResult, EvaluationError> =>
   Effect.gen(function* () {
   if (!(isPlainObject(spec))) {
-    return yield* logicError(`proof/calc expects an options object, but found ${show(spec)}.`);
+    return yield* expects("proof/calc", "an options object", spec);
   }
   if (!(("start" in spec))) {
     return yield* logicError("proof/calc expects a \"start\" expression.");

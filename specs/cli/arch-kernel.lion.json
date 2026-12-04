@@ -1,0 +1,111 @@
+{
+  "module": "cli-arch-kernel",
+  "target": "packages/cli/src/arch-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for CLI architecture-as-code workflows: Reflexion edge classification, commutative declarative head detection, and snippet capping. Re-exports the single-source share contract from @lionlang/ui/artifact.",
+  "reExports": [
+    {
+      "from": "@lionlang/ui/artifact",
+      "names": [
+        "SHARE_LINK_FORMAT",
+        "SHARE_LINK_MAX_BYTES",
+        "exceedsShareUrlBudget",
+        "isShareableFormatVersion",
+        "isValidShareWord"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "SNIPPET_MAX_CHARS",
+      "export": true,
+      "type": "number",
+      "value": 120
+    }
+  ],
+  "functions": [
+    {
+      "name": "isDeclarativeCommutativeHead",
+      "export": true,
+      "doc": "Returns true iff a Lion top-level form head is pure declarative and order-independent for canonical formatting.",
+      "params": [["head", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "head", "schema"],
+        ["=", "head", "relation"],
+        ["=", "head", "fact"],
+        ["=", "head", "rule"],
+        ["=", "head", "invariant"]
+      ]
+    },
+    {
+      "name": "classifyReflexionEdgeStatus",
+      "export": true,
+      "doc": "Classifies a directed architecture edge under two-sided Reflexion: convergent (modeled & in code), divergent (in code only), absent (modeled only), or none.",
+      "params": [
+        ["inModel", "boolean"],
+        ["inCode", "boolean"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["and", "inModel", "inCode"], "convergent"],
+        [["and", ["not", "inModel"], "inCode"], "divergent"],
+        [["and", "inModel", ["not", "inCode"]], "absent"],
+        ["else", "none"]
+      ]
+    },
+    {
+      "name": "effectiveSnippetCap",
+      "export": true,
+      "doc": "Computes a safe positive snippet cap bounded to at least 20 characters and at most SNIPPET_MAX_CHARS when requested is non-positive.",
+      "params": [["requested", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "requested", 0], "SNIPPET_MAX_CHARS"],
+        [["number/lessThan", "requested", 20], 20],
+        ["else", "requested"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "classifyReflexionEdgeStatus detects every unmodeled static edge as divergent and every modeled static edge as convergent",
+      "goal": [
+        "and",
+        ["=", ["classifyReflexionEdgeStatus", true, true], "convergent"],
+        ["=", ["classifyReflexionEdgeStatus", false, true], "divergent"],
+        ["=", ["classifyReflexionEdgeStatus", true, false], "absent"],
+        ["=", ["classifyReflexionEdgeStatus", false, false], "none"]
+      ]
+    },
+    {
+      "name": "isDeclarativeCommutativeHead never marks imperative forms (define, set!, begin, let) as reorderable",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?h"],
+          [
+            "and",
+            ["in", "?h", ["quote", ["define", "set!", "begin", "let", "console/log", "cond"]]],
+            ["=", ["isDeclarativeCommutativeHead", "?h"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "effectiveSnippetCap is always at least 20 for every integer input",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?r", "value/integer?"]],
+          ["number/lessThan", ["effectiveSnippetCap", "?r"], 20]
+        ]
+      ]
+    }
+  ]
+}

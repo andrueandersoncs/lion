@@ -59,6 +59,7 @@ export const DOCS_OUTPUT_PREFIXES: readonly string[] = ["guidelines/"];
 export const ARTIFACT_OUTPUT_FILES = [
   "docs/playground.html",
   "docs/research.html",
+  "docs/view.html",
 ] as const;
 
 /** Directory prefixes rewritten by `build-artifacts.ts`. */

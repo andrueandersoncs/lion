@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import {
@@ -13,6 +15,7 @@ import {
   findPackedManifestDrift,
   isRegistryPropagated,
   isUnresolvedProtocolSpec,
+  shouldSkipPublishedVersion,
 } from "../release-kernel.ts";
 import { REPOSITORY } from "../sources.ts";
 
@@ -69,6 +72,14 @@ describe("release-kernel and release CLI", () => {
       expect(classifyDepSpecDrift(actual, "")).toBe("ok");
       expect(isRegistryPropagated(actual, expected)).toBe(!stale);
       expect(isRegistryPropagated("", "")).toBe(false);
+      expect(
+        shouldSkipPublishedVersion(
+          [expected, `${major}.${minor + 2}.0`],
+          actual
+        )
+      ).toBe(!stale);
+      expect(shouldSkipPublishedVersion([expected], "")).toBe(false);
+      expect(shouldSkipPublishedVersion([], expected)).toBe(false);
     },
     { arbitrary: { runs: 50 } }
   );
@@ -220,26 +231,50 @@ describe("release-kernel and release CLI", () => {
   );
 
   it.prop(
-    "live repository discovers 4 public packages with zero lockfile drift and @lionlang/core before @lionlang/ui",
+    "live repository dynamically discovers every non-private workspace package with zero lockfile drift and strict topological publish waves",
     { _tick: Schema.Literal(1) },
     () => {
+      const expectedPublicNames = readdirSync(join(REPOSITORY, "packages"), {
+        withFileTypes: true,
+      })
+        .filter(
+          (entry) =>
+            entry.isDirectory() &&
+            existsSync(join(REPOSITORY, "packages", entry.name, "package.json"))
+        )
+        .map((entry) => {
+          const manifest = JSON.parse(
+            readFileSync(
+              join(REPOSITORY, "packages", entry.name, "package.json"),
+              "utf8"
+            )
+          ) as { readonly name?: string; readonly private?: boolean };
+          return manifest.private === true ? undefined : manifest.name;
+        })
+        .filter((name): name is string => typeof name === "string")
+        .sort((a, b) => a.localeCompare(b));
+
       const pkgs = discoverPublicPackages(REPOSITORY);
-      expect(pkgs.map((p) => p.name)).toEqual([
-        "@lionlang/cli",
-        "@lionlang/core",
-        "@lionlang/typesafe-ai",
-        "@lionlang/ui",
-      ]);
+      expect(pkgs.map((p) => p.name)).toEqual(expectedPublicNames);
+      expect(pkgs.some((p) => p.name === "@lionlang/core")).toBe(true);
       expect(findLockfileDrift(REPOSITORY)).toEqual([]);
+
       const waves = computePublishWaves(pkgs);
-      const coreWave = waves.findIndex((w) =>
-        w.some((p) => p.name === "@lionlang/core")
-      );
-      const uiWave = waves.findIndex((w) =>
-        w.some((p) => p.name === "@lionlang/ui")
-      );
-      expect(coreWave).toBeGreaterThanOrEqual(0);
-      expect(uiWave).toBeGreaterThan(coreWave);
+      const waveOf = new Map<string, number>();
+      for (const [waveIdx, wave] of waves.entries()) {
+        for (const pkg of wave) {
+          waveOf.set(pkg.name, waveIdx);
+        }
+      }
+      expect(waveOf.size).toBe(pkgs.length);
+      for (const pkg of pkgs) {
+        const pkgWave = waveOf.get(pkg.name) ?? -1;
+        for (const dep of pkg.deps) {
+          if (waveOf.has(dep)) {
+            expect(waveOf.get(dep) ?? 999).toBeLessThan(pkgWave);
+          }
+        }
+      }
     },
     { arbitrary: { runs: 1 } }
   );

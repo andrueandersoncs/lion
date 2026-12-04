@@ -14,6 +14,7 @@
     {
       "from": "@/errors/evaluation",
       "names": [
+        "expects",
         "logicError",
         "MalformedFormError",
         "notList"
@@ -32,8 +33,11 @@
     {
       "from": "@/evaluation/compiled",
       "names": [
-        "andThen",
         "Pending",
+        "andThen",
+        "compile",
+        "compileAll",
+        "evaluate",
         "runAll",
         "toEffect"
       ],
@@ -56,14 +60,6 @@
       "typeNames": [
         "Environment",
         "Scope"
-      ]
-    },
-    {
-      "from": "@/evaluation/evaluate",
-      "names": [
-        "compile",
-        "compileAll",
-        "evaluate"
       ]
     },
     {
@@ -133,12 +129,6 @@
         "parseRelationOptions",
         "parseRetractOptions",
         "validateRelationParts"
-      ]
-    },
-    {
-      "from": "@/logic/snapshot",
-      "names": [
-        "saveDatabase"
       ]
     },
     {
@@ -229,6 +219,12 @@
       "from": "@/types/evaluation",
       "typeNames": [
         "EvaluateResult"
+      ]
+    },
+    {
+      "from": "@/logic/snapshot-write",
+      "names": [
+        "saveDatabase"
       ]
     }
   ],
@@ -464,23 +460,10 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
-        [
-          "template",
-          "form",
-          [
-            "quote",
-            " expects a relation call, or an \"and\" of them, but found "
-          ],
-          [
-            "show",
-            "goal"
-          ],
-          [
-            "quote",
-            "."
-          ]
-        ]
+        "expects",
+        "form",
+        "a relation call, or an \"and\" of them",
+        "goal"
       ]
     },
     {
@@ -545,23 +528,10 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
-        [
-          "template",
-          "form",
-          [
-            "quote",
-            " expects relation calls, but found "
-          ],
-          [
-            "show",
-            "value"
-          ],
-          [
-            "quote",
-            "."
-          ]
-        ]
+        "expects",
+        "form",
+        "relation calls",
+        "value"
       ]
     },
     {
@@ -1717,30 +1687,136 @@
           "if",
           [
             "or",
-            ["not", ["=", ["typeof", "kind"], "string"]],
-            [".call", "kind", "startsWith", ["quote", "aggregate/"]]
+            [
+              "not",
+              [
+                "=",
+                [
+                  "typeof",
+                  "kind"
+                ],
+                "string"
+              ]
+            ],
+            [
+              ".call",
+              "kind",
+              "startsWith",
+              [
+                "quote",
+                "aggregate/"
+              ]
+            ]
           ],
-          ["return", "kind"]
+          [
+            "return",
+            "kind"
+          ]
         ],
-        ["define", "bound", ["lookup", "environment", "kind"]],
+        [
+          "define",
+          "bound",
+          [
+            "lookup",
+            "environment",
+            "kind"
+          ]
+        ],
         [
           "if",
-          ["=", "bound", "UNBOUND"],
-          ["return", "kind"]
+          [
+            "=",
+            "bound",
+            "UNBOUND"
+          ],
+          [
+            "return",
+            "kind"
+          ]
         ],
-        ["define", "lam", ["lambdaOf", "bound"]],
+        [
+          "define",
+          "lam",
+          [
+            "lambdaOf",
+            "bound"
+          ]
+        ],
         [
           "if",
           [
             "or",
-            ["=", "lam", ["undefined"]],
-            [".", "lam", "rest"],
-            ["not", ["=", [".", [".", "lam", "parameters"], "length"], 2]]
+            [
+              "=",
+              "lam",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              ".",
+              "lam",
+              "rest"
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "lam",
+                    "parameters"
+                  ],
+                  "length"
+                ],
+                2
+              ]
+            ]
           ],
-          ["return", "kind"]
+          [
+            "return",
+            "kind"
+          ]
         ],
-        ["define", "params", ["??", ["?.", [".", "lam", "contract"], "written"], [".", "lam", "parameters"]]],
-        ["return", ["array/make", ["quote", "lambda"], "params", [".", "lam", "body"]]]
+        [
+          "define",
+          "params",
+          [
+            "??",
+            [
+              "?.",
+              [
+                ".",
+                "lam",
+                "contract"
+              ],
+              "written"
+            ],
+            [
+              ".",
+              "lam",
+              "parameters"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "quote",
+              "lambda"
+            ],
+            "params",
+            [
+              ".",
+              "lam",
+              "body"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -1809,8 +1885,33 @@
             "map",
             [
               "lambda",
-              [["entry", "readonly [string, string | CustomMerge | readonly unknown[]]"]],
-              ["as", ["array/make", ["index", "entry", 0], ["expandNamedMerge", ["index", "entry", 1], "environment"]], "readonly [string, string | CustomMerge | readonly unknown[]]"]
+              [
+                [
+                  "entry",
+                  "readonly [string, string | CustomMerge | readonly unknown[]]"
+                ]
+              ],
+              [
+                "as",
+                [
+                  "array/make",
+                  [
+                    "index",
+                    "entry",
+                    0
+                  ],
+                  [
+                    "expandNamedMerge",
+                    [
+                      "index",
+                      "entry",
+                      1
+                    ],
+                    "environment"
+                  ]
+                ],
+                "readonly [string, string | CustomMerge | readonly unknown[]]"
+              ]
             ]
           ]
         ],
@@ -3731,22 +3832,10 @@
               [
                 "yield*",
                 [
-                  "logicError",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "retract \"where\" expects goals or booleans, but found "
-                    ],
-                    [
-                      "show",
-                      "whereGoal"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ]
+                  "expects",
+                  "retract \"where\"",
+                  "goals or booleans",
+                  "whereGoal"
                 ]
               ]
             ]
@@ -6176,23 +6265,10 @@
         "new",
         "Pending",
         [
-          "logicError",
-          [
-            "template",
-            "form",
-            [
-              "quote",
-              " expects goals or booleans, but found "
-            ],
-            [
-              "show",
-              "value"
-            ],
-            [
-              "quote",
-              "."
-            ]
-          ]
+          "expects",
+          "form",
+          "goals or booleans",
+          "value"
         ]
       ]
     },
@@ -6245,23 +6321,10 @@
             [
               "else",
               [
-                "logicError",
-                [
-                  "template",
-                  "form",
-                  [
-                    "quote",
-                    " expects goals or booleans, but found "
-                  ],
-                  [
-                    "show",
-                    "value"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
+                "expects",
+                "form",
+                "goals or booleans",
+                "value"
               ]
             ]
           ]

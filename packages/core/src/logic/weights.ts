@@ -9,13 +9,12 @@
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
 import { aggregator } from "@/logic/aggregates";
-import { type CompiledRule, headsOf, isPlainRule, type Literal, makesValues } from "@/logic/compile";
+import { compilable, type CompiledRule, headsOf, isPlainRule, type Literal, makesValues, planLiterals } from "@/logic/compile";
 import { guarded } from "@/logic/magic";
 import { originalName } from "@/logic/magic-kernel";
-import { readingOf, type Use } from "@/logic/maintain";
-import { addNet, aggregateKind, aggregateProblem, changedEach, compareAnswers, compareMatches, complete, depthOf, type Derivation, derivedRow, each, inventedBy, type Inventions, justify, keeping, keyColumns, type LogicEffect, type Match, matchValues, MAX_LATTICE_ROUNDS, type Model, NO_VARS, occurs, plainRow, plainTuple, type Reader, rewriteInventedUnknowns, rowProblem, type Rows, rowsOf, selectsAlone, type Sink, splitNet, startingFacts, type Tuple, tupleOf, TupleSet, tupleSetOf, type Vars } from "@/logic/model";
+import { addNet, aggregateKind, aggregateProblem, changedEach, compareAnswers, compareMatches, complete, depthOf, type Derivation, derivedRow, each, inventedBy, type Inventions, justify, keeping, keyColumns, type LogicEffect, type Match, matchValues, MAX_LATTICE_ROUNDS, type Model, NO_VARS, occurs, plainRow, plainTuple, type Reader, registerRowDeriver, rewriteInventedUnknowns, rowProblem, type Rows, rowsOf, selectsAlone, type Sink, splitNet, startingFacts, type Tuple, tupleOf, TupleSet, tupleSetOf, type Vars } from "@/logic/model";
 import type { Stratum } from "@/logic/strata";
-import { addMapSet, answerKey, Atom, callsOf, compareValues, getMapMap, getOrSet, isForm, isGroundValue, isPlainObject, LogicValue, LogicVariable, memoWeak, type MergeKind, patternParts, pushMap, type RelationInfo, sameValue, show, Unknown, valueChildren, valueKey } from "@/logic/terms";
+import { addMapSet, answerKey, Atom, callsOf, compareValues, getMapMap, getOrSet, isForm, isGroundValue, isPlainObject, LogicValue, LogicVariable, memoWeak, mentioned, type MergeKind, ownVariables, patternParts, pushMap, type RelationInfo, sameValue, show, Unknown, valueChildren, valueKey } from "@/logic/terms";
 import { candidateLevel, endOf, intersectFrom, intersectUntil, isHiddenRelation, nextStageStart, stageOf } from "@/logic/weights-kernel";
 import { isNumber, type LionNumber, product, quotient, sum } from "@/numbers/exact";
 
@@ -210,6 +209,29 @@ export interface Kept {
   readonly seen: number;
   readonly tuple: Tuple;
   readonly until: number;
+}
+
+export interface Use {
+  /**
+   * True when the goal stands in a question: then a row the relation gains
+   * changes what the rule gave, as a row it loses does.
+   */
+  readonly asked: boolean;
+  /** Where the goal stands in `body`. */
+  readonly at: number;
+  /**
+   * The goal, then what the rule's body matches and tests without asking:
+   * an answer that another change has ended is still found. Undefined when
+   * that cannot be ordered to run, so the goal cannot be followed.
+   */
+  readonly body: readonly Literal[] | undefined;
+  readonly relation: string;
+}
+
+interface Reading {
+  /** The relations it mentions other than in a relation goal. */
+  readonly loose: ReadonlySet<string>;
+  readonly uses: readonly Use[];
 }
 
 type Some = Entry | Entry[];
@@ -1817,9 +1839,99 @@ export const keptBy = (model: Model) => {
   return out;
 };
 
+/** The terms of a rule that can read relations: its body and its heads. */
+export const termsOf = (rule: CompiledRule) =>
+  [...(rule.body), ...((headsOf(rule)).flatMap((({ args }) => args)))];
+
+/** A variable of its own, which fits any value. */
+const anything = () => {
+  fresh += 1;
+  return new LogicVariable(`_any${fresh}`);
+};
+
+const asks = (term: unknown) =>
+  (mentioned(term)).length > 0;
+
+/** A relation goal of a rule's body as a changed row is matched against it: an argument that asks a question fits any value, since what it asks may have changed too. */
+const relaxed = (goal: Atom) =>
+  goal.args.some(asks) ? new Atom(goal.relation, goal.args.map(((arg) => asks(arg) ? anything() : arg))) : goal;
+
+/** A relation goal that stands inside a question, as a goal of a body: its values and the variables the rule's body can bind stay, and everything else fits any value. `own` are the variables an `exists` around it keeps to itself. */
+const lifted = (goal: Atom, own: ReadonlySet<string>) =>
+  new Atom(goal.relation, goal.args.map(((arg) => {
+  if (arg instanceof LogicVariable) {
+    return arg.anonymous || own.has(arg.name) ? anything() : arg;
+  }
+  return (arg instanceof LogicValue) || asks(arg) ? anything() : arg;
+})));
+
+/** The relation goals that stand in a term, however deep, each lifted. */
+const goalsIn = (term: unknown, own: ReadonlySet<string> = new Set()): Atom[] => {
+  if (!((term instanceof LogicValue))) {
+    return [];
+  }
+  const inner = isForm(term, "exists", "some") ? new Set([...(own), ...(ownVariables(term))]) : own;
+  const below = term.read.flatMap(((part) => goalsIn(part, inner)));
+  return term instanceof Atom ? [lifted(term, own), ...(below)] : below;
+};
+
+/** A goal in front of some literals, ordered so each can run. */
+const ordered = (goal: Atom, rest: readonly Literal[]) =>
+  compilable((() => goal.plain ? [goal, ...(planLiterals(rest, goal.variables))] : planLiterals([goal, ...(rest)])));
+
+const use = (goal: Atom, rest: readonly Literal[], asked: boolean): Use => {
+  const body = ordered(goal, rest) ?? ordered(goal, rest.filter(((literal) => literal instanceof Atom)));
+  return { asked, "at": body?.indexOf(goal) ?? 0, body, "relation": goal.relation.name };
+};
+
 const NONE: readonly Entry[] = [];
 
 const placesMap = memoWeak(((body: readonly Literal[]) => memoWeak(((planned: readonly Literal[]): readonly Place[] => planned.map(((literal) => ({ "index": body.indexOf(literal), "name": literal instanceof Atom ? literal.relation.name : undefined })))))));
 
 /** The relations a group's rules read and do not derive, by name. */
 const readOutside = memoWeak(((stratum: Stratum): ReadonlySet<string> => new Set((stratum.rules.flatMap(((rule) => ((readingOf(rule)).uses).map(((use) => use.relation))))).filter(((name) => !(stratum.members.has(name)))))));
+
+let fresh = 0;
+
+export const readingOf: (rule: CompiledRule) => Reading = memoWeak(((rule) => {
+  const plain = new Map<Literal, Literal>();
+  for (const literal of rule.body) {
+    if (literal instanceof Atom) {
+      plain.set(literal, relaxed(literal));
+    } else if (!(asks(literal))) {
+      plain.set(literal, literal);
+    }
+  }
+  const skeleton = [...(plain.values())];
+  const uses: Use[] = [];
+  const goals = new Map<string, number>();
+  const count = (goal: Atom) => goals.set(goal.relation.name, ((goals.get(goal.relation.name) ?? 0) + 1));
+  const questions = (term: unknown) => {
+  for (const goal of goalsIn(term)) {
+    count(goal);
+    uses.push(use(goal, skeleton, true));
+  }
+};
+  for (const literal of rule.body) {
+    const goal = literal instanceof Atom ? plain.get(literal) : undefined;
+    if (goal instanceof Atom) {
+      count(goal);
+      const rest = skeleton.filter(((other) => other !== goal));
+      uses.push(use(goal, rest, false));
+      (((literal as Atom)).args).map(questions);
+    } else {
+      questions(literal);
+    }
+  }
+  ((headsOf(rule)).flatMap((({ args }) => args))).map(questions);
+  const loose = new Set<string>();
+  for (const { name } of (termsOf(rule)).flatMap(mentioned)) {
+    goals.set(name, ((goals.get(name) ?? 0) - 1));
+    if ((goals.get(name) ?? 0) < 0) {
+      loose.add(name);
+    }
+  }
+  return { loose, uses };
+}));
+
+const _rowDeriverRegistered = registerRowDeriver(deriveRows);

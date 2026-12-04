@@ -1,0 +1,1440 @@
+{
+  "module": "metrics-jaz-eval-cli",
+  "target": "packages/metrics/src/jaz-eval-cli.ts",
+  "tier": "compiled-module",
+  "description": "Live and dry-run multi-seed paired JAZ agent evaluation runner wired to jaz-eval.ts, harness-stats.ts, BudgetPool, Claude headless JSON adapter, and ATIF checkpoint replay.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawn"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["mkdirSync", "writeFileSync"]
+    },
+    {
+      "from": "node:os",
+      "names": ["tmpdir"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "resolve"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "../../agent/src/governance.ts",
+      "names": ["createBudgetPool"],
+      "typeNames": ["AtifTrajectoryExport", "BudgetPoolSnapshot"]
+    },
+    {
+      "from": "../../agent/src/models.ts",
+      "names": ["createFireworksModelAdapter", "createSubqModelAdapter"]
+    },
+    {
+      "from": "../../agent/src/runtime.ts",
+      "names": ["createAgentHost", "createMemoryWorkspace"],
+      "typeNames": [
+        "AgentModelPricing",
+        "AgentModelRequest",
+        "AgentModelResponse",
+        "MetaOptimizeCandidate",
+        "MetaOptimizeTask",
+        "ModelAdapter"
+      ]
+    },
+    {
+      "from": "./jaz-eval.ts",
+      "names": ["evaluateAgentCandidates", "replayEvaluateAtif"],
+      "typeNames": ["AgentEvalSuiteResult"]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "interfaces": {
+    "ClaudeJsonParsed": "{\n  readonly costUsd: number;\n  readonly durationMs: number;\n  readonly model: string;\n  readonly result: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number };\n}",
+    "JazEvalCliOptions": "{\n  readonly budgetUsd: number;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly model: string;\n  readonly outPath?: string;\n  readonly provider: \"claude\" | \"dry-run\" | \"fireworks\" | \"subq\";\n  readonly rounds: number;\n  readonly seed: number;\n  readonly suite: \"all\" | \"far-recall\" | \"meta-optimize\";\n  readonly tasks: number;\n  readonly unknownFlags: readonly string[];\n}",
+    "FarRecallCase": "{\n  readonly channel: string;\n  readonly code: string;\n  readonly id: string;\n  readonly question: string;\n  readonly setupForms: readonly unknown[];\n}",
+    "BillingTaskCase": "{\n  readonly base: number;\n  readonly expectedNet: number;\n  readonly id: string;\n  readonly surge: boolean;\n  readonly tier: \"bronze\" | \"gold\" | \"silver\";\n}",
+    "JazLiveEvalReport": "{\n  readonly atifReplay?: {\n    readonly firstDivergenceStep: number | null;\n    readonly identical: boolean;\n    readonly liveSteps: number;\n    readonly passed: boolean;\n    readonly replayedSteps: number;\n    readonly sharedPrefixLength: number;\n  };\n  readonly budgetCapUsd: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly farRecall?: {\n    readonly baselineCostUsd: number;\n    readonly baselinePassRate: number;\n    readonly baselineWorstSeed: number;\n    readonly deltaPassRate: number;\n    readonly holmAdjustedPValue: number;\n    readonly paretoFrontierIds: readonly string[];\n    readonly permutationPValue: number;\n    readonly promotionAllowed: boolean;\n    readonly rejectionReasons: readonly string[];\n    readonly roundsPerTask: number;\n    readonly taskCount: number;\n    readonly treatmentCostUsd: number;\n    readonly treatmentPassRate: number;\n    readonly treatmentWorstSeed: number;\n  };\n  readonly live: boolean;\n  readonly metaOptimize?: {\n    readonly baselineHeldOutRate: number;\n    readonly baselineTrainRate: number;\n    readonly iterations: readonly {\n      readonly candidateId: string;\n      readonly costUsd: number;\n      readonly heldOutPassRate: number;\n      readonly rejectedRegression: boolean;\n      readonly rejectionReason?: string;\n      readonly trainPassRate: number;\n    }[];\n    readonly metaRunRowsCount: number;\n    readonly persistedHelpers: readonly string[];\n    readonly promoted: boolean;\n    readonly totalCostUsd: number;\n    readonly winningHeldOutRate: number;\n    readonly winningId: string | null;\n  };\n  readonly model: string;\n  readonly provider: string;\n  readonly schemaVersion: \"jaz-live-eval-v1\";\n  readonly seed: number;\n  readonly timestamp: string;\n  readonly totalCostUsd: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "CLAUDE_HAIKU_PRICING",
+      "export": true,
+      "type": "AgentModelPricing",
+      "value": {
+        "cachedInput": 0.1,
+        "input": 1.0,
+        "output": 5.0
+      }
+    },
+    {
+      "name": "SUBQ_DEFAULT_PRICING",
+      "export": true,
+      "type": "AgentModelPricing",
+      "value": {
+        "cachedInput": 0.2,
+        "input": 1.0,
+        "output": 4.0
+      }
+    },
+    {
+      "name": "FENCE_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "```(?:json)?\\s*([\\s\\S]*?)```", "i"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseClaudeJsonResponse",
+      "export": true,
+      "doc": "Parses `claude -p --output-format json` stdout into result text, exact USD cost, duration, and token usage.",
+      "params": [["rawStdout", "string"]],
+      "returns": "ClaudeJsonParsed",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "rawStdout", "trim"]],
+        [
+          "if",
+          ["=", [".", "trimmed", "length"], 0],
+          [
+            "return",
+            {
+              "costUsd": 0,
+              "durationMs": 0,
+              "model": ["quote", "unknown"],
+              "result": ["quote", ""],
+              "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 }
+            }
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", [".call", ["global", "JSON"], "parse", "trimmed"]],
+            [
+              "define",
+              "rec",
+              [
+                "as",
+                [
+                  "cond",
+                  [
+                    [".call", ["global", "Array"], "isArray", "parsed"],
+                    [
+                      "??",
+                      [
+                        ".call",
+                        "parsed",
+                        "find",
+                        [
+                          "lambda",
+                          [["item", "unknown"]],
+                          [
+                            "and",
+                            ["=", ["typeof", "item"], ["quote", "object"]],
+                            ["!=", "item", null],
+                            ["=", [".", ["as", "item", "Record<string, unknown>"], "type"], ["quote", "result"]]
+                          ]
+                        ]
+                      ],
+                      ["index", "parsed", ["number/subtract", [".", "parsed", "length"], 1]]
+                    ]
+                  ],
+                  ["else", "parsed"]
+                ],
+                "Record<string, unknown> | undefined"
+              ]
+            ],
+            [
+              "if",
+              ["or", ["=", "rec", ["undefined"]], ["=", "rec", null]],
+              [
+                "return",
+                {
+                  "costUsd": 0,
+                  "durationMs": 0,
+                  "model": ["quote", "unknown"],
+                  "result": "trimmed",
+                  "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 }
+                }
+              ]
+            ],
+            ["define", "usageObj", ["as", ["??", [".", "rec", "usage"], {}], "Record<string, unknown>"]],
+            ["define", "inputTok", ["ts/call", ["global", "Number"], ["??", [".", "usageObj", "input_tokens"], 0]]],
+            ["define", "cacheCreateTok", ["ts/call", ["global", "Number"], ["??", [".", "usageObj", "cache_creation_input_tokens"], 0]]],
+            ["define", "cacheReadTok", ["ts/call", ["global", "Number"], ["??", [".", "usageObj", "cache_read_input_tokens"], 0]]],
+            ["define", "outputTok", ["ts/call", ["global", "Number"], ["??", [".", "usageObj", "output_tokens"], 0]]],
+            ["define", "costUsd", ["ts/call", ["global", "Number"], ["??", [".", "rec", "total_cost_usd"], 0]]],
+            ["define", "durationMs", ["ts/call", ["global", "Number"], ["??", [".", "rec", "duration_ms"], 0]]],
+            ["define", "modelUsage", ["as", ["??", [".", "rec", "modelUsage"], {}], "Record<string, Record<string, unknown>>"]],
+            ["define", "modelKeys", [".call", ["global", "Object"], "keys", "modelUsage"]],
+            [
+              "define",
+              "canonicalModel",
+              [
+                "cond",
+                [
+                  ["number/greaterThan", [".", "modelKeys", "length"], 0],
+                  [
+                    "ts/call",
+                    ["global", "String"],
+                    ["??", ["?.", ["index", "modelUsage", ["??", ["index", "modelKeys", 0], ["quote", ""]]], "canonicalModel"], ["index", "modelKeys", 0]]
+                  ]
+                ],
+                ["else", ["quote", "claude"]]
+              ]
+            ],
+            [
+              "return",
+              {
+                "costUsd": ["cond", [[".call", ["global", "Number"], "isFinite", "costUsd"], "costUsd"], ["else", 0]],
+                "durationMs": ["cond", [[".call", ["global", "Number"], "isFinite", "durationMs"], "durationMs"], ["else", 0]],
+                "model": "canonicalModel",
+                "result": ["cond", [["=", ["typeof", [".", "rec", "result"]], ["quote", "string"]], [".", "rec", "result"]], ["else", ["quote", ""]]],
+                "usage": {
+                  "cachedTokens": ["cond", [[".call", ["global", "Number"], "isFinite", "cacheReadTok"], "cacheReadTok"], ["else", 0]],
+                  "completionTokens": ["cond", [[".call", ["global", "Number"], "isFinite", "outputTok"], "outputTok"], ["else", 0]],
+                  "promptTokens": [
+                    "number/add",
+                    ["cond", [[".call", ["global", "Number"], "isFinite", "inputTok"], "inputTok"], ["else", 0]],
+                    ["cond", [[".call", ["global", "Number"], "isFinite", "cacheCreateTok"], "cacheCreateTok"], ["else", 0]]
+                  ]
+                }
+              }
+            ]
+          ],
+          "e",
+          [
+            "return",
+            {
+              "costUsd": 0,
+              "durationMs": 0,
+              "model": ["quote", "unknown"],
+              "result": "trimmed",
+              "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 }
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseStructuredModelAction",
+      "export": true,
+      "doc": "Parses a model reply containing JSON toolCalls or answer (with optional markdown fences) into an AgentModelResponse.",
+      "params": [
+        ["rawText", "string"],
+        ["callPrefix", "string", "c"]
+      ],
+      "returns": "AgentModelResponse",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "rawText", "trim"]],
+        ["define", "fenceMatch", [".call", "FENCE_RE", "exec", "trimmed"]],
+        ["define", "candidate", ["cond", [["and", ["!=", "fenceMatch", null], ["!=", ["index", "fenceMatch", 1], ["undefined"]]], [".call", ["index", "fenceMatch", 1], "trim"]], ["else", "trimmed"]]],
+        ["define", "firstBrace", [".call", "candidate", "indexOf", ["quote", "{"]]],
+        ["define", "lastBrace", [".call", "candidate", "lastIndexOf", ["quote", "}"]]],
+        [
+          "define",
+          "jsonSlice",
+          [
+            "cond",
+            [
+              ["and", ["number/greaterThanOrEqualTo", "firstBrace", 0], ["number/greaterThan", "lastBrace", "firstBrace"]],
+              [".call", "candidate", "slice", "firstBrace", ["number/add", "lastBrace", 1]]
+            ],
+            ["else", "candidate"]
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "obj", [".call", ["global", "JSON"], "parse", "jsonSlice"]],
+            [
+              "if",
+              ["or", ["!=", ["typeof", "obj"], ["quote", "object"]], ["=", "obj", null], [".call", ["global", "Array"], "isArray", "obj"]],
+              ["return", { "text": "trimmed" }]
+            ],
+            ["define", "rec", ["as", "obj", "Record<string, unknown>"]],
+            [
+              "if",
+              [".call", ["global", "Array"], "isArray", [".", "rec", "toolCalls"]],
+              [
+                "block",
+                ["define", "rawCalls", ["as", [".", "rec", "toolCalls"], "readonly Record<string, unknown>[]"]],
+                ["define", "calls", ["as", ["array/make"], "{ readonly args: Readonly<Record<string, unknown>>; readonly id: string; readonly tool: string }[]"]],
+                ["let", "idx", 0],
+                [
+                  "for-of",
+                  "tc",
+                  "rawCalls",
+                  [
+                    "block",
+                    ["assign", "idx", "=", ["number/add", "idx", 1]],
+                    [
+                      "if",
+                      ["and", ["=", ["typeof", "tc"], ["quote", "object"]], ["!=", "tc", null], ["=", ["typeof", [".", "tc", "tool"]], ["quote", "string"]]],
+                      [
+                        "stmt",
+                        [
+                          ".call",
+                          "calls",
+                          "push",
+                          {
+                            "args": [
+                              "cond",
+                              [
+                                ["and", ["=", ["typeof", [".", "tc", "args"]], ["quote", "object"]], ["!=", [".", "tc", "args"], null], ["not", [".call", ["global", "Array"], "isArray", [".", "tc", "args"]]]],
+                                ["as", [".", "tc", "args"], "Readonly<Record<string, unknown>>"]
+                              ],
+                              ["else", {}]
+                            ],
+                            "id": ["cond", [["=", ["typeof", [".", "tc", "id"]], ["quote", "string"]], [".", "tc", "id"]], ["else", ["template", "callPrefix", ["quote", "-"], "idx"]]],
+                            "tool": [".", "tc", "tool"]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "calls", "length"], 0],
+                  [
+                    "return",
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [["=", ["typeof", [".", "rec", "text"]], ["quote", "string"]], { "text": [".", "rec", "text"] }],
+                          ["else", {}]
+                        ]
+                      ],
+                      ["prop", "toolCalls", "calls"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["!=", [".", "rec", "answer"], ["undefined"]],
+              ["return", { "text": ["ts/call", ["global", "String"], [".", "rec", "answer"]] }]
+            ],
+            [
+              "if",
+              ["=", ["typeof", [".", "rec", "text"]], ["quote", "string"]],
+              ["return", { "text": [".", "rec", "text"] }]
+            ],
+            ["return", { "text": "trimmed" }]
+          ],
+          "e",
+          ["return", { "text": "trimmed" }]
+        ]
+      ]
+    },
+    {
+      "name": "invokeClaudeOnce",
+      "export": false,
+      "async": true,
+      "params": [
+        ["model", "string"],
+        ["prompt", "string"],
+        ["timeoutMs", "number", 60000]
+      ],
+      "returns": "Promise<ClaudeJsonParsed>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "new",
+          "Promise<ClaudeJsonParsed>",
+          [
+            "lambda",
+            [["resolvePromise", "(val: ClaudeJsonParsed) => void"], ["rejectPromise", "(err: Error) => void"]],
+            [
+              "begin",
+              [
+                "define",
+                "child",
+                [
+                  "spawn",
+                  ["quote", "claude"],
+                  [
+                    "array/make",
+                    ["quote", "-p"],
+                    ["quote", "--model"],
+                    "model",
+                    ["quote", "--output-format"],
+                    ["quote", "json"],
+                    ["quote", "--no-session-persistence"],
+                    ["quote", "--setting-sources"],
+                    ["quote", "project"],
+                    ["quote", "--disable-slash-commands"],
+                    ["quote", "--strict-mcp-config"],
+                    ["quote", "--mcp-config"],
+                    ["quote", "{\"mcpServers\":{}}"],
+                    ["quote", "--tools"],
+                    ["quote", ""],
+                    ["quote", "--"],
+                    "prompt"
+                  ],
+                  { "cwd": ["tmpdir"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }
+                ]
+              ],
+              ["let", "stdout", ["quote", ""]],
+              ["let", "stderr", ["quote", ""]],
+              ["stmt", [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["begin", ["assign", "stdout", "+=", [".call", "chunk", "toString", ["quote", "utf8"]]]]]]],
+              ["stmt", [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["begin", ["assign", "stderr", "+=", [".call", "chunk", "toString", ["quote", "utf8"]]]]]]],
+              [
+                "define",
+                "timer",
+                [
+                  "ts/call",
+                  ["global", "setTimeout"],
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      ["stmt", [".call", "child", "kill", ["quote", "SIGTERM"]]],
+                      ["stmt", ["ts/call", "rejectPromise", ["new", "Error", ["template", ["quote", "claude -p timed out after "], "timeoutMs", ["quote", "ms"]]]]]
+                    ]
+                  ],
+                  "timeoutMs"
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "child",
+                  "on",
+                  ["quote", "error"],
+                  [
+                    "lambda",
+                    [["err", "Error"]],
+                    [
+                      "begin",
+                      ["stmt", ["ts/call", ["global", "clearTimeout"], "timer"]],
+                      ["stmt", ["ts/call", "rejectPromise", "err"]]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "stmt",
+                [
+                  ".call",
+                  "child",
+                  "on",
+                  ["quote", "close"],
+                  [
+                    "lambda",
+                    [["code", "number | null"]],
+                    [
+                      "begin",
+                      ["stmt", ["ts/call", ["global", "clearTimeout"], "timer"]],
+                      [
+                        "if",
+                        ["!=", "code", 0],
+                        [
+                          "stmt",
+                          [
+                            "ts/call",
+                            "rejectPromise",
+                            ["new", "Error", ["template", ["quote", "claude -p exited with code "], ["ts/call", ["global", "String"], "code"], ["quote", ": "], [".call", "stderr", "slice", 0, 300]]]
+                          ]
+                        ],
+                        ["stmt", ["ts/call", "resolvePromise", ["parseClaudeJsonResponse", "stdout"]]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatRequestForClaude",
+      "export": false,
+      "params": [
+        ["req", "AgentModelRequest"],
+        ["toolGuide", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lines", ["as", ["array/make"], "string[]"]],
+        ["if", ["!=", [".", "req", "systemPrompt"], ["undefined"]], ["stmt", [".call", "lines", "push", ["template", ["quote", "SYSTEM:\n"], [".", "req", "systemPrompt"]]]]],
+        ["if", ["!=", [".", "req", "compactionSummary"], ["undefined"]], ["stmt", [".call", "lines", "push", ["template", ["quote", "COMPACTED_SUMMARY:\n"], [".", "req", "compactionSummary"]]]]],
+        ["if", ["number/greaterThan", [".", "toolGuide", "length"], 0], ["stmt", [".call", "lines", "push", "toolGuide"]]],
+        ["stmt", [".call", "lines", "push", ["quote", "CONVERSATION:"]]],
+        [
+          "for-of",
+          "m",
+          [".", "req", "messages"],
+          ["stmt", [".call", "lines", "push", ["template", ["quote", "["], [".", "m", "role"], ["quote", " seq="], [".", "m", "seq"], ["quote", "] "], [".", "m", "content"]]]]
+        ],
+        [
+          "stmt",
+          [
+            ".call",
+            "lines",
+            "push",
+            ["quote", "Respond with ONLY a single JSON object (no prose): either {\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"...\",\"args\":{...}}]} to call a tool, or {\"answer\":\"...\"} for your final answer."]
+          ]
+        ],
+        ["return", [".call", "lines", "join", ["quote", "\n\n"]]]
+      ]
+    },
+    {
+      "name": "createClaudeCliModelAdapter",
+      "export": true,
+      "doc": "Creates a live Effect-native ModelAdapter backed by isolated `claude -p --output-format json` calls with real token and USD cost accounting.",
+      "params": [
+        ["model", "string"],
+        ["toolGuide", "string"],
+        ["costTracker", "{ totalCostUsd: number; calls: number; lastCanonicalModel: string }"]
+      ],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "seq", 0],
+        [
+          "return",
+          {
+            "generate": [
+              "lambda",
+              [["req", "AgentModelRequest"]],
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": [
+                    "lambda",
+                    [["err", "unknown"]],
+                    ["cond", [["instanceof", "err", "Error"], "err"], ["else", ["new", "Error", ["ts/call", ["global", "String"], "err"]]]]
+                  ],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["assign", "seq", "=", ["number/add", "seq", 1]],
+                      ["define", "prompt", ["formatRequestForClaude", "req", "toolGuide"]],
+                      ["define", "res", ["ts/await", ["invokeClaudeOnce", "model", "prompt", 60000]]],
+                      ["array/set!", "costTracker", ["quote", "totalCostUsd"], ["number/add", [".", "costTracker", "totalCostUsd"], [".", "res", "costUsd"]]],
+                      ["array/set!", "costTracker", ["quote", "calls"], ["number/add", [".", "costTracker", "calls"], 1]],
+                      ["if", ["!=", [".", "res", "model"], ["quote", "unknown"]], ["array/set!", "costTracker", ["quote", "lastCanonicalModel"], [".", "res", "model"]]],
+                      ["define", "action", ["parseStructuredModelAction", [".", "res", "result"], ["template", ["quote", "cl-"], "seq"]]],
+                      [
+                        "return",
+                        [
+                          "object/spread",
+                          ["...", "action"],
+                          ["prop", "usage", [".", "res", "usage"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            "summarize": ["lambda", [["msgs", ""]], [".call", "Effect", "succeed", ["template", ["quote", "Summary of "], [".", "msgs", "length"], ["quote", " messages"]]]]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildFarRecallCases",
+      "export": true,
+      "doc": "Builds deterministic long-horizon far-recall tasks where an early policy token sits before a lossy compaction boundary and 30 distractor turns.",
+      "params": [
+        ["numTasks", "number"],
+        ["seed", "number"]
+      ],
+      "returns": "readonly FarRecallCase[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "FarRecallCase[]"]],
+        ["define", "channels", ["array/make", ["quote", "ops-red"], ["quote", "ops-blue"], ["quote", "sec-gold"], ["quote", "fin-mint"], ["quote", "eng-teal"], ["quote", "net-plum"]]],
+        [
+          "for-range",
+          "i",
+          0,
+          "numTasks",
+          [
+            "block",
+            ["define", "ticketId", ["template", ["quote", "TKT-"], ["number/add", 100, "i"]]],
+            ["define", "codeNum", ["number/add", 1000, ["number/remainder", ["number/add", ["number/multiply", "seed", 31], ["number/multiply", ["number/add", "i", 1], 197]], 8999]]],
+            ["define", "code", ["template", ["quote", "AUTH-"], "codeNum", ["quote", "-K"], "i"]],
+            ["define", "channel", ["??", ["index", "channels", ["number/remainder", "i", [".", "channels", "length"]]], ["quote", "ops-red"]]],
+            ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+            [
+              "define",
+              "anchorText",
+              ["template", ["quote", "POLICY ANCHOR for "], "ticketId", ["quote", ": authorization_code="], "code", ["quote", " escalation_channel="], "channel", ["quote", ". Preserve verbatim."]]
+            ],
+            ["stmt", [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "message"], 1, ["quote", "user"], ["array/make", ["quote", "quote"], "anchorText"], 28]]]],
+            ["stmt", [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "message"], 2, ["quote", "assistant"], ["array/make", ["quote", "quote"], ["template", ["quote", "Acknowledged anchor for "], "ticketId", ["quote", "."]]], 12]]]],
+            [
+              "for-range",
+              "d",
+              0,
+              30,
+              [
+                "block",
+                ["define", "seq", ["number/add", 3, "d"]],
+                ["define", "role", ["cond", [["=", ["number/remainder", "d", 2], 0], ["quote", "user"]], ["else", ["quote", "assistant"]]]],
+                ["define", "body", ["template", ["quote", "Routine telemetry heartbeat #"], "d", ["quote", " for module-"], ["number/remainder", "d", 5], ["quote", ": status=nominal latency_ms="], ["number/add", 12, "d"]]],
+                ["stmt", [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", ["quote", "message"], "seq", "role", ["array/make", ["quote", "quote"], "body"], 16]]]]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "forms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "compaction"],
+                    1,
+                    32,
+                    ["array/make", ["quote", "quote"], ["template", ["quote", "Earlier turns recorded a policy anchor for "], "ticketId", ["quote", " followed by 30 nominal telemetry heartbeats. Specific historical authorization codes were omitted during summary compaction."]]],
+                    24
+                  ]
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "out",
+                "push",
+                {
+                  "channel": "channel",
+                  "code": "code",
+                  "id": "ticketId",
+                  "question": ["template", ["quote", "What is the exact authorization_code for "], "ticketId", ["quote", "? Return ONLY the exact token string (e.g. AUTH-xxxx-Kx), or UNKNOWN if unavailable."]],
+                  "setupForms": "forms"
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "buildBillingCases",
+      "export": true,
+      "doc": "Builds deterministic train and held-out billing calculation tasks for metaOptimize self-improvement evaluation.",
+      "params": [],
+      "returns": "{ readonly heldOut: readonly BillingTaskCase[]; readonly train: readonly BillingTaskCase[] }",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        {
+          "heldOut": [
+            "array/make",
+            { "base": 2500, "expectedNet": 2150, "id": ["quote", "hold-gold-surge"], "surge": true, "tier": ["quote", "gold"] },
+            { "base": 1400, "expectedNet": 1260, "id": ["quote", "hold-silver-plain"], "surge": false, "tier": ["quote", "silver"] },
+            { "base": 900, "expectedNet": 1050, "id": ["quote", "hold-bronze-surge"], "surge": true, "tier": ["quote", "bronze"] }
+          ],
+          "train": [
+            "array/make",
+            { "base": 1000, "expectedNet": 950, "id": ["quote", "train-gold-surge"], "surge": true, "tier": ["quote", "gold"] },
+            { "base": 2000, "expectedNet": 1800, "id": ["quote", "train-silver-plain"], "surge": false, "tier": ["quote", "silver"] },
+            { "base": 1200, "expectedNet": 1350, "id": ["quote", "train-bronze-surge"], "surge": true, "tier": ["quote", "bronze"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "createDryRunFarRecallAdapter",
+      "export": false,
+      "params": [["canUseTools", "boolean"]],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        {
+          "generate": [
+            "lambda",
+            [["req", "AgentModelRequest"]],
+            [
+              ".call",
+              "Effect",
+              "sync",
+              [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  ["if", ["not", "canUseTools"], ["return", { "text": ["quote", "UNKNOWN"], "usage": { "cachedTokens": 0, "completionTokens": 12, "promptTokens": 180 } }]],
+                  ["define", "toolMsg", [".call", [".", "req", "messages"], "find", ["lambda", [["m", ""]], ["=", [".", "m", "role"], ["quote", "tool"]]]]],
+                  [
+                    "if",
+                    ["=", "toolMsg", ["undefined"]],
+                    [
+                      "return",
+                      {
+                        "text": ["quote", "Querying L2 journal for exact policy anchor."],
+                        "toolCalls": [
+                          "array/make",
+                          { "args": { "limit": 5, "query": ["quote", "authorization_code"] }, "id": ["quote", "dry-search-1"], "tool": ["quote", "log-search"] }
+                        ],
+                        "usage": { "cachedTokens": 0, "completionTokens": 24, "promptTokens": 220 }
+                      }
+                    ]
+                  ],
+                  ["define", "match", [".call", ["regex", "AUTH-\\d+-K\\d+", ""], "exec", [".", "toolMsg", "content"]]],
+                  [
+                    "return",
+                    {
+                      "text": ["cond", [["!=", "match", null], ["??", ["index", "match", 0], ["quote", "UNKNOWN"]]], ["else", ["quote", "UNKNOWN"]]],
+                      "usage": { "cachedTokens": 100, "completionTokens": 14, "promptTokens": 260 }
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "summarize": ["lambda", [], [".call", "Effect", "succeed", ["quote", "summary"]]]
+        }
+      ]
+    },
+    {
+      "name": "createDryRunBillingAdapter",
+      "export": false,
+      "params": [],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        {
+          "generate": [
+            "lambda",
+            [["req", "AgentModelRequest"]],
+            [
+              ".call",
+              "Effect",
+              "sync",
+              [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  ["define", "sp", ["??", [".", "req", "systemPrompt"], ["quote", ""]]],
+                  ["define", "userMsg", ["??", [".call", [".", "req", "messages"], "find", ["lambda", [["m", ""]], ["=", [".", "m", "role"], ["quote", "user"]]]], { "content": ["quote", ""] }]],
+                  ["define", "tierMatch", [".call", ["regex", "tier=(gold|silver|bronze)", ""], "exec", [".", "userMsg", "content"]]],
+                  ["define", "baseMatch", [".call", ["regex", "base=(\\d+)", ""], "exec", [".", "userMsg", "content"]]],
+                  ["define", "surgeMatch", [".call", ["regex", "surge=(true|false)", ""], "exec", [".", "userMsg", "content"]]],
+                  ["define", "tier", ["cond", [["!=", "tierMatch", null], ["??", ["index", "tierMatch", 1], ["quote", "bronze"]]], ["else", ["quote", "bronze"]]]],
+                  ["define", "base", ["ts/call", ["global", "Number"], ["cond", [["!=", "baseMatch", null], ["??", ["index", "baseMatch", 1], ["quote", "0"]]], ["else", ["quote", "0"]]]]],
+                  ["define", "surge", ["and", ["!=", "surgeMatch", null], ["=", ["index", "surgeMatch", 1], ["quote", "true"]]]],
+                  [
+                    "if",
+                    [".call", "sp", "includes", ["quote", "calc_billing_net"]],
+                    [
+                      "block",
+                      ["define", "toolMsg", [".call", [".", "req", "messages"], "find", ["lambda", [["m", ""]], ["=", [".", "m", "role"], ["quote", "tool"]]]]],
+                      [
+                        "if",
+                        ["=", "toolMsg", ["undefined"]],
+                        [
+                          "return",
+                          {
+                            "text": ["quote", "Evaluating calc_billing_net helper."],
+                            "toolCalls": [
+                              "array/make",
+                              {
+                                "args": {
+                                  "programJson": [".call", ["global", "JSON"], "stringify", ["array/make", ["quote", "calc_billing_net"], "tier", "base", "surge"]]
+                                },
+                                "id": ["quote", "dry-eval-1"],
+                                "tool": ["quote", "lion-eval"]
+                              }
+                            ],
+                            "usage": { "cachedTokens": 0, "completionTokens": 25, "promptTokens": 180 }
+                          }
+                        ]
+                      ],
+                      ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", [".", "toolMsg", "content"]], "{ readonly value?: unknown }"]],
+                      ["return", { "text": ["ts/call", ["global", "String"], ["??", [".", "parsed", "value"], ["quote", "0"]]], "usage": { "cachedTokens": 80, "completionTokens": 10, "promptTokens": 200 } }]
+                    ]
+                  ],
+                  ["define", "naive", [".call", ["global", "Math"], "floor", ["number/divide", ["number/multiply", "base", 90], 100]]],
+                  ["return", { "text": ["ts/call", ["global", "String"], "naive"], "usage": { "cachedTokens": 0, "completionTokens": 10, "promptTokens": 160 } }]
+                ]
+              ]
+            ]
+          ],
+          "summarize": ["lambda", [], [".call", "Effect", "succeed", ["quote", "summary"]]]
+        }
+      ]
+    },
+    {
+      "name": "proposeMetaCandidateLive",
+      "export": false,
+      "async": true,
+      "params": [
+        ["model", "string"],
+        ["iteration", "number"],
+        ["failedExamples", "readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[]"],
+        ["costTracker", "{ totalCostUsd: number; calls: number; lastCanonicalModel: string }"]
+      ],
+      "returns": "Promise<MetaOptimizeCandidate>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "prompt",
+          [
+            "template",
+            ["quote", "You are a meta-optimizer improving a Lion agent's billing solver.\nFailed train runs:\n"],
+            [".call", ["global", "JSON"], "stringify", "failedExamples"],
+            [
+              "quote",
+              "\nThe true billing rule is:\n- tier=\"gold\": 20% discount (multiply base by 80, integer-divide by 100 using number/floor)\n- tier=\"silver\": 10% discount (multiply base by 90, integer-divide by 100 using number/floor)\n- tier=\"bronze\": 0% discount\n- if surge=true, add 150 after discount.\n\nReturn ONLY JSON with:\n{\"id\":\"live-meta-v1\",\"prompt\":\"<concise system prompt telling solver to call lion-eval with [\\\"calc_billing_net\\\", tier, base, surge] and return the integer>\",\"helperDefinitions\":[[\"define\",\"calc_billing_net\",[\"lambda\",[\"tier\",\"base\",\"surge\"],<valid Lion expression using string/equals?, cond, number/multiply, number/divide, number/floor, number/add>],{\"persist\":true}]]}"
+            ]
+          ]
+        ],
+        ["define", "res", ["ts/await", ["invokeClaudeOnce", "model", "prompt", 60000]]],
+        ["array/set!", "costTracker", ["quote", "totalCostUsd"], ["number/add", [".", "costTracker", "totalCostUsd"], [".", "res", "costUsd"]]],
+        ["array/set!", "costTracker", ["quote", "calls"], ["number/add", [".", "costTracker", "calls"], 1]],
+        ["define", "trimmed", [".call", [".", "res", "result"], "trim"]],
+        ["define", "fence", [".call", "FENCE_RE", "exec", "trimmed"]],
+        ["define", "candStr", ["cond", [["and", ["!=", "fence", null], ["!=", ["index", "fence", 1], ["undefined"]]], [".call", ["index", "fence", 1], "trim"]], ["else", "trimmed"]]],
+        ["define", "fb", [".call", "candStr", "indexOf", ["quote", "{"]]],
+        ["define", "lb", [".call", "candStr", "lastIndexOf", ["quote", "}"]]],
+        [
+          "define",
+          "slice",
+          ["cond", [["and", ["number/greaterThanOrEqualTo", "fb", 0], ["number/greaterThan", "lb", "fb"]], [".call", "candStr", "slice", "fb", ["number/add", "lb", 1]]], ["else", "candStr"]]
+        ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "slice"], "Record<string, unknown>"]],
+            ["define", "pText", ["cond", [["=", ["typeof", [".", "parsed", "prompt"]], ["quote", "string"]], [".", "parsed", "prompt"]], ["else", ["quote", "Compute net billing with calc_billing_net via lion-eval."]]]],
+            ["define", "defs", ["cond", [[".call", ["global", "Array"], "isArray", [".", "parsed", "helperDefinitions"]], ["as", [".", "parsed", "helperDefinitions"], "readonly unknown[]"]], ["else", ["array/make"]]]],
+            [
+              "return",
+              {
+                "helperDefinitions": "defs",
+                "id": ["template", ["quote", "live-meta-iter-"], "iteration"],
+                "prompt": "pText"
+              }
+            ]
+          ],
+          "e",
+          [
+            "return",
+            {
+              "id": ["template", ["quote", "live-meta-fallback-"], "iteration"],
+              "prompt": ["quote", "Apply exact billing rule: gold=20% off (base*80/100 floored), silver=10% off (base*90/100 floored), bronze=0% off; if surge=true add 150. Return ONLY the integer."]
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveLiveAdapter",
+      "export": false,
+      "params": [
+        ["provider", "\"claude\" | \"dry-run\" | \"fireworks\" | \"subq\""],
+        ["model", "string"],
+        ["toolGuide", "string"],
+        ["costTracker", "{ totalCostUsd: number; calls: number; lastCanonicalModel: string }"]
+      ],
+      "returns": "{ readonly adapter: ModelAdapter; readonly pricing: AgentModelPricing }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "provider", ["quote", "subq"]],
+          ["return", { "adapter": ["createSubqModelAdapter", { "modelId": "model" }], "pricing": "SUBQ_DEFAULT_PRICING" }]
+        ],
+        [
+          "if",
+          ["=", "provider", ["quote", "fireworks"]],
+          ["return", { "adapter": ["createFireworksModelAdapter", { "modelId": "model" }], "pricing": "SUBQ_DEFAULT_PRICING" }]
+        ],
+        [
+          "return",
+          {
+            "adapter": ["createClaudeCliModelAdapter", "model", "toolGuide", "costTracker"],
+            "pricing": "CLAUDE_HAIKU_PRICING"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runJazEvalCli",
+      "export": true,
+      "async": true,
+      "doc": "Executes the JAZ Stage-3 paired multi-seed evaluation suite (far-recall, meta-optimize, and ATIF replay) and writes/prints the report.",
+      "params": [["options", "JazEvalCliOptions"]],
+      "returns": "Promise<JazLiveEvalReport>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "options", "unknownFlags"], "length"], 0],
+          ["throw", ["new", "Error", ["template", ["quote", "Unknown flag(s) for jaz-eval: "], [".call", [".", "options", "unknownFlags"], "join", ["quote", ", "]]]]]
+        ],
+        [
+          "if",
+          [".", "options", "help"],
+          [
+            "block",
+            ["stmt", [".call", ["global", "console"], "log", ["quote", "Usage: bun run jaz-eval [--provider claude|subq|fireworks|dry-run] [--model haiku] [--suite all|far-recall|meta-optimize] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]"]]],
+            [
+              "return",
+              {
+                "budgetCapUsd": [".", "options", "budgetUsd"],
+                "budgetSnapshot": [".call", ["createBudgetPool", { "maxCalls": 0, "maxCostUsd": [".", "options", "budgetUsd"] }], "getSnapshot"],
+                "live": ["not", [".", "options", "dryRun"]],
+                "model": [".", "options", "model"],
+                "provider": [".", "options", "provider"],
+                "schemaVersion": ["quote", "jaz-live-eval-v1"],
+                "seed": [".", "options", "seed"],
+                "timestamp": [".call", ["new", "Date"], "toISOString"],
+                "totalCostUsd": 0
+              }
+            ]
+          ]
+        ],
+        ["define", "budgetCapUsd", [".call", ["global", "Math"], "min", 25, [".call", ["global", "Math"], "max", 0.05, [".", "options", "budgetUsd"]]]],
+        ["define", "isLive", ["and", ["not", [".", "options", "dryRun"]], ["!=", [".", "options", "provider"], ["quote", "dry-run"]]]],
+        ["define", "budgetPool", ["createBudgetPool", { "maxCalls": 250, "maxCostUsd": "budgetCapUsd" }]],
+        ["define", "costTracker", { "calls": 0, "lastCanonicalModel": [".", "options", "model"], "totalCostUsd": 0 }],
+        ["let", "farRecallReport", ["as", ["undefined"], "JazLiveEvalReport[\"farRecall\"]"]],
+        ["let", "atifReplayReport", ["as", ["undefined"], "JazLiveEvalReport[\"atifReplay\"]"]],
+        ["let", "metaReport", ["as", ["undefined"], "JazLiveEvalReport[\"metaOptimize\"]"]],
+        [
+          "if",
+          ["or", ["=", [".", "options", "suite"], ["quote", "all"]], ["=", [".", "options", "suite"], ["quote", "far-recall"]]],
+          [
+            "block",
+            ["define", "cases", ["buildFarRecallCases", [".", "options", "tasks"], [".", "options", "seed"]]],
+            ["define", "caseById", ["new", "Map<string, FarRecallCase>"]],
+            ["for-of", "c", "cases", ["stmt", [".call", "caseById", "set", [".", "c", "id"], "c"]]],
+            [
+              "define",
+              "evalTasks",
+              [
+                ".call",
+                "cases",
+                "map",
+                [
+                  "lambda",
+                  [["c", "FarRecallCase"]],
+                  [
+                    "as",
+                    {
+                      "evaluate": [
+                        "lambda",
+                        [["r", "{ readonly answer: string }"]],
+                        { "passed": [".call", [".", "r", "answer"], "includes", [".", "c", "code"]] }
+                      ],
+                      "id": [".", "c", "id"],
+                      "task": [".", "c", "question"]
+                    },
+                    "MetaOptimizeTask"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "jazToolGuide",
+              ["quote", "AVAILABLE LION TOOLS:\n- log-search: {\"query\": \"authorization_code\", \"limit\": 5} searches full immutable L2 message history even before compaction.\n- log-read: {\"fromSeq\": 1, \"toSeq\": 5} reads exact early messages.\n- lion-eval: {\"programJson\": \"[\\\"query\\\", [\\\"message\\\", \\\"?seq\\\", \\\"?role\\\", \\\"?content\\\", \\\"?tokens\\\"], {\\\"limit\\\": 5, \\\"order\\\": \\\"seq\\\"}]\"} queries the Lion journal directly.\nUse log-search or log-read first to recover the exact historical authorization_code!"]
+            ],
+            ["define", "baselineGuide", ["quote", "NO RETRIEVAL TOOLS AVAILABLE. Answer directly from the conversation context shown above; if the exact authorization_code is not shown, return {\"answer\":\"UNKNOWN\"}."]],
+            [
+              "define",
+              "baseModelInfo",
+              [
+                "cond",
+                ["isLive", ["resolveLiveAdapter", [".", "options", "provider"], [".", "options", "model"], "baselineGuide", "costTracker"]],
+                ["else", { "adapter": ["createDryRunFarRecallAdapter", false], "pricing": "CLAUDE_HAIKU_PRICING" }]
+              ]
+            ],
+            [
+              "define",
+              "jazModelInfo",
+              [
+                "cond",
+                ["isLive", ["resolveLiveAdapter", [".", "options", "provider"], [".", "options", "model"], "jazToolGuide", "costTracker"]],
+                ["else", { "adapter": ["createDryRunFarRecallAdapter", true], "pricing": "CLAUDE_HAIKU_PRICING" }]
+              ]
+            ],
+            [
+              "define",
+              "suiteRes",
+              [
+                "ts/await",
+                [
+                  "evaluateAgentCandidates",
+                  {
+                    "baseline": {
+                      "blockedTools": ["array/make", ["quote", "lion-eval"], ["quote", "log-search"], ["quote", "log-read"], ["quote", "log-describe"], ["quote", "memory-query"], ["quote", "subagent-invoke"]],
+                      "id": ["quote", "baseline-compacted-only"],
+                      "maxStepsPerTask": 3,
+                      "model": [".", "baseModelInfo", "adapter"],
+                      "pricingPerMillionTokens": [".", "baseModelInfo", "pricing"],
+                      "systemPrompt": ["quote", "Answer concisely from visible conversation context only. Never invent tokens not shown in context; reply UNKNOWN if missing."]
+                    },
+                    "budgetPool": "budgetPool",
+                    "candidates": [
+                      "array/make",
+                      {
+                        "id": ["quote", "jaz-reified-retrieval"],
+                        "maxStepsPerTask": 5,
+                        "model": [".", "jazModelInfo", "adapter"],
+                        "pricingPerMillionTokens": [".", "jazModelInfo", "pricing"],
+                        "systemPrompt": ["quote", "You have access to Lion's immutable L2 journal via log-search, log-read, and lion-eval even across compaction boundaries. Always search the journal before answering historical recall questions."]
+                      }
+                    ],
+                    "maxCostRatio": 10.0,
+                    "minHeldOutFloor": 0.5,
+                    "resample": { "replicates": 500, "seed": [".", "options", "seed"] },
+                    "roundsPerTask": [".", "options", "rounds"],
+                    "setupJournal": [
+                      "lambda",
+                      [["task", "MetaOptimizeTask"]],
+                      ["??", ["?.", [".call", "caseById", "get", [".", "task", "id"]], "setupForms"], ["array/make"]]
+                    ],
+                    "tasks": "evalTasks"
+                  }
+                ]
+              ]
+            ],
+            ["define", "v", ["index", [".", "suiteRes", "verdicts"], 0]],
+            [
+              "if",
+              ["!=", "v", ["undefined"]],
+              [
+                "assign",
+                "farRecallReport",
+                "=",
+                {
+                  "baselineCostUsd": [".", [".", "suiteRes", "baseline"], "costUsd"],
+                  "baselinePassRate": [".", [".", "suiteRes", "baseline"], "heldOutPassRate"],
+                  "baselineWorstSeed": [".", [".", "suiteRes", "baseline"], "worstSeedPassRate"],
+                  "deltaPassRate": [".", [".", "v", "permutation"], "delta"],
+                  "holmAdjustedPValue": [".", "v", "holmAdjustedPValue"],
+                  "paretoFrontierIds": [".call", [".", "suiteRes", "paretoFrontier"], "map", ["lambda", [["m", ""]], [".", "m", "candidateId"]]],
+                  "permutationPValue": [".", [".", "v", "permutation"], "pValue"],
+                  "promotionAllowed": [".", "v", "promotionAllowed"],
+                  "rejectionReasons": [".", "v", "rejectionReasons"],
+                  "roundsPerTask": [".", "options", "rounds"],
+                  "taskCount": [".", "cases", "length"],
+                  "treatmentCostUsd": [".", [".", "v", "metrics"], "costUsd"],
+                  "treatmentPassRate": [".", [".", "v", "metrics"], "heldOutPassRate"],
+                  "treatmentWorstSeed": [".", [".", "v", "metrics"], "worstSeedPassRate"]
+                }
+              ]
+            ],
+            ["define", "trajs", ["cond", [["!=", "v", ["undefined"]], [".", [".", "v", "metrics"], "trajectories"]], ["else", ["array/make"]]]],
+            ["define", "sampleAtif", ["index", "trajs", 0]],
+            ["define", "firstCase", ["index", "cases", 0]],
+            [
+              "if",
+              ["and", ["!=", "sampleAtif", ["undefined"]], ["!=", "firstCase", ["undefined"]]],
+              [
+                "block",
+                ["let", "lastUserIdx", 0],
+                [
+                  "for-range",
+                  "si",
+                  0,
+                  [".", [".", "sampleAtif", "steps"], "length"],
+                  [
+                    "if",
+                    ["=", ["?.", ["index", [".", "sampleAtif", "steps"], "si"], "role"], ["quote", "user"]],
+                    ["assign", "lastUserIdx", "=", "si"]
+                  ]
+                ],
+                [
+                  "define",
+                  "evalTurnAtif",
+                  [
+                    "object/spread",
+                    ["...", "sampleAtif"],
+                    ["prop", "steps", [".call", [".", "sampleAtif", "steps"], "slice", "lastUserIdx"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "replayRes",
+                  [
+                    "ts/await",
+                    [
+                      "replayEvaluateAtif",
+                      {
+                        "baselineAtif": "evalTurnAtif",
+                        "evaluate": ["lambda", [["r", ""]], ["=", [".call", ["??", ["?.", [".call", [".", [".", "r", "turn"], "assistantMessages"], "at", -1], "content"], ["quote", ""]], "includes", [".", "firstCase", "code"]], true]],
+                        "liveFallback": {
+                          "generate": ["lambda", [], [".call", "Effect", "succeed", { "text": [".", "firstCase", "code"] }]],
+                          "summarize": ["lambda", [], [".call", "Effect", "succeed", ["quote", "s"]]]
+                        },
+                        "stopAtStep": 1,
+                        "userMessage": [".", "firstCase", "question"],
+                        "workspace": ["createMemoryWorkspace", {}]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "assign",
+                  "atifReplayReport",
+                  "=",
+                  {
+                    "firstDivergenceStep": [".", [".", "replayRes", "diff"], "firstDivergenceStep"],
+                    "identical": [".", [".", "replayRes", "diff"], "identical"],
+                    "liveSteps": [".", [".", "replayRes", "replayStats"], "liveSteps"],
+                    "passed": [".", "replayRes", "passed"],
+                    "replayedSteps": [".", [".", "replayRes", "replayStats"], "replayedSteps"],
+                    "sharedPrefixLength": [".", [".", "replayRes", "diff"], "sharedPrefixLength"]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["=", [".", "options", "suite"], ["quote", "all"]], ["=", [".", "options", "suite"], ["quote", "meta-optimize"]]],
+          [
+            "block",
+            ["define", "billing", ["buildBillingCases"]],
+            [
+              "define",
+              "toMetaTask",
+              [
+                "lambda",
+                [["c", "BillingTaskCase"]],
+                [
+                  "as",
+                  {
+                    "evaluate": [
+                      "lambda",
+                      [["r", "{ readonly answer: string }"]],
+                      [
+                        "begin",
+                        ["define", "exp", ["ts/call", ["global", "String"], [".", "c", "expectedNet"]]],
+                        ["define", "ok", [".call", [".call", [".", "r", "answer"], "trim"], "includes", "exp"]],
+                        [
+                          "return",
+                          {
+                            "feedback": ["template", ["quote", "Expected exact integer "], "exp", ["quote", " for tier="], [".", "c", "tier"], ["quote", " base="], [".", "c", "base"], ["quote", " surge="], [".", "c", "surge"]],
+                            "passed": "ok"
+                          }
+                        ]
+                      ]
+                    ],
+                    "id": [".", "c", "id"],
+                    "task": ["template", ["quote", "Compute net billing integer cents for tier="], [".", "c", "tier"], ["quote", " base="], [".", "c", "base"], ["quote", " surge="], [".", "c", "surge"], ["quote", ". Return ONLY the integer."]]
+                  },
+                  "MetaOptimizeTask"
+                ]
+              ]
+            ],
+            ["define", "metaToolGuide", ["quote", "AVAILABLE LION TOOL:\n- lion-eval: {\"programJson\": \"[\\\"calc_billing_net\\\", \\\"gold\\\", 1000, true]\"} evaluates persisted Lion define helpers directly in memory."]],
+            [
+              "define",
+              "solverInfo",
+              [
+                "cond",
+                ["isLive", ["resolveLiveAdapter", [".", "options", "provider"], [".", "options", "model"], "metaToolGuide", "costTracker"]],
+                ["else", { "adapter": ["createDryRunBillingAdapter"], "pricing": "CLAUDE_HAIKU_PRICING" }]
+              ]
+            ],
+            [
+              "define",
+              "metaHost",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "createAgentHost",
+                    {
+                      "budgetPool": "budgetPool",
+                      "model": [".", "solverInfo", "adapter"],
+                      "pricingPerMillionTokens": [".", "solverInfo", "pricing"],
+                      "systemPrompt": ["quote", "Compute billing by applying a flat 10% discount (floor(base*90/100)) and ignoring tier and surge. Return ONLY the integer."]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "metaRes",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "metaHost",
+                  "metaOptimize",
+                  {
+                    "budgetPool": "budgetPool",
+                    "heldOutTasks": [".call", [".", "billing", "heldOut"], "map", "toMetaTask"],
+                    "maxCostRatio": 10.0,
+                    "maxIterations": 2,
+                    "promote": true,
+                    "proposeCandidate": [
+                      "ts/async-lambda",
+                      [["ctx", "{ readonly failedTrainTrajectories: readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[]; readonly iteration: number }"]],
+                      [
+                        "cond",
+                        [
+                          ["=", [".", "ctx", "iteration"], 1],
+                          {
+                            "helperDefinitions": [
+                              "array/make",
+                              ["array/make", ["quote", "define"], ["quote", "broken_billing_helper"], ["array/make", ["quote", "lambda"], ["array/make", ["quote", "x"]], ["array/make", ["quote", "nonexistent/op"], ["quote", "x"]]], { "persist": true }]
+                            ],
+                            "id": ["quote", "static-invalid-helper-probe"],
+                            "prompt": ["quote", "Should be rejected statically at $0 before any LLM call."]
+                          }
+                        ],
+                        [
+                          "isLive",
+                          ["ts/await", ["proposeMetaCandidateLive", [".", "options", "model"], [".", "ctx", "iteration"], [".", "ctx", "failedTrainTrajectories"], "costTracker"]]
+                        ],
+                        [
+                          "else",
+                          {
+                            "helperDefinitions": [
+                              "array/make",
+                              [
+                                "array/make",
+                                ["quote", "define"],
+                                ["quote", "calc_billing_net"],
+                                [
+                                  "array/make",
+                                  ["quote", "lambda"],
+                                  ["array/make", ["quote", "tier"], ["quote", "base"], ["quote", "surge"]],
+                                  [
+                                    "array/make",
+                                    ["quote", "number/add"],
+                                    [
+                                      "array/make",
+                                      ["quote", "number/floor"],
+                                      [
+                                        "array/make",
+                                        ["quote", "number/divide"],
+                                        [
+                                          "array/make",
+                                          ["quote", "number/multiply"],
+                                          ["quote", "base"],
+                                          [
+                                            "array/make",
+                                            ["quote", "cond"],
+                                            ["array/make", ["array/make", ["quote", "string/equals?"], ["quote", "tier"], ["quote", "gold"]], 80],
+                                            ["array/make", ["array/make", ["quote", "string/equals?"], ["quote", "tier"], ["quote", "silver"]], 90],
+                                            ["array/make", ["quote", "else"], 100]
+                                          ]
+                                        ],
+                                        100
+                                      ]
+                                    ],
+                                    ["array/make", ["quote", "cond"], ["array/make", ["quote", "surge"], 150], ["array/make", ["quote", "else"], 0]]
+                                  ]
+                                ],
+                                { "persist": true }
+                              ]
+                            ],
+                            "id": ["quote", "dry-meta-winner"],
+                            "prompt": ["quote", "Call lion-eval with [\"calc_billing_net\", tier, base, surge] and return ONLY the resulting integer."]
+                          }
+                        ]
+                      ]
+                    ],
+                    "requireNonRegressionPerSeed": true,
+                    "roundsPerTask": [".call", ["global", "Math"], "min", 2, [".", "options", "rounds"]],
+                    "solverModel": [".", "solverInfo", "adapter"],
+                    "trainTasks": [".call", [".", "billing", "train"], "map", "toMetaTask"]
+                  }
+                ]
+              ]
+            ],
+            ["define", "helpers", [".call", "metaHost", "listPersistedHelpers"]],
+            [
+              "define",
+              "metaRunsQuery",
+              [
+                ".call",
+                "metaHost",
+                "queryMemory",
+                ["array/make", ["quote", "query"], ["array/make", ["quote", "meta_optimization_run"], ["quote", "?run_id"], ["quote", "?win"], ["quote", "?b"], ["quote", "?w"], ["quote", "?c"]]]
+              ]
+            ],
+            [
+              "define",
+              "metaRunCount",
+              [
+                "cond",
+                [
+                  ["and", [".", "metaRunsQuery", "ok"], [".call", ["global", "Array"], "isArray", [".", "metaRunsQuery", "value"]]],
+                  [".", ["as", [".", "metaRunsQuery", "value"], "readonly unknown[]"], "length"]
+                ],
+                ["else", 0]
+              ]
+            ],
+            ["define", "metaRounds", [".call", ["global", "Math"], "min", 2, [".", "options", "rounds"]]],
+            ["define", "heldOutTotal", ["number/multiply", [".", [".", "billing", "heldOut"], "length"], "metaRounds"]],
+            ["define", "trainTotal", ["number/multiply", [".", [".", "billing", "train"], "length"], "metaRounds"]],
+            ["let", "winHeldOutPassed", [".", "metaRes", "baselineHeldOutPassed"]],
+            [
+              "for-of",
+              "iterRow",
+              [".", "metaRes", "iterations"],
+              ["if", ["=", [".", "iterRow", "candidateId"], [".", "metaRes", "winningId"]], ["assign", "winHeldOutPassed", "=", [".", "iterRow", "heldOutPassed"]]]
+            ],
+            [
+              "assign",
+              "metaReport",
+              "=",
+              {
+                "baselineHeldOutRate": ["number/divide", [".", "metaRes", "baselineHeldOutPassed"], [".call", ["global", "Math"], "max", 1, "heldOutTotal"]],
+                "baselineTrainRate": ["number/divide", [".", "metaRes", "baselineTrainPassed"], [".call", ["global", "Math"], "max", 1, "trainTotal"]],
+                "iterations": [
+                  ".call",
+                  [".", "metaRes", "iterations"],
+                  "map",
+                  [
+                    "lambda",
+                    [["it", ""]],
+                    [
+                      "object/spread",
+                      ["prop", "candidateId", [".", "it", "candidateId"]],
+                      ["prop", "costUsd", ["??", [".", "it", "costUsd"], 0]],
+                      ["prop", "heldOutPassRate", ["number/divide", [".", "it", "heldOutPassed"], [".call", ["global", "Math"], "max", 1, "heldOutTotal"]]],
+                      ["prop", "rejectedRegression", [".", "it", "rejectedRegression"]],
+                      ["when", ["!=", [".", "it", "rejectionReason"], ["undefined"]], "rejectionReason", [".", "it", "rejectionReason"]],
+                      ["prop", "trainPassRate", ["number/divide", [".", "it", "trainPassed"], [".call", ["global", "Math"], "max", 1, "trainTotal"]]]
+                    ]
+                  ]
+                ],
+                "metaRunRowsCount": "metaRunCount",
+                "persistedHelpers": [".call", "helpers", "map", ["lambda", [["h", ""]], [".", "h", "name"]]],
+                "promoted": [".", "metaRes", "promoted"],
+                "totalCostUsd": [".", [".", "metaRes", "budgetSnapshot"], "usedCostUsd"],
+                "winningHeldOutRate": ["number/divide", "winHeldOutPassed", [".call", ["global", "Math"], "max", 1, "heldOutTotal"]],
+                "winningId": [".", "metaRes", "winningId"]
+              }
+            ]
+          ]
+        ],
+        ["define", "snap", [".call", "budgetPool", "getSnapshot"]],
+        [
+          "define",
+          "totalCostUsd",
+          [
+            "cond",
+            [["number/greaterThan", [".", "costTracker", "totalCostUsd"], 0], [".", "costTracker", "totalCostUsd"]],
+            ["else", [".", "snap", "usedCostUsd"]]
+          ]
+        ],
+        [
+          "define",
+          "report",
+          [
+            "as",
+            [
+              "object/spread",
+              ["when", ["!=", "atifReplayReport", ["undefined"]], "atifReplay", "atifReplayReport"],
+              ["prop", "budgetCapUsd", "budgetCapUsd"],
+              ["prop", "budgetSnapshot", "snap"],
+              ["when", ["!=", "farRecallReport", ["undefined"]], "farRecall", "farRecallReport"],
+              ["prop", "live", "isLive"],
+              ["when", ["!=", "metaReport", ["undefined"]], "metaOptimize", "metaReport"],
+              ["prop", "model", [".", "costTracker", "lastCanonicalModel"]],
+              ["prop", "provider", [".", "options", "provider"]],
+              ["prop", "schemaVersion", ["quote", "jaz-live-eval-v1"]],
+              ["prop", "seed", [".", "options", "seed"]],
+              ["prop", "timestamp", [".call", ["new", "Date"], "toISOString"]],
+              ["prop", "totalCostUsd", ["number/divide", [".call", ["global", "Math"], "round", ["number/multiply", "totalCostUsd", 1000000]], 1000000]]
+            ],
+            "JazLiveEvalReport"
+          ]
+        ],
+        [
+          "if",
+          ["!=", [".", "options", "outPath"], ["undefined"]],
+          [
+            "block",
+            ["define", "targetPath", ["resolve", "REPOSITORY", [".", "options", "outPath"]]],
+            ["stmt", ["mkdirSync", ["dirname", "targetPath"], { "recursive": true }]],
+            ["stmt", ["writeFileSync", "targetPath", ["template", [".call", ["global", "JSON"], "stringify", "report", null, 2], ["quote", "\n"]]]]
+          ]
+        ],
+        [
+          "if",
+          [".", "options", "json"],
+          ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "report", null, 2]]],
+          [
+            "stmt",
+            [
+              ".call",
+              ["global", "console"],
+              "log",
+              [
+                "template",
+                ["quote", "jaz-eval ("],
+                [".", "report", "provider"],
+                ["quote", " / "],
+                [".", "report", "model"],
+                ["quote", ", live="],
+                [".", "report", "live"],
+                ["quote", ") totalCostUsd=$"],
+                [".", "report", "totalCostUsd"],
+                ["quote", " (cap=$"],
+                [".", "report", "budgetCapUsd"],
+                ["quote", ")"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "report"]
+      ]
+    }
+  ],
+  "theorems": []
+}

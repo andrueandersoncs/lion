@@ -4,7 +4,6 @@
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampLeaseTtlMs always returns a positive TTL inside [1000, 86400000] (proved: true, proof/valid?: true)
- * - [prove] clampOccRetries always bounds retries inside [1, 16] (proved: true, proof/valid?: true)
  * - [prove] clampWatchIntervalMs always stays inside [100, 60000] (proved: true, proof/valid?: true)
  */
 
@@ -17,7 +16,10 @@ import { SqliteObjectStore } from "../../cli/src/storage.ts";
 import { openRepoBrain } from "./mcp-repo.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryClaimableWork, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
+import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
+import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
+
+export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 
 export interface QueueStatusSnapshot {
   readonly claimable: readonly WorkClaimableTask[];
@@ -72,17 +74,6 @@ export const clampLeaseTtlMs = (ttlMs: number): number => {
     return 86_400_000;
   }
   return ttlMs;
-};
-
-/** Clamps OCC claim retry budget into [1, 16]. */
-export const clampOccRetries = (retries: number): number => {
-  if (retries < 1) {
-    return 1;
-  }
-  if (retries > 16) {
-    return 16;
-  }
-  return retries;
 };
 
 /** Clamps queue watch polling interval into [100, 60_000] ms. */
@@ -160,11 +151,6 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
       throw err;
     }
   }
-};
-
-const querySimpleRows = async (session: LionRuntimeSession, program: unknown): Promise<readonly Record<string, unknown>[]> => {
-  const res = await Effect.runPromise(session.evalReadOnly(program));
-  return (res.value ?? []) as readonly Record<string, unknown>[];
 };
 
 /** Claims the next unblocked claimable task with OCC retry and automatic fallback to subsequent claimable tasks on contention. */
