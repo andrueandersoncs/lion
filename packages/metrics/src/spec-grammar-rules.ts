@@ -606,7 +606,7 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
   if (((head === "map/new") || (head === "weakmap/new")) && (expr.length > 2)) {
     ctx.errors.push(`${ctx.where}: "${head}" takes at most 1 comma-separated type-args string (use ["${head}", "K, V"]), got ${expr.length - 1}`);
   }
-  if (((head === ".call") || (head === "ts/call") || (head === "ts/call-t")) && ((typeof expr[1]) === "string") && Object.hasOwn(BARE_GLOBAL_HINTS, (expr[1] as string)) && !(shadowed.has((expr[1] as string))) && !(ctx.declaredNames.has((expr[1] as string)))) {
+  if (((head === "ts/call") || (head === "ts/call-t")) && ((typeof expr[1]) === "string") && Object.hasOwn(BARE_GLOBAL_HINTS, (expr[1] as string)) && !(shadowed.has((expr[1] as string))) && !(ctx.declaredNames.has((expr[1] as string)))) {
     ctx.errors.push(`${ctx.where}: bare global "${expr[1] as string}" in "${head}" emits a string literal — wrap it as ["global", "${expr[1] as string}"]`);
   }
   if ((head === "ts/call") && ((typeof expr[1]) === "string")) {
@@ -994,3 +994,5 @@ const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { ".": walkDotF
   walkSpecExpr(expr[1], shadowed, ctx, true);
   return walkSpecExpr(expr[2], shadowed, ctx, true);
 }), "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "ts/opt-mcall": walkDotForm, "ts/satisfies": walkAsForm, "while": walkWhileForm };
+
+export const SPECIAL_WALKER_HEADS: ReadonlySet<string> = new Set(Object.keys(SPECIAL_WALKERS));

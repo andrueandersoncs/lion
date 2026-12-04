@@ -782,6 +782,18 @@
         "ts/satisfies": "walkAsForm",
         "while": "walkWhileForm"
       }
+    },
+    {
+      "name": "SPECIAL_WALKER_HEADS",
+      "export": true,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": [
+        "new",
+        "Set",
+        [".call", ["global", "Object"], "keys", "SPECIAL_WALKERS"]
+      ]
     }
   ],
   "functions": [
@@ -2560,7 +2572,6 @@
             "and",
             [
               "or",
-              ["value/equals?", "head", ["quote", ".call"]],
               ["value/equals?", "head", ["quote", "ts/call"]],
               ["value/equals?", "head", ["quote", "ts/call-t"]]
             ],

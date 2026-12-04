@@ -1,0 +1,124 @@
+{
+  "module": "metrics-research-promote-kernel",
+  "target": "packages/metrics/src/research-promote-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified promotion gate and task-brief kernel converting approved Lion research roadmap candidates into CALM work-queue tasks with builds_on dependency mapping and fail-closed unexamined-adoption guards.",
+  "functions": [
+    {
+      "name": "isCandidatePromotable",
+      "doc": "Fail-closed promotion guard: returns true iff candidate is open to_build, not already queued, has zero unexamined adoptions, and has an adopting verdict.",
+      "params": [
+        ["verdict", "string"],
+        ["toBuild", "boolean"],
+        ["alreadyQueued", "boolean"],
+        ["isUnexamined", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "toBuild",
+        ["not", "alreadyQueued"],
+        ["not", "isUnexamined"],
+        [
+          "or",
+          ["=", "verdict", ["quote", "worth adopting"]],
+          ["=", "verdict", ["quote", "worth adopting in part"]]
+        ]
+      ]
+    },
+    {
+      "name": "deriveTaskIdForCandidate",
+      "doc": "Maps a research candidate slug deterministically into its canonical CALM work-queue task ID (res-<candidateId>).",
+      "params": [["candidateId", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "clean", ["string/trim", "candidateId"]],
+        [
+          "cond",
+          [["=", ["string/length", "clean"], 0], ["quote", ""]],
+          [["string/startsWith", "clean", ["quote", "res-"]], "clean"],
+          ["else", ["string/concat", ["quote", "res-"], "clean"]]
+        ]
+      ]
+    },
+    {
+      "name": "inferCandidateMagnitude",
+      "doc": "Infers CALM work-queue magnitude tier (S, M, or L) from stage, dependency count, and caveat count.",
+      "params": [
+        ["stage", "number"],
+        ["depCount", "number"],
+        ["caveatCount", "number"]
+      ],
+      "returns": "\"S\" | \"M\" | \"L\"",
+      "body": [
+        "cond",
+        [["or", ["number/greaterThanOrEqualTo", "depCount", 3], ["number/greaterThanOrEqualTo", "caveatCount", 3]], ["quote", "L"]],
+        [["or", ["number/greaterThan", "stage", 1], ["number/greaterThanOrEqualTo", "depCount", 1], ["number/greaterThanOrEqualTo", "caveatCount", 1]], ["quote", "M"]],
+        ["else", ["quote", "S"]]
+      ]
+    },
+    {
+      "name": "buildPromotionTaskTitle",
+      "doc": "Constructs a concise, structured work-queue task title citing the run, candidate, stage, caveats, and live capability probes.",
+      "params": [
+        ["runId", "string"],
+        ["candidateId", "string"],
+        ["summary", "string"],
+        ["caveatCount", "number"],
+        ["probeCount", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "string/concat",
+        ["quote", "["],
+        "runId",
+        ["quote", "] Implement "],
+        "candidateId",
+        ["quote", " — "],
+        "summary",
+        ["quote", " (caveats: "],
+        ["number/toString", "caveatCount"],
+        ["quote", ", live probes: "],
+        ["number/toString", "probeCount"],
+        ["quote", "; see research/runs/"],
+        "runId",
+        ["quote", "/report.md)"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isCandidatePromotable fails closed on alreadyQueued, isUnexamined, non-toBuild, or deferred/built verdicts",
+      "goal": [
+        "and",
+        ["=", ["isCandidatePromotable", ["quote", "worth adopting"], true, false, false], true],
+        ["=", ["isCandidatePromotable", ["quote", "worth adopting in part"], true, false, false], true],
+        ["=", ["isCandidatePromotable", ["quote", "worth adopting"], true, true, false], false],
+        ["=", ["isCandidatePromotable", ["quote", "worth adopting"], true, false, true], false],
+        ["=", ["isCandidatePromotable", ["quote", "Lion does this already"], true, false, false], false],
+        ["=", ["isCandidatePromotable", ["quote", "worth adopting"], false, false, false], false]
+      ]
+    },
+    {
+      "name": "deriveTaskIdForCandidate is idempotent and prefixes res- cleanly",
+      "goal": [
+        "and",
+        ["=", ["deriveTaskIdForCandidate", ["quote", "moldable-views"]], ["quote", "res-moldable-views"]],
+        ["=", ["deriveTaskIdForCandidate", ["quote", "res-moldable-views"]], ["quote", "res-moldable-views"]],
+        ["=", ["deriveTaskIdForCandidate", ["quote", ""]], ["quote", ""]]
+      ]
+    },
+    {
+      "name": "inferCandidateMagnitude escalates cleanly across S, M, and L complexity bands",
+      "goal": [
+        "and",
+        ["=", ["inferCandidateMagnitude", 1, 0, 0], ["quote", "S"]],
+        ["=", ["inferCandidateMagnitude", 1, 0, 1], ["quote", "M"]],
+        ["=", ["inferCandidateMagnitude", 2, 0, 0], ["quote", "M"]],
+        ["=", ["inferCandidateMagnitude", 1, 3, 1], ["quote", "L"]],
+        ["=", ["inferCandidateMagnitude", 1, 0, 3], ["quote", "L"]]
+      ]
+    }
+  ]
+}

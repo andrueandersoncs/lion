@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 536 questions have been decided, 300 records explain them, and of what the records assert, 1603 hold when Lion is run, 0 are broken, 708 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 539 questions have been decided, 303 records explain them, and of what the records assert, 1618 hold when Lion is run, 0 are broken, 711 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -542,6 +542,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`quality-stage5-zero-cycles-and-tooling-dedup`](#quality-stage5-zero-cycles-and-tooling-dedup) | `zero-cyclic-files-and-tight-ts-dedup` | [Stage 5 quality improvements: 100% acyclic monorepo (3 -> 0 cyclic files) and handwritten TS clone elimination (16 -> <=8)](#quality-stage5-zero-cycles-and-tooling-dedup) |
 | 2026-12-04 | [`quality-stage6-conceptual-unification`](#quality-stage6-conceptual-unification) | `canonical-error-constructors-and-duplicate-export-removal` | [Stage 6 quality improvements: conceptual duplicate spec consolidation and canonical core error-constructor unification](#quality-stage6-conceptual-unification) |
 | 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
+| 2026-12-04 | [`moldable-contextual-inspector-views-design`](#moldable-contextual-inspector-views-design) | `declarative-moldable-contextual-inspector-views` | [Moldable contextual inspector views in @lionlang/repl](#moldable-contextual-inspector-views) |
+| 2026-12-04 | [`research-to-queue-bridge`](#research-to-queue-bridge) | `human-gated-research-roadmap-and-promote-bridge` | [Bridge approved research adoption candidates into Lion's shared CALM work queue](#research-to-queue-bridge) |
+| 2026-12-04 | [`agent-friction-class-fixes-design`](#agent-friction-class-fixes-design) | `self-verifying-full-destructuring-spec-lift` | [Eliminate structural agent-friction classes across spec-lift, DOM boundaries, living-arch policy, and live-merge scoping](#agent-friction-class-fixes) |
 
 <a id="program-representation"></a>
 
@@ -13087,3 +13090,104 @@ Recorded 2026-12-04 in `history/notes/lion-arch-dogfood.json`.
 - Holds when Lion is run: `cli-arch-model-static-graph-projection` is `supported`. "Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link"
 - Holds when Lion is run: rule `ci-living-arch-self-check-rule` holds. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
 - Holds when Lion is run: `ci-living-arch-self-check` is `enforced`. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
+
+<a id="moldable-contextual-inspector-views-design"></a>
+
+## moldable-contextual-inspector-views-design
+
+Now: `declarative-moldable-contextual-inspector-views`.
+
+- 2026-12-04 `moldable-contextual-inspector-views-design`: `declarative-moldable-contextual-inspector-views` over `core-embedded-view-hooks`, `raw-json-only-repl-output`: "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result." (`moldable-contextual-inspector-views.json`)
+
+<a id="moldable-contextual-inspector-views"></a>
+
+### Moldable contextual inspector views in @lionlang/repl
+
+Recorded 2026-12-04 in `history/notes/moldable-contextual-inspector-views.json`.
+
+**Context.** Our moldable-ux research run identified Glamorous Toolkit's inversion-of-control contextual inspector views as a high-leverage Stage-1 UX adoption for @lionlang/repl, gated on declarative relation/schema predicate activation outside @lionlang/core so views never proliferate uncontrollably or bloat core semantics.
+
+**Decision.** Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result.
+
+**Consequences.** Promotes moldable-ux research candidate moldable-contextual-inspector-views to built status (flipping live capability probe cap-mux-moldable-inspector-views automatically) with zero @lionlang/core changes, formally verified @lionlang/ui lowering, interactive view switching in @lionlang/repl, and property-based test coverage.
+
+**Alternatives considered.**
+
+- Embed custom view-dispatch hooks inside @lionlang/core evaluation primitives. Violates Lion's core minimality invariant and couples pure Lisp/logic semantics to UI rendering; our moldable-ux research explicitly gated views strictly outside @lionlang/core.
+- Render every non-proof, non-Jev REPL evaluation result only as raw monospace JSON. Leaves structured Datalog query results, dependency edges, timelines, metrics, and caveat audits trapped in opaque JSON blobs instead of activating contextual @lionlang/ui views.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `moldable-contextual-inspector-views-design`: `declarative-moldable-contextual-inspector-views`. "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result."
+- Holds when Lion is run: rule `moldable-contextual-inspector-views-invariant` holds. "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result."
+- Holds when Lion is run: `moldable-views-kernel-inversion` is `supported`. "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result."
+- Holds when Lion is run: `moldable-inspector-repl-wiring` is `supported`. "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result."
+
+<a id="research-to-queue-bridge"></a>
+
+## research-to-queue-bridge
+
+Now: `human-gated-research-roadmap-and-promote-bridge`.
+
+- 2026-12-04 `research-to-queue-bridge`: `human-gated-research-roadmap-and-promote-bridge` over `unreviewed-auto-enqueue-into-worker`, `manual-copy-paste-into-work-queue`: "implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes" (`research-to-queue-bridge.json`)
+
+<a id="research-to-queue-bridge"></a>
+
+### Bridge approved research adoption candidates into Lion's shared CALM work queue
+
+Recorded 2026-12-04 in `history/notes/research-to-queue-bridge.json`.
+
+**Context.** After merging Stages 1-3 of the nonstop research pipeline and staging the first L5 ux_pattern pilot (moldable-ux), we need a structured, human-gated way to turn approved research adoption items into executable work-queue tasks whose completion automatically flips live capability probes to Lion does this already.
+
+**Decision.** We will implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes: @lionlang/metrics provides spec-extracted research roadmap and promotion modules (research-promote-kernel.ts and research-promote.ts) querying Lion's live research model for to_build candidates, builds_on dependencies, caveats, mitigations, and live capability probes; and bun run research-runner exposes roadmap and promote subcommands that promote human-selected research candidates into Lion's shared SQLite WAL work queue (enqueueWorkTask) with automatic blockedBy wiring, idempotent deduplication, and fail-closed unexamined-adoption refusal.
+
+**Consequences.** Closes the operational loop between automated nonstop research and Lion's autonomous parallel worker pool (bun run queue -> bun run worker -> bun run merge-queue) while keeping explicit human approval and zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Automatically enqueue every newly discovered research candidate into bun run worker without human review. Violates Lion's improvement-loop-on-branches HITL governance and OWASP LLM06 excessive-agency safeguards; human selection at the roadmap -> queue boundary ensures only approved, caveat-examined candidates enter the coding worker pool.
+- Require manual copy-pasting of research reports into bun run queue enqueue commands. Loses structured builds_on dependency edges, typed caveats/mitigations, target packages, and live capability probe IDs that Lion's research ontology already maintains.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-to-queue-bridge`: `human-gated-research-roadmap-and-promote-bridge`. "implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes"
+- Holds when Lion is run: rule `research-roadmap-query-rule` holds. "@lionlang/metrics provides spec-extracted research roadmap and promotion modules (research-promote-kernel.ts and research-promote.ts) querying Lion's live research model for to_build candidates, builds_on dependencies, caveats, mitigations, and live capability probes"
+- Holds when Lion is run: `research-roadmap-query` is `supported`. "@lionlang/metrics provides spec-extracted research roadmap and promotion modules (research-promote-kernel.ts and research-promote.ts) querying Lion's live research model for to_build candidates, builds_on dependencies, caveats, mitigations, and live capability probes"
+- Holds when Lion is run: rule `research-promote-to-calm-queue-rule` holds. "bun run research-runner exposes roadmap and promote subcommands that promote human-selected research candidates into Lion's shared SQLite WAL work queue (enqueueWorkTask) with automatic blockedBy wiring, idempotent deduplication, and fail-closed unexamined-adoption refusal"
+- Holds when Lion is run: `research-promote-to-calm-queue` is `supported`. "bun run research-runner exposes roadmap and promote subcommands that promote human-selected research candidates into Lion's shared SQLite WAL work queue (enqueueWorkTask) with automatic blockedBy wiring, idempotent deduplication, and fail-closed unexamined-adoption refusal"
+
+<a id="agent-friction-class-fixes-design"></a>
+
+## agent-friction-class-fixes-design
+
+Now: `self-verifying-full-destructuring-spec-lift`.
+
+- 2026-12-04 `agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift` over `manual-post-lift-patching`: "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift" (`agent-friction-class-fixes.json`)
+
+<a id="agent-friction-class-fixes"></a>
+
+### Eliminate structural agent-friction classes across spec-lift, DOM boundaries, living-arch policy, and live-merge scoping
+
+Recorded 2026-12-04 in `history/notes/agent-friction-class-fixes.json`.
+
+**Context.** Merging wiremap_research_lion with main and dogfooding lion-arch surfaced four recurring structural agent-friction classes: silent TS->Spec lift fidelity gaps, Node packages importing browser-DOM UI modules, cross-branch .lion/ architecture drift and pre-commit git-add failures against local excludes, and mid-merge --changed-packages scope inflation plus shadowed SPECIAL_WALKERS handlers.
+
+**Decision.** Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift. Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy. Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy. Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules.
+
+**Consequences.** Every structural agent-friction class encountered during the Wiremap merge and lion-arch dogfood session is permanently prevented by self-verifying tools, modular bun run policy invariants, and property-based tests.
+
+**Alternatives considered.**
+
+- Leave the session's ad-hoc patches in place without general-purpose lifter completeness, modular DOM/living-arch policy invariants, or live-merge scoping. Allows the same classes of friction (destructured TS lifting failures, Node->browser-DOM leaks, cross-branch .lion/ drift, pre-commit re-staging against local excludes, and mid-merge core mutation inflation) to recur.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift`. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
+- Holds when Lion is run: rule `spec-lift-self-verified-destructuring-rule` holds. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
+- Holds when Lion is run: `spec-lift-self-verified-destructuring` is `enforced`. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
+- Holds when Lion is run: rule `policy-dom-boundary-hygiene-rule` holds. "Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy"
+- Holds when Lion is run: `policy-dom-boundary-hygiene` is `enforced`. "Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy"
+- Holds when Lion is run: rule `policy-living-arch-and-hook-hygiene-rule` holds. "Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy"
+- Holds when Lion is run: `policy-living-arch-and-hook-hygiene` is `enforced`. "Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy"
+- Holds when Lion is run: rule `live-merge-check-scope-and-walker-parity-rule` holds. "Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules"
+- Holds when Lion is run: `live-merge-check-scope-and-walker-parity` is `enforced`. "Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules"
