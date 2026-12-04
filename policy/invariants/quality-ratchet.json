@@ -71,6 +71,16 @@
     }
   ],
   [
+    "relation",
+    "quality_unextracted_surface_bps",
+    ["actual", "ceiling"],
+    {
+      "certified": true,
+      "description": "Unextracted handwritten non-test TypeScript share in basis points (0..10000) compared against its ratcheted ceiling",
+      "key": ["actual", "ceiling"]
+    }
+  ],
+  [
     "fact",
     [
       "policy_hint",
@@ -106,6 +116,11 @@
       "policy_hint",
       "quality-message-readings-ceiling",
       "core error message readings exceeded ratcheted ceiling ({detail}); reuse canonical error constructors in packages/core/src/errors/evaluation.ts"
+    ],
+    [
+      "policy_hint",
+      "quality-unextracted-surface-ceiling",
+      "unextracted handwritten TypeScript surface exceeded ratcheted ceiling ({detail}); extract pure or thin modules into specs/**/*.lion.json"
     ]
   ],
   [
@@ -248,6 +263,28 @@
         " > ",
         ["number/toString", "?ceiling"],
         " core error message readings"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "quality-unextracted-surface-ceiling",
+      "packages/*/src/**/*.ts",
+      "?detail"
+    ],
+    ["quality_unextracted_surface_bps", "?actual", "?ceiling"],
+    ["number/greaterThan", "?actual", "?ceiling"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?actual"],
+        " bps > ",
+        ["number/toString", "?ceiling"],
+        " bps unextracted TS surface"
       ]
     ]
   ]

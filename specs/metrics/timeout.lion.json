@@ -1,0 +1,339 @@
+{
+  "description": "Load-aware and trace-scaled test timeout helpers for @lionlang/metrics.",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "raw",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "??",
+              [
+                ".",
+                "env",
+                "LION_TRACE_TIMEOUT_SCALE"
+              ],
+              1
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "raw"
+                ],
+                [
+                  "number/greaterThan",
+                  "raw",
+                  1
+                ]
+              ],
+              "raw"
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "traceTimeoutScale",
+      "params": [
+        [
+          "env",
+          "Readonly<Record<string, string | undefined>>",
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "env"
+          ]
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "safeBase",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "baseTimeoutMs"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                "baseTimeoutMs"
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "round",
+            [
+              "number/multiply",
+              "safeBase",
+              [
+                "traceTimeoutScale",
+                "env"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "scaledTestTimeout",
+      "params": [
+        [
+          "baseTimeoutMs",
+          "number"
+        ],
+        [
+          "env",
+          "Readonly<Record<string, string | undefined>>",
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "env"
+          ]
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "safeBase",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            "baseMs"
+          ]
+        ],
+        [
+          "define",
+          "safeCpus",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            "cpuCount"
+          ]
+        ],
+        [
+          "define",
+          "safeMax",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            "maxScale"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "loadAvg1m"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "loadAvg1m",
+              "safeCpus"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              "safeBase"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "factor",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "min",
+            "safeMax",
+            [
+              "number/divide",
+              "loadAvg1m",
+              "safeCpus"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "ceil",
+            [
+              "number/multiply",
+              "safeBase",
+              "factor"
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "loadScaledTimeout",
+      "params": [
+        [
+          "baseMs",
+          "number"
+        ],
+        [
+          "loadAvg1m",
+          "number",
+          [
+            "??",
+            [
+              "index",
+              [
+                "loadavg"
+              ],
+              0
+            ],
+            0
+          ]
+        ],
+        [
+          "cpuCount",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            1,
+            [
+              ".",
+              [
+                "cpus"
+              ],
+              "length"
+            ]
+          ]
+        ],
+        [
+          "maxScale",
+          "number",
+          3
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true
+    }
+  ],
+  "module": "metrics-timeout",
+  "target": "packages/metrics/src/timeout.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "node:os",
+      "names": [
+        "cpus",
+        "loadavg"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "export": true,
+      "name": "scaleTestTimeout",
+      "runtimeOnly": true,
+      "value": "scaledTestTimeout",
+      "afterFunctions": true
+    }
+  ]
+}

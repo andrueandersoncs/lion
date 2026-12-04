@@ -3508,11 +3508,11 @@
           ],
           "find": [
             "quote",
-            "    ...ran,\n    ...tried,\n  ];"
+            "...(ran), ...(tried)];"
           ],
           "replace": [
             "quote",
-            "    ...ran,\n  ];"
+            "...(ran)];"
           ],
           "package": [
             "quote",
@@ -4464,11 +4464,11 @@
           ],
           "find": [
             "quote",
-            "(outcomes.get(key) ?? new Set()).add(run.passed)"
+            "((outcomes.get(key) ?? new Set())).add(run.passed)"
           ],
           "replace": [
             "quote",
-            "(outcomes.get(key) ?? new Set()).add(true)"
+            "((outcomes.get(key) ?? new Set())).add(true)"
           ],
           "package": [
             "quote",

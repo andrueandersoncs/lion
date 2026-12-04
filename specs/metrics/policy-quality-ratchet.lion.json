@@ -76,6 +76,13 @@
       "value": 506
     },
     {
+      "name": "UNEXTRACTED_SURFACE_BPS_CEILING",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 3150
+    },
+    {
       "name": "qualityRatchetExtension",
       "export": true,
       "afterFunctions": true,
@@ -312,6 +319,36 @@
                 [
                   "quote",
                   "reuse canonical error constructors in errors/evaluation.ts instead of adding redundant message templates ("
+                ],
+                [
+                  ".",
+                  "violation",
+                  "detail"
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "violation",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "quality-unextracted-surface-ceiling"
+                ]
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "extract pure or thin modules into specs/**/*.lion.json ("
                 ],
                 [
                   ".",
@@ -1132,6 +1169,70 @@
                 "length"
               ],
               "DUPLICATE_SPEC_EXPORT_CEILING"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "unextractedBps",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "tsAnalysis",
+                  "nonTestFiles"
+                ],
+                0
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "round",
+                [
+                  "number/divide",
+                  [
+                    "number/multiply",
+                    [
+                      ".",
+                      "tsAnalysis",
+                      "handwrittenFiles"
+                    ],
+                    10000
+                  ],
+                  [
+                    ".",
+                    "tsAnalysis",
+                    "nonTestFiles"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
+          "stmt",
+          [
+            ".call",
+            "atoms",
+            "push",
+            [
+              "array/make",
+              [
+                "quote",
+                "quality_unextracted_surface_bps"
+              ],
+              "unextractedBps",
+              "UNEXTRACTED_SURFACE_BPS_CEILING"
             ]
           ]
         ],

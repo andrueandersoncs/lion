@@ -21,6 +21,8 @@ export const DUPLICATE_SPEC_EXPORT_CEILING: number = 11;
 
 export const MESSAGE_READINGS_CEILING: number = 506;
 
+export const UNEXTRACTED_SURFACE_BPS_CEILING: number = 3150;
+
 /** Counts files belonging to strongly-connected components of size >= 2 (or self-loops) in the runtime import graph via Tarjan SCC. */
 export const countCyclicImportFiles = (files: readonly string[], edges: readonly (readonly [string, string])[]): number => {
   const nodeSet = new Set<string>(files);
@@ -119,6 +121,8 @@ export const collectQualityRatchetAtoms = (repoRoot: string): readonly unknown[]
   atoms.push(["quality_handwritten_ts_clone_count", tsAnalysis.cloneGroups.length, HANDWRITTEN_TS_CLONE_CEILING]);
   atoms.push(["quality_cyclic_import_count", cyclicFiles, CYCLIC_IMPORT_FILE_CEILING]);
   atoms.push(["quality_duplicate_spec_export_count", specAnalysis.duplicateExports.length, DUPLICATE_SPEC_EXPORT_CEILING]);
+  const unextractedBps = tsAnalysis.nonTestFiles > 0 ? Math.round(((tsAnalysis.handwrittenFiles * 10_000) / tsAnalysis.nonTestFiles)) : 0;
+  atoms.push(["quality_unextracted_surface_bps", unextractedBps, UNEXTRACTED_SURFACE_BPS_CEILING]);
   if (existsSync(join(repoRoot, "packages/metrics/src/message-rules.json"))) {
     {
       const conceptual = analyzeConceptualCorpus(repoRoot, [], {  }, specFiles);
@@ -152,6 +156,9 @@ export const qualityRatchetExtension: PolicyExtensionSpec = { "collectAtoms": ((
   }
   if (violation.kind === "quality-message-readings-ceiling") {
     return `reuse canonical error constructors in errors/evaluation.ts instead of adding redundant message templates (${violation.detail})`;
+  }
+  if (violation.kind === "quality-unextracted-surface-ceiling") {
+    return `extract pure or thin modules into specs/**/*.lion.json (${violation.detail})`;
   }
   return undefined;
 }), "name": "quality-ratchet" };
