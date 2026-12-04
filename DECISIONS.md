@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 506 questions have been decided, 274 records explain them, and of what the records assert, 1410 hold when Lion is run, 0 are broken, 678 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 507 questions have been decided, 275 records explain them, and of what the records assert, 1414 hold when Lion is run, 0 are broken, 679 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -512,6 +512,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`autofit-stage1-5-wiring-and-dx`](#autofit-stage1-5-wiring-and-dx) | `end-to-end-stage1-wiring-and-dx-fixes` | [Wire Stage-1 Autofit primitives end-to-end and close DX friction items](#autofit-stage1-5-wiring-and-dx) |
 | 2026-12-04 | [`anti-workaround-language-fix-guideline-design`](#anti-workaround-language-fix-guideline-design) | `codify-root-language-fix-guideline-and-policy-load-error-guard` | [Codify fix-language-gaps-in-Lion rule and policy-load-error assertion](#anti-workaround-language-fix-guideline) |
 | 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
+| 2026-12-04 | [`retire-affected-cli-ceiling-and-schema-literals-doc`](#retire-affected-cli-ceiling-and-schema-literals-doc) | `spec-extract-affected-cli-and-document-schema-literals` | [Retire affected-cli legacy line ceiling via Lion specs and document Effect v4 Schema.Literals testing guidance](#retire-affected-cli-ceiling-and-schema-literals-doc) |
 
 <a id="program-representation"></a>
 
@@ -12082,3 +12083,36 @@ Recorded 2026-12-04 in `history/notes/tooling-papercuts-and-affected-check.json`
 - Holds when Lion is run: `history-plan-missing-quote-safe` is `supported`. "packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice"
 - Holds when Lion is run: rule `affected-check-changed-scoping-rule` holds. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
 - Holds when Lion is run: `affected-check-changed-scoping` is `supported`. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
+
+<a id="retire-affected-cli-ceiling-and-schema-literals-doc"></a>
+
+## retire-affected-cli-ceiling-and-schema-literals-doc
+
+Now: `spec-extract-affected-cli-and-document-schema-literals`.
+
+- 2026-12-04 `retire-affected-cli-ceiling-and-schema-literals-doc`: `spec-extract-affected-cli-and-document-schema-literals` over `keep-affected-cli-legacy-ceiling`, `handwritten-ts-extraction-in-metrics`: "extract pure planning/formatting and subcommand runner helpers from packages/metrics/src/affected-cli.ts into Lion specs under specs/metrics/ so affected-cli.ts drops under 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS entry, and document Effect v4 Schema.Literals and Biome useDefaultSwitchClause guidance in docs-model/repo/guidelines.json" (`retire-affected-cli-ceiling-and-schema-literals-doc.json`)
+
+<a id="retire-affected-cli-ceiling-and-schema-literals-doc"></a>
+
+### Retire affected-cli legacy line ceiling via Lion specs and document Effect v4 Schema.Literals testing guidance
+
+Recorded 2026-12-04 in `history/notes/retire-affected-cli-ceiling-and-schema-literals-doc.json`.
+
+**Context.** packages/metrics/src/affected-cli.ts stood at 1,549 of its grandfathered 1,550-line LEGACY_TOOLING_FILE_CEILINGS limit, and authoring Effect v4 property tests repeatedly hit runtime rejections when passing undefined or null to Schema.Literals([...]) or lint failures from switch statements lacking a default clause.
+
+**Decision.** We will extract pure planning/formatting and subcommand runner helpers from packages/metrics/src/affected-cli.ts into Lion specs under specs/metrics/ so affected-cli.ts drops under 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS entry, and document Effect v4 Schema.Literals and Biome useDefaultSwitchClause guidance in docs-model/repo/guidelines.json: specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry; and docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause.
+
+**Consequences.** packages/metrics/src/affected-cli.ts drops below the universal 1,000-line ceiling with zero legacy grandfather entry, metrics handwritten host LOC shrinks while preserving every exported helper and standing probe, and contributors get upfront guidance on Effect v4 Schema.Literals and Biome switch defaults.
+
+**Alternatives considered.**
+
+- Keep packages/metrics/src/affected-cli.ts under its grandfathered 1,550-line LEGACY_TOOLING_FILE_CEILINGS entry. Leaving affected-cli.ts at 1,549/1,550 lines blocks routine maintenance with a 1-line headroom budget and retains an avoidable legacy monolith exception.
+- Extract affected-cli.ts helpers into handwritten TypeScript sibling files. policy/invariants/outer-host-boundary.json enforces package_pure_ceiling=0 and package_host_ceiling=79 for metrics; pure and mode helpers belong in Lion specs under specs/metrics/.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `retire-affected-cli-ceiling-and-schema-literals-doc`: `spec-extract-affected-cli-and-document-schema-literals`. "extract pure planning/formatting and subcommand runner helpers from packages/metrics/src/affected-cli.ts into Lion specs under specs/metrics/ so affected-cli.ts drops under 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS entry, and document Effect v4 Schema.Literals and Biome useDefaultSwitchClause guidance in docs-model/repo/guidelines.json"
+- Holds when Lion is run: rule `affected-cli-legacy-ceiling-retired-rule` holds. "specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry"
+- Holds when Lion is run: `affected-cli-legacy-ceiling-retired` is `supported`. "specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry"
+- Holds when Lion is run: rule `testing-guideline-schema-literals-and-switch-default-rule` holds. "docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause"
+- Holds when Lion is run: `testing-guideline-schema-literals-and-switch-default` is `supported`. "docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause"

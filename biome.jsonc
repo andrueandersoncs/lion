@@ -218,6 +218,8 @@
       "!packages/metrics/affected.ts",
       "!packages/metrics/release.ts",
       "!packages/metrics/src/affected-check-scope.ts",
+      "!packages/metrics/src/affected-modes.ts",
+      "!packages/metrics/src/affected-planning.ts",
       "!packages/metrics/src/affected-root-scope.ts",
       "!packages/metrics/src/bayesian-posterior.ts",
       "!packages/metrics/src/cli-args-kernel.ts",

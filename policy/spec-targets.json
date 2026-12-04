@@ -677,6 +677,14 @@
       "target": "packages/metrics/src/affected-check-scope.ts"
     },
     {
+      "spec": "specs/metrics/affected-modes.lion.json",
+      "target": "packages/metrics/src/affected-modes.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-planning.lion.json",
+      "target": "packages/metrics/src/affected-planning.ts"
+    },
+    {
       "spec": "specs/metrics/affected-root-scope.lion.json",
       "target": "packages/metrics/src/affected-root-scope.ts"
     },
@@ -1215,6 +1223,8 @@
     "packages/metrics/affected.ts",
     "packages/metrics/release.ts",
     "packages/metrics/src/affected-check-scope.ts",
+    "packages/metrics/src/affected-modes.ts",
+    "packages/metrics/src/affected-planning.ts",
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/cli-args-kernel.ts",

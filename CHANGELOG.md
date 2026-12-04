@@ -30,6 +30,7 @@
 - specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling (`affected-check-changed-scoping` is `supported`)
 - packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do' (`extraction-guards-validates-emitted-ts` is `supported`)
 - packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice (`history-plan-missing-quote-safe` is `supported`)
+- specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry (`affected-cli-legacy-ceiling-retired` is `supported`)
 
 ### Documentation
 
@@ -37,6 +38,7 @@
 - Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`). (`not-equal-documented` is `documented`)
 - specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax (`spec-dsl-spread-hint-and-guidelines` is `supported`)
 - Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds. (`anti-workaround-language-fix-guideline` is `documented`)
+- docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause (`testing-guideline-schema-literals-and-switch-default` is `supported`)
 
 ### Decided
 
@@ -47,6 +49,7 @@
 - wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items (`autofit-stage1-5-wiring-and-dx`: `end-to-end-stage1-wiring-and-dx-fixes` over `library-only-stage1-exports`, `undocumented-spec-and-testing-pitfalls`)
 - Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions. (`anti-workaround-language-fix-guideline-design`: `codify-root-language-fix-guideline-and-policy-load-error-guard` over `friction-entry-only`)
 - fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec (`tooling-papercuts-and-affected-check`: `root-cause-tooling-papercut-fixes` over `regex-workaround-for-swapped-args`, `growing-affected-cli-past-ceiling`)
+- extract pure planning/formatting and subcommand runner helpers from packages/metrics/src/affected-cli.ts into Lion specs under specs/metrics/ so affected-cli.ts drops under 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS entry, and document Effect v4 Schema.Literals and Biome useDefaultSwitchClause guidance in docs-model/repo/guidelines.json (`retire-affected-cli-ceiling-and-schema-literals-doc`: `spec-extract-affected-cli-and-document-schema-literals` over `keep-affected-cli-legacy-ceiling`, `handwritten-ts-extraction-in-metrics`)
 
 ### Rules
 
@@ -70,6 +73,8 @@
 - specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling (rule `affected-check-changed-scoping-rule`)
 - packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do' (rule `extraction-guards-validates-emitted-ts-rule`)
 - packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice (rule `history-plan-missing-quote-safe-rule`)
+- specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry (rule `affected-cli-legacy-ceiling-retired-rule`)
+- docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause (rule `testing-guideline-schema-literals-and-switch-default-rule`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 
