@@ -7,7 +7,11 @@
     {
       "from": "./graph-layout-kernel.ts",
       "fromSpec": "specs/ui/graph-layout-kernel.lion.json",
-      "names": ["EXTERNAL_BUNDLE_THRESHOLD", "shouldBundleExternalCount"]
+      "names": [
+        "EXTERNAL_BUNDLE_THRESHOLD",
+        "computeNestedGroupHeaderPad",
+        "shouldBundleExternalCount"
+      ]
     }
   ],
   "interfaces": {
@@ -428,6 +432,29 @@
           ]
         ],
         ["define", "depthOf", ["lambda", [["gid", "string"]], ["begin", ["let", "d", 0], ["let", "cur", "gid"], ["while", ["number/lessThan", "d", 32], ["block", ["define", "p", ["??", ["map/get", "groupParents", "cur"], ["quote", ""]]], ["if", ["=", "p", ["quote", ""]], ["return", "d"]], ["set!", "cur", "p"], ["set!", "d", ["number/add", "d", 1]]]], ["return", "d"]], "number"]],
+        ["define", "maxSubtreeDepthMap", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "gid",
+          [".call", ["global", "Array"], "from", [".call", "members", "keys"]],
+          [
+            "block",
+            ["define", "leafD", ["depthOf", "gid"]],
+            ["let", "cur", "gid"],
+            ["let", "steps", 0],
+            [
+              "while",
+              ["and", ["not", ["=", "cur", ["quote", ""]]], ["number/lessThan", "steps", 32]],
+              [
+                "block",
+                ["define", "prevMax", ["??", ["map/get", "maxSubtreeDepthMap", "cur"], 0]],
+                ["if", ["number/greaterThan", "leafD", "prevMax"], ["map/set!", "maxSubtreeDepthMap", "cur", "leafD"]],
+                ["set!", "cur", ["??", ["map/get", "groupParents", "cur"], ["quote", ""]]],
+                ["set!", "steps", ["number/add", "steps", 1]]
+              ]
+            ]
+          ]
+        ],
         ["define", "regions", ["as", ["array/make"], "GroupRegionBox[]"]],
         [
           "for-of",
@@ -439,9 +466,9 @@
             ["define", "boxes", ["index", "entry", 1]],
             ["if", ["=", ["array/length", "boxes"], 0], ["continue"]],
             ["define", "depth", ["depthOf", "gid"]],
-            ["define", "hasChildren", [".call", [".call", ["global", "Array"], "from", [".call", "groupParents", "values"]], "includes", "gid"]],
-            ["define", "pad", ["cond", ["hasChildren", 32], ["else", 16]]],
-            ["define", "headPad", ["cond", ["hasChildren", 52], ["else", 26]]],
+            ["define", "maxSubD", ["??", ["map/get", "maxSubtreeDepthMap", "gid"], "depth"]],
+            ["define", "pad", ["number/add", 16, ["number/multiply", ["number/max", 0, ["number/subtract", "maxSubD", "depth"]], 16]]],
+            ["define", "headPad", ["computeNestedGroupHeaderPad", "depth", "maxSubD"]],
             ["let", "minX", 1000000000],
             ["let", "minY", 1000000000],
             ["let", "maxX", -1000000000],
@@ -480,6 +507,92 @@
         ],
         [".call", "regions", "sort", ["lambda", ["a", "b"], ["cond", [["not", ["=", [".", "a", "depth"], [".", "b", "depth"]]], ["number/subtract", [".", "a", "depth"], [".", "b", "depth"]]], ["else", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]]]],
         ["return", "regions"]
+      ]
+    },
+    {
+      "name": "fitLayoutToViewport",
+      "export": true,
+      "doc": "Shifts laid-out node positions and nested group regions and expands viewport bounds when needed so every node and nested group box lies strictly inside [0, width] x [0, height] with >= margin clearance.",
+      "params": [
+        ["positions", "ReadonlyMap<string, LayoutNodeBox>"],
+        ["groupRegions", "readonly GroupRegionBox[]"],
+        ["minWidth", "number"],
+        ["minHeight", "number"],
+        ["margin", "number", 16]
+      ],
+      "returns": "{ readonly groupRegions: readonly GroupRegionBox[]; readonly height: number; readonly positions: ReadonlyMap<string, LayoutNodeBox>; readonly width: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "minX", "margin"],
+        ["let", "minY", "margin"],
+        ["let", "maxX", 0],
+        ["let", "maxY", 0],
+        [
+          "for-of",
+          "b",
+          ["ts/call", ["global", "Array.from"], [".call", "positions", "values"]],
+          [
+            "block",
+            ["define", "x1", ["number/subtract", [".", "b", "x"], ["number/divide", [".", "b", "w"], 2]]],
+            ["define", "y1", ["number/subtract", [".", "b", "y"], ["number/divide", [".", "b", "h"], 2]]],
+            ["define", "x2", ["number/add", [".", "b", "x"], ["number/divide", [".", "b", "w"], 2]]],
+            ["define", "y2", ["number/add", [".", "b", "y"], ["number/divide", [".", "b", "h"], 2]]],
+            ["if", ["number/lessThan", "x1", "minX"], ["set!", "minX", "x1"]],
+            ["if", ["number/lessThan", "y1", "minY"], ["set!", "minY", "y1"]],
+            ["if", ["number/greaterThan", "x2", "maxX"], ["set!", "maxX", "x2"]],
+            ["if", ["number/greaterThan", "y2", "maxY"], ["set!", "maxY", "y2"]]
+          ]
+        ],
+        [
+          "for-of",
+          "r",
+          "groupRegions",
+          [
+            "block",
+            ["define", "rx2", ["number/add", [".", "r", "x"], [".", "r", "w"]]],
+            ["define", "ry2", ["number/add", [".", "r", "y"], [".", "r", "h"]]],
+            ["if", ["number/lessThan", [".", "r", "x"], "minX"], ["set!", "minX", [".", "r", "x"]]],
+            ["if", ["number/lessThan", [".", "r", "y"], "minY"], ["set!", "minY", [".", "r", "y"]]],
+            ["if", ["number/greaterThan", "rx2", "maxX"], ["set!", "maxX", "rx2"]],
+            ["if", ["number/greaterThan", "ry2", "maxY"], ["set!", "maxY", "ry2"]]
+          ]
+        ],
+        ["define", "dx", ["cond", [["number/lessThan", "minX", "margin"], ["number/subtract", "margin", "minX"]], ["else", 0]]],
+        ["define", "dy", ["cond", [["number/lessThan", "minY", "margin"], ["number/subtract", "margin", "minY"]], ["else", 0]]],
+        ["define", "width", [".call", ["global", "Math"], "max", "minWidth", [".call", ["global", "Math"], "ceil", ["number/add", ["number/add", "maxX", "dx"], "margin"]]]],
+        ["define", "height", [".call", ["global", "Math"], "max", "minHeight", [".call", ["global", "Math"], "ceil", ["number/add", ["number/add", "maxY", "dy"], "margin"]]]],
+        [
+          "if",
+          ["and", ["=", "dx", 0], ["=", "dy", 0]],
+          ["return", { "groupRegions": "groupRegions", "height": "height", "positions": "positions", "width": "width" }]
+        ],
+        ["define", "shiftedPos", ["new", "Map<string, LayoutNodeBox>"]],
+        [
+          "for-of",
+          "entry",
+          ["ts/call", ["global", "Array.from"], [".call", "positions", "entries"]],
+          [
+            "block",
+            ["define", "b", ["index", "entry", 1]],
+            ["map/set!", "shiftedPos", ["index", "entry", 0], { "h": [".", "b", "h"], "id": [".", "b", "id"], "rank": [".", "b", "rank"], "w": [".", "b", "w"], "x": ["number/add", [".", "b", "x"], "dx"], "y": ["number/add", [".", "b", "y"], "dy"] }]
+          ]
+        ],
+        [
+          "define",
+          "shiftedRegions",
+          [
+            ".call",
+            "groupRegions",
+            "map",
+            [
+              "lambda",
+              ["r"],
+              { "depth": [".", "r", "depth"], "h": [".", "r", "h"], "id": [".", "r", "id"], "label": [".", "r", "label"], "parent": [".", "r", "parent"], "w": [".", "r", "w"], "x": ["number/add", [".", "r", "x"], "dx"], "y": ["number/add", [".", "r", "y"], "dy"] }
+            ]
+          ]
+        ],
+        ["return", { "groupRegions": "shiftedRegions", "height": "height", "positions": "shiftedPos", "width": "width" }]
       ]
     }
   ]

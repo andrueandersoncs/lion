@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1378 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 502 questions have been decided, 270 records explain them, and of what the records assert, 1383 hold when Lion is run, 0 are broken, 674 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -507,6 +507,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
 | 2026-12-04 | [`wiremap-stage1-architecture-workflow`](#wiremap-stage1-architecture-workflow) | `outer-package-wiremap-stage1-adoptions` | [Wiremap Stage-1 architecture-as-code, PR diffs, skill packaging, and UI graph upgrades](#wiremap-stage1) |
+| 2026-12-04 | [`structural-root-causes-architecture`](#structural-root-causes-architecture) | `five-wave-structural-root-cause-architecture` | [Eliminate five structural root-cause friction classes across specs, UI geometry, CLI registry, and research evidence](#structural-root-causes) |
 
 <a id="program-representation"></a>
 
@@ -11901,3 +11902,37 @@ Recorded 2026-12-04 in `history/notes/wiremap-stage1.json`.
 - Holds when Lion is run: `cli-recursive-skills-and-plugin` is `supported`. "lion skill install recursively copies all runtime skill files (SKILL.md, scripts, assets, references), ships skills/lion-arch with conventions.md and team-owned invariant immutability, and packages .claude-plugin marketplace manifests."
 - Holds when Lion is run: `ui-offline-artifact-and-fragment-link` is `supported`. "@lionlang/ui removes external Google Fonts from standalone HTML artifacts and adds zero-server deflate-raw base64url URL-fragment sharing (--link) with strict allowlist validation and a compact static graph viewer."
 - Holds when Lion is run: `ui-graph-diff-and-clustered-layout` is `supported`. "@lionlang/ui ui/graph adds zero-movement union(base, head) diff scrubbing, rule-violation edge badges, nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization via specs/ui/graph-layout-kernel.lion.json."
+
+<a id="structural-root-causes-architecture"></a>
+
+## structural-root-causes-architecture
+
+Now: `five-wave-structural-root-cause-architecture`.
+
+- 2026-12-04 `structural-root-causes-architecture`: `five-wave-structural-root-cause-architecture` over `point-symptom-patches`, `duplicated-inline-js-and-lint-ignores`: "Eliminate all five structural friction classes at the root strictly outside @lionlang/core: zero-inline-JS compiled static viewer sharing one verified share-contract kernel, universal GeometryScene collision/clearance verifier with kernel-proved nested group header bounds, pre-emit Spec IR static analysis plus TS-to-Spec lifting and --schema generation, decomposed CLI command registry retiring the 2450-LOC legacy exemption with automated CLI-to-docs parity, and immutable research source ledgers with read-only-by-default probes and package-scoped affected checks." (`structural-root-causes.json`)
+
+<a id="structural-root-causes"></a>
+
+### Eliminate five structural root-cause friction classes across specs, UI geometry, CLI registry, and research evidence
+
+Recorded 2026-12-04 in `history/notes/structural-root-causes.json`.
+
+**Context.** Implementing the Wiremap Stage-1 waves surfaced five structural classes of agent and human friction: hand-authoring low-level Spec IR without pre-emit mutability/dotted-literal checks or TS lifting, SVG label/badge overlaps bypassing @lionlang/ui verification, duplicated inline JS and allowlist contracts across CLI and UI, the 2450-LOC packages/cli/src/index.ts monolith without CLI-to-docs parity, and mutable-by-default research probe scripts overwriting committed baseline sources.
+
+**Decision.** Eliminate all five structural friction classes at the root strictly outside @lionlang/core: zero-inline-JS compiled static viewer sharing one verified share-contract kernel, universal GeometryScene collision/clearance verifier with kernel-proved nested group header bounds, pre-emit Spec IR static analysis plus TS-to-Spec lifting and --schema generation, decomposed CLI command registry retiring the 2450-LOC legacy exemption with automated CLI-to-docs parity, and immutable research source ledgers with read-only-by-default probes and package-scoped affected checks. Specifically: @lionlang/ui compiles the zero-server viewer from a typed Lion spec importing graph-layout-kernel, graph-layout-ops, and a single shared share-contract-kernel consumed by both CLI and UI, enforced by policy/invariants/no-inline-js-strings.json. @lionlang/ui exposes a universal GeometryScene collision and clearance verifier backed by kernel-proved nested group header bounds in graph-layout-kernel.lion.json. Lion's spec extractor validates const-reassignment, bare dotted-identifier literals, bare undefined/null strings, and theorem shapes pre-emit, and provides --schema JSON Schema generation and --lift TypeScript-to-Spec lifting. packages/cli/src/index.ts is decomposed below the 1000-LOC universal ceiling (retiring its 2450-LOC legacy exemption), and policy/invariants/cli-docs-parity.json enforces CLI subcommand parity against docs-model/pages/reference/cli.json. Research probe runners default to read-only stdout via research/probes/safe-runner.mjs, policy/invariants/immutable-research-sources.json blocks unguarded source overwrites, and bun run affected --check supports --changed-packages scoping.
+
+**Consequences.** Eliminates five recurring classes of friction across specs, SVG/UI rendering, cross-runtime share links, CLI maintenance, and research evidence hygiene with zero @lionlang/core changes and four new standalone modular policy invariants.
+
+**Alternatives considered.**
+
+- Apply point fixes for each friction instance (one doc table, one page test, one script flag). Leaves the underlying structural problem classes intact so every future spec, SVG widget, CLI subcommand, or research probe repeats the exact same failure modes.
+- Duplicate shared contracts and inline JS across CLI and UI specs while adding lint-ignore comments. Guarantees recurring schema drift and forces double maintenance on every layout or security fix.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `structural-root-causes-architecture`: `five-wave-structural-root-cause-architecture`. "Eliminate all five structural friction classes at the root strictly outside @lionlang/core: zero-inline-JS compiled static viewer sharing one verified share-contract kernel, universal GeometryScene collision/clearance verifier with kernel-proved nested group header bounds, pre-emit Spec IR static analysis plus TS-to-Spec lifting and --schema generation, decomposed CLI command registry retiring the 2450-LOC legacy exemption with automated CLI-to-docs parity, and immutable research source ledgers with read-only-by-default probes and package-scoped affected checks."
+- Holds when Lion is run: `single-source-compiled-static-viewer` is `enforced`. "@lionlang/ui compiles the zero-server viewer from a typed Lion spec importing graph-layout-kernel, graph-layout-ops, and a single shared share-contract-kernel consumed by both CLI and UI, enforced by policy/invariants/no-inline-js-strings.json."
+- Holds when Lion is run: `universal-geometry-scene-verifier` is `enforced`. "@lionlang/ui exposes a universal GeometryScene collision and clearance verifier backed by kernel-proved nested group header bounds in graph-layout-kernel.lion.json."
+- Holds when Lion is run: `spec-ir-static-checker-and-ts-lifter` is `supported`. "Lion's spec extractor validates const-reassignment, bare dotted-identifier literals, bare undefined/null strings, and theorem shapes pre-emit, and provides --schema JSON Schema generation and --lift TypeScript-to-Spec lifting."
+- Holds when Lion is run: `cli-registry-and-docs-parity` is `enforced`. "packages/cli/src/index.ts is decomposed below the 1000-LOC universal ceiling (retiring its 2450-LOC legacy exemption), and policy/invariants/cli-docs-parity.json enforces CLI subcommand parity against docs-model/pages/reference/cli.json."
+- Holds when Lion is run: `immutable-research-probes-and-scoped-affected` is `enforced`. "Research probe runners default to read-only stdout via research/probes/safe-runner.mjs, policy/invariants/immutable-research-sources.json blocks unguarded source overwrites, and bun run affected --check supports --changed-packages scoping."

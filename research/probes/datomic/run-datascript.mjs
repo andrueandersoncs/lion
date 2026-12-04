@@ -8,8 +8,7 @@
 //
 // Writes research/sources/<source id>.txt.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { Effect } from "effect";
 import { run } from "../../../packages/core/src/evaluation/evaluate.ts";
 import {
@@ -19,6 +18,7 @@ import {
 import { MemoryBlockStore } from "../../../packages/core/src/logic/prolly.ts";
 import { watchQuery } from "../../../packages/core/src/logic/watch.ts";
 import { stdlib } from "../../../packages/core/src/modules/index.ts";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const [id] = process.argv.slice(2);
 if (id === undefined) {
@@ -153,6 +153,5 @@ const lines = [
   `watchQuery on item relation: initial ask() calls=${initialAskCalls}; after 2 commits to unrelated audit relation: total ask() calls=${afterUnrelatedAskCalls}, onChange notifications=${afterUnrelatedNotifies}`,
 ];
 
-const outPath = join("research", "sources", `${id}.txt`);
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(lines.join("\n"));
+const outPath = `research/sources/${id}.txt`;
+emitOrSnapshot(process.cwd(), outPath, `${lines.join("\n")}\n`);

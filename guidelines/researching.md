@@ -26,7 +26,7 @@ Research here means **any** investigation done on Lion's behalf — whether the 
   - A run's own ids, of claims, leads, and assumptions, start with the run's prefix.
   - A run names the candidates it weighs with `weighed_in`, new or shared, and its page asks only about those and about its own prefixed ids, so another run's beliefs and candidates do not change what it says.
 - **Prove each conclusion with a Lion program.**
-  - What Lion does is a claim quoting the output of a program in `research/probes/`, saved as a source with `research/probes/run.mjs`, or a sentence of Lion's docs.
+  - What Lion does is a claim quoting the output of a program in `research/probes/`, saved as a source with `research/probes/run.mjs` (which routes writes through `research/probes/safe-runner.mjs`, defaulting to read-only stdout and refusing to overwrite committed cited sources unless a fresh `--snapshot <file.txt>` is chosen, enforced by `policy/invariants/immutable-research-sources.json`), or a sentence of Lion's docs.
   - A conclusion is derived by a rule in a step, never typed in.
   - A check you run to test an inference, such as a model of a proposed rule that runs over every small case, is a probe too. Its result goes in as claims, so the conclusion and the program that proves it stay together.
 - **Weigh Lion-specific caveats and tradeoffs for every suggested adoption.**

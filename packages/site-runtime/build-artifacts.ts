@@ -28,6 +28,10 @@ const DOCS_DIR = join(REPOSITORY, "docs");
 const ARTIFACTS_DIR = join(DOCS_DIR, "artifacts");
 const EXAMPLES_DIR = join(REPOSITORY, "packages/examples");
 const UI_STYLES_PATH = join(REPOSITORY, "packages/ui/src/styles.css");
+const STATIC_VIEWER_JS_PATH = join(
+  REPOSITORY,
+  "packages/ui/dist/static-viewer.js"
+);
 
 const escapeScriptJson = (value: unknown): string =>
   JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
@@ -733,6 +737,7 @@ const outputs: { readonly content: string; readonly path: string }[] = [
   },
   {
     content: buildHostedFragmentViewerHtml({
+      inlineViewerJs: readFileSync(STATIC_VIEWER_JS_PATH, "utf8"),
       theme: "dark",
       title: "Lion Zero-Server Architecture Viewer",
     }),

@@ -232,7 +232,13 @@ export const buildArtifactCommand = (cfg: { readonly runtimeScriptUrl: URL; read
   }
   if (args.staticGraph) {
     {
-      const staticHtml = buildStaticGraphArtifactHtml({ "lionVersion": cfg.version, "payload": parsed, "theme": (args.theme === "light" ? "light" : "dark"), "title": args.title });
+      const viewerFile = fileURLToPath(new URL("./static-viewer.js", cfg.runtimeScriptUrl));
+      const inlineViewerJs = existsSync(viewerFile) ? readFileSync(viewerFile, "utf8") : undefined;
+      const sOpts = { "lionVersion": cfg.version, "payload": parsed, "theme": (args.theme === "light" ? "light" : "dark"), "title": args.title } as Record<string, unknown>;
+      if (!(((inlineViewerJs) === undefined))) {
+        sOpts.inlineViewerJs = inlineViewerJs;
+      }
+      const staticHtml = buildStaticGraphArtifactHtml(((sOpts as unknown) as Parameters<typeof buildStaticGraphArtifactHtml>[0]));
       const sOut = Option.getOrUndefined(args.out);
       if ((sOut) === undefined) {
         return Console.log(staticHtml);

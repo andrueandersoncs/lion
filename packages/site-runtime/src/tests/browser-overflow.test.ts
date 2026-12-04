@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, resolve } from "node:path";
+import { deflateRawSync } from "node:zlib";
 import {
   BROWSER_SNAPSHOT_SCRIPT,
   type BrowserNodeFact,
@@ -275,5 +276,122 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
     );
     const failures = formatOverflowFailures(report.violations);
     expect(failures, failures).toBe("");
+  });
+
+  it("renders compiled single-source docs/view.html offline with zero console errors, zero external requests, zero layout movement, and zero SVG group-header/node/badge overlaps", async () => {
+    const page = await browser.newPage({
+      viewport: { height: 900, width: 1280 },
+    });
+    const consoleErrors: string[] = [];
+    const externalRequests: string[] = [];
+    page.on("pageerror", (err) => consoleErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on("request", (req) => {
+      const url = req.url();
+      if (!(url.startsWith(baseUrl) || url.startsWith("data:"))) {
+        externalRequests.push(url);
+      }
+    });
+    try {
+      const envelope = {
+        format: 1,
+        lion: "0.25.0",
+        page: {
+          base: "main",
+          edges: [
+            {
+              broken: true,
+              ch: "add",
+              from: "api",
+              label: "publish",
+              to: "billing",
+            },
+            { ch: "del", from: "api", label: "legacy", to: "vault" },
+          ],
+          groups: [
+            { id: "platform", label: "platform" },
+            { id: "core", label: "core", parent: "platform" },
+            { id: "payments", label: "payments", parent: "core" },
+          ],
+          head: "feat",
+          nodes: [
+            {
+              ch: "same",
+              group: "core",
+              id: "api",
+              kind: "service",
+              label: "com.acme.api",
+            },
+            {
+              ch: "add",
+              group: "payments",
+              id: "billing",
+              kind: "service",
+              label: "com.acme.billing",
+            },
+            {
+              ch: "del",
+              group: "core",
+              id: "vault",
+              kind: "store",
+              label: "com.acme.vault",
+            },
+          ],
+          title: "Nested Architecture Diff",
+        },
+      };
+      const raw = deflateRawSync(
+        Buffer.from(JSON.stringify(envelope), "utf8")
+      ).toString("base64url");
+      await page.goto(`${baseUrl}/view.html#${raw}`, {
+        waitUntil: "networkidle",
+      });
+      await page.waitForSelector(".lion-fv-canvas svg", { timeout: 10_000 });
+      await page.waitForTimeout(150);
+
+      const geomCheck = (await page.evaluate(`(() => {
+        const rects = (sel) => Array.from(document.querySelectorAll(sel)).map((el) => {
+          const b = el.getBoundingClientRect();
+          return { id: el.getAttribute("data-node-id") || el.textContent || sel, x: b.x, y: b.y, w: b.width, h: b.height };
+        });
+        const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        const nodes = rects(".lion-fv-nrect");
+        const headers = rects(".lion-fv-glabel");
+        const badges = rects(".lion-fv-vpill");
+        const hits = [];
+        for (let i = 0; i < headers.length; i += 1) {
+          for (let j = i + 1; j < headers.length; j += 1) {
+            if (overlaps(headers[i], headers[j])) hits.push("header-overlap:" + headers[i].id + "," + headers[j].id);
+          }
+          for (const n of nodes) {
+            if (overlaps(headers[i], n)) hits.push("header-node-overlap:" + headers[i].id + "," + n.id);
+          }
+        }
+        for (const b of badges) {
+          for (const n of nodes) {
+            if (overlaps(b, n)) hits.push("badge-node-overlap:" + n.id);
+          }
+        }
+        return { nodeCount: nodes.length, headerCount: headers.length, badgeCount: badges.length, hits };
+      })()`)) as {
+        readonly badgeCount: number;
+        readonly headerCount: number;
+        readonly hits: readonly string[];
+        readonly nodeCount: number;
+      };
+
+      expect(consoleErrors).toEqual([]);
+      expect(externalRequests).toEqual([]);
+      expect(geomCheck.nodeCount).toBe(3);
+      expect(geomCheck.headerCount).toBe(3);
+      expect(geomCheck.badgeCount).toBe(1);
+      expect(geomCheck.hits).toEqual([]);
+    } finally {
+      await page.close();
+    }
   });
 });

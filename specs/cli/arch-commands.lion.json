@@ -575,17 +575,29 @@
                                   [".", "args", "staticGraph"],
                                   [
                                     "block",
+                                    ["define", "viewerFile", ["fileURLToPath", ["new", "URL", ["quote", "./static-viewer.js"], [".", "cfg", "runtimeScriptUrl"]]]],
+                                    ["define", "inlineViewerJs", ["cond", [["existsSync", "viewerFile"], ["readFileSync", "viewerFile", ["quote", "utf8"]]], ["else", ["undefined"]]]],
                                     [
                                       "define",
-                                      "staticHtml",
+                                      "sOpts",
                                       [
-                                        "buildStaticGraphArtifactHtml",
+                                        "as",
                                         {
                                           "lionVersion": [".", "cfg", "version"],
                                           "payload": "parsed",
                                           "theme": ["cond", [["=", [".", "args", "theme"], ["quote", "light"]], ["quote", "light"]], ["else", ["quote", "dark"]]],
                                           "title": [".", "args", "title"]
-                                        }
+                                        },
+                                        "Record<string, unknown>"
+                                      ]
+                                    ],
+                                    ["if", ["not", ["value/undefined?", "inlineViewerJs"]], ["set-prop!", "sOpts", "inlineViewerJs", "inlineViewerJs"]],
+                                    [
+                                      "define",
+                                      "staticHtml",
+                                      [
+                                        "buildStaticGraphArtifactHtml",
+                                        ["as", ["as", "sOpts", "unknown"], "Parameters<typeof buildStaticGraphArtifactHtml>[0]"]
                                       ]
                                     ],
                                     ["define", "sOut", [".call", "Option", "getOrUndefined", [".", "args", "out"]]],

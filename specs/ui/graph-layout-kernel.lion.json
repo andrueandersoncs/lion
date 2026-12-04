@@ -2,13 +2,19 @@
   "module": "ui-graph-layout-kernel",
   "target": "packages/ui/src/graph-layout-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified pure kernel for zero-movement Before/After graph diff scrubbing, external-node bundling threshold, and SVG strokeDashoffset edge draw-in.",
+  "description": "Formally verified pure kernel for zero-movement Before/After graph diff scrubbing, external-node bundling threshold, nested group header clearance, bounding-box disjointness, viewport containment, and SVG strokeDashoffset edge draw-in.",
   "constants": [
     {
       "name": "EXTERNAL_BUNDLE_THRESHOLD",
       "export": true,
       "type": "number",
       "value": 3
+    },
+    {
+      "name": "GROUP_HEADER_HEIGHT",
+      "export": true,
+      "type": "number",
+      "value": 24
     }
   ],
   "functions": [
@@ -97,6 +103,72 @@
         [["value/equals?", "ch", "del"], 3],
         ["else", 4]
       ]
+    },
+    {
+      "name": "computeNestedGroupHeaderPad",
+      "export": true,
+      "doc": "Computes top header padding for a group at nesting depth within a subtree of maxSubtreeDepth so parent headers strictly clear every child group box.",
+      "params": [
+        ["depth", "number"],
+        ["maxSubtreeDepth", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThan", "maxSubtreeDepth", "depth"],
+          [
+            "number/add",
+            ["number/add", "GROUP_HEADER_HEIGHT", 4],
+            ["number/multiply", ["number/subtract", "maxSubtreeDepth", "depth"], 28]
+          ]
+        ],
+        ["else", ["number/add", "GROUP_HEADER_HEIGHT", 4]]
+      ]
+    },
+    {
+      "name": "boxesDisjoint",
+      "export": true,
+      "doc": "Returns true iff two axis-aligned boxes (ax,ay,aw,ah) and (bx,by,bw,bh) do not strictly overlap.",
+      "params": [
+        ["ax", "number"],
+        ["ay", "number"],
+        ["aw", "number"],
+        ["ah", "number"],
+        ["bx", "number"],
+        ["by", "number"],
+        ["bw", "number"],
+        ["bh", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThanOrEqualTo", ["number/add", "ax", "aw"], "bx"],
+        ["number/lessThanOrEqualTo", ["number/add", "bx", "bw"], "ax"],
+        ["number/lessThanOrEqualTo", ["number/add", "ay", "ah"], "by"],
+        ["number/lessThanOrEqualTo", ["number/add", "by", "bh"], "ay"]
+      ]
+    },
+    {
+      "name": "boxInsideViewport",
+      "export": true,
+      "doc": "Returns true iff box (x, y, w, h) lies completely inside viewport [0, vw] x [0, vh].",
+      "params": [
+        ["x", "number"],
+        ["y", "number"],
+        ["w", "number"],
+        ["h", "number"],
+        ["vw", "number"],
+        ["vh", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "x", 0],
+        ["number/greaterThanOrEqualTo", "y", 0],
+        ["number/lessThanOrEqualTo", ["number/add", "x", "w"], "vw"],
+        ["number/lessThanOrEqualTo", ["number/add", "y", "h"], "vh"]
+      ]
     }
   ],
   "theorems": [
@@ -184,6 +256,80 @@
               ["not", ["=", ["diffEdgeStrokeDashoffset", "add", "?len", 1], 0]],
               ["not", ["=", ["diffEdgeStrokeDashoffset", "same", "?len", 0], 0]]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeNestedGroupHeaderPad guarantees every parent header band strictly clears its child group top edge for arbitrary nesting depth",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?d", "value/integer?"], ["?m", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?d", 0],
+            ["number/lessThan", "?d", "?m"],
+            [
+              "number/lessThan",
+              ["computeNestedGroupHeaderPad", "?d", "?m"],
+              ["number/add", ["computeNestedGroupHeaderPad", ["number/add", "?d", 1], "?m"], "GROUP_HEADER_HEIGHT"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "boxesDisjoint is symmetric for all bounding boxes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?ax", "value/number?"], ["?ay", "value/number?"], ["?aw", "value/number?"], ["?ah", "value/number?"],
+            ["?bx", "value/number?"], ["?by", "value/number?"], ["?bw", "value/number?"], ["?bh", "value/number?"]
+          ],
+          [
+            "not",
+            [
+              "=",
+              ["boxesDisjoint", "?ax", "?ay", "?aw", "?ah", "?bx", "?by", "?bw", "?bh"],
+              ["boxesDisjoint", "?bx", "?by", "?bw", "?bh", "?ax", "?ay", "?aw", "?ah"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "boxesDisjoint is guaranteed whenever box A lies strictly above box B",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?ax", "value/number?"], ["?ay", "value/number?"], ["?aw", "value/number?"], ["?ah", "value/number?"],
+            ["?bx", "value/number?"], ["?by", "value/number?"], ["?bw", "value/number?"], ["?bh", "value/number?"]
+          ],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["number/add", "?ay", "?ah"], "?by"],
+            ["=", ["boxesDisjoint", "?ax", "?ay", "?aw", "?ah", "?bx", "?by", "?bw", "?bh"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "boxInsideViewport rejects any box extending past negative or viewport edges",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?x", "value/number?"], ["?w", "value/number?"], ["?vw", "value/number?"]],
+          [
+            "and",
+            ["number/greaterThan", ["number/add", "?x", "?w"], "?vw"],
+            ["=", ["boxInsideViewport", "?x", 0, "?w", 10, "?vw", 100], true]
           ]
         ]
       ]

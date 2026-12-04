@@ -9,7 +9,7 @@ import { isUiNode, type UiChild, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 import { isSafeHrefProtocol } from "./vdom-kernel.ts";
 import { clampDiffProgress, diffEdgeStrokeDashoffset, diffNodeOpacity } from "./graph-layout-kernel.ts";
-import { barycenterOrderLayer, bundleIdenticalExternals, computeGroupRegions, type GroupRegionBox, shortenDottedLabels, unionGraphForDiff } from "./graph-layout-ops.ts";
+import { barycenterOrderLayer, bundleIdenticalExternals, computeGroupRegions, fitLayoutToViewport, type GroupRegionBox, shortenDottedLabels, unionGraphForDiff } from "./graph-layout-ops.ts";
 
 export interface LowerRichContext {
   readonly classes: Readonly<Partial<Record<string, string>>> | undefined;
@@ -237,7 +237,7 @@ const layoutLayeredGraph = (nodes: readonly GraphNodeSpec[], edges: readonly Gra
   cursorX += (colW + colGap);
 }));
   const groupRegions = computeGroupRegions(nodes, positions, groupParents);
-  return { groupRegions, height, positions, width };
+  return fitLayoutToViewport(positions, groupRegions, width, height);
 };
 
 export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], layout: string, minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult => {
@@ -265,7 +265,7 @@ export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: reado
   return (positions).set(n.id, { "h": box.h, "id": n.id, "rank": idx, "w": box.w, "x": (cx + (rx * Math.cos(angle))), "y": (cy + (ry * Math.sin(angle))) });
 }));
   const groupRegions = computeGroupRegions(nodes, positions, groupParents);
-  return { groupRegions, height, positions, width };
+  return fitLayoutToViewport(positions, groupRegions, width, height);
 };
 
 const parseGraphNodes = (raw: unknown): readonly GraphNodeSpec[] =>

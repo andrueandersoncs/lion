@@ -19,6 +19,7 @@ import {
   type Picked,
   packageFolder,
   pick,
+  planCheckMutations,
   type Reached,
   type ReachMap,
   readWorkingTreeEntry,
@@ -60,6 +61,7 @@ import { extractFailureHighlights as extractFailureHighlightsImpl } from "./vite
 export interface AffectedCliOptions {
   readonly against: string | undefined;
   readonly changed: boolean;
+  readonly changedPackages?: boolean | undefined;
   readonly check: boolean;
   readonly map: boolean;
   readonly noCache?: boolean | undefined;
@@ -319,18 +321,28 @@ interface Context {
 }
 
 /** Lists the tests a listed mutation names that picking skips for its own change. */
-const runCheckMode = async ({ ask, checked }: Context) => {
+const runCheckMode = async (
+  { ask }: Context,
+  options?: Pick<AffectedCliOptions, "against" | "changedPackages">
+) => {
   const picked = await ask([], true);
   const skipped = new Map<string, string[]>();
-  for (const [mutation, test] of picked.unsound) {
-    skipped.set(mutation, [...(skipped.get(mutation) ?? []), test]);
+  for (const [m, t] of picked.unsound) {
+    skipped.set(m, [...(skipped.get(m) ?? []), t]);
   }
-  console.log(
-    `${checked.length - skipped.size} of ${checked.length} mutations: every test they name is picked for their change.`
+  const baseRef =
+    options?.against ?? (git("merge-base", "main", "HEAD")[0] || "HEAD");
+  const { active, headline } = planCheckMutations(
+    MUTATIONS,
+    skipped,
+    options?.changedPackages
+      ? expandSpecTargets(changedSince(baseRef))
+      : undefined
   );
+  console.log(headline);
   const rerun: Mutation[] = [];
   let unsound = 0;
-  for (const mutation of MUTATIONS) {
+  for (const mutation of active) {
     const away = skipped.get(mutation.name);
     if (away === undefined) {
       continue;
@@ -1057,10 +1069,7 @@ const detectLiveMerge = ():
   const headCheck = spawnSync(
     "git",
     ["rev-parse", "--verify", "-q", "MERGE_HEAD"],
-    {
-      cwd: REPOSITORY,
-      encoding: "utf8",
-    }
+    { cwd: REPOSITORY, encoding: "utf8" }
   );
   if (headCheck.status !== 0) {
     return undefined;
@@ -1070,13 +1079,8 @@ const detectLiveMerge = ():
     cwd: REPOSITORY,
     encoding: "utf8",
   });
-  if (baseCheck.status !== 0) {
-    return undefined;
-  }
-  const mergeBase = baseCheck.stdout.trim();
-  return mergeHead.length > 0 && mergeBase.length > 0
-    ? { mergeBase, mergeHead }
-    : undefined;
+  const mergeBase = baseCheck.status === 0 ? baseCheck.stdout.trim() : "";
+  return mergeHead && mergeBase ? { mergeBase, mergeHead } : undefined;
 };
 
 /** Builds the 3-way merge changes + `MergeSpec` for an active merge commit. */
@@ -1529,7 +1533,7 @@ export const runAffectedCli = async (
     map,
   };
   if (options.check) {
-    await runCheckMode(context);
+    await runCheckMode(context, options);
   } else if (options.replay === undefined) {
     await now(context, options);
   } else {

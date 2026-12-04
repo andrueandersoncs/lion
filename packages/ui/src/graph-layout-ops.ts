@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { EXTERNAL_BUNDLE_THRESHOLD, shouldBundleExternalCount } from "./graph-layout-kernel.ts";
+import { computeNestedGroupHeaderPad, EXTERNAL_BUNDLE_THRESHOLD, shouldBundleExternalCount } from "./graph-layout-kernel.ts";
 
 export interface DiffGraphNode {
   readonly bundledIds?: readonly string[] | undefined;
@@ -364,6 +364,24 @@ export const computeGroupRegions = (nodes: readonly DiffGraphNode[], positions: 
   }
   return d;
 };
+  const maxSubtreeDepthMap = new Map<string, number>();
+  for (const gid of Array.from(members.keys())) {
+    {
+      const leafD = depthOf(gid);
+      let cur = gid;
+      let steps = 0;
+      while ((cur !== "") && (steps < 32)) {
+        {
+          const prevMax = (maxSubtreeDepthMap).get(cur) ?? 0;
+          if (leafD > prevMax) {
+            (maxSubtreeDepthMap).set(cur, leafD);
+          }
+          cur = (groupParents).get(cur) ?? "";
+          steps += 1;
+        }
+      }
+    }
+  }
   const regions = [] as GroupRegionBox[];
   for (const entry of Array.from(members.entries())) {
     {
@@ -373,9 +391,9 @@ export const computeGroupRegions = (nodes: readonly DiffGraphNode[], positions: 
         continue;
       }
       const depth = depthOf(gid);
-      const hasChildren = (Array.from(groupParents.values())).includes(gid);
-      const pad = hasChildren ? 32 : 16;
-      const headPad = hasChildren ? 52 : 26;
+      const maxSubD = (maxSubtreeDepthMap).get(gid) ?? depth;
+      const pad = 16 + (Math.max(0, (maxSubD - depth)) * 16);
+      const headPad = computeNestedGroupHeaderPad(depth, maxSubD);
       let minX = 1_000_000_000;
       let minY = 1_000_000_000;
       let maxX = -1_000_000_000;
@@ -405,4 +423,66 @@ export const computeGroupRegions = (nodes: readonly DiffGraphNode[], positions: 
   }
   regions.sort(((a, b) => a.depth !== b.depth ? (a.depth - b.depth) : a.id.localeCompare(b.id)));
   return regions;
+};
+
+/** Shifts laid-out node positions and nested group regions and expands viewport bounds when needed so every node and nested group box lies strictly inside [0, width] x [0, height] with >= margin clearance. */
+export const fitLayoutToViewport = (positions: ReadonlyMap<string, LayoutNodeBox>, groupRegions: readonly GroupRegionBox[], minWidth: number, minHeight: number, margin = 16): { readonly groupRegions: readonly GroupRegionBox[]; readonly height: number; readonly positions: ReadonlyMap<string, LayoutNodeBox>; readonly width: number } => {
+  let minX = margin;
+  let minY = margin;
+  let maxX = 0;
+  let maxY = 0;
+  for (const b of Array.from(positions.values())) {
+    {
+      const x1 = b.x - (b.w / 2);
+      const y1 = b.y - (b.h / 2);
+      const x2 = b.x + (b.w / 2);
+      const y2 = b.y + (b.h / 2);
+      if (x1 < minX) {
+        minX = x1;
+      }
+      if (y1 < minY) {
+        minY = y1;
+      }
+      if (x2 > maxX) {
+        maxX = x2;
+      }
+      if (y2 > maxY) {
+        maxY = y2;
+      }
+    }
+  }
+  for (const r of groupRegions) {
+    {
+      const rx2 = r.x + r.w;
+      const ry2 = r.y + r.h;
+      if (r.x < minX) {
+        minX = r.x;
+      }
+      if (r.y < minY) {
+        minY = r.y;
+      }
+      if (rx2 > maxX) {
+        maxX = rx2;
+      }
+      if (ry2 > maxY) {
+        maxY = ry2;
+      }
+    }
+  }
+  const dx = minX < margin ? (margin - minX) : 0;
+  const dy = minY < margin ? (margin - minY) : 0;
+  const width = Math.max(minWidth, Math.ceil(((maxX + dx) + margin)));
+  const height = Math.max(minHeight, Math.ceil(((maxY + dy) + margin)));
+  if ((dx === 0) && (dy === 0)) {
+    return { groupRegions, height, positions, width };
+  }
+  const shiftedPos = new Map<string, LayoutNodeBox>();
+  for (const entry of Array.from(positions.entries())) {
+    {
+      const b = entry[1];
+      (shiftedPos).set(entry[0], { "h": b.h, "id": b.id, "rank": b.rank, "w": b.w, "x": (b.x + dx), "y": (b.y + dy) });
+    }
+  }
+  const shiftedRegions = groupRegions.map(((r) => ({ "depth": r.depth, "h": r.h, "id": r.id, "label": r.label, "parent": r.parent, "w": r.w, "x": (r.x + dx), "y": (r.y + dy) })));
+  return { "groupRegions": shiftedRegions, height, "positions": shiftedPos, width };
 };

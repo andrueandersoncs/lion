@@ -1,0 +1,331 @@
+// Generated from specs/cli/runtime-commands.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Server (HTTP/SSE/MCP), stdio MCP, JSON Schema generation, Apache Ossie export/import, and declarative ingestion CLI commands.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { dirname, join as joinPath, relative as relativePath, resolve as resolvePath } from "node:path";
+import { run } from "@lionlang/core/evaluation/evaluate";
+import { readJson, writeJson } from "@lionlang/core/evaluation/reading";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { lionProgramJsonSchema, type ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
+import { loadDatabase, saveDatabase } from "@lionlang/core/logic/snapshot";
+import { stdlib } from "@lionlang/core/modules";
+import { Console, Effect, Option } from "effect";
+import { Argument, CliError, Command, Flag } from "effect/cli";
+import { contentHashForLive, verifyProgramFile } from "./ast-tools.ts";
+import { ingestFromDirectory, type IngestionManifest } from "./ingest.ts";
+import { serveMcpStdio } from "./mcp.ts";
+import { exportOssieBundle, importOssieBundle, OSSIE_EXPORT_FILES } from "./ossie.ts";
+import { startLionServer } from "./server.ts";
+import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
+
+const toUserError = (cause: unknown): CliError.UserError => {
+  return cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause });
+};
+
+const readDatabaseOrEmpty = (path: string): Effect.Effect<{ readonly existed: boolean; readonly store: LogicDatabase }, unknown> => {
+  return Effect.gen(function* () {
+  const text = yield* Effect.tryPromise({ "catch": ((cause) => cause), "try": (async () => {
+  try {
+    return await readFile(path, "utf8");
+  } catch (err) {
+    {
+      if ((typeof (err) === "object" && (err) !== null && !Array.isArray(err)) && !(((err) === null)) && (((err as { readonly code?: string })).code === "ENOENT")) {
+        return undefined;
+      }
+      throw err;
+    }
+  }
+}) });
+  if ((text) === undefined) {
+    return { "existed": false, "store": new LogicDatabase() };
+  }
+  const saved = yield* readJson(text);
+  const store = yield* loadDatabase(saved, stdlib);
+  return { "existed": true, store };
+});
+};
+
+const parseQuorumPeers = (nodeId: string | undefined, rawPeers: readonly string[]): { readonly nodeId: string; readonly peers: Record<string, string> } | undefined => {
+  if ((nodeId) === undefined) {
+    return undefined;
+  }
+  const peers = {  } as Record<string, string>;
+  for (const entry of rawPeers) {
+    {
+      const eq = entry.indexOf("=");
+      if ((eq > 0) && (eq < (entry.length - 1))) {
+        peers[(entry.slice(0, eq)).trim()] = (entry.slice((eq + 1))).trim();
+      }
+    }
+  }
+  return { nodeId, peers };
+};
+
+const readOssieBundleFromPath = async (sourcePath: string): Promise<{ readonly "mapping.yaml"?: string; readonly "ontology.yaml"?: string; readonly "semantic_model.yaml": string }> => {
+  const info = await stat(sourcePath);
+  if (!(info.isDirectory())) {
+    {
+      const semanticYaml = await readFile(sourcePath, "utf8");
+      return { "semantic_model.yaml": semanticYaml };
+    }
+  }
+  const readOptional = async (name: string) => {
+  try {
+    return await readFile(joinPath(sourcePath, name), "utf8");
+  } catch (_err) {
+    return undefined;
+  }
+};
+  const semanticYaml = await readFile(joinPath(sourcePath, "semantic_model.yaml"), "utf8");
+  const ontologyYaml = await readOptional("ontology.yaml");
+  const mappingYaml = await readOptional("mapping.yaml");
+  const out = { "semantic_model.yaml": semanticYaml } as Record<string, string>;
+  if (!(((ontologyYaml) === undefined))) {
+    out["ontology.yaml"] = ontologyYaml;
+  }
+  if (!(((mappingYaml) === undefined))) {
+    out["mapping.yaml"] = mappingYaml;
+  }
+  return (out as unknown) as { readonly "mapping.yaml"?: string; readonly "ontology.yaml"?: string; readonly "semantic_model.yaml": string };
+};
+
+const dbOptFlag = (Flag.String("database")).pipe(Flag.withDescription("Path to a saved Lion database file"), Flag.optional);
+
+const maxStepsFlag = (Flag.Int("max-steps")).pipe(Flag.withDescription("Maximum evaluation steps per request"), Flag.optional);
+
+const maxFactsFlag = (Flag.Int("max-facts")).pipe(Flag.withDescription("Maximum base facts allowed in the database"), Flag.optional);
+
+const serveReadOnlyFlag = (Flag.Boolean("read-only")).pipe(Flag.withDescription("Disallow all persistent database mutations"), Flag.withDefault(false));
+
+const storeFlag = (Flag.String("store")).pipe(Flag.withDescription("Durable object store backing the journal: local dir, file:///path, sqlite:///path.db, sqlite://:memory:, or s3://bucket/prefix"), Flag.optional);
+
+const replicaFlag = (Flag.Boolean("replica")).pipe(Flag.withDescription("Run as a read-only SWMR replica tailing --store without fencing the writer"), Flag.withDefault(false));
+
+export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Flag.Boolean("allow-insecure-no-auth")).pipe(Flag.withDefault(false)), "authToken": (Flag.String("auth-token")).pipe(Flag.optional), "cacheDir": (Flag.String("cache-dir")).pipe(Flag.optional), "compactEvery": (Flag.Int("compact-every")).pipe(Flag.withDefault(0)), "groupCommitMs": (Flag.Int("group-commit-ms")).pipe(Flag.withDefault(0)), "host": (Flag.String("host")).pipe(Flag.withDefault("127.0.0.1")), "idleMs": (Flag.Int("idle-ms")).pipe(Flag.withDefault(60_000)), "live": (Flag.String("live")).pipe(Flag.optional), "maxBodyBytes": (Flag.Int("max-body-bytes")).pipe(Flag.optional), "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "maxTenants": (Flag.Int("max-tenants")).pipe(Flag.withDefault(128)), "multiTenant": (Flag.Boolean("multi-tenant")).pipe(Flag.withDefault(false)), "peerSyncMs": (Flag.Int("peer-sync-ms")).pipe(Flag.withDefault(5000)), "peers": (Flag.String("peer")).pipe(Flag.atLeast(0)), "port": (Flag.Int("port")).pipe(Flag.withDefault(4100)), "quorumNode": (Flag.String("quorum-node")).pipe(Flag.optional), "quorumPeers": (Flag.String("quorum-peer")).pipe(Flag.atLeast(0)), "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "spillThreshold": (Flag.Int("spill-threshold")).pipe(Flag.withDefault(0)), "store": storeFlag, "syncMs": (Flag.Int("sync-ms")).pipe(Flag.withDefault(1000)) }, ((args) => (Effect.gen(function* () {
+  if ((args.port < 1) || (args.port > 65_535)) {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error("Port must be between 1 and 65535.") }));
+  }
+  const storeSpec = Option.getOrUndefined(args.store);
+  const resolvedCacheDir = Option.getOrUndefined(args.cacheDir);
+  if (args.replica && ((storeSpec) === undefined)) {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error("--replica requires --store <path-or-url>.") }));
+  }
+  const multiOpts = {  } as Record<string, unknown>;
+  if (!(((resolvedCacheDir) === undefined))) {
+    multiOpts.cacheDir = resolvedCacheDir;
+  }
+  const openedMulti = args.multiTenant && !(((storeSpec) === undefined)) ? (yield* (openObjectStoreFromSpec(storeSpec, (multiOpts as { readonly cacheDir?: string }))).pipe(Effect.mapError(toUserError))) : undefined;
+  const singleOpts = { "replica": args.replica } as Record<string, unknown>;
+  if (!(((resolvedCacheDir) === undefined))) {
+    singleOpts.cacheDir = resolvedCacheDir;
+  }
+  const opened = !(args.multiTenant) && !(((storeSpec) === undefined)) ? (yield* (openStoreFromSpec(storeSpec, (singleOpts as { readonly cacheDir?: string; readonly replica?: boolean }))).pipe(Effect.mapError(toUserError))) : undefined;
+  const livePath = Option.getOrUndefined(args.live);
+  if (!(((livePath) === undefined))) {
+    {
+      const initialText = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(livePath, "utf8")) });
+      const liveHash = contentHashForLive(initialText);
+      const checked = yield* verifyProgramFile(livePath, {  });
+      yield* Console.log(JSON.stringify({ "liveHotSwap": { "file": livePath, "hash": liveHash, "verified": checked.ok } }));
+    }
+  }
+  const maxStepsVal = Option.getOrUndefined(args.maxSteps);
+  const maxFactsVal = Option.getOrUndefined(args.maxFacts);
+  const limitsObj = {  } as Record<string, number>;
+  if (!(((maxStepsVal) === undefined))) {
+    limitsObj.maxSteps = maxStepsVal;
+  }
+  if (!(((maxFactsVal) === undefined))) {
+    limitsObj.maxFacts = maxFactsVal;
+  }
+  const serverOpts = { "host": args.host, "port": args.port } as Record<string, unknown>;
+  if (args.allowInsecureNoAuth) {
+    serverOpts.allowInsecureNoAuth = true;
+  }
+  const resolvedAuth = Option.getOrUndefined(args.authToken) ?? process.env.LION_AUTH_TOKEN;
+  if (!(((resolvedAuth) === undefined))) {
+    serverOpts.authToken = resolvedAuth;
+  }
+  if (args.compactEvery > 0) {
+    serverOpts.compactEvery = args.compactEvery;
+  }
+  if (args.groupCommitMs > 0) {
+    serverOpts.groupCommitMs = args.groupCommitMs;
+  }
+  const maxBodyVal = Option.getOrUndefined(args.maxBodyBytes);
+  if (!(((maxBodyVal) === undefined))) {
+    serverOpts.maxBodyBytes = maxBodyVal;
+  }
+  if (args.multiTenant) {
+    {
+      serverOpts.idleTimeoutMs = args.idleMs;
+      serverOpts.maxActiveTenants = args.maxTenants;
+      serverOpts.multiTenant = true;
+      if (!(((openedMulti) === undefined))) {
+        serverOpts.objectStore = openedMulti.objectStore;
+      }
+    }
+  }
+  if (!(((maxStepsVal) === undefined)) || !(((maxFactsVal) === undefined))) {
+    serverOpts.limits = limitsObj;
+  }
+  if (!(((opened) === undefined))) {
+    {
+      serverOpts.objectStoreJournal = opened.journalStore;
+      serverOpts.store = opened.journalStore;
+    }
+  }
+  if ((args.peers).length > 0) {
+    {
+      serverOpts.peerSyncMs = args.peerSyncMs;
+      serverOpts.peers = args.peers;
+    }
+  }
+  if (args.readOnly || args.replica) {
+    serverOpts.permissions = { "readOnly": true };
+  }
+  const quorumCfg = parseQuorumPeers(Option.getOrUndefined(args.quorumNode), args.quorumPeers);
+  if (!(((quorumCfg) === undefined))) {
+    serverOpts.quorum = quorumCfg;
+  }
+  if (args.replica) {
+    {
+      serverOpts.replica = true;
+      serverOpts.replicaSyncMs = args.syncMs;
+    }
+  }
+  if (args.spillThreshold > 0) {
+    serverOpts.spillThreshold = args.spillThreshold;
+  }
+  const running = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => startLionServer(((serverOpts as unknown) as Parameters<typeof startLionServer>[0]))) });
+  const modeLabel = args.multiTenant ? "multi-tenant" : running.session.mode;
+  yield* Console.log(`Lion server (${modeLabel}) listening at ${running.url}`);
+  return yield* Effect.never;
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with --store, --replica, --multi-tenant, --group-commit-ms, --compact-every, --peer gossip, and --auth-token)"));
+
+export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
+  const storeSpec = Option.getOrUndefined(args.store);
+  if (args.replica && ((storeSpec) === undefined)) {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error("--replica requires --store <path-or-s3-url>.") }));
+  }
+  const opened = (storeSpec) === undefined ? undefined : (yield* (openStoreFromSpec(storeSpec, { "replica": args.replica })).pipe(Effect.mapError(toUserError)));
+  const maxStepsVal = Option.getOrUndefined(args.maxSteps);
+  const maxFactsVal = Option.getOrUndefined(args.maxFacts);
+  const mcpOpts = {  } as Record<string, unknown>;
+  if (!(((maxStepsVal) === undefined)) || !(((maxFactsVal) === undefined))) {
+    {
+      const lim = {  } as Record<string, number>;
+      if (!(((maxStepsVal) === undefined))) {
+        lim.maxSteps = maxStepsVal;
+      }
+      if (!(((maxFactsVal) === undefined))) {
+        lim.maxFacts = maxFactsVal;
+      }
+      mcpOpts.limits = lim;
+    }
+  }
+  if (!(((opened) === undefined))) {
+    {
+      mcpOpts.objectStoreJournal = opened.journalStore;
+      mcpOpts.store = opened.journalStore;
+    }
+  }
+  if (args.readOnly || args.replica) {
+    mcpOpts.permissions = { "readOnly": true };
+  }
+  if (args.replica) {
+    mcpOpts.replica = true;
+  }
+  return yield* (serveMcpStdio(((mcpOpts as unknown) as Parameters<typeof serveMcpStdio>[0]))).pipe(Effect.mapError(toUserError));
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio (with optional --store durability and --replica SWMR mode)"));
+
+export const schemaCommand = (Command.make("schema", { "database": dbOptFlag, "mode": (Flag.String("mode")).pipe(Flag.withDescription("Constrained-decoding schema mode: full, query, or mutation (default: full)"), Flag.withDefault("full")), "strict": (Flag.Boolean("strict")).pipe(Flag.withDescription("Restrict array call heads strictly to known special forms, library functions, and declared relations/schemas"), Flag.withDefault(false)) }, ((args) => (Effect.gen(function* () {
+  const resolvedMode = ((args.mode === "query") || (args.mode === "mutation") ? args.mode : "full") as ProgramSchemaMode;
+  const dbPath = Option.getOrUndefined(args.database);
+  const store = (dbPath) === undefined ? undefined : ((yield* readDatabaseOrEmpty(dbPath))).store;
+  const schemaOpts = { "functions": Object.keys(stdlib), "mode": resolvedMode } as Record<string, unknown>;
+  if (!(((store) === undefined))) {
+    schemaOpts.database = store;
+  }
+  if (args.strict) {
+    schemaOpts.strictCalls = true;
+  }
+  const generated = lionProgramJsonSchema(((schemaOpts as unknown) as Parameters<typeof lionProgramJsonSchema>[0]));
+  return yield* Console.log(JSON.stringify(generated, null, 2));
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Emit a Draft 2020-12 JSON Schema for valid Lion programs (optionally tailored to a --database)"));
+
+const ossieExportCommand = (Command.make("export", { "database": dbOptFlag, "modelName": (Flag.String("model-name")).pipe(Flag.withDescription("Semantic model name for Apache Ossie export"), Flag.withDefault("lion")), "outDir": (Flag.String("out-dir")).pipe(Flag.withDescription("Directory to write semantic_model.yaml, ontology.yaml, and mapping.yaml (prints JSON bundle to stdout when omitted)"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+  const dbPath = Option.getOrUndefined(args.database);
+  if ((dbPath) === undefined) {
+    return yield* Effect.fail(new CliError.UserError({ "cause": new Error("Provide --database <path> to export an Apache Ossie bundle.") }));
+  }
+  const loaded = yield* readDatabaseOrEmpty(dbPath);
+  const bundle = exportOssieBundle(loaded.store, { "modelName": args.modelName });
+  const dir = Option.getOrUndefined(args.outDir);
+  if ((dir) === undefined) {
+    {
+      yield* Console.log(JSON.stringify(bundle, null, 2));
+      return;
+    }
+  }
+  yield* Effect.tryPromise({ "catch": toUserError, "try": (async () => {
+  await mkdir(dir, { "recursive": true });
+  for (const filename of OSSIE_EXPORT_FILES) {
+    await writeFile(joinPath(dir, filename), bundle[filename], "utf8");
+  }
+}) });
+  return yield* Console.log(JSON.stringify({ "files": OSSIE_EXPORT_FILES, "outDir": dir }, null, 2));
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Export a Lion database ontology as an Apache Ossie 3-file YAML bundle"));
+
+const ossieImportCommand = (Command.make("import", { "database": dbOptFlag, "source": (Argument.String("source")).pipe(Argument.withDescription("Path to an Apache Ossie directory (containing semantic_model.yaml) or a single semantic_model.yaml file")) }, ((args) => (Effect.gen(function* () {
+  const bundle = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readOssieBundleFromPath(args.source)) });
+  const imported = yield* Effect.try({ "catch": toUserError, "try": (() => importOssieBundle(bundle)) });
+  const dbPath = Option.getOrUndefined(args.database);
+  if ((dbPath) === undefined) {
+    {
+      yield* Console.log(JSON.stringify(imported.program, null, 2));
+      return;
+    }
+  }
+  const loaded = yield* readDatabaseOrEmpty(dbPath);
+  yield* run(imported.program, stdlib, { "database": loaded.store });
+  const saved = yield* saveDatabase(loaded.store);
+  const jsonText = yield* writeJson(saved);
+  yield* Effect.tryPromise({ "catch": toUserError, "try": (() => writeFile(dbPath, `${jsonText}\n`, "utf8")) });
+  return yield* Console.log(JSON.stringify({ "database": dbPath, "importedRelations": imported.relations }, null, 2));
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Import an Apache Ossie YAML bundle into Lion relation declarations (or apply to --database)"));
+
+export const ossieCommand = (Command.make("ossie")).pipe(Command.withSubcommands([ossieExportCommand, ossieImportCommand]), Command.withDescription("Export or import Apache Ossie (Open Semantic Interchange) YAML bundles"));
+
+export const ingestCommand = (Command.make("ingest", { "database": dbOptFlag, "manifest": (Argument.String("manifest")).pipe(Argument.withDescription("Path to a JSON ingestion manifest declaring target relation, sources, landmarks, and checks")), "printProgram": (Flag.Boolean("program")).pipe(Flag.withDescription("Print the generated Lion program (rows + ingest_finding facts) instead of the JSON summary"), Flag.withDefault(false)), "root": (Flag.String("root")).pipe(Flag.withDescription("Directory to scan for ingestion sources (defaults to the manifest file's directory)"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+  const rawManifest = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.manifest, "utf8")) });
+  const parsedManifest = yield* Effect.try({ "catch": toUserError, "try": (() => JSON.parse(rawManifest) as IngestionManifest) });
+  const absManifest = resolvePath(args.manifest);
+  const rootDir = resolvePath(Option.getOrElse(args.root, (() => dirname(absManifest))));
+  const manifestRel = (relativePath(rootDir, absManifest)).replaceAll("\\", "/");
+  const excludes = !(manifestRel.startsWith("..")) && (manifestRel.length > 0) ? [manifestRel] : [];
+  const report = yield* ingestFromDirectory(parsedManifest, rootDir, excludes);
+  const dbPath = Option.getOrUndefined(args.database);
+  if (!(((dbPath) === undefined))) {
+    {
+      const loaded = yield* readDatabaseOrEmpty(dbPath);
+      yield* run(report.lionProgram, stdlib, { "database": loaded.store });
+      const saved = yield* saveDatabase(loaded.store);
+      const jsonText = yield* writeJson(saved);
+      yield* Effect.tryPromise({ "catch": toUserError, "try": (() => writeFile(dbPath, `${jsonText}\n`, "utf8")) });
+      yield* Console.log(JSON.stringify({ "database": dbPath, "diagnosticCount": report.diagnosticCount, "findings": report.findings, "lossCount": report.lossCount, "ok": report.ok, "quiet": report.quiet, "rowsIngested": (report.rows).length }, null, 2));
+      return;
+    }
+  }
+  if (args.printProgram) {
+    {
+      yield* Console.log(JSON.stringify(report.lionProgram, null, 2));
+      return;
+    }
+  }
+  return yield* Console.log(JSON.stringify({ "diagnosticCount": report.diagnosticCount, "findings": report.findings, "lossCount": report.lossCount, "ok": report.ok, "quiet": report.quiet, "rowsIngested": (report.rows).length }, null, 2));
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Ingest JSON/JSONL sources declaratively with non-aborting completeness and diagnostic findings"));

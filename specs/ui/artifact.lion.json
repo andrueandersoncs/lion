@@ -6,8 +6,8 @@
   "interfaces": {
     "PublicArtifactVerificationBadge": "{\n  readonly passed: boolean;\n  readonly skillLabel?: string;\n  readonly violationCount: number;\n}",
     "PublicArtifactOptions": "{\n  /** Optional CSS stylesheet content to inline into `<style>`. */\n  readonly css?: string;\n  /** Short meta description for shared links. */\n  readonly description?: string;\n  /** Optional link to documentation (e.g. `../docs.html`). */\n  readonly docsHref?: string;\n  /** Optional link back to an artifact gallery (e.g. `../playground.html`). */\n  readonly galleryHref?: string;\n  /** Optional link back to the main site home page (e.g. `../index.html`). */\n  readonly homeHref?: string;\n  /** Optional inline JS bundle for 100% offline single-file HTML export. */\n  readonly inlineRuntimeJs?: string;\n  /** Lion program (parsed JSON value or raw JSON string). */\n  readonly program: unknown;\n  /** External module URL when not inlining the runtime (default: `./lion-artifact-runtime.js`). */\n  readonly runtimeScriptUrl?: string;\n  /** Optional link to open this preset directly in the Playground Studio. */\n  readonly studioHref?: string;\n  /** Color theme preset (`\"dark\"` or `\"light\"`). */\n  readonly theme?: \"dark\" | \"light\";\n  /** Document `<title>` shown in browser tabs and link previews. */\n  readonly title: string;\n  /** Optional formal UI/UX verification summary emitted into the page footer. */\n  readonly verification?: PublicArtifactVerificationBadge;\n}",
-    "HostedFragmentViewerOptions": "{\n  readonly embeddedPayload?: unknown;\n  readonly theme?: \"dark\" | \"light\";\n  readonly title?: string;\n}",
-    "StaticGraphArtifactOptions": "{\n  readonly lionVersion?: string;\n  readonly payload: unknown;\n  readonly theme?: \"dark\" | \"light\";\n  readonly title: string;\n}"
+    "HostedFragmentViewerOptions": "{\n  readonly embeddedPayload?: unknown;\n  readonly inlineViewerJs?: string;\n  readonly theme?: \"dark\" | \"light\";\n  readonly title?: string;\n  readonly viewerScriptUrl?: string;\n}",
+    "StaticGraphArtifactOptions": "{\n  readonly inlineViewerJs?: string;\n  readonly lionVersion?: string;\n  readonly payload: unknown;\n  readonly theme?: \"dark\" | \"light\";\n  readonly title: string;\n  readonly viewerScriptUrl?: string;\n}"
   },
   "constants": [
     {
@@ -28,16 +28,6 @@
       "value": [
         "quote",
         "\n.lion-fv-shell { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; display: flex; flex-direction: column; gap: 1rem; }\n.lion-fv-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }\n.lion-fv-title { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }\n.lion-fv-sub { margin: 0.2rem 0 0; font-size: 0.84rem; color: var(--lion-ui-muted, #a1a1aa); }\n.lion-fv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; padding: 0.6rem 0.8rem; border: 1px solid var(--lion-ui-border, #27272a); border-radius: 10px; background: var(--lion-ui-surface, rgba(255,255,255,0.03)); }\n.lion-fv-btn { cursor: pointer; border: 1px solid var(--lion-ui-border-strong, #3f3f46); background: var(--lion-ui-surface-elevated, #18181b); color: var(--lion-ui-fg, #fafafa); border-radius: 7px; padding: 0.35rem 0.75rem; font-size: 0.8rem; font-weight: 600; }\n.lion-fv-btn:hover { border-color: #f59e0b; }\n.lion-fv-btn.is-primary { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.5); color: #fbbf24; }\n.lion-fv-range { flex: 1 1 200px; accent-color: #f59e0b; cursor: pointer; }\n.lion-fv-pct { min-width: 3rem; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: #a1a1aa; }\n.lion-fv-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }\n.lion-fv-pill { padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid #27272a; background: #18181b; }\n.lion-fv-pill.is-add { color: #34d399; border-color: rgba(16, 185, 129, 0.45); }\n.lion-fv-pill.is-del { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); }\n.lion-fv-pill.is-mod { color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); }\n.lion-fv-pill.is-err { color: #ffffff; background: #e11d48; border-color: #f43f5e; }\n.lion-fv-stage { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1rem; align-items: start; }\n@media (max-width: 860px) { .lion-fv-stage { grid-template-columns: 1fr; } }\n.lion-fv-canvas { border: 1px solid #27272a; border-radius: 12px; background: #0f1117; padding: 0.85rem; overflow: auto; }\n.lion-fv-canvas svg { width: 100%; height: auto; display: block; }\n.lion-fv-panel { border: 1px solid #27272a; border-radius: 12px; background: rgba(255,255,255,0.025); padding: 0.9rem; font-size: 0.82rem; display: flex; flex-direction: column; gap: 0.55rem; }\n.lion-fv-panel h3 { margin: 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #a1a1aa; }\n.lion-fv-kv { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px dashed #27272a; padding-bottom: 0.3rem; }\n.lion-fv-err { padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid #f43f5e; background: rgba(244, 63, 94, 0.12); color: #fecdd3; font-size: 0.88rem; }\n.lion-fv-gbox { fill: rgba(148, 163, 184, 0.06); stroke: #3f3f46; stroke-dasharray: 4 3; stroke-width: 1.25; }\n.lion-fv-gbox-d1 { fill: rgba(245, 158, 11, 0.05); stroke: rgba(245, 158, 11, 0.35); }\n.lion-fv-glabel { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; font-weight: 600; fill: #a1a1aa; letter-spacing: 0.05em; text-transform: uppercase; }\n.lion-fv-nrect { fill: #18181b; stroke: #52525b; stroke-width: 1.6; cursor: pointer; }\n.lion-fv-nrect.is-add { stroke: #10b981; stroke-width: 2.4; }\n.lion-fv-nrect.is-del { stroke: #f43f5e; stroke-dasharray: 5 3; stroke-width: 2; }\n.lion-fv-nrect.is-mod { stroke: #f59e0b; stroke-width: 2.4; }\n.lion-fv-nrect.is-selected { filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.45)); stroke: #fbbf24; stroke-width: 2.8; }\n.lion-fv-nlabel { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 600; fill: #fafafa; pointer-events: none; }\n.lion-fv-nsub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; fill: #a1a1aa; pointer-events: none; }\n.lion-fv-edge { fill: none; stroke: #71717a; stroke-width: 1.9; }\n.lion-fv-edge.is-add { stroke: #10b981; stroke-width: 2.4; }\n.lion-fv-edge.is-del { stroke: #f43f5e; stroke-dasharray: 5 3; stroke-width: 2; }\n.lion-fv-edge.is-broken { stroke: #f43f5e; stroke-width: 2.5; }\n.lion-fv-epill { fill: #18181b; stroke: #3f3f46; stroke-width: 1; }\n.lion-fv-elabel { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; fill: #d4d4d8; }\n.lion-fv-vpill { fill: #e11d48; }\n.lion-fv-vtext { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.5px; font-weight: 700; fill: #ffffff; }\n"
-      ]
-    },
-    {
-      "name": "FRAGMENT_VIEWER_SCRIPT",
-      "export": false,
-      "runtimeOnly": true,
-      "afterFunctions": true,
-      "value": [
-        "quote",
-        "\n(() => {\n  const FORMAT = 1;\n  const SVG_NS = \"http://www.w3.org/2000/svg\";\n  const ALLOWED_KIND = new Set([\"actor\",\"service\",\"job\",\"store\",\"channel\",\"queue\",\"external\",\"library\",\"ui\",\"module\",\"package\",\"call\",\"read\",\"write\",\"publish\",\"consume\",\"import\",\"via\"]);\n  const ALLOWED_PRESENCE = new Set([\"built\",\"observed\",\"outside\",\"planned\",\"removed\"]);\n  const ALLOWED_CH = new Set([\"same\",\"add\",\"del\",\"mod\"]);\n\n  const el = (tag, cls, text) => {\n    const n = document.createElement(tag);\n    if (cls) n.className = cls;\n    if (text !== undefined) n.textContent = String(text);\n    return n;\n  };\n  const svg = (tag, attrs, text) => {\n    const n = document.createElementNS(SVG_NS, tag);\n    if (attrs) {\n      for (const [k, v] of Object.entries(attrs)) {\n        if (v !== undefined) n.setAttribute(k, String(v));\n      }\n    }\n    if (text !== undefined) n.textContent = String(text);\n    return n;\n  };\n\n  const validWords = (x) => {\n    if (Array.isArray(x)) return x.every(validWords);\n    if (x && typeof x === \"object\") {\n      for (const [k, v] of Object.entries(x)) {\n        if (k === \"kind\" && typeof v === \"string\" && !ALLOWED_KIND.has(v)) return false;\n        if (k === \"presence\" && typeof v === \"string\" && !ALLOWED_PRESENCE.has(v)) return false;\n        if (k === \"ch\" && typeof v === \"string\" && !ALLOWED_CH.has(v)) return false;\n        if (!validWords(v)) return false;\n      }\n    }\n    return true;\n  };\n\n  const decodeFragment = async (hash) => {\n    const clean = hash.replace(/^#/, \"\");\n    const rawPart = clean.split(\"~\")[0] || \"\";\n    if (!rawPart) return null;\n    const b64 = rawPart.replaceAll(\"-\", \"+\").replaceAll(\"_\", \"/\");\n    const pad = b64.length % 4 === 0 ? \"\" : \"=\".repeat(4 - (b64.length % 4));\n    const bin = atob(b64 + pad);\n    const bytes = new Uint8Array(bin.length);\n    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);\n    const ds = new DecompressionStream(\"deflate-raw\");\n    const stream = new Blob([bytes]).stream().pipeThrough(ds);\n    const text = await new Response(stream).text();\n    const env = JSON.parse(text);\n    if (!env || env.format !== FORMAT || typeof env.lion !== \"string\" || !validWords(env.page)) {\n      throw new Error(\"Fragment payload rejected by format/allowlist validator\");\n    }\n    return env;\n  };\n\n  const shortenLabels = (nodes) => {\n    const partsMap = new Map(nodes.map((n) => [n.id, String(n.label || n.id).split(\".\")]));\n    return nodes.map((n) => {\n      const full = String(n.label || n.id);\n      if (!full.includes(\".\")) return { ...n, fullLabel: full, label: full };\n      const parts = partsMap.get(n.id) || [full];\n      let chosen = full;\n      for (let take = 1; take <= parts.length; take += 1) {\n        const cand = parts.slice(parts.length - take).join(\".\");\n        const collides = nodes.some((o) => {\n          if (o.id === n.id) return false;\n          const op = partsMap.get(o.id) || [String(o.label || o.id)];\n          const oc = op.slice(Math.max(0, op.length - take)).join(\".\");\n          return oc === cand || String(o.label || o.id) === cand;\n        });\n        if (!collides) { chosen = cand; break; }\n      }\n      return { ...n, fullLabel: full, label: chosen };\n    });\n  };\n\n  const bundleExternals = (nodes, edges) => {\n    const buckets = new Map();\n    for (const n of nodes) {\n      if (n.kind === \"external\" && !(n.group) && (!n.ch || n.ch === \"same\")) {\n        const inc = edges.filter((e) => (e.to || e.tgt) === n.id).map((e) => (e.from || e.src) + \":\" + (e.label || \"\") + \":\" + (e.ch || \"same\")).sort();\n        const out = edges.filter((e) => (e.from || e.src) === n.id).map((e) => (e.to || e.tgt) + \":\" + (e.label || \"\") + \":\" + (e.ch || \"same\")).sort();\n        const sig = inc.join(\",\") + \"||\" + out.join(\",\");\n        const arr = buckets.get(sig) || [];\n        arr.push(n);\n        buckets.set(sig, arr);\n      }\n    }\n    const remap = new Map();\n    const bundled = [];\n    let bIdx = 0;\n    for (const list of buckets.values()) {\n      if (list.length >= 3) {\n        bIdx += 1;\n        const bid = \"__ext_bundle_\" + bIdx;\n        for (const x of list) remap.set(x.id, bid);\n        bundled.push({\n          id: bid,\n          label: list.length + \" outside systems\",\n          fullLabel: list.map((x) => x.fullLabel || x.label).join(\", \"),\n          kind: \"external\",\n          group: \"\",\n          ch: \"same\",\n          subtitle: list.slice(0, 2).map((x) => x.label).join(\", \")\n        });\n      }\n    }\n    if (bundled.length === 0) return { nodes, edges };\n    const nextNodes = nodes.filter((n) => !remap.has(n.id)).concat(bundled);\n    const seen = new Set();\n    const nextEdges = [];\n    for (const e of edges) {\n      const f = remap.get(e.from || e.src) || (e.from || e.src);\n      const t = remap.get(e.to || e.tgt) || (e.to || e.tgt);\n      const k = f + \"->\" + t + \"|\" + (e.label || \"\") + \"|\" + (e.ch || \"same\");\n      if (!seen.has(k)) { seen.add(k); nextEdges.push({ ...e, from: f, to: t }); }\n    }\n    return { nodes: nextNodes, edges: nextEdges };\n  };\n\n  const layoutGraph = (nodes, edges, groupsMeta) => {\n    const rank = new Map(nodes.map((n) => [n.id, 0]));\n    for (let i = 0; i < nodes.length; i += 1) {\n      for (const e of edges) {\n        const rf = rank.get(e.from); const rt = rank.get(e.to);\n        if (rf !== undefined && rt !== undefined && rf + 1 > rt) rank.set(e.to, Math.min(nodes.length - 1, rf + 1));\n      }\n    }\n    const layers = new Map();\n    for (const n of nodes) {\n      const r = rank.get(n.id) || 0;\n      const b = layers.get(r) || [];\n      b.push(n); layers.set(r, b);\n    }\n    const sortedRanks = Array.from(layers.keys()).sort((a, b) => a - b);\n    let prevOrder = new Map();\n    for (const r of sortedRanks) {\n      const b = layers.get(r) || [];\n      b.sort((a, c) => {\n        const ga = a.group || \"\"; const gc = c.group || \"\";\n        if (ga !== gc && ga && gc) return ga.localeCompare(gc);\n        const bary = (node) => {\n          let s = 0, cnt = 0;\n          for (const e of edges) {\n            if (e.to === node.id && prevOrder.has(e.from)) { s += prevOrder.get(e.from); cnt += 1; }\n            if (e.from === node.id && prevOrder.has(e.to)) { s += prevOrder.get(e.to); cnt += 1; }\n          }\n          return cnt > 0 ? s / cnt : 1e6;\n        };\n        const ba = bary(a), bc = bary(c);\n        return ba !== bc ? ba - bc : String(a.id).localeCompare(String(c.id));\n      });\n      prevOrder = new Map(b.map((n, i) => [n.id, i]));\n    }\n    const sizes = new Map(nodes.map((n) => {\n      const sub = n.subtitle || n.kind || \"\";\n      const w = Math.max(134, Math.min(230, Math.ceil(Math.max(String(n.label).length * 8.4, String(sub).length * 6.8) + 36)));\n      return [n.id, { w, h: sub ? 54 : 40 }];\n    }));\n    const colGap = 128, rowGap = 58, padX = 78, padTop = 92, padBot = 62;\n    const colWidths = sortedRanks.map((r) => Math.max(...(layers.get(r) || []).map((n) => sizes.get(n.id).w)));\n    const contentW = colWidths.reduce((a, b) => a + b, 0) + Math.max(0, sortedRanks.length - 1) * colGap;\n    const maxH = Math.max(120, ...sortedRanks.map((r) => {\n      const b = layers.get(r) || [];\n      return b.reduce((s, n) => s + sizes.get(n.id).h, 0) + Math.max(0, b.length - 1) * rowGap;\n    }));\n    const width = Math.max(760, contentW + padX * 2);\n    const height = Math.max(320, maxH + padTop + padBot);\n    const pos = new Map();\n    let cx = (width - contentW) / 2;\n    const midY = padTop + (height - padTop - padBot) / 2;\n    sortedRanks.forEach((r, ci) => {\n      const b = layers.get(r) || [];\n      const cw = colWidths[ci];\n      const lh = b.reduce((s, n) => s + sizes.get(n.id).h, 0) + Math.max(0, b.length - 1) * rowGap;\n      let cy = midY - lh / 2;\n      for (const n of b) {\n        const box = sizes.get(n.id);\n        pos.set(n.id, { id: n.id, rank: r, w: box.w, h: box.h, x: cx + cw / 2, y: cy + box.h / 2 });\n        cy += box.h + rowGap;\n      }\n      cx += cw + colGap;\n    });\n    const parents = new Map((groupsMeta || []).filter((g) => g && g.id && g.parent).map((g) => [g.id, g.parent]));\n    const members = new Map();\n    for (const n of nodes) {\n      let cur = n.group || \"\";\n      let steps = 0;\n      while (cur && steps < 16) {\n        const arr = members.get(cur) || [];\n        arr.push(pos.get(n.id));\n        members.set(cur, arr);\n        cur = parents.get(cur) || \"\";\n        steps += 1;\n      }\n    }\n    const regions = [];\n    for (const [gid, boxes] of members.entries()) {\n      let depth = 0, c = gid;\n      while (parents.has(c) && depth < 16) { c = parents.get(c); depth += 1; }\n      const isParent = Array.from(parents.values()).includes(gid);\n      const pad = isParent ? 32 : 16;\n      const headPad = isParent ? 54 : 26;\n      let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;\n      for (const b of boxes) {\n        minX = Math.min(minX, b.x - b.w / 2);\n        minY = Math.min(minY, b.y - b.h / 2);\n        maxX = Math.max(maxX, b.x + b.w / 2);\n        maxY = Math.max(maxY, b.y + b.h / 2);\n      }\n      regions.push({ id: gid, depth, x: minX - pad, y: minY - headPad, w: maxX - minX + pad * 2, h: maxY - minY + pad + headPad });\n    }\n    regions.sort((a, b) => a.depth - b.depth || a.id.localeCompare(b.id));\n    return { width, height, pos, regions };\n  };\n\n  const DEMO_PAGE = {\n    title: \"Orders Platform — Architecture Diff (PR #418)\",\n    base: \"origin/main\",\n    head: \"feat/async-billing-outbox\",\n    groups: [\n      { id: \"edge\", parent: \"\" },\n      { id: \"core-platform\", parent: \"\" },\n      { id: \"orders-domain\", parent: \"core-platform\" },\n      { id: \"billing-domain\", parent: \"core-platform\" }\n    ],\n    nodes: [\n      { id: \"web\", label: \"com.acme.edge.WebGateway\", kind: \"ui\", group: \"edge\", ch: \"same\", subtitle: \"edge\" },\n      { id: \"orders\", label: \"com.acme.orders.OrdersService\", kind: \"service\", group: \"orders-domain\", ch: \"mod\", subtitle: \"service · modified\" },\n      { id: \"orders-db\", label: \"com.acme.orders.OrdersDB\", kind: \"store\", group: \"orders-domain\", ch: \"same\", subtitle: \"postgres\" },\n      { id: \"legacy-sync\", label: \"com.acme.billing.LegacySyncClient\", kind: \"service\", group: \"billing-domain\", ch: \"del\", subtitle: \"removed\" },\n      { id: \"outbox\", label: \"com.acme.orders.OrderEventsQueue\", kind: \"queue\", group: \"orders-domain\", ch: \"add\", subtitle: \"kafka · added\" },\n      { id: \"billing\", label: \"com.acme.billing.BillingWorker\", kind: \"service\", group: \"billing-domain\", ch: \"add\", subtitle: \"service · added\" },\n      { id: \"stripe\", label: \"Stripe API\", kind: \"external\", group: \"\", ch: \"same\" },\n      { id: \"sendgrid\", label: \"SendGrid API\", kind: \"external\", group: \"\", ch: \"same\" },\n      { id: \"datadog\", label: \"Datadog Metrics\", kind: \"external\", group: \"\", ch: \"same\" }\n    ],\n    edges: [\n      { from: \"web\", to: \"orders\", label: \"call\", kind: \"call\", ch: \"same\" },\n      { from: \"orders\", to: \"orders-db\", label: \"write\", kind: \"write\", ch: \"same\" },\n      { from: \"orders\", to: \"legacy-sync\", label: \"sync call\", kind: \"call\", ch: \"del\" },\n      { from: \"orders\", to: \"outbox\", label: \"publish\", kind: \"publish\", ch: \"add\" },\n      { from: \"outbox\", to: \"billing\", label: \"consume\", kind: \"consume\", ch: \"add\" },\n      { from: \"billing\", to: \"orders-db\", label: \"direct read\", kind: \"read\", ch: \"add\", broken: true },\n      { from: \"orders\", to: \"stripe\", label: \"call\", kind: \"call\", ch: \"same\" },\n      { from: \"orders\", to: \"sendgrid\", label: \"call\", kind: \"call\", ch: \"same\" },\n      { from: \"orders\", to: \"datadog\", label: \"call\", kind: \"call\", ch: \"same\" }\n    ]\n  };\n\n  const renderPage = (root, page, metaLabel) => {\n    root.textContent = \"\";\n    const normNodes = (page.nodes || []).map((n) => ({ ...n, id: String(n.id), label: String(n.label || n.id), group: String(n.group || \"\"), ch: String(n.ch || \"same\") }));\n    const normEdges = (page.edges || []).map((e) => ({ ...e, from: String(e.from || e.src), to: String(e.to || e.tgt), label: String(e.label || e.kind || \"\"), ch: String(e.ch || \"same\") }));\n    const { nodes, edges } = bundleExternals(shortenLabels(normNodes), normEdges);\n    const laid = layoutGraph(nodes, edges, page.groups || []);\n\n    const header = el(\"header\", \"lion-fv-header\");\n    const hLeft = el(\"div\");\n    hLeft.appendChild(el(\"h1\", \"lion-fv-title\", page.title || \"Lion Architecture Diff Viewer\"));\n    hLeft.appendChild(el(\"p\", \"lion-fv-sub\", metaLabel));\n    header.appendChild(hLeft);\n\n    const addN = nodes.filter((n) => n.ch === \"add\").length + edges.filter((e) => e.ch === \"add\").length;\n    const delN = nodes.filter((n) => n.ch === \"del\").length + edges.filter((e) => e.ch === \"del\").length;\n    const modN = nodes.filter((n) => n.ch === \"mod\").length;\n    const brokenN = edges.filter((e) => e.broken).length;\n    const pills = el(\"div\", \"lion-fv-pills\");\n    pills.appendChild(el(\"span\", \"lion-fv-pill is-add\", \"+\" + addN + \" added\"));\n    pills.appendChild(el(\"span\", \"lion-fv-pill is-del\", \"-\" + delN + \" removed\"));\n    if (modN > 0) pills.appendChild(el(\"span\", \"lion-fv-pill is-mod\", \"~\" + modN + \" modified\"));\n    if (brokenN > 0) pills.appendChild(el(\"span\", \"lion-fv-pill is-err\", brokenN + \" rule violation\"));\n    header.appendChild(pills);\n    root.appendChild(header);\n\n    const toolbar = el(\"div\", \"lion-fv-toolbar\");\n    const btnBefore = el(\"button\", \"lion-fv-btn\", \"Before (0%)\");\n    btnBefore.type = \"button\";\n    const btnPlay = el(\"button\", \"lion-fv-btn is-primary\", \"Play Diff\");\n    btnPlay.type = \"button\";\n    const slider = el(\"input\", \"lion-fv-range\");\n    slider.type = \"range\"; slider.min = \"0\"; slider.max = \"1\"; slider.step = \"0.01\"; slider.value = \"1\";\n    slider.setAttribute(\"aria-label\", \"Before to After diff progress\");\n    const btnAfter = el(\"button\", \"lion-fv-btn\", \"After (100%)\");\n    btnAfter.type = \"button\";\n    const pct = el(\"span\", \"lion-fv-pct\", \"100%\");\n    toolbar.append(btnBefore, btnPlay, slider, btnAfter, pct);\n    root.appendChild(toolbar);\n\n    const stage = el(\"div\", \"lion-fv-stage\");\n    const canvas = el(\"div\", \"lion-fv-canvas\");\n    const panel = el(\"aside\", \"lion-fv-panel\");\n    const updatePanel = (node) => {\n      panel.textContent = \"\";\n      panel.appendChild(el(\"h3\", \"\", node ? \"Selected Component\" : \"Zero-Movement Diff Inspector\"));\n      if (!node) {\n        panel.appendChild(el(\"p\", \"\", \"Scrub Before → After or click Play Diff. Every node keeps identical (x, y) coordinates while added edges draw in via stroke-dashoffset and removed elements fade out.\"));\n        panel.appendChild(el(\"p\", \"\", \"Click any component in the graph to inspect its full qualified name, group, diff status, and edges.\"));\n        return;\n      }\n      const addKv = (k, v) => {\n        const row = el(\"div\", \"lion-fv-kv\");\n        row.append(el(\"strong\", \"\", k), el(\"span\", \"\", v));\n        panel.appendChild(row);\n      };\n      addKv(\"Label\", node.label);\n      addKv(\"Full Name\", node.fullLabel || node.label);\n      addKv(\"Kind\", node.kind || \"service\");\n      addKv(\"Group\", node.group || \"(ungrouped)\");\n      addKv(\"Diff Status\", node.ch || \"same\");\n      const inc = edges.filter((e) => e.to === node.id);\n      const out = edges.filter((e) => e.from === node.id);\n      addKv(\"Incoming\", String(inc.length));\n      addKv(\"Outgoing\", String(out.length));\n    };\n    updatePanel(null);\n\n    const svgRoot = svg(\"svg\", { viewBox: \"0 0 \" + laid.width + \" \" + laid.height, role: \"img\", \"aria-label\": page.title || \"Architecture diff graph\" });\n    const defs = svg(\"defs\");\n    for (const [id, fill] of [[\"arr-same\",\"#71717a\"],[\"arr-add\",\"#10b981\"],[\"arr-del\",\"#f43f5e\"],[\"arr-broken\",\"#f43f5e\"]]) {\n      const m = svg(\"marker\", { id, markerWidth: 8, markerHeight: 8, refX: 6.5, refY: 4, orient: \"auto-start-reverse\" });\n      m.appendChild(svg(\"path\", { d: \"M0,1 L7,4 L0,7 z\", fill }));\n      defs.appendChild(m);\n    }\n    svgRoot.appendChild(defs);\n\n    for (const r of laid.regions) {\n      const g = svg(\"g\", { class: \"lion-fv-gregion\", \"data-group-id\": r.id });\n      g.appendChild(svg(\"rect\", { class: r.depth > 0 ? \"lion-fv-gbox lion-fv-gbox-d1\" : \"lion-fv-gbox\", x: r.x, y: r.y, width: r.w, height: r.h, rx: 12 }));\n      g.appendChild(svg(\"text\", { class: \"lion-fv-glabel\", x: r.x + 12, y: r.y + 17 }, r.id));\n      svgRoot.appendChild(g);\n    }\n\n    const edgeEls = [];\n    for (const e of edges) {\n      const p1 = laid.pos.get(e.from); const p2 = laid.pos.get(e.to);\n      if (!p1 || !p2) continue;\n      const isBack = p2.rank <= p1.rank || Math.abs(p2.rank - p1.rank) > 1;\n      let d, lx, ly, len;\n      if (isBack) {\n        const sx = p1.x, sy = p1.y - p1.h / 2, ex = p2.x, ey = p2.y - p2.h / 2 - 4;\n        const cx = (sx + ex) / 2, cy = Math.min(sy, ey) - 62;\n        d = \"M \" + sx + \" \" + sy + \" Q \" + cx + \" \" + cy + \" \" + ex + \" \" + ey;\n        lx = cx; ly = (sy + 2 * cy + ey) / 4;\n        len = Math.ceil(Math.hypot(ex - sx, ey - sy) * 1.35);\n      } else {\n        const sx = p1.x + p1.w / 2 + 1, sy = p1.y, ex = p2.x - p2.w / 2 - 5, ey = p2.y;\n        d = \"M \" + sx + \" \" + sy + \" L \" + ex + \" \" + ey;\n        lx = (sx + ex) / 2; ly = (sy + ey) / 2 - 14;\n        len = Math.ceil(Math.max(1, Math.hypot(ex - sx, ey - sy)));\n      }\n      const g = svg(\"g\", { \"data-diff-ch\": e.ch });\n      const marker = e.broken ? \"arr-broken\" : e.ch === \"add\" ? \"arr-add\" : e.ch === \"del\" ? \"arr-del\" : \"arr-same\";\n      const cls = \"lion-fv-edge\" + (e.broken ? \" is-broken\" : e.ch === \"add\" ? \" is-add\" : e.ch === \"del\" ? \" is-del\" : \"\");\n      const path = svg(\"path\", { class: cls, d, \"marker-end\": \"url(#\" + marker + \")\", \"stroke-dasharray\": e.ch === \"add\" ? len : undefined, \"stroke-dashoffset\": 0 });\n      g.appendChild(path);\n      if (e.label) {\n        const pw = Math.ceil(e.label.length * 6.5 + 14);\n        g.appendChild(svg(\"rect\", { class: \"lion-fv-epill\", x: lx - pw / 2, y: ly - 9, width: pw, height: 18, rx: 5 }));\n        g.appendChild(svg(\"text\", { class: \"lion-fv-elabel\", x: lx, y: ly, \"text-anchor\": \"middle\", \"dominant-baseline\": \"central\" }, e.label));\n      }\n      if (e.broken) {\n        g.appendChild(svg(\"rect\", { class: \"lion-fv-vpill\", x: lx - 24, y: ly + 13, width: 48, height: 16, rx: 8 }));\n        g.appendChild(svg(\"text\", { class: \"lion-fv-vtext\", x: lx, y: ly + 21, \"text-anchor\": \"middle\", \"dominant-baseline\": \"central\" }, \"! rule\"));\n      }\n      svgRoot.appendChild(g);\n      edgeEls.push({ g, path, ch: e.ch, len });\n    }\n\n    const nodeEls = [];\n    let selectedId = \"\";\n    for (const n of nodes) {\n      const p = laid.pos.get(n.id);\n      if (!p) continue;\n      const g = svg(\"g\", { transform: \"translate(\" + p.x + \", \" + p.y + \")\", \"data-node-id\": n.id, \"data-diff-ch\": n.ch });\n      if (n.fullLabel && n.fullLabel !== n.label) g.appendChild(svg(\"title\", {}, n.fullLabel));\n      const rectCls = \"lion-fv-nrect\" + (n.ch === \"add\" ? \" is-add\" : n.ch === \"del\" ? \" is-del\" : n.ch === \"mod\" ? \" is-mod\" : \"\");\n      const rect = svg(\"rect\", { class: rectCls, x: -p.w / 2, y: -p.h / 2, width: p.w, height: p.h, rx: 10 });\n      g.appendChild(rect);\n      const dotColor = n.ch === \"add\" ? \"#10b981\" : n.ch === \"del\" ? \"#f43f5e\" : n.ch === \"mod\" ? \"#f59e0b\" : \"#94a3b8\";\n      g.appendChild(svg(\"circle\", { cx: -p.w / 2 + 12, cy: -p.h / 2 + 12, r: 3.5, fill: dotColor }));\n      const sub = n.subtitle || n.kind || \"\";\n      g.appendChild(svg(\"text\", { class: \"lion-fv-nlabel\", y: sub ? -4 : 4, \"text-anchor\": \"middle\" }, n.label));\n      if (sub) g.appendChild(svg(\"text\", { class: \"lion-fv-nsub\", y: 14, \"text-anchor\": \"middle\" }, sub));\n      g.addEventListener(\"click\", () => {\n        selectedId = selectedId === n.id ? \"\" : n.id;\n        for (const item of nodeEls) item.rect.classList.toggle(\"is-selected\", item.id === selectedId);\n        updatePanel(selectedId ? n : null);\n      });\n      svgRoot.appendChild(g);\n      nodeEls.push({ id: n.id, g, rect, ch: n.ch });\n    }\n\n    canvas.appendChild(svgRoot);\n    stage.append(canvas, panel);\n    root.appendChild(stage);\n\n    let animTimer = null;\n    const applyProgress = (val) => {\n      const t = Math.max(0, Math.min(1, Number(val)));\n      slider.value = String(t);\n      pct.textContent = Math.round(t * 100) + \"%\";\n      for (const item of nodeEls) {\n        if (item.ch === \"add\") item.g.style.opacity = String(t);\n        else if (item.ch === \"del\") item.g.style.opacity = String(1 - t);\n      }\n      for (const item of edgeEls) {\n        if (item.ch === \"add\") {\n          item.g.style.opacity = t > 0 ? \"1\" : \"0\";\n          item.path.setAttribute(\"stroke-dashoffset\", String(item.len * (1 - t)));\n        } else if (item.ch === \"del\") {\n          item.g.style.opacity = String(1 - t);\n        }\n      }\n    };\n    slider.addEventListener(\"input\", () => applyProgress(slider.value));\n    btnBefore.addEventListener(\"click\", () => { if (animTimer) { clearInterval(animTimer); animTimer = null; btnPlay.textContent = \"Play Diff\"; } applyProgress(0); });\n    btnAfter.addEventListener(\"click\", () => { if (animTimer) { clearInterval(animTimer); animTimer = null; btnPlay.textContent = \"Play Diff\"; } applyProgress(1); });\n    btnPlay.addEventListener(\"click\", () => {\n      if (animTimer) { clearInterval(animTimer); animTimer = null; btnPlay.textContent = \"Play Diff\"; return; }\n      let cur = 0;\n      applyProgress(0);\n      btnPlay.textContent = \"Pause\";\n      animTimer = setInterval(() => {\n        cur = Math.min(1, cur + 0.04);\n        applyProgress(cur);\n        if (cur >= 1) { clearInterval(animTimer); animTimer = null; btnPlay.textContent = \"Play Diff\"; }\n      }, 36);\n    });\n    applyProgress(1);\n  };\n\n  const boot = async () => {\n    const root = document.getElementById(\"lion-viewer-root\");\n    if (!root) return;\n    try {\n      const embedded = document.getElementById(\"lion-static-payload\");\n      if (embedded && embedded.textContent && embedded.textContent.trim().length > 0) {\n        const env = JSON.parse(embedded.textContent);\n        if (!env || env.format !== FORMAT || !validWords(env.page)) throw new Error(\"Embedded payload rejected by allowlist validator\");\n        renderPage(root, env.page, \"Offline single-file Lion viewer · zero external requests · Lion v\" + (env.lion || \"0.25.0\"));\n        return;\n      }\n      if (window.location.hash && window.location.hash.length > 1) {\n        const env = await decodeFragment(window.location.hash);\n        if (env) {\n          renderPage(root, env.page, \"Zero-server #deflate-raw fragment · decoded locally via DecompressionStream · Lion v\" + env.lion);\n          return;\n        }\n      }\n      renderPage(root, DEMO_PAGE, \"Interactive demo (no #fragment in URL) · 100% offline · zero-movement diff scrubber\");\n    } catch (err) {\n      root.textContent = \"\";\n      root.appendChild(el(\"div\", \"lion-fv-err\", \"Could not open Lion viewer payload: \" + (err instanceof Error ? err.message : String(err))));\n    }\n  };\n  window.addEventListener(\"hashchange\", boot);\n  boot();\n})();\n"
       ]
     }
   ],
@@ -845,7 +835,7 @@
     {
       "name": "buildHostedFragmentViewerHtml",
       "export": true,
-      "doc": "Emits a compact, 100% offline zero-server HTML viewer decoding #deflate-raw URL fragments via native DecompressionStream with strict allowlist validation.",
+      "doc": "Emits a compact, 100% offline zero-server HTML viewer whose compiled static-viewer.js bundle decodes #deflate-raw URL fragments via native DecompressionStream(\"deflate-raw\") with strict allowlist validation.",
       "params": [
         [
           "options",
@@ -944,6 +934,84 @@
           ]
         ],
         [
+          "define",
+          "inlineJs",
+          [
+            ".",
+            "options",
+            "inlineViewerJs"
+          ]
+        ],
+        [
+          "define",
+          "scriptTag",
+          [
+            "cond",
+            [
+              [
+                "not",
+                [
+                  "value/undefined?",
+                  "inlineJs"
+                ]
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "<script>"
+                ],
+                [
+                  ".call",
+                  "inlineJs",
+                  "replaceAll",
+                  [
+                    "quote",
+                    "</script>"
+                  ],
+                  [
+                    "quote",
+                    "<\\/script>"
+                  ]
+                ],
+                [
+                  "quote",
+                  "</script>"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "template",
+                [
+                  "quote",
+                  "<script src=\""
+                ],
+                [
+                  "escapeHtml",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "options",
+                      "viewerScriptUrl"
+                    ],
+                    [
+                      "quote",
+                      "./static-viewer.js"
+                    ]
+                  ]
+                ],
+                [
+                  "quote",
+                  "\"></script>"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "return",
           [
             "template",
@@ -977,17 +1045,17 @@
             "theme",
             [
               "quote",
-              "\">Loading Lion viewer…</main>\n  "
+              "\" data-deflate-raw=\"DecompressionStream\">Loading Lion viewer…</main>\n  "
             ],
             "embTag",
             [
               "quote",
-              "\n  <script>"
+              "\n  "
             ],
-            "FRAGMENT_VIEWER_SCRIPT",
+            "scriptTag",
             [
               "quote",
-              "</script>\n</body>\n</html>\n"
+              "\n</body>\n</html>\n"
             ]
           ]
         ]
@@ -1006,51 +1074,131 @@
       "returns": "string",
       "runtimeOnly": true,
       "body": [
-        "return",
+        "begin",
         [
-          "buildHostedFragmentViewerHtml",
-          {
-            "embeddedPayload": {
-              "format": 1,
-              "lion": [
+          "define",
+          "opts",
+          [
+            "as",
+            {
+              "embeddedPayload": {
+                "format": 1,
+                "lion": [
+                  "??",
+                  [
+                    ".",
+                    "options",
+                    "lionVersion"
+                  ],
+                  [
+                    "quote",
+                    "0.25.0"
+                  ]
+                ],
+                "page": [
+                  ".",
+                  "options",
+                  "payload"
+                ]
+              },
+              "theme": [
                 "??",
                 [
                   ".",
                   "options",
-                  "lionVersion"
+                  "theme"
                 ],
                 [
                   "quote",
-                  "0.25.0"
+                  "dark"
                 ]
               ],
-              "page": [
+              "title": [
                 ".",
                 "options",
-                "payload"
+                "title"
               ]
             },
-            "theme": [
-              "??",
+            "Record<string, unknown>"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "value/undefined?",
               [
                 ".",
                 "options",
-                "theme"
-              ],
-              [
-                "quote",
-                "dark"
+                "inlineViewerJs"
               ]
-            ],
-            "title": [
+            ]
+          ],
+          [
+            "set-prop!",
+            "opts",
+            "inlineViewerJs",
+            [
               ".",
               "options",
-              "title"
+              "inlineViewerJs"
             ]
-          }
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "value/undefined?",
+              [
+                ".",
+                "options",
+                "viewerScriptUrl"
+              ]
+            ]
+          ],
+          [
+            "set-prop!",
+            "opts",
+            "viewerScriptUrl",
+            [
+              ".",
+              "options",
+              "viewerScriptUrl"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "buildHostedFragmentViewerHtml",
+            [
+              "as",
+              [
+                "as",
+                "opts",
+                "unknown"
+              ],
+              "HostedFragmentViewerOptions"
+            ]
+          ]
         ]
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "reExports": [
+    {
+      "from": "./share-contract-kernel.ts",
+      "names": [
+        "SHARE_LINK_FORMAT",
+        "SHARE_LINK_MAX_BYTES",
+        "exceedsShareUrlBudget",
+        "isShareableFormatVersion",
+        "isValidShareWord"
+      ]
+    }
+  ]
 }

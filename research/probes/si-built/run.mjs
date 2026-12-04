@@ -11,8 +11,9 @@
 // and what it gave. To see the tools again after they change, run it under a
 // new source id and record what the new text says.
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const [id] = process.argv.slice(2);
 if (id === undefined) {
@@ -172,8 +173,8 @@ for (const searched of SEARCHES) {
     search(searched)
   );
 }
-const path = join("research", "sources", `${id}.txt`);
-writeFileSync(path, `${parts.join("\n")}\n`);
-console.log(
-  `${path}: ${COMMANDS.length} commands and ${SEARCHES.length} searches.`
+emitOrSnapshot(
+  process.cwd(),
+  `research/sources/${id}.txt`,
+  `${parts.join("\n")}\n`
 );

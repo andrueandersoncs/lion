@@ -5,17 +5,33 @@
  * - Identical external bundling, minimal dotted-suffix label shortening, barycenter ordering, and group regions
  * - 100% offline standalone HTML artifacts (zero external font/script requests) & #deflate-raw viewer escaping
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
   buildHostedFragmentViewerHtml,
   buildPublicArtifactHtml,
   buildStaticGraphArtifactHtml,
+  exceedsShareUrlBudget,
+  isShareableFormatVersion,
+  isValidShareWord,
+  SHARE_LINK_FORMAT,
+  SHARE_LINK_MAX_BYTES,
 } from "../artifact.ts";
 import {
+  extractGraphGeometryScene,
+  type GeometryScene,
+  verifyGeometryScene,
+} from "../geometry-scene.ts";
+import {
+  boxesDisjoint,
+  boxInsideViewport,
   clampDiffProgress,
+  computeNestedGroupHeaderPad,
   diffEdgeStrokeDashoffset,
   diffNodeOpacity,
+  GROUP_HEADER_HEIGHT,
   shouldBundleExternalCount,
 } from "../graph-layout-kernel.ts";
 import {
@@ -24,6 +40,7 @@ import {
   computeGroupRegions,
   type DiffGraphEdge,
   type DiffGraphNode,
+  fitLayoutToViewport,
   shortenDottedLabels,
   unionGraphForDiff,
 } from "../graph-layout-ops.ts";
@@ -317,7 +334,15 @@ describe("@lionlang/ui 100% offline artifacts & zero-server #deflate-raw viewer"
       expect(pubHtml).not.toContain("<img onerror=1>");
       expect(pubHtml).toContain("\\u003c/script\\u003e");
 
+      const staticViewerBundle = readFileSync(
+        resolve(import.meta.dirname, "../../dist/static-viewer.js"),
+        "utf8"
+      );
+      expect(staticViewerBundle).toContain("DecompressionStream");
+      expect(staticViewerBundle).not.toContain("innerHTML");
+
       const staticHtml = buildStaticGraphArtifactHtml({
+        inlineViewerJs: staticViewerBundle,
         payload: {
           edges: [],
           nodes: [{ ch: "add", id: title, kind: "service", label: title }],
@@ -327,12 +352,186 @@ describe("@lionlang/ui 100% offline artifacts & zero-server #deflate-raw viewer"
       });
       expect(staticHtml).not.toContain("fonts.googleapis.com");
       expect(staticHtml).not.toMatch(EXTERNAL_TAG_RE);
-      expect(staticHtml).toContain('DecompressionStream("deflate-raw")');
+      expect(staticHtml).toContain("DecompressionStream");
       expect(staticHtml).toContain("\\u003c/script\\u003e");
+      expect(staticHtml).not.toContain("innerHTML");
 
-      const hostedHtml = buildHostedFragmentViewerHtml({ title });
-      expect(hostedHtml).toContain('DecompressionStream("deflate-raw")');
+      const hostedHtml = buildHostedFragmentViewerHtml({
+        inlineViewerJs: staticViewerBundle,
+        title,
+      });
+      expect(hostedHtml).toContain("DecompressionStream");
       expect(hostedHtml).not.toContain("innerHTML");
+
+      // Single-source share contract re-exported from @lionlang/ui/artifact
+      expect(SHARE_LINK_FORMAT).toBe(1);
+      expect(isShareableFormatVersion(1)).toBe(true);
+      expect(isShareableFormatVersion(2)).toBe(false);
+      expect(isValidShareWord("kind", "service")).toBe(true);
+      expect(isValidShareWord("kind", "bad<script>")).toBe(false);
+      expect(isValidShareWord("ch", "add")).toBe(true);
+      expect(isValidShareWord("presence", "built")).toBe(true);
+      expect(isValidShareWord("unknown", "service")).toBe(false);
+      expect(exceedsShareUrlBudget(SHARE_LINK_MAX_BYTES)).toBe(false);
+      expect(exceedsShareUrlBudget(SHARE_LINK_MAX_BYTES + 1)).toBe(true);
+    },
+    OPTIONS
+  );
+});
+
+describe("@lionlang/ui universal GeometryScene verifier & nested group header clearance", () => {
+  it.prop(
+    "computeNestedGroupHeaderPad guarantees strict parent/child header band separation across arbitrary nesting depth 1..5 and verifyGeometryScene passes with 0 violations on laid-out nested graphs",
+    {
+      leafA: identArb,
+      leafB: identArb,
+      nestingDepth: int(2, 5),
+    },
+    ({ leafA, leafB, nestingDepth }) => {
+      // Kernel clearance invariant across depths 0..nestingDepth-1
+      const maxD = nestingDepth - 1;
+      for (let d = 0; d < maxD; d += 1) {
+        const parentPad = computeNestedGroupHeaderPad(d, maxD);
+        const childPad = computeNestedGroupHeaderPad(d + 1, maxD);
+        expect(parentPad - childPad).toBeGreaterThanOrEqual(
+          GROUP_HEADER_HEIGHT
+        );
+      }
+
+      // Build an arbitrarily deep nested group chain g0 -> g1 -> ... -> g_{k-1}
+      const groupParents = new Map<string, string>();
+      for (let d = 1; d < nestingDepth; d += 1) {
+        groupParents.set(`grp_${d}`, `grp_${d - 1}`);
+      }
+      const deepestGroup = `grp_${nestingDepth - 1}`;
+      const idA = `svc_a_${leafA}`;
+      const idB = `svc_b_${leafB}`;
+      const nodes: DiffGraphNode[] = [
+        {
+          ch: "same",
+          group: deepestGroup,
+          id: idA,
+          kind: "service",
+          label: `com.acme.${idA}`,
+          metric: "",
+          subtitle: "service",
+          tone: "",
+        },
+        {
+          ch: "add",
+          group: deepestGroup,
+          id: idB,
+          kind: "service",
+          label: `com.acme.${idB}`,
+          metric: "",
+          subtitle: "service",
+          tone: "ok",
+        },
+      ];
+      const edges: DiffGraphEdge[] = [
+        {
+          broken: true,
+          ch: "add",
+          from: idA,
+          label: "call",
+          to: idB,
+          tone: "error",
+        },
+      ];
+      const layout = computeGraphLayout(
+        nodes,
+        edges,
+        "layered",
+        720,
+        240,
+        groupParents
+      );
+      const scene = extractGraphGeometryScene(nodes, edges, layout);
+      const res = verifyGeometryScene(scene);
+      expect(res.violations).toEqual([]);
+      expect(res.ok).toBe(true);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "verifyGeometryScene catches node-overlap, text-overlap, badge-node-overlap, group-header-clearance, and viewport-clip injections",
+    {
+      offset: int(0, 20),
+      x: int(40, 200),
+      y: int(40, 140),
+    },
+    ({ offset, x, y }) => {
+      // Kernel box predicates agree with geometry
+      expect(boxesDisjoint(x, y, 60, 40, x + 60, y, 60, 40)).toBe(true);
+      expect(boxesDisjoint(x, y, 60, 40, x + 30, y + 10, 60, 40)).toBe(false);
+      expect(boxInsideViewport(x, y, 60, 40, x + 60, y + 40)).toBe(true);
+      expect(boxInsideViewport(-1, y, 60, 40, 400, 300)).toBe(false);
+
+      // fitLayoutToViewport rescues negative coordinates into valid viewport bounds
+      const rawPos = new Map([
+        ["a", { h: 40, id: "a", rank: 0, w: 80, x: 20, y: 10 }],
+      ]);
+      const rawReg = [
+        {
+          depth: 0,
+          h: 120,
+          id: "g",
+          label: "g",
+          parent: "",
+          w: 140,
+          x: -30,
+          y: -40,
+        },
+      ];
+      const fitted = fitLayoutToViewport(rawPos, rawReg, 300, 200);
+      expect(fitted.groupRegions[0]?.x).toBeGreaterThanOrEqual(16);
+      expect(fitted.groupRegions[0]?.y).toBeGreaterThanOrEqual(16);
+
+      // Synthetic broken scene hitting all 5 violation classes
+      const brokenScene: GeometryScene = {
+        badges: [
+          { h: 16, id: "badge:1", kind: "badge", w: 48, x: x + 10, y: y + 10 },
+        ],
+        edgeLabels: [],
+        groupHeaders: [
+          { h: 16, id: "header:p", kind: "group-header", w: 80, x, y: y - 10 },
+          {
+            h: 16,
+            id: "header:c",
+            kind: "group-header",
+            w: 80,
+            x: x + offset,
+            y: y - 6,
+          },
+        ],
+        groupRegions: [
+          { h: 120, id: "p", kind: "group-region", w: 200, x: -5, y: y - 10 },
+          {
+            h: 90,
+            id: "c",
+            kind: "group-region",
+            parent: "p",
+            w: 180,
+            x: 10,
+            y: y - 4,
+          },
+        ],
+        nodes: [
+          { h: 40, id: "n1", kind: "node", w: 100, x, y },
+          { h: 40, id: "n2", kind: "node", w: 100, x: x + 20, y: y + 10 },
+        ],
+        viewportHeight: 300,
+        viewportWidth: 400,
+      };
+      const report = verifyGeometryScene(brokenScene);
+      expect(report.ok).toBe(false);
+      const kinds = new Set(report.violations.map((v) => v.kind));
+      expect(kinds.has("node-overlap")).toBe(true);
+      expect(kinds.has("text-overlap")).toBe(true);
+      expect(kinds.has("badge-node-overlap")).toBe(true);
+      expect(kinds.has("group-header-clearance")).toBe(true);
+      expect(kinds.has("viewport-clip")).toBe(true);
     },
     OPTIONS
   );

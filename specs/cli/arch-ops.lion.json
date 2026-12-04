@@ -21,17 +21,22 @@
       "names": ["deflateRawSync", "inflateRawSync"]
     },
     {
+      "from": "@lionlang/ui/artifact",
+      "names": [
+        "SHARE_LINK_FORMAT",
+        "exceedsShareUrlBudget",
+        "isShareableFormatVersion",
+        "isValidShareWord"
+      ]
+    },
+    {
       "from": "./arch-kernel.ts",
       "fromSpec": "specs/cli/arch-kernel.lion.json",
       "names": [
-        "SHARE_LINK_FORMAT",
         "SNIPPET_MAX_CHARS",
         "classifyReflexionEdgeStatus",
         "effectiveSnippetCap",
-        "exceedsShareUrlBudget",
-        "isDeclarativeCommutativeHead",
-        "isShareableFormatVersion",
-        "isValidShareWord"
+        "isDeclarativeCommutativeHead"
       ]
     }
   ],

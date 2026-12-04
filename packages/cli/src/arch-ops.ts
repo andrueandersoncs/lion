@@ -9,7 +9,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { classifyReflexionEdgeStatus, effectiveSnippetCap, exceedsShareUrlBudget, isDeclarativeCommutativeHead, isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
+import { exceedsShareUrlBudget, isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT } from "@lionlang/ui/artifact";
+import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
 
 export interface CodeAnchorRecord {
   readonly known?: string | undefined;

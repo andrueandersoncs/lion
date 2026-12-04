@@ -47,6 +47,7 @@
         "barycenterOrderLayer",
         "bundleIdenticalExternals",
         "computeGroupRegions",
+        "fitLayoutToViewport",
         "shortenDottedLabels",
         "unionGraphForDiff"
       ],
@@ -10954,12 +10955,13 @@
         ],
         [
           "return",
-          {
-            "groupRegions": "groupRegions",
-            "height": "height",
-            "positions": "positions",
-            "width": "width"
-          }
+          [
+            "fitLayoutToViewport",
+            "positions",
+            "groupRegions",
+            "width",
+            "height"
+          ]
         ]
       ]
     },
@@ -11542,12 +11544,13 @@
         ],
         [
           "return",
-          {
-            "groupRegions": "groupRegions",
-            "height": "height",
-            "positions": "positions",
-            "width": "width"
-          }
+          [
+            "fitLayoutToViewport",
+            "positions",
+            "groupRegions",
+            "width",
+            "height"
+          ]
         ]
       ]
     },

@@ -17,6 +17,7 @@ import { run } from "../../../packages/core/src/evaluation/evaluate.ts";
 import { stdlib } from "../../../packages/core/src/modules/index.ts";
 import { repositoryFunctions } from "../../../packages/history/src/repo.ts";
 import { buildPublicArtifactHtml } from "../../../packages/ui/src/artifact.ts";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const root = resolve(import.meta.dirname, "../../..");
 const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
@@ -223,9 +224,4 @@ const report = {
 };
 
 const outText = `Lion host audit for Wiremap research run at commit ${commit}, ${day}.\n\n${JSON.stringify(report, null, 2)}\n`;
-writeFileSync(
-  join(root, "research/sources/lion-host-wm-2026-12-04.txt"),
-  outText,
-  "utf8"
-);
-console.log(outText);
+emitOrSnapshot(root, "research/sources/lion-host-wm-2026-12-04.txt", outText);
