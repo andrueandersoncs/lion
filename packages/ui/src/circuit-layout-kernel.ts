@@ -7,6 +7,8 @@
  * - [prove] axisMatchesLock is false for empty lock and true for matching non-empty axis (proved: true, proof/valid?: true)
  * - [prove] boxContainsBox is reflexive for all non-negative dimensions (proved: true, proof/valid?: true)
  * - [prove] chamferCutSize is always non-negative and never exceeds desired for non-negative desired (proved: true, proof/valid?: true)
+ * - [prove] portBandLow and portBandHigh stay ordered inside [y, y + h] for all non-negative heights and arbitrary padding (proved: true, proof/valid?: true)
+ * - [prove] portYPosition stays inside [y, y + h] for single-port, endpoints, and interior slots across all non-negative heights and arbitrary padding (proved: true, proof/valid?: true)
  */
 
 /** Clamps value into the inclusive interval [minVal, maxVal]. */
@@ -53,15 +55,35 @@ export const chamferCutSize = (w: number, h: number, desired: number): number =>
   return clampNumber(desired, 0, limit);
 };
 
-/** Distributes port index (0-based) evenly across total ports inside [y, y + h] with vertical padding. */
+/** Computes the clamped lower port-band boundary y + clamp(pad, 0, max(0, h) / 2). */
+export const portBandLow = (y: number, h: number, pad: number): number => {
+  const safeH = h < 0 ? 0 : h;
+  const effectivePad = clampNumber(pad, 0, (safeH / 2));
+  return y + effectivePad;
+};
+
+/** Computes the clamped upper port-band boundary (y + max(0, h)) - clamp(pad, 0, max(0, h) / 2). */
+export const portBandHigh = (y: number, h: number, pad: number): number => {
+  const safeH = h < 0 ? 0 : h;
+  const effectivePad = clampNumber(pad, 0, (safeH / 2));
+  return (y + safeH) - effectivePad;
+};
+
+/** Distributes port index (0-based) evenly across total ports inside [y, y + h] with vertical padding, clamping padding and interior interpolation to prevent IEEE-754 overshoot. */
 export const portYPosition = (y: number, h: number, index: number, total: number, pad: number): number => {
+  const safeH = h < 0 ? 0 : h;
+  const low = portBandLow(y, safeH, pad);
+  const high = portBandHigh(y, safeH, pad);
   if (total <= 1) {
-    return y + (h / 2);
+    return y + (safeH / 2);
   }
-  const usable = h - (2 * pad);
-  const span = usable < 0 ? 0 : usable;
-  const step = span / (total - 1);
-  return (y + pad) + (index * step);
+  if (index <= 0) {
+    return low;
+  }
+  if (index >= (total - 1)) {
+    return high;
+  }
+  return clampNumber((low + ((index * (high - low)) / (total - 1))), low, high);
 };
 
 /** Computes horizontal cubic Bezier handle offset for a wire spanning dx = x2 - x1. */

@@ -176,6 +176,60 @@ export const runId = (probe: Probe) =>
     : `run-${probe.case}`;
 
 /**
+ * Validates that a parsed probe file payload is a top-level JSON array of valid
+ * behavior or feature probe objects, failing loudly with actionable hints
+ * instead of silently dropping malformed files.
+ */
+export const validateProbeFilePayload = (
+  filePath: string,
+  parsed: unknown
+): Probe[] => {
+  if (!Array.isArray(parsed)) {
+    const foundDesc =
+      parsed !== null && typeof parsed === "object"
+        ? `object with keys [${Object.keys(parsed as Record<string, unknown>)
+            .map((k) => JSON.stringify(k))
+            .join(", ")}] — unwrap to a top-level JSON array [...]`
+        : typeof parsed;
+    throw new Error(
+      `${filePath}: probe file must be a top-level JSON array [...] (found ${foundDesc}). Expected entries like {"area": "<Area>", "case": "<word>", "program": [...]} or {"feature": "<word>", "kind": "<FeatureKind>", "program": [...]}; scaffold a valid note + probe pair with \`bun run history new-note <topic>\`.`
+    );
+  }
+  const validated: Probe[] = [];
+  for (let i = 0; i < parsed.length; i += 1) {
+    const entry = parsed[i];
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error(
+        `${filePath}[${i}]: expected a probe object, got ${Array.isArray(entry) ? "array" : typeof entry}.`
+      );
+    }
+    const rec = entry as Record<string, unknown>;
+    if (!("program" in rec)) {
+      throw new Error(
+        `${filePath}[${i}]: probe entry is missing required "program" field.`
+      );
+    }
+    const isBehavior =
+      typeof rec.case === "string" &&
+      rec.case.length > 0 &&
+      typeof rec.area === "string" &&
+      rec.area.length > 0;
+    const isFeat =
+      typeof rec.feature === "string" &&
+      rec.feature.length > 0 &&
+      typeof rec.kind === "string" &&
+      rec.kind.length > 0;
+    if (!(isBehavior || isFeat)) {
+      throw new Error(
+        `${filePath}[${i}]: probe entry must specify either {"area", "case", "program"} (behavior probe) or {"feature", "kind", "program"} (feature probe).`
+      );
+    }
+    validated.push(entry as Probe);
+  }
+  return validated;
+};
+
+/**
  * Reads all probes from `probes/*.json` under `folder` (in sorted filename
  * order), plus a legacy monolithic `probes.json` when present.
  */
@@ -190,22 +244,17 @@ export const readProbes = (
       .filter((name) => name.endsWith(".json"))
       .sort();
     for (const name of files) {
-      const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as
-        | Probe[]
-        | undefined;
-      if (Array.isArray(parsed)) {
-        probes.push(...parsed);
-      }
+      const fullPath = join(dir, name);
+      const parsed = JSON.parse(readFileSync(fullPath, "utf8")) as unknown;
+      probes.push(
+        ...validateProbeFilePayload(`${folder}/probes/${name}`, parsed)
+      );
     }
   }
   const single = join(repository, folder, "probes.json");
   if (existsSync(single)) {
-    const parsed = JSON.parse(readFileSync(single, "utf8")) as
-      | Probe[]
-      | undefined;
-    if (Array.isArray(parsed)) {
-      probes.push(...parsed);
-    }
+    const parsed = JSON.parse(readFileSync(single, "utf8")) as unknown;
+    probes.push(...validateProbeFilePayload(`${folder}/probes.json`, parsed));
   }
   return probes;
 };
@@ -340,10 +389,11 @@ export const mergeProbesFromRef = (
   for (const name of readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
     .sort()) {
-    const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as Probe[];
-    if (Array.isArray(parsed)) {
-      existingByFile.set(name, parsed);
-    }
+    const parsed = JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown;
+    existingByFile.set(
+      name,
+      validateProbeFilePayload(`${folder}/probes/${name}`, parsed)
+    );
   }
   const merged = mergeProbeSets(existingByFile, incoming, baseByKey);
   for (const [file, list] of merged.files) {

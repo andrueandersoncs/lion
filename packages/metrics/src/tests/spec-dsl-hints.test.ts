@@ -11,6 +11,7 @@ import {
 } from "../extract-ts.ts";
 import {
   type LionModuleSpec,
+  STATEMENT_ONLY_FORMS,
   SUPPORTED_SPEC_OPERATORS,
 } from "../extract-ts-core.ts";
 import { load } from "../lion.ts";
@@ -30,7 +31,22 @@ import {
 import { buildSpecTargetManifest } from "../spec-manifest.ts";
 
 const HINT_FORM_RE = /\["([^"]+)"/g;
-const CORE_HINT_FORMS = new Set(["=", "and", "index", "not", "or", "spread"]);
+const CORE_HINT_FORMS = new Set([
+  ...STATEMENT_ONLY_FORMS,
+  ".call",
+  "=",
+  "and",
+  "global",
+  "in-op",
+  "index",
+  "instanceof",
+  "new",
+  "not",
+  "or",
+  "spread",
+  "typeof",
+  "undefined",
+]);
 const SUPPORTED_OP_SET = new Set<string>(SUPPORTED_SPEC_OPERATORS);
 const ECMA_RESERVED_KEYWORDS = [
   "await",

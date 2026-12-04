@@ -12,6 +12,7 @@
  */
 
 import {
+  BINARY_OPS,
   type CompileEnv,
   collectImportedSet,
   compareImportKey,
@@ -21,6 +22,7 @@ import {
   emitReExportLine,
   emitTypeDeclBlocks,
   escapeJsDoc,
+  groupThousands,
   type LionClassFieldSpec,
   type LionClassMethodSpec,
   type LionClassSpec,
@@ -28,6 +30,9 @@ import {
   type LionFunctionSpec,
   type LionModuleSpec,
   type LionParamSpec,
+  STATEMENT_FORMS,
+  STATEMENT_ONLY_FORMS as STATEMENT_ONLY_FORMS_IMPL,
+  stripOuterParens as stripOuterParensImpl,
   type TheoremVerificationSummary,
 } from "./extract-ts-barrel.ts";
 
@@ -49,63 +54,11 @@ export type {
   LionTheoremSpec,
   TheoremVerificationSummary,
 } from "./extract-ts-barrel.ts";
+export const STATEMENT_ONLY_FORMS: ReadonlySet<string> =
+  STATEMENT_ONLY_FORMS_IMPL;
 
-const BINARY_OPS: Readonly<Record<string, string>> = {
-  "=": "===",
-  "bit/and": "&",
-  "bit/or": "|",
-  "bit/shl": "<<",
-  "bit/shr": ">>",
-  "bit/ushr": ">>>",
-  "bit/xor": "^",
-  "boolean/equals?": "===",
-  "number/add": "+",
-  "number/divide": "/",
-  "number/equals?": "===",
-  "number/greaterThan": ">",
-  "number/greaterThanOrEqualTo": ">=",
-  "number/lessThan": "<",
-  "number/lessThanOrEqualTo": "<=",
-  "number/multiply": "*",
-  "number/remainder": "%",
-  "number/subtract": "-",
-  "string/equals?": "===",
-  "string/greaterThan": ">",
-  "string/greaterThanOrEqualTo": ">=",
-  "string/lessThan": "<",
-  "string/lessThanOrEqualTo": "<=",
-  "value/equals?": "===",
-};
-
-const STATEMENT_FORMS = new Set([
-  "if",
-  "while",
-  "for",
-  "for-of",
-  "for-range",
-  "switch",
-  "try",
-  "throw",
-  "return",
-  "set!",
-  "set-prop!",
-  "set-index!",
-]);
-
-/** Canonical set of all statement-only Lion spec forms (invalid in expression position). */
-export const STATEMENT_ONLY_FORMS: ReadonlySet<string> = new Set([
-  ...STATEMENT_FORMS,
-  "assign",
-  "block",
-  "break",
-  "continue",
-  "define",
-  "define-destr",
-  "let",
-  "let-decl",
-  "let-destr",
-  "stmt",
-]);
+export const stripOuterParens = (ts: string): string =>
+  stripOuterParensImpl(ts);
 
 const isStatementForm = (expr: unknown): boolean =>
   Array.isArray(expr) &&
@@ -141,14 +94,6 @@ const isPureLiteralValue = (expr: unknown, env: CompileEnv): boolean => {
   return Array.isArray(expr) && expr[0] === "quote";
 };
 
-const groupThousands = (digits: string): string => {
-  if (digits.length <= 3) {
-    return digits;
-  }
-  const split = digits.length - 3;
-  return `${groupThousands(digits.slice(0, split))}_${digits.slice(split)}`;
-};
-
 const compileNumberLiteral = (value: number, env: CompileEnv): string => {
   if (env.numericMode === "bigint" && Number.isInteger(value)) {
     return `${value}n`;
@@ -172,24 +117,6 @@ const compileLiteral = (value: unknown, env: CompileEnv): string => {
     return compileNumberLiteral(value, env);
   }
   return JSON.stringify(value);
-};
-
-export const stripOuterParens = (ts: string): string => {
-  if (!(ts.startsWith("(") && ts.endsWith(")"))) {
-    return ts;
-  }
-  let depth = 0;
-  for (let i = 0; i < ts.length - 1; i += 1) {
-    if (ts[i] === "(") {
-      depth += 1;
-    } else if (ts[i] === ")") {
-      depth -= 1;
-      if (depth === 0) {
-        return ts;
-      }
-    }
-  }
-  return ts.slice(1, -1);
 };
 
 interface CondDispatchMatch {
@@ -1969,7 +1896,7 @@ const emitStmt = (
   if (head === "assign" && form.length === 4) {
     return `${indent}${stripOuterParens(compileExpr(form[1], env))} ${String(form[2])} ${stripOuterParens(compileExpr(form[3], env))};`;
   }
-  if (head === "block") {
+  if (head === "block" || head === "begin") {
     return `${indent}{\n${emitStmtSequence(form.slice(1), env, `${indent}  `, tailTarget)}\n${indent}}`;
   }
   if (head === "stmt" && form.length === 2) {

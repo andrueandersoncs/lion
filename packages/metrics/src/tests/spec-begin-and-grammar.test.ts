@@ -1,0 +1,221 @@
+/**
+ * Property-based tests verifying whole-class spec compiler unification and
+ * grammar diagnostics:
+ * 1. Statement-position `begin` compiles identically across Stage-0 and Stage-1
+ *    without IIFE wrappers, preserving `return`/`break`/`continue` semantics.
+ * 2. Expression-position `begin` containing `return`/`break`/`continue` is
+ *    rejected with an actionable IIFE diagnostic.
+ * 3. Dynamic `global/*`, unknown hyphenated non-JS heads, `ts/*` aliases, and
+ *    unquoted constant array literals fail fast before TypeScript emission.
+ * 4. `formatSpecFormsReference` and `scaffoldCompiledModule` stay in sync with
+ *    canonical Stage-0 operator tables.
+ */
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "@effect/vitest";
+import { Schema } from "effect";
+import {
+  formatSpecFormsReference,
+  scaffoldCompiledModule,
+} from "../../extract.ts";
+import { validateSpecExpressions } from "../extract-ts.ts";
+import {
+  emitModuleRaw as emitStage0Raw,
+  type LionModuleSpec,
+  SUPPORTED_SPEC_OPERATORS,
+} from "../extract-ts-core.ts";
+import { emitModuleRaw as emitStage1Raw } from "../lion-compiler.ts";
+
+const identArb = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,8}$/));
+const capIdentArb = Schema.String.check(Schema.isPattern(/^[A-Z][a-z]{2,8}$/));
+
+const makeFnSpec = (fnName: string, body: unknown): LionModuleSpec => ({
+  description: "spec begin and grammar property test",
+  functions: [
+    {
+      body,
+      name: fnName,
+      params: [["xs", "readonly number[]"]],
+      returns: "unknown",
+    },
+  ],
+  module: "spec-grammar-prop",
+  target: "packages/core/src/spec-grammar-prop.ts",
+  theorems: [],
+});
+
+describe("statement-position begin unification & whole-class spec grammar guards", () => {
+  it.prop(
+    "statement-position begin inside loops emits zero IIFEs and matches Stage-0 === Stage-1",
+    {
+      flow: Schema.Literals(["return", "break", "continue"]),
+      fnName: identArb,
+      loopKind: Schema.Literals(["for-of", "while", "for-range"]),
+    },
+    ({ flow, fnName, loopKind }) => {
+      const flowStmt = flow === "return" ? ["return", "acc"] : [flow];
+      let loopForm: unknown;
+      if (loopKind === "for-of") {
+        loopForm = [
+          "for-of",
+          "x",
+          "xs",
+          ["begin", ["define", "acc", "x"], flowStmt],
+        ];
+      } else if (loopKind === "while") {
+        loopForm = ["while", true, ["begin", ["define", "acc", 1], flowStmt]];
+      } else {
+        loopForm = [
+          "for-range",
+          "i",
+          0,
+          [".", "xs", "length"],
+          ["begin", ["define", "acc", "i"], flowStmt],
+        ];
+      }
+      const spec = makeFnSpec(fnName, ["begin", loopForm, ["return", 0]]);
+      expect(validateSpecExpressions(spec)).toEqual([]);
+      const stage0 = emitStage0Raw(spec, "specs/test.lion.json", []);
+      const stage1 = emitStage1Raw(
+        spec as unknown as Record<string, unknown>,
+        "specs/test.lion.json",
+        []
+      );
+      expect(stage1).toBe(stage0);
+      expect(stage0).not.toContain("(() => {");
+      expect(stage0).toContain(flow);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "expression-position begin containing return/break/continue is rejected with IIFE diagnostic",
+    {
+      flow: Schema.Literals(["return", "break", "continue"]),
+      fnName: identArb,
+    },
+    ({ flow, fnName }) => {
+      const flowStmt = flow === "return" ? ["return", 1] : [flow];
+      const spec = makeFnSpec(fnName, [
+        "begin",
+        ["define", "v", ["begin", ["define", "a", 1], flowStmt]],
+        ["return", "v"],
+      ]);
+      const errs = validateSpecExpressions(spec);
+      expect(errs.length).toBeGreaterThan(0);
+      expect(errs[0]).toContain("compiles as an IIFE");
+      expect(errs[0]).toContain(flow);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "global/* prefixes, unknown hyphenated heads, ts/* aliases, and unquoted constant arrays fail fast",
+    {
+      fnName: identArb,
+      globalName: capIdentArb,
+      left: identArb,
+      right: identArb,
+      rawField: identArb,
+    },
+    ({ fnName, globalName, left, right, rawField }) => {
+      const globalErrs = validateSpecExpressions(
+        makeFnSpec(fnName, [`global/${globalName}`, "xs"])
+      );
+      expect(globalErrs.length).toBeGreaterThan(0);
+      expect(globalErrs[0]).toContain(`["global", "${globalName}"]`);
+
+      const hyphenHead = `${left}-${right}`;
+      const hyphenErrs = validateSpecExpressions(
+        makeFnSpec(fnName, [hyphenHead, "xs"])
+      );
+      expect(hyphenErrs.length).toBeGreaterThan(0);
+      expect(hyphenErrs[0]).toContain("hyphenated");
+
+      const defineMutErrs = validateSpecExpressions(
+        makeFnSpec(fnName, ["begin", ["define-mut", "i", 0], ["return", "i"]])
+      );
+      expect(defineMutErrs.length).toBeGreaterThan(0);
+      expect(defineMutErrs[0]).toContain('["let"');
+
+      const tsTypeofErrs = validateSpecExpressions(
+        makeFnSpec(fnName, ["ts/typeof", "xs"])
+      );
+      expect(tsTypeofErrs.length).toBeGreaterThan(0);
+      expect(tsTypeofErrs[0]).toContain('["typeof"');
+
+      const badConstSpec: LionModuleSpec = {
+        constants: [
+          {
+            export: true,
+            name: "SCHEMA",
+            runtimeOnly: true,
+            value: { required: [rawField] },
+          },
+        ],
+        description: "unquoted constant array test",
+        functions: [],
+        module: "const-arr-test",
+        target: "packages/cli/src/const-arr-test.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+      const constErrs = validateSpecExpressions(badConstSpec);
+      expect(constErrs.length).toBeGreaterThan(0);
+      expect(constErrs[0]).toContain("inside a constant");
+      expect(constErrs[0]).toContain('["quote"');
+
+      const goodConstSpec: LionModuleSpec = {
+        ...badConstSpec,
+        constants: [
+          {
+            export: true,
+            name: "SCHEMA",
+            runtimeOnly: true,
+            value: ["quote", { required: [rawField] }],
+          },
+        ],
+      };
+      expect(validateSpecExpressions(goodConstSpec)).toEqual([]);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "formatSpecFormsReference filters live operators and scaffoldCompiledModule writes valid specs without overwriting",
+    {
+      ns: Schema.Literals(["array/", "string/", "number/", "object/", "map/"]),
+      slugName: identArb,
+    },
+    ({ ns, slugName }) => {
+      const refText = formatSpecFormsReference(ns);
+      const expectedOps = SUPPORTED_SPEC_OPERATORS.filter((op) =>
+        op.startsWith(ns)
+      );
+      expect(expectedOps.length).toBeGreaterThan(0);
+      for (const op of expectedOps) {
+        expect(refText).toContain(op);
+      }
+
+      const dir = mkdtempSync(join(tmpdir(), "lion-scaffold-mod-"));
+      try {
+        const first = scaffoldCompiledModule(dir, `cli/${slugName}`);
+        expect(first.ok).toBe(true);
+        expect(first.specPath).toBe(`specs/cli/${slugName}.lion.json`);
+        const written = JSON.parse(
+          readFileSync(join(dir, first.specPath as string), "utf8")
+        ) as LionModuleSpec;
+        expect(written.tier).toBe("compiled-module");
+        expect(validateSpecExpressions(written)).toEqual([]);
+
+        const second = scaffoldCompiledModule(dir, `cli/${slugName}`);
+        expect(second.ok).toBe(false);
+        expect(second.message).toContain("refusing to overwrite");
+      } finally {
+        rmSync(dir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 10 } }
+  );
+});

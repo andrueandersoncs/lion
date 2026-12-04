@@ -4,6 +4,89 @@
  * self-dependency; mirrors `specs/lion-compiler.lion.json`).
  */
 
+export const BINARY_OPS: Readonly<Record<string, string>> = {
+  "=": "===",
+  "bit/and": "&",
+  "bit/or": "|",
+  "bit/shl": "<<",
+  "bit/shr": ">>",
+  "bit/ushr": ">>>",
+  "bit/xor": "^",
+  "boolean/equals?": "===",
+  "number/add": "+",
+  "number/divide": "/",
+  "number/equals?": "===",
+  "number/greaterThan": ">",
+  "number/greaterThanOrEqualTo": ">=",
+  "number/lessThan": "<",
+  "number/lessThanOrEqualTo": "<=",
+  "number/multiply": "*",
+  "number/remainder": "%",
+  "number/subtract": "-",
+  "string/equals?": "===",
+  "string/greaterThan": ">",
+  "string/greaterThanOrEqualTo": ">=",
+  "string/lessThan": "<",
+  "string/lessThanOrEqualTo": "<=",
+  "value/equals?": "===",
+};
+
+export const STATEMENT_FORMS: ReadonlySet<string> = new Set([
+  "if",
+  "while",
+  "for",
+  "for-of",
+  "for-range",
+  "switch",
+  "try",
+  "throw",
+  "return",
+  "set!",
+  "set-prop!",
+  "set-index!",
+]);
+
+/** Canonical set of all statement-only Lion spec forms (invalid in expression position). */
+export const STATEMENT_ONLY_FORMS: ReadonlySet<string> = new Set([
+  ...STATEMENT_FORMS,
+  "assign",
+  "block",
+  "break",
+  "continue",
+  "define",
+  "define-destr",
+  "let",
+  "let-decl",
+  "let-destr",
+  "stmt",
+]);
+
+export const groupThousands = (digits: string): string => {
+  if (digits.length <= 3) {
+    return digits;
+  }
+  const split = digits.length - 3;
+  return `${groupThousands(digits.slice(0, split))}_${digits.slice(split)}`;
+};
+
+export const stripOuterParens = (ts: string): string => {
+  if (!(ts.startsWith("(") && ts.endsWith(")"))) {
+    return ts;
+  }
+  let depth = 0;
+  for (let i = 0; i < ts.length - 1; i += 1) {
+    if (ts[i] === "(") {
+      depth += 1;
+    } else if (ts[i] === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        return ts;
+      }
+    }
+  }
+  return ts.slice(1, -1);
+};
+
 export interface LionBarrelEntrySpec {
   readonly export?: string;
   readonly from: string;

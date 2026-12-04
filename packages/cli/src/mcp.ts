@@ -43,7 +43,6 @@ import {
 import {
   type Branch,
   type JournaledDatabase,
-  type JournalStore,
   MemoryJournalStore,
   openJournal,
   openReadReplica,
@@ -83,7 +82,6 @@ import {
   ObjectStoreQuorumStateStore,
   type QuorumCompactResult,
   QuorumNode,
-  type QuorumStateStore,
   type QuorumTransport,
   type VoteRequest,
   type VoteResponse,
@@ -98,379 +96,36 @@ import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression"
 import { Cause, Effect, Exit } from "effect";
 import {
   computeFactsSinceWritten,
-  FACTS_SINCE_WRITTEN_TOOL,
   type FactsSinceWrittenResult,
   type ParsedFactsSinceWrittenArgs,
   parseFactsSinceWrittenArgs,
 } from "./citation-ingest.ts";
+import {
+  buildWriterConsistencyMeta,
+  hasConsistencyOptions,
+  type JsonRpcRequest,
+  type JsonRpcResponse,
+  type LionMcpOptions,
+  optionalString,
+  PROTOCOL_VERSION,
+  type ProllyDiffItem,
+  prollyEntryKind,
+  type QuorumPeerConfig,
+  TOOL_DEFINITIONS,
+  TRAILING_SLASHES,
+} from "./mcp-protocol.ts";
 import {
   exportOssieBundle,
   importOssieBundle,
   type OssieBundle,
 } from "./ossie";
 
-export interface JsonRpcRequest {
-  readonly id?: number | string | null;
-  readonly jsonrpc: "2.0";
-  readonly method: string;
-  readonly params?: Readonly<Record<string, unknown>>;
-}
-
-export interface JsonRpcResponse {
-  readonly error?: {
-    readonly code: number;
-    readonly data?: unknown;
-    readonly message: string;
-  };
-  readonly id: number | string | null;
-  readonly jsonrpc: "2.0";
-  readonly result?: unknown;
-}
-
-export interface QuorumPeerConfig {
-  readonly fetchFn?: typeof fetch;
-  readonly nodeId: string;
-  readonly peers: Readonly<Record<string, string>>;
-  readonly stateStore?: QuorumStateStore;
-}
-
-export interface LionMcpOptions {
-  /** Optional bearer token forwarded when syncing with authenticated peers. */
-  readonly authToken?: string;
-  /** Auto-compact the journal after every N committed revisions (0 disables). */
-  readonly compactEvery?: number;
-  readonly environment?: Record<string, unknown>;
-  /** Coalesce concurrent main-branch commits within this window (ms) into one batched WAL write. */
-  readonly groupCommitMs?: number;
-  readonly limits?: ExecutionLimits;
-  /** Optional object-store journal handle enabling GC and zero-copy cloning. */
-  readonly objectStoreJournal?: ObjectStoreJournalStore;
-  readonly permissions?: DatabasePermissions;
-  /** Optional Raft-style quorum WAL consensus cluster configuration. */
-  readonly quorum?: QuorumPeerConfig;
-  /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */
-  readonly replica?: boolean;
-  /** Automatically spill any base relation with at least this many facts into an out-of-core `LsmSpine` (0 disables). */
-  readonly spillThreshold?: number;
-  readonly store?: JournalStore;
-}
-
-const hasConsistencyOptions = (options?: {
-  readonly allowFallback?: boolean;
-  readonly consistency?: ReadConsistency;
-  readonly maxStalenessMs?: number;
-  readonly minRevision?: number;
-}): boolean =>
-  options !== undefined &&
-  (options.consistency !== undefined ||
-    options.maxStalenessMs !== undefined ||
-    options.minRevision !== undefined ||
-    options.allowFallback !== undefined);
-
-const buildWriterConsistencyMeta = (
-  revision: number,
-  options?: {
-    readonly consistency?: ReadConsistency;
-    readonly minRevision?: number;
-  }
-): Record<string, unknown> =>
-  options === undefined
-    ? {}
-    : {
-        consistency: options.consistency ?? "strong",
-        consistencyFallback:
-          options.minRevision !== undefined && revision < options.minRevision,
-        stalenessMs: 0,
-      };
-const PROTOCOL_VERSION = "2024-11-05";
-const TRAILING_SLASHES = /\/+$/;
-
-const TOOL_DEFINITIONS = [
-  {
-    description:
-      "Statically check and lint a Lion JSON program without running it; returns diagnostics and RFC 6902 auto-fix patches.",
-    inputSchema: {
-      properties: {
-        applyFixes: {
-          description: "If true, also returns the patched program.",
-          type: "boolean",
-        },
-        program: { description: "Lion JSON expression to validate." },
-      },
-      required: ["program"],
-      type: "object",
-    },
-    name: "lion_check",
-  },
-  {
-    description:
-      "Evaluate a read-only Lion expression (query, find, why, proof/*, or assuming counterfactual) against the database or a named branch.",
-    inputSchema: {
-      properties: {
-        allowFallback: {
-          description:
-            "On a replica, fall back to last-known-good local state with diagnostics if strong sync fails.",
-          type: "boolean",
-        },
-        branch: {
-          description: "Optional branch name created with lion_branch.",
-          type: "string",
-        },
-        consistency: {
-          description:
-            "Replica read consistency: 'strong' (sync before read) or 'eventual' (default).",
-          enum: ["eventual", "strong"],
-          type: "string",
-        },
-        maxStalenessMs: {
-          description:
-            "Maximum acceptable replica staleness in ms before triggering sync.",
-          type: "number",
-        },
-        minRevision: {
-          description:
-            "Minimum journal revision required on the serving replica.",
-          type: "integer",
-        },
-        program: { description: "Lion JSON expression to evaluate read-only." },
-      },
-      required: ["program"],
-      type: "object",
-    },
-    name: "lion_eval",
-  },
-  {
-    description:
-      "Atomically commit a Lion program (relation, schema, rule, fact, retract, invariant) to the journaled database with optional optimistic concurrency.",
-    inputSchema: {
-      properties: {
-        branch: {
-          description: "Optional branch name to commit to instead of main.",
-          type: "string",
-        },
-        expectedRevision: {
-          description:
-            "Optional revision check; fails with ConflictError if stale.",
-          type: "integer",
-        },
-        idempotencyKey: {
-          description:
-            "Optional idempotency key: retries with the same program reuse the recorded receipt.",
-          type: "string",
-        },
-        meta: {
-          description: "Optional metadata attached to the journal entry.",
-          type: "object",
-        },
-        program: { description: "Lion JSON program to commit." },
-      },
-      required: ["program"],
-      type: "object",
-    },
-    name: "lion_commit",
-  },
-  {
-    description:
-      "Generate a Draft 2020-12 JSON Schema for valid Lion programs tailored to this database's declared relations, schemas, and library functions—ready for LLM grammar-constrained decoding.",
-    inputSchema: {
-      properties: {
-        branch: { type: "string" },
-        mode: {
-          description:
-            "Program mode: 'full' (all forms), 'query' (read-only), or 'mutation' (database updates).",
-          enum: ["full", "query", "mutation"],
-          type: "string",
-        },
-        strictCalls: {
-          description:
-            "When true, forbids unknown call heads so every call must be a special form, library function, or declared relation/schema.",
-          type: "boolean",
-        },
-      },
-      type: "object",
-    },
-    name: "lion_schema",
-  },
-  {
-    description:
-      "Inspect the current database revision, relations, schemas, counts, active branches, and Draft 2020-12 JSON Schemas for constrained decoding.",
-    inputSchema: {
-      properties: {
-        branch: { type: "string" },
-      },
-      type: "object",
-    },
-    name: "lion_inspect",
-  },
-  {
-    description:
-      "Manage persistent copy-on-write branches: fork a branch from main, list branches, merge a branch into main, or delete a branch.",
-    inputSchema: {
-      properties: {
-        action: { enum: ["fork", "list", "merge", "delete"], type: "string" },
-        name: { type: "string" },
-        requireBaseRevision: {
-          description:
-            "For merge: fail if main advanced since fork (default true).",
-          type: "boolean",
-        },
-      },
-      required: ["action"],
-      type: "object",
-    },
-    name: "lion_branch",
-  },
-  {
-    description:
-      "Run static CALM monotonicity analysis on the database to partition coordination-free confluent relations from non-monotonic points of order.",
-    inputSchema: {
-      properties: {
-        branch: { type: "string" },
-      },
-      type: "object",
-    },
-    name: "lion_calm",
-  },
-  {
-    description:
-      "Synchronize state: extract or merge coordination-free CALM monotonic deltas, run O(diff) Prolly Merkle range-sync against a peer URL, or pull new WAL entries on a read replica.",
-    inputSchema: {
-      properties: {
-        action: {
-          enum: ["extract", "merge", "prolly", "pull"],
-          type: "string",
-        },
-        branch: { type: "string" },
-        delta: {
-          description: "MonotonicDelta payload for action='merge'.",
-          type: "object",
-        },
-        peerUrl: {
-          description: "Remote Lion server base URL for action='prolly'.",
-          type: "string",
-        },
-        relations: {
-          description:
-            "Optional subset of confluent relation names for extract.",
-          items: { type: "string" },
-          type: "array",
-        },
-      },
-      required: ["action"],
-      type: "object",
-    },
-    name: "lion_sync",
-  },
-  {
-    description:
-      "Search the database ontology (concepts, synonyms, columns, join paths) and/or full-text fact content over relations declaring `fulltext` columns.",
-    inputSchema: {
-      properties: {
-        allowSpilled: {
-          description:
-            "For content search: explicitly allow scanning out-of-core LsmSpine relations.",
-          type: "boolean",
-        },
-        branch: { type: "string" },
-        limit: {
-          description: "Maximum number of hits to return.",
-          type: "integer",
-        },
-        query: {
-          description:
-            "Concept, synonym, relation, column, or full-text search query.",
-          type: "string",
-        },
-        relation: {
-          description:
-            "Optional relation name to restrict content search to (defaults to all relations declaring fulltext columns).",
-          type: "string",
-        },
-        scope: {
-          description:
-            "Search scope: 'ontology' (default), 'content' (BM25/TF-IDF full-text fact search), or 'all'.",
-          enum: ["ontology", "content", "all"],
-          type: "string",
-        },
-        seenRelations: {
-          description:
-            "Optional list of already-inspected relations to compute shortest join paths from.",
-          items: { type: "string" },
-          type: "array",
-        },
-      },
-      required: ["query"],
-      type: "object",
-    },
-    name: "lion_search",
-  },
-  {
-    description:
-      "Introspect observed column types, nested JSON payload fields, numeric bounds, row counts, and optional cursor-paginated samples for one relation or all relations.",
-    inputSchema: {
-      properties: {
-        branch: { type: "string" },
-        cursor: {
-          description:
-            "Zero-based pagination offset into the relation rows (default 0).",
-          type: "integer",
-        },
-        includeSamples: {
-          description:
-            "If true, include sampled tuples in the response (defaults to false to avoid leaking PII).",
-          type: "boolean",
-        },
-        limit: {
-          description:
-            "Maximum number of rows to sample per page (default 100).",
-          type: "integer",
-        },
-        relation: {
-          description:
-            "Optional relation name to describe; omit to summarize all declared relations.",
-          type: "string",
-        },
-      },
-      type: "object",
-    },
-    name: "lion_describe",
-  },
-  {
-    description:
-      "Pre-flight answerability check: grades how well the database ontology covers a natural-language question or list of required concepts, listing missing concepts and join paths.",
-    inputSchema: {
-      properties: {
-        branch: { type: "string" },
-        concepts: {
-          description: "Explicit list of required domain concepts.",
-          items: { type: "string" },
-          type: "array",
-        },
-        question: {
-          description: "Natural-language question to grade for coverage.",
-          type: "string",
-        },
-      },
-      type: "object",
-    },
-    name: "lion_answerable",
-  },
-  {
-    description:
-      "Compact the journal into a snapshot checkpoint and optionally garbage-collect unpinned obsolete WAL/manifest objects.",
-    inputSchema: {
-      properties: {
-        gc: {
-          description: "If true, also run object-store garbage collection.",
-          type: "boolean",
-        },
-      },
-      type: "object",
-    },
-    name: "lion_compact",
-  },
-  FACTS_SINCE_WRITTEN_TOOL,
-] as const;
+export type {
+  JsonRpcRequest,
+  JsonRpcResponse,
+  LionMcpOptions,
+  QuorumPeerConfig,
+} from "./mcp-protocol.ts";
 
 export const extractErrorInfo = (
   cause: Cause.Cause<unknown>
@@ -544,42 +199,6 @@ const createHttpQuorumTransport = (
     requestVote: (peerId, request) =>
       postJson<VoteResponse>(peerId, "/v1/quorum/vote", request),
   };
-};
-
-interface ProllyDiffItem {
-  readonly beforeForm?: unknown;
-  readonly confluent?: boolean;
-  readonly form: unknown;
-  readonly key: string;
-  readonly kind:
-    | "define"
-    | "fact"
-    | "invariant"
-    | "relation"
-    | "rule"
-    | "schema";
-  readonly relation?: string;
-}
-
-const prollyEntryKind = (
-  key: string
-): "define" | "fact" | "invariant" | "relation" | "rule" | "schema" => {
-  if (key.startsWith("4:fact:")) {
-    return "fact";
-  }
-  if (key.startsWith("0:rel:")) {
-    return "relation";
-  }
-  if (key.startsWith("1:schema:")) {
-    return "schema";
-  }
-  if (key.startsWith("2:def:")) {
-    return "define";
-  }
-  if (key.startsWith("3:rule:")) {
-    return "rule";
-  }
-  return "invariant";
 };
 
 const parseDiffValue = (raw: string): Effect.Effect<unknown, unknown> =>
@@ -2168,9 +1787,6 @@ export class LionRuntimeSession {
     }
   }
 }
-
-const optionalString = (value: unknown): string | undefined =>
-  typeof value === "string" ? value : undefined;
 
 const dispatchSyncTool = (
   session: LionRuntimeSession,

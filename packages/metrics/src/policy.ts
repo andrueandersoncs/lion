@@ -682,7 +682,7 @@ const collectCoreSourceData = (repoRoot: string) => {
 };
 
 const CLI_CMD_RE = /Command\.make\(\s*"([a-z][a-z0-9-]*)"/g;
-const MCP_TOOL_RE = /name:\s*"(lion_[a-z_]+)"/g;
+const MCP_TOOL_RE = /"?name"?:\s*"(lion_[a-z_]+)"/g;
 const HTTP_ROUTE_RE = /(?:case\s+|pathname\s*===\s*)"(\/v1\/[a-z0-9/-]+)"/g;
 const DATA_RELEASE_RE = /data-release="([^"]+)"/g;
 const DATA_CLI_RELEASE_RE = /data-cli-release="([^"]+)"/g;
@@ -789,7 +789,11 @@ const readIfExists = (filePath: string): string =>
 
 const collectDocsCoverageData = (repoRoot: string) => {
   const cliIndex = readIfExists(join(repoRoot, "packages/cli/src/index.ts"));
-  const cliMcp = readIfExists(join(repoRoot, "packages/cli/src/mcp.ts"));
+  const cliMcp = [
+    readIfExists(join(repoRoot, "packages/cli/src/mcp.ts")),
+    readIfExists(join(repoRoot, "packages/cli/src/mcp-protocol.ts")),
+    readIfExists(join(repoRoot, "packages/cli/src/citation-ingest.ts")),
+  ].join("\n");
   const cliServer = readIfExists(join(repoRoot, "packages/cli/src/server.ts"));
   const cliDoc = readIfExists(
     join(repoRoot, "docs-model/pages/reference/cli.json")

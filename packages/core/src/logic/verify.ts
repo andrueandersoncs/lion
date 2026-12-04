@@ -28,11 +28,11 @@ export const fnvHash = (text: string): string => {
   let h1 = 2_166_136_261;
   let h2 = 3_735_928_559;
   for (let i = 0; i < text.length; i += 1) {
-    (() => {
-  const ch = text.charCodeAt(i);
-  h1 = ((h1 * 131) + ch) % 4_294_967_291;
-  h2 = ((h2 * 137) + (ch + i)) % 4_294_967_279;
-})();
+    {
+      const ch = text.charCodeAt(i);
+      h1 = ((h1 * 131) + ch) % 4_294_967_291;
+      h2 = ((h2 * 137) + (ch + i)) % 4_294_967_279;
+    }
   }
   const p1 = (h1.toString(16)).padStart(8, "0");
   const p2 = (h2.toString(16)).padStart(8, "0");
@@ -55,19 +55,19 @@ const generateCandidates = (domains: readonly unknown[], limit: number): readonl
   const out = [] as Array<readonly unknown[]>;
   const cap = limit > 0 ? limit : 20;
   for (let i = 0; i < cap; i += 1) {
-    (() => {
-  const tuple = [] as unknown[];
-  let rem = i;
-  for (let d = 0; d < arity; d += 1) {
-    (() => {
-  const pool = pools[d] ?? SAMPLE_INTS;
-  const len = pool.length;
-  tuple.push(pool[(rem % len)]);
-  rem = Math.floor((rem / len));
-})();
-  }
-  return out.push(tuple);
-})();
+    {
+      const tuple = [] as unknown[];
+      let rem = i;
+      for (let d = 0; d < arity; d += 1) {
+        {
+          const pool = pools[d] ?? SAMPLE_INTS;
+          const len = pool.length;
+          tuple.push(pool[(rem % len)]);
+          rem = Math.floor((rem / len));
+        }
+      }
+      out.push(tuple);
+    }
   }
   return out;
 };
@@ -240,15 +240,15 @@ export const verifyReleaseCertificate = (certificate: unknown, artifactText?: st
   }
   let checked = 0;
   for (const entry of certificate.entries as readonly Record<string, unknown>[]) {
-    (() => {
-  checked += 1;
-  const eName = (typeof entry.name) === "string" ? entry.name : entry;
-  if ((entry.verdict === "proven") && (entry.proof !== undefined) && (entry.proof !== null)) {
-    if (!(verifyProof(entry.proof))) {
-      failures.push(`Kernel proof replay failed for ${eName}.`);
+    {
+      checked += 1;
+      const eName = (typeof entry.name) === "string" ? entry.name : entry;
+      if ((entry.verdict === "proven") && (entry.proof !== undefined) && (entry.proof !== null)) {
+        if (!(verifyProof(entry.proof))) {
+          failures.push(`Kernel proof replay failed for ${eName}.`);
+        }
+      }
     }
-  }
-})();
   }
   return { "valid": failures.length === 0, checked, failures };
 };

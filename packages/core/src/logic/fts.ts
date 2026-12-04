@@ -74,19 +74,19 @@ export const tokenizeText = (text: string): readonly string[] => {
   const norm = text.normalize("NFKC");
   const out: string[] = [];
   for (const m of norm.matchAll(TOKEN_RE)) {
-    (() => {
-  const tok = ((m[0] ?? "")).toLowerCase();
-  if (tok.length > 0) {
-    out.push(tok);
-    if (tok.includes("_")) {
-      for (const part of tok.split("_")) {
-        if (part.length > 0) {
-          out.push(part);
+    {
+      const tok = ((m[0] ?? "")).toLowerCase();
+      if (tok.length > 0) {
+        out.push(tok);
+        if (tok.includes("_")) {
+          for (const part of tok.split("_")) {
+            if (part.length > 0) {
+              out.push(part);
+            }
+          }
         }
       }
     }
-  }
-})();
   }
   return out;
 };
@@ -112,17 +112,17 @@ export const buildSnippet = (text: string, queryTerms: ReadonlySet<string>, radi
   let firstEnd = -1;
   const spans: { readonly end: number; readonly start: number; readonly text: string }[] = [];
   for (const m of text.matchAll(TOKEN_RE)) {
-    (() => {
-  const tok = m[0] ?? "";
-  const idx = m.index ?? 0;
-  if (tokenMatchesQuery(tok, queryTerms)) {
-    spans.push({ "end": (idx + tok.length), "start": idx, "text": tok });
-    if (firstStart === -1) {
-      firstStart = idx;
-      firstEnd = idx + tok.length;
+    {
+      const tok = m[0] ?? "";
+      const idx = m.index ?? 0;
+      if (tokenMatchesQuery(tok, queryTerms)) {
+        spans.push({ "end": (idx + tok.length), "start": idx, "text": tok });
+        if (firstStart === -1) {
+          firstStart = idx;
+          firstEnd = idx + tok.length;
+        }
+      }
     }
-  }
-})();
   }
   if (firstStart === -1) {
     return text.length > (2 * radius) ? `${text.slice(0, (2 * radius))}...` : text;
@@ -150,13 +150,13 @@ const tupleToRow = (relation: RelationInfo, tuple: Tuple): Record<string, unknow
   const row: Record<string, unknown> = {  };
   let i = 0;
   while (i < relation.columns.length) {
-    (() => {
-  const col = relation.columns[i];
-  if (col !== undefined) {
-    row[col] = tuple[i];
-  }
-  i += 1;
-})();
+    {
+      const col = relation.columns[i];
+      if (col !== undefined) {
+        row[col] = tuple[i];
+      }
+      i += 1;
+    }
   }
   return row;
 };
@@ -218,30 +218,30 @@ const getOrBuildIndex = (database: LogicDatabase, relationName: string, set: Tup
   const docs: IndexedDoc[] = [];
   const postings = new Map<string, Map<number, number>>();
   for (const tuple of set.values()) {
-    (() => {
-  const docId = docs.length;
-  const parts: string[] = [];
-  for (const colIdx of colIndices) {
-    (() => {
-  const piece = valueToIndexText(tuple[colIdx]);
-  if (piece.length > 0) {
-    parts.push(piece);
-  }
-})();
-  }
-  const primaryText = parts.join(" ");
-  docs.push({ "key": valueKey(tuple), primaryText, tuple });
-  for (const tok of tokenizeText(primaryText)) {
-    (() => {
-  let pm = postings.get(tok);
-  if (pm === undefined) {
-    pm = new Map<number, number>();
-    postings.set(tok, pm);
-  }
-  return pm.set(docId, ((pm.get(docId) ?? 0) + 1));
-})();
-  }
-})();
+    {
+      const docId = docs.length;
+      const parts: string[] = [];
+      for (const colIdx of colIndices) {
+        {
+          const piece = valueToIndexText(tuple[colIdx]);
+          if (piece.length > 0) {
+            parts.push(piece);
+          }
+        }
+      }
+      const primaryText = parts.join(" ");
+      docs.push({ "key": valueKey(tuple), primaryText, tuple });
+      for (const tok of tokenizeText(primaryText)) {
+        {
+          let pm = postings.get(tok);
+          if (pm === undefined) {
+            pm = new Map<number, number>();
+            postings.set(tok, pm);
+          }
+          pm.set(docId, ((pm.get(docId) ?? 0) + 1));
+        }
+      }
+    }
   }
   const built: CachedFtsIndex = { "docCount": docs.length, docs, postings, version };
   dbMap.set(cacheKey, built);
@@ -336,19 +336,87 @@ const recordPayloadShape = (val: unknown, prefix: string, depth: number, fieldTy
     return;
   }
   for (const [k, v] of Object.entries(val)) {
-    (() => {
-  const path = prefix === "" ? k : `${prefix}.${k}`;
-  let types = fieldTypes.get(path);
-  if (types === undefined) {
-    types = new Set<string>();
-    fieldTypes.set(path, types);
+    {
+      const path = prefix === "" ? k : `${prefix}.${k}`;
+      let types = fieldTypes.get(path);
+      if (types === undefined) {
+        types = new Set<string>();
+        fieldTypes.set(path, types);
+      }
+      types.add(valueKindOf(v));
+      if (isPlainObject(v) && (depth < 2)) {
+        recordPayloadShape(v, path, (depth + 1), fieldTypes);
+      }
+    }
   }
-  types.add(valueKindOf(v));
-  if (isPlainObject(v) && (depth < 2)) {
-    recordPayloadShape(v, path, (depth + 1), fieldTypes);
+};
+
+const recordTupleColumnStats = (tuple: Tuple, colCount: number, colTypes: Set<string>[], colPayloads: Map<string, Set<string>>[], colMins: (number | undefined)[], colMaxs: (number | undefined)[]): void => {
+  let j = 0;
+  while (j < colCount) {
+    {
+      const v = tuple[j];
+      const ts = colTypes[j];
+      if (ts !== undefined) {
+        ts.add(valueKindOf(v));
+      }
+      const pm = colPayloads[j];
+      if ((pm !== undefined) && isPlainObject(v)) {
+        recordPayloadShape(v, "", 0, pm);
+      }
+      if (((typeof v) === "number") && Number.isFinite(v)) {
+        const curMin = colMins[j];
+        const curMax = colMaxs[j];
+        if ((curMin === undefined) || (v < curMin)) {
+          colMins[j] = v;
+        }
+        if ((curMax === undefined) || (v > curMax)) {
+          colMaxs[j] = v;
+        }
+      }
+      j += 1;
+    }
   }
-})();
+};
+
+const summarizePayloadFieldMap = (pm: Map<string, Set<string>>): Readonly<Record<string, readonly string[]>> => {
+  const rec: Record<string, readonly string[]> = {  };
+  for (const fp of (Array.from(pm.keys())).sort()) {
+    {
+      const ft = pm.get(fp);
+      if (ft !== undefined) {
+        rec[fp] = (Array.from(ft)).sort();
+      }
+    }
   }
+  return rec;
+};
+
+const summarizeRelationColumns = (columns: readonly string[], colTypes: readonly Set<string>[], colPayloads: readonly Map<string, Set<string>>[], colMins: readonly (number | undefined)[], colMaxs: readonly (number | undefined)[]): { readonly numericBounds: Record<string, NumericBound>; readonly observedTypes: Record<string, readonly string[]>; readonly payloadFields: Record<string, Readonly<Record<string, readonly string[]>>> } => {
+  const observedTypes: Record<string, readonly string[]> = {  };
+  const payloadFields: Record<string, Readonly<Record<string, readonly string[]>>> = {  };
+  const numericBounds: Record<string, NumericBound> = {  };
+  let k = 0;
+  while (k < columns.length) {
+    {
+      const colName = columns[k];
+      if (colName !== undefined) {
+        const ts = colTypes[k];
+        observedTypes[colName] = ts === undefined ? [] : (Array.from(ts)).sort();
+        const pm = colPayloads[k];
+        if ((pm !== undefined) && (pm.size > 0)) {
+          payloadFields[colName] = summarizePayloadFieldMap(pm);
+        }
+        const mn = colMins[k];
+        const mx = colMaxs[k];
+        if ((mn !== undefined) && (mx !== undefined)) {
+          numericBounds[colName] = { "max": mx, "min": mn };
+        }
+      }
+      k += 1;
+    }
+  }
+  return { numericBounds, observedTypes, payloadFields };
 };
 
 const describeOneRelation = (database: LogicDatabase, relation: RelationInfo, options: DescribeRelationOptions): RelationDescription => {
@@ -366,86 +434,31 @@ const describeOneRelation = (database: LogicDatabase, relation: RelationInfo, op
   const colMaxs: (number | undefined)[] = [];
   let c = 0;
   while (c < relation.columns.length) {
-    (() => {
-  colTypes.push(new Set<string>());
-  colPayloads.push(new Map<string, Set<string>>());
-  colMins.push(undefined);
-  colMaxs.push(undefined);
-  c += 1;
-})();
+    {
+      colTypes.push(new Set<string>());
+      colPayloads.push(new Map<string, Set<string>>());
+      colMins.push(undefined);
+      colMaxs.push(undefined);
+      c += 1;
+    }
   }
   const samples: Record<string, unknown>[] = [];
   let idx = cursor;
   const end = cursor + sampledRows;
   while (idx < end) {
-    (() => {
-  const tuple = rows[idx];
-  if (tuple !== undefined) {
-    if (options.includeSamples === true) {
-      samples.push(tupleToRow(relation, tuple));
-    }
-    let j = 0;
-    while (j < relation.columns.length) {
-      (() => {
-  const v = tuple[j];
-  const ts = colTypes[j];
-  if (ts !== undefined) {
-    ts.add(valueKindOf(v));
-  }
-  const pm = colPayloads[j];
-  if ((pm !== undefined) && isPlainObject(v)) {
-    recordPayloadShape(v, "", 0, pm);
-  }
-  if (((typeof v) === "number") && Number.isFinite(v)) {
-    const curMin = colMins[j];
-    const curMax = colMaxs[j];
-    if ((curMin === undefined) || (v < curMin)) {
-      colMins[j] = v;
-    }
-    if ((curMax === undefined) || (v > curMax)) {
-      colMaxs[j] = v;
-    }
-  }
-  j += 1;
-})();
-    }
-  }
-  idx += 1;
-})();
-  }
-  const observedTypes: Record<string, readonly string[]> = {  };
-  const payloadFields: Record<string, Readonly<Record<string, readonly string[]>>> = {  };
-  const numericBounds: Record<string, NumericBound> = {  };
-  let k = 0;
-  while (k < relation.columns.length) {
-    (() => {
-  const colName = relation.columns[k];
-  if (colName !== undefined) {
-    const ts = colTypes[k];
-    observedTypes[colName] = ts === undefined ? [] : (Array.from(ts)).sort();
-    const pm = colPayloads[k];
-    if ((pm !== undefined) && (pm.size > 0)) {
-      const rec: Record<string, readonly string[]> = {  };
-      for (const fp of (Array.from(pm.keys())).sort()) {
-        (() => {
-  const ft = pm.get(fp);
-  if (ft !== undefined) {
-    rec[fp] = (Array.from(ft)).sort();
-  }
-})();
+    {
+      const tuple = rows[idx];
+      if (tuple !== undefined) {
+        if (options.includeSamples === true) {
+          samples.push(tupleToRow(relation, tuple));
+        }
+        recordTupleColumnStats(tuple, relation.columns.length, colTypes, colPayloads, colMins, colMaxs);
       }
-      payloadFields[colName] = rec;
-    }
-    const mn = colMins[k];
-    const mx = colMaxs[k];
-    if ((mn !== undefined) && (mx !== undefined)) {
-      numericBounds[colName] = { "max": mx, "min": mn };
+      idx += 1;
     }
   }
-  k += 1;
-})();
-  }
-  return { "columns": Array.from(relation.columns), cursor, ...((relation.fulltext === undefined ? {  } : { "fulltext": Array.from(relation.fulltext) })), nextCursor, numericBounds, observedTypes, payloadFields, "relation": relation.name, sampledRows, ...((options.includeSamples === true ? { samples } : {  })), totalRows, truncated };
+  const colStats = summarizeRelationColumns(relation.columns, colTypes, colPayloads, colMins, colMaxs);
+  return { "columns": Array.from(relation.columns), cursor, ...((relation.fulltext === undefined ? {  } : { "fulltext": Array.from(relation.fulltext) })), nextCursor, "numericBounds": colStats.numericBounds, "observedTypes": colStats.observedTypes, "payloadFields": colStats.payloadFields, "relation": relation.name, sampledRows, ...((options.includeSamples === true ? { samples } : {  })), totalRows, truncated };
 };
 
 /** Introspects observed types, nested JSON payload fields, numeric bounds, and optional sample rows for one relation or all declared relations, respecting the active database view (`db/filter`, `db/as-of`, `assuming`). */
@@ -455,12 +468,12 @@ export const describeRelation = (database: LogicDatabase, relationName?: string,
     const names = (Array.from(database.relations.keys())).sort();
     const out: RelationDescription[] = [];
     for (const n of names) {
-      (() => {
-  const rel = database.relations.get(n);
-  if (rel !== undefined) {
-    out.push(describeOneRelation(database, rel, options));
-  }
-})();
+      {
+        const rel = database.relations.get(n);
+        if (rel !== undefined) {
+          out.push(describeOneRelation(database, rel, options));
+        }
+      }
     }
     return out;
   }

@@ -1,0 +1,947 @@
+{
+  "module": "agent-runtime-helpers",
+  "target": "packages/agent/src/runtime-helpers.ts",
+  "tier": "compiled-module",
+  "description": "Pure zero-I/O data types, shell environment filtering, memory epoch snapshotting, context message enrichment, middle-truncation, and contract refinement program for @lionlang/agent.",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/sandbox",
+      "typeNames": ["ExecutionLimits"]
+    },
+    {
+      "from": "@lionlang/core/logic/journal",
+      "typeNames": ["JournalStore"]
+    },
+    {
+      "from": "./runtime-kernel.ts",
+      "names": ["estimateTokenCountFromLength"]
+    }
+  ],
+  "types": {
+    "AgentAutoCompactMode": "\"overflow_only\" | \"threshold\""
+  },
+  "interfaces": {
+    "AgentContextMessage": "{\n  readonly blocked?: boolean;\n  readonly content: string;\n  readonly encryptedReasoning?: string;\n  readonly role: string;\n  readonly seq: number;\n  readonly tokens: number;\n  readonly toolCallId?: string;\n  readonly toolCalls?: readonly AgentToolCall[];\n  readonly toolName?: string;\n}",
+    "AgentToolCall": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n}",
+    "AgentMemoryDecision": "{\n  readonly choice: string;\n  readonly id: string;\n  readonly topic: string;\n}",
+    "AgentMemoryNote": "{\n  readonly content: string;\n  readonly id: string;\n  readonly topic: string;\n}",
+    "AgentMemorySnapshot": "{\n  readonly decisions: readonly AgentMemoryDecision[];\n  readonly notes: readonly AgentMemoryNote[];\n}",
+    "AgentL0Entry": "{\n  readonly content: string;\n  readonly expiresAfterSeq: number | null;\n  readonly id: string;\n  readonly lastUsedSeq: number;\n  readonly sourceSeqs: readonly number[];\n  readonly topic: string;\n  readonly usageCount: number;\n}",
+    "ConsolidationCheckpoint": "{\n  readonly expected?: unknown;\n  readonly goal: unknown;\n  readonly id: string;\n}",
+    "ConsolidationVariant": "{\n  readonly id: string;\n  readonly program: unknown;\n}",
+    "ConsolidationVariantScore": "{\n  readonly applied: boolean;\n  readonly error?: string;\n  readonly heldOutErrors: number;\n  readonly heldOutPassed: number;\n  readonly id: string;\n  readonly rejectedRegression: boolean;\n  readonly trainErrors: number;\n  readonly trainPassed: number;\n}",
+    "ConsolidationResult": "{\n  readonly baselineHeldOutErrors: number;\n  readonly baselineTrainErrors: number;\n  readonly promoted: boolean;\n  readonly promotionError?: string;\n  readonly revision: number;\n  readonly scores: readonly ConsolidationVariantScore[];\n  readonly winnerId: string | null;\n}",
+    "AgentCodeletFact": "{\n  readonly codelet: string;\n  readonly content: string;\n  readonly priority: number;\n  readonly topic: string;\n  readonly turnSeq: number;\n}",
+    "CodeletReflexRequest": "{\n  readonly kind: string;\n  readonly priority: number;\n  readonly prompt: string;\n  readonly reflex: string;\n  readonly turnSeq: number;\n}",
+    "CodeletReflexResponse": "{\n  readonly content: string;\n  readonly topic?: string;\n}",
+    "AgentModelPricing": "{\n  readonly cachedInput: number;\n  readonly input: number;\n  readonly output: number;\n}",
+    "AgentResourceMeter": "{\n  readonly activeTokens: number;\n  readonly cacheHitPercent: number;\n  readonly contextWindow?: number;\n  readonly costUsd?: number;\n  readonly elapsedSeconds: number;\n  readonly totalCachedTokens: number;\n  readonly totalCompletionTokens: number;\n  readonly totalPromptTokens: number;\n  readonly totalReasoningTokens: number;\n  readonly turn: number;\n}",
+    "ShellEnvironmentPolicy": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}",
+    "ShellExecResult": "{\n  readonly durationMs: number;\n  readonly exitCode: number;\n  readonly killed: boolean;\n  readonly output: string;\n}",
+    "ContextCurationRequest": "{\n  readonly action: \"omit\" | \"replace\" | \"restore\";\n  readonly reason?: string;\n  readonly seqs: readonly number[];\n  readonly summary?: string;\n}",
+    "ContextCurationResult": "{\n  readonly action: \"omit\" | \"replace\" | \"restore\";\n  readonly activeTokens: number;\n  readonly error?: string;\n  readonly ok: boolean;\n  readonly revision: number;\n  readonly seqs: readonly number[];\n}",
+    "AgentModelRequest": "{\n  readonly codelets?: readonly AgentCodeletFact[];\n  readonly compactionSummary?: string;\n  readonly decisions: readonly AgentMemoryDecision[];\n  readonly evictedL0Count?: number;\n  readonly frozenMemory?: AgentMemorySnapshot;\n  readonly l0Entries?: readonly AgentL0Entry[];\n  readonly memoryDelta?: AgentMemorySnapshot;\n  readonly messages: readonly AgentContextMessage[];\n  readonly notes: readonly AgentMemoryNote[];\n  readonly resourceMeter?: AgentResourceMeter;\n  readonly turnSeq: number;\n}",
+    "AgentModelUsage": "{\n  readonly cachedTokens?: number;\n  readonly completionTokens?: number;\n  readonly promptTokens?: number;\n  readonly reasoningTokens?: number;\n}",
+    "AgentModelResponse": "{\n  readonly encryptedReasoning?: string;\n  readonly finishReason?: string;\n  readonly model?: string;\n  readonly reasoning?: string;\n  readonly text?: string;\n  readonly toolCalls?: readonly AgentToolCall[];\n  readonly usage?: AgentModelUsage;\n}",
+    "AgentUsageSummary": "{\n  readonly cachedTokens: number;\n  readonly calls: number;\n  readonly completionTokens: number;\n  readonly promptTokens: number;\n  readonly reasoningTokens: number;\n}",
+    "StoredToolRequestRow": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n  readonly turn_seq: number;\n}",
+    "StoredToolResultRow": "{\n  readonly call_id: string;\n  readonly content: string;\n  readonly seq: number;\n  readonly status: string;\n  readonly tool: string;\n}",
+    "StoredReasoningRow": "{\n  readonly format: string;\n  readonly trace: string;\n  readonly turn_seq: number;\n}",
+    "FrozenMemoryEpoch": "{\n  readonly cutoff: number;\n  readonly decisionKeys: ReadonlyMap<string, string>;\n  readonly noteKeys: ReadonlyMap<string, string>;\n  readonly snapshot: AgentMemorySnapshot;\n}",
+    "ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}",
+    "MiddleTruncateOptions": "{\n  readonly maxChars: number;\n  readonly onSpill?: (spillId: string, fullText: string) => void;\n  readonly spillId?: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "SENSITIVE_ENV_KEY_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)", "i"]
+    },
+    {
+      "name": "CORE_SHELL_ENV_KEYS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "HOME"],
+          ["quote", "LANG"],
+          ["quote", "LC_ALL"],
+          ["quote", "PATH"],
+          ["quote", "PWD"],
+          ["quote", "SHELL"],
+          ["quote", "TERM"],
+          ["quote", "TMPDIR"],
+          ["quote", "TZ"],
+          ["quote", "USER"]
+        ]
+      ]
+    },
+    {
+      "name": "DEFAULT_QUERY_LIMITS",
+      "export": true,
+      "type": "ExecutionLimits",
+      "runtimeOnly": true,
+      "value": ["quote", { "maxDurationMs": 2000, "maxSteps": 50000 }]
+    },
+    {
+      "name": "AGENT_CONTRACT_REFINEMENT_PROGRAM",
+      "export": true,
+      "doc": "Lion `proof/refines` program proving that the concrete 5-phase reactive harness (`idle`, `compacting`, `tooling`, `reflexing`, `inferring`) refines the abstract 2-state external Agent Contract (`ready <-> busy`) under stuttering.",
+      "type": "readonly unknown[]",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        [
+          "begin",
+          [
+            "define",
+            "harness_step",
+            [
+              "lambda",
+              ["s", "action"],
+              [
+                "cond",
+                [["boolean/and", ["=", "action", "receive_user_infer"], ["=", "s", "idle"]], "inferring"],
+                [["boolean/and", ["=", "action", "receive_user_reflex"], ["=", "s", "idle"]], "reflexing"],
+                [["boolean/and", ["=", "action", "receive_user_compact"], ["=", "s", "idle"]], "compacting"],
+                [["boolean/and", ["=", "action", "finish_compact"], ["=", "s", "compacting"]], "inferring"],
+                [["boolean/and", ["=", "action", "finish_compact_reflex"], ["=", "s", "compacting"]], "reflexing"],
+                [["boolean/and", ["=", "action", "finish_reflex_infer"], ["=", "s", "reflexing"]], "inferring"],
+                [["boolean/and", ["=", "action", "finish_reflex_compact"], ["=", "s", "reflexing"]], "compacting"],
+                [["boolean/and", ["=", "action", "transient_retry"], ["=", "s", "inferring"]], "inferring"],
+                [["boolean/and", ["=", "action", "request_tool"], ["=", "s", "inferring"]], "tooling"],
+                [["boolean/and", ["=", "action", "finish_tool_infer"], ["=", "s", "tooling"]], "inferring"],
+                [["boolean/and", ["=", "action", "finish_tool_compact"], ["=", "s", "tooling"]], "compacting"],
+                [["boolean/and", ["=", "action", "finish_curate"], ["=", "s", "tooling"]], "inferring"],
+                [["boolean/and", ["=", "action", "overflow_compact"], ["=", "s", "inferring"]], "compacting"],
+                [["boolean/and", ["=", "action", "finish_reply"], ["=", "s", "inferring"]], "idle"],
+                ["else", null]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "ref_proof",
+            [
+              "proof/refines",
+              {
+                "abstract": {
+                  "init": ["array/make", "ready"],
+                  "step": [
+                    "lambda",
+                    ["a1", "a2"],
+                    [
+                      "or",
+                      ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+                      ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]
+                    ]
+                  ]
+                },
+                "concrete": {
+                  "actions": [
+                    "array/make",
+                    "receive_user_infer",
+                    "receive_user_reflex",
+                    "receive_user_compact",
+                    "finish_compact",
+                    "finish_compact_reflex",
+                    "finish_reflex_infer",
+                    "finish_reflex_compact",
+                    "transient_retry",
+                    "request_tool",
+                    "finish_tool_infer",
+                    "finish_tool_compact",
+                    "finish_curate",
+                    "overflow_compact",
+                    "finish_reply"
+                  ],
+                  "init": ["array/make", "idle"],
+                  "step": "harness_step"
+                },
+                "map": [
+                  "lambda",
+                  ["s"],
+                  ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]
+                ]
+              }
+            ]
+          ],
+          {
+            "refines": ["object/get", "ref_proof", "refines"],
+            "valid": ["proof/valid?", "ref_proof"]
+          }
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseJsonIfString",
+      "export": true,
+      "doc": "Parses JSON strings into structured values while passing non-strings through unchanged.",
+      "params": [["input", "unknown"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["value/string?", "input"], ["as", [".call", ["global", "JSON"], "parse", "input"], "unknown"]],
+        ["else", "input"]
+      ]
+    },
+    {
+      "name": "estimateTokens",
+      "export": true,
+      "doc": "Rough deterministic token estimator (4 chars ~= 1 token, minimum 1).",
+      "params": [["text", "string"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": ["estimateTokenCountFromLength", [".", "text", "length"]]
+    },
+    {
+      "name": "normalizeMemoryPrefix",
+      "export": true,
+      "doc": "Normalizes a virtual memory-workspace directory prefix.",
+      "params": [["prefix", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["value/equals?", "prefix", ["quote", "."]],
+            ["value/equals?", "prefix", ["quote", ""]],
+            ["value/equals?", "prefix", ["quote", "/"]]
+          ],
+          ["return", ["quote", ""]]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [[".call", "prefix", "endsWith", ["quote", "/"]], "prefix"],
+            ["else", ["template", "prefix", ["quote", "/"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "listMemoryEntries",
+      "export": true,
+      "doc": "Lists sorted immediate child entries under a normalized prefix of an in-memory workspace map.",
+      "params": [
+        ["files", "ReadonlyMap<string, string>"],
+        ["prefix", "string"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "normalized", ["normalizeMemoryPrefix", "prefix"]],
+        ["define", "entries", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "key",
+          [".call", "files", "keys"],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "normalized", ["quote", ""]]],
+                ["not", [".call", "key", "startsWith", "normalized"]]
+              ],
+              ["continue"]
+            ],
+            ["define", "first", ["index", [".call", [".call", "key", "slice", [".", "normalized", "length"]], "split", ["quote", "/"]], 0]],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "first", ["undefined"]]],
+                ["not", ["value/equals?", "first", ["quote", ""]]]
+              ],
+              [".call", "entries", "add", "first"]
+            ]
+          ]
+        ],
+        ["return", [".call", ["array/make", ["spread", "entries"]], "sort"]]
+      ]
+    },
+    {
+      "name": "filterShellEnv",
+      "export": true,
+      "doc": "Filters environment variables for opt-in `shell-exec` subprocesses, stripping sensitive credential variables by default.",
+      "params": [
+        ["sourceEnv", "Readonly<Record<string, string | undefined>>"],
+        ["policy", "ShellEnvironmentPolicy", {}]
+      ],
+      "returns": "Record<string, string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "inherit", ["??", [".", "policy", "inherit"], ["quote", "all"]]],
+        ["define", "allow", ["new", "Set<string>", ["??", [".", "policy", "allowEnvKeys"], ["array/make"]]]],
+        ["define", "out", ["as", {}, "Record<string, string>"]],
+        [
+          "if",
+          ["not", ["value/equals?", "inherit", ["quote", "none"]]],
+          [
+            "for-of",
+            ["key", "value"],
+            [".call", ["global", "Object"], "entries", "sourceEnv"],
+            [
+              "begin",
+              ["if", ["value/equals?", "value", ["undefined"]], ["continue"]],
+              [
+                "if",
+                [
+                  "and",
+                  ["value/equals?", "inherit", ["quote", "core"]],
+                  ["not", [".call", "CORE_SHELL_ENV_KEYS", "has", "key"]],
+                  ["not", [".call", "allow", "has", "key"]]
+                ],
+                ["continue"]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [".call", "SENSITIVE_ENV_KEY_RE", "test", "key"],
+                  ["not", [".call", "allow", "has", "key"]]
+                ],
+                ["continue"]
+              ],
+              ["set-index!", "out", "key", "value"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["value/equals?", [".", "policy", "extraEnv"], ["undefined"]]],
+          [
+            "for-of",
+            ["key", "value"],
+            [".call", ["global", "Object"], "entries", [".", "policy", "extraEnv"]],
+            ["set-index!", "out", "key", "value"]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "isJournalStore",
+      "export": true,
+      "doc": "Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions.",
+      "params": [["value", "unknown"]],
+      "returns": "value is JournalStore",
+      "runtimeOnly": true,
+      "body": [
+        "and",
+        ["value/equals?", ["typeof", "value"], ["quote", "object"]],
+        ["not", ["value/equals?", "value", null]],
+        ["in-op", ["quote", "append"], "value"],
+        ["in-op", ["quote", "readRange"], "value"]
+      ]
+    },
+    {
+      "name": "isBlankReasoningReply",
+      "export": true,
+      "doc": "Returns true iff a model reply produced neither text nor tool calls while spending tokens on reasoning or hitting length limit.",
+      "params": [["res", "AgentModelResponse"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "hasText", ["and", ["value/string?", [".", "res", "text"]], ["number/greaterThan", [".", ["as", [".", "res", "text"], "string"], "length"], 0]]],
+        ["define", "hasTools", ["number/greaterThan", ["??", ["?.", [".", "res", "toolCalls"], "length"], 0], 0]],
+        ["if", ["or", "hasText", "hasTools"], ["return", false]],
+        [
+          "return",
+          [
+            "or",
+            ["value/equals?", [".", "res", "finishReason"], ["quote", "length"]],
+            ["value/string?", [".", "res", "reasoning"]],
+            ["value/string?", [".", "res", "encryptedReasoning"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeEpochMemory",
+      "export": true,
+      "doc": "Computes a prompt-cache-stable frozen memory snapshot and incremental delta relative to the active compaction epoch.",
+      "params": [
+        ["cutoff", "number"],
+        ["decisions", "readonly AgentMemoryDecision[]"],
+        ["notes", "readonly AgentMemoryNote[]"],
+        ["existing", "FrozenMemoryEpoch | undefined"]
+      ],
+      "returns": "{\n  readonly epoch: FrozenMemoryEpoch;\n  readonly frozenMemory: AgentMemorySnapshot;\n  readonly memoryDelta: AgentMemorySnapshot;\n}",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["value/equals?", "existing", ["undefined"]],
+            ["not", ["value/equals?", [".", "existing", "cutoff"], "cutoff"]]
+          ],
+          [
+            "begin",
+            ["define", "snapshot", ["as", { "decisions": "decisions", "notes": "notes" }, "AgentMemorySnapshot"]],
+            ["define", "decisionKeys", ["new", "Map<string, string>"]],
+            [
+              "for-of",
+              "d",
+              "decisions",
+              [".call", "decisionKeys", "set", [".", "d", "id"], ["template", [".", "d", "topic"], ["quote", "\u0000"], [".", "d", "choice"]]]
+            ],
+            ["define", "noteKeys", ["new", "Map<string, string>"]],
+            [
+              "for-of",
+              "n",
+              "notes",
+              [".call", "noteKeys", "set", [".", "n", "id"], ["template", [".", "n", "topic"], ["quote", "\u0000"], [".", "n", "content"]]]
+            ],
+            [
+              "define",
+              "epoch",
+              ["as", { "cutoff": "cutoff", "decisionKeys": "decisionKeys", "noteKeys": "noteKeys", "snapshot": "snapshot" }, "FrozenMemoryEpoch"]
+            ],
+            [
+              "return",
+              {
+                "epoch": "epoch",
+                "frozenMemory": "snapshot",
+                "memoryDelta": { "decisions": ["array/make"], "notes": ["array/make"] }
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "deltaDecisions",
+          [
+            ".call",
+            "decisions",
+            "filter",
+            [
+              "lambda",
+              ["d"],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [".call", [".", "existing", "decisionKeys"], "get", [".", "d", "id"]],
+                  ["template", [".", "d", "topic"], ["quote", "\u0000"], [".", "d", "choice"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "deltaNotes",
+          [
+            ".call",
+            "notes",
+            "filter",
+            [
+              "lambda",
+              ["n"],
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [".call", [".", "existing", "noteKeys"], "get", [".", "n", "id"]],
+                  ["template", [".", "n", "topic"], ["quote", "\u0000"], [".", "n", "content"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "epoch": "existing",
+            "frozenMemory": [".", "existing", "snapshot"],
+            "memoryDelta": { "decisions": "deltaDecisions", "notes": "deltaNotes" }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildContextIndex",
+      "export": true,
+      "doc": "Indexes stored tool requests, tool results, policy blocks, and encrypted reasoning traces for context message enrichment.",
+      "params": [
+        ["toolRequests", "readonly StoredToolRequestRow[]"],
+        ["toolResults", "readonly StoredToolResultRow[]"],
+        ["unsafeTools", "readonly { readonly id: string; readonly reason: string }[]"],
+        ["reasoningRows", "readonly StoredReasoningRow[]"]
+      ],
+      "returns": "ContextIndex",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "resultBySeq", ["new", "Map<number, StoredToolResultRow>"]],
+        ["define", "repliedCallIds", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "r",
+          "toolResults",
+          [
+            "begin",
+            [".call", "resultBySeq", "set", [".", "r", "seq"], "r"],
+            [".call", "repliedCallIds", "add", [".", "r", "call_id"]]
+          ]
+        ],
+        ["define", "encryptedByTurn", ["new", "Map<number, string>"]],
+        [
+          "for-of",
+          "r",
+          "reasoningRows",
+          [
+            "if",
+            ["value/equals?", [".", "r", "format"], ["quote", "encrypted"]],
+            [".call", "encryptedByTurn", "set", [".", "r", "turn_seq"], [".", "r", "trace"]]
+          ]
+        ],
+        ["define", "reqsByTurn", ["new", "Map<number, StoredToolRequestRow[]>"]],
+        [
+          "for-of",
+          "req",
+          "toolRequests",
+          [
+            "begin",
+            ["define", "list", ["??", [".call", "reqsByTurn", "get", [".", "req", "turn_seq"]], ["as", ["array/make"], "StoredToolRequestRow[]"]]],
+            [".call", "list", "push", "req"],
+            [".call", "reqsByTurn", "set", [".", "req", "turn_seq"], "list"]
+          ]
+        ],
+        ["define", "unsafeById", ["new", "Map<string, string>"]],
+        [
+          "for-of",
+          "u",
+          "unsafeTools",
+          [".call", "unsafeById", "set", [".", "u", "id"], [".", "u", "reason"]]
+        ],
+        [
+          "return",
+          {
+            "encryptedByTurn": "encryptedByTurn",
+            "repliedCallIds": "repliedCallIds",
+            "reqsByTurn": "reqsByTurn",
+            "resultBySeq": "resultBySeq",
+            "unsafeById": "unsafeById"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "toAgentToolCalls",
+      "export": false,
+      "params": [["reqs", "readonly StoredToolRequestRow[]"]],
+      "returns": "readonly AgentToolCall[]",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        "reqs",
+        "map",
+        [
+          "lambda",
+          ["r"],
+          { "args": [".", "r", "args"], "id": [".", "r", "id"], "tool": [".", "r", "tool"] }
+        ]
+      ]
+    },
+    {
+      "name": "collectBlockedReplies",
+      "export": true,
+      "doc": "Synthesizes paired policy-blocked tool result messages for unsafe tool requests lacking a stored result.",
+      "params": [
+        ["turnReqs", "readonly StoredToolRequestRow[]"],
+        ["repliedCallIds", "ReadonlySet<string>"],
+        ["unsafeById", "ReadonlyMap<string, string>"]
+      ],
+      "returns": "AgentContextMessage[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "blocked", ["as", ["array/make"], "AgentContextMessage[]"]],
+        [
+          "for-of",
+          "r",
+          "turnReqs",
+          [
+            "begin",
+            ["if", [".call", "repliedCallIds", "has", [".", "r", "id"]], ["continue"]],
+            ["define", "reason", [".call", "unsafeById", "get", [".", "r", "id"]]],
+            ["if", ["value/equals?", "reason", ["undefined"]], ["continue"]],
+            [
+              ".call",
+              "blocked",
+              "push",
+              {
+                "blocked": true,
+                "content": [".call", ["global", "JSON"], "stringify", { "blocked": true, "ok": false, "reason": "reason" }],
+                "role": ["quote", "tool"],
+                "seq": [".", "r", "turn_seq"],
+                "tokens": 0,
+                "toolCallId": [".", "r", "id"],
+                "toolName": [".", "r", "tool"]
+              }
+            ]
+          ]
+        ],
+        ["return", "blocked"]
+      ]
+    },
+    {
+      "name": "queueBlockedForTurn",
+      "export": false,
+      "params": [
+        ["turnSeq", "number"],
+        ["reqs", "readonly StoredToolRequestRow[]"],
+        ["index", "ContextIndex"],
+        ["pending", "Map<number, AgentContextMessage[]>"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "blocked", ["collectBlockedReplies", "reqs", [".", "index", "repliedCallIds"], [".", "index", "unsafeById"]]],
+        ["if", ["number/greaterThan", [".", "blocked", "length"], 0], [".call", "pending", "set", "turnSeq", "blocked"]]
+      ]
+    },
+    {
+      "name": "flushAllBlocked",
+      "export": false,
+      "params": [
+        ["pending", "Map<number, AgentContextMessage[]>"],
+        ["out", "AgentContextMessage[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "for-of",
+        ["turnSeq", "blocked"],
+        ["array/make", ["spread", [".call", "pending", "entries"]]],
+        [
+          "begin",
+          [".call", "out", "push", ["spread", "blocked"]],
+          [".call", "pending", "delete", "turnSeq"]
+        ]
+      ]
+    },
+    {
+      "name": "enrichNonToolMessage",
+      "export": false,
+      "params": [
+        ["msg", "AgentContextMessage"],
+        ["prevMsg", "AgentContextMessage | undefined"],
+        ["nextMsg", "AgentContextMessage | undefined"],
+        ["index", "ContextIndex"],
+        ["emittedToolTurns", "Set<number>"],
+        ["pendingBlocked", "Map<number, AgentContextMessage[]>"],
+        ["out", "AgentContextMessage[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "prevTrace",
+          [
+            "cond",
+            [
+              ["and", ["value/equals?", [".", "msg", "role"], ["quote", "assistant"]], ["not", ["value/equals?", "prevMsg", ["undefined"]]]],
+              [".call", [".", "index", "encryptedByTurn"], "get", [".", "prevMsg", "seq"]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "define",
+          "prevReqs",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["value/equals?", [".", "msg", "role"], ["quote", "assistant"]],
+                ["not", ["value/equals?", "prevMsg", ["undefined"]]],
+                ["not", [".call", "emittedToolTurns", "has", [".", "prevMsg", "seq"]]]
+              ],
+              [".call", [".", "index", "reqsByTurn"], "get", [".", "prevMsg", "seq"]]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["value/equals?", "prevReqs", ["undefined"]]],
+            ["not", ["value/equals?", "prevMsg", ["undefined"]]]
+          ],
+          [
+            "begin",
+            [".call", "emittedToolTurns", "add", [".", "prevMsg", "seq"]],
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "object/spread",
+                ["...", "msg"],
+                ["when", ["not", ["value/equals?", "prevTrace", ["undefined"]]], "encryptedReasoning", "prevTrace"],
+                ["kv", "toolCalls", ["toAgentToolCalls", "prevReqs"]]
+              ]
+            ],
+            ["queueBlockedForTurn", [".", "prevMsg", "seq"], "prevReqs", "index", "pendingBlocked"],
+            ["return"]
+          ]
+        ],
+        [
+          ".call",
+          "out",
+          "push",
+          [
+            "object/spread",
+            ["...", "msg"],
+            ["when", ["not", ["value/equals?", "prevTrace", ["undefined"]]], "encryptedReasoning", "prevTrace"]
+          ]
+        ],
+        ["define", "turnReqs", [".call", [".", "index", "reqsByTurn"], "get", [".", "msg", "seq"]]],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["value/equals?", "turnReqs", ["undefined"]]],
+            ["not", [".call", "emittedToolTurns", "has", [".", "msg", "seq"]]],
+            ["not", ["value/equals?", ["?.", "nextMsg", "role"], ["quote", "assistant"]]]
+          ],
+          [
+            "begin",
+            [".call", "emittedToolTurns", "add", [".", "msg", "seq"]],
+            ["define", "trace", [".call", [".", "index", "encryptedByTurn"], "get", [".", "msg", "seq"]]],
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "object/spread",
+                ["kv", "content", ["quote", ""]],
+                ["when", ["not", ["value/equals?", "trace", ["undefined"]]], "encryptedReasoning", "trace"],
+                ["kv", "role", ["quote", "assistant"]],
+                ["kv", "seq", [".", "msg", "seq"]],
+                ["kv", "tokens", 0],
+                ["kv", "toolCalls", ["toAgentToolCalls", "turnReqs"]]
+              ]
+            ],
+            ["queueBlockedForTurn", [".", "msg", "seq"], "turnReqs", "index", "pendingBlocked"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "enrichContextMessages",
+      "export": true,
+      "doc": "Attaches paired tool_calls, tool_result metadata, synthetic policy denials, and encrypted reasoning traces to active context messages.",
+      "params": [
+        ["rawMessages", "readonly AgentContextMessage[]"],
+        ["toolRequests", "readonly StoredToolRequestRow[]"],
+        ["toolResults", "readonly StoredToolResultRow[]"],
+        ["unsafeTools", "readonly { readonly id: string; readonly reason: string }[]"],
+        ["reasoningRows", "readonly StoredReasoningRow[]"]
+      ],
+      "returns": "readonly AgentContextMessage[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "index", ["buildContextIndex", "toolRequests", "toolResults", "unsafeTools", "reasoningRows"]],
+        ["define", "out", ["as", ["array/make"], "AgentContextMessage[]"]],
+        ["define", "emittedToolTurns", ["new", "Set<number>"]],
+        ["define", "pendingBlocked", ["new", "Map<number, AgentContextMessage[]>"]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "rawMessages", "length"],
+          [
+            "begin",
+            ["define", "msg", ["index", "rawMessages", "i"]],
+            ["if", ["value/equals?", "msg", ["undefined"]], ["continue"]],
+            ["define", "nextMsg", ["index", "rawMessages", ["number/add", "i", 1]]],
+            [
+              "if",
+              ["value/equals?", [".", "msg", "role"], ["quote", "tool"]],
+              [
+                "begin",
+                ["define", "tr", [".call", [".", "index", "resultBySeq"], "get", [".", "msg", "seq"]]],
+                [
+                  ".call",
+                  "out",
+                  "push",
+                  [
+                    "object/spread",
+                    ["...", "msg"],
+                    ["when", ["not", ["value/equals?", "tr", ["undefined"]]], "toolCallId", ["?.", "tr", "call_id"]],
+                    ["when", ["not", ["value/equals?", "tr", ["undefined"]]], "toolName", ["?.", "tr", "tool"]]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "nextMsg", ["undefined"]],
+                    ["not", ["value/equals?", [".", "nextMsg", "role"], ["quote", "tool"]]]
+                  ],
+                  ["flushAllBlocked", "pendingBlocked", "out"]
+                ],
+                ["continue"]
+              ]
+            ],
+            ["flushAllBlocked", "pendingBlocked", "out"],
+            ["enrichNonToolMessage", "msg", ["index", "rawMessages", ["number/subtract", "i", 1]], "nextMsg", "index", "emittedToolTurns", "pendingBlocked", "out"]
+          ]
+        ],
+        ["flushAllBlocked", "pendingBlocked", "out"],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "truncateMiddleWithSpill",
+      "export": true,
+      "doc": "Uniform head+tail middle truncation preserving both leading context and trailing exit codes/diagnostics, with an optional lossless spill callback.",
+      "params": [
+        ["value", "unknown"],
+        ["options", "MiddleTruncateOptions"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "maxChars", [".call", ["global", "Math"], "max", 16, [".call", ["global", "Math"], "floor", [".", "options", "maxChars"]]]],
+        [
+          "define",
+          "serialized",
+          [
+            "cond",
+            [["value/string?", "value"], "value"],
+            ["else", [".call", ["global", "JSON"], "stringify", ["??", "value", null]]]
+          ]
+        ],
+        ["if", ["number/lessThanOrEqualTo", [".", "serialized", "length"], "maxChars"], ["return", "value"]],
+        ["define", "spillId", [".", "options", "spillId"]],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["value/equals?", "spillId", ["undefined"]]],
+            ["not", ["value/equals?", [".", "options", "onSpill"], ["undefined"]]]
+          ],
+          [".call", "options", "onSpill", "spillId", "serialized"]
+        ],
+        [
+          "define",
+          "spillRef",
+          [
+            "cond",
+            [["value/equals?", "spillId", ["undefined"]], ["quote", ""]],
+            ["else", ["template", ["quote", "; full output in tool_output_spill(\""], "spillId", ["quote", "\")"]]]
+          ]
+        ],
+        [
+          "define",
+          "makeTextPreview",
+          [
+            "lambda",
+            [["keepBudget", "number"]],
+            [
+              "begin",
+              ["define", "budget", [".call", ["global", "Math"], "max", 0, "keepBudget"]],
+              ["define", "headLen", [".call", ["global", "Math"], "ceil", ["number/divide", "budget", 2]]],
+              ["define", "tailLen", [".call", ["global", "Math"], "floor", ["number/divide", "budget", 2]]],
+              ["define", "removed", [".call", ["global", "Math"], "max", 0, ["number/subtract", ["number/subtract", [".", "serialized", "length"], "headLen"], "tailLen"]]],
+              ["define", "marker", ["template", ["quote", "\n…["], "removed", ["quote", " chars truncated"], "spillRef", ["quote", "]…\n"]]],
+              ["if", ["value/equals?", "budget", 0], ["return", [".call", "marker", "slice", 0, "maxChars"]]],
+              ["return", ["template", [".call", "serialized", "slice", 0, "headLen"], "marker", [".call", "serialized", "slice", ["number/subtract", [".", "serialized", "length"], "tailLen"]]]]
+            ],
+            "string"
+          ]
+        ],
+        [
+          "if",
+          ["value/string?", "value"],
+          [
+            "begin",
+            ["let", "lo", 0],
+            ["let", "hi", [".call", ["global", "Math"], "max", 0, "maxChars"]],
+            [
+              "while",
+              ["number/lessThan", "lo", "hi"],
+              [
+                "begin",
+                ["define", "mid", [".call", ["global", "Math"], "ceil", ["number/divide", ["number/add", "lo", "hi"], 2]]],
+                [
+                  "if",
+                  ["number/lessThanOrEqualTo", [".", ["makeTextPreview", "mid"], "length"], "maxChars"],
+                  ["set!", "lo", "mid"],
+                  ["set!", "hi", ["number/subtract", "mid", 1]]
+                ]
+              ]
+            ],
+            ["return", ["makeTextPreview", "lo"]]
+          ]
+        ],
+        [
+          "define",
+          "makeEnvelope",
+          [
+            "lambda",
+            [["keepBudget", "number"]],
+            [
+              "object/spread",
+              ["kv", "maxChars", "maxChars"],
+              ["kv", "originalChars", [".", "serialized", "length"]],
+              ["kv", "preview", ["makeTextPreview", "keepBudget"]],
+              ["when", ["not", ["value/equals?", "spillId", ["undefined"]]], "spillId", "spillId"],
+              ["kv", "truncated", true]
+            ]
+          ]
+        ],
+        ["let", "hi", [".call", ["global", "Math"], "max", 0, "maxChars"]],
+        ["let", "lo", 0],
+        [
+          "while",
+          ["number/lessThan", "lo", "hi"],
+          [
+            "begin",
+            ["define", "mid", [".call", ["global", "Math"], "ceil", ["number/divide", ["number/add", "lo", "hi"], 2]]],
+            [
+              "if",
+              ["number/lessThanOrEqualTo", [".", [".call", ["global", "JSON"], "stringify", ["makeEnvelope", "mid"]], "length"], "maxChars"],
+              ["set!", "lo", "mid"],
+              ["set!", "hi", ["number/subtract", "mid", 1]]
+            ]
+          ]
+        ],
+        ["return", ["makeEnvelope", "lo"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

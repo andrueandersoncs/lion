@@ -12,6 +12,7 @@ interface WalkContext {
   readonly arities: ReadonlyMap<string, ArityRange>;
   readonly declaredNames: ReadonlySet<string>;
   readonly errors: string[];
+  readonly inConst: boolean;
   readonly where: string;
 }
 
@@ -19,7 +20,7 @@ export type ArityRange = readonly [number, number];
 
 type SpecialWalker = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean) => void;
 
-export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!=": "use [\"not\", [\"=\", a, b]]", "!==": "use [\"not\", [\"=\", a, b]]", "&&": "use [\"and\", ...]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", "array/append": "use [\"array/concat\", a, b]", "array/contains?": "use [\"array/includes?\", arr, item]", "array/get": "use [\"index\", arr, i] or [\"array/at\", arr, i]", "array/len": "use [\"array/length\", arr]", "array/pop": "use [\"array/pop!\", arr]", "array/push": "use [\"array/push!\", arr, item]", "array/set": "use [\"array/set!\", arr, i, value]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "map/clear": "use [\"map/clear!\", m]", "map/delete": "use [\"map/delete!\", m, k]", "map/has": "use [\"map/has?\", m, k]", "map/set": "use [\"map/set!\", m, k, v]", "number/div": "use [\"number/divide\", a, b]", "number/eq": "use [\"number/equals?\", a, b]", "number/gt": "use [\"number/greaterThan\", a, b]", "number/gte": "use [\"number/greaterThanOrEqualTo\", a, b]", "number/lt": "use [\"number/lessThan\", a, b]", "number/lte": "use [\"number/lessThanOrEqualTo\", a, b]", "number/minus": "use [\"number/subtract\", a, b]", "number/mul": "use [\"number/multiply\", a, b]", "number/plus": "use [\"number/add\", a, b]", "object/has": "use [\"object/has?\", obj, k]", "set/add": "use [\"set/add!\", s, v]", "set/delete": "use [\"set/delete!\", s, v]", "set/has": "use [\"set/has?\", s, v]", "string/append": "use [\"string/concat\", a, b]", "string/contains?": "use [\"string/includes\", s, sub]", "string/ends-with?": "use [\"string/endsWith\", s, suffix]", "string/len": "use [\"string/length\", s]", "string/starts-with?": "use [\"string/startsWith\", s, prefix]", "string/substr": "use [\"string/slice\", s, start, end]", "string/substring": "use [\"string/slice\", s, start, end]", "value/eq?": "use [\"value/equals?\", a, b]", "value/not-equals?": "use [\"not\", [\"value/equals?\", a, b]]", "||": "use [\"or\", ...]" };
+export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!=": "use [\"not\", [\"=\", a, b]]", "!==": "use [\"not\", [\"=\", a, b]]", "&&": "use [\"and\", ...]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", "array/append": "use [\"array/concat\", a, b]", "array/contains?": "use [\"array/includes?\", arr, item]", "array/get": "use [\"index\", arr, i] or [\"array/at\", arr, i]", "array/len": "use [\"array/length\", arr]", "array/pop": "use [\"array/pop!\", arr]", "array/push": "use [\"array/push!\", arr, item]", "array/set": "use [\"array/set!\", arr, i, value]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "define-mut": "use [\"let\", name, value]", "for-each": "use [\"for-of\", item, iterable, body]", "is-array": "use [\"value/array?\", x] or [\".call\", [\"global\", \"Array\"], \"isArray\", x]", "map/clear": "use [\"map/clear!\", m]", "map/delete": "use [\"map/delete!\", m, k]", "map/has": "use [\"map/has?\", m, k]", "map/set": "use [\"map/set!\", m, k, v]", "mut": "use [\"let\", name, value]", "not-equals": "use [\"not\", [\"value/equals?\", a, b]]", "number/div": "use [\"number/divide\", a, b]", "number/eq": "use [\"number/equals?\", a, b]", "number/gt": "use [\"number/greaterThan\", a, b]", "number/gte": "use [\"number/greaterThanOrEqualTo\", a, b]", "number/lt": "use [\"number/lessThan\", a, b]", "number/lte": "use [\"number/lessThanOrEqualTo\", a, b]", "number/minus": "use [\"number/subtract\", a, b]", "number/mul": "use [\"number/multiply\", a, b]", "number/neg": "use [\"number/negate\", x] or [\"number/subtract\", 0, x]", "number/plus": "use [\"number/add\", a, b]", "object/has": "use [\"object/has?\", obj, k]", "set": "use [\"set!\", name, value]", "set/add": "use [\"set/add!\", s, v]", "set/delete": "use [\"set/delete!\", s, v]", "set/has": "use [\"set/has?\", s, v]", "string/append": "use [\"string/concat\", a, b]", "string/contains?": "use [\"string/includes\", s, sub]", "string/ends-with?": "use [\"string/endsWith\", s, suffix]", "string/len": "use [\"string/length\", s]", "string/starts-with?": "use [\"string/startsWith\", s, prefix]", "string/substr": "use [\"string/slice\", s, start, end]", "string/substring": "use [\"string/slice\", s, start, end]", "ts/in": "use [\"in-op\", key, obj] or [\"object/has?\", obj, key]", "ts/instanceof": "use [\"instanceof\", value, Ctor]", "ts/new": "use [\"new\", Ctor, ...]", "ts/return": "use [\"return\", value]", "ts/throw": "use [\"throw\", err]", "ts/typeof": "use [\"typeof\", x] or [\"value/string?\", x] / [\"value/number?\", x] / [\"value/boolean?\", x]", "ts/void": "use [\"undefined\"]", "value/eq?": "use [\"value/equals?\", a, b]", "value/not-equals?": "use [\"not\", [\"value/equals?\", a, b]]", "||": "use [\"or\", ...]" };
 
 export const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = { "Array": "use [\"ts/call\", [\"global\", \"Array\"], ...]", "BigInt": "use [\"ts/call\", [\"global\", \"BigInt\"], ...]", "Boolean": "use [\"ts/call\", [\"global\", \"Boolean\"], ...]", "Date": "use [\"new\", \"Date\", ...] or [\"ts/call\", [\"global\", \"Date\"], ...]", "Error": "use [\"new\", \"Error\", ...] or [\"ts/call\", [\"global\", \"Error\"], ...]", "JSON": "use [\".call\", [\"global\", \"JSON\"], ...]", "Map": "use [\"new\", \"Map\", ...]", "Math": "use [\".call\", [\"global\", \"Math\"], ...]", "Number": "use [\"ts/call\", [\"global\", \"Number\"], ...]", "Object": "use [\"ts/call\", [\"global\", \"Object\"], ...]", "Promise": "use [\"new\", \"Promise\", ...] or [\".call\", [\"global\", \"Promise\"], ...]", "RangeError": "use [\"new\", \"RangeError\", ...]", "RegExp": "use [\"new\", \"RegExp\", ...] or [\"regex\", pattern, flags]", "Set": "use [\"new\", \"Set\", ...]", "String": "use [\"ts/call\", [\"global\", \"String\"], ...]", "Symbol": "use [\"ts/call\", [\"global\", \"Symbol\"], ...]", "TextDecoder": "use [\"new\", \"TextDecoder\", ...]", "TextEncoder": "use [\"new\", \"TextEncoder\", ...]", "TypeError": "use [\"new\", \"TypeError\", ...]", "Uint8Array": "use [\"new\", \"Uint8Array\", ...]", "WeakMap": "use [\"new\", \"WeakMap\", ...]", "WeakSet": "use [\"new\", \"WeakSet\", ...]" };
 
@@ -54,6 +55,12 @@ const IMPORT_ALIAS_SPLIT_REGEX: RegExp = /\s+as\s+/;
 const SKIP_SPEC_HEADS: ReadonlySet<string> = new Set(["global", "null", "quote", "raw", "regex", "ts/bigint", "undefined"]);
 
 const FUNCTION_BOUNDARY_HEADS: ReadonlySet<string> = new Set(["effect/gen", "effect/gen-self", "lambda", "ts/async-lambda", "ts/fn", "ts/gen"]);
+
+export const HYPHENATED_SPEC_HEADS: readonly string[] = ["define-destr", "for-of", "for-range", "in-op", "let-decl", "let-destr", "set-index!", "set-prop!"];
+
+const HYPHENATED_SPEC_HEAD_SET: ReadonlySet<string> = new Set(HYPHENATED_SPEC_HEADS);
+
+const CONSTANT_BUILTIN_HEADS: ReadonlySet<string> = new Set([...(SUPPORTED_SPEC_OPERATORS), ".", "?. ", "?.", ".call", "?.call", "index", "as", "typeof", "instanceof", "void", "delete", "spread", "...", "??", "?", "and", "or", "not", "+", "-", "*", "/", "%", "=", "<", "<=", ">", ">=", "in-op", "kv", "prop", "obj", "record", "template", "global", "new", "cond", "else", "begin", "quote", "regex", "undefined", "null", "lambda", "ts/fn", "ts/gen", "ts/async-lambda", "yield", "yield*", "await", "return"]);
 
 const CONTROL_FLOW_HEADS: ReadonlySet<string> = new Set(["break", "continue", "return"]);
 
@@ -353,23 +360,19 @@ const findDirectControlFlow = (expr: unknown): string | undefined => {
   return undefined;
 };
 
-const checkNestedBeginInStmtPosition = (items: readonly unknown[], ctx: WalkContext): void => {
-  for (const item of items) {
+const walkBeginForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean): void => {
+  if (!(inStmtPos)) {
     {
-      if (Array.isArray(item) && (item[0] === "begin")) {
-        {
-          const flow = findDirectControlFlow(item);
-          if (flow !== undefined) {
-            ctx.errors.push(`${ctx.where}: nested ["begin", ...] in statement position compiles as an IIFE and captures/breaks "${flow}" (use ["block", ...] or pass statements directly)`);
-          }
-        }
+      const flow = findDirectControlFlow(expr);
+      if (flow !== undefined) {
+        ctx.errors.push(`${ctx.where}: expression-position ["begin", ...] compiles as an IIFE and captures/breaks "${flow}" (move into statement position or return a final expression instead)`);
       }
     }
   }
+  walkSequential(expr.slice(1), shadowed, ctx);
 };
 
 const walkSequential = (items: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
-  checkNestedBeginInStmtPosition(items, ctx);
   let current = shadowed;
   for (const item of items) {
     {
@@ -431,7 +434,8 @@ const walkSlice = (items: readonly unknown[], start: number, shadowed: ReadonlyS
 const walkLambdaForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   const rawParams = Array.isArray(expr[1]) ? (expr[1] as readonly unknown[]) : [];
   const paramNames = rawParams.flatMap(extractBoundNames);
-  walkSpecExpr(expr[2], withBindings(shadowed, paramNames), ctx, true);
+  const fnCtx = ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx;
+  walkSpecExpr(expr[2], withBindings(shadowed, paramNames), fnCtx, true);
 };
 
 const walkAsForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
@@ -531,11 +535,25 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
     ctx.errors.push(`${ctx.where}: JS reserved keyword "${head}" cannot be called as a Lion spec head (${JS_RESERVED_KEYWORD_HINTS[head]})`);
   } else if (Object.hasOwn(BARE_GLOBAL_HINTS, head) && unshadowed) {
     ctx.errors.push(`${ctx.where}: bare JS global "${head}" cannot be called directly in a Lion spec (${BARE_GLOBAL_HINTS[head]})`);
+  } else if (head.startsWith("global/") && unshadowed) {
+    {
+      const globalName = head.slice(7);
+      const globalHint = BARE_GLOBAL_HINTS[globalName] ?? `use ["ts/call", ["global", "${globalName}"], ...] or [".call", ["global", "${globalName}"], ...]`;
+      ctx.errors.push(`${ctx.where}: invalid Lion spec operator "${head}" (${globalHint})`);
+    }
   } else if (head.includes("/") && !(SUPPORTED_SPEC_OPERATOR_SET.has(head)) && unshadowed) {
     {
       const suggestion = nearestNameInSorted(head, SUPPORTED_SPEC_OPERATORS, 4);
       ctx.errors.push(formatUnknownSpecOperatorError(ctx.where, head, suggestion));
     }
+  } else if (head.includes("-") && !(head.includes("/")) && (head !== "-") && !(HYPHENATED_SPEC_HEAD_SET.has(head)) && unshadowed) {
+    {
+      const hyphenSuggestion = nearestNameInSorted(head, HYPHENATED_SPEC_HEADS, 4);
+      const hyphenSuffix = hyphenSuggestion !== null ? ` (did you mean "${hyphenSuggestion}"? JS identifiers cannot contain "-")` : " (JS identifiers cannot contain \"-\"; run `bun run extract --forms` to list valid Lion spec forms)";
+      ctx.errors.push(`${ctx.where}: unknown hyphenated Lion spec form "${head}"${hyphenSuffix}`);
+    }
+  } else if (ctx.inConst && unshadowed && !(CONSTANT_BUILTIN_HEADS.has(head))) {
+    ctx.errors.push(`${ctx.where}: raw array literal starting with "${head}" inside a constant compiles as a function call (wrap static data in ["quote", ...] or use ["array/make", ...])`);
   }
   if ((head === "ts/call") && ((typeof expr[1]) === "string")) {
     checkCallArity((expr[1] as string), expr.slice(2), shadowed, ctx);
@@ -600,12 +618,12 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
   for (const fn of spec.functions ?? []) {
     {
       const paramNames = fn.params.flatMap(extractBoundNames);
-      walkSpecExpr(fn.body, new Set<string>(paramNames), { arities, declaredNames, errors, "where": `function ${fn.name}` }, true);
+      walkSpecExpr(fn.body, new Set<string>(paramNames), { arities, declaredNames, errors, "inConst": false, "where": `function ${fn.name}` }, true);
     }
   }
   for (const c of spec.constants ?? []) {
     {
-      walkSpecExpr(c.value, new Set<string>(), { arities, declaredNames, errors, "where": `constant ${c.name}` }, false);
+      walkSpecExpr(c.value, new Set<string>(), { arities, declaredNames, errors, "inConst": true, "where": `constant ${c.name}` }, false);
     }
   }
   for (const cls of spec.classes ?? []) {
@@ -613,14 +631,14 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
       for (const field of cls.fields ?? []) {
         {
           if (field.init !== undefined) {
-            walkSpecExpr(field.init, new Set<string>(), { arities, declaredNames, errors, "where": `field ${cls.name}.${field.name}` }, false);
+            walkSpecExpr(field.init, new Set<string>(), { arities, declaredNames, errors, "inConst": false, "where": `field ${cls.name}.${field.name}` }, false);
           }
         }
       }
       for (const m of cls.methods ?? []) {
         {
           const paramNames = m.params.flatMap(extractBoundNames);
-          walkSpecExpr(m.body, new Set<string>(paramNames), { arities, declaredNames, errors, "where": `method ${cls.name}.${m.name}` }, true);
+          walkSpecExpr(m.body, new Set<string>(paramNames), { arities, declaredNames, errors, "inConst": false, "where": `method ${cls.name}.${m.name}` }, true);
         }
       }
     }
@@ -628,4 +646,4 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
   return errors;
 };
 
-const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { "as": walkAsForm, "begin": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "define-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "let-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "switch": walkSwitchForm, "try": walkTryForm, "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "while": walkWhileForm };
+const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { "as": walkAsForm, "begin": walkBeginForm, "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "define-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, (ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx))), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "let-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "switch": walkSwitchForm, "try": walkTryForm, "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "while": walkWhileForm };

@@ -574,7 +574,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
   );
 
   it.prop(
-    "validateSpecExpressions rejects array/spread and nested begin containing return/break/continue inside loops while allowing block",
+    "validateSpecExpressions rejects array/spread and expression-position begin containing return/break/continue while allowing statement-position begin and block",
     {
       flow: Schema.Literals(["return", "break", "continue"]),
       fnName: identArb,
@@ -582,7 +582,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
     },
     ({ flow, fnName, loopKind }) => {
       const makeSpec = (body: unknown): LionModuleSpec => ({
-        description: "array/spread and nested begin guard test",
+        description: "array/spread and begin control-flow guard test",
         functions: [
           {
             body,
@@ -606,22 +606,31 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
       ).toEqual([]);
 
       const flowStmt = flow === "return" ? ["return", "x"] : [flow];
-      const badLoop =
-        loopKind === "for-of"
-          ? ["for-of", "x", "xs", ["begin", ["define", "y", "x"], flowStmt]]
-          : ["while", true, ["begin", ["define", "x", 1], flowStmt]];
-      const badErrs = validateSpecExpressions(makeSpec(["begin", badLoop]));
+      const badExprBegin = [
+        "begin",
+        ["define", "res", ["begin", ["define", "x", 1], flowStmt]],
+        ["return", "res"],
+      ];
+      const badErrs = validateSpecExpressions(makeSpec(badExprBegin));
       expect(badErrs.length).toBeGreaterThan(0);
       expect(badErrs[0]).toContain("compiles as an IIFE");
       expect(badErrs[0]).toContain(flow);
 
-      const goodLoop =
+      const goodBeginLoop =
+        loopKind === "for-of"
+          ? ["for-of", "x", "xs", ["begin", ["define", "y", "x"], flowStmt]]
+          : ["while", true, ["begin", ["define", "x", 1], flowStmt]];
+      expect(
+        validateSpecExpressions(makeSpec(["begin", goodBeginLoop]))
+      ).toEqual([]);
+
+      const goodBlockLoop =
         loopKind === "for-of"
           ? ["for-of", "x", "xs", ["block", ["define", "y", "x"], flowStmt]]
           : ["while", true, ["block", ["define", "x", 1], flowStmt]];
-      expect(validateSpecExpressions(makeSpec(["begin", goodLoop]))).toEqual(
-        []
-      );
+      expect(
+        validateSpecExpressions(makeSpec(["begin", goodBlockLoop]))
+      ).toEqual([]);
     },
     { arbitrary: { runs: 25 } }
   );

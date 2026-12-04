@@ -33,7 +33,16 @@
     "program": [
       "begin",
       ["define", "harness", ["repo/read", "packages/agent/src/harness.json"]],
-      ["define", "runtime", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "define",
+        "runtime",
+        [
+          "string/concat",
+          ["repo/read", "packages/agent/src/runtime.ts"],
+          "\n",
+          ["repo/read", "packages/agent/src/runtime-helpers.ts"]
+        ]
+      ],
       [
         "cond",
         [
