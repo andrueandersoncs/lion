@@ -245,6 +245,7 @@
       "!packages/metrics/src/reach-health.ts",
       "!packages/metrics/src/reach-map-merge-kernel.ts",
       "!packages/metrics/src/reach-map-ops.ts",
+      "!packages/metrics/src/reach-targeting.ts",
       "!packages/metrics/src/report.ts",
       "!packages/metrics/src/semantic-merge-engines.ts",
       "!packages/metrics/src/skill-eval.ts",

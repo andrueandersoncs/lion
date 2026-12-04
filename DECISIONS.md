@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 493 questions have been decided, 261 records explain them, and of what the records assert, 1350 hold when Lion is run, 0 are broken, 665 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 494 questions have been decided, 262 records explain them, and of what the records assert, 1353 hold when Lion is run, 0 are broken, 666 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -499,6 +499,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`root-spec-operator-diagnostics-and-affected-extraction`](#root-spec-operator-diagnostics-and-affected-extraction) | `namespace-aware-spec-operator-diagnostics-and-lion-extracted-affected-root-scope` | [Whole-class spec operator diagnostics and Lion spec extraction of affected.ts root-scoping](#root-spec-operator-diagnostics-and-affected-extraction) |
 | 2026-12-03 | [`object-key-guard-and-binding-hints-design`](#object-key-guard-and-binding-hints-design) | `unified-string-key-guard-and-named-binding-hints` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
 | 2026-12-03 | [`spec-enum-validation-design`](#spec-enum-validation-design) | `table-driven-spec-enum-validation-and-fail-closed-emitters` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
+| 2026-12-03 | [`root-merge-main-spec-extract-and-reach-extraction`](#root-merge-main-spec-extract-and-reach-extraction) | `merge-main-auto-extract-and-lion-extracted-reach-targeting` | [Automatic pre-commit spec re-extraction in merge-main and Lion spec extraction of reach.ts targeting](#root-merge-main-spec-extract-and-reach-extraction) |
 
 <a id="program-representation"></a>
 
@@ -11637,3 +11638,34 @@ Recorded 2026-12-03 in `history/notes/spec-enum-and-object-key-guards.json`.
 Now: `table-driven-spec-enum-validation-and-fail-closed-emitters`.
 
 - 2026-12-03 `spec-enum-validation-design`: `table-driven-spec-enum-validation-and-fail-closed-emitters` over `silent-method-kind-fallthrough`, `stage0-only-kind-check`: "Add table-driven enum-value validation (SPEC_SCHEMA_ALLOWED_ENUMS / SPEC_SCHEMA_ENUM_HINTS) to specs/metrics/spec-grammar-rules.lion.json, fail closed in Stage 0 and Stage 1 emitMethodSig, enforce spec-invalid-enum-value in policy/invariants/spec-native-policy.json" (`spec-enum-and-object-key-guards.json`)
+
+<a id="root-merge-main-spec-extract-and-reach-extraction"></a>
+
+## root-merge-main-spec-extract-and-reach-extraction
+
+Now: `merge-main-auto-extract-and-lion-extracted-reach-targeting`.
+
+- 2026-12-03 `root-merge-main-spec-extract-and-reach-extraction`: `merge-main-auto-extract-and-lion-extracted-reach-targeting` over `manual-extract-on-spec-merge-and-reach-legacy-ceiling`: "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS" (`root-merge-main-spec-extract-and-reach-extraction.json`)
+
+<a id="root-merge-main-spec-extract-and-reach-extraction"></a>
+
+### Automatic pre-commit spec re-extraction in merge-main and Lion spec extraction of reach.ts targeting
+
+Recorded 2026-12-03 in `history/notes/root-merge-main-spec-extract-and-reach-extraction.json`.
+
+**Context.** Merging concurrent edits to specs/metrics/spec-grammar-rules.lion.json cleanly merged the spec JSON while lion-generated kept ours for packages/metrics/src/spec-grammar-rules.ts, causing merge-main's history write step to fail on spec-enum-validation-fail-closed until manual bun run extract --changed ran. At the same time, packages/metrics/src/reach.ts remained grandfathered at 1,256/1,320 lines with ~300 lines of pure targeting and task-partitioning helpers.
+
+**Decision.** We will add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS.
+
+**Consequences.** Concurrent edits to any specs/**/*.lion.json across branches now auto-merge and re-extract cleanly inside bun run merge-main before build, mutation reanchoring, docs, and history write run; conflict recovery checklists always list bun run extract --changed in exact prerequisite order; and packages/metrics/src/reach.ts drops below 1,000 lines and is permanently retired from LEGACY_TOOLING_FILE_CEILINGS.
+
+**Alternatives considered.**
+
+- Manually run bun run extract --changed && bun run merge-main --continue whenever two branches edit the same Lion spec, and keep packages/metrics/src/reach.ts grandfathered at 1,320 lines. Leaves a whole-class merge hazard where lion-generated keeps ours on spec-generated .ts targets while specs/*.lion.json merges both branches, breaking build/history/pre-commit on every concurrent spec edit, and keeps ~300 lines of pure targeting/partitioning logic handwritten inside reach.ts under a grandfathered line ceiling.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `root-merge-main-spec-extract-and-reach-extraction`: `merge-main-auto-extract-and-lion-extracted-reach-targeting`. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: rule `merge-main-spec-extract-and-reach-ceiling-retirement` holds. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `merge-main-auto-extracts-merged-specs-before-build-and-history` is `supported`. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `reach-targeting-extracted-and-ceiling-retired` is `supported`. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"

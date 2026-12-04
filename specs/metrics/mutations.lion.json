@@ -19100,15 +19100,15 @@
           ],
           "file": [
             "quote",
-            "packages/metrics/src/reach.ts"
+            "packages/metrics/src/reach-targeting.ts"
           ],
           "find": [
             "quote",
-            "  return exists(source) ? { file: source } : { package: built[1] as string };"
+            "  if (exists(source)) {\n    return { \"file\": source };\n  }\n  return { \"package\": pkg };"
           ],
           "replace": [
             "quote",
-            "  return { file: source };"
+            "  return { \"file\": source };"
           ],
           "package": [
             "quote",

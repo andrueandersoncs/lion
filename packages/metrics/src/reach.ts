@@ -18,15 +18,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import {
-  basename,
-  delimiter,
-  isAbsolute,
-  join,
-  relative,
-  resolve,
-} from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import type { Reached, ReachMap } from "./affected.ts";
 import { plainName } from "./functions.ts";
 import { gitEnvForCwd } from "./git-env.ts";
@@ -53,6 +45,26 @@ import {
   sortReachedEntries,
   unionReachMaps as unionReachMapsImpl,
 } from "./reach-map-ops.ts";
+import {
+  type PackageCheckpoint,
+  type PackageTestSpec,
+  partitionPackageTasks as partitionPackageTasksImpl,
+  reachedOfWithHelpers,
+  repositoryPath as repositoryPathImpl,
+  selectPackagesToTrace as selectPackagesToTraceImpl,
+  sourceOf as sourceOfImpl,
+  type Traced,
+  testScript as testScriptImpl,
+  touchesRepositoryWithCanonical,
+} from "./reach-targeting.ts";
+
+export type {
+  CommandInvocation,
+  PackageCheckpoint,
+  PackageTestSpec,
+  Traced,
+} from "./reach-targeting.ts";
+
 import { REPOSITORY } from "./sources.ts";
 import {
   loadScaledTimeout as loadScaledTimeoutImpl,
@@ -91,29 +103,6 @@ export const sharedReachMapPath = (
   return common === undefined ? undefined : join(common, "lion-reach-map.json");
 };
 
-/** One child-process invocation recorded by `reach-trace.ts`. */
-export interface CommandInvocation {
-  readonly args?: readonly string[];
-  readonly command: string;
-  readonly cwd: string;
-  readonly gitEnv?: Readonly<Record<string, string>>;
-  readonly shell?: boolean;
-}
-
-/** What the tracer wrote for one test file. */
-export interface Traced {
-  /** The named functions that ran as the imports loaded, by script. */
-  readonly atLoad?: Readonly<Record<string, readonly string[]>>;
-  readonly commands: readonly string[];
-  /** Structured command invocations with cwd, args, and `GIT_*` environment. */
-  readonly invocations?: readonly CommandInvocation[];
-  /** The named functions the tests ran, by the script they are in. */
-  readonly ran?: Readonly<Record<string, readonly string[]>>;
-  readonly read: readonly string[];
-  readonly scripts: readonly string[];
-  readonly test: string;
-}
-
 const canonicalPath = (target: string): string => {
   const resolved = resolve(target);
   try {
@@ -123,205 +112,23 @@ const canonicalPath = (target: string): string => {
   }
 };
 
-const isWithinPath = (base: string, target: string): boolean => {
-  const rel = relative(base, target);
-  return rel === "" || !(rel.startsWith("..") || isAbsolute(rel));
-};
-
-const GIT_SHELL_TOKEN = /(?:^|[\s;|&(/'"`])git(?:\.exe)?(?=$|[\s;|&)'"`])/;
-const GIT_SHELL_REDIRECT = /(?:^|\s)(?:-C\b|--git-dir\b|--work-tree\b|\.\.)/;
-
-const isGitInvocation = (invocation: CommandInvocation): boolean => {
-  if (invocation.shell === true) {
-    return GIT_SHELL_TOKEN.test(invocation.command);
-  }
-  const name = basename(invocation.command);
-  return name === "git" || name === "git.exe";
-};
-
-const envTargetsRepository = (
-  invocation: CommandInvocation,
-  inRepo: (target: string) => boolean
-): boolean => {
-  if (invocation.gitEnv === undefined) {
-    return false;
-  }
-  for (const [key, value] of Object.entries(invocation.gitEnv)) {
-    const entries =
-      key === "GIT_ALTERNATE_OBJECT_DIRECTORIES"
-        ? value.split(delimiter)
-        : [value];
-    for (const entry of entries) {
-      if (entry.length > 0 && inRepo(resolve(invocation.cwd, entry))) {
-        return true;
-      }
-    }
-  }
-  return false;
-};
-
-const PATH_VALUE_FLAGS = new Set(["--git-dir", "--work-tree"]);
-const PATH_PREFIX_FLAGS = ["--git-dir=", "--work-tree="] as const;
-
-const argCandidates = (arg: string, currentCwd: string): string[] => {
-  const out: string[] = [];
-  if (arg.length > 0) {
-    out.push(resolve(currentCwd, arg));
-  }
-  const eq = arg.indexOf("=");
-  if (eq >= 0) {
-    const val = arg.slice(eq + 1);
-    if (val.length > 0) {
-      out.push(resolve(currentCwd, val));
-    }
-  }
-  return out;
-};
-
-const stepArg = (
-  arg: string,
-  next: string | undefined,
-  currentCwd: string
-): {
-  readonly cwd: string;
-  readonly paths: readonly string[];
-  readonly skip: number;
-} => {
-  if (arg === "-C" && next !== undefined) {
-    const cwd = resolve(currentCwd, next);
-    return { cwd, paths: [cwd], skip: 1 };
-  }
-  if (arg.startsWith("-C") && arg.length > 2) {
-    const cwd = resolve(currentCwd, arg.slice(2));
-    return { cwd, paths: [cwd], skip: 0 };
-  }
-  if (PATH_VALUE_FLAGS.has(arg) && next !== undefined) {
-    return { cwd: currentCwd, paths: [resolve(currentCwd, next)], skip: 1 };
-  }
-  const prefix = PATH_PREFIX_FLAGS.find((flag) => arg.startsWith(flag));
-  if (prefix !== undefined) {
-    const val = arg.slice(prefix.length);
-    return {
-      cwd: currentCwd,
-      paths: val.length > 0 ? [resolve(currentCwd, val)] : [],
-      skip: 0,
-    };
-  }
-  return {
-    cwd: currentCwd,
-    paths: argCandidates(arg, currentCwd),
-    skip: 0,
-  };
-};
-
-const argsTargetRepository = (
-  invocation: CommandInvocation,
-  inRepo: (target: string) => boolean
-): boolean => {
-  const args = invocation.args ?? [];
-  let currentCwd = invocation.cwd;
-  for (let i = 0; i < args.length; i += 1) {
-    const step = stepArg(args[i] ?? "", args[i + 1], currentCwd);
-    currentCwd = step.cwd;
-    if (step.paths.some(inRepo)) {
-      return true;
-    }
-    i += step.skip;
-  }
-  return false;
-};
-
 /**
  * Reports whether a traced test ran `git` against the repository (`root` or
- * its git common directory). `git` invocations isolated inside external temp
- * folders do not count as reading the repository. Legacy traces lacking
- * `invocations` fall back conservatively to `commands.includes("git")`.
+ * its git common directory). Pure targeting logic lives in `./reach-targeting.ts`
+ * (generated from `specs/metrics/reach-targeting.lion.json`).
  */
 export const touchesRepository = (
   root: string,
   traced: Pick<Traced, "commands" | "invocations">,
   commonDir?: string
-): boolean => {
-  if (traced.invocations === undefined) {
-    return traced.commands.includes("git");
-  }
-  const canonRoot = canonicalPath(root);
-  const canonCommon =
-    commonDir === undefined ? undefined : canonicalPath(commonDir);
-  const inRepo = (target: string): boolean => {
-    const canonTarget = canonicalPath(target);
-    return (
-      isWithinPath(canonRoot, canonTarget) ||
-      (canonCommon !== undefined && isWithinPath(canonCommon, canonTarget))
-    );
-  };
-  for (const invocation of traced.invocations) {
-    if (!isGitInvocation(invocation)) {
-      continue;
-    }
-    if (inRepo(invocation.cwd) || envTargetsRepository(invocation, inRepo)) {
-      return true;
-    }
-    if (invocation.shell === true) {
-      if (
-        GIT_SHELL_REDIRECT.test(invocation.command) ||
-        invocation.command.includes(root) ||
-        invocation.command.includes(canonRoot) ||
-        (commonDir !== undefined && invocation.command.includes(commonDir)) ||
-        (canonCommon !== undefined && invocation.command.includes(canonCommon))
-      ) {
-        return true;
-      }
-      continue;
-    }
-    if (argsTargetRepository(invocation, inRepo)) {
-      return true;
-    }
-  }
-  return false;
-};
+): boolean =>
+  touchesRepositoryWithCanonical(root, traced, canonicalPath, commonDir);
 
-/**
- * A location as a path of the repository, or undefined when it is outside
- * it, in `node_modules`, or under `out/`.
- */
-export const repositoryPath = (
-  root: string,
-  location: string
-): string | undefined => {
-  let absolute = location;
-  if (location.startsWith("file://")) {
-    absolute = fileURLToPath(location.split("?")[0] ?? location);
-  } else if (!location.startsWith("/")) {
-    return;
-  }
-  const path = relative(root, absolute);
-  const outside =
-    path === "" ||
-    path.startsWith("..") ||
-    path.startsWith("out/") ||
-    path.split("/").includes("node_modules");
-  return outside ? undefined : path;
-};
+/** A location as a path of the repository, or undefined when outside it, in `node_modules`, or under `out/`. */
+export const repositoryPath = repositoryPathImpl;
 
-const BUILT = /^(packages\/[^/]+)\/dist\/(.+)\.(?:mjs|cjs|js)$/;
-
-/**
- * A file a test ran, as the source it was built from: a built file of a
- * package is the source file of the same name, or, for a chunk no source
- * file names, the whole package.
- */
-export const sourceOf = (
-  path: string,
-  exists: (path: string) => boolean
-): { readonly file: string } | { readonly package: string } => {
-  const built = BUILT.exec(path);
-  if (built === null) {
-    return { file: path };
-  }
-  const source = `${built[1]}/src/${built[2]}.ts`;
-  return exists(source) ? { file: source } : { package: built[1] as string };
-};
+/** A file a test ran, as the source it was built from or its whole package. */
+export const sourceOf = sourceOfImpl;
 
 /** One test file's record in the map, from what the tracer wrote. */
 export const reachedOf = (
@@ -331,60 +138,23 @@ export const reachedOf = (
   seconds: number,
   exists: (path: string) => boolean,
   commonDir?: string
-): Reached => {
-  const files = new Set<string>();
-  const packages = new Set<string>();
-  const tracer = relative(root, TRACER);
-  for (const location of [...traced.scripts, ...traced.read]) {
-    const path = repositoryPath(root, location);
-    if (path === undefined || path === tracer) {
-      continue;
-    }
-    const source = sourceOf(path, exists);
-    if ("file" in source) {
-      files.add(source.file);
-    } else {
-      packages.add(source.package);
-    }
-  }
-  const functions = new Set<string>();
-  for (const [location, names] of [
-    ...Object.entries(traced.ran ?? {}),
-    ...Object.entries(traced.atLoad ?? {}),
-  ]) {
-    const path = repositoryPath(root, location);
-    const source = path === undefined ? undefined : sourceOf(path, exists);
-    if (source !== undefined && "file" in source) {
-      for (const name of names) {
-        functions.add(JSON.stringify([source.file, plainName(name)]));
-      }
-    }
-  }
-  const test = repositoryPath(root, traced.test) ?? traced.test;
-  files.add(test);
-  return {
-    functions: [...functions]
-      .sort()
-      .map((pair) => JSON.parse(pair) as [string, string]),
-    package: folder,
-    packages: [...packages].sort(),
-    reaches: [...files].sort(),
-    repository: touchesRepository(root, traced, commonDir),
+): Reached => ({
+  ...reachedOfWithHelpers(
+    root,
+    folder,
+    traced,
     seconds,
-    test,
-  };
-};
+    exists,
+    TRACER,
+    plainName,
+    canonicalPath,
+    commonDir
+  ),
+  repository: touchesRepository(root, traced, commonDir),
+});
 
 /** The parts of a package's test script: whether it runs vitest, and its other commands. */
-export const testScript = (
-  script: string
-): { readonly commands: readonly string[]; readonly vitest: boolean } => {
-  const parts = script.split("&&").map((part) => part.trim());
-  return {
-    commands: parts.filter((part) => part !== "vitest run" && part !== ""),
-    vitest: parts.includes("vitest run"),
-  };
-};
+export const testScript = testScriptImpl;
 
 /** Timeout multiplier applied to vitest runs while V8 coverage tracing is active. */
 export const TRACE_TIMEOUT_SCALE = 4;
@@ -838,78 +608,13 @@ export const mapReachChanged = (
   return merged;
 };
 
-export interface PackageTestSpec {
-  readonly commands: readonly string[];
-  readonly folder: string;
-  readonly vitest: boolean;
-}
-
-export interface PackageCheckpoint {
-  readonly commit: string;
-  readonly folder: string;
-  readonly reached: readonly Reached[];
-}
-
 const CHECKPOINTS = join(REACH, "checkpoints");
 
-/**
- * Partitions package test scripts into fast non-Vitest shell checks (run first
- * to fail fast) and Vitest package folders (traced after all shell checks pass).
- */
-export const partitionPackageTasks = (
-  specs: readonly PackageTestSpec[]
-): {
-  readonly commands: readonly {
-    readonly command: string;
-    readonly folder: string;
-  }[];
-  readonly vitestFolders: readonly string[];
-} => {
-  const sorted = [...specs].sort(
-    (a, b) => Number(a.folder > b.folder) - Number(a.folder < b.folder)
-  );
-  const commands: { readonly command: string; readonly folder: string }[] = [];
-  const vitestFolders: string[] = [];
-  for (const spec of sorted) {
-    for (const command of spec.commands) {
-      commands.push({ command, folder: spec.folder });
-    }
-    if (spec.vitest) {
-      vitestFolders.push(spec.folder);
-    }
-  }
-  return { commands, vitestFolders };
-};
+/** Partitions package test scripts into fast non-Vitest shell checks and Vitest package folders. */
+export const partitionPackageTasks = partitionPackageTasksImpl;
 
-/**
- * Selects which Vitest package folders still need tracing vs which passing
- * per-package checkpoints can be reused for `commit` when `resume` is true.
- */
-export const selectPackagesToTrace = (
-  vitestFolders: readonly string[],
-  checkpoints: ReadonlyMap<string, PackageCheckpoint>,
-  commit: string,
-  resume: boolean
-): {
-  readonly reusable: readonly Reached[];
-  readonly toTrace: readonly string[];
-} => {
-  const reusable: Reached[] = [];
-  const toTrace: string[] = [];
-  for (const folder of vitestFolders) {
-    const checkpoint = resume ? checkpoints.get(folder) : undefined;
-    if (
-      checkpoint !== undefined &&
-      checkpoint.commit === commit &&
-      checkpoint.reached.length > 0
-    ) {
-      reusable.push(...checkpoint.reached);
-    } else {
-      toTrace.push(folder);
-    }
-  }
-  return { reusable, toTrace };
-};
+/** Selects which Vitest package folders still need tracing vs which checkpoints can be reused. */
+export const selectPackagesToTrace = selectPackagesToTraceImpl;
 
 const checkpointPath = (folder: string): string =>
   join(CHECKPOINTS, `${folder.replaceAll("/", "__")}.json`);

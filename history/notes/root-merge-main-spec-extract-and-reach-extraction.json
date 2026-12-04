@@ -1,0 +1,59 @@
+{
+  "alternatives": [
+    {
+      "option": "Manually run bun run extract --changed && bun run merge-main --continue whenever two branches edit the same Lion spec, and keep packages/metrics/src/reach.ts grandfathered at 1,320 lines",
+      "rejected": "Leaves a whole-class merge hazard where lion-generated keeps ours on spec-generated .ts targets while specs/*.lion.json merges both branches, breaking build/history/pre-commit on every concurrent spec edit, and keeps ~300 lines of pure targeting/partitioning logic handwritten inside reach.ts under a grandfathered line ceiling."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS",
+      "says": {
+        "area": "metrics",
+        "because": "When two branches concurrently edit the same specs/**/*.lion.json file, git merges the spec while merge=lion-generated keeps ours for the generated .ts target; without pre-commit bun run extract --changed inside merge-main, build and history write run against stale extracted targets. Meanwhile packages/metrics/src/reach.ts sat at 1,256/1,320 lines due to ~300 lines of pure targeting and task-partitioning helpers.",
+        "chose": "merge-main-auto-extract-and-lion-extracted-reach-targeting",
+        "decision": "root-merge-main-spec-extract-and-reach-extraction",
+        "over": ["manual-extract-on-spec-merge-and-reach-legacy-ceiling"]
+      }
+    },
+    {
+      "quote": "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "merge-main-auto-extracts-merged-specs-before-build-and-history",
+            "is": "supported"
+          },
+          {
+            "behavior": "reach-targeting-extracted-and-ceiling-retired",
+            "is": "supported"
+          }
+        ],
+        "rule": "merge-main-spec-extract-and-reach-ceiling-retirement",
+        "statement": "planPreCommitMergeRegen sets needsExtract when merged files touch specs, compiler files, or spec targets, merge-main runs bun run extract --changed and stages regenerated spec targets before build/docs/history, and reach.ts delegates pure targeting and task-partitioning logic to specs/metrics/reach-targeting.lion.json while retiring its LEGACY_TOOLING_FILE_CEILINGS entry"
+      }
+    },
+    {
+      "quote": "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-main-auto-extracts-merged-specs-before-build-and-history",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS",
+      "says": {
+        "area": "metrics",
+        "behavior": "reach-targeting-extracted-and-ceiling-retired",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Concurrent edits to any specs/**/*.lion.json across branches now auto-merge and re-extract cleanly inside bun run merge-main before build, mutation reanchoring, docs, and history write run; conflict recovery checklists always list bun run extract --changed in exact prerequisite order; and packages/metrics/src/reach.ts drops below 1,000 lines and is permanently retired from LEGACY_TOOLING_FILE_CEILINGS.",
+  "context": "Merging concurrent edits to specs/metrics/spec-grammar-rules.lion.json cleanly merged the spec JSON while lion-generated kept ours for packages/metrics/src/spec-grammar-rules.ts, causing merge-main's history write step to fail on spec-enum-validation-fail-closed until manual bun run extract --changed ran. At the same time, packages/metrics/src/reach.ts remained grandfathered at 1,256/1,320 lines with ~300 lines of pure targeting and task-partitioning helpers.",
+  "decision": "We will add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS.",
+  "title": "Automatic pre-commit spec re-extraction in merge-main and Lion spec extraction of reach.ts targeting"
+}

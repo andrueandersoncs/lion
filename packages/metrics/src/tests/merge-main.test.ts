@@ -389,6 +389,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       hasConflict: bool,
       needsBuild: bool,
       needsDocs: bool,
+      needsExtract: bool,
       needsHistory: bool,
       needsInstall: bool,
       needsReanchor: bool,
@@ -397,6 +398,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       hasConflict,
       needsBuild,
       needsDocs,
+      needsExtract,
       needsHistory,
       needsInstall,
       needsReanchor,
@@ -406,6 +408,7 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
         handwrittenConflicts: hasConflict ? ["packages/metrics/src/x.ts"] : [],
         needsBuild,
         needsDocs,
+        needsExtract,
         needsHistory,
         needsInstall,
         needsReanchor,
@@ -418,12 +421,23 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       const has = (needle: string) => joined.includes(needle);
       expect(steps[0]).toContain("packages/metrics/src/x.ts");
       expect(has("bun install --frozen-lockfile")).toBe(needsInstall);
+      expect(has("bun run extract --changed")).toBe(needsExtract);
       expect(has("bun run build")).toBe(needsBuild);
       expect(has("bun run mutate --reanchor --write")).toBe(needsReanchor);
       expect(has("bun run docs")).toBe(needsDocs);
       expect(has("bun run history write")).toBe(needsHistory);
       expect(steps.at(-1)).toContain("git commit --no-edit");
       expect(steps.at(-1)).toContain("bun run merge-main --continue");
+      if (needsInstall && needsExtract) {
+        expect(joined.indexOf("bun install --frozen-lockfile")).toBeLessThan(
+          joined.indexOf("bun run extract --changed")
+        );
+      }
+      if (needsExtract && needsBuild) {
+        expect(joined.indexOf("bun run extract --changed")).toBeLessThan(
+          joined.indexOf("bun run build")
+        );
+      }
       if (needsInstall && needsBuild) {
         expect(joined.indexOf("bun install --frozen-lockfile")).toBeLessThan(
           joined.indexOf("bun run build")

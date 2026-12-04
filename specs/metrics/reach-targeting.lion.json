@@ -1,0 +1,701 @@
+{
+  "module": "metrics-reach-targeting",
+  "target": "packages/metrics/src/reach-targeting.ts",
+  "tier": "compiled-module",
+  "description": "Pure git-invocation repository targeting, traced path/source mapping, test-script parsing, and package task/checkpoint partitioning extracted from reach.ts.",
+  "imports": [
+    {
+      "from": "node:path",
+      "names": ["basename", "delimiter", "isAbsolute", "relative", "resolve"]
+    },
+    {
+      "from": "node:url",
+      "names": ["fileURLToPath"]
+    },
+    {
+      "from": "./affected.ts",
+      "typeNames": ["Reached"]
+    }
+  ],
+  "interfaces": {
+    "CommandInvocation": "{\n  readonly args?: readonly string[];\n  readonly command: string;\n  readonly cwd: string;\n  readonly gitEnv?: Readonly<Record<string, string>>;\n  readonly shell?: boolean;\n}",
+    "Traced": "{\n  readonly atLoad?: Readonly<Record<string, readonly string[]>>;\n  readonly commands: readonly string[];\n  readonly invocations?: readonly CommandInvocation[];\n  readonly ran?: Readonly<Record<string, readonly string[]>>;\n  readonly read: readonly string[];\n  readonly scripts: readonly string[];\n  readonly test: string;\n}",
+    "PackageTestSpec": "{\n  readonly commands: readonly string[];\n  readonly folder: string;\n  readonly vitest: boolean;\n}",
+    "PackageCheckpoint": "{\n  readonly commit: string;\n  readonly folder: string;\n  readonly reached: readonly Reached[];\n}",
+    "private:ArgStep": "{\n  readonly cwd: string;\n  readonly paths: readonly string[];\n  readonly skip: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "GIT_SHELL_TOKEN",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "(?:^|[\\s;|&(/'\"`])git(?:\\.exe)?(?=$|[\\s;|&)'\"`])", ""]
+    },
+    {
+      "name": "GIT_SHELL_REDIRECT",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "(?:^|\\s)(?:-C\\b|--git-dir\\b|--work-tree\\b|\\.\\.)", ""]
+    },
+    {
+      "name": "PATH_VALUE_FLAGS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        ["array/make", ["quote", "--git-dir"], ["quote", "--work-tree"]]
+      ]
+    },
+    {
+      "name": "PATH_PREFIX_FLAGS",
+      "export": false,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "--git-dir="],
+        ["quote", "--work-tree="]
+      ]
+    },
+    {
+      "name": "BUILT_PATH_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^(packages\\/[^/]+)\\/dist\\/(.+)\\.(?:mjs|cjs|js)$", ""]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isWithinPath",
+      "export": false,
+      "params": [
+        ["base", "string"],
+        ["target", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "rel", ["relative", "base", "target"]],
+        [
+          "return",
+          [
+            "or",
+            ["value/equals?", "rel", ["quote", ""]],
+            ["not", ["or", [".call", "rel", "startsWith", ["quote", ".."]], ["isAbsolute", "rel"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isGitInvocation",
+      "export": false,
+      "params": [["invocation", "CommandInvocation"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["value/equals?", [".", "invocation", "shell"], true],
+          ["return", [".call", "GIT_SHELL_TOKEN", "test", [".", "invocation", "command"]]]
+        ],
+        ["define", "name", ["basename", [".", "invocation", "command"]]],
+        [
+          "return",
+          [
+            "or",
+            ["value/equals?", "name", ["quote", "git"]],
+            ["value/equals?", "name", ["quote", "git.exe"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "envTargetsRepository",
+      "export": false,
+      "params": [
+        ["invocation", "CommandInvocation"],
+        ["inRepo", "(target: string) => boolean"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "gitEnv", [".", "invocation", "gitEnv"]],
+        ["if", ["value/equals?", "gitEnv", ["undefined"]], ["return", false]],
+        [
+          "for-of",
+          "pair",
+          [".call", ["global", "Object"], "entries", "gitEnv"],
+          [
+            "block",
+            ["define", "key", ["index", "pair", 0]],
+            ["define", "value", ["index", "pair", 1]],
+            [
+              "define",
+              "entries",
+              [
+                "cond",
+                [
+                  ["value/equals?", "key", ["quote", "GIT_ALTERNATE_OBJECT_DIRECTORIES"]],
+                  [".call", "value", "split", "delimiter"]
+                ],
+                ["else", ["array/make", "value"]]
+              ]
+            ],
+            [
+              "for-of",
+              "entry",
+              "entries",
+              [
+                "if",
+                [
+                  "and",
+                  ["number/greaterThan", [".", "entry", "length"], 0],
+                  ["inRepo", ["resolve", [".", "invocation", "cwd"], "entry"]]
+                ],
+                ["return", true]
+              ]
+            ]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "argCandidates",
+      "export": false,
+      "params": [
+        ["arg", "string"],
+        ["currentCwd", "string"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          ["number/greaterThan", [".", "arg", "length"], 0],
+          [".call", "out", "push", ["resolve", "currentCwd", "arg"]]
+        ],
+        ["define", "eq", [".call", "arg", "indexOf", ["quote", "="]]],
+        [
+          "if",
+          ["number/greaterThanOrEqualTo", "eq", 0],
+          [
+            "block",
+            ["define", "val", [".call", "arg", "slice", ["number/add", "eq", 1]]],
+            [
+              "if",
+              ["number/greaterThan", [".", "val", "length"], 0],
+              [".call", "out", "push", ["resolve", "currentCwd", "val"]]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "stepArg",
+      "export": false,
+      "params": [
+        ["arg", "string"],
+        ["next", "string | undefined"],
+        ["currentCwd", "string"]
+      ],
+      "returns": "ArgStep",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["and", ["value/equals?", "arg", ["quote", "-C"]], ["not", ["value/equals?", "next", ["undefined"]]]],
+          [
+            "block",
+            ["define", "cwd", ["resolve", "currentCwd", "next"]],
+            ["return", { "cwd": "cwd", "paths": ["array/make", "cwd"], "skip": 1 }]
+          ]
+        ],
+        [
+          "if",
+          ["and", [".call", "arg", "startsWith", ["quote", "-C"]], ["number/greaterThan", [".", "arg", "length"], 2]],
+          [
+            "block",
+            ["define", "cwd", ["resolve", "currentCwd", [".call", "arg", "slice", 2]]],
+            ["return", { "cwd": "cwd", "paths": ["array/make", "cwd"], "skip": 0 }]
+          ]
+        ],
+        [
+          "if",
+          ["and", [".call", "PATH_VALUE_FLAGS", "has", "arg"], ["not", ["value/equals?", "next", ["undefined"]]]],
+          ["return", { "cwd": "currentCwd", "paths": ["array/make", ["resolve", "currentCwd", "next"]], "skip": 1 }]
+        ],
+        [
+          "for-of",
+          "flag",
+          "PATH_PREFIX_FLAGS",
+          [
+            "if",
+            [".call", "arg", "startsWith", "flag"],
+            [
+              "block",
+              ["define", "val", [".call", "arg", "slice", [".", "flag", "length"]]],
+              [
+                "return",
+                {
+                  "cwd": "currentCwd",
+                  "paths": [
+                    "cond",
+                    [["number/greaterThan", [".", "val", "length"], 0], ["array/make", ["resolve", "currentCwd", "val"]]],
+                    ["else", ["array/make"]]
+                  ],
+                  "skip": 0
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return", { "cwd": "currentCwd", "paths": ["argCandidates", "arg", "currentCwd"], "skip": 0 }]
+      ]
+    },
+    {
+      "name": "argsTargetRepository",
+      "export": false,
+      "params": [
+        ["invocation", "CommandInvocation"],
+        ["inRepo", "(target: string) => boolean"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["??", [".", "invocation", "args"], ["as", ["array/make"], "readonly string[]"]]],
+        ["let", "currentCwd", [".", "invocation", "cwd"]],
+        ["let", "i", 0],
+        [
+          "while",
+          ["number/lessThan", "i", [".", "args", "length"]],
+          [
+            "block",
+            ["define", "step", ["stepArg", ["??", ["index", "args", "i"], ["quote", ""]], ["index", "args", ["number/add", "i", 1]], "currentCwd"]],
+            ["set!", "currentCwd", [".", "step", "cwd"]],
+            [
+              "for-of",
+              "p",
+              [".", "step", "paths"],
+              ["if", ["inRepo", "p"], ["return", true]]
+            ],
+            ["set!", "i", ["number/add", "i", ["number/add", [".", "step", "skip"], 1]]]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "touchesRepositoryWithCanonical",
+      "export": true,
+      "doc": "Reports whether a traced test ran git against the repository (root or its git common directory) using the caller-provided canonicalPath resolver.",
+      "params": [
+        ["root", "string"],
+        ["traced", "Pick<Traced, \"commands\" | \"invocations\">"],
+        ["canonicalPath", "(target: string) => string"],
+        ["commonDir?", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "invocations", [".", "traced", "invocations"]],
+        [
+          "if",
+          ["value/equals?", "invocations", ["undefined"]],
+          ["return", [".call", [".", "traced", "commands"], "includes", ["quote", "git"]]]
+        ],
+        ["define", "canonRoot", ["canonicalPath", "root"]],
+        [
+          "define",
+          "canonCommon",
+          [
+            "cond",
+            [["value/equals?", "commonDir", ["undefined"]], ["undefined"]],
+            ["else", ["canonicalPath", "commonDir"]]
+          ]
+        ],
+        [
+          "define",
+          "inRepo",
+          [
+            "lambda",
+            [["target", "string"]],
+            [
+              "begin",
+              ["define", "canonTarget", ["canonicalPath", "target"]],
+              [
+                "return",
+                [
+                  "or",
+                  ["isWithinPath", "canonRoot", "canonTarget"],
+                  [
+                    "and",
+                    ["not", ["value/equals?", "canonCommon", ["undefined"]]],
+                    ["isWithinPath", "canonCommon", "canonTarget"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "invocation",
+          "invocations",
+          [
+            "block",
+            ["if", ["not", ["isGitInvocation", "invocation"]], ["continue"]],
+            [
+              "if",
+              [
+                "or",
+                ["inRepo", [".", "invocation", "cwd"]],
+                ["envTargetsRepository", "invocation", "inRepo"]
+              ],
+              ["return", true]
+            ],
+            [
+              "if",
+              ["value/equals?", [".", "invocation", "shell"], true],
+              [
+                "block",
+                ["define", "cmd", [".", "invocation", "command"]],
+                [
+                  "if",
+                  [
+                    "or",
+                    [".call", "GIT_SHELL_REDIRECT", "test", "cmd"],
+                    [".call", "cmd", "includes", "root"],
+                    [".call", "cmd", "includes", "canonRoot"],
+                    [
+                      "and",
+                      ["not", ["value/equals?", "commonDir", ["undefined"]]],
+                      [".call", "cmd", "includes", "commonDir"]
+                    ],
+                    [
+                      "and",
+                      ["not", ["value/equals?", "canonCommon", ["undefined"]]],
+                      [".call", "cmd", "includes", "canonCommon"]
+                    ]
+                  ],
+                  ["return", true]
+                ],
+                ["continue"]
+              ]
+            ],
+            ["if", ["argsTargetRepository", "invocation", "inRepo"], ["return", true]]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "repositoryPath",
+      "export": true,
+      "doc": "A location as a path of the repository, or undefined when it is outside it, in node_modules, or under out/.",
+      "params": [
+        ["root", "string"],
+        ["location", "string"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "absolute", "location"],
+        [
+          "if",
+          [".call", "location", "startsWith", ["quote", "file://"]],
+          ["set!", "absolute", ["fileURLToPath", ["??", ["index", [".call", "location", "split", ["quote", "?"]], 0], "location"]]],
+          ["if", ["not", [".call", "location", "startsWith", ["quote", "/"]]], ["return", ["undefined"]]]
+        ],
+        ["define", "path", ["relative", "root", "absolute"]],
+        [
+          "if",
+          [
+            "or",
+            ["value/equals?", "path", ["quote", ""]],
+            [".call", "path", "startsWith", ["quote", ".."]],
+            [".call", "path", "startsWith", ["quote", "out/"]],
+            [".call", [".call", "path", "split", ["quote", "/"]], "includes", ["quote", "node_modules"]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["return", "path"]
+      ]
+    },
+    {
+      "name": "sourceOf",
+      "export": true,
+      "doc": "A file a test ran, as the source it was built from: a built file of a package is the source file of the same name, or, for a chunk no source file names, the whole package.",
+      "params": [
+        ["path", "string"],
+        ["exists", "(path: string) => boolean"]
+      ],
+      "returns": "{ readonly file: string } | { readonly package: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "built", [".call", "BUILT_PATH_RE", "exec", "path"]],
+        ["if", ["value/equals?", "built", null], ["return", { "file": "path" }]],
+        ["define", "pkg", ["as", ["index", "built", 1], "string"]],
+        ["define", "rel", ["as", ["index", "built", 2], "string"]],
+        ["define", "source", ["string/concat", "pkg", ["quote", "/src/"], "rel", ["quote", ".ts"]]],
+        ["if", ["exists", "source"], ["return", { "file": "source" }]],
+        ["return", { "package": "pkg" }]
+      ]
+    },
+    {
+      "name": "reachedOfWithHelpers",
+      "export": true,
+      "doc": "One test file's record in the reach map, from what the tracer wrote.",
+      "params": [
+        ["root", "string"],
+        ["folder", "string"],
+        ["traced", "Traced"],
+        ["seconds", "number"],
+        ["exists", "(path: string) => boolean"],
+        ["tracerAbsPath", "string"],
+        ["plainName", "(name: string) => string"],
+        ["canonicalPath", "(target: string) => string"],
+        ["commonDir?", "string"]
+      ],
+      "returns": "Reached",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "files", ["new", "Set<string>"]],
+        ["define", "packages", ["new", "Set<string>"]],
+        ["define", "tracer", ["relative", "root", "tracerAbsPath"]],
+        [
+          "define",
+          "allLocations",
+          ["as", ["array/make", ["spread", [".", "traced", "scripts"]], ["spread", [".", "traced", "read"]]], "string[]"]
+        ],
+        [
+          "for-of",
+          "location",
+          "allLocations",
+          [
+            "block",
+            ["define", "path", ["repositoryPath", "root", "location"]],
+            [
+              "if",
+              ["or", ["value/equals?", "path", ["undefined"]], ["value/equals?", "path", "tracer"]],
+              ["continue"]
+            ],
+            ["define", "source", ["sourceOf", "path", "exists"]],
+            [
+              "if",
+              ["not", ["value/equals?", [".", ["as", "source", "{ readonly file?: string }"], "file"], ["undefined"]]],
+              [".call", "files", "add", ["as", [".", ["as", "source", "{ readonly file?: string }"], "file"], "string"]],
+              [".call", "packages", "add", ["as", [".", ["as", "source", "{ readonly package?: string }"], "package"], "string"]]
+            ]
+          ]
+        ],
+        ["define", "functions", ["new", "Set<string>"]],
+        ["define", "ranEntries", [".call", ["global", "Object"], "entries", ["??", [".", "traced", "ran"], {}]]],
+        ["define", "atLoadEntries", [".call", ["global", "Object"], "entries", ["??", [".", "traced", "atLoad"], {}]]],
+        [
+          "define",
+          "allFnEntries",
+          ["array/make", ["spread", "ranEntries"], ["spread", "atLoadEntries"]]
+        ],
+        [
+          "for-of",
+          "entry",
+          "allFnEntries",
+          [
+            "block",
+            ["define", "location", ["index", "entry", 0]],
+            ["define", "names", ["index", "entry", 1]],
+            ["define", "path", ["repositoryPath", "root", "location"]],
+            [
+              "if",
+              ["value/equals?", "path", ["undefined"]],
+              ["continue"]
+            ],
+            ["define", "source", ["sourceOf", "path", "exists"]],
+            ["define", "srcFile", [".", ["as", "source", "{ readonly file?: string }"], "file"]],
+            [
+              "if",
+              ["not", ["value/equals?", "srcFile", ["undefined"]]],
+              [
+                "for-of",
+                "name",
+                "names",
+                [".call", "functions", "add", [".call", ["global", "JSON"], "stringify", ["array/make", "srcFile", ["plainName", "name"]]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "test", ["??", ["repositoryPath", "root", [".", "traced", "test"]], [".", "traced", "test"]]],
+        [".call", "files", "add", "test"],
+        ["define", "sortedFnKeys", ["as", ["array/make", ["spread", "functions"]], "string[]"]],
+        [".call", "sortedFnKeys", "sort"],
+        ["define", "parsedFns", ["as", ["array/make"], "[string, string][]"]],
+        [
+          "for-of",
+          "pair",
+          "sortedFnKeys",
+          [".call", "parsedFns", "push", ["as", [".call", ["global", "JSON"], "parse", "pair"], "[string, string]"]]
+        ],
+        ["define", "sortedPackages", ["as", ["array/make", ["spread", "packages"]], "string[]"]],
+        [".call", "sortedPackages", "sort"],
+        ["define", "sortedFiles", ["as", ["array/make", ["spread", "files"]], "string[]"]],
+        [".call", "sortedFiles", "sort"],
+        [
+          "return",
+          {
+            "functions": "parsedFns",
+            "package": "folder",
+            "packages": "sortedPackages",
+            "reaches": "sortedFiles",
+            "repository": ["touchesRepositoryWithCanonical", "root", "traced", "canonicalPath", "commonDir"],
+            "seconds": "seconds",
+            "test": "test"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "testScript",
+      "export": true,
+      "doc": "The parts of a package's test script: whether it runs vitest, and its other commands.",
+      "params": [["script", "string"]],
+      "returns": "{ readonly commands: readonly string[]; readonly vitest: boolean }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "rawParts", [".call", "script", "split", ["quote", "&&"]]],
+        ["define", "commands", ["as", ["array/make"], "string[]"]],
+        ["let", "vitest", false],
+        [
+          "for-of",
+          "raw",
+          "rawParts",
+          [
+            "block",
+            ["define", "part", [".call", "raw", "trim"]],
+            [
+              "if",
+              ["value/equals?", "part", ["quote", "vitest run"]],
+              ["set!", "vitest", true],
+              [
+                "if",
+                ["not", ["value/equals?", "part", ["quote", ""]]],
+                [".call", "commands", "push", "part"]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "commands": "commands", "vitest": "vitest" }]
+      ]
+    },
+    {
+      "name": "partitionPackageTasks",
+      "export": true,
+      "doc": "Partitions package test scripts into fast non-Vitest shell checks (run first to fail fast) and Vitest package folders (traced after all shell checks pass).",
+      "params": [["specs", "readonly PackageTestSpec[]"]],
+      "returns": "{ readonly commands: readonly { readonly command: string; readonly folder: string }[]; readonly vitestFolders: readonly string[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sorted", ["as", ["array/make", ["spread", "specs"]], "PackageTestSpec[]"]],
+        [
+          ".call",
+          "sorted",
+          "sort",
+          [
+            "lambda",
+            ["a", "b"],
+            [
+              "cond",
+              [["string/greaterThan", [".", "a", "folder"], [".", "b", "folder"]], 1],
+              [["string/lessThan", [".", "a", "folder"], [".", "b", "folder"]], -1],
+              ["else", 0]
+            ]
+          ]
+        ],
+        ["define", "commands", ["as", ["array/make"], "{ readonly command: string; readonly folder: string }[]"]],
+        ["define", "vitestFolders", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "spec",
+          "sorted",
+          [
+            "block",
+            [
+              "for-of",
+              "command",
+              [".", "spec", "commands"],
+              [".call", "commands", "push", { "command": "command", "folder": [".", "spec", "folder"] }]
+            ],
+            ["if", [".", "spec", "vitest"], [".call", "vitestFolders", "push", [".", "spec", "folder"]]]
+          ]
+        ],
+        ["return", { "commands": "commands", "vitestFolders": "vitestFolders" }]
+      ]
+    },
+    {
+      "name": "selectPackagesToTrace",
+      "export": true,
+      "doc": "Selects which Vitest package folders still need tracing vs which passing per-package checkpoints can be reused for commit when resume is true.",
+      "params": [
+        ["vitestFolders", "readonly string[]"],
+        ["checkpoints", "ReadonlyMap<string, PackageCheckpoint>"],
+        ["commit", "string"],
+        ["resume", "boolean"]
+      ],
+      "returns": "{ readonly reusable: readonly Reached[]; readonly toTrace: readonly string[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "reusable", ["as", ["array/make"], "Reached[]"]],
+        ["define", "toTrace", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "folder",
+          "vitestFolders",
+          [
+            "block",
+            [
+              "define",
+              "checkpoint",
+              [
+                "cond",
+                ["resume", [".call", "checkpoints", "get", "folder"]],
+                ["else", ["undefined"]]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "checkpoint", ["undefined"]]],
+                ["value/equals?", [".", "checkpoint", "commit"], "commit"],
+                ["number/greaterThan", [".", [".", "checkpoint", "reached"], "length"], 0]
+              ],
+              [".call", "reusable", "push", ["spread", [".", "checkpoint", "reached"]]],
+              [".call", "toTrace", "push", "folder"]
+            ]
+          ]
+        ],
+        ["return", { "reusable": "reusable", "toTrace": "toTrace" }]
+      ]
+    }
+  ]
+}

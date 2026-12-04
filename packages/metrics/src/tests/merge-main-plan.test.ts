@@ -12,6 +12,7 @@ import {
   isDependencyManifestPath,
   isDocSourcePath,
   isMutationAnchorSourcePath,
+  isSpecExtractTriggerPath,
   MAX_MERGE_RETRIES,
   type MergeConflictKind,
   parseMergeMainArgs,
@@ -407,5 +408,54 @@ describe("merge-main CLI parsing, retry transitions, and pre-commit regen planni
       expect(plan.needsDocs).toBe(docKind !== "none" || hasDocSentinel);
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen sets needsExtract iff merged changes or sentinels touch specs, extractor files, or generated spec targets",
+    {
+      extractKind: Arbitrary.schema(
+        Schema.Literals([
+          "none",
+          "spec",
+          "compiler",
+          "manifest",
+          "spec-target-changed",
+          "spec-target-sentinel",
+        ])
+      ),
+      stem: branchName,
+    },
+    ({ extractKind, stem }) => {
+      const targetPath = `packages/metrics/src/${stem}-extracted.ts`;
+      const specTargets = new Set<string>([targetPath]);
+      const changedFilesByKind: Record<typeof extractKind, readonly string[]> =
+        {
+          compiler: ["packages/metrics/src/extract-ts-core.ts"],
+          manifest: ["policy/spec-targets.json"],
+          none: [`packages/agent/src/${stem}.ts`],
+          spec: [`specs/metrics/${stem}.lion.json`],
+          "spec-target-changed": [targetPath],
+          "spec-target-sentinel": [],
+        };
+      const sentinelPaths =
+        extractKind === "spec-target-sentinel" ? [targetPath] : [];
+      const changedFiles = changedFilesByKind[extractKind];
+
+      for (const file of [...changedFiles, ...sentinelPaths]) {
+        expect(isSpecExtractTriggerPath(file, specTargets)).toBe(
+          extractKind !== "none"
+        );
+      }
+
+      const plan = planPreCommitMergeRegen({
+        changedFiles,
+        conflicted: [],
+        generatedTargets: new Set([...STATIC_GENERATED_FILES, targetPath]),
+        sentinelPaths,
+        specTargets,
+      });
+      expect(plan.needsExtract).toBe(extractKind !== "none");
+    },
+    { arbitrary: { runs: 50 } }
   );
 });

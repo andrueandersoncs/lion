@@ -503,10 +503,32 @@ export interface PreCommitMergeRegenPlan {
   readonly handwrittenConflicts: readonly string[];
   readonly needsBuild: boolean;
   readonly needsDocs: boolean;
+  readonly needsExtract: boolean;
   readonly needsHistory: boolean;
   readonly needsInstall: boolean;
   readonly needsReanchor: boolean;
 }
+
+const SPEC_EXTRACT_COMPILER_FILES = new Set([
+  "packages/metrics/src/extract-batch.ts",
+  "packages/metrics/src/extract-ts-core.ts",
+  "packages/metrics/src/extract-ts.ts",
+  "packages/metrics/src/lion-compiler.ts",
+  "packages/metrics/src/spec-grammar-rules.ts",
+  "policy/spec-targets.json",
+]);
+
+/**
+ * True when `file` is a Lion spec, spec compiler/extractor file, or spec
+ * target whose merge requires `bun run extract --changed` before build/docs/history.
+ */
+export const isSpecExtractTriggerPath = (
+  file: string,
+  specTargets?: ReadonlySet<string>
+): boolean =>
+  file.startsWith("specs/") ||
+  SPEC_EXTRACT_COMPILER_FILES.has(file) ||
+  (specTargets?.has(file) ?? false);
 
 const WORKSPACE_PACKAGE_JSON_RE = /^packages\/[^/]+\/package\.json$/;
 
@@ -632,6 +654,7 @@ export const planPreCommitMergeRegen = (input: {
   readonly conflicted: readonly string[];
   readonly generatedTargets: ReadonlySet<string>;
   readonly sentinelPaths: readonly string[];
+  readonly specTargets?: ReadonlySet<string>;
 }): PreCommitMergeRegenPlan => {
   const { generated, handwritten } = classifyConflicts(
     input.conflicted,
@@ -646,6 +669,9 @@ export const planPreCommitMergeRegen = (input: {
     buildPrefixes.some((prefix) => file.startsWith(prefix))
   );
   const needsDocs = actions.docs || input.changedFiles.some(isDocSourcePath);
+  const needsExtract = [...input.changedFiles, ...allGenerated].some((file) =>
+    isSpecExtractTriggerPath(file, input.specTargets)
+  );
   const needsHistory =
     actions.history || input.changedFiles.some(isHistorySourcePath);
   const needsInstall = input.changedFiles.some(isDependencyManifestPath);
@@ -655,6 +681,7 @@ export const planPreCommitMergeRegen = (input: {
     handwrittenConflicts: handwritten,
     needsBuild,
     needsDocs,
+    needsExtract,
     needsHistory,
     needsInstall,
     needsReanchor,
@@ -664,9 +691,9 @@ export const planPreCommitMergeRegen = (input: {
 /**
  * Formats an ordered post-resolution command checklist when `merge-main` halts
  * on handwritten conflicts, preserving `planPreCommitMergeRegen` prerequisites
- * (`bun install --frozen-lockfile`, `bun run build`, `mutate --reanchor`, `docs`,
- * and `history write`) so manual conflict resolution never runs against stale
- * `node_modules` or `dist/`.
+ * (`bun install --frozen-lockfile`, `bun run extract --changed`, `bun run build`,
+ * `mutate --reanchor`, `docs`, and `history write`) so manual conflict
+ * resolution never runs against stale `node_modules`, extracted targets, or `dist/`.
  */
 export const formatConflictRecoveryChecklist = (
   plan: PreCommitMergeRegenPlan
@@ -680,6 +707,11 @@ export const formatConflictRecoveryChecklist = (
   if (plan.needsInstall) {
     actions.push(
       "Run `bun install --frozen-lockfile` (merged changes touched bun.lock or package.json)"
+    );
+  }
+  if (plan.needsExtract) {
+    actions.push(
+      "Run `bun run extract --changed` (merged changes touched specs, extractor files, or generated spec targets)"
     );
   }
   if (plan.needsBuild) {

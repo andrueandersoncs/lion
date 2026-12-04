@@ -44,7 +44,6 @@ export const LEGACY_TOOLING_FILE_CEILINGS: Readonly<Record<string, number>> = {
   "packages/metrics/src/efficacy.ts": 1960,
   "packages/metrics/src/extract-ts-core.ts": 2600,
   "packages/metrics/src/policy.ts": 2750,
-  "packages/metrics/src/reach.ts": 1320,
   "packages/metrics/src/tests/affected.test.ts": 2750,
   "packages/metrics/src/tests/reasoning-skill.test.ts": 2370,
   "packages/metrics/src/tests/research-skill.test.ts": 2440,

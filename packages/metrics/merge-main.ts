@@ -49,6 +49,7 @@ import {
 } from "./src/regen.ts";
 import { REPOSITORY } from "./src/sources.ts";
 import {
+  buildSpecTargetManifest,
   SPEC_TARGETS_MANIFEST_FILE,
   syncSpecTargetManifest,
 } from "./src/spec-manifest.ts";
@@ -211,6 +212,12 @@ const runPreCommitRegenSteps = (
       run: plan.needsInstall,
     },
     {
+      args: ["run", "extract", "--changed"],
+      message:
+        "Re-extracting merged Lion specs (bun run extract --changed) before build/docs/history...",
+      run: plan.needsExtract,
+    },
+    {
       args: ["run", "build"],
       message:
         "Rebuilding workspace before regenerating merged docs/history/mutation outputs...",
@@ -280,6 +287,16 @@ const collectDocOutputsToStage = (
   return [...out];
 };
 
+const collectExtractedTargetsToStage = (
+  specTargets: ReadonlySet<string>
+): readonly string[] => {
+  const dirty = [
+    ...gitLines(REPOSITORY, ["diff", "--name-only"]),
+    ...gitLines(REPOSITORY, ["ls-files", "--others", "--exclude-standard"]),
+  ];
+  return dirty.filter((file) => specTargets.has(file));
+};
+
 const finalizeStagedMerge = (): {
   readonly conflictKind: MergeConflictKind;
   readonly ok: boolean;
@@ -292,12 +309,16 @@ const finalizeStagedMerge = (): {
   );
   const changedFiles = gitLines(REPOSITORY, ["diff", "--name-only", "HEAD"]);
   const generatedTargets = generatedPathsOf(REPOSITORY);
+  const specTargets = new Set(
+    buildSpecTargetManifest(REPOSITORY).entries.map((entry) => entry.target)
+  );
   const plan = planPreCommitMergeRegen({
     buildPrefixes: discoverBuiltPackagePrefixes(REPOSITORY),
     changedFiles,
     conflicted,
     generatedTargets,
     sentinelPaths,
+    specTargets,
   });
 
   if (plan.handwrittenConflicts.length > 0) {
@@ -313,6 +334,11 @@ const finalizeStagedMerge = (): {
     return { conflictKind, ok: false };
   }
   const toStage = new Set<string>(plan.generatedPathsToStage);
+  if (plan.needsExtract) {
+    for (const file of collectExtractedTargetsToStage(specTargets)) {
+      toStage.add(file);
+    }
+  }
   const touchesSpecManifest = [
     ...changedFiles,
     ...sentinelPaths,
