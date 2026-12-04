@@ -945,6 +945,10 @@
       "target": "packages/metrics/src/policy/turbo-docs-cache.ts"
     },
     {
+      "spec": "specs/metrics/policy-turbo-test-deps.lion.json",
+      "target": "packages/metrics/src/policy/turbo-test-deps.ts"
+    },
+    {
       "spec": "specs/metrics/policy-types.lion.json",
       "target": "packages/metrics/src/policy/types.ts"
     },
@@ -1081,6 +1085,10 @@
       "target": "packages/metrics/src/tsdown-asset-exports-kernel.ts"
     },
     {
+      "spec": "specs/metrics/turbo-test-deps-kernel.lion.json",
+      "target": "packages/metrics/src/turbo-test-deps-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/vitest-failures.lion.json",
       "target": "packages/metrics/src/vitest-failures.ts"
     },
@@ -1161,6 +1169,10 @@
       "target": "packages/repl/src/editor/worker-client.ts"
     },
     {
+      "spec": "specs/rex/canvas-controller.lion.json",
+      "target": "packages/rex/src/canvas-controller.ts"
+    },
+    {
       "spec": "specs/rex/canvas-kernel.lion.json",
       "target": "packages/rex/src/canvas-kernel.ts"
     },
@@ -1183,6 +1195,14 @@
     {
       "spec": "specs/rex/protocol-kernel.lion.json",
       "target": "packages/rex/src/protocol-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/shell-adapter.lion.json",
+      "target": "packages/rex/src/shell-adapter.ts"
+    },
+    {
+      "spec": "specs/rex/vt-kernel.lion.json",
+      "target": "packages/rex/src/vt-kernel.ts"
     },
     {
       "spec": "specs/site-runtime/barrel.lion.json",
@@ -1570,6 +1590,7 @@
     "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
+    "packages/metrics/src/policy/turbo-test-deps.ts",
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/probe-ast.ts",
@@ -1604,6 +1625,7 @@
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/spec-lift.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
+    "packages/metrics/src/turbo-test-deps-kernel.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli.ts",
@@ -1624,12 +1646,15 @@
     "packages/repl/src/editor/rex-canvas-ui.ts",
     "packages/repl/src/editor/types.ts",
     "packages/repl/src/editor/worker-client.ts",
+    "packages/rex/src/canvas-controller.ts",
     "packages/rex/src/canvas-kernel.ts",
     "packages/rex/src/index.ts",
     "packages/rex/src/lua-kernel.ts",
     "packages/rex/src/mcp-kernel.ts",
     "packages/rex/src/osc-kernel.ts",
     "packages/rex/src/protocol-kernel.ts",
+    "packages/rex/src/shell-adapter.ts",
+    "packages/rex/src/vt-kernel.ts",
     "packages/site-runtime/src/barrel.ts",
     "packages/site-runtime/src/doc-probes.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",

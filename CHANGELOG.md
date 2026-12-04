@@ -15,11 +15,15 @@
 - Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (`cli-arch-model-static-graph-projection` is `supported`)
 - Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (`cli-monorepo-reflexion-granularity` is `supported`)
 - Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-monorepo-arch-model` is `enforced`)
+- Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws (`rex-wave4-vt-xterm-island` is `supported`)
+- Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (`turbo-test-deps-policy-enforced` is `supported`)
 
 ### Decided
 
 - We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json. (`jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval` over `leave-agent-host-near-ceiling`, `no-tui-or-cli-for-stage2`, `leave-test-determinism-unguarded`)
 - Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture` over `synthetic-fixtures-only`)
+- Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws (`rex-wave4-vt-island-design`: `opaque-island-xterm-vt-tiles` over `journal-backed-vdom-terminal-cells`)
+- Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (`turbo-test-deps-policy-design`: `spec-extracted-turbo-test-deps-policy-invariant` over `manual-turbo-json-review`)
 
 ### Rules
 
@@ -32,6 +36,7 @@
 - Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (rule `cli-arch-model-static-graph-projection-rule`)
 - Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (rule `cli-monorepo-reflexion-granularity-rule`)
 - Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (rule `lion-monorepo-arch-model-live`)
+- Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (rule `turbo-test-deps-invariant`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

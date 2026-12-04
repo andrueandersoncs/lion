@@ -12,7 +12,9 @@ export default defineConfig({
     "src/conductor.ts",
     "src/shell-adapter.ts",
     "src/bridge.ts",
+    "src/canvas-controller.ts",
     "src/canvas-element.ts",
+    "src/vt-kernel.ts",
   ],
   exports: {
     customExports(pkg) {

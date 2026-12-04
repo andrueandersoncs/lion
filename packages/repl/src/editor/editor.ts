@@ -1,10 +1,10 @@
 import { pathToPointer } from "@lionlang/core/analysis/analyze";
 import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
 import {
-  createRexCanvasController,
   type LionRexCanvasElement,
   registerLionRexCanvasElement,
 } from "@lionlang/rex/canvas";
+import { createRexCanvasController } from "@lionlang/rex/canvas-controller";
 import { createBrowserHostBridge } from "@lionlang/ui/browser-runtime";
 import { renderUi } from "@lionlang/ui/dom";
 import { valueAtPath } from "./document";
@@ -1432,6 +1432,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
         rexEl.setState({
           apiRevision: rc.apiRevision,
           ...(rc.bridgeUrl ? { bridgeUrl: rc.bridgeUrl } : {}),
+          ...(rexParams.token ? { bridgeToken: rexParams.token } : {}),
           connected: rc.connected,
           edges: rc.edges,
           onFocusBlock: (sessionId, blockId) => {
