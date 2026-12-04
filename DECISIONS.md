@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 500 questions have been decided, 268 records explain them, and of what the records assert, 1370 hold when Lion is run, 0 are broken, 672 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1376 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -506,6 +506,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
+| 2026-12-04 | [`object-store-hardening-design`](#object-store-hardening-design) | `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache` | [ObjectStore WAL write-ID retry disambiguation, S3 CAS startup probe, byte-range reads, and single-flight disk caching](#object-store-hardening) |
 
 <a id="program-representation"></a>
 
@@ -11862,3 +11863,39 @@ Recorded 2026-12-04 in `history/notes/release-automation-and-lockfile-version-po
 - Holds when Lion is run: rule `release-cli-verifies-tarballs-and-topological-waves` holds. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-automation-cli` is `supported`. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-guidelines-documented` is `documented`. "Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`)."
+
+<a id="object-store-hardening-design"></a>
+
+## object-store-hardening-design
+
+Now: `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache`.
+
+- 2026-12-04 `object-store-hardening-design`: `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache` over `unconditional-wal-412-fence`, `unprobed-s3-cas-assumption`, `full-object-only-reads-without-single-flight`: "ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing, S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas), ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat), and DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching." (`object-store-hardening.json`)
+
+<a id="object-store-hardening"></a>
+
+### ObjectStore WAL write-ID retry disambiguation, S3 CAS startup probe, byte-range reads, and single-flight disk caching
+
+Recorded 2026-12-04 in `history/notes/object-store-hardening.json`.
+
+**Context.** The endgame-knowledge-stack research run (probes/endgame/run.mjs at commit dac52884) proved that ObjectStoreJournalStore.append() spuriously fenced healthy writers on ambiguous WAL 412 retries, S3ObjectStore lacked a startup If-None-Match: * capability probe and HTTP Range/HEAD support, and DiskCachedObjectStore lacked single-flight miss coalescing.
+
+**Decision.** ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing, S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas), ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat), and DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching.
+
+**Consequences.** Eliminates spurious writer fencing on ambiguous WAL retries (and rolls back dirty JournaledDatabase in-memory state when store.append/appendBatch fails), catches S3 gateways that ignore If-None-Match: * before corrupting manifests, enables suffix/slice byte-range reads across Memory/FS/SQL/S3/DiskCached object stores, adds HTTP HEAD stat on S3ObjectStore, eliminates duplicate backing GETs on concurrent DiskCachedObjectStore misses, and extracts SqlObjectStore and DiskCacheIndex into verified Lion specs so packages/cli/src/storage.ts stays under the 1000-line ceiling.
+
+**Alternatives considered.**
+
+- Leave ObjectStoreJournalStore.appendBatch fencing unconditionally on any WAL ConflictError. Spuriously fences healthy writers after transient network timeouts where the WAL PUT actually succeeded before the ACK was dropped.
+- Assume every S3-compatible endpoint honors If-None-Match: * without probing. Allows silent split-brain manifest and WAL clobbering against non-conforming S3 gateways.
+- Download entire objects for footer/header lookups and allow concurrent disk-cache miss stampedes. Wastes S3 bandwidth and triggers duplicate cold GETs under concurrent reader load.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `object-store-hardening-design`: `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache`. "ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing, S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas), ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat), and DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching."
+- Holds when Lion is run: rule `wal-write-id-retry-disambiguation` holds. "ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing"
+- Holds when Lion is run: `wal-retry-disambiguation` is `supported`. "ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing"
+- Holds when Lion is run: rule `s3-cas-startup-probe-rule` holds. "S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas)"
+- Holds when Lion is run: `s3-cas-startup-probe` is `supported`. "S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas)"
+- Holds when Lion is run: `object-store-byte-range` is `supported`. "ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat)"
+- Holds when Lion is run: `disk-cache-single-flight` is `supported`. "DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching."

@@ -8,6 +8,10 @@
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (`lockfile-workspace-version-sync-policy` is `enforced`)
 - Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (`release-automation-cli` is `supported`)
+- DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching. (`disk-cache-single-flight` is `supported`)
+- ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat) (`object-store-byte-range` is `supported`)
+- S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas) (`s3-cas-startup-probe` is `supported`)
+- ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing (`wal-retry-disambiguation` is `supported`)
 
 ### Documentation
 
@@ -16,11 +20,14 @@
 ### Decided
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling. (`release-automation-and-lockfile-version-policy-design`: `modular-lockfile-version-policy-and-spec-extracted-release-cli` over `manual-release-checklist`, `monolithic-policy-edit`)
+- ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing, S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas), ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat), and DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching. (`object-store-hardening-design`: `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache` over `unconditional-wal-412-fence`, `unprobed-s3-cas-assumption`, `full-object-only-reads-without-single-flight`)
 
 ### Rules
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (rule `lockfile-workspace-version-must-match-package-json`)
 - Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (rule `release-cli-verifies-tarballs-and-topological-waves`)
+- S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas) (rule `s3-cas-startup-probe-rule`)
+- ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing (rule `wal-write-id-retry-disambiguation`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

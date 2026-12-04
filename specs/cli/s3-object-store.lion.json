@@ -10,7 +10,8 @@
     },
     {
       "from": "@lionlang/core/logic/object-store",
-      "typeNames": ["ObjectStore"]
+      "names": ["probeObjectStoreConditionalWrites", "sliceByteRange"],
+      "typeNames": ["ConditionalWriteProbeResult", "ObjectStore"]
     },
     {
       "from": "effect",
@@ -19,6 +20,9 @@
   ],
   "interfaces": {
     "S3ObjectStoreOptions": "{\n  readonly accessKeyId?: string;\n  readonly bucket: string;\n  readonly endpoint?: string;\n  readonly fetchFn?: typeof fetch;\n  readonly forcePathStyle?: boolean;\n  readonly region?: string;\n  readonly secretAccessKey?: string;\n  readonly sessionToken?: string;\n}",
+    "AlignedRangeBlock": "{\n  readonly blockEnd: number;\n  readonly blockIndex: number;\n  readonly blockStart: number;\n}",
+    "WarmSetEntry": "{\n  readonly key: string;\n  readonly score: number;\n}",
+    "DiskCacheEntry": "{\n  readonly filePath: string;\n  hits: number;\n  readonly key: string;\n  readonly sizeBytes: number;\n  readonly tenant: string;\n  visited: boolean;\n}",
     "private:SigV4Params": "{\n  readonly accessKeyId: string;\n  readonly body: Uint8Array;\n  readonly extraHeaders?: Readonly<Record<string, string>> | undefined;\n  readonly method: string;\n  readonly region: string;\n  readonly secretAccessKey: string;\n  readonly sessionToken?: string | undefined;\n  readonly url: URL;\n}"
   },
   "constants": [
@@ -202,6 +206,142 @@
           ]
         ],
         ["return", ["quote", "default"]]
+      ]
+    },
+    {
+      "name": "formatHttpRangeHeader",
+      "export": true,
+      "doc": "Formats an RFC 9110 HTTP Range header for `[start, end)` (or suffix `-start` when `start < 0` and `end === undefined`). Returns `undefined` for an empty `[k, k)` range.",
+      "params": [
+        ["start", "number"],
+        ["end?", "number"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["number/lessThan", "start", 0],
+          ["return", ["template", ["quote", "bytes="], [".call", ["global", "Math"], "trunc", "start"]]]
+        ],
+        ["define", "lo", [".call", ["global", "Math"], "floor", "start"]],
+        [
+          "if",
+          ["value/equals?", "end", ["undefined"]],
+          ["return", ["template", ["quote", "bytes="], "lo", ["quote", "-"]]]
+        ],
+        ["define", "hi", [".call", ["global", "Math"], "floor", "end"]],
+        ["if", ["number/lessThanOrEqualTo", "hi", "lo"], ["return", ["undefined"]]],
+        ["return", ["template", ["quote", "bytes="], "lo", ["quote", "-"], ["number/subtract", "hi", 1]]]
+      ]
+    },
+    {
+      "name": "alignedRangeBlocks",
+      "export": true,
+      "doc": "Splits `[start, end)` into fixed `blockBytes`-aligned cache blocks.",
+      "params": [
+        ["start", "number"],
+        ["end", "number"],
+        ["blockBytes", "number"]
+      ],
+      "returns": "readonly AlignedRangeBlock[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "size", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", "blockBytes"]]],
+        ["define", "lo", [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", "start"]]],
+        ["define", "hi", [".call", ["global", "Math"], "max", "lo", [".call", ["global", "Math"], "floor", "end"]]],
+        ["if", ["number/lessThanOrEqualTo", "hi", "lo"], ["return", ["array/make"]]],
+        ["define", "firstBlock", [".call", ["global", "Math"], "floor", ["number/divide", "lo", "size"]]],
+        ["define", "lastBlock", [".call", ["global", "Math"], "floor", ["number/divide", ["number/subtract", "hi", 1], "size"]]],
+        ["define", "out", ["as", ["array/make"], "AlignedRangeBlock[]"]],
+        [
+          "for-range",
+          "blockIndex",
+          "firstBlock",
+          ["number/add", "lastBlock", 1],
+          [
+            ".call",
+            "out",
+            "push",
+            {
+              "blockEnd": ["number/multiply", ["number/add", "blockIndex", 1], "size"],
+              "blockIndex": "blockIndex",
+              "blockStart": ["number/multiply", "blockIndex", "size"]
+            }
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "diskRangeBlockKey",
+      "export": true,
+      "doc": "Builds a cache key for an aligned immutable range block while preserving any leading `tenants/<id>/` prefix.",
+      "params": [
+        ["key", "string"],
+        ["blockBytes", "number"],
+        ["blockIndex", "number"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "return",
+          ["template", "key", ["quote", "@@range:"], "blockBytes", ["quote", ":"], "blockIndex"]
+        ]
+      ]
+    },
+    {
+      "name": "mergeWarmSetEntries",
+      "export": true,
+      "doc": "Merges decayed historical `_warmset.json` entries with current cache hit counts, sorted descending and capped to `maxEntries`.",
+      "params": [
+        ["previous", "readonly WarmSetEntry[]"],
+        ["current", "readonly { readonly hits: number; readonly key: string }[]"],
+        ["decay", "number"],
+        ["maxEntries", "number"]
+      ],
+      "returns": "readonly WarmSetEntry[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "merged", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "item",
+          "previous",
+          [
+            "block",
+            ["define", "decayed", ["number/multiply", [".", "item", "score"], "decay"]],
+            ["if", ["number/greaterThanOrEqualTo", "decayed", 0.1], [".call", "merged", "set", [".", "item", "key"], "decayed"]]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "current",
+          [".call", "merged", "set", [".", "entry", "key"], ["number/add", ["??", [".call", "merged", "get", [".", "entry", "key"]], 0], [".", "entry", "hits"]]]
+        ],
+        ["define", "out", ["as", ["array/make"], "WarmSetEntry[]"]],
+        [
+          "for-of",
+          "pair",
+          [".call", "merged", "entries"],
+          [
+            ".call",
+            "out",
+            "push",
+            {
+              "key": ["index", "pair", 0],
+              "score": ["ts/call", ["global", "Number"], [".call", ["index", "pair", 1], "toFixed", 4]]
+            }
+          ]
+        ],
+        [".call", "out", "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "b", "score"], [".", "a", "score"]]]],
+        ["return", [".call", "out", "slice", 0, "maxEntries"]]
       ]
     },
     {
@@ -1083,6 +1223,402 @@
                 }
               ]
             ]
+          ]
+        },
+        {
+          "name": "stat",
+          "doc": "Fetches object size and last-modified timestamp via HTTP `HEAD`.",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "S3ObjectStore.stat(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "res", ["ts/await", [".call", "this", "request", ["quote", "HEAD"], [".call", "this", "buildUrl", "path"]]]],
+                      ["if", ["value/equals?", [".", "res", "status"], 404], ["return", ["undefined"]]],
+                      [
+                        "if",
+                        ["not", [".", "res", "ok"]],
+                        ["throw", ["new", "Error", ["template", ["quote", "HTTP "], [".", "res", "status"], ["quote", " "], [".", "res", "statusText"]]]]
+                      ],
+                      ["define", "lenHdr", [".call", [".", "res", "headers"], "get", ["quote", "content-length"]]],
+                      ["define", "modHdr", [".call", [".", "res", "headers"], "get", ["quote", "last-modified"]]],
+                      ["define", "parsedSize", ["cond", [["value/equals?", "lenHdr", null], 0], ["else", [".call", ["global", "Number"], "parseInt", "lenHdr", 10]]]],
+                      ["define", "parsedMod", ["cond", [["value/equals?", "modHdr", null], [".call", ["global", "Date"], "now"]], ["else", [".call", ["global", "Date"], "parse", "modHdr"]]]],
+                      [
+                        "return",
+                        {
+                          "modifiedAtMs": ["cond", [[".call", ["global", "Number"], "isFinite", "parsedMod"], "parsedMod"], ["else", [".call", ["global", "Date"], "now"]]],
+                          "size": ["cond", [[".call", ["global", "Number"], "isFinite", "parsedSize"], "parsedSize"], ["else", 0]]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "getRange",
+          "doc": "Fetches byte range `[start, end)` (or trailing `-start` suffix bytes when `start < 0` and `end === undefined`) using HTTP `Range`.",
+          "params": [
+            ["path", "string"],
+            ["start", "number"],
+            ["end?", "number"]
+          ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["yield*", ["sliceByteRange", ["new", "Uint8Array", 0], "start", "end"]],
+                ["define", "rangeHeader", ["formatHttpRangeHeader", "start", "end"]],
+                [
+                  "if",
+                  ["value/equals?", "rangeHeader", ["undefined"]],
+                  [
+                    "begin",
+                    ["define", "info", ["yield*", [".call", "this", "stat", "path"]]],
+                    ["return", ["cond", [["value/equals?", "info", ["undefined"]], ["undefined"]], ["else", ["new", "Uint8Array", 0]]]]
+                  ]
+                ],
+                [
+                  "define",
+                  "res",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "S3ObjectStore.getRange(\""], "path", ["quote", "\")"]], "error"]],
+                        "try": [
+                          "lambda",
+                          [],
+                          [".call", "this", "request", ["quote", "GET"], [".call", "this", "buildUrl", "path"], ["undefined"], { "Range": "rangeHeader" }]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                ["if", ["value/equals?", [".", "res", "status"], 404], ["return", ["undefined"]]],
+                ["if", ["value/equals?", [".", "res", "status"], 416], ["return", ["new", "Uint8Array", 0]]],
+                [
+                  "if",
+                  ["not", [".", "res", "ok"]],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "LogicError",
+                          {
+                            "message": [
+                              "template",
+                              ["quote", "S3ObjectStore.getRange(\""],
+                              "path",
+                              ["quote", "\"): HTTP "],
+                              [".", "res", "status"],
+                              ["quote", " "],
+                              [".", "res", "statusText"]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "bytes",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "S3ObjectStore.getRange(\""], "path", ["quote", "\")"]], "error"]],
+                        "try": ["ts/async-lambda", [], ["return", ["new", "Uint8Array", ["ts/await", [".call", "res", "arrayBuffer"]]]]]
+                      }
+                    ]
+                  ]
+                ],
+                ["if", ["value/equals?", [".", "res", "status"], 206], ["return", "bytes"]],
+                ["return", ["yield*", ["sliceByteRange", "bytes", "start", "end"]]]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "probeConditionalWrites",
+          "doc": "Verifies at startup whether this S3-compatible endpoint enforces `If-None-Match: *` conditional creates.",
+          "params": [["prefix", "", ""]],
+          "returns": "Effect.Effect<ConditionalWriteProbeResult, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              ["probeObjectStoreConditionalWrites", "this", "prefix"]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DiskCacheIndex",
+      "doc": "Pure in-memory SIEVE scan-resistant eviction ring with active-read pinning and weighted per-tenant fair byte accounting.",
+      "fields": [
+        { "name": "entries", "modifiers": "readonly", "init": ["new", "Map<string, DiskCacheEntry>"] },
+        { "name": "order", "modifiers": "private readonly", "init": ["as", ["array/make"], "string[]"] },
+        { "name": "pins", "modifiers": "private readonly", "init": ["new", "Map<string, number>"] },
+        { "name": "tenantBytes", "modifiers": "private readonly", "init": ["new", "Map<string, number>"] },
+        { "name": "tenantWeights", "modifiers": "private readonly", "type": "Readonly<Record<string, number>>" },
+        { "name": "hand", "modifiers": "private", "init": 0 },
+        { "name": "bytesUsed", "init": 0 },
+        { "name": "evictions", "init": 0 }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [["tenantWeights", "Readonly<Record<string, number>>", {}]],
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["set-prop!", "this", "tenantWeights", "tenantWeights"]
+          ]
+        },
+        {
+          "name": "pin",
+          "params": [["key", "string"]],
+          "returns": "void",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [".call", [".", "this", "pins"], "set", "key", ["number/add", ["??", [".call", [".", "this", "pins"], "get", "key"], 0], 1]]
+          ]
+        },
+        {
+          "name": "unpin",
+          "params": [["key", "string"]],
+          "returns": "void",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["define", "next", ["number/subtract", ["??", [".call", [".", "this", "pins"], "get", "key"], 0], 1]],
+            ["if", ["number/lessThanOrEqualTo", "next", 0], [".call", [".", "this", "pins"], "delete", "key"], [".call", [".", "this", "pins"], "set", "key", "next"]]
+          ]
+        },
+        {
+          "name": "isPinned",
+          "params": [["key", "string"]],
+          "returns": "boolean",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["return", ["number/greaterThan", ["??", [".call", [".", "this", "pins"], "get", "key"], 0], 0]]
+          ]
+        },
+        {
+          "name": "putEntry",
+          "params": [["entry", "DiskCacheEntry"]],
+          "returns": "void",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [".call", [".", "this", "entries"], "set", [".", "entry", "key"], "entry"],
+            [".call", [".", "this", "order"], "push", [".", "entry", "key"]],
+            ["set-prop!", "this", "bytesUsed", ["number/add", [".", "this", "bytesUsed"], [".", "entry", "sizeBytes"]]],
+            [
+              ".call",
+              [".", "this", "tenantBytes"],
+              "set",
+              [".", "entry", "tenant"],
+              ["number/add", ["??", [".call", [".", "this", "tenantBytes"], "get", [".", "entry", "tenant"]], 0], [".", "entry", "sizeBytes"]]
+            ]
+          ]
+        },
+        {
+          "name": "removeEntry",
+          "params": [["key", "string"]],
+          "returns": "DiskCacheEntry | undefined",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["define", "entry", [".call", [".", "this", "entries"], "get", "key"]],
+            ["if", ["value/equals?", "entry", ["undefined"]], ["return", ["undefined"]]],
+            [".call", [".", "this", "entries"], "delete", "key"],
+            ["define", "idx", [".call", [".", "this", "order"], "indexOf", "key"]],
+            [
+              "if",
+              ["number/greaterThanOrEqualTo", "idx", 0],
+              [
+                "block",
+                [".call", [".", "this", "order"], "splice", "idx", 1],
+                [
+                  "if",
+                  ["value/equals?", [".", [".", "this", "order"], "length"], 0],
+                  ["set-prop!", "this", "hand", 0],
+                  [
+                    "if",
+                    ["number/lessThan", "idx", [".", "this", "hand"]],
+                    ["set-prop!", "this", "hand", ["number/subtract", [".", "this", "hand"], 1]],
+                    [
+                      "if",
+                      ["number/greaterThanOrEqualTo", [".", "this", "hand"], [".", [".", "this", "order"], "length"]],
+                      ["set-prop!", "this", "hand", 0]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["set-prop!", "this", "bytesUsed", [".call", ["global", "Math"], "max", 0, ["number/subtract", [".", "this", "bytesUsed"], [".", "entry", "sizeBytes"]]]],
+            ["define", "prevTenantBytes", ["??", [".call", [".", "this", "tenantBytes"], "get", [".", "entry", "tenant"]], 0]],
+            ["define", "nextTenantBytes", [".call", ["global", "Math"], "max", 0, ["number/subtract", "prevTenantBytes", [".", "entry", "sizeBytes"]]]],
+            [
+              "if",
+              ["value/equals?", "nextTenantBytes", 0],
+              [".call", [".", "this", "tenantBytes"], "delete", [".", "entry", "tenant"]],
+              [".call", [".", "this", "tenantBytes"], "set", [".", "entry", "tenant"], "nextTenantBytes"]
+            ],
+            ["return", "entry"]
+          ]
+        },
+        {
+          "name": "pickOverQuotaTenant",
+          "modifiers": "private",
+          "params": [],
+          "returns": "string | undefined",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["let", "bestTenant", ["as", ["undefined"], "string | undefined"]],
+            ["let", "bestRatio", 0],
+            [
+              "for-of",
+              "pair",
+              [".call", [".", "this", "tenantBytes"], "entries"],
+              [
+                "block",
+                ["define", "tenant", ["index", "pair", 0]],
+                ["define", "used", ["index", "pair", 1]],
+                ["define", "weight", [".call", ["global", "Math"], "max", 0.01, ["??", ["index", [".", "this", "tenantWeights"], "tenant"], 1]]],
+                ["define", "ratio", ["number/divide", "used", "weight"]],
+                [
+                  "if",
+                  ["number/greaterThan", "ratio", "bestRatio"],
+                  [
+                    "block",
+                    ["set!", "bestRatio", "ratio"],
+                    ["set!", "bestTenant", "tenant"]
+                  ]
+                ]
+              ]
+            ],
+            ["return", ["cond", [["number/greaterThan", [".", [".", "this", "tenantBytes"], "size"], 1], "bestTenant"], ["else", ["undefined"]]]]
+          ]
+        },
+        {
+          "name": "evictInPass",
+          "modifiers": "private",
+          "params": [["preferTenant", "string | undefined"]],
+          "returns": "DiskCacheEntry | undefined",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["define", "maxSteps", ["number/add", ["number/multiply", [".", [".", "this", "order"], "length"], 2], 1]],
+            [
+              "for-range",
+              "step",
+              0,
+              "maxSteps",
+              [
+                "block",
+                ["if", ["value/equals?", [".", [".", "this", "order"], "length"], 0], ["break"]],
+                ["define", "idx", ["number/remainder", [".", "this", "hand"], [".", [".", "this", "order"], "length"]]],
+                ["define", "key", ["index", [".", "this", "order"], "idx"]],
+                ["if", ["value/equals?", "key", ["undefined"]], ["break"]],
+                ["define", "entry", [".call", [".", "this", "entries"], "get", "key"]],
+                ["set-prop!", "this", "hand", ["number/remainder", ["number/add", "idx", 1], [".", [".", "this", "order"], "length"]]],
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "entry", ["undefined"]],
+                    [".call", "this", "isPinned", "key"],
+                    ["and", ["not", ["value/equals?", "preferTenant", ["undefined"]]], ["not", ["value/equals?", [".", "entry", "tenant"], "preferTenant"]]]
+                  ],
+                  ["continue"]
+                ],
+                [
+                  "if",
+                  [".", "entry", "visited"],
+                  [
+                    "block",
+                    ["set-prop!", "entry", "visited", false],
+                    ["continue"]
+                  ]
+                ],
+                ["define", "removed", [".call", "this", "removeEntry", "key"]],
+                [
+                  "if",
+                  ["not", ["value/equals?", "removed", ["undefined"]]],
+                  [
+                    "block",
+                    ["set-prop!", "this", "evictions", ["number/add", [".", "this", "evictions"], 1]],
+                    ["return", "removed"]
+                  ]
+                ]
+              ]
+            ],
+            ["return", ["undefined"]]
+          ]
+        },
+        {
+          "name": "evictVictim",
+          "doc": "Selects and removes one unpinned SIEVE eviction victim, preferring the tenant furthest over its weighted byte share.",
+          "params": [],
+          "returns": "DiskCacheEntry | undefined",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["if", ["value/equals?", [".", [".", "this", "order"], "length"], 0], ["return", ["undefined"]]],
+            ["define", "preferTenant", [".call", "this", "pickOverQuotaTenant"]],
+            [
+              "if",
+              ["not", ["value/equals?", "preferTenant", ["undefined"]]],
+              [
+                "block",
+                ["define", "picked", [".call", "this", "evictInPass", "preferTenant"]],
+                ["if", ["not", ["value/equals?", "picked", ["undefined"]]], ["return", "picked"]]
+              ]
+            ],
+            ["return", [".call", "this", "evictInPass", ["undefined"]]]
           ]
         }
       ]

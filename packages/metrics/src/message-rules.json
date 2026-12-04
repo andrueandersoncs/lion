@@ -5269,11 +5269,27 @@
       "object-store-journal"
     ],
     [
+      "reads",
+      [
+        "quote",
+        "Conditional-write startup probe failed on initial create: …"
+      ],
+      "object-store-journal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "Invalid byte range […, …)."
+      ],
+      "object-store-journal"
+    ],
+    [
       "kept",
       "object-store-journal",
       [
         "quote",
-        "each names a distinct CAS, fencing, clone, or missing-object failure"
+        "each names a distinct CAS, fencing, clone, byte-range, probe, or missing-object failure"
       ]
     ],
     [

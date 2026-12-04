@@ -1,0 +1,430 @@
+{
+  "module": "cli-sql-object-store",
+  "target": "packages/cli/src/sql-object-store.ts",
+  "tier": "compiled-module",
+  "description": "Driver-agnostic SQL ObjectStore adapter (compatible with bun:sqlite, node:sqlite, D1, and DO SQLite) with ACID PRIMARY KEY putIfNotExists CAS and byte-range reads.",
+  "imports": [
+    {
+      "from": "@lionlang/core/errors/evaluation",
+      "names": ["ConflictError", "LogicError"]
+    },
+    {
+      "from": "@lionlang/core/logic/object-store",
+      "names": ["sliceByteRange"],
+      "typeNames": ["ObjectStore"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./s3-object-store.ts",
+      "names": ["toLogicError"]
+    }
+  ],
+  "interfaces": {
+    "SqlStorageDriver": "{\n  readonly execute: (\n    sql: string,\n    params?: readonly unknown[]\n  ) => { readonly changes: number } | Promise<{ readonly changes: number }>;\n  readonly query: <Row extends Record<string, unknown>>(\n    sql: string,\n    params?: readonly unknown[]\n  ) => readonly Row[] | Promise<readonly Row[]>;\n}"
+  },
+  "constants": [],
+  "functions": [],
+  "classes": [
+    {
+      "name": "SqlObjectStore",
+      "doc": "`ObjectStore` backed by any SQLite-compatible `SqlStorageDriver`, using a single `PRIMARY KEY` table (`lion_objects`) and `INSERT OR IGNORE` for ACID-enforced `putIfNotExists` CAS.",
+      "implements": "ObjectStore",
+      "fields": [
+        { "name": "driver", "modifiers": "private readonly", "type": "SqlStorageDriver" },
+        { "name": "tableName", "modifiers": "private readonly", "type": "string" },
+        { "name": "initialized", "modifiers": "private", "init": false },
+        { "name": "modifiedAt", "modifiers": "private readonly", "init": ["new", "Map<string, number>"] }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            ["driver", "SqlStorageDriver"],
+            ["tableName", "string", ["quote", "lion_objects"]]
+          ],
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["set-prop!", "this", "driver", "driver"],
+            ["set-prop!", "this", "tableName", "tableName"]
+          ]
+        },
+        {
+          "name": "ensureTable",
+          "modifiers": "private",
+          "async": true,
+          "params": [],
+          "returns": "Promise<void>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            ["if", [".", "this", "initialized"], ["return"]],
+            [
+              "ts/await",
+              [
+                ".call",
+                [".", "this", "driver"],
+                "execute",
+                ["template", ["quote", "CREATE TABLE IF NOT EXISTS "], [".", "this", "tableName"], ["quote", " (path TEXT PRIMARY KEY, data BLOB NOT NULL)"]]
+              ]
+            ],
+            ["set-prop!", "this", "initialized", true]
+          ]
+        },
+        {
+          "name": "get",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "SqlObjectStore.get(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["ts/await", [".call", "this", "ensureTable"]],
+                      [
+                        "define",
+                        "rows",
+                        [
+                          "as",
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              [".", "this", "driver"],
+                              "query",
+                              ["template", ["quote", "SELECT data FROM "], [".", "this", "tableName"], ["quote", " WHERE path = ?"]],
+                              ["array/make", "path"]
+                            ]
+                          ],
+                          "readonly { readonly data: Uint8Array }[]"
+                        ]
+                      ],
+                      ["define", "row", ["index", "rows", 0]],
+                      ["if", ["value/equals?", "row", ["undefined"]], ["return", ["undefined"]]],
+                      ["return", ["new", "Uint8Array", [".", "row", "data"]]]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "getRange",
+          "params": [
+            ["path", "string"],
+            ["start", "number"],
+            ["end?", "number"]
+          ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                ["yield*", ["sliceByteRange", ["new", "Uint8Array", 0], "start", "end"]],
+                ["define", "bytes", ["yield*", [".call", "this", "get", "path"]]],
+                ["if", ["value/equals?", "bytes", ["undefined"]], ["return", ["undefined"]]],
+                ["return", ["yield*", ["sliceByteRange", "bytes", "start", "end"]]]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "put",
+          "params": [
+            ["path", "string"],
+            ["data", "Uint8Array"]
+          ],
+          "returns": "Effect.Effect<void, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "SqlObjectStore.put(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["ts/await", [".call", "this", "ensureTable"]],
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          [".", "this", "driver"],
+                          "execute",
+                          ["template", ["quote", "INSERT OR REPLACE INTO "], [".", "this", "tableName"], ["quote", " (path, data) VALUES (?, ?)"]],
+                          ["array/make", "path", ["new", "Uint8Array", "data"]]
+                        ]
+                      ],
+                      [".call", [".", "this", "modifiedAt"], "set", "path", [".call", ["global", "Date"], "now"]]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "putIfNotExists",
+          "params": [
+            ["path", "string"],
+            ["data", "Uint8Array"]
+          ],
+          "returns": "Effect.Effect<void, ConflictError | LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "result",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "SqlObjectStore.putIfNotExists(\""], "path", ["quote", "\")"]], "error"]],
+                        "try": [
+                          "ts/async-lambda",
+                          [],
+                          [
+                            "begin",
+                            ["ts/await", [".call", "this", "ensureTable"]],
+                            [
+                              "return",
+                              [
+                                ".call",
+                                [".", "this", "driver"],
+                                "execute",
+                                ["template", ["quote", "INSERT OR IGNORE INTO "], [".", "this", "tableName"], ["quote", " (path, data) VALUES (?, ?)"]],
+                                ["array/make", "path", ["new", "Uint8Array", "data"]]
+                              ]
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["value/equals?", [".", "result", "changes"], 0],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "ConflictError",
+                          {
+                            "actual": 1,
+                            "expected": 0,
+                            "message": ["template", ["quote", "Object \""], "path", ["quote", "\" already exists (CAS failed)."]]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [".call", [".", "this", "modifiedAt"], "set", "path", [".call", ["global", "Date"], "now"]]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "list",
+          "params": [["prefix", "string"]],
+          "returns": "Effect.Effect<readonly string[], LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "SqlObjectStore.list(\""], "prefix", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["ts/await", [".call", "this", "ensureTable"]],
+                      [
+                        "define",
+                        "rows",
+                        [
+                          "as",
+                          [
+                            "ts/await",
+                            [
+                              "cond",
+                              [
+                                ["value/equals?", "prefix", ["quote", ""]],
+                                [
+                                  ".call",
+                                  [".", "this", "driver"],
+                                  "query",
+                                  ["template", ["quote", "SELECT path FROM "], [".", "this", "tableName"], ["quote", " ORDER BY path"]]
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  ".call",
+                                  [".", "this", "driver"],
+                                  "query",
+                                  ["template", ["quote", "SELECT path FROM "], [".", "this", "tableName"], ["quote", " WHERE substr(path, 1, ?) = ? ORDER BY path"]],
+                                  ["array/make", [".", "prefix", "length"], "prefix"]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "readonly { readonly path: string }[]"
+                        ]
+                      ],
+                      ["return", [".call", "rows", "map", ["lambda", ["row"], [".", "row", "path"]]]]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "delete",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<void, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "SqlObjectStore.delete(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["ts/await", [".call", "this", "ensureTable"]],
+                      [
+                        "ts/await",
+                        [
+                          ".call",
+                          [".", "this", "driver"],
+                          "execute",
+                          ["template", ["quote", "DELETE FROM "], [".", "this", "tableName"], ["quote", " WHERE path = ?"]],
+                          ["array/make", "path"]
+                        ]
+                      ],
+                      [".call", [".", "this", "modifiedAt"], "delete", "path"]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "stat",
+          "params": [["path", "string"]],
+          "returns": "Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>",
+          "runtimeOnly": true,
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": ["lambda", [["error", "unknown"]], ["toLogicError", ["template", ["quote", "SqlObjectStore.stat(\""], "path", ["quote", "\")"]], "error"]],
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["ts/await", [".call", "this", "ensureTable"]],
+                      [
+                        "define",
+                        "rows",
+                        [
+                          "as",
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              [".", "this", "driver"],
+                              "query",
+                              ["template", ["quote", "SELECT length(data) AS sizeBytes FROM "], [".", "this", "tableName"], ["quote", " WHERE path = ?"]],
+                              ["array/make", "path"]
+                            ]
+                          ],
+                          "readonly { readonly sizeBytes: number }[]"
+                        ]
+                      ],
+                      ["define", "row", ["index", "rows", 0]],
+                      ["if", ["value/equals?", "row", ["undefined"]], ["return", ["undefined"]]],
+                      [
+                        "return",
+                        {
+                          "modifiedAtMs": ["??", [".call", [".", "this", "modifiedAt"], "get", "path"], [".call", ["global", "Date"], "now"]],
+                          "size": ["ts/call", ["global", "Number"], ["??", [".", "row", "sizeBytes"], 0]]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "theorems": []
+}

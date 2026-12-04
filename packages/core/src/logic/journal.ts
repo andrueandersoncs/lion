@@ -425,6 +425,8 @@ class JournalView {
 
 /** A `LogicDatabase` backed by an append-only `JournalStore` with: - whole-transaction atomicity (multi-form `begin` rolls back on failure), - optimistic concurrency (`expectedRevision`), - checkpoint compaction (`compact()`), - time-travel reads (`checkout(revision)`), - persistent copy-on-write branching (`fork()`) and merging (`merge()`). */
 export class JournaledDatabase extends JournalView {
+  private _dirty = false;
+
   /** Replaces the live database state from a verified Prolly Merkle snapshot (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting a compacted checkpoint into `this.store` so subsequent reopens start from the installed snapshot. */
   installProllySnapshot(root: ProllyRoot, blocks: Readonly<Record<string, ProllyNode>>, revision: number): Effect.Effect<void, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
@@ -442,17 +444,47 @@ export class JournaledDatabase extends JournalView {
 });
   }
 
+  private ensureClean(): Effect.Effect<void, EvaluationError> {
+    if (!(this._dirty)) {
+      return Effect.void;
+    }
+    return Effect.gen({ self: this }, function* () {
+  yield* this.replayWithPending([]);
+  this._dirty = false;
+});
+  }
+
+  private persistEntries(entries: readonly JournalEntry[], nextRev: number): Effect.Effect<void, EvaluationError> {
+    return Effect.gen({ self: this }, function* () {
+  const flush = entries.length === 1 ? this.store.append((entries[0] as JournalEntry)) : (this.store.appendBatch !== undefined ? this.store.appendBatch(entries) : Effect.gen({ self: this }, function* () {
+  for (const entry of entries) {
+    yield* this.store.append(entry);
+  }
+}));
+  const flushExit = yield* Effect.exit(flush);
+  if (Exit.isFailure(flushExit)) {
+    this._dirty = true;
+    const rb = yield* Effect.exit(this.replayWithPending([]));
+    if (Exit.isSuccess(rb)) {
+      this._dirty = false;
+    }
+    return yield* Effect.failCause(flushExit.cause);
+  }
+  this._revision = nextRev;
+});
+  }
+
   /** Evaluates `program` as an atomic transaction. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`. */
   commit(program: unknown, options: CommitOptions = {  }): Effect.Effect<CommitResult, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
+  yield* this.ensureClean();
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
   const { entry, exit } = yield* this.executeTx(program, options, this._revision, [], pendingIdempotency);
   if (Exit.isFailure(exit)) {
     return yield* Effect.failCause(exit.cause);
   }
   if (entry !== undefined) {
-    yield* this.store.append(entry);
-    this._revision = entry.revision;
+    yield* this.persistEntries([entry], entry.revision);
   }
   for (const [key, rec] of pendingIdempotency) {
     (this._idempotency).set(key, rec);
@@ -554,6 +586,7 @@ export class JournaledDatabase extends JournalView {
     EvaluationError
   > {
     return Effect.gen({ self: this }, function* () {
+  yield* this.ensureClean();
   const outcomes: Exit.Exit<CommitResult, EvaluationError>[] = [];
   const pendingEntries: JournalEntry[] = [];
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
@@ -567,14 +600,7 @@ export class JournaledDatabase extends JournalView {
     }
   }
   if (pendingEntries.length > 0) {
-    if (this.store.appendBatch === undefined) {
-      for (const entry of pendingEntries) {
-        yield* this.store.append(entry);
-      }
-    } else {
-      yield* this.store.appendBatch(pendingEntries);
-    }
-    this._revision = nextRev;
+    yield* this.persistEntries(pendingEntries, nextRev);
   }
   for (const [key, rec] of pendingIdempotency) {
     (this._idempotency).set(key, rec);

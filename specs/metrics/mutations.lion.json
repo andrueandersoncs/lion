@@ -21421,6 +21421,146 @@
               "src/logic/tests/strata-mechanisms.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "object-store: WAL 412 retry ignores writeId match and spuriously fences live writer"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/object-store.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "      const ownRetry = (existing !== undefined) && (existing.writerEpoch === this._writerEpoch) && (existing.writeId === writeId);"
+          ],
+          "replace": [
+            "quote",
+            "      const ownRetry = false;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/durability-failpoints.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "object-store: WAL 412 retry accepts conflicting payload or split-brain writer without fencing"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/object-store.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "      const ownRetry = (existing !== undefined) && (existing.writerEpoch === this._writerEpoch) && (existing.writeId === writeId);"
+          ],
+          "replace": [
+            "quote",
+            "      const ownRetry = true;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/durability-failpoints.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "object-store: sliceByteRange drops suffix offset for negative start"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/object-store.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "    const from = Math.max(0, (data.byteLength + Math.trunc(start)));"
+          ],
+          "replace": [
+            "quote",
+            "    const from = 0;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/object-store.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "object-store: probeObjectStoreConditionalWrites reports supported when duplicate putIfNotExists succeeds"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/object-store.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "  return { \"mode\": \"single_writer\", \"supported\": false } as ConditionalWriteProbeResult;"
+          ],
+          "replace": [
+            "quote",
+            "  return { \"mode\": \"multi_writer\", \"supported\": true } as ConditionalWriteProbeResult;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/object-store.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "journal: persistEntries skips rolling back dirty database after failed store.append"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/journal.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "    const rb = yield* Effect.exit(this.replayWithPending([]));"
+          ],
+          "replace": [
+            "quote",
+            "    const rb = Exit.void;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/durability-failpoints.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

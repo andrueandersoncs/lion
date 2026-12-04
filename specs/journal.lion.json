@@ -1342,6 +1342,13 @@
       "doc": "A `LogicDatabase` backed by an append-only `JournalStore` with: - whole-transaction atomicity (multi-form `begin` rolls back on failure), - optimistic concurrency (`expectedRevision`), - checkpoint compaction (`compact()`), - time-travel reads (`checkout(revision)`), - persistent copy-on-write branching (`fork()`) and merging (`merge()`).",
       "afterFunctions": true,
       "extends": "JournalView",
+      "fields": [
+        {
+          "modifiers": "private",
+          "name": "_dirty",
+          "init": false
+        }
+      ],
       "methods": [
         {
           "doc": "Replaces the live database state from a verified Prolly Merkle snapshot (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting a compacted checkpoint into `this.store` so subsequent reopens start from the installed snapshot.",
@@ -1516,6 +1523,265 @@
           ]
         },
         {
+          "modifiers": "private",
+          "name": "ensureClean",
+          "params": [],
+          "returns": "Effect.Effect<void, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".",
+                  "this",
+                  "_dirty"
+                ]
+              ],
+              [
+                "return",
+                [
+                  ".",
+                  "Effect",
+                  "void"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "replayWithPending",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_dirty",
+                  false
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "persistEntries",
+          "params": [
+            [
+              "entries",
+              "readonly JournalEntry[]"
+            ],
+            [
+              "nextRev",
+              "number"
+            ]
+          ],
+          "returns": "Effect.Effect<void, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "flush",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          ".",
+                          "entries",
+                          "length"
+                        ],
+                        1
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "append",
+                        [
+                          "as",
+                          [
+                            "index",
+                            "entries",
+                            0
+                          ],
+                          "JournalEntry"
+                        ]
+                      ]
+                    ],
+                    [
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "this",
+                              "store"
+                            ],
+                            "appendBatch"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "appendBatch",
+                        "entries"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "effect/gen-self",
+                        "this",
+                        [
+                          "for-of",
+                          "entry",
+                          "entries",
+                          [
+                            "yield*",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "this",
+                                "store"
+                              ],
+                              "append",
+                              "entry"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "flushExit",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "exit",
+                      "flush"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "Exit",
+                    "isFailure",
+                    "flushExit"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "set-prop!",
+                      "this",
+                      "_dirty",
+                      true
+                    ],
+                    [
+                      "define",
+                      "rb",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "exit",
+                          [
+                            ".call",
+                            "this",
+                            "replayWithPending",
+                            [
+                              "array/make"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        "Exit",
+                        "isSuccess",
+                        "rb"
+                      ],
+                      [
+                        "begin",
+                        [
+                          "set-prop!",
+                          "this",
+                          "_dirty",
+                          false
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "failCause",
+                          [
+                            ".",
+                            "flushExit",
+                            "cause"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_revision",
+                  "nextRev"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
           "doc": "Evaluates `program` as an atomic transaction. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`.",
           "name": "commit",
           "params": [
@@ -1539,6 +1805,14 @@
               [
                 "effect/gen-self",
                 "this",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "ensureClean"
+                  ]
+                ],
                 [
                   "define",
                   "pendingIdempotency",
@@ -1620,23 +1894,17 @@
                       "yield*",
                       [
                         ".call",
+                        "this",
+                        "persistEntries",
+                        [
+                          "array/make",
+                          "entry"
+                        ],
                         [
                           ".",
-                          "this",
-                          "store"
-                        ],
-                        "append",
-                        "entry"
-                      ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "_revision",
-                      [
-                        ".",
-                        "entry",
-                        "revision"
+                          "entry",
+                          "revision"
+                        ]
                       ]
                     ]
                   ]
@@ -2588,6 +2856,14 @@
                 "effect/gen-self",
                 "this",
                 [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "ensureClean"
+                  ]
+                ],
+                [
                   "define",
                   "outcomes",
                   [
@@ -2723,65 +2999,14 @@
                   [
                     "begin",
                     [
-                      "if",
+                      "yield*",
                       [
-                        "=",
-                        [
-                          ".",
-                          [
-                            ".",
-                            "this",
-                            "store"
-                          ],
-                          "appendBatch"
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      [
-                        "begin",
-                        [
-                          "for-of",
-                          "entry",
-                          "pendingEntries",
-                          [
-                            "yield*",
-                            [
-                              ".call",
-                              [
-                                ".",
-                                "this",
-                                "store"
-                              ],
-                              "append",
-                              "entry"
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "begin",
-                        [
-                          "yield*",
-                          [
-                            ".call",
-                            [
-                              ".",
-                              "this",
-                              "store"
-                            ],
-                            "appendBatch",
-                            "pendingEntries"
-                          ]
-                        ]
+                        ".call",
+                        "this",
+                        "persistEntries",
+                        "pendingEntries",
+                        "nextRev"
                       ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "_revision",
-                      "nextRev"
                     ]
                   ]
                 ],

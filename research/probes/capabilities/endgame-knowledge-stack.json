@@ -1,0 +1,190 @@
+[
+  {
+    "feature": "deterministic revised-corpus governance resolving drafts, revocations, authority rank, effective-date tombstones, and kernel-checked why proofs",
+    "id": "cap-eg-revised-governance",
+    "program": [
+      "begin",
+      ["relation", "rec", ["id", "rev", "state", "auth", "eff"], { "key": ["id"] }],
+      ["relation", "revoked", ["id"], { "key": ["id"] }],
+      ["fact", ["rec", "d1", 1, "active", "owner", 10], ["rec", "d2", 2, "active", "owner", 20], ["rec", "d3", 3, "draft", "owner", 30], ["revoked", "d3"]],
+      ["relation", "ok", ["id", "rev"]],
+      ["rule", ["ok", "?id", "?r"], ["rec", "?id", "?r", "active", "owner", "?eff"], ["number/lessThanOrEqualTo", "?eff", 25], ["not", ["revoked", "?id"]]],
+      ["define", "w", ["why", ["ok", "d2", 2]]],
+      ["proof/valid?", "w"]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "unstructured prose-to-cited-fact extraction with code-attached numbered-passage provenance and non-averaged System-One DecisionFloors",
+    "id": "cap-eg-code-attached-citation-extraction",
+    "program": [
+      "begin",
+      ["define", "ing", ["repo/read", "packages/cli/src/ingest.ts"]],
+      ["and", ["string/includes", "ing", "DecisionFloors"], ["string/includes", "ing", "extractFacts"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "multi-witness document withdrawal and atomic pending-to-current fact ingest with transactional retract undo",
+    "id": "cap-eg-multi-witness-atomic-ingest",
+    "program": [
+      "begin",
+      ["define", "ing", ["repo/read", "packages/cli/src/ingest.ts"]],
+      ["and", ["string/includes", "ing", "withdrawDocument"], ["string/includes", "ing", "retractUndo"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "chunk-situated contextual retrieval preprocessing compatible with lossless raw-passage retention and zero-text hash-verified hydration",
+    "id": "cap-eg-situated-hash-hydration",
+    "program": [
+      "begin",
+      ["define", "ing", ["repo/read", "packages/cli/src/ingest.ts"]],
+      ["and", ["string/includes", "ing", "fetchText"], ["string/includes", "ing", "situateChunk"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "drop-in System-One shadow distillation with paced Wilson-bound graduation and continuous drift auditing for @lionlang/typesafe-ai",
+    "id": "cap-eg-system-one-shadow-proxy",
+    "program": [
+      "begin",
+      ["define", "ts", ["repo/read", "packages/typesafe-ai/src/index.ts"]],
+      ["and", ["string/includes", "ts", "wilson"], ["string/includes", "ts", "graduate"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "graduating deterministic Lion Datalog rules and lightweight CPU classifiers from repeated System-One calls with calibrated abstention",
+    "id": "cap-eg-graduated-lion-rules-understudent",
+    "program": [
+      "begin",
+      ["define", "ts", ["repo/read", "packages/typesafe-ai/src/index.ts"]],
+      ["and", ["string/includes", "ts", "abstain"], ["string/includes", "ts", "driftAudit"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "crash-safe local snapshot fallback keeping graduated System-One decisions serving during upstream API outages or rate limits",
+    "id": "cap-eg-understudy-outage-snapshot-fallback",
+    "program": [
+      "begin",
+      ["define", "ts", ["repo/read", "packages/typesafe-ai/src/index.ts"]],
+      ["string/includes", "ts", "snapshotFallback"]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "object-store-native SPANN/IVF+RaBitQ ANN vector cluster directory with paged slab directory for 4-wave cold S3 search",
+    "id": "cap-eg-object-store-ann-vector",
+    "program": [
+      "begin",
+      ["define", "si", ["repo/read", "packages/core/src/logic/search-index.ts"]],
+      ["and", ["string/includes", "si", "rabitq"], ["string/includes", "si", "clusterDirectory"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "persistent object-store search segments avoiding per-query in-memory SearchIndex reconstruction and supporting hybrid vector+BM25 RRF",
+    "id": "cap-eg-persistent-hybrid-vector-segments",
+    "program": [
+      "begin",
+      ["define", "si", ["repo/read", "packages/core/src/logic/search-index.ts"]],
+      ["and", ["string/includes", "si", "ObjectStore"], ["string/includes", "si", "vectorSearch"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "startup If-None-Match conditional-write capability probe on S3ObjectStore with fail-closed single-writer fallback",
+    "id": "cap-eg-s3-cas-startup-probe",
+    "program": [
+      "begin",
+      ["define", "s3", ["repo/read", "packages/cli/src/s3-object-store.ts"]],
+      ["string/includes", "s3", "probeConditionalWrites"]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "byte-range HTTP GET support and single-flight disk-cache miss coalescing on ObjectStore",
+    "id": "cap-eg-object-store-range-singleflight",
+    "program": [
+      "begin",
+      ["define", "obj", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+      ["define", "st", ["repo/read", "packages/cli/src/storage.ts"]],
+      ["and", ["string/includes", "obj", "getRange"], ["string/includes", "st", "singleFlight"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "write-ID metadata disambiguation preventing spurious writer fencing on ambiguous WAL 412 retries",
+    "id": "cap-eg-wal-write-id-disambiguation",
+    "program": [
+      "begin",
+      ["define", "obj", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+      ["string/includes", "obj", "writeId"]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "post-write sentence-level entailment grounding audit with explicit unsupported and unscored tags",
+    "id": "cap-eg-sentence-entailment-grounding",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["and", ["string/includes", "rt", "minGrounding"], ["string/includes", "rt", "unsupported"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "invalidation-triggered refresh and facts-since-written delta reporting when cited facts are retracted or superseded",
+    "id": "cap-eg-facts-since-written-delta",
+    "program": [
+      "begin",
+      ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["string/includes", "mcp", "facts_since_written"]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "per-workload daily USD spend caps across extraction, compilation, and evaluation in @lionlang/agent",
+    "id": "cap-eg-per-workload-daily-usd-caps",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["and", ["string/includes", "rt", "dailyUsdCap"], ["string/includes", "rt", "workloadBudget"]]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "human-gated curation proposal queue defaulting authority to false and preserving human decisions until new evidence arrives",
+    "id": "cap-eg-human-gated-proposal-queue",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["string/includes", "rt", "proposalQueue"]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "held-out SalesWorlds-style contradictory-CRM and trap-claim citation benchmark harness in @lionlang/metrics",
+    "id": "cap-eg-salesworlds-benchmark-adapter",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src"]],
+      ["array/includes?", "files", "packages/metrics/src/salesworlds.ts"]
+    ],
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "slotless untyped prose-only facts replacing schema-enforced typed Datalog relations",
+    "id": "cap-eg-untyped-slotless-prose-facts",
+    "program": false,
+    "run": "endgame-knowledge-stack"
+  },
+  {
+    "feature": "external Blowfish Turbopuffer-API Rust server as primary system of record",
+    "id": "cap-eg-blowfish-system-of-record",
+    "program": false,
+    "run": "endgame-knowledge-stack"
+  }
+]

@@ -49,11 +49,12 @@
     }
   ],
   "interfaces": {
-    "ObjectStore": "{\n  readonly delete: (path: string) => Effect.Effect<void, LogicError>;\n  readonly get: (\n    path: string\n  ) => Effect.Effect<Uint8Array | undefined, LogicError>;\n  readonly list: (\n    prefix: string\n  ) => Effect.Effect<readonly string[], LogicError>;\n  readonly put: (\n    path: string,\n    data: Uint8Array\n  ) => Effect.Effect<void, LogicError>;\n  /**\n   * Atomic create-if-not-exists (`If-None-Match: *`). Fails with\n   * `ConflictError` if an object already exists at `path`.\n   */\n  readonly putIfNotExists: (\n    path: string,\n    data: Uint8Array\n  ) => Effect.Effect<void, ConflictError | LogicError>;\n  /** Optional object metadata used for orphan GC grace windows. */\n  readonly stat?: (\n    path: string\n  ) => Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>;\n}",
+    "ObjectStore": "{\n  readonly delete: (path: string) => Effect.Effect<void, LogicError>;\n  readonly get: (\n    path: string\n  ) => Effect.Effect<Uint8Array | undefined, LogicError>;\n  /**\n   * Optional byte-range read `[start, end)`.\n   * When `start < 0` and `end === undefined`, reads the trailing `-start` bytes (suffix/footer read).\n   */\n  readonly getRange?: (\n    path: string,\n    start: number,\n    end?: number\n  ) => Effect.Effect<Uint8Array | undefined, LogicError>;\n  readonly list: (\n    prefix: string\n  ) => Effect.Effect<readonly string[], LogicError>;\n  readonly put: (\n    path: string,\n    data: Uint8Array\n  ) => Effect.Effect<void, LogicError>;\n  /**\n   * Atomic create-if-not-exists (`If-None-Match: *`). Fails with\n   * `ConflictError` if an object already exists at `path`.\n   */\n  readonly putIfNotExists: (\n    path: string,\n    data: Uint8Array\n  ) => Effect.Effect<void, ConflictError | LogicError>;\n  /** Optional object metadata used for orphan GC grace windows. */\n  readonly stat?: (\n    path: string\n  ) => Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>;\n}",
+    "ConditionalWriteProbeResult": "{\n  readonly mode: \"multi_writer\" | \"single_writer\";\n  readonly supported: boolean;\n}",
     "CheckpointPointer": "{\n  readonly path: string;\n  readonly revision: number;\n  readonly timestampMs: number;\n}",
     "SnapshotPin": "{\n  readonly id: string;\n  readonly manifestId: number;\n  readonly revision: number;\n}",
     "ObjectStoreManifest": "{\n  readonly checkpoints: readonly CheckpointPointer[];\n  readonly lastCompactedRevision: number;\n  readonly latestRevision: number;\n  readonly manifestId: number;\n  readonly pins: readonly SnapshotPin[];\n  readonly retired?: readonly RetiredObject[];\n  readonly writerEpoch: number;\n}",
-    "private:StoredWalRecord": "{\n  readonly entries?: readonly JournalEntry[];\n  readonly entry?: JournalEntry;\n  readonly writerEpoch: number;\n}",
+    "private:StoredWalRecord": "{\n  readonly entries?: readonly JournalEntry[];\n  readonly entry?: JournalEntry;\n  readonly writeId?: string;\n  readonly writerEpoch: number;\n}",
     "CompactionGcResult": "{\n  readonly deletedBlocks: number;\n  readonly deletedCheckpoints: number;\n  readonly deletedManifests: number;\n  readonly deletedWalObjects: number;\n  readonly dryRun?: boolean;\n  readonly manifestId: number;\n  readonly skippedGrace?: number;\n}",
     "DurableObjectStorageLike": "{\n  readonly delete: (key: string) => Promise<boolean> | boolean;\n  readonly get: <T = Uint8Array>(\n    key: string\n  ) => Promise<T | undefined> | T | undefined;\n  readonly list: <T = Uint8Array>(options?: {\n    readonly prefix?: string;\n  }) => Promise<Map<string, T>> | Map<string, T>;\n  readonly put: (key: string, value: Uint8Array) => Promise<void> | void;\n  readonly transaction: <T>(\n    closure: (txn: DurableObjectStorageLike) => Promise<T>\n  ) => Promise<T>;\n}",
     "RetiredObject": "{\n  readonly path: string;\n  readonly retiredAtMs: number;\n  readonly retiredInManifest: number;\n}",
@@ -232,6 +233,86 @@
                       ],
                       "get",
                       "path"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "getRange",
+          "params": [
+            [
+              "path",
+              "string"
+            ],
+            [
+              "start",
+              "number"
+            ],
+            [
+              "end?",
+              "number"
+            ]
+          ],
+          "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "suspend",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "bytes",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "objects"
+                        ],
+                        "get",
+                        "path"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        "bytes",
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          ".call",
+                          "Effect",
+                          "succeed",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "sliceByteRange",
+                        "bytes",
+                        "start",
+                        "end"
+                      ]
                     ]
                   ]
                 ]
@@ -652,6 +733,11 @@
           "name": "_fenced",
           "modifiers": "private",
           "init": false
+        },
+        {
+          "name": "writerInstanceId",
+          "modifiers": "private readonly",
+          "type": "string"
         }
       ],
       "methods": [
@@ -696,6 +782,23 @@
               "this",
               "_writerEpoch",
               "writerEpoch"
+            ],
+            [
+              "set-prop!",
+              "this",
+              "writerInstanceId",
+              [
+                ".call",
+                [
+                  ".",
+                  [
+                    "global",
+                    "globalThis"
+                  ],
+                  "crypto"
+                ],
+                "randomUUID"
+              ]
             ],
             [
               "set-prop!",
@@ -1401,6 +1504,117 @@
                 ],
                 [
                   "define",
+                  "writeId",
+                  [
+                    "yield*",
+                    [
+                      "sha256Hex",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "entries",
+                            [
+                              ".call",
+                              "entries",
+                              "map",
+                              [
+                                "lambda",
+                                [
+                                  "entry"
+                                ],
+                                [
+                                  "object/spread",
+                                  [
+                                    "kv",
+                                    "baseRevision",
+                                    [
+                                      ".",
+                                      "entry",
+                                      "baseRevision"
+                                    ]
+                                  ],
+                                  [
+                                    "kv",
+                                    "idempotencyKey",
+                                    [
+                                      ".",
+                                      "entry",
+                                      "idempotencyKey"
+                                    ]
+                                  ],
+                                  [
+                                    "kv",
+                                    "meta",
+                                    [
+                                      ".",
+                                      "entry",
+                                      "meta"
+                                    ]
+                                  ],
+                                  [
+                                    "kv",
+                                    "program",
+                                    [
+                                      ".",
+                                      "entry",
+                                      "program"
+                                    ]
+                                  ],
+                                  [
+                                    "kv",
+                                    "result",
+                                    [
+                                      ".",
+                                      "entry",
+                                      "result"
+                                    ]
+                                  ],
+                                  [
+                                    "kv",
+                                    "revision",
+                                    [
+                                      ".",
+                                      "entry",
+                                      "revision"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "writerEpoch",
+                            [
+                              ".",
+                              "this",
+                              "_writerEpoch"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "writerInstanceId",
+                            [
+                              ".",
+                              "this",
+                              "writerInstanceId"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
                   "record",
                   [
                     "as",
@@ -1425,6 +1639,11 @@
                           ],
                           [
                             "kv",
+                            "writeId",
+                            "writeId"
+                          ],
+                          [
+                            "kv",
                             "writerEpoch",
                             [
                               ".",
@@ -1445,6 +1664,11 @@
                           ],
                           [
                             "kv",
+                            "writeId",
+                            "writeId"
+                          ],
+                          [
+                            "kv",
                             "writerEpoch",
                             [
                               ".",
@@ -1456,6 +1680,21 @@
                       ]
                     ],
                     "StoredWalRecord"
+                  ]
+                ],
+                [
+                  "define",
+                  "walPath",
+                  [
+                    ".call",
+                    "this",
+                    "seqPath",
+                    "wal",
+                    [
+                      ".",
+                      "last",
+                      "revision"
+                    ]
                   ]
                 ],
                 [
@@ -1475,17 +1714,7 @@
                           "objectStore"
                         ],
                         "putIfNotExists",
-                        [
-                          ".call",
-                          "this",
-                          "seqPath",
-                          "wal",
-                          [
-                            ".",
-                            "last",
-                            "revision"
-                          ]
-                        ],
+                        "walPath",
                         [
                           "encodeJson",
                           "record"
@@ -1525,25 +1754,100 @@
                       [
                         "begin",
                         [
-                          "set-prop!",
-                          "this",
-                          "_fenced",
-                          true
-                        ],
-                        [
-                          "return",
+                          "define",
+                          "existing",
                           [
                             "yield*",
                             [
-                              ".call",
-                              "Effect",
-                              "fail",
+                              "ts/call-t",
+                              "readJsonObject",
+                              "StoredWalRecord",
                               [
-                                "fencedError",
+                                ".",
+                                "this",
+                                "objectStore"
+                              ],
+                              "walPath",
+                              [
+                                "template",
                                 [
-                                  ".",
-                                  "this",
-                                  "_writerEpoch"
+                                  "quote",
+                                  "WAL "
+                                ],
+                                "walPath"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "define",
+                          "ownRetry",
+                          [
+                            "and",
+                            [
+                              "not",
+                              [
+                                "=",
+                                "existing",
+                                [
+                                  "undefined"
+                                ]
+                              ]
+                            ],
+                            [
+                              "=",
+                              [
+                                ".",
+                                "existing",
+                                "writerEpoch"
+                              ],
+                              [
+                                ".",
+                                "this",
+                                "_writerEpoch"
+                              ]
+                            ],
+                            [
+                              "=",
+                              [
+                                ".",
+                                "existing",
+                                "writeId"
+                              ],
+                              "writeId"
+                            ]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "not",
+                            "ownRetry"
+                          ],
+                          [
+                            "begin",
+                            [
+                              "set-prop!",
+                              "this",
+                              "_fenced",
+                              true
+                            ],
+                            [
+                              "return",
+                              [
+                                "yield*",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "fail",
+                                  [
+                                    "fencedError",
+                                    [
+                                      ".",
+                                      "this",
+                                      "_writerEpoch"
+                                    ]
+                                  ]
                                 ]
                               ]
                             ]
@@ -1552,17 +1856,39 @@
                       ]
                     ],
                     [
-                      "return",
+                      "if",
                       [
-                        "yield*",
+                        "not",
                         [
-                          ".call",
-                          "Effect",
-                          "fail",
+                          "=",
                           [
                             ".",
-                            "putResult",
-                            "failure"
+                            [
+                              ".",
+                              "putResult",
+                              "failure"
+                            ],
+                            "_tag"
+                          ],
+                          [
+                            "quote",
+                            "ConflictError"
+                          ]
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            "Effect",
+                            "fail",
+                            [
+                              ".",
+                              "putResult",
+                              "failure"
+                            ]
                           ]
                         ]
                       ]
@@ -6927,6 +7253,688 @@
                   ],
                   "orphanGraceMs"
                 ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sliceByteRange",
+      "doc": "Slices `[start, end)` from `data` (or the trailing `-start` bytes when `start < 0` and `end === undefined`).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "data",
+          "Uint8Array"
+        ],
+        [
+          "start",
+          "number"
+        ],
+        [
+          "end?",
+          "number"
+        ]
+      ],
+      "returns": "Effect.Effect<Uint8Array, LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "start"
+              ]
+            ],
+            [
+              "and",
+              [
+                "not",
+                [
+                  "=",
+                  "end",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "end"
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "number/lessThan",
+                "start",
+                0
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "end",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "and",
+              [
+                "not",
+                [
+                  "=",
+                  "end",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "number/lessThan",
+                "end",
+                "start"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              "Effect",
+              "fail",
+              [
+                "new",
+                "LogicError",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "message",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "Invalid byte range ["
+                      ],
+                      "start",
+                      [
+                        "quote",
+                        ", "
+                      ],
+                      [
+                        "??",
+                        "end",
+                        [
+                          "quote",
+                          "EOF"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        ")."
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/lessThan",
+            "start",
+            0
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "from",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "data",
+                    "byteLength"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "trunc",
+                    "start"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                [
+                  ".call",
+                  "data",
+                  "slice",
+                  "from"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lo",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "min",
+              [
+                ".",
+                "data",
+                "byteLength"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "floor",
+                "start"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hi",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "end",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                ".",
+                "data",
+                "byteLength"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                "lo",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "min",
+                  [
+                    ".",
+                    "data",
+                    "byteLength"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "floor",
+                    "end"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "succeed",
+            [
+              ".call",
+              "data",
+              "slice",
+              "lo",
+              "hi"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "readObjectRange",
+      "doc": "Reads byte range `[start, end)` (or trailing `-start` bytes when `start < 0` and `end === undefined`) from `store`, using `store.getRange` when available and falling back to `store.get` + `sliceByteRange`.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "store",
+          "ObjectStore"
+        ],
+        [
+          "path",
+          "string"
+        ],
+        [
+          "start",
+          "number"
+        ],
+        [
+          "end?",
+          "number"
+        ]
+      ],
+      "returns": "Effect.Effect<Uint8Array | undefined, LogicError>",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "store",
+                "getRange"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              "store",
+              "getRange",
+              "path",
+              "start",
+              "end"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "flatMap",
+            [
+              ".call",
+              "store",
+              "get",
+              "path"
+            ],
+            [
+              "lambda",
+              [
+                "bytes"
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "bytes",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "sliceByteRange",
+                    "bytes",
+                    "start",
+                    "end"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "probeObjectStoreConditionalWrites",
+      "doc": "Verifies at writable startup whether `store` enforces `putIfNotExists` (`If-None-Match: *`) by creating a unique scratch key twice and deleting it afterward.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "store",
+          "ObjectStore"
+        ],
+        [
+          "prefix",
+          "",
+          ""
+        ]
+      ],
+      "returns": "Effect.Effect<ConditionalWriteProbeResult, LogicError>",
+      "body": [
+        "begin",
+        [
+          "define",
+          "probePath",
+          [
+            "template",
+            [
+              "normalizePrefix",
+              "prefix"
+            ],
+            [
+              "quote",
+              "_lion_cas_probe/"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "globalThis"
+                ],
+                "crypto"
+              ],
+              "randomUUID"
+            ],
+            [
+              "quote",
+              ".json"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "payload",
+          [
+            "encodeJson",
+            [
+              "object/spread",
+              [
+                "kv",
+                "probe",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "runProbe",
+          [
+            "effect/gen",
+            [
+              "define",
+              "first",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "result",
+                  [
+                    ".call",
+                    "store",
+                    "putIfNotExists",
+                    "probePath",
+                    "payload"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "Result",
+                "isFailure",
+                "first"
+              ],
+              [
+                "return",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Effect",
+                    "fail",
+                    [
+                      "new",
+                      "LogicError",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "message",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Conditional-write startup probe failed on initial create: "
+                            ],
+                            [
+                              "errorMessage",
+                              [
+                                ".",
+                                "first",
+                                "failure"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "second",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "result",
+                  [
+                    ".call",
+                    "store",
+                    "putIfNotExists",
+                    "probePath",
+                    "payload"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "Result",
+                "isFailure",
+                "second"
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "second",
+                        "failure"
+                      ],
+                      "_tag"
+                    ],
+                    [
+                      "quote",
+                      "ConflictError"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "as",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "mode",
+                          [
+                            "quote",
+                            "multi_writer"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "supported",
+                          true
+                        ]
+                      ],
+                      "ConditionalWriteProbeResult"
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "fail",
+                      [
+                        ".",
+                        "second",
+                        "failure"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "as",
+                [
+                  "object/spread",
+                  [
+                    "kv",
+                    "mode",
+                    [
+                      "quote",
+                      "single_writer"
+                    ]
+                  ],
+                  [
+                    "kv",
+                    "supported",
+                    false
+                  ]
+                ],
+                "ConditionalWriteProbeResult"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "ensuring",
+            "runProbe",
+            [
+              ".call",
+              "Effect",
+              "ignore",
+              [
+                ".call",
+                "store",
+                "delete",
+                "probePath"
               ]
             ]
           ]

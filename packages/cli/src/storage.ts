@@ -9,6 +9,7 @@
  */
 import { createHash, randomUUID } from "node:crypto";
 import {
+  open as fsOpen,
   stat as fsStat,
   mkdir,
   readdir,
@@ -24,22 +25,39 @@ import {
   type ObjectStore,
   ObjectStoreJournalStore,
   openObjectStoreJournal,
+  probeObjectStoreConditionalWrites,
+  readObjectRange,
+  sliceByteRange,
 } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import {
+  type AlignedRangeBlock,
+  alignedRangeBlocks,
+  DiskCacheIndex,
   defaultShouldCacheKey,
   defaultTenantFromKey,
+  diskRangeBlockKey,
   errorCode,
+  mergeWarmSetEntries,
   normalizeObjectKey,
   S3ObjectStore as S3ObjectStoreImpl,
   type S3ObjectStoreOptions,
   toLogicError,
+  type WarmSetEntry,
 } from "./s3-object-store.ts";
+import {
+  SqlObjectStore as SqlObjectStoreImpl,
+  type SqlStorageDriver,
+} from "./sql-object-store.ts";
 
 export type { S3ObjectStoreOptions } from "./s3-object-store.ts";
+export type { SqlStorageDriver } from "./sql-object-store.ts";
 
 /** Zero-dependency S3 / R2 / MinIO / Tigris / GCS `ObjectStore` (extracted to `./s3-object-store.ts`). */
 export const S3ObjectStore = S3ObjectStoreImpl;
+
+/** Portable SQL `ObjectStore` adapter (extracted to `./sql-object-store.ts`). */
+export const SqlObjectStore = SqlObjectStoreImpl;
 
 const walkFiles = async (
   dir: string,
@@ -100,6 +118,51 @@ export class FsObjectStore implements ObjectStore {
           throw error;
         }
       },
+    });
+  }
+
+  getRange(
+    path: string,
+    start: number,
+    end?: number
+  ): Effect.Effect<Uint8Array | undefined, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      yield* sliceByteRange(new Uint8Array(0), start, end);
+      return yield* Effect.tryPromise({
+        catch: (error) =>
+          toLogicError(`FsObjectStore.getRange("${path}")`, error),
+        try: async () => {
+          let fh: Awaited<ReturnType<typeof fsOpen>> | undefined;
+          try {
+            fh = await fsOpen(self.resolvePath(path), "r");
+          } catch (error) {
+            if (errorCode(error) === "ENOENT") {
+              return undefined;
+            }
+            throw error;
+          }
+          try {
+            const { size } = await fh.stat();
+            const lo =
+              start < 0
+                ? Math.max(0, size + Math.trunc(start))
+                : Math.max(0, Math.min(size, Math.floor(start)));
+            const hi =
+              end === undefined
+                ? size
+                : Math.max(lo, Math.min(size, Math.floor(end)));
+            if (hi <= lo) {
+              return new Uint8Array(0);
+            }
+            const buf = Buffer.alloc(hi - lo);
+            const { bytesRead } = await fh.read(buf, 0, hi - lo, lo);
+            return new Uint8Array(buf.buffer, buf.byteOffset, bytesRead);
+          } finally {
+            await fh.close();
+          }
+        },
+      });
     });
   }
 
@@ -193,163 +256,6 @@ export class FsObjectStore implements ObjectStore {
   }
 }
 
-/** Minimal SQL driver contract compatible with `bun:sqlite`, `node:sqlite`, D1, and DO SQLite. */
-export interface SqlStorageDriver {
-  readonly execute: (
-    sql: string,
-    params?: readonly unknown[]
-  ) => { readonly changes: number } | Promise<{ readonly changes: number }>;
-  readonly query: <Row extends Record<string, unknown>>(
-    sql: string,
-    params?: readonly unknown[]
-  ) => readonly Row[] | Promise<readonly Row[]>;
-}
-
-/**
- * `ObjectStore` backed by any SQLite-compatible `SqlStorageDriver`, using a
- * single `PRIMARY KEY` table (`lion_objects`) and `INSERT OR IGNORE` for
- * ACID-enforced `putIfNotExists` CAS.
- */
-export class SqlObjectStore implements ObjectStore {
-  private readonly driver: SqlStorageDriver;
-  private readonly tableName: string;
-  private initialized = false;
-  private readonly modifiedAt = new Map<string, number>();
-
-  constructor(driver: SqlStorageDriver, tableName = "lion_objects") {
-    this.driver = driver;
-    this.tableName = tableName;
-  }
-
-  private async ensureTable(): Promise<void> {
-    if (this.initialized) {
-      return;
-    }
-    await this.driver.execute(
-      `CREATE TABLE IF NOT EXISTS ${this.tableName} (path TEXT PRIMARY KEY, data BLOB NOT NULL)`
-    );
-    this.initialized = true;
-  }
-
-  get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
-    return Effect.tryPromise({
-      catch: (error) => toLogicError(`SqlObjectStore.get("${path}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        const rows = await this.driver.query<{ readonly data: Uint8Array }>(
-          `SELECT data FROM ${this.tableName} WHERE path = ?`,
-          [path]
-        );
-        const data = rows[0]?.data;
-        return data === undefined ? undefined : new Uint8Array(data);
-      },
-    });
-  }
-
-  put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error) => toLogicError(`SqlObjectStore.put("${path}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        await this.driver.execute(
-          `INSERT OR REPLACE INTO ${this.tableName} (path, data) VALUES (?, ?)`,
-          [path, new Uint8Array(data)]
-        );
-        this.modifiedAt.set(path, Date.now());
-      },
-    });
-  }
-
-  putIfNotExists(
-    path: string,
-    data: Uint8Array
-  ): Effect.Effect<void, ConflictError | LogicError> {
-    const self = this;
-    return Effect.gen(function* () {
-      const result = yield* Effect.tryPromise({
-        catch: (error) =>
-          toLogicError(`SqlObjectStore.putIfNotExists("${path}")`, error),
-        try: async () => {
-          await self.ensureTable();
-          return self.driver.execute(
-            `INSERT OR IGNORE INTO ${self.tableName} (path, data) VALUES (?, ?)`,
-            [path, new Uint8Array(data)]
-          );
-        },
-      });
-      if (result.changes === 0) {
-        return yield* Effect.fail(
-          new ConflictError({
-            actual: 1,
-            expected: 0,
-            message: `Object "${path}" already exists (CAS failed).`,
-          })
-        );
-      }
-      self.modifiedAt.set(path, Date.now());
-    });
-  }
-
-  list(prefix: string): Effect.Effect<readonly string[], LogicError> {
-    return Effect.tryPromise({
-      catch: (error) => toLogicError(`SqlObjectStore.list("${prefix}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        const rows =
-          prefix === ""
-            ? await this.driver.query<{ readonly path: string }>(
-                `SELECT path FROM ${this.tableName} ORDER BY path`
-              )
-            : await this.driver.query<{ readonly path: string }>(
-                `SELECT path FROM ${this.tableName} WHERE substr(path, 1, ?) = ? ORDER BY path`,
-                [prefix.length, prefix]
-              );
-        return rows.map((row) => row.path);
-      },
-    });
-  }
-
-  delete(path: string): Effect.Effect<void, LogicError> {
-    return Effect.tryPromise({
-      catch: (error) => toLogicError(`SqlObjectStore.delete("${path}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        await this.driver.execute(
-          `DELETE FROM ${this.tableName} WHERE path = ?`,
-          [path]
-        );
-        this.modifiedAt.delete(path);
-      },
-    });
-  }
-
-  stat(
-    path: string
-  ): Effect.Effect<
-    { readonly modifiedAtMs: number; readonly size: number } | undefined,
-    LogicError
-  > {
-    return Effect.tryPromise({
-      catch: (error) => toLogicError(`SqlObjectStore.stat("${path}")`, error),
-      try: async () => {
-        await this.ensureTable();
-        const rows = await this.driver.query<{ readonly sizeBytes: number }>(
-          `SELECT length(data) AS sizeBytes FROM ${this.tableName} WHERE path = ?`,
-          [path]
-        );
-        const row = rows[0];
-        if (row === undefined) {
-          return undefined;
-        }
-        return {
-          modifiedAtMs: this.modifiedAt.get(path) ?? Date.now(),
-          size: Number(row.sizeBytes ?? 0),
-        };
-      },
-    });
-  }
-}
-
 interface RawSqliteStatement {
   readonly all: (...params: unknown[]) => unknown[];
   readonly run: (...params: unknown[]) => {
@@ -395,7 +301,7 @@ const openNativeSqlite = async (dbPath: string): Promise<RawSqliteDb> => {
  * Zero-dependency SQLite-backed `ObjectStore` using `bun:sqlite` under Bun or
  * built-in `node:sqlite` under Node 22+, with WAL mode and ACID primary-key CAS.
  */
-export class SqliteObjectStore extends SqlObjectStore {
+export class SqliteObjectStore extends SqlObjectStoreImpl {
   private readonly rawDb: RawSqliteDb;
 
   private constructor(rawDb: RawSqliteDb, driver: SqlStorageDriver) {
@@ -440,6 +346,8 @@ export interface DiskCachedObjectStoreOptions {
   readonly cacheDir: string;
   /** Maximum cached bytes on local disk (default 256 MiB). */
   readonly maxBytes?: number;
+  /** Aligned block size in bytes for cached `getRange` reads (default 1 MiB). */
+  readonly rangeBlockBytes?: number;
   /** Predicate deciding whether an object key is immutable/safe to cache locally. */
   readonly shouldCache?: (key: string) => boolean;
   /** Optional tenant classifier for per-tenant fair weighted eviction. */
@@ -450,48 +358,39 @@ export interface DiskCachedObjectStoreOptions {
   readonly warmSetDecay?: number;
 }
 
-interface DiskCacheEntry {
-  readonly filePath: string;
-  hits: number;
-  readonly key: string;
-  readonly sizeBytes: number;
-  readonly tenant: string;
-  visited: boolean;
-}
-
 interface WarmSetRecord {
-  readonly entries: readonly { readonly key: string; readonly score: number }[];
+  readonly entries: readonly WarmSetEntry[];
   readonly savedAtMs: number;
 }
 
 const DEFAULT_DISK_CACHE_MAX_BYTES = 256 * 1024 * 1024;
+const DEFAULT_RANGE_BLOCK_BYTES = 1024 * 1024;
 const WARM_SET_FILE = "_warmset.json";
 
 /**
  * Non-authoritative local disk read-through cache in front of any `ObjectStore`.
  *
  * Features SIEVE scan-resistant eviction, active-read `pin`/`unpin`, per-tenant
- * weighted fair eviction, atomic temp+rename writes, and decayed `_warmset.json`
- * persistence with budgeted restart `prewarm()`.
+ * weighted fair eviction, single-flight miss coalescing, aligned byte-range block
+ * caching, atomic temp+rename writes, and decayed `_warmset.json` prewarming.
  */
 export class DiskCachedObjectStore implements ObjectStore {
   readonly backing: ObjectStore;
   readonly cacheDir: string;
   readonly maxBytes: number;
+  readonly rangeBlockBytes: number;
   private readonly shouldCache: (key: string) => boolean;
   private readonly tenantFromKey: (key: string) => string;
-  private readonly tenantWeights: Readonly<Record<string, number>>;
   private readonly warmSetDecay: number;
 
-  private readonly entries = new Map<string, DiskCacheEntry>();
-  private readonly order: string[] = [];
-  private readonly pins = new Map<string, number>();
-  private readonly tenantBytes = new Map<string, number>();
-  private hand = 0;
-  private bytesUsed = 0;
+  private readonly index: DiskCacheIndex;
+  private readonly inflight = new Map<
+    string,
+    Promise<Uint8Array | undefined>
+  >();
+  private _coalesced = 0;
   private _hits = 0;
   private _misses = 0;
-  private _evictions = 0;
 
   constructor(options: DiskCachedObjectStoreOptions) {
     this.backing = options.backing;
@@ -500,10 +399,14 @@ export class DiskCachedObjectStore implements ObjectStore {
       1024,
       Math.floor(options.maxBytes ?? DEFAULT_DISK_CACHE_MAX_BYTES)
     );
+    this.rangeBlockBytes = Math.max(
+      64,
+      Math.floor(options.rangeBlockBytes ?? DEFAULT_RANGE_BLOCK_BYTES)
+    );
     this.shouldCache = options.shouldCache ?? defaultShouldCacheKey;
     this.tenantFromKey = options.tenantFromKey ?? defaultTenantFromKey;
-    this.tenantWeights = options.tenantWeights ?? {};
     this.warmSetDecay = options.warmSetDecay ?? 0.5;
+    this.index = new DiskCacheIndex(options.tenantWeights ?? {});
   }
 
   private diskPathForKey(key: string): string {
@@ -513,138 +416,52 @@ export class DiskCachedObjectStore implements ObjectStore {
 
   stats(): {
     readonly bytesUsed: number;
+    readonly coalesced: number;
     readonly entries: number;
     readonly evictions: number;
     readonly hits: number;
     readonly misses: number;
   } {
     return {
-      bytesUsed: this.bytesUsed,
-      entries: this.entries.size,
-      evictions: this._evictions,
+      bytesUsed: this.index.bytesUsed,
+      coalesced: this._coalesced,
+      entries: this.index.entries.size,
+      evictions: this.index.evictions,
       hits: this._hits,
       misses: this._misses,
     };
   }
 
   pin(key: string): void {
-    this.pins.set(key, (this.pins.get(key) ?? 0) + 1);
+    this.index.pin(key);
   }
 
   unpin(key: string): void {
-    const next = (this.pins.get(key) ?? 0) - 1;
-    if (next <= 0) {
-      this.pins.delete(key);
-    } else {
-      this.pins.set(key, next);
-    }
-  }
-
-  private isPinned(key: string): boolean {
-    return (this.pins.get(key) ?? 0) > 0;
-  }
-
-  private removeEntry(key: string): DiskCacheEntry | undefined {
-    const entry = this.entries.get(key);
-    if (entry === undefined) {
-      return undefined;
-    }
-    this.entries.delete(key);
-    const idx = this.order.indexOf(key);
-    if (idx >= 0) {
-      this.order.splice(idx, 1);
-      if (this.order.length === 0) {
-        this.hand = 0;
-      } else if (idx < this.hand) {
-        this.hand -= 1;
-      } else if (this.hand >= this.order.length) {
-        this.hand = 0;
-      }
-    }
-    this.bytesUsed = Math.max(0, this.bytesUsed - entry.sizeBytes);
-    const prevTenantBytes = this.tenantBytes.get(entry.tenant) ?? 0;
-    const nextTenantBytes = Math.max(0, prevTenantBytes - entry.sizeBytes);
-    if (nextTenantBytes === 0) {
-      this.tenantBytes.delete(entry.tenant);
-    } else {
-      this.tenantBytes.set(entry.tenant, nextTenantBytes);
-    }
-    return entry;
-  }
-
-  private pickOverQuotaTenant(): string | undefined {
-    let bestTenant: string | undefined;
-    let bestRatio = 0;
-    for (const [tenant, used] of this.tenantBytes) {
-      const weight = Math.max(0.01, this.tenantWeights[tenant] ?? 1);
-      const ratio = used / weight;
-      if (ratio > bestRatio) {
-        bestRatio = ratio;
-        bestTenant = tenant;
-      }
-    }
-    return this.tenantBytes.size > 1 ? bestTenant : undefined;
-  }
-
-  private async evictInPass(
-    preferTenant: string | undefined
-  ): Promise<boolean> {
-    const maxSteps = this.order.length * 2 + 1;
-    for (let step = 0; step < maxSteps && this.order.length > 0; step++) {
-      const idx = this.hand % this.order.length;
-      const key = this.order[idx];
-      if (key === undefined) {
-        break;
-      }
-      const entry = this.entries.get(key);
-      this.hand = (idx + 1) % this.order.length;
-      if (
-        entry === undefined ||
-        this.isPinned(key) ||
-        (preferTenant !== undefined && entry.tenant !== preferTenant)
-      ) {
-        continue;
-      }
-      if (entry.visited) {
-        entry.visited = false;
-        continue;
-      }
-      const removed = this.removeEntry(key);
-      if (removed !== undefined) {
-        this._evictions += 1;
-        try {
-          await unlink(removed.filePath);
-        } catch {
-          // Ignore ENOENT on non-authoritative cache file
-        }
-        return true;
-      }
-    }
-    return false;
+    this.index.unpin(key);
   }
 
   private async evictOne(): Promise<boolean> {
-    if (this.order.length === 0) {
+    const victim = this.index.evictVictim();
+    if (victim === undefined) {
       return false;
     }
-    const preferTenant = this.pickOverQuotaTenant();
-    if (preferTenant !== undefined && (await this.evictInPass(preferTenant))) {
-      return true;
+    try {
+      await unlink(victim.filePath);
+    } catch {
+      // Ignore ENOENT on non-authoritative cache file
     }
-    return this.evictInPass(undefined);
+    return true;
   }
 
   private async writeCacheFile(key: string, data: Uint8Array): Promise<void> {
     if (data.byteLength > this.maxBytes) {
       return;
     }
-    const existing = this.entries.get(key);
-    if (existing !== undefined) {
-      this.removeEntry(key);
+    if (this.index.entries.has(key)) {
+      this.index.removeEntry(key);
     }
-    while (this.bytesUsed + data.byteLength > this.maxBytes) {
-      const evicted = await this.evictOne();
-      if (!evicted) {
+    while (this.index.bytesUsed + data.byteLength > this.maxBytes) {
+      if (!(await this.evictOne())) {
         return;
       }
     }
@@ -653,21 +470,69 @@ export class DiskCachedObjectStore implements ObjectStore {
     const tmp = `${filePath}.${randomUUID()}.tmp`;
     await writeFile(tmp, data);
     await rename(tmp, filePath);
-    const tenant = this.tenantFromKey(key);
-    this.entries.set(key, {
+    this.index.putEntry({
       filePath,
       hits: 1,
       key,
       sizeBytes: data.byteLength,
-      tenant,
+      tenant: this.tenantFromKey(key),
       visited: false,
     });
-    this.order.push(key);
-    this.bytesUsed += data.byteLength;
-    this.tenantBytes.set(
-      tenant,
-      (this.tenantBytes.get(tenant) ?? 0) + data.byteLength
-    );
+  }
+
+  private async readCachedKey(key: string): Promise<Uint8Array | undefined> {
+    const entry = this.index.entries.get(key);
+    if (entry === undefined) {
+      return undefined;
+    }
+    try {
+      const buf = await readFile(entry.filePath);
+      entry.visited = true;
+      entry.hits += 1;
+      this._hits += 1;
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+    } catch (error) {
+      if (errorCode(error) === "ENOENT") {
+        this.index.removeEntry(key);
+        return undefined;
+      }
+      throw error;
+    }
+  }
+
+  /** Coalesces concurrent cold misses for `flightKey` into one backing fetch. */
+  private singleFlight(
+    flightKey: string,
+    load: () => Promise<Uint8Array | undefined>
+  ): Effect.Effect<Uint8Array | undefined, LogicError> {
+    const existing = this.inflight.get(flightKey);
+    if (existing !== undefined) {
+      this._coalesced += 1;
+      return Effect.tryPromise({
+        catch: (error) =>
+          error instanceof LogicError
+            ? error
+            : toLogicError(`DiskCachedObjectStore("${flightKey}")`, error),
+        try: async () => {
+          const data = await existing;
+          return data === undefined ? undefined : new Uint8Array(data);
+        },
+      });
+    }
+    const promise = load().finally(() => {
+      this.inflight.delete(flightKey);
+    });
+    this.inflight.set(flightKey, promise);
+    return Effect.tryPromise({
+      catch: (error) =>
+        error instanceof LogicError
+          ? error
+          : toLogicError(`DiskCachedObjectStore("${flightKey}")`, error),
+      try: async () => {
+        const data = await promise;
+        return data === undefined ? undefined : new Uint8Array(data);
+      },
+    });
   }
 
   get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
@@ -678,48 +543,142 @@ export class DiskCachedObjectStore implements ObjectStore {
       }
       self.pin(path);
       try {
-        const entry = self.entries.get(path);
-        if (entry !== undefined) {
-          const cached = yield* Effect.tryPromise({
-            catch: (error) =>
-              toLogicError(`DiskCachedObjectStore.read("${path}")`, error),
-            try: async () => {
-              try {
-                const buf = await readFile(entry.filePath);
-                return new Uint8Array(
-                  buf.buffer,
-                  buf.byteOffset,
-                  buf.byteLength
-                );
-              } catch (error) {
-                if (errorCode(error) === "ENOENT") {
-                  return undefined;
-                }
-                throw error;
-              }
-            },
-          });
-          if (cached !== undefined) {
-            entry.visited = true;
-            entry.hits += 1;
-            self._hits += 1;
-            return cached;
+        const cached = yield* Effect.tryPromise({
+          catch: (error) =>
+            toLogicError(`DiskCachedObjectStore.read("${path}")`, error),
+          try: () => self.readCachedKey(path),
+        });
+        if (cached !== undefined) {
+          return cached;
+        }
+        return yield* self.singleFlight(`get:${path}`, async () => {
+          const raced = await self.readCachedKey(path);
+          if (raced !== undefined) {
+            return raced;
           }
-          self.removeEntry(path);
-        }
-        self._misses += 1;
-        const fresh = yield* self.backing.get(path);
-        if (fresh !== undefined) {
-          yield* Effect.tryPromise({
-            catch: (error) =>
-              toLogicError(`DiskCachedObjectStore.write("${path}")`, error),
-            try: () => self.writeCacheFile(path, fresh),
-          });
-        }
-        return fresh;
+          self._misses += 1;
+          const fresh = await Effect.runPromise(self.backing.get(path));
+          if (fresh !== undefined) {
+            await self.writeCacheFile(path, fresh);
+          }
+          return fresh;
+        });
       } finally {
         self.unpin(path);
       }
+    });
+  }
+
+  private readRangeBlock(
+    path: string,
+    blk: AlignedRangeBlock
+  ): Effect.Effect<Uint8Array | undefined, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const blockKey = diskRangeBlockKey(
+        path,
+        self.rangeBlockBytes,
+        blk.blockIndex
+      );
+      self.pin(blockKey);
+      try {
+        const cached = yield* Effect.tryPromise({
+          catch: (error) =>
+            toLogicError(`DiskCachedObjectStore.read("${blockKey}")`, error),
+          try: () => self.readCachedKey(blockKey),
+        });
+        if (cached !== undefined) {
+          return cached;
+        }
+        return yield* self.singleFlight(`blk:${blockKey}`, async () => {
+          const raced = await self.readCachedKey(blockKey);
+          if (raced !== undefined) {
+            return raced;
+          }
+          self._misses += 1;
+          const fetched = await Effect.runPromise(
+            readObjectRange(self.backing, path, blk.blockStart, blk.blockEnd)
+          );
+          if (fetched !== undefined) {
+            await self.writeCacheFile(blockKey, fetched);
+          }
+          return fetched;
+        });
+      } finally {
+        self.unpin(blockKey);
+      }
+    });
+  }
+
+  private readAlignedBlocks(
+    path: string,
+    lo: number,
+    hi: number
+  ): Effect.Effect<Uint8Array | undefined, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      const blocks = alignedRangeBlocks(lo, hi, self.rangeBlockBytes);
+      const chunks: Uint8Array[] = [];
+      let totalLen = 0;
+      for (const blk of blocks) {
+        const blockBytes = yield* self.readRangeBlock(path, blk);
+        if (blockBytes === undefined) {
+          return undefined;
+        }
+        const sliceStart = Math.max(0, lo - blk.blockStart);
+        const sliceEnd = Math.min(blockBytes.byteLength, hi - blk.blockStart);
+        if (sliceEnd > sliceStart) {
+          const part = blockBytes.subarray(sliceStart, sliceEnd);
+          chunks.push(part);
+          totalLen += part.byteLength;
+        }
+        if (blockBytes.byteLength < blk.blockEnd - blk.blockStart) {
+          break;
+        }
+      }
+      const merged = new Uint8Array(totalLen);
+      let offset = 0;
+      for (const c of chunks) {
+        merged.set(c, offset);
+        offset += c.byteLength;
+      }
+      return merged;
+    });
+  }
+
+  getRange(
+    path: string,
+    start: number,
+    end?: number
+  ): Effect.Effect<Uint8Array | undefined, LogicError> {
+    const self = this;
+    return Effect.gen(function* () {
+      yield* sliceByteRange(new Uint8Array(0), start, end);
+      if (!self.shouldCache(path)) {
+        return yield* readObjectRange(self.backing, path, start, end);
+      }
+      const cachedFull = yield* Effect.tryPromise({
+        catch: (error) =>
+          toLogicError(`DiskCachedObjectStore.read("${path}")`, error),
+        try: () => self.readCachedKey(path),
+      });
+      if (cachedFull !== undefined) {
+        return yield* sliceByteRange(cachedFull, start, end);
+      }
+      if (start < 0 || end === undefined) {
+        return yield* self.singleFlight(
+          `range:${path}:${start}:${end ?? "eof"}`,
+          () =>
+            Effect.runPromise(readObjectRange(self.backing, path, start, end))
+        );
+      }
+      const lo = Math.floor(start);
+      const hi = Math.floor(end);
+      if (hi <= lo) {
+        const probe = yield* readObjectRange(self.backing, path, lo, lo);
+        return probe === undefined ? undefined : new Uint8Array(0);
+      }
+      return yield* self.readAlignedBlocks(path, lo, hi);
     });
   }
 
@@ -765,7 +724,7 @@ export class DiskCachedObjectStore implements ObjectStore {
     const self = this;
     return Effect.gen(function* () {
       yield* self.backing.delete(path);
-      const removed = self.removeEntry(path);
+      const removed = self.index.removeEntry(path);
       if (removed !== undefined) {
         yield* Effect.tryPromise({
           catch: (error) =>
@@ -803,32 +762,27 @@ export class DiskCachedObjectStore implements ObjectStore {
       try: async () => {
         await mkdir(this.cacheDir, { recursive: true });
         const warmPath = join(this.cacheDir, WARM_SET_FILE);
-        const merged = new Map<string, number>();
+        let previous: readonly WarmSetEntry[] = [];
         try {
-          const prevRaw = await readFile(warmPath, "utf8");
-          const prev = JSON.parse(prevRaw) as WarmSetRecord;
-          for (const item of prev.entries ?? []) {
-            const decayed = item.score * this.warmSetDecay;
-            if (decayed >= 0.1) {
-              merged.set(item.key, decayed);
-            }
-          }
+          const prev = JSON.parse(
+            await readFile(warmPath, "utf8")
+          ) as WarmSetRecord;
+          previous = prev.entries ?? [];
         } catch {
           // No prior warm set
         }
-        for (const entry of this.entries.values()) {
-          merged.set(entry.key, (merged.get(entry.key) ?? 0) + entry.hits);
-        }
-        const entries = [...merged.entries()]
-          .map(([key, score]) => ({ key, score: Number(score.toFixed(4)) }))
-          .sort((a, b) => b.score - a.score)
-          .slice(0, maxEntries);
-        const payload: WarmSetRecord = {
-          entries,
-          savedAtMs: Date.now(),
-        };
+        const entries = mergeWarmSetEntries(
+          previous,
+          [...this.index.entries.values()],
+          this.warmSetDecay,
+          maxEntries
+        );
         const tmp = `${warmPath}.${randomUUID()}.tmp`;
-        await writeFile(tmp, JSON.stringify(payload), "utf8");
+        await writeFile(
+          tmp,
+          JSON.stringify({ entries, savedAtMs: Date.now() }),
+          "utf8"
+        );
         await rename(tmp, warmPath);
         return entries.length;
       },
@@ -964,6 +918,7 @@ export const openObjectStoreFromSpec = (
   });
 
 export interface OpenedStore extends OpenedObjectStore {
+  readonly casMode?: "multi_writer" | "single_writer";
   readonly journalStore: ObjectStoreJournalStore;
 }
 
@@ -973,22 +928,48 @@ export interface OpenedStore extends OpenedObjectStore {
  * - `s3://bucket/optional/prefix` -> `S3ObjectStore`
  * - `file:///path/to/dir` or local path -> `FsObjectStore`
  *
- * When `replica` is false (default), claims writer ownership by CAS-bumping
- * `writerEpoch`; when `replica` is true, opens read-only without fencing.
+ * When `replica` is false (default), probes S3 `If-None-Match: *` enforcement
+ * (failing closed unless `allowSingleWriterFallback` is set) and claims writer
+ * ownership by CAS-bumping `writerEpoch`; when `replica` is true, opens
+ * read-only without probing or fencing.
  */
 export const openStoreFromSpec = (
   spec: string,
   options: {
+    readonly allowSingleWriterFallback?: boolean;
     readonly cacheDir?: string;
     readonly cacheMaxBytes?: number;
     readonly replica?: boolean;
     readonly s3?: Partial<S3ObjectStoreOptions>;
+    readonly skipCasProbe?: boolean;
   } = {}
 ): Effect.Effect<OpenedStore, LogicError> =>
   Effect.gen(function* () {
     const opened = yield* openObjectStoreFromSpec(spec, options);
+    let casMode: "multi_writer" | "single_writer" | undefined;
+    if (
+      !(options.replica || options.skipCasProbe) &&
+      spec.startsWith("s3://")
+    ) {
+      const probe = yield* probeObjectStoreConditionalWrites(
+        opened.objectStore,
+        opened.prefix
+      );
+      if (!(probe.supported || options.allowSingleWriterFallback)) {
+        return yield* Effect.fail(
+          new LogicError({
+            message: `S3 endpoint for "${spec}" did not enforce If-None-Match: * conditional writes; pass allowSingleWriterFallback: true to open in single_writer mode.`,
+          })
+        );
+      }
+      casMode = probe.mode;
+    }
     const journalStore = options.replica
       ? new ObjectStoreJournalStore(opened.objectStore, opened.prefix)
       : yield* openObjectStoreJournal(opened.objectStore, opened.prefix);
-    return { ...opened, journalStore };
+    return {
+      ...opened,
+      ...(casMode === undefined ? {} : { casMode }),
+      journalStore,
+    };
   });

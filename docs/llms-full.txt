@@ -11164,9 +11164,9 @@ Declarative pure-to-effectful reconciler over any `JournaledDatabase`: Lion rule
 
 History-independent, SHA-256 content-addressed Prolly trees with localized prefix reuse, O(log N + K) range scans (`scanProllyRange`), O(diff) Merkle range-sync with hash verification, and bounded LRU block caching.
 
-#### `@lionlang/core/logic/object-store` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`, `sweepUnreferencedBlocks`
+#### `@lionlang/core/logic/object-store` — `openObjectStoreJournal`, `ObjectStoreJournalStore`, `ObjectStoreBlockStore`, `DurableObjectObjectStore`, `sweepUnreferencedBlocks`, `sliceByteRange`, `readObjectRange`, `probeObjectStoreConditionalWrites`
 
-SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing, snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.
+SlateDB-inspired object-store journal using numbered CAS manifests, `writerEpoch` zombie-writer fencing with content-scoped `writeId` retry disambiguation on ambiguous WAL `412` retries, startup `If-None-Match: *` capability probing (`probeObjectStoreConditionalWrites`), optional byte-range reads (`getRange` / `readObjectRange` / `sliceByteRange`), snapshot pinning, mark-and-sweep GC of obsolete checkpoints and unreachable Prolly blocks, zero-copy prefix cloning (`cloneToPrefix`), shared content-addressed Prolly blocks, and a Cloudflare Durable Objects adapter.
 
 #### `@lionlang/core/logic/calm` & `@lionlang/core/logic/calm-kernel` — `analyzeCalm`, `extractMonotonicDelta`, `mergeMonotonicDelta`, `classifyEffectTier`, `isCopyNatural`, `isDiscardNatural`, `joinEffectTiers`
 
@@ -11587,7 +11587,9 @@ Every numeric limit and HTTP error code on this page is checked by `bun run poli
 
 ### Durability and content integrity
 
-- **Single-writer fenced WAL & manifest CAS**: `ObjectStoreJournalStore` claims ownership via a CAS-bumped `writerEpoch` and commits every WAL segment and manifest update using conditional create-if-not-exists (`If-None-Match: *` / POSIX `O_CREAT | O_EXCL` / SQLite primary-key `INSERT OR IGNORE`).
+- **Single-writer fenced WAL & manifest CAS**: `ObjectStoreJournalStore` claims ownership via a CAS-bumped `writerEpoch` and commits every WAL segment and manifest update using conditional create-if-not-exists (`If-None-Match: *` / POSIX `O_CREAT | O_EXCL` / SQLite primary-key `INSERT OR IGNORE`). Each WAL record carries a writer-instance-scoped content `writeId` so retrying an ambiguously timed-out commit matches its own WAL object without spurious fencing, while rival writers and conflicting payloads still fence; `JournaledDatabase` rolls back uncommitted in-memory state whenever `store.append` or `store.appendBatch` fails.
+- **Startup S3 CAS capability probe**: writable `openStoreFromSpec("s3://...")` runs `probeObjectStoreConditionalWrites` to verify `If-None-Match: *` enforcement (cleaning up its scratch key) and fails closed if the endpoint silently overwrites unless `allowSingleWriterFallback: true` is explicitly passed; read-only replicas (`replica: true`) and `skipCasProbe: true` skip the probe.
+- **Byte-range reads & single-flight disk cache**: `ObjectStore` exposes optional `getRange(path, start, end)` (with `readObjectRange` fallback, HTTP `Range` / `HEAD` on `S3ObjectStore`, positional reads on `FsObjectStore`, and `SqlObjectStore`); `DiskCachedObjectStore` coalesces concurrent cold misses into one backing fetch and caches aligned range blocks.
 - **SHA-256 block verification**: `ObjectStoreBlockStore.get(hash)` recomputes the SHA-256 digest of every Prolly block read from backing storage and fails with `LogicError` on any byte mismatch instead of returning corrupted state.
 - **Two-phase commit markers**: `writeCommitMarker(objectPath)` writes a `_COMMIT` marker only after verifying the target object exists; `verifyCommitMarker(objectPath)` distinguishes committed objects from partial uploads.
 - **Grace-windowed garbage collection**: `ObjectStoreJournalStore.gc(options)` retires superseded objects in the manifest with `retiredAtMs`, waits for `graceMs` before deleting retired objects, protects unreferenced objects younger than `orphanGraceMs`, re-checks manifest version before physical deletion, and supports `dryRun: true`.
