@@ -1109,13 +1109,15 @@ const compileInteropCall = (
       return `Number.isFinite(${compileExpr(args[0], env)})`;
     case "number/isSafeInteger":
       return `Number.isSafeInteger(${compileExpr(args[0], env)})`;
+    case "func/raise":
+      return `((): never => { throw new Error(String(${compileExpr(args[0], env)})); })()`;
     default:
       return undefined;
   }
 };
 
 const EXTRA_SLASH_OPERATORS =
-  "array/pop! array/push! array/set! array/sort-by bigint/from effect/fail effect/flatMap effect/forEach effect/gen effect/gen-self effect/map effect/succeed effect/suspend effect/sync effect/try effect/void map/clear! map/delete! map/entries map/from map/get map/has? map/keys map/new map/set! map/size map/values number/fromBigint number/isFinite number/isSafeInteger object/spread set/add! set/delete! set/from set/has? set/new set/size set/values ts/async-lambda ts/await ts/bigint ts/call ts/call-t ts/fn ts/gen ts/inst ts/opt-call ts/opt-index ts/opt-mcall ts/satisfies weakmap/new".split(
+  "array/pop! array/push! array/set! array/sort-by bigint/from effect/fail effect/flatMap effect/forEach effect/gen effect/gen-self effect/map effect/succeed effect/suspend effect/sync effect/try effect/void func/raise map/clear! map/delete! map/entries map/from map/get map/has? map/keys map/new map/set! map/size map/values number/fromBigint number/isFinite number/isSafeInteger object/spread set/add! set/delete! set/from set/has? set/new set/size set/values ts/async-lambda ts/await ts/bigint ts/call ts/call-t ts/fn ts/gen ts/inst ts/opt-call ts/opt-index ts/opt-mcall ts/satisfies weakmap/new".split(
     " "
   );
 
@@ -2369,14 +2371,20 @@ const emitClassField = (f: LionClassFieldSpec, env: CompileEnv): string => {
 const emitMethodSig = (m: LionClassMethodSpec, paramsTs: string): string => {
   const mods = m.modifiers ? `${m.modifiers} ` : "";
   const retAnn = m.returns === undefined ? "" : `: ${m.returns}`;
-  if (m.kind === "constructor") {
+  const mKind: unknown = m.kind ?? "method";
+  if (mKind === "constructor") {
     return `${mods}constructor(${paramsTs})`;
   }
-  if (m.kind === "get") {
+  if (mKind === "get") {
     return `${mods}get ${m.name}()${retAnn}`;
   }
-  if (m.kind === "set") {
+  if (mKind === "set") {
     return `${mods}set ${m.name}(${paramsTs})`;
+  }
+  if (mKind !== "method") {
+    throw new Error(
+      `Invalid classMethod.kind ${JSON.stringify(mKind)} on ${JSON.stringify(m.name)} (allowed: constructor, get, method, set)`
+    );
   }
   const typeParams = m.typeParams ? `<${m.typeParams}>` : "";
   const asyncKw = m.async === true ? "async " : "";

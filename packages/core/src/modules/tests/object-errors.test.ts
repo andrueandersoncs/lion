@@ -95,4 +95,56 @@ describe("object function errors", () => {
         expect(String(method.message)).toContain(`"${name}"`);
       })
   );
+
+  it.effect.prop(
+    "reject non-string keys across object/get, object/get-method, and object/call-method with catchable InvalidKeyError instead of crashing or coercing",
+    {
+      badKey: Arbitrary.schema(
+        Schema.Union([Schema.Int, Schema.Boolean, Schema.Null])
+      ),
+      relName: key,
+    },
+    ({ badKey, relName }) =>
+      Effect.gen(function* () {
+        const coercedRecord = { [String(badKey)]: "coerced", [relName]: 1 };
+        for (const call of [
+          ["object/get", quote(coercedRecord), quote(badKey)],
+          [
+            "object/get",
+            quote(coercedRecord),
+            quote(badKey),
+            quote("fallback"),
+          ],
+          ["object/get-method", quote(coercedRecord), quote(badKey)],
+          ["object/call-method", quote(coercedRecord), quote(badKey)],
+        ]) {
+          const error = yield* failure(call);
+          expect(error._tag).toBe("InvalidKeyError");
+          expect(String(error.message)).toContain("A key must be a string");
+        }
+
+        const expectedHint = `the relation "${relName}". To mean the string itself, write ["quote", "${relName}"].`;
+        for (const [call, expectedTag] of [
+          [["object/get", "rec", relName], "InvalidKeyError"],
+          [["object/get-method", "rec", relName], "InvalidKeyError"],
+          [["object/call-method", "rec", relName], "InvalidKeyError"],
+          [["object/get-path", "rec", relName], "InvalidPathError"],
+          [["object/get-method-path", "rec", relName], "InvalidPathError"],
+          [["object/call-method-path", "rec", relName], "InvalidPathError"],
+          [["object/has?", "rec", relName], "LogicError"],
+          [["object/set", "rec", relName, 2], "LogicError"],
+          [["object/remove", "rec", relName], "LogicError"],
+          [["string/concat", relName, quote("x")], "LogicError"],
+        ] as const) {
+          const error = yield* failure([
+            "begin",
+            ["relation", relName, ["col"]],
+            ["define", "rec", quote(coercedRecord)],
+            call,
+          ]);
+          expect(error._tag).toBe(expectedTag);
+          expect(String(error.message)).toContain(expectedHint);
+        }
+      })
+  );
 });

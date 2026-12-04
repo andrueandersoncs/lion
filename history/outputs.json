@@ -29,7 +29,27 @@
       ]
     ]
   ],
-  ["define", "at", ["lambda", ["xs", "i"], ["object/get", "xs", "i", null]]],
+  [
+    "define",
+    "at",
+    [
+      "lambda",
+      ["xs", "i"],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["value/array?", "xs"],
+            ["number/greaterThanOrEqualTo", "i", 0],
+            ["number/lessThan", "i", ["array/length", "xs"]]
+          ],
+          ["array/at", "xs", "i"]
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
   [
     "define",
     "distinct",
@@ -133,12 +153,28 @@
   [
     "define",
     "releaseData",
-    ["lambda", ["r"], ["object/get", "RELEASE_DATA", "r", null]]
+    [
+      "lambda",
+      ["r"],
+      [
+        "cond",
+        [["value/string?", "r"], ["object/get", "RELEASE_DATA", "r", null]],
+        ["else", null]
+      ]
+    ]
   ],
   [
     "define",
     "releaseDate",
-    ["lambda", ["r"], ["object/get", "RELEASE_DATE", "r", null]]
+    [
+      "lambda",
+      ["r"],
+      [
+        "cond",
+        [["value/string?", "r"], ["object/get", "RELEASE_DATE", "r", null]],
+        ["else", null]
+      ]
+    ]
   ],
   [
     "define",
@@ -2158,8 +2194,12 @@
                   "cond",
                   [
                     [
-                      "value/string?",
-                      ["object/get", "RECORD_AT", "path", null]
+                      "and",
+                      ["value/string?", "path"],
+                      [
+                        "value/string?",
+                        ["object/get", "RECORD_AT", "path", null]
+                      ]
                     ],
                     ["array/make", ["object/get", "RECORD_AT", "path", null]]
                   ],

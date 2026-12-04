@@ -13,7 +13,7 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "asString",
+        "asNamedString",
         "computedAddedTo",
         "inventsIntoAggregate",
         "logicError",
@@ -189,9 +189,7 @@
         "memoWeak",
         "mergeKey",
         "mergeLabel",
-        "nameOf",
         "pushMap",
-        "relationOf",
         "render",
         "replaceVariables",
         "schemaOf",
@@ -4910,74 +4908,6 @@
       ]
     },
     {
-      "name": "kindOf",
-      "doc": "The kind of function a name stands for.",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "fn",
-          "unknown"
-        ]
-      ],
-      "returns": "",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              [
-                "relationOf",
-                "fn"
-              ],
-              [
-                "undefined"
-              ]
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "quote",
-                "relation"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  "schemaOf",
-                  "fn"
-                ],
-                [
-                  "undefined"
-                ]
-              ],
-              "function"
-            ],
-            [
-              "else",
-              [
-                "quote",
-                "schema"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "notData",
       "doc": "What an argument is, when it is not data. A string that is a name is the usual cause: it evaluated to what it names, so the message says how to write the string itself.",
       "export": false,
@@ -4990,129 +4920,46 @@
       ],
       "returns": "",
       "body": [
-        "begin",
+        "??",
         [
-          "define-destr",
-          "[kind, name]",
+          "asNamedString",
+          "arg"
+        ],
+        [
+          "template",
           [
-            "kind",
-            "name"
+            "show",
+            "arg"
+          ],
+          [
+            "quote",
+            ", which "
           ],
           [
             "cond",
             [
               [
-                "instanceof",
-                "arg",
-                "LogicVariable"
-              ],
-              [
-                "array/make",
-                "logic variable",
+                "number/greaterThan",
                 [
-                  "template",
+                  ".",
                   [
-                    "quote",
-                    "?"
+                    "termVariables",
+                    "arg"
                   ],
-                  [
-                    ".",
-                    "arg",
-                    "name"
-                  ]
-                ]
-              ]
+                  "length"
+                ],
+                0
+              ],
+              "waits for a logic variable"
             ],
             [
               "else",
-              [
-                "array/make",
-                [
-                  "kindOf",
-                  "arg"
-                ],
-                [
-                  "nameOf",
-                  "arg"
-                ]
-              ]
+              "is not data"
             ]
-          ]
-        ],
-        [
-          "return",
+          ],
           [
-            "cond",
-            [
-              [
-                "=",
-                "name",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "template",
-                [
-                  "show",
-                  "arg"
-                ],
-                [
-                  "quote",
-                  ", which "
-                ],
-                [
-                  "cond",
-                  [
-                    [
-                      "number/greaterThan",
-                      [
-                        ".",
-                        [
-                          "termVariables",
-                          "arg"
-                        ],
-                        "length"
-                      ],
-                      0
-                    ],
-                    "waits for a logic variable"
-                  ],
-                  [
-                    "else",
-                    "is not data"
-                  ]
-                ],
-                [
-                  "quote",
-                  "."
-                ]
-              ]
-            ],
-            [
-              "else",
-              [
-                "template",
-                [
-                  "quote",
-                  "the "
-                ],
-                "kind",
-                [
-                  "quote",
-                  " \""
-                ],
-                "name",
-                [
-                  "quote",
-                  "\". "
-                ],
-                [
-                  "asString",
-                  "name"
-                ]
-              ]
-            ]
+            "quote",
+            "."
           ]
         ]
       ]

@@ -34,6 +34,7 @@ import {
 const REPO_ROOT = join(import.meta.dirname, "../../../..");
 const REC_FN_NAME_RE = /^[a-z][a-zA-Z]{2,8}$/;
 const REC_PKG_NAME_RE = /^[a-z]{2,8}$/;
+const INVALID_METHOD_KIND_RE = /Invalid classMethod\.kind/;
 
 const invalidOpArb = Schema.Literals([
   "!=",
@@ -763,5 +764,148 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
       ).toBe('import { a, type B, z } from "./x.ts";');
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "validateSpecExpressions rejects invalid enum values across all LionModuleSpec enum fields and both Stage 0 and Stage 1 fail closed on invalid classMethod.kind",
+    {
+      badKind: Schema.Literals([
+        "getter",
+        "setter",
+        "ctor",
+        "static",
+        "invalidKind",
+      ]),
+      badMode: Schema.Literals(["float", "decimal", "int"]),
+      badRegistryKind: Schema.Literals(["list", "map", "object"]),
+      badTheoremKind: Schema.Literals(["lemma", "proof", "check"]),
+      badTier: Schema.Literals(["kernel", "module", "host"]),
+      methodName: identArb,
+    },
+    ({
+      badKind,
+      badMode,
+      badRegistryKind,
+      badTheoremKind,
+      badTier,
+      methodName,
+    }) => {
+      const badSpec = {
+        barrel: {
+          registries: [{ kind: badRegistryKind, name: "REG" }],
+        },
+        classes: [
+          {
+            methods: [
+              {
+                body: ["return", 1],
+                kind: badKind,
+                name: methodName,
+                params: [],
+                returns: "number",
+              },
+            ],
+            name: "Box",
+          },
+        ],
+        constants: [{ name: "C", numericMode: badMode, value: 1 }],
+        description: "enum test",
+        functions: [
+          {
+            body: 1,
+            name: "f",
+            numericMode: badMode,
+            params: [],
+            returns: "number",
+          },
+        ],
+        module: "enum-test",
+        numericMode: badMode,
+        target: "packages/ui/src/enum-test.ts",
+        theorems: [{ goal: true, kind: badTheoremKind, name: "t" }],
+        tier: badTier,
+      } as unknown as LionModuleSpec;
+
+      const errs = validateSpecExpressions(badSpec);
+      expect(errs.some((e) => e.includes("classMethod.kind"))).toBe(true);
+      expect(errs.some((e) => e.includes("module.tier"))).toBe(true);
+      expect(errs.some((e) => e.includes("module.numericMode"))).toBe(true);
+      expect(errs.some((e) => e.includes("constant.numericMode"))).toBe(true);
+      expect(errs.some((e) => e.includes("function.numericMode"))).toBe(true);
+      expect(errs.some((e) => e.includes("theorem.kind"))).toBe(true);
+      expect(errs.some((e) => e.includes("barrelRegistry.kind"))).toBe(true);
+      if (badKind === "getter") {
+        expect(
+          errs.some((e) => e.includes('use "get" instead of "getter"'))
+        ).toBe(true);
+      }
+
+      const methodSpec = {
+        classes: [
+          {
+            methods: [
+              {
+                body: ["return", 1],
+                kind: badKind,
+                name: methodName,
+                params: [],
+                returns: "number",
+              },
+            ],
+            name: "Box",
+          },
+        ],
+        description: "bad method kind",
+        functions: [],
+        module: "bad-method-kind",
+        target: "packages/ui/src/bad-method-kind.ts",
+        theorems: [],
+        tier: "compiled-module",
+      } as unknown as LionModuleSpec;
+      expect(() =>
+        emitStage0Raw(methodSpec, "specs/ui/bad-method-kind.lion.json", [])
+      ).toThrow(INVALID_METHOD_KIND_RE);
+      expect(() =>
+        emitStage1Raw(
+          methodSpec as unknown as Record<string, unknown>,
+          "specs/ui/bad-method-kind.lion.json",
+          []
+        )
+      ).toThrow(INVALID_METHOD_KIND_RE);
+
+      const goodSpec: LionModuleSpec = {
+        classes: [
+          {
+            methods: [
+              {
+                body: 1,
+                kind: "get",
+                modifiers: "static",
+                name: methodName,
+                params: [],
+                returns: "number",
+              },
+            ],
+            name: "Box",
+          },
+        ],
+        description: "good getter",
+        functions: [],
+        module: "good-getter",
+        target: "packages/ui/src/good-getter.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+      expect(validateSpecExpressions(goodSpec)).toEqual([]);
+      const g0 = emitStage0Raw(goodSpec, "specs/ui/good-getter.lion.json", []);
+      const g1 = emitStage1Raw(
+        goodSpec as unknown as Record<string, unknown>,
+        "specs/ui/good-getter.lion.json",
+        []
+      );
+      expect(g1).toBe(g0);
+      expect(g0).toContain(`static get ${methodName}(): number`);
+    },
+    { arbitrary: { runs: 25 } }
   );
 });

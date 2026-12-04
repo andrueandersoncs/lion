@@ -17,6 +17,7 @@
       "from": "@/errors/evaluation",
       "names": [
         "ArithmeticError",
+        "asNamedString",
         "atLeast",
         "KeyNotFoundError",
         "logicError",
@@ -132,7 +133,7 @@
                 ],
                 [
                   "key",
-                  "string"
+                  "unknown"
                 ],
                 [
                   "...missing",
@@ -157,6 +158,30 @@
                       [
                         "notAnObject",
                         "obj"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "key"
+                      ],
+                      "string"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "return",
+                      [
+                        "invalidKey",
+                        "key"
                       ]
                     ]
                   ]
@@ -1240,6 +1265,71 @@
       ]
     },
     {
+      "name": "nonString",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "??",
+        [
+          "asNamedString",
+          "value"
+        ],
+        [
+          "template",
+          [
+            "show",
+            "value"
+          ],
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "invalidKey",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "key",
+          "unknown"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "failObjError",
+        "InvalidKeyError",
+        [
+          "object/spread",
+          [
+            "kv",
+            "key",
+            "key"
+          ]
+        ],
+        [
+          "template",
+          [
+            "quote",
+            "A key must be a string, but found "
+          ],
+          [
+            "nonString",
+            "key"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "invalidPath",
       "export": false,
       "runtimeOnly": true,
@@ -1268,12 +1358,8 @@
             "A path must be a string such as \"a.b.0\", but found "
           ],
           [
-            "show",
+            "nonString",
             "path"
-          ],
-          [
-            "quote",
-            "."
           ]
         ]
       ]
@@ -1843,6 +1929,30 @@
           ]
         ],
         [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "key"
+              ],
+              "string"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "return",
+              [
+                "invalidKey",
+                "key"
+              ]
+            ]
+          ]
+        ],
+        [
           "define",
           "method",
           [
@@ -1852,11 +1962,7 @@
               "obj",
               "Record<string, unknown>"
             ],
-            [
-              "as",
-              "key",
-              "string"
-            ]
+            "key"
           ]
         ],
         [

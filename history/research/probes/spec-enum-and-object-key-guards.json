@@ -1,0 +1,64 @@
+[
+  {
+    "area": "metrics",
+    "case": "spec-enum-validation-fail-closed",
+    "program": [
+      "begin",
+      ["define", "exports", ["repo/exports", "packages/metrics/src/spec-grammar-rules.ts"]],
+      ["define", "policyText", ["repo/read", "policy/invariants/spec-native-policy.json"]],
+      ["define", "stage0Text", ["repo/read", "packages/metrics/src/extract-ts-core.ts"]],
+      ["define", "stage1Text", ["repo/read", "specs/lion-compiler.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "exports", ["quote", "SPEC_SCHEMA_ALLOWED_ENUMS"]],
+            ["array/includes?", "exports", ["quote", "SPEC_SCHEMA_ENUM_HINTS"]],
+            ["string/includes", "policyText", ["quote", "spec-invalid-enum-value"]],
+            ["string/includes", "stage0Text", ["quote", "Invalid classMethod.kind"]],
+            ["string/includes", "stage1Text", ["quote", "Invalid classMethod.kind"]]
+          ],
+          ["quote", "supported"]
+        ],
+        [
+          "else",
+          ["quote", "missing"]
+        ]
+      ]
+    ]
+  },
+  {
+    "area": "library",
+    "case": "object-string-key-guard-and-binding-hints",
+    "program": [
+      "begin",
+      ["relation", "block", ["name"]],
+      ["define", "rec", { "block": 1 }],
+      ["define", "e1", ["func/catch", ["lambda", [], ["object/get", "rec", "block"]], ["lambda", ["err"], "err"]]],
+      ["define", "e2", ["func/catch", ["lambda", [], ["object/call-method", "rec", "block"]], ["lambda", ["err"], "err"]]],
+      ["define", "e3", ["func/catch", ["lambda", [], ["object/has?", "rec", "block"]], ["lambda", ["err"], "err"]]],
+      ["define", "e4", ["func/catch", ["lambda", [], ["object/get-path", "rec", "block"]], ["lambda", ["err"], "err"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["value/equals?", ["object/get", "e1", ["quote", "failure"]], ["quote", "InvalidKeyError"]],
+            ["string/includes", ["object/get", "e1", ["quote", "message"]], ["quote", "To mean the string itself, write [\"quote\", \"block\"]."]],
+            ["value/equals?", ["object/get", "e2", ["quote", "failure"]], ["quote", "InvalidKeyError"]],
+            ["string/includes", ["object/get", "e2", ["quote", "message"]], ["quote", "To mean the string itself, write [\"quote\", \"block\"]."]],
+            ["string/includes", ["object/get", "e3", ["quote", "message"]], ["quote", "To mean the string itself, write [\"quote\", \"block\"]."]],
+            ["value/equals?", ["object/get", "e4", ["quote", "failure"]], ["quote", "InvalidPathError"]],
+            ["string/includes", ["object/get", "e4", ["quote", "message"]], ["quote", "To mean the string itself, write [\"quote\", \"block\"]."]]
+          ],
+          ["quote", "supported"]
+        ],
+        [
+          "else",
+          ["quote", "missing"]
+        ]
+      ]
+    ]
+  }
+]

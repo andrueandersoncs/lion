@@ -1237,6 +1237,15 @@
     ],
     [
       "stated",
+      "key-is-string",
+      "objects",
+      [
+        "quote",
+        "A record key is a string"
+      ]
+    ],
+    [
+      "stated",
       "path-is-string",
       "objects",
       [
@@ -2180,7 +2189,15 @@
       "reads",
       [
         "quote",
-        "A path must be a string such as \"a.b.0\", but found …."
+        "A key must be a string, but found …"
+      ],
+      "key-is-string"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "A path must be a string such as \"a.b.0\", but found …"
       ],
       "path-is-string"
     ],
@@ -3804,7 +3821,7 @@
       "reads",
       [
         "quote",
-        "… takes … as argument … but got …."
+        "… takes … as argument … but got …"
       ],
       "argument-fits"
     ],
