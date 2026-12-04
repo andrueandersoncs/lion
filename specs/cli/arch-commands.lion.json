@@ -10,7 +10,7 @@
     },
     {
       "from": "@lionlang/ui/artifact",
-      "names": ["buildPublicArtifactHtml", "buildStaticGraphArtifactHtml"]
+      "names": ["buildPublicArtifactHtml", "buildStaticGraphArtifactHtml", "isValidShareWord"]
     },
     {
       "from": "effect",
@@ -45,6 +45,7 @@
         "extractModeledEdgesFromJson",
         "formatCanonicalLionJson",
         "loadGitRefFile",
+        "projectArchitectureModelToGraph",
         "renderMarkdownPrDiffReport",
         "splitModelAndEvidence",
         "verifyAnchorsInRepo"
@@ -56,7 +57,7 @@
     "AnchorCliOptions": "{\n  readonly denyDir?: string | undefined;\n  readonly evidencePath?: string | undefined;\n  readonly modelPath?: string | undefined;\n  readonly reflexion: boolean;\n  readonly repoRoot: string;\n  readonly strictSecrets: boolean;\n}",
     "FmtCliOptions": "{\n  readonly check: boolean;\n  readonly files: readonly string[];\n  readonly separateEvidence: boolean;\n}",
     "FmtCliResult": "{\n  readonly changed: readonly string[];\n  readonly ok: boolean;\n  readonly writtenEvidence: readonly string[];\n}",
-    "DiffRenderCliOptions": "{\n  readonly afterEvidencePath?: string | undefined;\n  readonly baseLabel?: string | undefined;\n  readonly beforeEvidencePath?: string | undefined;\n  readonly format: string;\n  readonly gitBase?: string | undefined;\n  readonly headLabel?: string | undefined;\n  readonly link: boolean;\n  readonly lionVersion: string;\n  readonly repoRoot?: string | undefined;\n  readonly viewerUrl: string;\n}"
+    "DiffRenderCliOptions": "{\n  readonly afterEvidencePath?: string | undefined;\n  readonly baseLabel?: string | undefined;\n  readonly baselineModel?: unknown;\n  readonly beforeEvidencePath?: string | undefined;\n  readonly format: string;\n  readonly gitBase?: string | undefined;\n  readonly headLabel?: string | undefined;\n  readonly link: boolean;\n  readonly lionVersion: string;\n  readonly repoRoot?: string | undefined;\n  readonly viewerUrl: string;\n}"
   },
   "functions": [
     {
@@ -158,20 +159,130 @@
     {
       "name": "buildDiffSharePayload",
       "export": true,
-      "doc": "Builds a compact allowlist-validated static graph diff payload for zero-server #deflate-raw share links.",
+      "doc": "Builds a compact allowlist-validated static graph diff payload for zero-server #deflate-raw share links, optionally seeded with full baseline architecture model context and derived rule violations.",
       "params": [
         ["diff", "Record<string, unknown>"],
         ["baseLabel", "string", ["quote", "base"]],
-        ["headLabel", "string", ["quote", "head"]]
+        ["headLabel", "string", ["quote", "head"]],
+        ["baselineModel?", "unknown"]
       ],
       "returns": "Record<string, unknown>",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["define", "nodeMap", ["new", "Map<string, Record<string, unknown>>"]],
-        ["define", "edges", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        ["define", "groupMap", ["new", "Map<string, Record<string, unknown>>"]],
+        ["define", "edgeMap", ["new", "Map<string, Record<string, unknown>>"]],
         ["define", "edgeRels", ["new", "Set<string>", ["array/make", ["quote", "edge"], ["quote", "imports"], ["quote", "depends_on"], ["quote", "calls"], ["quote", "reads"], ["quote", "writes"]]]],
-        ["define", "addNode", ["lambda", [["id", "string"], ["ch", "string"]], ["if", ["not", ["map/has?", "nodeMap", "id"]], ["map/set!", "nodeMap", "id", { "ch": "ch", "id": "id", "kind": ["quote", "service"], "label": "id", "presence": ["quote", "observed"] }]], "void"]],
+        ["define", "safeKind", ["lambda", [["raw", "string"], ["fallback", "string"]], ["cond", [["isValidShareWord", ["quote", "kind"], "raw"], "raw"], ["else", "fallback"]], "string"]],
+        ["define", "safePresence", ["lambda", [["raw", "string"]], ["cond", [["isValidShareWord", ["quote", "presence"], "raw"], "raw"], ["else", ["quote", "observed"]]], "string"]],
+        [
+          "if",
+          ["not", ["value/undefined?", "baselineModel"]],
+          [
+            "block",
+            ["define", "baseGraph", ["projectArchitectureModelToGraph", "baselineModel", ["template", "baseLabel", ["quote", " -> "], "headLabel"]]],
+            ["define", "bNodes", ["object/get", "baseGraph", ["quote", "nodes"]]],
+            ["define", "bGroups", ["object/get", "baseGraph", ["quote", "groups"]]],
+            ["define", "bEdges", ["object/get", "baseGraph", ["quote", "edges"]]],
+            [
+              "if",
+              ["value/array?", "bNodes"],
+              [
+                "for-of",
+                "bn",
+                "bNodes",
+                [
+                  "block",
+                  ["define", "rec", ["as", "bn", "Record<string, unknown>"]],
+                  ["define", "id", ["ts/call", ["global", "String"], ["??", ["object/get", "rec", ["quote", "id"]], ["quote", ""]]]],
+                  ["if", ["number/greaterThan", [".", "id", "length"], 0], ["map/set!", "nodeMap", "id", ["object/spread", "rec", { "ch": ["quote", "same"] }]]]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["value/array?", "bGroups"],
+              [
+                "for-of",
+                "bg",
+                "bGroups",
+                [
+                  "block",
+                  ["define", "rec", ["as", "bg", "Record<string, unknown>"]],
+                  ["define", "gid", ["ts/call", ["global", "String"], ["??", ["object/get", "rec", ["quote", "id"]], ["quote", ""]]]],
+                  ["if", ["number/greaterThan", [".", "gid", "length"], 0], ["map/set!", "groupMap", "gid", "rec"]]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["value/array?", "bEdges"],
+              [
+                "for-of",
+                "be",
+                "bEdges",
+                [
+                  "block",
+                  ["define", "rec", ["as", "be", "Record<string, unknown>"]],
+                  ["define", "src", ["ts/call", ["global", "String"], ["??", ["object/get", "rec", ["quote", "from"]], ["??", ["object/get", "rec", ["quote", "src"]], ["quote", ""]]]]],
+                  ["define", "tgt", ["ts/call", ["global", "String"], ["??", ["object/get", "rec", ["quote", "to"]], ["??", ["object/get", "rec", ["quote", "tgt"]], ["quote", ""]]]]],
+                  ["if", ["and", ["number/greaterThan", [".", "src", "length"], 0], ["number/greaterThan", [".", "tgt", "length"], 0]], ["map/set!", "edgeMap", ["template", "src", ["quote", "->"], "tgt"], ["object/spread", "rec", { "ch": ["quote", "same"] }]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "brokenKeys", ["new", "Set<string>"]],
+        ["define", "cycleNodes", ["new", "Set<string>"]],
+        ["define", "derived", ["object/get", "diff", ["quote", "derived"]]],
+        [
+          "if",
+          ["and", ["value/object?", "derived"], ["not", ["value/null?", "derived"]], ["not", ["value/array?", "derived"]]],
+          [
+            "block",
+            ["define", "dRec", ["as", "derived", "Record<string, unknown>"]],
+            ["define", "lv", ["object/get", "dRec", ["quote", "layer_violation"]]],
+            [
+              "if",
+              ["and", ["value/object?", "lv"], ["not", ["value/null?", "lv"]]],
+              [
+                "block",
+                ["define", "lvAdded", ["object/get", ["as", "lv", "Record<string, unknown>"], ["quote", "added"]]],
+                [
+                  "if",
+                  ["value/array?", "lvAdded"],
+                  [
+                    "for-of",
+                    "row",
+                    "lvAdded",
+                    ["if", ["and", ["value/array?", "row"], ["number/greaterThanOrEqualTo", ["array/length", "row"], 2]], ["set/add!", "brokenKeys", ["template", ["ts/call", ["global", "String"], ["index", "row", 0]], ["quote", "->"], ["ts/call", ["global", "String"], ["index", "row", 1]]]]]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "ic", ["object/get", "dRec", ["quote", "in_cycle"]]],
+            [
+              "if",
+              ["and", ["value/object?", "ic"], ["not", ["value/null?", "ic"]]],
+              [
+                "block",
+                ["define", "icAdded", ["object/get", ["as", "ic", "Record<string, unknown>"], ["quote", "added"]]],
+                [
+                  "if",
+                  ["value/array?", "icAdded"],
+                  [
+                    "for-of",
+                    "row",
+                    "icAdded",
+                    ["if", ["and", ["value/array?", "row"], ["number/greaterThanOrEqualTo", ["array/length", "row"], 1]], ["set/add!", "cycleNodes", ["ts/call", ["global", "String"], ["index", "row", 0]]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "addNode", ["lambda", [["id", "string"], ["ch", "string"]], ["if", ["not", ["map/has?", "nodeMap", "id"]], ["map/set!", "nodeMap", "id", { "ch": "ch", "group": ["quote", ""], "id": "id", "kind": ["quote", "service"], "label": "id", "presence": ["quote", "observed"] }]], "void"]],
         ["define", "facts", ["object/get", "diff", ["quote", "facts"]]],
         [
           "if",
@@ -190,32 +301,85 @@
                 [
                   "block",
                   ["define", "dRec", ["as", "val", "Record<string, unknown>"]],
-                  ["define", "procRows", ["lambda", [["rows", "unknown"], ["ch", "string"]], [
-                    "if",
-                    ["value/array?", "rows"],
+                  [
+                    "define",
+                    "procRows",
                     [
-                      "for-of",
-                      "row",
-                      "rows",
+                      "lambda",
+                      [["rows", "unknown"], ["ch", "string"]],
                       [
                         "if",
-                        ["and", ["value/array?", "row"], ["number/greaterThanOrEqualTo", ["array/length", "row"], 1]],
+                        ["value/array?", "rows"],
                         [
-                          "if",
-                          ["and", ["set/has?", "edgeRels", "rel"], ["number/greaterThanOrEqualTo", ["array/length", "row"], 2]],
+                          "for-of",
+                          "row",
+                          "rows",
                           [
-                            "block",
-                            ["define", "src", ["ts/call", ["global", "String"], ["index", "row", 0]]],
-                            ["define", "tgt", ["ts/call", ["global", "String"], ["index", "row", 1]]],
-                            ["addNode", "src", ["quote", "same"]],
-                            ["addNode", "tgt", ["quote", "same"]],
-                            ["array/push!", "edges", { "ch": "ch", "kind": ["quote", "call"], "presence": ["quote", "observed"], "src": "src", "tgt": "tgt" }]
-                          ],
-                          ["addNode", ["ts/call", ["global", "String"], ["index", "row", 0]], "ch"]
+                            "if",
+                            ["and", ["value/array?", "row"], ["number/greaterThanOrEqualTo", ["array/length", "row"], 1]],
+                            [
+                              "cond",
+                              [
+                                ["and", ["=", "rel", ["quote", "group"]], ["number/greaterThanOrEqualTo", ["array/length", "row"], 2]],
+                                [
+                                  "map/set!",
+                                  "groupMap",
+                                  ["ts/call", ["global", "String"], ["index", "row", 0]],
+                                  {
+                                    "id": ["ts/call", ["global", "String"], ["index", "row", 0]],
+                                    "label": ["ts/call", ["global", "String"], ["index", "row", 1]],
+                                    "parent": ["cond", [["number/greaterThanOrEqualTo", ["array/length", "row"], 3], ["ts/call", ["global", "String"], ["index", "row", 2]]], ["else", ["quote", ""]]]
+                                  }
+                                ]
+                              ],
+                              [
+                                ["and", ["=", "rel", ["quote", "member"]], ["number/greaterThanOrEqualTo", ["array/length", "row"], 2]],
+                                [
+                                  "begin",
+                                  ["define", "nid", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+                                  ["define", "gid", ["ts/call", ["global", "String"], ["index", "row", 1]]],
+                                  ["addNode", "nid", ["quote", "same"]],
+                                  ["define", "cur", ["map/get", "nodeMap", "nid"]],
+                                  ["if", ["and", ["not", ["value/undefined?", "cur"]], ["=", "ch", ["quote", "add"]]], ["set-prop!", "cur", "group", "gid"]]
+                                ]
+                              ],
+                              [
+                                ["and", ["=", "rel", ["quote", "node"]], ["number/greaterThanOrEqualTo", ["array/length", "row"], 2]],
+                                [
+                                  "begin",
+                                  ["define", "nid", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+                                  ["define", "prev", ["map/get", "nodeMap", "nid"]],
+                                  ["define", "prevGrp", ["cond", [["not", ["value/undefined?", "prev"]], ["ts/call", ["global", "String"], ["??", ["object/get", "prev", ["quote", "group"]], ["quote", ""]]]], ["else", ["quote", ""]]]],
+                                  ["define", "rawKind", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "row"], 3], ["ts/call", ["global", "String"], ["index", "row", 2]]], ["else", ["quote", "package"]]]],
+                                  ["define", "rawPres", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "row"], 4], ["ts/call", ["global", "String"], ["index", "row", 3]]], ["else", ["quote", "observed"]]]],
+                                  ["define", "kind", ["safeKind", "rawKind", ["quote", "package"]]],
+                                  ["map/set!", "nodeMap", "nid", { "ch": "ch", "group": "prevGrp", "id": "nid", "kind": "kind", "label": ["ts/call", ["global", "String"], ["index", "row", 1]], "presence": ["safePresence", "rawPres"], "subtitle": "kind" }]
+                                ]
+                              ],
+                              [
+                                ["and", ["set/has?", "edgeRels", "rel"], ["number/greaterThanOrEqualTo", ["array/length", "row"], 2]],
+                                [
+                                  "begin",
+                                  ["define", "src", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+                                  ["define", "tgt", ["ts/call", ["global", "String"], ["index", "row", 1]]],
+                                  ["addNode", "src", ["quote", "same"]],
+                                  ["addNode", "tgt", ["quote", "same"]],
+                                  ["define", "rawKind", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "row"], 3], ["ts/call", ["global", "String"], ["index", "row", 2]]], ["else", ["quote", "call"]]]],
+                                  ["define", "rawPres", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "row"], 4], ["ts/call", ["global", "String"], ["index", "row", 3]]], ["else", ["quote", "observed"]]]],
+                                  ["define", "eKey", ["template", "src", ["quote", "->"], "tgt"]],
+                                  ["define", "isBroken", ["or", ["set/has?", "brokenKeys", "eKey"], ["and", ["=", "ch", ["quote", "add"]], ["set/has?", "cycleNodes", "src"], ["set/has?", "cycleNodes", "tgt"]]]],
+                                  ["define", "kind", ["safeKind", "rawKind", ["quote", "call"]]],
+                                  ["map/set!", "edgeMap", "eKey", { "broken": "isBroken", "ch": "ch", "from": "src", "kind": "kind", "label": "kind", "presence": ["safePresence", "rawPres"], "src": "src", "tgt": "tgt", "to": "tgt" }]
+                                ]
+                              ],
+                              ["else", ["addNode", ["ts/call", ["global", "String"], ["index", "row", 0]], "ch"]]
+                            ]
+                          ]
                         ]
-                      ]
+                      ],
+                      "void"
                     ]
-                  ], "void"]],
+                  ],
                   ["procRows", ["object/get", "dRec", ["quote", "added"]], ["quote", "add"]],
                   ["procRows", ["object/get", "dRec", ["quote", "removed"]], ["quote", "del"]]
                 ]
@@ -227,7 +391,8 @@
           "return",
           {
             "base": "baseLabel",
-            "edges": "edges",
+            "edges": [".call", ["global", "Array"], "from", [".call", "edgeMap", "values"]],
+            "groups": [".call", ["global", "Array"], "from", [".call", "groupMap", "values"]],
             "head": "headLabel",
             "nodes": [".call", ["global", "Array"], "from", [".call", "nodeMap", "values"]],
             "title": ["template", "baseLabel", ["quote", " -> "], "headLabel"]
@@ -254,7 +419,7 @@
           [".", "opts", "link"],
           [
             "block",
-            ["define", "payload", ["buildDiffSharePayload", "diff", ["??", [".", "opts", "baseLabel"], ["quote", "base"]], ["??", [".", "opts", "headLabel"], ["quote", "head"]]]],
+            ["define", "payload", ["buildDiffSharePayload", "diff", ["??", [".", "opts", "baseLabel"], ["quote", "base"]], ["??", [".", "opts", "headLabel"], ["quote", "head"]], [".", "opts", "baselineModel"]]],
             ["define", "enc", ["encodeShareFragment", "payload", [".", "opts", "viewerUrl"], [".", "opts", "lionVersion"], ["quote", "change"]]],
             ["if", [".", "enc", "exceedsBudget"], ["set!", "warning", ["template", ["quote", "Share link fragment is "], [".", "enc", "bytes"], ["quote", " bytes (> 16 KiB URL budget); emit a standalone HTML artifact with --out instead."]]]],
             ["set!", "shareUrl", [".", "enc", "url"]]
@@ -555,7 +720,8 @@
                                   [".", "args", "link"],
                                   [
                                     "block",
-                                    ["define", "share", ["encodeShareFragment", "parsed", [".", "args", "viewerUrl"], [".", "cfg", "version"], ["quote", "view"]]],
+                                    ["define", "graphPayload", ["projectArchitectureModelToGraph", "parsed", [".", "args", "title"]]],
+                                    ["define", "share", ["encodeShareFragment", "graphPayload", [".", "args", "viewerUrl"], [".", "cfg", "version"], ["quote", "view"]]],
                                     ["define", "logShare", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "share", ["null"], 2]]],
                                     [
                                       "return",
@@ -584,7 +750,7 @@
                                         "as",
                                         {
                                           "lionVersion": [".", "cfg", "version"],
-                                          "payload": "parsed",
+                                          "payload": ["projectArchitectureModelToGraph", "parsed", [".", "args", "title"]],
                                           "theme": ["cond", [["=", [".", "args", "theme"], ["quote", "light"]], ["quote", "light"]], ["else", ["quote", "dark"]]],
                                           "title": [".", "args", "title"]
                                         },

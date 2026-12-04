@@ -6,14 +6,14 @@
  */
 
 import { readJson } from "@lionlang/core/evaluation/reading";
-import { buildPublicArtifactHtml, buildStaticGraphArtifactHtml } from "@lionlang/ui/artifact";
+import { buildPublicArtifactHtml, buildStaticGraphArtifactHtml, isValidShareWord } from "@lionlang/ui/artifact";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type AnchorCheckSummary, type CodeAnchorRecord, encodeShareFragment, extractAnchorsFromJson, extractModeledEdgesFromJson, formatCanonicalLionJson, loadGitRefFile, renderMarkdownPrDiffReport, splitModelAndEvidence, verifyAnchorsInRepo } from "./arch-ops.ts";
+import { type AnchorCheckSummary, type CodeAnchorRecord, encodeShareFragment, extractAnchorsFromJson, extractModeledEdgesFromJson, formatCanonicalLionJson, loadGitRefFile, projectArchitectureModelToGraph, renderMarkdownPrDiffReport, splitModelAndEvidence, verifyAnchorsInRepo } from "./arch-ops.ts";
 
 export interface AnchorCliOptions {
   readonly denyDir?: string | undefined;
@@ -39,6 +39,7 @@ export interface FmtCliResult {
 export interface DiffRenderCliOptions {
   readonly afterEvidencePath?: string | undefined;
   readonly baseLabel?: string | undefined;
+  readonly baselineModel?: unknown;
   readonly beforeEvidencePath?: string | undefined;
   readonly format: string;
   readonly gitBase?: string | undefined;
@@ -117,14 +118,93 @@ export const runFmtCli = (opts: FmtCliOptions): FmtCliResult => {
   return { changed, "ok": ((changed).length === 0), writtenEvidence };
 };
 
-/** Builds a compact allowlist-validated static graph diff payload for zero-server #deflate-raw share links. */
-export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel = "base", headLabel = "head"): Record<string, unknown> => {
+/** Builds a compact allowlist-validated static graph diff payload for zero-server #deflate-raw share links, optionally seeded with full baseline architecture model context and derived rule violations. */
+export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel = "base", headLabel = "head", baselineModel?: unknown): Record<string, unknown> => {
   const nodeMap = new Map<string, Record<string, unknown>>();
-  const edges = [] as Record<string, unknown>[];
+  const groupMap = new Map<string, Record<string, unknown>>();
+  const edgeMap = new Map<string, Record<string, unknown>>();
   const edgeRels = new Set<string>(["edge", "imports", "depends_on", "calls", "reads", "writes"]);
+  const safeKind = (raw: string, fallback: string): string => isValidShareWord("kind", raw) ? raw : fallback;
+  const safePresence = (raw: string): string => isValidShareWord("presence", raw) ? raw : "observed";
+  if (!(((baselineModel) === undefined))) {
+    {
+      const baseGraph = projectArchitectureModelToGraph(baselineModel, `${baseLabel} -> ${headLabel}`);
+      const bNodes = (baseGraph).nodes;
+      const bGroups = (baseGraph).groups;
+      const bEdges = (baseGraph).edges;
+      if (Array.isArray(bNodes)) {
+        for (const bn of bNodes) {
+          {
+            const rec = bn as Record<string, unknown>;
+            const id = String(((rec).id ?? ""));
+            if (id.length > 0) {
+              (nodeMap).set(id, { ...(rec), "ch": "same" });
+            }
+          }
+        }
+      }
+      if (Array.isArray(bGroups)) {
+        for (const bg of bGroups) {
+          {
+            const rec = bg as Record<string, unknown>;
+            const gid = String(((rec).id ?? ""));
+            if (gid.length > 0) {
+              (groupMap).set(gid, rec);
+            }
+          }
+        }
+      }
+      if (Array.isArray(bEdges)) {
+        for (const be of bEdges) {
+          {
+            const rec = be as Record<string, unknown>;
+            const src = String(((rec).from ?? ((rec).src ?? "")));
+            const tgt = String(((rec).to ?? ((rec).tgt ?? "")));
+            if ((src.length > 0) && (tgt.length > 0)) {
+              (edgeMap).set(`${src}->${tgt}`, { ...(rec), "ch": "same" });
+            }
+          }
+        }
+      }
+    }
+  }
+  const brokenKeys = new Set<string>();
+  const cycleNodes = new Set<string>();
+  const derived = (diff).derived;
+  if ((typeof (derived) === "object" && (derived) !== null && !Array.isArray(derived)) && !(((derived) === null)) && !(Array.isArray(derived))) {
+    {
+      const dRec = derived as Record<string, unknown>;
+      const lv = (dRec).layer_violation;
+      if ((typeof (lv) === "object" && (lv) !== null && !Array.isArray(lv)) && !(((lv) === null))) {
+        {
+          const lvAdded = ((lv as Record<string, unknown>)).added;
+          if (Array.isArray(lvAdded)) {
+            for (const row of lvAdded) {
+              if (Array.isArray(row) && ((row).length >= 2)) {
+                (brokenKeys).add(`${String(row[0])}->${String(row[1])}`);
+              }
+            }
+          }
+        }
+      }
+      const ic = (dRec).in_cycle;
+      if ((typeof (ic) === "object" && (ic) !== null && !Array.isArray(ic)) && !(((ic) === null))) {
+        {
+          const icAdded = ((ic as Record<string, unknown>)).added;
+          if (Array.isArray(icAdded)) {
+            for (const row of icAdded) {
+              if (Array.isArray(row) && ((row).length >= 1)) {
+                (cycleNodes).add(String(row[0]));
+              }
+            }
+          }
+        }
+      }
+    }
+  }
   const addNode = (id: string, ch: string): void => {
   if (!((nodeMap).has(id))) {
-    (nodeMap).set(id, { ch, id, "kind": "service", "label": id, "presence": "observed" });
+    (nodeMap).set(id, { ch, "group": "", id, "kind": "service", "label": id, "presence": "observed" });
   }
 };
   const facts = (diff).facts;
@@ -140,17 +220,34 @@ export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel =
   if (Array.isArray(rows)) {
     for (const row of rows) {
       if (Array.isArray(row) && ((row).length >= 1)) {
-        if ((edgeRels).has(rel) && ((row).length >= 2)) {
-          {
-            const src = String(row[0]);
-            const tgt = String(row[1]);
-            addNode(src, "same");
-            addNode(tgt, "same");
-            (edges).push({ ch, "kind": "call", "presence": "observed", src, tgt });
-          }
-        } else {
-          addNode(String(row[0]), ch);
-        }
+        (rel === "group") && ((row).length >= 2) ? (groupMap).set(String(row[0]), { "id": String(row[0]), "label": String(row[1]), "parent": ((row).length >= 3 ? String(row[2]) : "") }) : ((rel === "member") && ((row).length >= 2) ? (() => {
+  const nid = String(row[0]);
+  const gid = String(row[1]);
+  addNode(nid, "same");
+  const cur = (nodeMap).get(nid);
+  if (!(((cur) === undefined)) && (ch === "add")) {
+    cur.group = gid;
+  }
+})() : ((rel === "node") && ((row).length >= 2) ? (() => {
+  const nid = String(row[0]);
+  const prev = (nodeMap).get(nid);
+  const prevGrp = !(((prev) === undefined)) ? String(((prev).group ?? "")) : "";
+  const rawKind = (row).length >= 3 ? String(row[2]) : "package";
+  const rawPres = (row).length >= 4 ? String(row[3]) : "observed";
+  const kind = safeKind(rawKind, "package");
+  (nodeMap).set(nid, { ch, "group": prevGrp, "id": nid, kind, "label": String(row[1]), "presence": safePresence(rawPres), "subtitle": kind });
+})() : ((edgeRels).has(rel) && ((row).length >= 2) ? (() => {
+  const src = String(row[0]);
+  const tgt = String(row[1]);
+  addNode(src, "same");
+  addNode(tgt, "same");
+  const rawKind = (row).length >= 3 ? String(row[2]) : "call";
+  const rawPres = (row).length >= 4 ? String(row[3]) : "observed";
+  const eKey = `${src}->${tgt}`;
+  const isBroken = (brokenKeys).has(eKey) || ((ch === "add") && (cycleNodes).has(src) && (cycleNodes).has(tgt));
+  const kind = safeKind(rawKind, "call");
+  (edgeMap).set(eKey, { "broken": isBroken, ch, "from": src, kind, "label": kind, "presence": safePresence(rawPres), src, tgt, "to": tgt });
+})() : addNode(String(row[0]), ch))));
       }
     }
   }
@@ -162,7 +259,7 @@ export const buildDiffSharePayload = (diff: Record<string, unknown>, baseLabel =
       }
     }
   }
-  return { "base": baseLabel, edges, "head": headLabel, "nodes": Array.from(nodeMap.values()), "title": `${baseLabel} -> ${headLabel}` };
+  return { "base": baseLabel, "edges": Array.from(edgeMap.values()), "groups": Array.from(groupMap.values()), "head": headLabel, "nodes": Array.from(nodeMap.values()), "title": `${baseLabel} -> ${headLabel}` };
 };
 
 /** Formats a Lion database diff as JSON or Markdown PR report, optionally with evidence churn and #deflate-raw share link. */
@@ -171,7 +268,7 @@ export const formatDiffCliOutput = (diff: Record<string, unknown>, opts: DiffRen
   let warning = undefined as string | undefined;
   if (opts.link) {
     {
-      const payload = buildDiffSharePayload(diff, (opts.baseLabel ?? "base"), (opts.headLabel ?? "head"));
+      const payload = buildDiffSharePayload(diff, (opts.baseLabel ?? "base"), (opts.headLabel ?? "head"), opts.baselineModel);
       const enc = encodeShareFragment(payload, opts.viewerUrl, opts.lionVersion, "change");
       if (enc.exceedsBudget) {
         warning = `Share link fragment is ${enc.bytes} bytes (> 16 KiB URL budget); emit a standalone HTML artifact with --out instead.`;
@@ -225,7 +322,8 @@ export const buildArtifactCommand = (cfg: { readonly runtimeScriptUrl: URL; read
   return readRaw.pipe(Effect.flatMap(((rawJson) => readJson(rawJson))), Effect.flatMap(((parsed) => {
   if (args.link) {
     {
-      const share = encodeShareFragment(parsed, args.viewerUrl, cfg.version, "view");
+      const graphPayload = projectArchitectureModelToGraph(parsed, args.title);
+      const share = encodeShareFragment(graphPayload, args.viewerUrl, cfg.version, "view");
       const logShare = Console.log(JSON.stringify(share, null, 2));
       return share.exceedsBudget ? (Console.error(`Share URL fragment is ${share.bytes} bytes (> 16 KiB budget); use --out for standalone HTML.`)).pipe(Effect.flatMap((() => logShare))) : logShare;
     }
@@ -234,7 +332,7 @@ export const buildArtifactCommand = (cfg: { readonly runtimeScriptUrl: URL; read
     {
       const viewerFile = fileURLToPath(new URL("./static-viewer.js", cfg.runtimeScriptUrl));
       const inlineViewerJs = existsSync(viewerFile) ? readFileSync(viewerFile, "utf8") : undefined;
-      const sOpts = { "lionVersion": cfg.version, "payload": parsed, "theme": (args.theme === "light" ? "light" : "dark"), "title": args.title } as Record<string, unknown>;
+      const sOpts = { "lionVersion": cfg.version, "payload": projectArchitectureModelToGraph(parsed, args.title), "theme": (args.theme === "light" ? "light" : "dark"), "title": args.title } as Record<string, unknown>;
       if (!(((inlineViewerJs) === undefined))) {
         sOpts.inlineViewerJs = inlineViewerJs;
       }

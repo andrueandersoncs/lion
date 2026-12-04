@@ -23,7 +23,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=eb52a2dec8">
+    <link rel="stylesheet" href="styles.css?v=cfcca72ce8">
     <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
     <link
       rel="icon"
@@ -33,9 +33,9 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=eb52a2dec8"></script>
-    <script type="module" src="playground.js?v=eb52a2dec8"></script>
-    <script type="module" src="docs.js?v=eb52a2dec8"></script>
+    <script type="module" src="script.js?v=cfcca72ce8"></script>
+    <script type="module" src="playground.js?v=cfcca72ce8"></script>
+    <script type="module" src="docs.js?v=cfcca72ce8"></script>
   </head>
   <body class="docs-page">
     <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
@@ -10473,9 +10473,9 @@ lion ossie import --dir &lt;dir&gt; [--database &lt;path&gt;]</code></pre></div>
     <tr data-entry="lion verify" id="cli-lion-verify"><td><code>lion verify &lt;file&gt; [--require-proven] [--cache &lt;dir&gt;] [--certify &lt;path&gt;]</code></td><td>Runs graduated 5-state verification (<code>proven</code>, <code>fuzzed</code>, <code>failed</code>, <code>incomplete</code>, <code>assumed</code>) with interface-split content-addressed caching and optional standalone replayable release certificates.</td></tr>
     <tr data-entry="lion check-certificate" id="cli-lion-check-certificate"><td><code>lion check-certificate &lt;cert&gt; [--artifact &lt;file&gt;]</code></td><td>Independently verifies a release proof certificate against an artifact without re-running the full solver.</td></tr>
     <tr data-entry="lion doc" id="cli-lion-doc"><td><code>lion doc [topic]</code></td><td>Offline documentation lookup with measured standard library Big-O <code>Cost:</code> annotations. See also <code>examples/learn-lion.json</code> for the single-file executable onboarding program.</td></tr>
-    <tr data-entry="lion anchor" id="cli-lion-anchor"><td><code>lion anchor [check] [--root &lt;dir&gt;] [--model &lt;file&gt;] [--evidence &lt;file&gt;] [--reflexion] [--strict-secrets] [--deny-dir &lt;dir&gt;]</code></td><td>Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (<code>.lion/</code>) checks plus credential-secret linting. Pass <code>--reflexion</code> for two-sided static import Reflexion checking against modeled edges (reporting <code>convergent</code>, <code>divergent</code>, and <code>absent</code> edges).</td></tr>
+    <tr data-entry="lion anchor" id="cli-lion-anchor"><td><code>lion anchor [check] [--root &lt;dir&gt;] [--model &lt;file&gt;] [--evidence &lt;file&gt;] [--reflexion] [--strict-secrets] [--deny-dir &lt;dir&gt;]</code></td><td>Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (<code>.lion/</code>) checks plus credential-secret linting. Pass <code>--reflexion</code> for two-sided static import Reflexion checking against modeled edges (automatically matching workspace package granularity for monorepo models or file-level granularity for module models, reporting <code>convergent</code>, <code>divergent</code>, and <code>absent</code> edges).</td></tr>
     <tr data-entry="lion fmt" id="cli-lion-fmt"><td><code>lion fmt [--check] [--separate-evidence] &lt;file...&gt;</code></td><td>Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative <code>define</code>/<code>set!</code> order). Pass <code>--separate-evidence</code> to split <code>anchor</code>/<code>known_anchor</code> facts into a sibling <code>evidence.json</code> file.</td></tr>
-    <tr data-entry="lion artifact" id="cli-lion-artifact"><td><code>lion artifact &lt;file&gt; [--out &lt;path&gt;] [--link] [--static-graph] [--viewer-url &lt;url&gt;]</code></td><td>Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with <code>--static-graph</code>, or a zero-server <code>#deflate-raw</code> share URL with <code>--link</code>.</td></tr>
+    <tr data-entry="lion artifact" id="cli-lion-artifact"><td><code>lion artifact &lt;file&gt; [--out &lt;path&gt;] [--link] [--static-graph] [--viewer-url &lt;url&gt;]</code></td><td>Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with <code>--static-graph</code> (automatically projecting declarative Lion <code>node</code>/<code>group</code>/<code>member</code>/<code>edge</code> architecture models into disjoint compound-group diagrams), or a zero-server <code>#deflate-raw</code> share URL with <code>--link</code>.</td></tr>
     <tr data-entry="lion skill" id="cli-lion-skill"><td><code>lion skill install [--dir &lt;path&gt;] [--force]</code></td><td>Recursively installs Lion's agent skills (<code>lion-research</code>, <code>lion-reasoning</code>, <code>lion-arch</code> — including runtime <code>scripts/</code>, <code>references/</code>, and <code>assets/</code>, excluding <code>evals/</code>) into local coding-agent skill folders.</td></tr>
     <tr data-entry="lion rex" id="cli-lion-rex"><td><code>lion rex [status|setup|remove|lua|bridge] [--config &lt;path&gt;] [--server &lt;target&gt;] [--host &lt;addr&gt;] [--port &lt;n&gt;] [--bridge-url &lt;url&gt;] [--skip-reload]</code></td><td>Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and <code>rex config check</code> rollback, prints the generated Lua plugin, or runs the hardened loopback infinite-canvas bridge (also launchable via <code>lion repl --rex [--open]</code>).</td></tr>
   </tbody>

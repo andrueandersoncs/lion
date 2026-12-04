@@ -516,6 +516,7 @@ describe("@lionlang/ui universal GeometryScene verifier & nested group header cl
             x: 10,
             y: y - 4,
           },
+          { h: 80, id: "peer", kind: "group-region", w: 120, x: 30, y },
         ],
         nodes: [
           { h: 40, id: "n1", kind: "node", w: 100, x, y },
@@ -531,6 +532,7 @@ describe("@lionlang/ui universal GeometryScene verifier & nested group header cl
       expect(kinds.has("text-overlap")).toBe(true);
       expect(kinds.has("badge-node-overlap")).toBe(true);
       expect(kinds.has("group-header-clearance")).toBe(true);
+      expect(kinds.has("group-region-overlap")).toBe(true);
       expect(kinds.has("viewport-clip")).toBe(true);
     },
     OPTIONS

@@ -2,6 +2,26 @@
 
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene (`ci-living-arch-self-check` is `enforced`)
+- Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (`cli-arch-model-static-graph-projection` is `supported`)
+- Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (`cli-monorepo-reflexion-granularity` is `supported`)
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-monorepo-arch-model` is `enforced`)
+
+### Decided
+
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture` over `synthetic-fixtures-only`)
+
+### Rules
+
+- Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene (rule `ci-living-arch-self-check-rule`)
+- Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (rule `cli-arch-model-static-graph-projection-rule`)
+- Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (rule `cli-monorepo-reflexion-granularity-rule`)
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (rule `lion-monorepo-arch-model-live`)
+
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 
 Ships `@lionlang/rex` 0.1.0, `@lionlang/cli` 0.26.0, and `@lionlang/ui` 0.4.0: introduces `@lionlang/rex` for Superlogical Rex integration (verified OSC 7501/7577 status & HMAC resume reporters, stateless Lua palette actions with backup and `rex config check` rollback, live Rex 1.0.1 API revision 31 `help.all`/`session.view`/`block.method` client, debounced `rex events` ingestion into `JournaledDatabase`, declarative Datalog conductor enforcing `unsafe_rex_write` invariants with kernel-verified `why` provenance, watchable `RexShellAdapter`, hardened loopback infinite-canvas bridge, and `<lion-rex-canvas>` Web Component); upgrades `@lionlang/cli` 0.26.0 with `lion rex [status|setup|remove|lua|bridge]`, `lion repl --rex [--open]`, `POST /rex/callback` with `$REX_BLOCK` attribution, three focused Rex MCP tools (`lion_rex_status`, `lion_rex_attention`, `lion_rex_propose_write`), `lion anchor`, `lion fmt`, `lion diff --format markdown --git-base --link`, `lion artifact --static-graph --link`, and the embedded dark-themed `<lion-rex-canvas>` workspace; and upgrades `@lionlang/ui` 0.4.0 with symmetric `[data-lion-theme="dark"]`/`[data-lion-theme="light"]` CSS tokens, universal `[hidden]` guards, formal stylesheet verification (`verifyUiStylesheet`), interactive graph diff / static viewer, and zero-server share contracts.
