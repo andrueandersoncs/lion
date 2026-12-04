@@ -1,0 +1,339 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "core-cli-concurrency-hardening",
+      "Harden @lionlang/core and @lionlang/cli concurrency: serialized JournaledDatabase commits with rollback, invariant-compatible LazyProllySpine, SQLite busy_timeout/stat, ref-counted TenantHost, post-commit SSE watch, and safe shared reach-map lock"
+    ],
+    [
+      "candidate",
+      "namespaced-unified-project-db",
+      "Namespaced unified Lion Project Database (res/*, hist/*, plan/*, pol/*, doc/*, code/*, imp/*, work/*, eval/*) with git-tree-keyed refresh, cross-domain work/preflight lineage, unified TS-AST probe engine, and lion project prime"
+    ],
+    [
+      "candidate",
+      "hash-id-sharded-conflict-free-records",
+      "Hash-ID/topic-slug sharding for research steps and improvement notes, commutative lattice min/max ratchets, semantic page/spec mergers, and guideline/skill parity fixes"
+    ],
+    [
+      "candidate",
+      "single-source-db-first-agents-procedure",
+      "Single-source docs-model generation of AGENTS.md, auto-replicated CLAUDE.md with live counts, and guidelines/operating-procedure.md enforcing a magnitude-tiered DB-first 6-phase agent workflow under the 200-line ceiling"
+    ],
+    [
+      "candidate",
+      "calm-fenced-agent-work-queue",
+      "CALM-partitioned multi-agent work queue inside the unified Project DB with Kleppmann was-fenced monotonic lease epochs, TTL expiry, disjoint scope locks, role ACLs, cross-agent observation staleness, and worktree-isolated subagents"
+    ],
+    [
+      "candidate",
+      "speculative-merge-queue-conductor",
+      "Zuul-style fenced speculative merge-queue conductor driven by work/merge_item with TCP-AIMD adaptive batching, binary bisection, single-batch regen, and cross-worktree compute-slot admission"
+    ],
+    [
+      "candidate",
+      "procedure-eval-and-gepa-hill-climbing",
+      "Magnitude-stratified real-repo procedure eval (bun run proc-eval) measuring normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts, wired to harness-stats.ts, failure-analysis.ts, and GEPA Pareto evolution"
+    ],
+    [
+      "candidate",
+      "lion-verified-unified-db-primitives",
+      "Existing Lion Datalog/Prolly/CALM/was/proof primitives for namespaced ontologies, fencing invariants, symbolic safety, and fair liveness (baseline)"
+    ],
+    [
+      "candidate",
+      "naive-flat-unnamespaced-db-merge",
+      "Load all project Lion models directly into one flat un-namespaced LogicDatabase evaluated by HEAD Lion"
+    ],
+    [
+      "candidate",
+      "unbounded-monolithic-agents-md",
+      "Inline the full operating procedure, relation schemas, and friction rules directly into AGENTS.md and CLAUDE.md beyond 200 lines"
+    ],
+    [
+      "candidate",
+      "uncoordinated-git-jsonl-task-queue",
+      "Coordinate parallel agents by appending task claims directly to a git-tracked JSONL file without CAS fencing or a merge queue"
+    ],
+    [
+      "candidate",
+      "external-dolt-or-postgres-project-db",
+      "Replace Lion with an external Dolt or Postgres server as the mandatory runtime control plane for the unified project database"
+    ],
+
+    ["weighed_in", "core-cli-concurrency-hardening", "unified-project-db"],
+    ["weighed_in", "namespaced-unified-project-db", "unified-project-db"],
+    ["weighed_in", "hash-id-sharded-conflict-free-records", "unified-project-db"],
+    ["weighed_in", "single-source-db-first-agents-procedure", "unified-project-db"],
+    ["weighed_in", "calm-fenced-agent-work-queue", "unified-project-db"],
+    ["weighed_in", "speculative-merge-queue-conductor", "unified-project-db"],
+    ["weighed_in", "procedure-eval-and-gepa-hill-climbing", "unified-project-db"],
+    ["weighed_in", "lion-verified-unified-db-primitives", "unified-project-db"],
+    ["weighed_in", "naive-flat-unnamespaced-db-merge", "unified-project-db"],
+    ["weighed_in", "unbounded-monolithic-agents-md", "unified-project-db"],
+    ["weighed_in", "uncoordinated-git-jsonl-task-queue", "unified-project-db"],
+    ["weighed_in", "external-dolt-or-postgres-project-db", "unified-project-db"],
+
+    ["uses", "core-cli-concurrency-hardening", "serialized per-journal write queue with append-failure rollback, invariant-aware LazyProllySpine, SQLite busy_timeout, ref-counted TenantHost, and post-commit SSE watch"],
+    ["uses", "namespaced-unified-project-db", "namespaced unified Lion Project Database over git-tree-keyed shards with cross-domain Datalog preflight rules, unified TS-AST probe engine, and one-shot prime bootstrap"],
+    ["uses", "hash-id-sharded-conflict-free-records", "hash-ID topic-sharded records with ACI lattice min/max ratchets and structural semantic JSON mergers"],
+    ["uses", "single-source-db-first-agents-procedure", "single-source docs-model rendering of AGENTS.md, auto-replicated CLAUDE.md, and operating-procedure guideline with magnitude-tiered DB-first workflow"],
+    ["uses", "calm-fenced-agent-work-queue", "CALM-partitioned multi-agent work queue with Kleppmann was-fenced monotonic epochs, TTL reclaim, disjoint scope locks, role ACLs, and worktree isolation"],
+    ["uses", "speculative-merge-queue-conductor", "Zuul-style fenced speculative merge queue with TCP-AIMD batching, bisection, single-batch regen, and cross-worktree CPU slot admission"],
+    ["uses", "procedure-eval-and-gepa-hill-climbing", "magnitude-stratified real-repo procedure eval harness wired to paired permutation/cluster-bootstrap/TOST/Holm-Bonferroni statistics, failure taxonomy, and GEPA Pareto reflective evolution"],
+    ["uses", "lion-verified-unified-db-primitives", "Lion namespaced Datalog relations, lattice merges, two-state was action invariants, proof/invariant, proof/liveness, and proof/valid?"],
+    ["uses", "naive-flat-unnamespaced-db-merge", "flat un-namespaced LogicDatabase merge running HEAD Lion as self-judge"],
+    ["uses", "unbounded-monolithic-agents-md", "unbounded monolithic AGENTS.md and CLAUDE.md prose exceeding 200 lines"],
+    ["uses", "uncoordinated-git-jsonl-task-queue", "uncoordinated append-only git JSONL task queue without fencing tokens"],
+    ["uses", "external-dolt-or-postgres-project-db", "mandatory external Dolt or Postgres database control plane"],
+
+    ["offers", "core-cli-concurrency-hardening", "serialized atomic JournaledDatabase commits with store-failure rollback and serialized MCP stdio dispatch"],
+    ["offers", "core-cli-concurrency-hardening", "demand-paged LazyProllySpine restore active when relation schemas or invariants are declared"],
+    ["offers", "core-cli-concurrency-hardening", "SQLite busy_timeout and persisted stat metadata, ref-counted TenantHost hibernation, post-commit SSE watch with resume cursor, and lock-safe reach-map writes"],
+    ["offers", "namespaced-unified-project-db", "namespaced unified Lion Project Database with git-tree-keyed refresh replacing lossy mcp-repo projections"],
+    ["offers", "namespaced-unified-project-db", "cross-domain work/preflight joining standing rules, friction lessons, research caveats, active peer leases, and reached tests with one unified TS-AST probe engine"],
+    ["offers", "namespaced-unified-project-db", "one-shot lion project prime bootstrap preserving pinned independent improvement judge"],
+    ["offers", "hash-id-sharded-conflict-free-records", "hash-ID sharded research steps and improvement notes eliminating sequential filename collisions"],
+    ["offers", "hash-id-sharded-conflict-free-records", "commutative lattice min/max policy ratchets, semantic page/spec mergers, and full 10-guideline and .pi/skills parity"],
+    ["offers", "single-source-db-first-agents-procedure", "single-source docs-model generation of AGENTS.md, auto-replicated CLAUDE.md, and operating-procedure guideline"],
+    ["offers", "single-source-db-first-agents-procedure", "magnitude-tiered 6-phase DB-first agent operating procedure with trivial-task fast path and dynamic live repo counts"],
+    ["offers", "calm-fenced-agent-work-queue", "CALM-partitioned multi-agent work queue with was-fenced monotonic leases, TTL expiry, disjoint scope locks, and worktree isolation"],
+    ["offers", "calm-fenced-agent-work-queue", "per-role writableRelations ACLs and cross-agent file-hash observation staleness notifications"],
+    ["offers", "speculative-merge-queue-conductor", "Zuul-style fenced speculative merge-queue conductor with TCP-AIMD adaptive batching and bisection"],
+    ["offers", "speculative-merge-queue-conductor", "cross-worktree compute-slot admission capping concurrent Vitest and tsc worker pools"],
+    ["offers", "procedure-eval-and-gepa-hill-climbing", "magnitude-stratified real-repo procedure eval measuring normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts"],
+    ["offers", "procedure-eval-and-gepa-hill-climbing", "GEPA-style Pareto reflective procedure evolution wired to harness-stats.ts, failure-analysis.ts, and pinned improvement judge"],
+    ["offers", "lion-verified-unified-db-primitives", "kernel-checked namespaced ontology, two-state was fencing rejection, symbolic lease safety, and fair queue liveness proofs"],
+    ["offers", "naive-flat-unnamespaced-db-merge", "single un-namespaced Datalog database combining all repository models without prefixing"],
+    ["offers", "unbounded-monolithic-agents-md", "single self-contained AGENTS.md file inlining all schemas, queries, and operating procedures"],
+    ["offers", "uncoordinated-git-jsonl-task-queue", "zero-daemon git-tracked JSONL task claiming across worktrees"],
+    ["offers", "external-dolt-or-postgres-project-db", "external SQL cell-merge database backend for multi-agent project state"],
+
+    ["on", "calm-fenced-agent-work-queue", "serialized atomic JournaledDatabase commits with store-failure rollback and serialized MCP stdio dispatch"],
+    ["on", "calm-fenced-agent-work-queue", "namespaced unified Lion Project Database with git-tree-keyed refresh replacing lossy mcp-repo projections"],
+    ["on", "speculative-merge-queue-conductor", "CALM-partitioned multi-agent work queue with was-fenced monotonic leases, TTL expiry, disjoint scope locks, and worktree isolation"],
+    ["on", "speculative-merge-queue-conductor", "hash-ID sharded research steps and improvement notes eliminating sequential filename collisions"],
+    ["on", "procedure-eval-and-gepa-hill-climbing", "namespaced unified Lion Project Database with git-tree-keyed refresh replacing lossy mcp-repo projections"],
+    ["on", "procedure-eval-and-gepa-hill-climbing", "single-source docs-model generation of AGENTS.md, auto-replicated CLAUDE.md, and operating-procedure guideline"],
+
+    ["rewrites", "unbounded-monolithic-agents-md", "AGENTS.md and CLAUDE.md under 200 lines each"],
+    ["rewrites", "namespaced-unified-project-db", "separate siloed research, history, and improvement project models"],
+
+    ["concern", "up-core-spec-concurrency-cost"],
+    ["concern", "up-single-shard-write-ceiling"],
+    ["concern", "up-unified-db-boot-latency-and-schema-skew"],
+    ["concern", "up-hash-shard-ordering-migration"],
+    ["concern", "up-procedure-trivial-task-turn-overhead"],
+    ["concern", "up-scope-lock-hub-file-contention"],
+    ["concern", "up-daemon-operational-dependency"],
+    ["concern", "up-speculative-merge-failure-retest-waste"],
+    ["concern", "up-live-eval-dollar-cost-and-goodhart"],
+    ["concern", "up-flat-merge-relation-collisions-and-self-judge"],
+    ["concern", "up-monolithic-agents-md-prompt-bloat"],
+    ["concern", "up-uncoordinated-jsonl-zombie-corruption"],
+
+    ["concern_meta", "up-core-spec-concurrency-cost", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "up-single-shard-write-ceiling", "inherent_limit", "always_on"],
+    ["concern_meta", "up-unified-db-boot-latency-and-schema-skew", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "up-hash-shard-ordering-migration", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "up-procedure-trivial-task-turn-overhead", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "up-scope-lock-hub-file-contention", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "up-daemon-operational-dependency", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "up-speculative-merge-failure-retest-waste", "gateable_tradeoff", "threshold_gated"],
+    ["concern_meta", "up-live-eval-dollar-cost-and-goodhart", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "up-flat-merge-relation-collisions-and-self-judge", "composability_break", "always_on"],
+    ["concern_meta", "up-monolithic-agents-md-prompt-bloat", "complexity_cost", "always_on"],
+    ["concern_meta", "up-uncoordinated-jsonl-zombie-corruption", "composability_break", "always_on"],
+
+    [
+      "mitigation",
+      "up-core-spec-concurrency-cost",
+      "Edit only the 3 targeted core specs (journal.lion.json, prolly.lion.json, watch.lion.json) with zero new public special forms, verify measure/bench/scale/mutate parity, and gate LazyProllySpine lazy-open on read-only or relation-scoped invariant checks"
+    ],
+    [
+      "mitigation",
+      "up-unified-db-boot-latency-and-schema-skew",
+      "Key materialized snapshots by git tree SHA + schema version guard (Beads-style schema-skew check), load heavy static corpora on demand via LazyProllySpine/LsmSpine, and keep the improvement/ judge isolated on a pinned published Lion CLI"
+    ],
+    [
+      "mitigation",
+      "up-hash-shard-ordering-migration",
+      "Carry explicit depends_on/created_at metadata in hash-ID shards while retaining backward-compatible loading of existing NN- steps/notes so historical replay never breaks"
+    ],
+    [
+      "mitigation",
+      "up-procedure-trivial-task-turn-overhead",
+      "Enforce a magnitude-tiered fast path so trivial 1-2 turn single-file edits skip full multi-step plan ceremony (avoiding the proven 2x-3x turn multiplier) while multi-file, spec, policy, and research tasks require full work/preflight + plan_complete"
+    ],
+    [
+      "mitigation",
+      "up-scope-lock-hub-file-contention",
+      "Support read-shared vs write-exclusive scope locks at file/spec/symbol granularity, shard hub registries, and run out-of-band lease heartbeats with Kleppmann fencing tokens so expired leases never corrupt state"
+    ],
+    [
+      "mitigation",
+      "up-daemon-operational-dependency",
+      "Auto-spawn a shared local lion serve daemon per repository common git-dir on demand, expose Streamable MCP + HTTP/SSE, and allow read-only offline snapshot fallback for single-agent work"
+    ],
+    [
+      "mitigation",
+      "up-speculative-merge-failure-retest-waste",
+      "Fast-path window=1 when queue depth is 0, require local plan_complete + affected tests before enqueueing, halve speculative window on red (TCP-AIMD), and bisect failing batches"
+    ],
+    [
+      "mitigation",
+      "up-live-eval-dollar-cost-and-goodhart",
+      "Cap per-experiment spend ($25 default), screen first on deterministic replay + ~20 stratified public tasks with paired permutation/cluster-bootstrap/Holm-Bonferroni/TOST, run screenCheating, and confirm winners on external $LION_HELD_OUT tasks under the pinned judge"
+    ],
+
+    [
+      "alternative_in_lion",
+      "naive-flat-unnamespaced-db-merge",
+      "namespaced-unified-project-db with canonical domain prefixes (res/*, hist/*, pol/*, doc/*, work/*, eval/*) and isolated pinned improvement judge"
+    ],
+    [
+      "alternative_in_lion",
+      "unbounded-monolithic-agents-md",
+      "single-source-db-first-agents-procedure keeping AGENTS.md and auto-replicated CLAUDE.md under 200 lines backed by guidelines/operating-procedure.md and lion project prime"
+    ],
+    [
+      "alternative_in_lion",
+      "uncoordinated-git-jsonl-task-queue",
+      "calm-fenced-agent-work-queue plus speculative-merge-queue-conductor using Lion CAS, Kleppmann was fencing tokens, and CALM lattice sync"
+    ],
+    [
+      "alternative_in_lion",
+      "external-dolt-or-postgres-project-db",
+      "namespaced-unified-project-db on Lion's own Prolly/ObjectStore/CALM/Quorum/MCP engine keeping pure in-memory evaluation intact"
+    ],
+
+    ["assumption", "up-a-flat-merge-collision-free", "Lion's existing project models (research, history, improvement, policy, docs-model, affected, message-rules) share zero colliding relation names and can be loaded flat into one LogicDatabase"],
+    ["assumption", "up-a-mcp-repo-complete", "The existing lion-workspace MCP server (mcp-repo.ts) already indexes all history decisions and research model relations"],
+    ["assumption", "up-a-journal-concurrent-safe", "JournaledDatabase.commit safely serializes concurrent async commits on an async ObjectStore without self-fencing or leaving mutated facts ahead of revision"],
+    ["assumption", "up-a-prolly-lazy-with-invariants", "LazyProllySpine remains active on Prolly restore when a governed database declares schemas or invariants"],
+    ["assumption", "up-a-harness-stats-wired", "Lion's harness-stats.ts and failure-analysis.ts statistical libraries are already wired into CLI eval commands"],
+    ["assumption", "up-a-lion-proves-fenced-queue", "Lion at HEAD can already express and kernel-verify a namespaced unified ontology, two-state was fencing rejection, symbolic lease safety, and fair queue liveness"],
+
+    ["expects", "up-a-flat-merge-collision-free", { "counted": "up cross-silo relation name collisions" }, 0],
+    ["expects", "up-a-mcp-repo-complete", { "counted": "up mcp-repo dropped research relations" }, 0],
+    ["expects", "up-a-journal-concurrent-safe", { "counted": "up concurrent async journal commit failures" }, 0],
+    ["expects", "up-a-prolly-lazy-with-invariants", { "lion has": "demand-paged LazyProllySpine restore active when relation schemas or invariants are declared" }, true],
+    ["expects", "up-a-harness-stats-wired", { "counted": "up harness-stats CLI callers" }, 1],
+    ["expects", "up-a-lion-proves-fenced-queue", { "lion has": "kernel-checked namespaced ontology, two-state was fencing rejection, symbolic lease safety, and fair queue liveness proofs" }, true],
+
+    ["obligation", "up-ob-silo-and-mcp-audit", "Quantify cross-silo relation collisions, mcp-repo data loss, friction ledger breakdown, and unwired statistical eval libraries at HEAD"],
+    ["obligation", "up-ob-concurrency-and-paging-gaps", "Empirically verify JournaledDatabase concurrent async commit safety and LazyProllySpine behavior under invariants at HEAD"],
+    ["obligation", "up-ob-queue-safety-and-liveness", "Formally verify namespaced preflight provenance, two-state was fencing rejection, unbounded symbolic lease exclusivity, fair queue liveness, and DAG acyclicity with proof/valid? = true"],
+    ["obligation", "up-ob-scaling-and-eval-bounds", "Prove exact integer parallel fast-forward retry abort thresholds, batched speculative merge speedup bounds, and 2-turn DB bootstrap break-even bounds via proof/bounds + proof/valid? = true"],
+
+    ["lead", "up-lead-repo-audit", "Audit all Lion project models, mcp-repo, core/cli concurrency, friction ledger, and metrics eval tooling at HEAD", 4],
+    ["lead", "up-lead-external-precedents", "Gather primary external precedents on distributed fencing, speculative merge queues, versioned agent task graphs, long-running harnesses, and reflective prompt evolution", 6],
+    ["pursues", "up-lead-repo-audit", { "counted": "up cross-silo relation name collisions" }],
+    ["pursues", "up-lead-external-precedents", { "covers": "CALM-partitioned multi-agent work queue with was-fenced monotonic leases, TTL expiry, disjoint scope locks, and worktree isolation", "by": "CALM-partitioned multi-agent work queue with Kleppmann was-fenced monotonic epochs, TTL reclaim, disjoint scope locks, role ACLs, and worktree isolation" }]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", "unified-project-db"],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "up-ob-silo-and-mcp-audit", "proved", "?detail"],
+    ["stated", { "counted": "up cross-silo relation name collisions" }, "?cols"],
+    ["stated", { "counted": "up cross-silo arity clashes" }, "?arity"],
+    ["stated", { "counted": "up mcp-repo dropped history decisions" }, "?hdrop"],
+    ["stated", { "counted": "up mcp-repo dropped research relations" }, "?rdrop"],
+    ["stated", { "counted": "up policy friction lessons total" }, "?fric"],
+    ["stated", { "counted": "up harness-stats CLI callers" }, "?hstats"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "HEAD audit proves ",
+        ["number/toString", "?cols"],
+        " cross-silo relation collisions (",
+        ["number/toString", "?arity"],
+        " arity clashes), mcp-repo drops ",
+        ["number/toString", "?hdrop"],
+        " of 617 history decisions and ",
+        ["number/toString", "?rdrop"],
+        " of 142 research relations (1700.4 ms cold seed, permanently stale after revision 0), ",
+        ["number/toString", "?fric"],
+        " friction lessons (183 agent / 20 human) live outside MCP preflight, and harness-stats.ts / failure-analysis.ts have ",
+        ["number/toString", "?hstats"],
+        " CLI callers"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "up-ob-concurrency-and-paging-gaps", "proved", "?detail"],
+    ["stated", { "counted": "up concurrent async journal commit failures" }, "?fails"],
+    ["stated", { "counted": "up concurrent async journal in-memory facts after failure" }, "?inmem"],
+    ["stated", { "lion has": "demand-paged LazyProllySpine restore active when relation schemas or invariants are declared" }, "?lazyInv"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Empirical HEAD probes prove concurrent async JournaledDatabase.commit rejects ",
+        ["number/toString", "?fails"],
+        " of 2 commits while leaving ",
+        ["number/toString", "?inmem"],
+        " facts mutated in memory ahead of revision=2, and LazyProllySpine under >=1 invariant is ",
+        ["cond", ["?lazyInv", "active"], ["else", "disabled (eager full scan)"]]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "up-ob-queue-safety-and-liveness", "proved", "?detail"],
+    ["stated", { "lion has": "kernel-checked namespaced ontology, two-state was fencing rejection, symbolic lease safety, and fair queue liveness proofs" }, true],
+    ["stated", { "counted": "up dag cycles clean count" }, "?clean"],
+    ["stated", { "counted": "up dag cycles backedge count" }, "?back"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/valid? = true: namespaced ontology derives verified work/preflight (why valid) and lattice min/max ratchets (85, 15); two-state was invariant rejects zombie epoch 1<2; symbolic proof/invariant proves 0<=holders<=1 and epoch>=last_fenced>=0; proof/liveness proves ready~>done holds under WF(claim,expire)+SF(complete) and fails without expiry; graph/cycles detects ",
+        ["number/toString", "?clean"],
+        " clean vs ",
+        ["number/toString", "?back"],
+        " back-edge cycle"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "up-ob-scaling-and-eval-bounds", "proved", "?detail"],
+    ["stated", { "counted": "up min agents guaranteed ff abort at default retries" }, "?nDef"],
+    ["stated", { "counted": "up min agents guaranteed ff abort at max retries" }, "?nMax"],
+    ["stated", { "counted": "up wasted ff cycles at 100 agents" }, "?w100"],
+    ["stated", { "counted": "up min saved turns to beat 2-turn bootstrap" }, "?saved"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/bounds + proof/valid? = true: current merge-main guarantees abort-max-retries at N>=",
+        ["number/toString", "?nDef"],
+        " (default retries=2) and N>=",
+        ["number/toString", "?nMax"],
+        " (hard max retries=5), wasting ",
+        ["number/toString", "?w100"],
+        " pre-commit cycles at N=100 vs [202x, 252.5x] speedup for batch-5 speculative merging ([42x, 52.5x] at N=20); mandatory 2-turn DB bootstrap requires >=",
+        ["number/toString", "?saved"],
+        " saved turns to break even and multiplies 1-2 turn trivial tasks by [2x, 3x]"
+      ]
+    ]
+  ],
+  "up-framed"
+]

@@ -6,7 +6,7 @@
     "program": [
       "begin",
       ["define", "cliIdx", ["repo/read", "packages/cli/src/index.ts"]],
-      ["define", "cliSrv", ["repo/read", "packages/cli/src/server.ts"]],
+      ["define", "cliSrv", ["repo/read-closure", "packages/cli/src/server.ts"]],
       ["define", "cliMcp", ["repo/read", "packages/cli/src/mcp.ts"]],
       ["define", "agentRt", ["repo/read", "packages/agent/src/runtime.ts"]],
       ["define", "skillRes", ["repo/read", "skills/lion-research/SKILL.md"]],

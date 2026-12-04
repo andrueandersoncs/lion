@@ -40,7 +40,8 @@
   "interfaces": {
     "WatchOptions": "{\n  /** When set, only re-evaluates the watched query when one of these relations (or a relation they depend on via rules) is touched. */\n  readonly relations?: readonly string[];\n}",
     "Watched": "{\n  readonly added: readonly unknown[];\n  readonly answers: readonly unknown[];\n  readonly removed: readonly unknown[];\n}",
-    "private:Watcher": "{\n  readonly ask: () => Effect.Effect<unknown, EvaluationError>;\n  last: ReadonlyMap<string, unknown>;\n  readonly onChange: (watched: Watched) => void;\n  readonly relations?: ReadonlySet<string>;\n}"
+    "private:Watcher": "{\n  readonly ask: () => Effect.Effect<unknown, EvaluationError>;\n  last: ReadonlyMap<string, unknown>;\n  readonly onChange: (watched: Watched) => void;\n  readonly relations?: ReadonlySet<string>;\n}",
+    "DeferredWatch": "{\n  all: boolean;\n  dirty: boolean;\n  readonly relations: Set<string>;\n}"
   },
   "constants": [
     {
@@ -50,6 +51,15 @@
       "value": [
         "weakmap/new",
         "LogicDatabase, Set<Watcher>"
+      ]
+    },
+    {
+      "name": "DEFERRED",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "weakmap/new",
+        "LogicDatabase, DeferredWatch"
       ]
     }
   ],
@@ -420,8 +430,246 @@
       ]
     },
     {
-      "name": "tellWatchers",
-      "doc": "Tells each watcher of a database what its query gives now, when its answers changed.",
+      "name": "beginDeferredWatch",
+      "doc": "Defers watcher notifications for `database` until the enclosing journal transaction commits or rolls back.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "map/set!",
+          "DEFERRED",
+          "database",
+          {
+            "all": false,
+            "dirty": false,
+            "relations": [
+              "new",
+              "Set<string>"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "takeDeferredWatch",
+      "doc": "Ends deferral for `database` and returns any accumulated notification state.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ]
+      ],
+      "returns": "DeferredWatch | undefined",
+      "body": [
+        "begin",
+        [
+          "define",
+          "state",
+          [
+            "map/get",
+            "DEFERRED",
+            "database"
+          ]
+        ],
+        [
+          ".call",
+          "DEFERRED",
+          "delete",
+          "database"
+        ],
+        [
+          "return",
+          "state"
+        ]
+      ]
+    },
+    {
+      "name": "transferWatchers",
+      "doc": "Transfers registered query watchers from `from` to `to` when a journal replaces its backing `LogicDatabase` on rollback or snapshot install.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "from",
+          "LogicDatabase"
+        ],
+        [
+          "to",
+          "LogicDatabase"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "from",
+            "to"
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "deferred",
+          [
+            "map/get",
+            "DEFERRED",
+            "from"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "deferred",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "begin",
+            [
+              "map/set!",
+              "DEFERRED",
+              "to",
+              "deferred"
+            ],
+            [
+              ".call",
+              "DEFERRED",
+              "delete",
+              "from"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "watchers",
+          [
+            "map/get",
+            "WATCHERS",
+            "from"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "watchers",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "for-of",
+          "watcher",
+          "watchers",
+          [
+            "addMapSet",
+            "WATCHERS",
+            "to",
+            "watcher"
+          ]
+        ],
+        [
+          ".call",
+          "WATCHERS",
+          "delete",
+          "from"
+        ]
+      ]
+    },
+    {
+      "name": "flushDeferredWatch",
+      "doc": "Delivers a previously captured deferred notification after durable commit.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "state",
+          "DeferredWatch | undefined"
+        ]
+      ],
+      "returns": "Effect.Effect<void, EvaluationError>",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            [
+              "=",
+              "state",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                ".",
+                "state",
+                "dirty"
+              ]
+            ]
+          ],
+          [
+            "effect/void"
+          ]
+        ],
+        [
+          "else",
+          [
+            "notifyWatchers",
+            "database",
+            [
+              "cond",
+              [
+                [
+                  ".",
+                  "state",
+                  "all"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "else",
+                [
+                  ".",
+                  "state",
+                  "relations"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "notifyWatchers",
+      "export": false,
       "runtimeOnly": true,
       "params": [
         [
@@ -609,6 +857,108 @@
                 {
                   "discard": true
                 }
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "tellWatchers",
+      "doc": "Tells each watcher of a database what its query gives now, when its answers changed.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "touched?",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "Effect.Effect<void, EvaluationError>",
+      "body": [
+        "effect/suspend",
+        [
+          "lambda",
+          [],
+          [
+            "begin",
+            [
+              "define",
+              "deferred",
+              [
+                "map/get",
+                "DEFERRED",
+                "database"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "deferred",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "set-prop!",
+                  "deferred",
+                  "dirty",
+                  true
+                ],
+                [
+                  "if",
+                  [
+                    "=",
+                    "touched",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "deferred",
+                    "all",
+                    true
+                  ],
+                  [
+                    "for-of",
+                    "rel",
+                    "touched",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "deferred",
+                        "relations"
+                      ],
+                      "add",
+                      "rel"
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "effect/void"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "notifyWatchers",
+                "database",
+                "touched"
               ]
             ]
           ]

@@ -419,10 +419,21 @@ const readReachMapFile = (path: string | undefined): ReachMap | undefined => {
   }
 };
 
-const withSharedMapLock = <T>(sharedPath: string, fn: () => T): T => {
+const LOCK_SLEEP = new Int32Array(new SharedArrayBuffer(4));
+
+const sleepSyncMs = (ms: number): void => {
+  Atomics.wait(LOCK_SLEEP, 0, 0, Math.max(1, ms));
+};
+
+const withSharedMapLock = <T>(
+  sharedPath: string,
+  fn: () => T,
+  timeoutMs = 5000
+): T => {
   const lockDir = `${sharedPath}.lock`;
-  const deadline = Date.now() + 1500;
+  const deadline = Date.now() + timeoutMs;
   let acquired = false;
+  let backoffMs = 5;
   while (!acquired) {
     try {
       mkdirSync(lockDir);
@@ -436,17 +447,20 @@ const withSharedMapLock = <T>(sharedPath: string, fn: () => T): T => {
       } catch {
         continue;
       }
-      if (Date.now() >= deadline) {
-        break;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        throw new Error(
+          `Timed out acquiring shared reach-map lock ${lockDir} after ${timeoutMs}ms`
+        );
       }
+      sleepSyncMs(Math.min(backoffMs, remaining));
+      backoffMs = Math.min(50, backoffMs * 2);
     }
   }
   try {
     return fn();
   } finally {
-    if (acquired) {
-      rmSync(lockDir, { force: true, recursive: true });
-    }
+    rmSync(lockDir, { force: true, recursive: true });
   }
 };
 

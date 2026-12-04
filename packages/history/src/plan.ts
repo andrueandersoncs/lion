@@ -44,7 +44,12 @@ import {
   preludeOf,
   stemOf,
 } from "./record.ts";
-import { extractStaticRepoCalls, globBaseDir, readCommands } from "./repo.ts";
+import {
+  extractStaticRepoCalls,
+  globBaseDir,
+  readCommands,
+  resolveLocalTsClosure,
+} from "./repo.ts";
 import { RESEARCH } from "./research.ts";
 
 export type StandingConstraint = PlanStandingConstraint;
@@ -283,12 +288,16 @@ export const extractAssertions = (notes: Notes): readonly PlanAssertion[] => {
 /** Checks that every claim without an explicit external source quotes the note's prose. */
 export const checkNoteQuotes = (notes: Notes): readonly string[] => {
   const text = notesText(notes);
-  if (text.length === 0) {
-    return [];
-  }
   const errors: string[] = [];
   for (const claim of notes.claims) {
-    if (claim.source === undefined && !text.includes(claim.quote)) {
+    if (claim.source !== undefined) {
+      continue;
+    }
+    if (typeof claim.quote !== "string" || claim.quote.trim().length === 0) {
+      errors.push("<missing or non-string claim.quote>");
+      continue;
+    }
+    if (text.length > 0 && !text.includes(claim.quote)) {
       errors.push(claim.quote);
     }
   }
@@ -1551,11 +1560,21 @@ const pathForRepoCall = (
 /** Extracts repository paths read by a probe's `repo/*` calls (`[]` for pure Lion probes). */
 export const probePathsOf = (
   program: unknown,
-  commands: Readonly<Record<string, { readonly cwd?: string }>> = {}
+  commands: Readonly<Record<string, { readonly cwd?: string }>> = {},
+  repository?: string
 ): readonly string[] => {
   const found = new Set<string>();
   for (const call of extractStaticRepoCalls(program)) {
     found.add(pathForRepoCall(call.op, call.arg, commands));
+    if (
+      repository !== undefined &&
+      call.arg !== undefined &&
+      (call.op === "repo/read-closure" || call.op === "repo/exports")
+    ) {
+      for (const dep of resolveLocalTsClosure(repository, call.arg)) {
+        found.add(dep);
+      }
+    }
   }
   return [...found].sort();
 };
@@ -1574,13 +1593,14 @@ export interface LocatedProbe {
 export const findAtRiskProbes = (
   probes: readonly LocatedProbe[],
   changedFiles: readonly string[],
-  commands: Readonly<Record<string, { readonly cwd?: string }>> = {}
+  commands: Readonly<Record<string, { readonly cwd?: string }>> = {},
+  repository?: string
 ): readonly LocatedProbe[] => {
   if (changedFiles.length === 0) {
     return [];
   }
   return probes.filter(({ probe }) => {
-    const paths = probePathsOf(probe.program, commands);
+    const paths = probePathsOf(probe.program, commands, repository);
     return paths.some((probePath) =>
       changedFiles.some((changed) => pathMatchesChanged(probePath, changed))
     );
@@ -1595,7 +1615,8 @@ export const findAtRiskProbes = (
 export const findDirectAtRiskProbes = (
   probes: readonly LocatedProbe[],
   changedFiles: readonly string[],
-  excludeKeys?: ReadonlySet<string>
+  excludeKeys?: ReadonlySet<string>,
+  repository?: string
 ): readonly LocatedProbe[] => {
   if (changedFiles.length === 0) {
     return [];
@@ -1612,7 +1633,7 @@ export const findDirectAtRiskProbes = (
     ) {
       continue;
     }
-    const paths = probePathsOf(item.probe.program);
+    const paths = probePathsOf(item.probe.program, {}, repository);
     if (
       paths.some((probePath) => probePath !== "." && changedSet.has(probePath))
     ) {
@@ -1791,7 +1812,8 @@ const evaluateDirectAtRiskProbes = (
     const direct = findDirectAtRiskProbes(
       readLocatedProbes(repository),
       changed,
-      excludeKeys
+      excludeKeys,
+      repository
     );
     return yield* evaluateLocatedAtRiskProbes(
       repository,
@@ -1847,10 +1869,11 @@ const findPlanStandingConstraints = (
     directProbes: findDirectAtRiskProbes(
       readLocatedProbes(repository),
       targets,
-      planProbeKeys
+      planProbeKeys,
+      repository
     ),
     keyOf: probeKey,
-    pathsOf: probePathsOf,
+    pathsOf: (program) => probePathsOf(program, {}, repository),
     repository,
     targets,
   });
@@ -1971,7 +1994,8 @@ export const checkAtRiskProbes = (
     const atRisk = findAtRiskProbes(
       readLocatedProbes(repository),
       changed,
-      commands
+      commands,
+      repository
     );
     if (atRisk.length === 0) {
       return {

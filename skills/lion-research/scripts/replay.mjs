@@ -27,6 +27,36 @@ import { fileURLToPath } from "node:url";
 import { lion } from "./lion.mjs";
 
 const SOURCE = /\.src\.json$/;
+const STEP_PREFIX_RE = /^(\d+)([a-z]*)-(.*)$/;
+
+const compareStrings = (a, b) => {
+  if (a < b) {
+    return -1;
+  }
+  return a > b ? 1 : 0;
+};
+
+/**
+ * Natural step-filename comparator: compares leading numeric prefixes by
+ * integer value (so `100-foo.json` sorts after `99f-bar.json`, never before
+ * `11-baz.json`), then optional letter suffix (`99d < 99e < 99f`), then rest.
+ */
+export const compareStepNames = (a, b) => {
+  const ma = STEP_PREFIX_RE.exec(a);
+  const mb = STEP_PREFIX_RE.exec(b);
+  if (!(ma && mb)) {
+    return compareStrings(a, b);
+  }
+  const numDiff = Number(ma[1]) - Number(mb[1]);
+  if (numDiff !== 0) {
+    return numDiff;
+  }
+  const suffixDiff = compareStrings(ma[2] ?? "", mb[2] ?? "");
+  if (suffixDiff !== 0) {
+    return suffixDiff;
+  }
+  return compareStrings(ma[3] ?? "", mb[3] ?? "");
+};
 const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
 const helper = (name) =>
   JSON.parse(readFileSync(join(assets, `${name}.json`), "utf8"));
@@ -127,7 +157,7 @@ const main = () => {
   }
   const stepPaths = readdirSync("steps")
     .filter((file) => file.endsWith(".json") && !SOURCE.test(file))
-    .sort()
+    .sort(compareStepNames)
     .map((name) => join("steps", name));
   if (stepPaths.length === 0) {
     console.error("There are no step files in steps/.");

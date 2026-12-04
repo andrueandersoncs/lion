@@ -19,7 +19,7 @@ export type ArityRange = readonly [number, number];
 
 type SpecialWalker = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean) => void;
 
-export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!=": "use [\"not\", [\"=\", a, b]]", "!==": "use [\"not\", [\"=\", a, b]]", "%": "use [\"number/remainder\", a, b]", "&": "use [\"bit/and\", a, b]", "&&": "use [\"and\", ...]", "*": "use [\"number/multiply\", a, b]", "**": "use [\"number/power\", a, b]", "+": "use [\"number/add\", a, b]", "-": "use [\"number/subtract\", a, b]", "...": "use [\"spread\", expr] in call or [\"array/make\", ...] position", "/": "use [\"number/divide\", a, b]", "<": "use [\"number/lessThan\", a, b]", "<<": "use [\"bit/shl\", a, b]", "<=": "use [\"number/lessThanOrEqualTo\", a, b]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", ">": "use [\"number/greaterThan\", a, b]", ">=": "use [\"number/greaterThanOrEqualTo\", a, b]", ">>": "use [\"bit/shr\", a, b]", ">>>": "use [\"bit/ushr\", a, b]", "^": "use [\"bit/xor\", a, b]", "array/append": "use [\"array/concat\", a, b]", "array/contains?": "use [\"array/includes?\", arr, item]", "array/get": "use [\"index\", arr, i] or [\"array/at\", arr, i]", "array/len": "use [\"array/length\", arr]", "array/pop": "use [\"array/pop!\", arr]", "array/push": "use [\"array/push!\", arr, item]", "array/set": "use [\"array/set!\", arr, i, value]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "eq?": "use [\"value/equals?\", a, b]", "map/clear": "use [\"map/clear!\", m]", "map/delete": "use [\"map/delete!\", m, k]", "map/has": "use [\"map/has?\", m, k]", "map/set": "use [\"map/set!\", m, k, v]", "neq": "use [\"not\", [\"=\", a, b]]", "nil?": "use [\"value/null?\", x]", "not=": "use [\"not\", [\"=\", a, b]]", "null?": "use [\"value/null?\", x]", "number/div": "use [\"number/divide\", a, b]", "number/eq": "use [\"number/equals?\", a, b]", "number/gt": "use [\"number/greaterThan\", a, b]", "number/gte": "use [\"number/greaterThanOrEqualTo\", a, b]", "number/lt": "use [\"number/lessThan\", a, b]", "number/lte": "use [\"number/lessThanOrEqualTo\", a, b]", "number/minus": "use [\"number/subtract\", a, b]", "number/mul": "use [\"number/multiply\", a, b]", "number/plus": "use [\"number/add\", a, b]", "object/has": "use [\"object/has?\", obj, k]", "set/add": "use [\"set/add!\", s, v]", "set/delete": "use [\"set/delete!\", s, v]", "set/has": "use [\"set/has?\", s, v]", "string/append": "use [\"string/concat\", a, b]", "string/contains?": "use [\"string/includes\", s, sub]", "string/ends-with?": "use [\"string/endsWith\", s, suffix]", "string/equals": "use [\"string/equals?\", a, b] or [\"=\", a, b]", "string/len": "use [\"string/length\", s]", "string/starts-with?": "use [\"string/startsWith\", s, prefix]", "string/substr": "use [\"string/slice\", s, start, end]", "string/substring": "use [\"string/slice\", s, start, end]", "string/trimEnd": "use [\".call\", s, \"trimEnd\"]", "string/trimStart": "use [\".call\", s, \"trimStart\"]", "tpl": "use [\"template\", ...]", "value/eq?": "use [\"value/equals?\", a, b]", "value/not-equals?": "use [\"not\", [\"value/equals?\", a, b]]", "|": "use [\"bit/or\", a, b]", "||": "use [\"or\", ...]", "~": "use [\"bit/not\", x]" };
+export const INVALID_OPERATOR_HINTS: Readonly<Record<string, string>> = { "!": "use [\"not\", x]", "!==": "use [\"!=\", a, b]", "%": "use [\"number/remainder\", a, b]", "&": "use [\"bit/and\", a, b]", "&&": "use [\"and\", ...]", "*": "use [\"number/multiply\", a, b]", "**": "use [\"number/power\", a, b]", "+": "use [\"number/add\", a, b]", "-": "use [\"number/subtract\", a, b]", "...": "use [\"spread\", expr] in call or [\"array/make\", ...] position (dot-dot-dot is only valid inside [\"object/spread\", ...])", "/": "use [\"number/divide\", a, b]", "<": "use [\"number/lessThan\", a, b]", "<<": "use [\"bit/shl\", a, b]", "<=": "use [\"number/lessThanOrEqualTo\", a, b]", "==": "use [\"=\", a, b]", "===": "use [\"=\", a, b]", ">": "use [\"number/greaterThan\", a, b]", ">=": "use [\"number/greaterThanOrEqualTo\", a, b]", ">>": "use [\"bit/shr\", a, b]", ">>>": "use [\"bit/ushr\", a, b]", "^": "use [\"bit/xor\", a, b]", "array/append": "use [\"array/concat\", a, b]", "array/contains?": "use [\"array/includes?\", arr, item]", "array/get": "use [\"index\", arr, i] or [\"array/at\", arr, i]", "array/len": "use [\"array/length\", arr]", "array/pop": "use [\"array/pop!\", arr]", "array/push": "use [\"array/push!\", arr, item]", "array/set": "use [\"array/set!\", arr, i, value]", "array/spread": "use [\"array/make\", [\"spread\", ...]]", "eq?": "use [\"value/equals?\", a, b]", "map/clear": "use [\"map/clear!\", m]", "map/delete": "use [\"map/delete!\", m, k]", "map/has": "use [\"map/has?\", m, k]", "map/set": "use [\"map/set!\", m, k, v]", "neq": "use [\"!=\", a, b]", "nil?": "use [\"value/null?\", x]", "not=": "use [\"!=\", a, b]", "null?": "use [\"value/null?\", x]", "number/div": "use [\"number/divide\", a, b]", "number/eq": "use [\"number/equals?\", a, b]", "number/gt": "use [\"number/greaterThan\", a, b]", "number/gte": "use [\"number/greaterThanOrEqualTo\", a, b]", "number/lt": "use [\"number/lessThan\", a, b]", "number/lte": "use [\"number/lessThanOrEqualTo\", a, b]", "number/minus": "use [\"number/subtract\", a, b]", "number/mul": "use [\"number/multiply\", a, b]", "number/plus": "use [\"number/add\", a, b]", "object/has": "use [\"object/has?\", obj, k]", "set/add": "use [\"set/add!\", s, v]", "set/delete": "use [\"set/delete!\", s, v]", "set/has": "use [\"set/has?\", s, v]", "string/append": "use [\"string/concat\", a, b]", "string/contains?": "use [\"string/includes\", s, sub]", "string/ends-with?": "use [\"string/endsWith\", s, suffix]", "string/equals": "use [\"string/equals?\", a, b] or [\"=\", a, b]", "string/len": "use [\"string/length\", s]", "string/starts-with?": "use [\"string/startsWith\", s, prefix]", "string/substr": "use [\"string/slice\", s, start, end]", "string/substring": "use [\"string/slice\", s, start, end]", "string/trimEnd": "use [\".call\", s, \"trimEnd\"]", "string/trimStart": "use [\".call\", s, \"trimStart\"]", "tpl": "use [\"template\", ...]", "value/eq?": "use [\"value/equals?\", a, b]", "value/not-equals?": "use [\"not\", [\"value/equals?\", a, b]]", "|": "use [\"bit/or\", a, b]", "||": "use [\"or\", ...]", "~": "use [\"bit/not\", x]" };
 
 export const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = { "Array": "use [\"ts/call\", [\"global\", \"Array\"], ...]", "BigInt": "use [\"ts/call\", [\"global\", \"BigInt\"], ...]", "Boolean": "use [\"ts/call\", [\"global\", \"Boolean\"], ...]", "Date": "use [\"new\", \"Date\", ...] or [\"ts/call\", [\"global\", \"Date\"], ...]", "Error": "use [\"new\", \"Error\", ...] or [\"ts/call\", [\"global\", \"Error\"], ...]", "JSON": "use [\".call\", [\"global\", \"JSON\"], ...]", "Map": "use [\"new\", \"Map\", ...]", "Math": "use [\".call\", [\"global\", \"Math\"], ...]", "Number": "use [\"ts/call\", [\"global\", \"Number\"], ...]", "Object": "use [\"ts/call\", [\"global\", \"Object\"], ...]", "Promise": "use [\"new\", \"Promise\", ...] or [\".call\", [\"global\", \"Promise\"], ...]", "RangeError": "use [\"new\", \"RangeError\", ...]", "RegExp": "use [\"new\", \"RegExp\", ...] or [\"regex\", pattern, flags]", "Set": "use [\"new\", \"Set\", ...]", "String": "use [\"ts/call\", [\"global\", \"String\"], ...]", "Symbol": "use [\"ts/call\", [\"global\", \"Symbol\"], ...]", "TextDecoder": "use [\"new\", \"TextDecoder\", ...]", "TextEncoder": "use [\"new\", \"TextEncoder\", ...]", "TypeError": "use [\"new\", \"TypeError\", ...]", "Uint8Array": "use [\"new\", \"Uint8Array\", ...]", "WeakMap": "use [\"new\", \"WeakMap\", ...]", "WeakSet": "use [\"new\", \"WeakSet\", ...]" };
 
@@ -33,7 +33,7 @@ const LEADING_DOTS_REGEX = /^\.\.\./;
 
 const TRAILING_OPT_REGEX = /\?$/;
 
-export const STATEMENT_IN_EXPR_HINTS: Readonly<Record<string, string>> = { "block": "use [\"begin\", ...] when an expression value is needed, or place [\"block\", ...] in statement position", "define": "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]", "if": "use [\"cond\", [test, thenExpr], [\"else\", elseExpr]] in expression position", "let": "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]" };
+export const STATEMENT_IN_EXPR_HINTS: Readonly<Record<string, string>> = { "block": "use [\"begin\", ...] when an expression value is needed, or place [\"block\", ...] in statement position", "define": "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]", "if": "2-argument if without an else branch is statement-only (provide an else expression [\"if\", test, thenExpr, elseExpr])", "let": "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]" };
 
 export const EMPTY_GENERIC_COLLECTIONS: Readonly<Record<string, string>> = { "Map": "Map<K, V>", "Set": "Set<T>", "WeakMap": "WeakMap<K, V>", "WeakSet": "WeakSet<T>" };
 
@@ -49,7 +49,7 @@ const SUPPORTED_SPEC_OPERATOR_SET: ReadonlySet<string> = new Set(SUPPORTED_SPEC_
 
 const IDENT_HEAD_REGEX: RegExp = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
-export const VALID_SYMBOLIC_SPEC_HEADS: ReadonlySet<string> = new Set([".", ".call", "=", "?.", "??", "define-destr", "for-of", "for-range", "in-op", "let-decl", "let-destr", "set!", "set-index!", "set-prop!", "yield*"]);
+export const VALID_SYMBOLIC_SPEC_HEADS: ReadonlySet<string> = new Set(["!=", ".", ".call", "=", "?.", "??", "define-destr", "for-of", "for-range", "in-op", "let-decl", "let-destr", "set!", "set-index!", "set-prop!", "yield*"]);
 
 const GENERIC_CALL_HEAD_REGEX: RegExp = /^([A-Za-z_$][A-Za-z0-9_$.]*)<(.+)>$/;
 
@@ -402,8 +402,19 @@ const walkSequential = (items: readonly unknown[], shadowed: ReadonlySet<string>
 const walkObjectSpread = (entries: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   for (const entry of entries) {
     {
+      if ((entry !== null) && ((typeof entry) === "object") && !(Array.isArray(entry))) {
+        {
+          for (const val of Object.values(entry)) {
+            walkSpecExpr(val, shadowed, ctx, false);
+          }
+          continue;
+        }
+      }
       if (!(Array.isArray(entry)) || (entry.length < 2)) {
-        continue;
+        {
+          walkSpecExpr(entry, shadowed, ctx, false);
+          continue;
+        }
       }
       const tag = entry[0];
       if (tag === "...") {
@@ -418,8 +429,10 @@ const walkObjectSpread = (entries: readonly unknown[], shadowed: ReadonlySet<str
           walkSpecExpr(entry[1], shadowed, ctx, false);
           walkSpecExpr(entry[3], shadowed, ctx, false);
         }
-      } else {
+      } else if ((tag === "kv") || (tag === "prop")) {
         walkSpecExpr(entry[2], shadowed, ctx, false);
+      } else {
+        walkSpecExpr(entry, shadowed, ctx, false);
       }
     }
   }
@@ -499,11 +512,17 @@ const walkForRangeForm = (expr: readonly unknown[], shadowed: ReadonlySet<string
   walkSequential(expr.slice(4), loopShadowed, ctx);
 };
 
-const walkIfForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+const walkIfForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean): void => {
+  if (!(inStmtPos) && (expr.length < 4)) {
+    {
+      ctx.errors.push(formatStatementInExprError(ctx.where, "if"));
+      return;
+    }
+  }
   walkSpecExpr(expr[1], shadowed, ctx, false);
-  walkSpecExpr(expr[2], shadowed, ctx, true);
+  walkSpecExpr(expr[2], shadowed, ctx, inStmtPos);
   if (expr.length >= 4) {
-    walkSpecExpr(expr[3], shadowed, ctx, true);
+    walkSpecExpr(expr[3], shadowed, ctx, inStmtPos);
   }
 };
 
@@ -530,6 +549,9 @@ const walkTryForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ct
   walkSpecExpr(expr[1], shadowed, ctx, true);
   const catchShadowed = withBindings(shadowed, extractBoundNames(expr[2]));
   walkSpecExpr(expr[3], catchShadowed, ctx, true);
+  if (expr.length >= 5) {
+    walkSpecExpr(expr[4], shadowed, ctx, true);
+  }
 };
 
 const walkCallForm = (head: string, expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
@@ -650,4 +672,7 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
   return errors;
 };
 
-const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { "as": walkAsForm, "begin": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "define-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "let-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "switch": walkSwitchForm, "try": walkTryForm, "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "while": walkWhileForm };
+const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { "as": walkAsForm, "begin": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "define-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "let-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "switch": walkSwitchForm, "try": walkTryForm, "try-finally": ((expr, shadowed, ctx) => {
+  walkSpecExpr(expr[1], shadowed, ctx, true);
+  return walkSpecExpr(expr[2], shadowed, ctx, true);
+}), "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "while": walkWhileForm };

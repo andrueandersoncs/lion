@@ -1,0 +1,120 @@
+{
+  "title": "Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing",
+  "context": "Stage 1–3 of the Unified Lion Project Database landed into `main` with formally verified libraries (`work-queue.ts`, `merge-queue.ts`, `proc-eval.ts`, `gepa-procedure.ts`), `policy/work-queue.json`, and `bun run project:prime`. To run an arbitrary number of parallel agents end-to-end across git worktrees and hill-climb the operating procedure on real trajectories, those libraries need operational CLIs backed by a shared git-common-dir SQLite WAL (`<git-common-dir>/lion-project.sqlite`), a live git-worktree speculative merge conductor using atomic `git update-ref` compare-and-swap, and `--agents` / `--compare-baseline` / `--gepa-step` / `$LION_HELD_OUT` execution wired directly into `bun run proc-eval`.",
+  "decision": "Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)` while shipping: (1) `resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees; (2) `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation; (3) `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap; (4) `bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned; and (5) `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` updated to document `bun run queue`, `bun run merge-queue`, and `bun run proc-eval --gepa-step` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines.",
+  "consequences": "Multiple parallel agent sessions across isolated git worktrees can claim work, declare scope locks, land disjoint batches speculatively into the target branch, and run paired baseline-vs-DB-first GEPA hill-climbing iterations directly from the repository root.",
+  "alternatives": [
+    {
+      "option": "Store the shared SQLite Project DB inside each worktree root",
+      "rejected": "Splits worktree state into disconnected files and dirties git status; storing it in `<git-common-dir>/lion-project.sqlite` shares one transactional WAL cleanly across all worktrees."
+    },
+    {
+      "option": "Add handwritten TypeScript CLI files directly under packages/metrics/",
+      "rejected": "Exceeds `outer_host_ceiling(\"metrics\", 79)`; authoring Lion specs under `specs/metrics/*.lion.json` keeps the boundary intact and proves pure CLI invariants via Lion's proof kernel."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "`resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees",
+      "says": {
+        "area": "process",
+        "because": "git's common directory is shared across every linked worktree and never appears as untracked working-tree noise",
+        "chose": "git-common-dir-shared-sqlite-wal",
+        "decision": "shared-common-dir-project-db",
+        "over": [
+          "per-worktree-sqlite-files",
+          "git-tracked-jsonl-queue"
+        ]
+      }
+    },
+    {
+      "quote": "Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)`",
+      "says": {
+        "area": "metrics",
+        "because": "keeping new operational CLIs in Lion specs respects outer_host_ceiling and lets Lion's proof kernel check CLI bounds and invariants",
+        "chose": "spec-extracted-queue-and-merge-queue-clis",
+        "decision": "live-queue-and-merge-queue-clis",
+        "over": [
+          "handwritten-metrics-cli-files",
+          "library-only-queues"
+        ]
+      }
+    },
+    {
+      "quote": "`bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "queue-cli-spec-extracted-and-wired",
+            "is": "enforced"
+          }
+        ],
+        "rule": "queue-cli-shared-wal-and-strict-flags",
+        "statement": "Parallel agents coordinate through bun run queue over the shared git-common SQLite WAL with --next OCC claiming, fenced epochs, and strict unknownFlags validation"
+      }
+    },
+    {
+      "quote": "`bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "merge-queue-cli-isolated-worktrees",
+            "is": "enforced"
+          }
+        ],
+        "rule": "merge-queue-cli-isolated-worktrees-and-cas-ref",
+        "statement": "bun run merge-queue validates speculative disjoint batches in detached temporary git worktrees and advances the target branch atomically with git update-ref CAS"
+      }
+    },
+    {
+      "quote": "`bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "proc-eval-agents-and-gepa-wired",
+            "is": "enforced"
+          }
+        ],
+        "rule": "proc-eval-agents-and-gepa-cli",
+        "statement": "bun run proc-eval supports --agents, --compare-baseline, --gepa-step, and LION_HELD_OUT wired to runGepaProcedureStep under the pinned improvement judge"
+      }
+    },
+    {
+      "quote": "`docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` updated to document `bun run queue`, `bun run merge-queue`, and `bun run proc-eval --gepa-step` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines",
+      "says": {
+        "area": "docs",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "docs-include-queue-and-merge-queue-clis",
+            "is": "enforced"
+          }
+        ],
+        "rule": "docs-cover-live-queue-merge-queue-and-gepa-clis",
+        "statement": "AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md document bun run queue, bun run merge-queue, and bun run proc-eval --gepa-step while staying under 200 lines"
+      }
+    },
+    {
+      "quote": "`bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`)",
+      "says": {
+        "feature": "queue-cli",
+        "kind": "tool",
+        "present": true
+      }
+    },
+    {
+      "quote": "`bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees",
+      "says": {
+        "feature": "merge-queue-cli",
+        "kind": "tool",
+        "present": true
+      }
+    }
+  ]
+}

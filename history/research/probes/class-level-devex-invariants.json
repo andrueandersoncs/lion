@@ -4,36 +4,105 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "manifestFiles", ["repo/files", "policy/generated-artifacts.json"]],
-      ["define", "regen", ["repo/read", "packages/metrics/src/regen.ts"]],
-      ["define", "drv", ["repo/read", "packages/metrics/src/merge-driver.ts"]],
-      ["define", "inv", ["repo/read", "policy/repo-invariants.json"]],
+      [
+        "define",
+        "manifestFiles",
+        [
+          "repo/files",
+          "policy/generated-artifacts.json"
+        ]
+      ],
+      [
+        "define",
+        "regen",
+        [
+          "repo/read",
+          "packages/metrics/src/regen.ts"
+        ]
+      ],
+      [
+        "define",
+        "drv",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-driver.ts"
+        ]
+      ],
+      [
+        "define",
+        "inv",
+        [
+          "repo/read",
+          "policy/repo-invariants.json"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "manifestFiles"], 0],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "manifestFiles"
+              ],
+              0
+            ],
             [
               "repo/includes-tokens?",
               "regen",
-              ["quote", ["generated-artifacts.json", "mergeFrictionJson"]]
+              [
+                "quote",
+                [
+                  "generated-artifacts.json",
+                  "mergeFrictionJson"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "drv",
-              ["quote", ["mergeFrictionJson", "mergeFrictionLessonsJson"]]
+              [
+                "quote",
+                [
+                  "mergeFrictionJson",
+                  "mergeFrictionLessonsJson"
+                ]
+              ]
             ],
-            ["boolean/not", ["repo/includes-normalized?", "drv", "parseFrictionLessons"]],
+            [
+              "boolean/not",
+              [
+                "repo/includes-normalized?",
+                "drv",
+                "parseFrictionLessons"
+              ]
+            ],
             [
               "repo/includes-tokens?",
               "inv",
-              ["quote", ["\"legacy-friction-append\"", "\"missing-gitattributes-driver\""]]
+              [
+                "quote",
+                [
+                  "\"legacy-friction-append\"",
+                  "\"missing-gitattributes-driver\""
+                ]
+              ]
             ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -42,10 +111,38 @@
     "area": "record",
     "program": [
       "begin",
-      ["define", "cache", ["repo/read", "packages/history/src/cache.ts"]],
-      ["define", "rec", ["repo/read", "packages/history/src/record.ts"]],
-      ["define", "cli", ["repo/read", "packages/history/history.ts"]],
-      ["define", "repotest", ["repo/read", "packages/history/src/tests/repository.test.ts"]],
+      [
+        "define",
+        "cache",
+        [
+          "repo/read",
+          "packages/history/src/cache.ts"
+        ]
+      ],
+      [
+        "define",
+        "rec",
+        [
+          "repo/read",
+          "packages/history/src/record.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read",
+          "packages/history/history.ts"
+        ]
+      ],
+      [
+        "define",
+        "repotest",
+        [
+          "repo/read",
+          "packages/history/src/tests/repository.test.ts"
+        ]
+      ],
       [
         "cond",
         [
@@ -54,27 +151,61 @@
             [
               "repo/includes-tokens?",
               "cache",
-              ["quote", ["historyQueryFingerprint", "readQueryCache", "writeQueryCache"]]
+              [
+                "quote",
+                [
+                  "historyQueryFingerprint",
+                  "readQueryCache",
+                  "writeQueryCache"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "rec",
-              ["quote", ["SHIPPED_CLAIMS_QUERY", "askCached"]]
+              [
+                "quote",
+                [
+                  "SHIPPED_CLAIMS_QUERY",
+                  "askCached"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "cli",
-              ["quote", ["SHIPPED_CLAIMS_QUERY", "writeQueryCache"]]
+              [
+                "quote",
+                [
+                  "SHIPPED_CLAIMS_QUERY",
+                  "writeQueryCache"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "repotest",
-              ["quote", ["askCached", "SHIPPED_CLAIMS_QUERY"]]
+              [
+                "quote",
+                [
+                  "askCached",
+                  "SHIPPED_CLAIMS_QUERY"
+                ]
+              ]
             ]
           ],
-          ["quote", "cached"]
+          [
+            "quote",
+            "cached"
+          ]
         ],
-        ["else", ["quote", "uncached"]]
+        [
+          "else",
+          [
+            "quote",
+            "uncached"
+          ]
+        ]
       ]
     ]
   },
@@ -83,9 +214,30 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "reach", ["repo/read", "packages/metrics/src/reach.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
-      ["define", "meta", ["repo/read", "packages/metrics/src/tests/grid-meta.test.ts"]],
+      [
+        "define",
+        "reach",
+        [
+          "repo/read",
+          "packages/metrics/src/reach.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "meta",
+        [
+          "repo/read",
+          "packages/metrics/src/tests/grid-meta.test.ts"
+        ]
+      ],
       [
         "cond",
         [
@@ -94,22 +246,48 @@
             [
               "repo/includes-tokens?",
               "reach",
-              ["quote", ["findTestStragglers", "findUnmappedDiskTests"]]
+              [
+                "quote",
+                [
+                  "findTestStragglers",
+                  "findUnmappedDiskTests"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "cli",
-              ["quote", ["findTestStragglers", "findUnmappedDiskTests"]]
+              [
+                "quote",
+                [
+                  "findTestStragglers",
+                  "findUnmappedDiskTests"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "meta",
-              ["quote", ["describe.concurrent"]]
+              [
+                "quote",
+                [
+                  "describe.concurrent"
+                ]
+              ]
             ]
           ],
-          ["quote", "enabled"]
+          [
+            "quote",
+            "enabled"
+          ]
         ],
-        ["else", ["quote", "disabled"]]
+        [
+          "else",
+          [
+            "quote",
+            "disabled"
+          ]
+        ]
       ]
     ]
   },
@@ -118,9 +296,30 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "reach", ["repo/read", "packages/metrics/src/reach.ts"]],
-      ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
-      ["define", "inv", ["repo/read", "policy/repo-invariants.json"]],
+      [
+        "define",
+        "reach",
+        [
+          "repo/read",
+          "packages/metrics/src/reach.ts"
+        ]
+      ],
+      [
+        "define",
+        "pol",
+        [
+          "repo/read",
+          "packages/metrics/src/policy.ts"
+        ]
+      ],
+      [
+        "define",
+        "inv",
+        [
+          "repo/read",
+          "policy/repo-invariants.json"
+        ]
+      ],
       [
         "cond",
         [
@@ -129,7 +328,12 @@
             [
               "repo/includes-tokens?",
               "reach",
-              ["quote", ["findReachIsolationViolations"]]
+              [
+                "quote",
+                [
+                  "findReachIsolationViolations"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
@@ -156,9 +360,18 @@
               ]
             ]
           ],
-          ["quote", "enforced"]
+          [
+            "quote",
+            "enforced"
+          ]
         ],
-        ["else", ["quote", "unenforced"]]
+        [
+          "else",
+          [
+            "quote",
+            "unenforced"
+          ]
+        ]
       ]
     ]
   }

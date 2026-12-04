@@ -1480,6 +1480,15 @@
     ],
     [
       "stated",
+      "shape-of-!=",
+      "forms",
+      [
+        "quote",
+        "The != form has the shape its usage gives"
+      ]
+    ],
+    [
+      "stated",
       "shape-of-and",
       "forms",
       [
@@ -2144,6 +2153,14 @@
         "= takes two terms, as in [\"=\", \"?x\", 1]."
       ],
       "shape-of-="
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "!= takes two terms, as in [\"!=\", \"?x\", 1]."
+      ],
+      "shape-of-!="
     ],
     [
       "reads",

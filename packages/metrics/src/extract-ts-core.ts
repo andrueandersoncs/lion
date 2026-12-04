@@ -12,15 +12,18 @@
  */
 
 import {
+  BINARY_OPS,
   type CompileEnv,
   collectImportedSet,
   compareImportKey,
+  EXTRA_SLASH_OPERATORS,
   emitBarrel,
   emitImportLine,
   emitModuleHeader,
   emitReExportLine,
   emitTypeDeclBlocks,
   escapeJsDoc,
+  escapeTemplateChunk,
   type LionClassFieldSpec,
   type LionClassMethodSpec,
   type LionClassSpec,
@@ -28,6 +31,7 @@ import {
   type LionFunctionSpec,
   type LionModuleSpec,
   type LionParamSpec,
+  STATEMENT_FORMS,
   type TheoremVerificationSummary,
 } from "./extract-ts-barrel.ts";
 
@@ -50,51 +54,9 @@ export type {
   TheoremVerificationSummary,
 } from "./extract-ts-barrel.ts";
 
-const BINARY_OPS: Readonly<Record<string, string>> = {
-  "=": "===",
-  "bit/and": "&",
-  "bit/or": "|",
-  "bit/shl": "<<",
-  "bit/shr": ">>",
-  "bit/ushr": ">>>",
-  "bit/xor": "^",
-  "boolean/equals?": "===",
-  "number/add": "+",
-  "number/divide": "/",
-  "number/equals?": "===",
-  "number/greaterThan": ">",
-  "number/greaterThanOrEqualTo": ">=",
-  "number/lessThan": "<",
-  "number/lessThanOrEqualTo": "<=",
-  "number/multiply": "*",
-  "number/remainder": "%",
-  "number/subtract": "-",
-  "string/equals?": "===",
-  "string/greaterThan": ">",
-  "string/greaterThanOrEqualTo": ">=",
-  "string/lessThan": "<",
-  "string/lessThanOrEqualTo": "<=",
-  "value/equals?": "===",
-};
-
-const STATEMENT_FORMS = new Set([
-  "if",
-  "while",
-  "for",
-  "for-of",
-  "for-range",
-  "switch",
-  "try",
-  "throw",
-  "return",
-  "set!",
-  "set-prop!",
-  "set-index!",
-]);
-
 /** Canonical set of all statement-only Lion spec forms (invalid in expression position). */
 export const STATEMENT_ONLY_FORMS: ReadonlySet<string> = new Set([
-  ...STATEMENT_FORMS,
+  ...[...STATEMENT_FORMS].filter((f) => f !== "if"),
   "assign",
   "block",
   "break",
@@ -267,6 +229,21 @@ const matchStringTableCond = (
   return keyVar === undefined
     ? undefined
     : { fallback: last[1], keyVar, table };
+};
+
+const compileIfExpr = (args: readonly unknown[], env: CompileEnv): string => {
+  if (args.length !== 3) {
+    throw new Error(
+      `Expression-position if requires 3 arguments; got ${args.length}`
+    );
+  }
+  return compileCondExpr(
+    [
+      [args[0], args[1]],
+      ["else", args[2]],
+    ],
+    env
+  );
 };
 
 const compileCondExpr = (
@@ -737,6 +714,7 @@ const SPECIAL_CALLS: Readonly<
   "boolean/xor": (args, env) =>
     `(${compileExpr(args[0], env)} !== ${compileExpr(args[1], env)})`,
   cond: (args, env) => compileCondExpr(args, env),
+  if: compileIfExpr,
   lambda: compileLambda,
   not: compileNot,
   "number/add": (args, env) =>
@@ -931,15 +909,6 @@ const compileEffectCall = (
   }
 };
 
-const escapeTemplateChunk = (s: string): string =>
-  s
-    .replaceAll("\\", "\\\\")
-    .replaceAll("`", "\\`")
-    .replaceAll("${", "\\${")
-    .replaceAll("\u0000", "\\u0000")
-    .replaceAll("\r", "\\r")
-    .replaceAll("\n", "\\n");
-
 const compileTemplate = (args: readonly unknown[], env: CompileEnv): string => {
   const parts = args.map((part) => {
     if (typeof part === "string" && !isKnownIdent(part, env)) {
@@ -961,38 +930,46 @@ const formatKeyProp = (k: string, valTs: string): string =>
   IDENT_REGEX.test(k) && valTs === k ? k : `${JSON.stringify(k)}: ${valTs}`;
 
 const compileObjectSpreadEntry = (entry: unknown, env: CompileEnv): string => {
-  if (!Array.isArray(entry) || entry.length < 2) {
-    throw new Error(
-      `Unsupported object/spread entry: ${JSON.stringify(entry)}`
-    );
+  if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
+    return Object.entries(entry)
+      .map(([k, v]) => formatKeyProp(k, stripOuterParens(compileExpr(v, env))))
+      .join(", ");
   }
-  if (entry[0] === "...") {
-    return `...(${compileExpr(entry[1], env)})`;
+  if (Array.isArray(entry) && entry.length >= 2) {
+    if (entry[0] === "...") {
+      return `...(${compileExpr(entry[1], env)})`;
+    }
+    if (entry[0] === "computed" && entry.length === 3) {
+      return `[${stripOuterParens(compileExpr(entry[1], env))}]: ${stripOuterParens(compileExpr(entry[2], env))}`;
+    }
+    if ((entry[0] === "when" || entry[0] === "unless") && entry.length === 4) {
+      const keyProp = formatKeyProp(
+        String(entry[2]),
+        stripOuterParens(compileExpr(entry[3], env))
+      );
+      const condTs = stripOuterParens(compileExpr(entry[1], env));
+      return entry[0] === "unless"
+        ? `...(${condTs} ? {} : { ${keyProp} })`
+        : `...(${condTs} ? { ${keyProp} } : {})`;
+    }
+    if ((entry[0] === "kv" || entry[0] === "prop") && entry.length === 3) {
+      return formatKeyProp(
+        String(entry[1]),
+        stripOuterParens(compileExpr(entry[2], env))
+      );
+    }
   }
-  if (entry[0] === "computed" && entry.length === 3) {
-    return `[${stripOuterParens(compileExpr(entry[1], env))}]: ${stripOuterParens(compileExpr(entry[2], env))}`;
-  }
-  if ((entry[0] === "when" || entry[0] === "unless") && entry.length === 4) {
-    const keyProp = formatKeyProp(
-      String(entry[2]),
-      stripOuterParens(compileExpr(entry[3], env))
-    );
-    const condTs = stripOuterParens(compileExpr(entry[1], env));
-    return entry[0] === "unless"
-      ? `...(${condTs} ? {} : { ${keyProp} })`
-      : `...(${condTs} ? { ${keyProp} } : {})`;
-  }
-  return formatKeyProp(
-    String(entry[1]),
-    stripOuterParens(compileExpr(entry[2], env))
-  );
+  return `...(${compileExpr(entry, env)})`;
 };
 
 const compileObjectSpread = (
   entries: readonly unknown[],
   env: CompileEnv
 ): string =>
-  `{ ${entries.map((e) => compileObjectSpreadEntry(e, env)).join(", ")} }`;
+  `{ ${entries
+    .map((e) => compileObjectSpreadEntry(e, env))
+    .filter((s) => s.length > 0)
+    .join(", ")} }`;
 
 const compileInteropCall = (
   head: string,
@@ -1017,10 +994,6 @@ const compileInteropCall = (
         .join(", ")})`;
     case "regex":
       return `/${String(args[0])}/${args.length >= 2 ? String(args[1]) : ""}`;
-    case "!=":
-      throw new Error(
-        'Operator "!=" is not supported in Pure Lion Core; use ["not", ["=", a, b]] instead.'
-      );
     case ".": {
       if (args.length !== 2) {
         throw new Error(
@@ -1115,11 +1088,6 @@ const compileInteropCall = (
       return undefined;
   }
 };
-
-const EXTRA_SLASH_OPERATORS =
-  "array/pop! array/push! array/set! array/sort-by bigint/from effect/fail effect/flatMap effect/forEach effect/gen effect/gen-self effect/map effect/succeed effect/suspend effect/sync effect/try effect/void func/raise map/clear! map/delete! map/entries map/from map/get map/has? map/keys map/new map/set! map/size map/values number/fromBigint number/isFinite number/isSafeInteger object/spread set/add! set/delete! set/from set/has? set/new set/size set/values ts/async-lambda ts/await ts/bigint ts/call ts/call-t ts/fn ts/gen ts/inst ts/opt-call ts/opt-index ts/opt-mcall ts/satisfies weakmap/new".split(
-    " "
-  );
 
 /** Sorted canonical list of every slash-qualified operator compiled by extract-ts-core. */
 export const SUPPORTED_SPEC_OPERATORS: readonly string[] = [
@@ -1575,7 +1543,7 @@ const emitCondStatements = (
 const isExplicitStmtForm = (form: unknown): boolean =>
   Array.isArray(form) &&
   typeof form[0] === "string" &&
-  STATEMENT_ONLY_FORMS.has(form[0]) &&
+  (STATEMENT_FORMS.has(form[0]) || STATEMENT_ONLY_FORMS.has(form[0])) &&
   form[0] !== "define" &&
   form[0] !== "let";
 
@@ -1807,7 +1775,11 @@ const emitTryStmt = (
   const catchEnv: CompileEnv = { ...env, locals: catchLocals };
   const catchTs = emitStmtBlock(form[3], catchEnv, `${indent}  `, tailTarget);
   const catchHeader = errVar.length > 0 ? `catch (${errVar})` : "catch";
-  return `${indent}try {\n${tryTs}\n${indent}} ${catchHeader} {\n${catchTs}\n${indent}}`;
+  const finPart =
+    form.length === 5
+      ? ` finally {\n${emitStmtBlock(form[4], env, `${indent}  `, tailTarget)}\n${indent}}`
+      : "";
+  return `${indent}try {\n${tryTs}\n${indent}} ${catchHeader} {\n${catchTs}\n${indent}}${finPart}`;
 };
 
 const emitForUpdate = (upd: unknown, env: CompileEnv): string => {
@@ -1941,10 +1913,35 @@ const emitControlStmt = (
   if (head === "switch" && form.length >= 3) {
     return emitSwitchStmt(form, env, indent, tailTarget);
   }
-  if (head === "try" && form.length === 4) {
+  if (head === "try" && (form.length === 4 || form.length === 5)) {
     return emitTryStmt(form, env, indent, tailTarget);
   }
+  if (head === "try-finally" && form.length === 3) {
+    return `${indent}try {\n${emitStmtBlock(form[1], env, `${indent}  `, tailTarget)}\n${indent}} finally {\n${emitStmtBlock(form[2], env, `${indent}  `, tailTarget)}\n${indent}}`;
+  }
   return `${indent}${stripOuterParens(compileExpr(form, env))};`;
+};
+
+const emitSetStmt = (
+  form: readonly unknown[],
+  env: CompileEnv,
+  indent: string
+): string | undefined => {
+  const target = form[1];
+  const valTs = stripOuterParens(compileExpr(form[2], env));
+  if (typeof target === "string") {
+    return `${indent}${emitCompoundAssign(target, valTs)}`;
+  }
+  if (!Array.isArray(target) || target.length !== 3) {
+    return undefined;
+  }
+  if (target[0] === ".") {
+    return `${indent}${wrapRecv(compileExpr(target[1], env))}.${String(target[2])} = ${valTs};`;
+  }
+  if (target[0] === "index") {
+    return `${indent}${wrapRecv(compileExpr(target[1], env))}[${compileExpr(target[2], env)}] = ${valTs};`;
+  }
+  return undefined;
 };
 
 const emitStmt = (
@@ -1957,8 +1954,11 @@ const emitStmt = (
     return `${indent}${stripOuterParens(compileExpr(form, env))};`;
   }
   const head = form[0];
-  if (head === "set!" && typeof form[1] === "string" && form.length === 3) {
-    return `${indent}${emitCompoundAssign(form[1], stripOuterParens(compileExpr(form[2], env)))}`;
+  if (head === "set!" && form.length === 3) {
+    const emitted = emitSetStmt(form, env, indent);
+    if (emitted !== undefined) {
+      return emitted;
+    }
   }
   if (head === "set-prop!" && form.length === 4) {
     return `${indent}${wrapRecv(compileExpr(form[1], env))}.${String(form[2])} = ${stripOuterParens(compileExpr(form[3], env))};`;

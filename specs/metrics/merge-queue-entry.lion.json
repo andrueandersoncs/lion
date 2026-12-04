@@ -1,0 +1,423 @@
+{
+  "module": "metrics-merge-queue-entry",
+  "target": "packages/metrics/merge-queue.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for live git-worktree speculative merge-queue conductor (bun run merge-queue).",
+  "imports": [
+    {
+      "from": "./src/merge-queue-cli.ts",
+      "names": [
+        "clampMergeWindow",
+        "runMergeQueueCli"
+      ],
+      "typeNames": [
+        "MergeQueueCliOptions"
+      ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "readArguments"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KNOWN_MERGE_QUEUE_FLAGS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "dry-run"
+        ],
+        [
+          "quote",
+          "help"
+        ],
+        [
+          "quote",
+          "json"
+        ],
+        [
+          "quote",
+          "status"
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseIntOr",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string | undefined"
+        ],
+        [
+          "fallback",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            "fallback"
+          ]
+        ],
+        [
+          "define",
+          "n",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            "raw"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "n"
+              ],
+              [
+                "number/floor",
+                "n"
+              ]
+            ],
+            [
+              "else",
+              "fallback"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseMergeQueueArgs",
+      "doc": "Parses bun run merge-queue arguments with strict unknown-flag detection.",
+      "export": true,
+      "params": [
+        [
+          "argv",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "MergeQueueCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "array/make",
+              [
+                "quote",
+                "branches"
+              ],
+              [
+                "quote",
+                "max-window"
+              ],
+              [
+                "quote",
+                "min-epoch"
+              ],
+              [
+                "quote",
+                "regen-cmd"
+              ],
+              [
+                "quote",
+                "store"
+              ],
+              [
+                "quote",
+                "target"
+              ],
+              [
+                "quote",
+                "validate-cmd"
+              ],
+              [
+                "quote",
+                "window"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "branches",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            ".call",
+            "args",
+            "optionAll",
+            [
+              "quote",
+              "branches"
+            ]
+          ],
+          [
+            "for-of",
+            "part",
+            [
+              ".call",
+              "entry",
+              "split",
+              [
+                "quote",
+                ","
+              ]
+            ],
+            [
+              "define",
+              "trimmed",
+              [
+                ".call",
+                "part",
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "trimmed",
+                  "length"
+                ],
+                0
+              ],
+              [
+                ".call",
+                "branches",
+                "push",
+                "trimmed"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "branches": "branches",
+            "dryRun": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "dry-run"
+              ]
+            ],
+            "help": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "help"
+              ]
+            ],
+            "json": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "json"
+              ]
+            ],
+            "maxWindow": [
+              "clampMergeWindow",
+              [
+                "parseIntOr",
+                [
+                  ".call",
+                  "args",
+                  "option",
+                  [
+                    "quote",
+                    "max-window"
+                  ]
+                ],
+                8
+              ]
+            ],
+            "minEpoch": [
+              "parseIntOr",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "min-epoch"
+                ]
+              ],
+              1
+            ],
+            "regenCmd": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "regen-cmd"
+              ]
+            ],
+            "statusOnly": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "status"
+              ]
+            ],
+            "storePath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "store"
+              ]
+            ],
+            "targetBranch": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "target"
+                ]
+              ],
+              [
+                "quote",
+                "main"
+              ]
+            ],
+            "unknownFlags": [
+              ".call",
+              "args",
+              "unknownFlags",
+              "KNOWN_MERGE_QUEUE_FLAGS"
+            ],
+            "validateCmd": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "validate-cmd"
+              ]
+            ],
+            "window": [
+              "clampMergeWindow",
+              [
+                "parseIntOr",
+                [
+                  ".call",
+                  "args",
+                  "option",
+                  [
+                    "quote",
+                    "window"
+                  ]
+                ],
+                4
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [
+        ".",
+        [
+          "global",
+          "import.meta"
+        ],
+        "main"
+      ],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "ts/await",
+              [
+                "runMergeQueueCli",
+                [
+                  "parseMergeQueueArgs",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "argv"
+                    ],
+                    "slice",
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

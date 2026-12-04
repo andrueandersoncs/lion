@@ -1,0 +1,290 @@
+// Generated from specs/metrics/work-queue.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * CALM-partitioned fenced multi-agent work queue helpers and formally verified lease/scope primitives.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] nextLeaseEpoch is always >= 1 and strictly greater than non-negative currentEpoch (proved: true, proof/valid?: true)
+ * - [prove] computeLeaseExpiry is always strictly greater than nowMs for every integer TTL (proved: true, proof/valid?: true)
+ * - [prove] isLeaseExpired holds iff expiresAtMs <= nowMs (proved: true, proof/valid?: true)
+ */
+
+import { Effect } from "effect";
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+
+export interface WorkScopeLockInput {
+  readonly mode: "read" | "write";
+  readonly pathPrefix: string;
+}
+
+export interface WorkTaskInput {
+  readonly blockedBy?: readonly string[];
+  readonly createdAtMs?: number;
+  readonly id: string;
+  readonly magnitude: "XS" | "S" | "M" | "L" | "P-N";
+  readonly title: string;
+}
+
+export interface WorkClaimableTask {
+  readonly magnitude: string;
+  readonly taskId: string;
+  readonly title: string;
+}
+
+export interface WorkClaimRequest {
+  readonly agentId: string;
+  readonly nowMs: number;
+  readonly scopeLocks?: readonly WorkScopeLockInput[];
+  readonly taskId: string;
+  readonly ttlMs?: number;
+}
+
+export interface WorkLeaseReceipt {
+  readonly agentId: string;
+  readonly epoch: number;
+  readonly expiresAtMs: number;
+  readonly revision: number;
+  readonly taskId: string;
+}
+
+export interface WorkRenewRequest {
+  readonly agentId: string;
+  readonly epoch: number;
+  readonly nowMs: number;
+  readonly taskId: string;
+  readonly ttlMs?: number;
+}
+
+export interface WorkCompleteRequest {
+  readonly agentId: string;
+  readonly epoch: number;
+  readonly taskId: string;
+}
+
+export interface WorkFrictionInput {
+  readonly agentId: string;
+  readonly category: string;
+  readonly id: string;
+  readonly source: "agent" | "human";
+  readonly summary: string;
+  readonly turn: number;
+}
+
+export interface WorkTelemetryInput {
+  readonly afi: number;
+  readonly agentId: string;
+  readonly costUsd: number;
+  readonly hfi: number;
+  readonly magnitude: string;
+  readonly passed: boolean;
+  readonly runId: string;
+  readonly tokens: number;
+  readonly turns: number;
+}
+
+export interface WorkMergeItemInput {
+  readonly baseSha: string;
+  readonly branch: string;
+  readonly epoch: number;
+  readonly headSha: string;
+  readonly id: string;
+  readonly status?: "bisected" | "merged" | "queued" | "rejected" | "testing";
+}
+
+export const DEFAULT_LEASE_TTL_MS: number = 300_000;
+
+/** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
+export const nextLeaseEpoch = (currentEpoch: number): number =>
+  currentEpoch < 0 ? 1 : (currentEpoch + 1);
+
+/** Returns true when a lease expires_at timestamp is at or behind the current clock nowMs. */
+export const isLeaseExpired = (expiresAtMs: number, nowMs: number): boolean =>
+  expiresAtMs <= nowMs;
+
+/** Computes a strictly future lease expiry timestamp from nowMs and a positive TTL. */
+export const computeLeaseExpiry = (nowMs: number, ttlMs: number): number =>
+  nowMs + (ttlMs > 1 ? ttlMs : 1);
+
+/** Two lock modes conflict iff at least one is a write lock. */
+export const scopeModesConflict = (modeA: string, modeB: string): boolean =>
+  (modeA === "write") || (modeB === "write");
+
+const normalizeScopePath = (raw: string): string => {
+  let p = (raw.trim()).replaceAll("\\", "/");
+  while (p.startsWith("./")) {
+    p = p.slice(2);
+  }
+  while ((p.length > 1) && p.endsWith("/")) {
+    p = p.slice(0, -1);
+  }
+  return p;
+};
+
+/** Returns true iff two repository path prefixes match or one is an ancestor directory of the other. */
+export const pathsOverlap = (pathA: string, pathB: string): boolean => {
+  const a = normalizeScopePath(pathA);
+  const b = normalizeScopePath(pathB);
+  if ((a.length === 0) || (b.length === 0)) {
+    return false;
+  }
+  if ((a === b) || (a === ".") || (b === ".") || (a === "/") || (b === "/")) {
+    return true;
+  }
+  return a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+};
+
+/** Returns true iff any scope lock in locksA conflicts with any scope lock in locksB. */
+export const scopesConflict = (locksA: readonly WorkScopeLockInput[], locksB: readonly WorkScopeLockInput[]): boolean => {
+  for (const la of locksA) {
+    for (const lb of locksB) {
+      if (scopeModesConflict(la.mode, lb.mode) && pathsOverlap(la.pathPrefix, lb.pathPrefix)) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+const qStr = (s: string): readonly ["quote", string] =>
+  ["quote", s];
+
+const queryRows = async (session: LionRuntimeSession, program: unknown): Promise<readonly Record<string, unknown>[]> => {
+  const res = await Effect.runPromise(session.evalReadOnly(program));
+  return (res.value ?? []) as readonly Record<string, unknown>[];
+};
+
+/** Enqueues an open work/task and optional work/blocks dependency edges (validated against graph/cycles). */
+export const enqueueWorkTask = async (session: LionRuntimeSession, task: WorkTaskInput): Promise<number> => {
+  const atoms: unknown[] = [["work/task", qStr(task.id), qStr(task.title), qStr(task.magnitude), qStr("open"), (task.createdAtMs ?? Date.now())]];
+  for (const blocker of task.blockedBy ?? []) {
+    atoms.push(["work/blocks", qStr(blocker), qStr(task.id)]);
+  }
+  const res = await Effect.runPromise(session.commit(["fact", ...(atoms)]));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Advances the conductor work/clock anchor so expired leases automatically become claimable. */
+export const advanceWorkClock = async (session: LionRuntimeSession, nowMs: number): Promise<number> => {
+  const res = await Effect.runPromise(session.commit(["fact", ["work/clock", qStr("now"), nowMs]]));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Returns all currently claimable unblocked tasks without an active lease, sorted by taskId. */
+export const queryClaimableWork = async (session: LionRuntimeSession): Promise<readonly WorkClaimableTask[]> => {
+  const rows = await queryRows(session, ["query", ["work/claimable", "?id", "?title", "?mag"]]);
+  const out: WorkClaimableTask[] = [];
+  for (const row of rows) {
+    out.push({ "magnitude": String((row.mag ?? "")), "taskId": String((row.id ?? "")), "title": String((row.title ?? "")) });
+  }
+  out.sort(((a, b) => a.taskId.localeCompare(b.taskId)));
+  return out;
+};
+
+/** Atomically claims an open or lease-expired task with OCC fencing, strictly increasing epoch, TTL lease, and disjoint scope locks. */
+export const claimWorkTask = async (session: LionRuntimeSession, req: WorkClaimRequest): Promise<WorkLeaseReceipt> => {
+  const baseRev = session.revision;
+  const taskRows = await queryRows(session, ["query", ["work/task", qStr(req.taskId), "?title", "?mag", "?status", "?created"]]);
+  const taskRow = taskRows[0];
+  if (taskRow === undefined) {
+    throw new Error(`Unknown work/task: ${req.taskId}`);
+  }
+  const status = String((taskRow.status ?? ""));
+  if ((status !== "open") && (status !== "claimed")) {
+    throw new Error(`Task ${req.taskId} is not claimable (status=${status})`);
+  }
+  const blockedRows = await queryRows(session, ["query", ["work/blocked", qStr(req.taskId)]]);
+  if (blockedRows.length > 0) {
+    throw new Error(`Task ${req.taskId} is blocked by unfinished dependencies`);
+  }
+  const leaseRows = await queryRows(session, ["query", ["work/lease", qStr(req.taskId), "?agent", "?epoch", "?expires"]]);
+  const prevLease = leaseRows[0];
+  let prevEpoch = 0;
+  if (prevLease !== undefined) {
+    {
+      const prevAgent = String((prevLease.agent ?? ""));
+      const prevExpires = Number((prevLease.expires ?? 0));
+      prevEpoch = Number((prevLease.epoch ?? 0));
+      if (!(isLeaseExpired(prevExpires, req.nowMs)) && (prevAgent !== req.agentId)) {
+        throw new Error(`Task ${req.taskId} is actively leased by ${prevAgent} at epoch ${prevEpoch}`);
+      }
+    }
+  }
+  const epoch = nextLeaseEpoch(prevEpoch);
+  const expiresAtMs = computeLeaseExpiry(req.nowMs, (req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
+  const oldLocks = await queryRows(session, ["query", ["work/scope_lock", qStr(req.taskId), "?agent", "?prefix", "?mode"]]);
+  const forms: unknown[] = [];
+  for (const oldLock of oldLocks) {
+    forms.push(["retract", ["work/scope_lock", qStr(req.taskId), qStr(String((oldLock.agent ?? ""))), qStr(String((oldLock.prefix ?? ""))), qStr(String((oldLock.mode ?? "")))]]);
+  }
+  const facts: unknown[] = [["work/task", qStr(req.taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("claimed"), Number((taskRow.created ?? 0))], ["work/lease", qStr(req.taskId), qStr(req.agentId), epoch, expiresAtMs]];
+  for (const lock of req.scopeLocks ?? []) {
+    facts.push(["work/scope_lock", qStr(req.taskId), qStr(req.agentId), qStr(normalizeScopePath(lock.pathPrefix)), qStr(lock.mode)]);
+  }
+  forms.push(["fact", ...(facts)]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  return { "agentId": req.agentId, epoch, expiresAtMs, "revision": Number((res.revision ?? session.revision)), "taskId": req.taskId };
+};
+
+const assertActiveLeaseOwner = async (session: LionRuntimeSession, taskId: string, agentId: string, epoch: number): Promise<void> => {
+  const rows = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?epoch", "?_"]]);
+  const row = rows[0];
+  if ((row === undefined) || (String((row.agent ?? "")) !== agentId) || (Number((row.epoch ?? -1)) !== epoch)) {
+    throw new Error(`Stale lease fence for task ${taskId}: agent ${agentId} at epoch ${epoch} is not the active owner`);
+  }
+};
+
+/** Extends TTL for the active owner at the same fencing epoch; fails closed on stale zombie epochs. */
+export const renewWorkLease = async (session: LionRuntimeSession, req: WorkRenewRequest): Promise<WorkLeaseReceipt> => {
+  const baseRev = session.revision;
+  await assertActiveLeaseOwner(session, req.taskId, req.agentId, req.epoch);
+  const expiresAtMs = computeLeaseExpiry(req.nowMs, (req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
+  const res = await Effect.runPromise(session.commit(["fact", ["work/lease", qStr(req.taskId), qStr(req.agentId), req.epoch, expiresAtMs]], { "expectedRevision": baseRev }));
+  return { "agentId": req.agentId, "epoch": req.epoch, expiresAtMs, "revision": Number((res.revision ?? session.revision)), "taskId": req.taskId };
+};
+
+const transitionOwnedTask = async (session: LionRuntimeSession, req: WorkCompleteRequest, nextStatus: string, expireLease: boolean): Promise<number> => {
+  const baseRev = session.revision;
+  await assertActiveLeaseOwner(session, req.taskId, req.agentId, req.epoch);
+  const taskRows = await queryRows(session, ["query", ["work/task", qStr(req.taskId), "?title", "?mag", "?_", "?created"]]);
+  const taskRow = taskRows[0];
+  if (taskRow === undefined) {
+    throw new Error(`Unknown work/task: ${req.taskId}`);
+  }
+  const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(req.taskId), "?agent", "?prefix", "?mode"]]);
+  const forms: unknown[] = [];
+  for (const lock of locks) {
+    forms.push(["retract", ["work/scope_lock", qStr(req.taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
+  }
+  const facts: unknown[] = [["work/task", qStr(req.taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextStatus), Number((taskRow.created ?? 0))]];
+  if (expireLease) {
+    facts.push(["work/lease", qStr(req.taskId), qStr(req.agentId), req.epoch, 0]);
+  }
+  forms.push(["fact", ...(facts)]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Fenced task completion: marks work/task done and retracts its work/scope_lock facts. */
+export const completeWorkTask = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>
+  transitionOwnedTask(session, req, "done", false);
+
+/** Fenced lease release: reopens work/task, expires lease while preserving monotonic epoch, and retracts work/scope_lock facts. */
+export const releaseWorkLease = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>
+  transitionOwnedTask(session, req, "open", true);
+
+/** Appends a work/friction_event fact for AFI/HFI procedure tracking. */
+export const recordWorkFriction = async (session: LionRuntimeSession, event: WorkFrictionInput): Promise<number> => {
+  const res = await Effect.runPromise(session.commit(["fact", ["work/friction_event", qStr(event.id), qStr(event.agentId), qStr(event.source), qStr(event.category), qStr(event.summary), event.turn]]));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Records a per-run work/telemetry fact for GEPA procedure evaluation. */
+export const recordWorkTelemetry = async (session: LionRuntimeSession, telemetry: WorkTelemetryInput): Promise<number> => {
+  const res = await Effect.runPromise(session.commit(["fact", ["work/telemetry", qStr(telemetry.runId), qStr(telemetry.agentId), qStr(telemetry.magnitude), telemetry.turns, telemetry.tokens, telemetry.costUsd, telemetry.afi, telemetry.hfi, telemetry.passed]]));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Records or updates a fenced work/merge_item in the Unified Project Database. */
+export const enqueueMergeItem = async (session: LionRuntimeSession, item: WorkMergeItemInput): Promise<number> => {
+  const res = await Effect.runPromise(session.commit(["fact", ["work/merge_item", qStr(item.id), qStr(item.branch), qStr(item.baseSha), qStr(item.headSha), item.epoch, qStr((item.status ?? "queued"))]]));
+  return Number((res.revision ?? session.revision));
+};

@@ -14,13 +14,16 @@
  * Set `LION_HISTORY_NO_CACHE=1` to bypass both caches.
  */
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
+  renameSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -32,7 +35,12 @@ import {
 import { localDay, ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
-import { extractStaticRepoCalls, globBaseDir, REPO_PATH_OPS } from "./repo.ts";
+import {
+  extractStaticRepoCalls,
+  globBaseDir,
+  REPO_PATH_OPS,
+  resolveLocalTsClosure,
+} from "./repo.ts";
 
 const RESEARCH = "history/research";
 
@@ -102,6 +110,14 @@ export const probeInputPaths = (
     }
     if (CACHE_READ_OPS.has(call.op)) {
       paths.add(call.arg);
+      if (
+        repository !== undefined &&
+        (call.op === "repo/read-closure" || call.op === "repo/exports")
+      ) {
+        for (const dep of resolveLocalTsClosure(repository, call.arg)) {
+          paths.add(dep);
+        }
+      }
     }
   }
   return [...paths].sort();
@@ -212,14 +228,53 @@ interface ProbeCacheFile {
   readonly version: number;
 }
 
+const SHARED_CACHE_SUBDIR = "lion-history-cache";
+
 const cacheDirOf = (repository: string, folder: string = RESEARCH) =>
   join(repository, folder, ".cache");
 
-export const readProbeCache = (
+/**
+ * Resolves the shared cross-worktree history cache directory under git's common
+ * dir (`<git-common-dir>/lion-history-cache`), strictly when using the default
+ * `history/research` folder inside a git repository so isolated test folders
+ * never touch shared repository caches.
+ */
+export const sharedHistoryCacheDir = (
   repository: string,
   folder: string = RESEARCH
-): Record<string, CachedProbeEntry> => {
-  const file = join(cacheDirOf(repository, folder), "probes.json");
+): string | undefined => {
+  if (folder !== RESEARCH) {
+    return undefined;
+  }
+  const common = runGit(repository, ["rev-parse", "--git-common-dir"])?.trim();
+  if (!common) {
+    return undefined;
+  }
+  const resolved = resolve(repository, common);
+  const canonical = existsSync(resolved) ? realpathSync(resolved) : resolved;
+  return join(canonical, SHARED_CACHE_SUBDIR);
+};
+
+const writeFileAtomic = (file: string, content: string): void => {
+  const dir = resolve(file, "..");
+  mkdirSync(dir, { recursive: true });
+  const tmp = `${file}.tmp.${process.pid}.${randomBytes(6).toString("hex")}`;
+  try {
+    writeFileSync(tmp, content);
+    renameSync(tmp, file);
+  } catch (error) {
+    try {
+      if (existsSync(tmp)) {
+        unlinkSync(tmp);
+      }
+    } catch {
+      // ignore cleanup error
+    }
+    throw error;
+  }
+};
+
+const readProbeCacheFile = (file: string): Record<string, CachedProbeEntry> => {
   if (!existsSync(file)) {
     return {};
   }
@@ -235,15 +290,42 @@ export const readProbeCache = (
   }
 };
 
+export const readProbeCache = (
+  repository: string,
+  folder: string = RESEARCH
+): Record<string, CachedProbeEntry> => {
+  const local = readProbeCacheFile(
+    join(cacheDirOf(repository, folder), "probes.json")
+  );
+  const sharedDir = sharedHistoryCacheDir(repository, folder);
+  if (sharedDir === undefined) {
+    return local;
+  }
+  const shared = readProbeCacheFile(join(sharedDir, "probes.json"));
+  return { ...shared, ...local };
+};
+
 export const writeProbeCache = (
   repository: string,
   entries: Record<string, CachedProbeEntry>,
   folder: string = RESEARCH
 ): void => {
-  const dir = cacheDirOf(repository, folder);
-  mkdirSync(dir, { recursive: true });
+  const localFile = join(cacheDirOf(repository, folder), "probes.json");
   const payload: ProbeCacheFile = { entries, version: CACHE_VERSION };
-  writeFileSync(join(dir, "probes.json"), `${JSON.stringify(payload)}\n`);
+  writeFileAtomic(localFile, `${JSON.stringify(payload)}\n`);
+  const sharedDir = sharedHistoryCacheDir(repository, folder);
+  if (sharedDir !== undefined) {
+    try {
+      const sharedFile = join(sharedDir, "probes.json");
+      const merged: ProbeCacheFile = {
+        entries: { ...readProbeCacheFile(sharedFile), ...entries },
+        version: CACHE_VERSION,
+      };
+      writeFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
+    } catch {
+      // Best-effort shared cache sync; local cache already persisted.
+    }
+  }
 };
 
 const runGit = (
@@ -388,11 +470,7 @@ export interface CachedHistoryReport {
   readonly writeText: string;
 }
 
-export const readReportCache = (
-  repository: string,
-  folder: string = RESEARCH
-): CachedHistoryReport | undefined => {
-  const file = join(cacheDirOf(repository, folder), "report.json");
+const readReportCacheFile = (file: string): CachedHistoryReport | undefined => {
   if (!existsSync(file)) {
     return undefined;
   }
@@ -411,15 +489,41 @@ export const readReportCache = (
   }
 };
 
+export const readReportCache = (
+  repository: string,
+  folder: string = RESEARCH
+): CachedHistoryReport | undefined => {
+  const local = readReportCacheFile(
+    join(cacheDirOf(repository, folder), "report.json")
+  );
+  if (local !== undefined) {
+    return local;
+  }
+  const sharedDir = sharedHistoryCacheDir(repository, folder);
+  return sharedDir === undefined
+    ? undefined
+    : readReportCacheFile(join(sharedDir, "report.json"));
+};
+
 export const writeReportCache = (
   repository: string,
   entry: Omit<CachedHistoryReport, "version">,
   folder: string = RESEARCH
 ): void => {
-  const dir = cacheDirOf(repository, folder);
-  mkdirSync(dir, { recursive: true });
   const payload: CachedHistoryReport = { ...entry, version: CACHE_VERSION };
-  writeFileSync(join(dir, "report.json"), `${JSON.stringify(payload)}\n`);
+  const serialized = `${JSON.stringify(payload)}\n`;
+  writeFileAtomic(
+    join(cacheDirOf(repository, folder), "report.json"),
+    serialized
+  );
+  const sharedDir = sharedHistoryCacheDir(repository, folder);
+  if (sharedDir !== undefined) {
+    try {
+      writeFileAtomic(join(sharedDir, "report.json"), serialized);
+    } catch {
+      // Best-effort shared cache sync.
+    }
+  }
 };
 
 /**
@@ -474,11 +578,7 @@ export const historyQueryFingerprint = (
   return hash.digest("hex");
 };
 
-export const readQueryCache = (
-  repository: string,
-  folder: string = RESEARCH
-): Record<string, CachedQueryEntry> => {
-  const file = join(cacheDirOf(repository, folder), "queries.json");
+const readQueryCacheFile = (file: string): Record<string, CachedQueryEntry> => {
   if (!existsSync(file)) {
     return {};
   }
@@ -494,13 +594,44 @@ export const readQueryCache = (
   }
 };
 
+export const readQueryCache = (
+  repository: string,
+  folder: string = RESEARCH
+): Record<string, CachedQueryEntry> => {
+  const local = readQueryCacheFile(
+    join(cacheDirOf(repository, folder), "queries.json")
+  );
+  const sharedDir = sharedHistoryCacheDir(repository, folder);
+  if (sharedDir === undefined) {
+    return local;
+  }
+  return {
+    ...readQueryCacheFile(join(sharedDir, "queries.json")),
+    ...local,
+  };
+};
+
 export const writeQueryCache = (
   repository: string,
   entries: Record<string, CachedQueryEntry>,
   folder: string = RESEARCH
 ): void => {
-  const dir = cacheDirOf(repository, folder);
-  mkdirSync(dir, { recursive: true });
   const payload: QueryCacheFile = { entries, version: CACHE_VERSION };
-  writeFileSync(join(dir, "queries.json"), `${JSON.stringify(payload)}\n`);
+  writeFileAtomic(
+    join(cacheDirOf(repository, folder), "queries.json"),
+    `${JSON.stringify(payload)}\n`
+  );
+  const sharedDir = sharedHistoryCacheDir(repository, folder);
+  if (sharedDir !== undefined) {
+    try {
+      const sharedFile = join(sharedDir, "queries.json");
+      const merged: QueryCacheFile = {
+        entries: { ...readQueryCacheFile(sharedFile), ...entries },
+        version: CACHE_VERSION,
+      };
+      writeFileAtomic(sharedFile, `${JSON.stringify(merged)}\n`);
+    } catch {
+      // Best-effort shared cache sync.
+    }
+  }
 };

@@ -33,6 +33,7 @@ import { buildSpecTargetManifest } from "../spec-manifest.ts";
 
 const HINT_FORM_RE = /\["([^"]+)"/g;
 const CORE_HINT_FORMS = new Set([
+  "!=",
   ".call",
   "=",
   "and",

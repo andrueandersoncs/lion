@@ -12,7 +12,12 @@ import { join } from "node:path";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 const STRICT_BOOLEAN_OPS = new Set(["boolean/and", "boolean/or"]);
-const STRICT_READ_OPS = new Set(["repo/read", "repo/json", "repo/exports"]);
+const STRICT_READ_OPS = new Set([
+  "repo/read",
+  "repo/read-closure",
+  "repo/json",
+  "repo/exports",
+]);
 const STRICT_GUARD_OPS = new Set([
   "repo/files",
   "array/length",

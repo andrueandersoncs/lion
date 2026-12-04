@@ -16,6 +16,7 @@
  *   non-escalating delegation when creating child keys.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import type http from "node:http";
 import {
   defaultTagForCode as defaultTagForCodeKernel,
   effectiveRetryable,
@@ -637,3 +638,67 @@ export class ApiKeyRegistry {
     return { ok: true, record: matched };
   }
 }
+
+/** Reads an HTTP request body while enforcing a strict byte-length admission ceiling. */
+export const readBody = (
+  req: http.IncomingMessage,
+  maxBodyBytes: number
+): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const contentLengthHeader = req.headers["content-length"];
+    if (typeof contentLengthHeader === "string") {
+      const declared = Number(contentLengthHeader);
+      if (Number.isFinite(declared) && declared > maxBodyBytes) {
+        req.resume();
+        reject(
+          new ApiError({
+            code: "payload_too_large",
+            details: { contentLength: declared, maxBodyBytes },
+            message: `Request body (${declared} bytes) exceeds maxBodyBytes (${maxBodyBytes}).`,
+          })
+        );
+        return;
+      }
+    }
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    let rejected = false;
+    req.on("data", (chunk: Buffer) => {
+      if (rejected) {
+        return;
+      }
+      totalBytes += chunk.byteLength;
+      if (totalBytes > maxBodyBytes) {
+        rejected = true;
+        req.resume();
+        reject(
+          new ApiError({
+            code: "payload_too_large",
+            details: { maxBodyBytes, receivedBytes: totalBytes },
+            message: `Request body exceeds maxBodyBytes (${maxBodyBytes}).`,
+          })
+        );
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (!rejected) {
+        resolve(Buffer.concat(chunks).toString("utf8"));
+      }
+    });
+    req.on("error", (err) => {
+      if (!rejected) {
+        reject(err);
+      }
+    });
+  });
+
+/** Reads an optional JSON object body under `maxBodyBytes`, returning `{}` for empty payloads. */
+export const readOptionalJson = async (
+  req: http.IncomingMessage,
+  maxBodyBytes: number
+): Promise<Record<string, unknown>> => {
+  const raw = (await readBody(req, maxBodyBytes)).trim();
+  return raw === "" ? {} : (JSON.parse(raw) as Record<string, unknown>);
+};

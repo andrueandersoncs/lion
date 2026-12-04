@@ -13,6 +13,7 @@ import {
 } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  buildRexCallbackProgram,
   createOsc7501Reporter,
   createOsc7577Reporter,
   openInRexBrowser,
@@ -411,8 +412,9 @@ const proxyTypesafeRequest = async (
       headers.set("Content-Type", req.headers["content-type"]);
     }
     const upstream = await fetch(`https://api.typesafe.ai/${routePath}`, {
-      body:
-        method === "POST" ? Buffer.concat(chunks).toString("utf8") : undefined,
+      ...(method === "POST"
+        ? { body: Buffer.concat(chunks).toString("utf8") }
+        : {}),
       headers,
       method,
     });
@@ -600,4 +602,25 @@ export const reportServeOsc = (
       process.cwd()
     );
   }
+};
+
+/** Builds a commit-ready Lion program for `POST /rex/callback` payloads. */
+export const buildRexCallbackCommit = (
+  requestId: string,
+  body: Readonly<Record<string, unknown>>
+): unknown => {
+  const blockId =
+    typeof body.block_id === "string" && body.block_id.length > 0
+      ? body.block_id
+      : (process.env.REX_BLOCK ?? "");
+  return buildRexCallbackProgram(
+    `cb-${requestId}`,
+    typeof body.session_id === "string" ? body.session_id : "",
+    blockId,
+    typeof body.source === "string" && body.source.length > 0
+      ? body.source
+      : "ui",
+    JSON.stringify(body.payload ?? {}),
+    Date.now()
+  );
 };

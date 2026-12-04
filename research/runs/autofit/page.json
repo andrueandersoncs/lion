@@ -1,0 +1,257 @@
+{
+  "title": "PriorLabs/autofit Evaluated in the Context of Lion",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "architectural mechanism", "architectural mechanisms"],
+    " from PriorLabs/autofit (v0.1.1 @ 3273d235) against Lion: live MCP probes find ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp tools with additionalProperties false"}, "?n"]]]],
+    " of ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp total tools"}, "?n"]]]],
+    " Lion MCP tools forbid unknown arguments (a typo arg branch_name on lion_commit silently leaked ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp typo commit rows leaked onto main"}, "?n"]]]],
+    " row onto main), and pretty-printed JSON wastes ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp inspect saved bytes per call"}, "?n"]]]],
+    " bytes per lion_inspect call (",
+    ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "strict MCP extra-argument prohibition with compact JSON output and agent_text data framing", "measure": "lion_inspect byte savings percent from compact JSON", "bound": "exact", "unit": "percent"}, "?p"]]]],
+    "% savings, bounding twenty to one hundred calls to ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp waste min bytes 20 calls"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp waste max bytes 100 calls"}, "?n"]]]],
+    " bytes). All ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf hitl valid proofs count"}, "?n"]]]],
+    " formal HITL safety and ready<->busy refinement proofs pass with proof/valid? = true. The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "autofit"]], ["to_build", "?c"]]]], "Stage-1 outer-package adoption", "Stage-1 outer-package adoptions"],
+    " (zero @lionlang/core changes; unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "autofit"]], ["unexamined_adoption", "?c"]]]]],
+    ") while deferring cloudpickle and ambient-env bash for breaking composability and rejecting TabPFN-in-core for conflicting with evaluates entirely in memory."
+  ],
+  "names": {
+    "declarative-hitl-gate-and-signed-steering": "Declarative HITL pause/approval gate, cryptographic steering nonce & event-driven wait (@lionlang/agent)",
+    "strict-mcp-args-compact-wire-and-framing": "Strict MCP unknown-arg rejection, compact JSON wire output & untrusted-data framing (@lionlang/cli)",
+    "content-addressed-eval-comparability-and-invariance": "Content-addressed cv_key comparability, preflight sanity/invariance & based_on diffs (@lionlang/metrics)",
+    "fact-grounded-prose-verifier-and-fallback": "Post-generation number/sign/judging-word report verifier with template fallback (skills & metrics)",
+    "scenario-spec-qa-and-deterministic-llm-doubles": "Stable-ID scenario-spec QA diff reporter & deterministic fake-LLM CI doubles (@lionlang/metrics & agent)",
+    "secret-redacted-diagnostic-bundle-export": "Local-only 0600 diagnostic bundle exporter with multi-pass secret & path scrubbing (@lionlang/agent & cli)",
+    "isolated-judge-and-scrubbed-exec": "Frozen published CLI experiment judge & env-scrubbed stdin-closed shell-exec (already in Lion)",
+    "cloudpickle-code-carrying-artifacts": "Cloudpickle code-carrying pipeline serialization (deferred: breaks composability)",
+    "ambient-env-unsandboxed-agent-loop": "Ambient-environment dontAsk agent subprocess (deferred: breaks composability)",
+    "external-tabpfn-api-in-core": "TabPFN cloud API & pandas/sklearn runtime inside @lionlang/core (rejected: conflicts with in-memory guarantee)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "autofit"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "MCP lion_inspect whitespace savings",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?p", ["stated", {"result": "strict MCP extra-argument prohibition with compact JSON output and agent_text data framing", "measure": "lion_inspect byte savings percent from compact JSON", "bound": "exact", "unit": "percent"}, "?p"]]]],
+                "%"
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp inspect saved bytes per call"}, "?n"]]]],
+                " bytes saved per call (",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp inspect pretty bytes"}, "?n"]]]],
+                " pretty vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp inspect compact bytes"}, "?n"]]]],
+                " compact)"
+              ]
+            },
+            {
+              "label": "MCP tools enforcing additionalProperties: false",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp tools with additionalProperties false"}, "?n"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp total tools"}, "?n"]]]]
+              ],
+              "note": [
+                "string/concat",
+                "Typo branch_name leaked ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf lion mcp typo commit rows leaked onto main"}, "?n"]]]],
+                " row silently onto main"
+              ]
+            },
+            {
+              "label": "Kernel-checked HITL proofs passed",
+              "value": ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "plaf hitl valid proofs count"}, "?n"]]]],
+              "note": "Pause safety, approval safety, steering-nonce safety & ready<->busy refinement (all proof/valid? = true)"
+            },
+            {
+              "label": "Stage-1 outer-package adoptions",
+              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "autofit"]], ["to_build", "?c"]]]]],
+              "note": [
+                "string/concat",
+                "Zero @lionlang/core bloat; unexamined adoptions: ",
+                ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "autofit"]], ["unexamined_adoption", "?c"]]]]]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All PriorLabs/autofit mechanisms weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "autofit"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Recommended Stage-1 adoptions (zero @lionlang/core changes)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "autofit"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?global_rank"]
+            ],
+            { "order": ["stage", "global_rank", "candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "plaf-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Typed caveats and tradeoff classes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "autofit"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?_"]
+            ],
+            { "order": ["candidate", "kind", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required mitigations and gates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "autofit"]],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect one candidate's verdict, caveats, and Lion alternative",
+          "choose": {
+            "candidate": {
+              "label": "Candidate",
+              "options": ["ours"]
+            }
+          },
+          "example": { "candidate": "declarative-hitl-gate-and-signed-steering" },
+          "answer": [
+            "lambda",
+            ["candidate"],
+            [
+              "string/concat",
+              "Verdict: ",
+              ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
+              ". Caveats recorded: ",
+              ["words/count", ["array/length", ["find", "?f", ["typed_caveat", "candidate", "?f", "?_", "?_", "?_"]]], ["quote", "caveat"], "caveats"],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["candidate"],
+            [
+              "query",
+              [
+                "or",
+                ["and", ["typed_caveat", "candidate", "?item", "?kind", "?scope", "?_"], ["=", "?role", ["quote", "caveat"]]],
+                ["and", ["needs_gate", "candidate", "?item", "?kind"], ["=", "?scope", ["quote", "gate"]], ["=", "?role", ["quote", "mitigation"]]],
+                ["and", ["alternative_in_lion", "candidate", "?item"], ["=", "?kind", ["quote", "lion_alternative"]], ["=", "?scope", ["quote", "builtin"]], ["=", "?role", ["quote", "alternative"]]]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assumptions & corroboration",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by evidence",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "plaf-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independently corroborated findings (2+ publishers)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["corroborated", "?question", "?value"],
+              ["backing", "?question", "?value", "?publishers"],
+              ["answer", "?question", "?value", "?statement"],
+              ["string/startsWith", "?statement", ["quote", "plaf-"]]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [{ "type": "trust" }]
+    },
+    {
+      "name": "Sources",
+      "blocks": [{ "type": "sources" }]
+    }
+  ]
+}

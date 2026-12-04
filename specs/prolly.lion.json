@@ -8122,7 +8122,7 @@
     },
     {
       "name": "loadDatabaseFromProlly",
-      "doc": "Reconstructs a `LogicDatabase` from a Prolly checkpoint root. When no invariants require eager validation, attaches demand-paged `LazyProllySpine` handles so open performs zero fact-block reads.",
+      "doc": "Reconstructs a `LogicDatabase` from a Prolly checkpoint root, attaching demand-paged `LazyProllySpine` handles for every relation (including databases with schemas/invariants) so open performs zero fact-block reads while keeping invariants enforced on writes.",
       "runtimeOnly": true,
       "params": [
         [
@@ -8246,9 +8246,68 @@
           ]
         ],
         [
+          "define",
+          "database",
+          [
+            "yield*",
+            [
+              "loadDatabase",
+              [
+                "array/make",
+                "begin",
+                [
+                  "spread",
+                  "prelude"
+                ]
+              ],
+              "environment"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          [
+            "name",
+            "rel"
+          ],
+          [
+            ".",
+            "database",
+            "relations"
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "database",
+              "spines"
+            ],
+            "set",
+            "name",
+            [
+              "new",
+              "LazyProllySpine",
+              "root",
+              "cachedStore",
+              "name",
+              [
+                ".",
+                [
+                  ".",
+                  "rel",
+                  "columns"
+                ],
+                "length"
+              ],
+              "database",
+              "environment"
+            ]
+          ]
+        ],
+        [
           "if",
           [
-            "=",
+            "number/greaterThan",
             [
               ".",
               "invariants",
@@ -8259,177 +8318,66 @@
           [
             "block",
             [
-              "define",
+              "set-prop!",
               "database",
+              "restoringSnapshot",
+              true
+            ],
+            [
+              "yield*",
               [
-                "yield*",
+                ".call",
                 [
-                  "loadDatabase",
+                  "run",
                   [
                     "array/make",
                     "begin",
                     [
                       "spread",
-                      "prelude"
+                      "invariants"
                     ]
                   ],
-                  "environment"
-                ]
-              ]
-            ],
-            [
-              "for-of",
-              [
-                "name",
-                "rel"
-              ],
-              [
-                ".",
-                "database",
-                "relations"
-              ],
-              [
-                ".call",
-                [
-                  ".",
-                  "database",
-                  "spines"
+                  "environment",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "database",
+                      "database"
+                    ]
+                  ]
                 ],
-                "set",
-                "name",
+                "pipe",
                 [
-                  "new",
-                  "LazyProllySpine",
-                  "root",
-                  "cachedStore",
-                  "name",
+                  ".call",
+                  "Effect",
+                  "ensuring",
                   [
-                    ".",
+                    ".call",
+                    "Effect",
+                    "sync",
                     [
-                      ".",
-                      "rel",
-                      "columns"
-                    ],
-                    "length"
-                  ],
-                  "database",
-                  "environment"
-                ]
-              ]
-            ],
-            [
-              "return",
-              "database"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "factEntries",
-          [
-            "yield*",
-            [
-              "scanProllyRange",
-              "root",
-              "cachedStore",
-              {
-                "prefix": "4:fact:"
-              }
-            ]
-          ]
-        ],
-        [
-          "define",
-          "facts",
-          [
-            "array/make"
-          ],
-          "unknown[]"
-        ],
-        [
-          "for-of",
-          "entry",
-          "factEntries",
-          [
-            ".call",
-            "facts",
-            "push",
-            [
-              "yield*",
-              [
-                "decodeProllyEntry",
-                "entry"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "forms",
-          [
-            "array/make",
-            [
-              "spread",
-              "prelude"
-            ],
-            [
-              "spread",
-              [
-                "cond",
-                [
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "facts",
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "array/make",
-                      "fact",
+                      "lambda",
+                      [],
                       [
-                        "spread",
-                        "facts"
+                        "begin",
+                        [
+                          "set-prop!",
+                          "database",
+                          "restoringSnapshot",
+                          false
+                        ]
                       ]
                     ]
                   ]
-                ],
-                [
-                  "else",
-                  [
-                    "array/make"
-                  ]
                 ]
               ]
-            ],
-            [
-              "spread",
-              "invariants"
             ]
-          ],
-          "unknown[]"
+          ]
         ],
         [
           "return",
-          [
-            "yield*",
-            [
-              "loadDatabase",
-              [
-                "array/make",
-                "begin",
-                [
-                  "spread",
-                  "forms"
-                ]
-              ],
-              "environment"
-            ]
-          ]
+          "database"
         ]
       ]
     },
