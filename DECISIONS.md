@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 515 questions have been decided, 281 records explain them, and of what the records assert, 1475 hold when Lion is run, 0 are broken, 687 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 516 questions have been decided, 282 records explain them, and of what the records assert, 1481 hold when Lion is run, 0 are broken, 688 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -521,6 +521,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`nonstop-research-stage1`](#nonstop-research-stage1) | `five-stage1-outer-package-nonstop-research-foundations` | [Implement Stage-1 nonstop autonomous research foundations across outer packages](#nonstop-research-stage1) |
 | 2026-12-04 | [`nonstop-research-stage2`](#nonstop-research-stage2) | `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` | [Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner](#nonstop-research-stage2) |
+| 2026-12-04 | [`nonstop-research-stage3`](#nonstop-research-stage3) | `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` | [Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding](#nonstop-research-stage3) |
 
 <a id="program-representation"></a>
 
@@ -12379,3 +12380,38 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage2.json`.
 - Holds when Lion is run: `level-isolated-channel-yield-calibration` is `supported`. "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools"
 - Holds when Lion is run: rule `branch-isolated-scheduled-runner-and-digest-rule` holds. "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval"
 - Holds when Lion is run: `branch-isolated-scheduled-runner-and-digest` is `supported`. "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval"
+
+<a id="nonstop-research-stage3"></a>
+
+## nonstop-research-stage3
+
+Now: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding`.
+
+- 2026-12-04 `nonstop-research-stage3`: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` over `manual-spend-flags-and-unbounded-inline-viewer`, `stage3-ledger-and-harvesters-in-core`: "implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes" (`nonstop-research-stage3.json`)
+
+<a id="nonstop-research-stage3"></a>
+
+### Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding
+
+Recorded 2026-12-04 in `history/notes/nonstop-research-stage3.json`.
+
+**Context.** After merging Stage 1 and Stage 2 into main and executing the first live interactive harvest and L5 ux_pattern pilot (research/auto/20261204-moldable-ux), we observed GitHub Search HTTP 422 on topic: OR syntax, broad OpenAlex CS noise, and the need for persistent spend/promotion ledgers and viewer sharding ahead of recurring scheduled automations.
+
+**Decision.** We will implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes: @lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles; @lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching; and @lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale.
+
+**Consequences.** Completes Stage-3 operational hardening for unattended nonstop research with zero @lionlang/core changes: budget/yield governance self-enforces via atomic ledgers, discovery adds Semantic Scholar recommendations and OpenAlex snowballing while fixing GitHub Search HTTP 422, and docs/research.html has verified threshold-gated run sharding ready before scale exceeds 60 runs.
+
+**Alternatives considered.**
+
+- Keep spend tracking as manual CLI flags, skip citation snowballing, and continue inlining every research run document unconditionally into docs/research.html. Unattended schedules cannot enforce daily/weekly budget ceilings or yield circuit-breaking without a persistent atomic spend/triage ledger; skipping Semantic Scholar recommendations and OpenAlex snowballing misses bidirectional literature discovery; and unconditionally inlining all run_doc payloads grows docs/research.html linearly to 10-50 MB across 200-1,000 nonstop runs.
+- Store spend ledgers or citation harvesters inside @lionlang/core. Violates Lion's evaluates entirely in memory guarantee and core complexity budget; all Stage-3 polish components belong strictly in outer packages (@lionlang/metrics, @lionlang/site-runtime).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `nonstop-research-stage3`: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding`. "implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes"
+- Holds when Lion is run: rule `persistent-spend-and-triage-ledger-rule` holds. "@lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles"
+- Holds when Lion is run: `persistent-spend-and-triage-ledger` is `supported`. "@lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles"
+- Holds when Lion is run: rule `citation-snowballing-and-github-harvester-fix-rule` holds. "@lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching"
+- Holds when Lion is run: `citation-snowballing-and-github-harvester-fix` is `supported`. "@lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching"
+- Holds when Lion is run: rule `research-viewer-lazy-run-sharding-rule` holds. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
+- Holds when Lion is run: `research-viewer-lazy-run-sharding` is `supported`. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"

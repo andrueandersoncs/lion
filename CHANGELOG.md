@@ -63,6 +63,8 @@
 - @lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads (`demand-pull-health-queries` is `supported`)
 - skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes (`git-head-aware-replay-cache-invalidation` is `supported`)
 - @lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools (`level-isolated-channel-yield-calibration` is `supported`)
+- @lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching (`citation-snowballing-and-github-harvester-fix` is `supported`)
+- @lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles (`persistent-spend-and-triage-ledger` is `supported`)
 
 ### Documentation
 
@@ -72,6 +74,7 @@
 - Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds. (`anti-workaround-language-fix-guideline` is `documented`)
 - generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (`single-source-db-first-agents-docs` is `enforced`)
 - docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause (`testing-guideline-schema-literals-and-switch-default` is `supported`)
+- @lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale (`research-viewer-lazy-run-sharding` is `supported`)
 
 ### Decided
 
@@ -91,6 +94,7 @@
 - `resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees (`shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`)
 - implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes (`nonstop-research-stage1`: `five-stage1-outer-package-nonstop-research-foundations` over `unattended-cron-before-safety-gates`, `network-crawlers-in-core`)
 - implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes (`nonstop-research-stage2`: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` over `unattended-auto-merge-and-global-bandit-pool`, `scheduler-and-pull-in-core`)
+- implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes (`nonstop-research-stage3`: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` over `manual-spend-flags-and-unbounded-inline-viewer`, `stage3-ledger-and-harvesters-in-core`)
 
 ### Rules
 
@@ -144,6 +148,9 @@
 - @lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads (rule `demand-pull-health-queries-rule`)
 - skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes (rule `git-head-aware-replay-cache-invalidation-rule`)
 - @lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools (rule `level-isolated-channel-yield-calibration-rule`)
+- @lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching (rule `citation-snowballing-and-github-harvester-fix-rule`)
+- @lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles (rule `persistent-spend-and-triage-ledger-rule`)
+- @lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale (rule `research-viewer-lazy-run-sharding-rule`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

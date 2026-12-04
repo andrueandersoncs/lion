@@ -52,9 +52,10 @@ From the repository root, inspect coverage across all 54 domain × abstraction-l
 ```bash
 bun run research-scout status
 bun run research-scout frontier --slots 8
-bun run research-scout harvest --channels arxiv,openalex,lobsters,hn,github,inbox --limit 10
+bun run research-scout harvest --channels arxiv,openalex,s2,snowball,lobsters,hn,github,inbox --limit 10
 bun run research-runner pull
 bun run research-runner yield
+bun run research-runner ledger
 bun run research-runner digest
 bun run research-runner stage --dry-run
 ```
