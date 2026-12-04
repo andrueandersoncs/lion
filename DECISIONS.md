@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1375 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 502 questions have been decided, 270 records explain them, and of what the records assert, 1378 hold when Lion is run, 0 are broken, 674 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -507,6 +507,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
 | 2026-12-04 | [`not-equal-special-form-design`](#not-equal-special-form-design) | `first-class-not-equal-special-form` | [First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler](#not-equal-special-form) |
+| 2026-12-04 | [`anti-workaround-language-fix-guideline-design`](#anti-workaround-language-fix-guideline-design) | `codify-root-language-fix-guideline-and-policy-load-error-guard` | [Codify fix-language-gaps-in-Lion rule and policy-load-error assertion](#anti-workaround-language-fix-guideline) |
 
 <a id="program-representation"></a>
 
@@ -11897,3 +11898,34 @@ Recorded 2026-12-04 in `history/notes/not-equal-special-form.json`.
 - Holds when Lion is run: `not-equal-plain-and-logic` is `unified`. "In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`."
 - Holds when Lion is run: `not-equal-in-spec-compiler-and-policy` is `supported`. "Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS["!="] = "!=="` and `SUPPORTED_SPEC_OPERATORS`), and use `["!=", "?pkg_ver", "?lock_ver"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`."
 - Holds when Lion is run: `not-equal-documented` is `documented`. "Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`)."
+
+<a id="anti-workaround-language-fix-guideline-design"></a>
+
+## anti-workaround-language-fix-guideline-design
+
+Now: `codify-root-language-fix-guideline-and-policy-load-error-guard`.
+
+- 2026-12-04 `anti-workaround-language-fix-guideline-design`: `codify-root-language-fix-guideline-and-policy-load-error-guard` over `friction-entry-only`: "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions." (`anti-workaround-language-fix-guideline.json`)
+
+<a id="anti-workaround-language-fix-guideline"></a>
+
+### Codify fix-language-gaps-in-Lion rule and policy-load-error assertion
+
+Recorded 2026-12-04 in `history/notes/anti-workaround-language-fix-guideline.json`.
+
+**Context.** Human review caught an agent proposing a downstream lint warning for != in policy/invariants/*.json instead of adding != to @lionlang/core — a bias reinforced when a kind-filtered policy test masked a policy-load-error as a silent non-firing rule.
+
+**Decision.** Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions. Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds. Export `violationsOfKind(report, kind)` from `packages/metrics/src/tests/policy-test-helpers.ts` that fails immediately on any `policy-load-error` before filtering by violation kind, and use it in `packages/metrics/src/tests/policy-lockfile-workspace-version-sync.test.ts`.
+
+**Consequences.** Future agents reading guidelines/designing-features.md see an explicit rule against downstream lint workarounds for language gaps, and policy tests using violationsOfKind never mistake a policy-load-error for a silently non-firing Datalog rule.
+
+**Alternatives considered.**
+
+- Leave the human-caught downstream-workaround lesson only in policy/friction/not-equal-special-form.json. Future agents read AGENTS.md and guidelines/designing-features.md before designing changes; codifying the anti-workaround rule directly in docs-model/repo/guidelines.json and guarding policy-load-error in policy tests ensures the lesson actively shapes agent decisions.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `anti-workaround-language-fix-guideline-design`: `codify-root-language-fix-guideline-and-policy-load-error-guard`. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions."
+- Holds when Lion is run: rule `fix-language-gaps-in-core-not-downstream-workarounds` holds. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds."
+- Holds when Lion is run: `anti-workaround-language-fix-guideline` is `documented`. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds."
+- Holds when Lion is run: `policy-test-helpers-fail-fast-on-load-error` is `supported`. "Export `violationsOfKind(report, kind)` from `packages/metrics/src/tests/policy-test-helpers.ts` that fails immediately on any `policy-load-error` before filtering by violation kind, and use it in `packages/metrics/src/tests/policy-lockfile-workspace-version-sync.test.ts`."
