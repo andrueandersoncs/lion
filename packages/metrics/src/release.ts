@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { auditLockfileWorkspaceVersions, collectDeclaredWorkspaceVersions, parseLockfileWorkspaceVersions } from "./policy/lockfile-workspace-version-sync.ts";
-import { findPackedManifestDrift, isRegistryPropagated } from "./release-kernel.ts";
+import { findPackedManifestDrift, isRegistryPropagated, shouldSkipPublishedVersion } from "./release-kernel.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -38,6 +38,7 @@ interface PkgJsonShape {
 
 interface RegistryPackumentShape {
   readonly "dist-tags"?: Readonly<Record<string, string>>;
+  readonly versions?: Readonly<Record<string, unknown>>;
 }
 
 export const KNOWN_RELEASE_FLAGS: readonly string[] = ["dry-run", "wait-registry"];
@@ -220,6 +221,23 @@ export const fetchLiveLatestVersion = async (pkgName: string): Promise<string> =
   }
 };
 
+export const fetchLivePublishedVersions = async (pkgName: string): Promise<readonly string[]> => {
+  const url = `https://registry.npmjs.org/${pkgName}`;
+  try {
+    const resp = await fetch(url);
+    if (!(resp.ok)) {
+      return [];
+    }
+    const data = (await resp.json()) as RegistryPackumentShape;
+    const vers = data.versions;
+    return vers ? Object.keys(vers) : [];
+  } catch (err) {
+    {
+      return [];
+    }
+  }
+};
+
 export const waitForRegistryPropagation = async (packages: readonly PublicPackageInfo[], timeoutSeconds: number): Promise<readonly string[]> => {
   const deadline = Date.now() + (timeoutSeconds * 1000);
   let pending = packages.slice();
@@ -315,6 +333,13 @@ export const runReleaseCli = async (options: ReleaseCliOptions, repoRoot: string
       console.log(`\nPublishing wave ${String(waveIndex)}: ${(wave.map(((p) => `${p.name}@${p.version}`))).join(", ")}`);
       for (const pkg of wave) {
         {
+          const liveVersions = await fetchLivePublishedVersions(pkg.name);
+          if (shouldSkipPublishedVersion(liveVersions, pkg.version)) {
+            {
+              console.log(`Skipping ${pkg.name}@${pkg.version} (already published on npm)`);
+              continue;
+            }
+          }
           const pubArgs = ["publish", "--access", "public"] as string[];
           if (options.dryRun) {
             pubArgs.push("--dry-run");
