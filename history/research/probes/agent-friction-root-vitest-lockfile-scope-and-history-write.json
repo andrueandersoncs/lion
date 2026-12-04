@@ -4,19 +4,50 @@
     "area": "record",
     "program": [
       "begin",
-      ["define", "pages", ["repo/read", "packages/history/src/pages.ts"]],
-      ["define", "cli", ["repo/read", "packages/history/history.ts"]],
+      [
+        "define",
+        "pages",
+        [
+          "repo/read",
+          "packages/history/src/pages.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read",
+          "packages/history/history.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "pages", "export const reportTextsOf"],
-            ["string/includes", "cli", "reportTextsOf"]
+            [
+              "string/includes",
+              "pages",
+              "export const reportTextsOf"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "reportTextsOf"
+            ]
           ],
-          ["quote", "single-pass"]
+          [
+            "quote",
+            "single-pass"
+          ]
         ],
-        ["else", ["quote", "duplicate"]]
+        [
+          "else",
+          [
+            "quote",
+            "duplicate"
+          ]
+        ]
       ]
     ]
   },
@@ -25,7 +56,14 @@
     "area": "tests",
     "program": [
       "begin",
-      ["define", "testing", ["repo/read", "guidelines/testing.md"]],
+      [
+        "define",
+        "testing",
+        [
+          "repo/read",
+          "guidelines/testing.md"
+        ]
+      ],
       [
         "cond",
         [
@@ -33,16 +71,49 @@
             "and",
             [
               "number/equals?",
-              ["array/length", ["repo/files", "vitest.config.ts"]],
+              [
+                "array/length",
+                [
+                  "repo/files",
+                  "vitest.config.ts"
+                ]
+              ],
               1
             ],
-            ["string/includes", ["repo/read", "vitest.config.ts"], "projects"],
-            ["string/includes", ["repo/read", "vitest.config.ts"], "packages/*/vitest.config.ts"],
-            ["string/includes", "testing", "vitest.config.ts"]
+            [
+              "string/includes",
+              [
+                "repo/read",
+                "vitest.config.ts"
+              ],
+              "projects"
+            ],
+            [
+              "string/includes",
+              [
+                "repo/read",
+                "vitest.config.ts"
+              ],
+              "packages/*/vitest.config.ts"
+            ],
+            [
+              "string/includes",
+              "testing",
+              "vitest.config.ts"
+            ]
           ],
-          ["quote", "configured"]
+          [
+            "quote",
+            "configured"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -51,20 +122,55 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "src", "classifyBunLockChange"],
-            ["string/includes", "src", "bun.lock"],
-            ["string/includes", "cli", "bun.lock"]
+            [
+              "string/includes",
+              "src",
+              "classifyBunLockChange"
+            ],
+            [
+              "string/includes",
+              "src",
+              "bun.lock"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "bun.lock"
+            ]
           ],
-          ["quote", "scoped"]
+          [
+            "quote",
+            "scoped"
+          ]
         ],
-        ["else", ["quote", "unscoped"]]
+        [
+          "else",
+          [
+            "quote",
+            "unscoped"
+          ]
+        ]
       ]
     ]
   }

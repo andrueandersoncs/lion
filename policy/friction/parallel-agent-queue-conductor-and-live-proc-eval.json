@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "queue-and-merge-queue-need-live-clis-not-just-libraries",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/src/work-queue.ts",
+      "probe:queue-cli-spec-extracted-and-wired"
+    ]
+  ]
+]

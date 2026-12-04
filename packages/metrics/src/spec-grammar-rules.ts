@@ -33,7 +33,7 @@ const LEADING_DOTS_REGEX = /^\.\.\./;
 
 const TRAILING_OPT_REGEX = /\?$/;
 
-export const STATEMENT_IN_EXPR_HINTS: Readonly<Record<string, string>> = { "block": "use [\"begin\", ...] when an expression value is needed, or place [\"block\", ...] in statement position", "define": "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]", "if": "use [\"cond\", [test, thenExpr], [\"else\", elseExpr]] in expression position", "let": "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]" };
+export const STATEMENT_IN_EXPR_HINTS: Readonly<Record<string, string>> = { "block": "use [\"begin\", ...] when an expression value is needed, or place [\"block\", ...] in statement position", "define": "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]", "if": "2-argument if without an else branch is statement-only (provide an else expression [\"if\", test, thenExpr, elseExpr])", "let": "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]" };
 
 export const EMPTY_GENERIC_COLLECTIONS: Readonly<Record<string, string>> = { "Map": "Map<K, V>", "Set": "Set<T>", "WeakMap": "WeakMap<K, V>", "WeakSet": "WeakSet<T>" };
 
@@ -382,8 +382,19 @@ const walkSequential = (items: readonly unknown[], shadowed: ReadonlySet<string>
 const walkObjectSpread = (entries: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
   for (const entry of entries) {
     {
+      if ((entry !== null) && ((typeof entry) === "object") && !(Array.isArray(entry))) {
+        {
+          for (const val of Object.values(entry)) {
+            walkSpecExpr(val, shadowed, ctx, false);
+          }
+          continue;
+        }
+      }
       if (!(Array.isArray(entry)) || (entry.length < 2)) {
-        continue;
+        {
+          walkSpecExpr(entry, shadowed, ctx, false);
+          continue;
+        }
       }
       const tag = entry[0];
       if (tag === "...") {
@@ -398,8 +409,10 @@ const walkObjectSpread = (entries: readonly unknown[], shadowed: ReadonlySet<str
           walkSpecExpr(entry[1], shadowed, ctx, false);
           walkSpecExpr(entry[3], shadowed, ctx, false);
         }
-      } else {
+      } else if ((tag === "kv") || (tag === "prop")) {
         walkSpecExpr(entry[2], shadowed, ctx, false);
+      } else {
+        walkSpecExpr(entry, shadowed, ctx, false);
       }
     }
   }
@@ -479,11 +492,17 @@ const walkForRangeForm = (expr: readonly unknown[], shadowed: ReadonlySet<string
   walkSequential(expr.slice(4), loopShadowed, ctx);
 };
 
-const walkIfForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+const walkIfForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean): void => {
+  if (!(inStmtPos) && (expr.length < 4)) {
+    {
+      ctx.errors.push(formatStatementInExprError(ctx.where, "if"));
+      return;
+    }
+  }
   walkSpecExpr(expr[1], shadowed, ctx, false);
-  walkSpecExpr(expr[2], shadowed, ctx, true);
+  walkSpecExpr(expr[2], shadowed, ctx, inStmtPos);
   if (expr.length >= 4) {
-    walkSpecExpr(expr[3], shadowed, ctx, true);
+    walkSpecExpr(expr[3], shadowed, ctx, inStmtPos);
   }
 };
 
@@ -515,6 +534,9 @@ const walkTryForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ct
   walkSpecExpr(expr[1], shadowed, ctx, true);
   const catchShadowed = withBindings(shadowed, extractBoundNames(expr[2]));
   walkSpecExpr(expr[3], catchShadowed, ctx, true);
+  if (expr.length >= 5) {
+    walkSpecExpr(expr[4], shadowed, ctx, true);
+  }
 };
 
 const walkCallForm = (head: string, expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
@@ -639,4 +661,7 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
   return errors;
 };
 
-const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { "as": walkAsForm, "begin": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "define-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "let-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "switch": walkSwitchForm, "try": walkTryForm, "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "while": walkWhileForm };
+const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { "as": walkAsForm, "begin": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "define-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": ((expr, shadowed, ctx) => walkSlice(expr, 2, shadowed, ctx, false)), "let-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "switch": walkSwitchForm, "try": walkTryForm, "try-finally": ((expr, shadowed, ctx) => {
+  walkSpecExpr(expr[1], shadowed, ctx, true);
+  return walkSpecExpr(expr[2], shadowed, ctx, true);
+}), "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "while": walkWhileForm };

@@ -4,21 +4,63 @@
     "area": "record",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "packages/history/src/repo.ts"]],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/history/src/repo.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "src", "export const normalizeProbeSource"],
-            ["string/includes", "src", "export const includesNormalized"],
-            ["string/includes", "src", "export const includesAllTokens"],
-            ["string/includes", "src", ["quote", "repo/includes-normalized?"]],
-            ["string/includes", "src", ["quote", "repo/includes-tokens?"]]
+            [
+              "string/includes",
+              "src",
+              "export const normalizeProbeSource"
+            ],
+            [
+              "string/includes",
+              "src",
+              "export const includesNormalized"
+            ],
+            [
+              "string/includes",
+              "src",
+              "export const includesAllTokens"
+            ],
+            [
+              "string/includes",
+              "src",
+              [
+                "quote",
+                "repo/includes-normalized?"
+              ]
+            ],
+            [
+              "string/includes",
+              "src",
+              [
+                "quote",
+                "repo/includes-tokens?"
+              ]
+            ]
           ],
-          ["quote", "resilient"]
+          [
+            "quote",
+            "resilient"
+          ]
         ],
-        ["else", ["quote", "exact-only"]]
+        [
+          "else",
+          [
+            "quote",
+            "exact-only"
+          ]
+        ]
       ]
     ]
   },
@@ -27,21 +69,60 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "define",
+        "lib",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-main.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read",
+          "packages/metrics/merge-main.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "lib", "export const parseMergeMainArgs"],
-            ["string/includes", "lib", "export const decideFastForwardRetry"],
-            ["string/includes", "lib", "MAX_MERGE_RETRIES"],
-            ["string/includes", "cli", "decideFastForwardRetry"]
+            [
+              "string/includes",
+              "lib",
+              "export const parseMergeMainArgs"
+            ],
+            [
+              "string/includes",
+              "lib",
+              "export const decideFastForwardRetry"
+            ],
+            [
+              "string/includes",
+              "lib",
+              "MAX_MERGE_RETRIES"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "decideFastForwardRetry"
+            ]
           ],
-          ["quote", "bounded-retry"]
+          [
+            "quote",
+            "bounded-retry"
+          ]
         ],
-        ["else", ["quote", "single-attempt"]]
+        [
+          "else",
+          [
+            "quote",
+            "single-attempt"
+          ]
+        ]
       ]
     ]
   },
@@ -50,19 +131,47 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "cli", "export const formatParallelProgress"],
-            ["string/includes", "cli", "formatParallelProgress(\"start\""],
-            ["string/includes", "cli", "formatParallelProgress(\"done\""]
+            [
+              "string/includes",
+              "cli",
+              "export const formatParallelProgress"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "formatParallelProgress(\"start\""
+            ],
+            [
+              "string/includes",
+              "cli",
+              "formatParallelProgress(\"done\""
+            ]
           ],
-          ["quote", "streamed"]
+          [
+            "quote",
+            "streamed"
+          ]
         ],
-        ["else", ["quote", "silent-buffered"]]
+        [
+          "else",
+          [
+            "quote",
+            "silent-buffered"
+          ]
+        ]
       ]
     ]
   },
@@ -71,20 +180,55 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      [
+        "define",
+        "lib",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-main.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "lib", "export const detectInProgressOp"],
-            ["string/includes", "lib", "rebase-merge"],
-            ["string/includes", "lib", "rebase-apply"],
-            ["boolean/not", ["string/includes", "lib", "join(gitDir, \"REBASE_HEAD\")"]]
+            [
+              "string/includes",
+              "lib",
+              "export const detectInProgressOp"
+            ],
+            [
+              "string/includes",
+              "lib",
+              "rebase-merge"
+            ],
+            [
+              "string/includes",
+              "lib",
+              "rebase-apply"
+            ],
+            [
+              "boolean/not",
+              [
+                "string/includes",
+                "lib",
+                "join(gitDir, \"REBASE_HEAD\")"
+              ]
+            ]
           ],
-          ["quote", "fixed"]
+          [
+            "quote",
+            "fixed"
+          ]
         ],
-        ["else", ["quote", "stale-rebase-head-checked"]]
+        [
+          "else",
+          [
+            "quote",
+            "stale-rebase-head-checked"
+          ]
+        ]
       ]
     ]
   }

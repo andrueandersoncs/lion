@@ -35,7 +35,12 @@ import {
 import { localDay, ownEnvironment } from "./git.ts";
 import type { Pages } from "./pages.ts";
 import type { Probe, Said } from "./probes.ts";
-import { extractStaticRepoCalls, globBaseDir, REPO_PATH_OPS } from "./repo.ts";
+import {
+  extractStaticRepoCalls,
+  globBaseDir,
+  REPO_PATH_OPS,
+  resolveLocalTsClosure,
+} from "./repo.ts";
 
 const RESEARCH = "history/research";
 
@@ -105,6 +110,14 @@ export const probeInputPaths = (
     }
     if (CACHE_READ_OPS.has(call.op)) {
       paths.add(call.arg);
+      if (
+        repository !== undefined &&
+        (call.op === "repo/read-closure" || call.op === "repo/exports")
+      ) {
+        for (const dep of resolveLocalTsClosure(repository, call.arg)) {
+          paths.add(dep);
+        }
+      }
     }
   }
   return [...paths].sort();

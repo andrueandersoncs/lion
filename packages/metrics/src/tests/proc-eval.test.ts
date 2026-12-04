@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { parseProcEvalArgs } from "../../proc-eval.ts";
@@ -13,22 +16,29 @@ import {
 } from "../gepa-procedure.ts";
 import { load } from "../lion.ts";
 import {
+  buildAgentTaskPrompt,
+  buildOfflineBaselineTraces,
   compareProcedureRuns,
   computeAgentFrictionIndex,
   computeHumanFrictionIndex,
   computeNormalizedTurns,
+  DEFAULT_PROCEDURE_TASKS,
+  loadHeldOutProcedureTasks,
   loadHumanFrictionChecklist,
   magnitudeBaselineTurns,
   type ProcedureTrace,
+  runProcedureEvalCli,
   scoreProcedureTrace,
   summarizeProcedureSuite,
   type TaskMagnitude,
 } from "../proc-eval.ts";
+import { openSharedQueueSession } from "../queue-cli.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
+const EXTRA_ID_RE = /^[a-z]{3,7}$/;
 const TIERS: readonly TaskMagnitude[] = ["XS", "S", "M", "L", "P-N"];
 
 const makeTrace = (
@@ -346,6 +356,118 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
         expect(frontierCheck.map((c) => c.id)).toEqual(["proc-v1"]);
       }),
     { arbitrary: { runs: 5 } }
+  );
+
+  it.effect.prop(
+    "loadHeldOutProcedureTasks, buildAgentTaskPrompt, and runProcedureEvalCli --gepa-step --record-db persist eval/run cleanly",
+    {
+      budget: intBetween(1, 50),
+      extraId: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(EXTRA_ID_RE))
+      ),
+    },
+    ({ budget, extraId }) =>
+      Effect.promise(async () => {
+        const parsed = parseProcEvalArgs([
+          "--agents",
+          "--compare-baseline",
+          "--gepa-step",
+          "--shared",
+          "--budget",
+          String(budget),
+          "--model",
+          "sonnet",
+          "--version",
+          `v-${extraId}`,
+        ]);
+        expect(parsed.agents).toBe(true);
+        expect(parsed.compareBaseline).toBe(true);
+        expect(parsed.gepaStep).toBe(true);
+        expect(parsed.shared).toBe(true);
+        expect(parsed.budgetUsd).toBe(budget);
+        expect(parsed.unknownFlags).toEqual([]);
+
+        const firstTask = DEFAULT_PROCEDURE_TASKS[0];
+        expect(firstTask).toBeDefined();
+        if (firstTask !== undefined) {
+          expect(buildAgentTaskPrompt(firstTask, "db-first")).toContain(
+            "project:prime"
+          );
+          expect(buildAgentTaskPrompt(firstTask, "baseline")).not.toContain(
+            "project:prime"
+          );
+        }
+
+        const offlineBase = buildOfflineBaselineTraces(
+          DEFAULT_PROCEDURE_TASKS,
+          20
+        );
+        expect(offlineBase.length).toBe(DEFAULT_PROCEDURE_TASKS.length);
+        expect(offlineBase.every((t) => !t.queriedBeforeFirstEdit)).toBe(true);
+
+        const tmp = mkdtempSync(join(tmpdir(), "lion-proceval-heldout-"));
+        try {
+          writeFileSync(
+            join(tmp, "proc-eval-tasks.json"),
+            JSON.stringify([
+              {
+                baselineTurns: 5,
+                description: "Held-out procedure task",
+                id: `held-${extraId}`,
+                magnitude: "S",
+                targetPaths: ["AGENTS.md"],
+              },
+            ]),
+            "utf8"
+          );
+          const held = loadHeldOutProcedureTasks({ LION_HELD_OUT: tmp });
+          expect(held.folder).toBe(tmp);
+          expect(held.tasks.map((t) => t.id)).toEqual([`held-${extraId}`]);
+
+          const dbPath = join(tmp, "eval-db.sqlite");
+          await runProcedureEvalCli({
+            ...parseProcEvalArgs([
+              "--gepa-step",
+              "--version",
+              `db-first-${extraId}`,
+              "--record-db",
+              dbPath,
+              "--json",
+            ]),
+          });
+
+          const handle = await openSharedQueueSession(REPOSITORY, dbPath);
+          try {
+            const evalRows = (
+              await Effect.runPromise(
+                handle.session.evalReadOnly([
+                  "query",
+                  [
+                    "eval/run",
+                    "?id",
+                    "?ver",
+                    "?mag",
+                    "?pass",
+                    "?turns",
+                    "?afi",
+                    "?hfi",
+                    "?qba",
+                    "?conf",
+                  ],
+                ])
+              )
+            ).value as readonly { readonly ver: string }[];
+            expect(
+              evalRows.some((row) => row.ver === `db-first-${extraId}`)
+            ).toBe(true);
+          } finally {
+            handle.close();
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });
 

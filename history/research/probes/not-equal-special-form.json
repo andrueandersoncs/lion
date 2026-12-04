@@ -46,7 +46,7 @@
       "begin",
       ["define", "invText", ["repo/read", "policy/invariants/lockfile-workspace-version-sync.json"]],
       ["define", "gramText", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
-      ["define", "stage0Text", ["repo/read", "packages/metrics/src/extract-ts-core.ts"]],
+      ["define", "stage0Text", ["repo/read-closure", "packages/metrics/src/extract-ts-core.ts"]],
       [
         "cond",
         [

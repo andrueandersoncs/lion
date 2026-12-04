@@ -227,7 +227,7 @@
       "value": {
         "block": ["quote", "use [\"begin\", ...] when an expression value is needed, or place [\"block\", ...] in statement position"],
         "define": ["quote", "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]"],
-        "if": ["quote", "use [\"cond\", [test, thenExpr], [\"else\", elseExpr]] in expression position"],
+        "if": ["quote", "2-argument if without an else branch is statement-only (provide an else expression [\"if\", test, thenExpr, elseExpr])"],
         "let": ["quote", "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]"]
       }
     },
@@ -571,6 +571,15 @@
         ],
         "switch": "walkSwitchForm",
         "try": "walkTryForm",
+        "try-finally": [
+          "lambda",
+          ["expr", "shadowed", "ctx"],
+          [
+            "begin",
+            ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", true],
+            ["walkSpecExpr", ["index", "expr", 2], "shadowed", "ctx", true]
+          ]
+        ],
         "ts/async-lambda": "walkLambdaForm",
         "ts/fn": "walkLambdaForm",
         "ts/gen": "walkLambdaForm",
@@ -1535,11 +1544,34 @@
           [
             "if",
             [
+              "and",
+              ["not", ["value/equals?", "entry", null]],
+              ["value/equals?", ["typeof", "entry"], ["quote", "object"]],
+              ["not", [".call", ["global", "Array"], "isArray", "entry"]]
+            ],
+            [
+              "block",
+              [
+                "for-of",
+                "val",
+                [".call", ["global", "Object"], "values", "entry"],
+                ["walkSpecExpr", "val", "shadowed", "ctx", false]
+              ],
+              ["continue"]
+            ]
+          ],
+          [
+            "if",
+            [
               "or",
               ["not", [".call", ["global", "Array"], "isArray", "entry"]],
               ["number/lessThan", [".", "entry", "length"], 2]
             ],
-            ["continue"]
+            [
+              "block",
+              ["walkSpecExpr", "entry", "shadowed", "ctx", false],
+              ["continue"]
+            ]
           ],
           ["define", "tag", ["index", "entry", 0]],
           [
@@ -1566,7 +1598,16 @@
                   ["walkSpecExpr", ["index", "entry", 1], "shadowed", "ctx", false],
                   ["walkSpecExpr", ["index", "entry", 3], "shadowed", "ctx", false]
                 ],
-                ["walkSpecExpr", ["index", "entry", 2], "shadowed", "ctx", false]
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "tag", ["quote", "kv"]],
+                    ["value/equals?", "tag", ["quote", "prop"]]
+                  ],
+                  ["walkSpecExpr", ["index", "entry", 2], "shadowed", "ctx", false],
+                  ["walkSpecExpr", "entry", "shadowed", "ctx", false]
+                ]
               ]
             ]
           ]
@@ -1784,18 +1825,32 @@
       "params": [
         ["expr", "readonly unknown[]"],
         ["shadowed", "ReadonlySet<string>"],
-        ["ctx", "WalkContext"]
+        ["ctx", "WalkContext"],
+        ["inStmtPos", "boolean"]
       ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", "inStmtPos"],
+            ["number/lessThan", [".", "expr", "length"], 4]
+          ],
+          [
+            "block",
+            [".call", [".", "ctx", "errors"], "push", ["formatStatementInExprError", [".", "ctx", "where"], ["quote", "if"]]],
+            ["return"]
+          ]
+        ],
         ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", false],
-        ["walkSpecExpr", ["index", "expr", 2], "shadowed", "ctx", true],
+        ["walkSpecExpr", ["index", "expr", 2], "shadowed", "ctx", "inStmtPos"],
         [
           "if",
           ["number/greaterThanOrEqualTo", [".", "expr", "length"], 4],
-          ["walkSpecExpr", ["index", "expr", 3], "shadowed", "ctx", true]
+          ["walkSpecExpr", ["index", "expr", 3], "shadowed", "ctx", "inStmtPos"]
         ]
       ]
     },
@@ -1910,7 +1965,12 @@
         "begin",
         ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", true],
         ["define", "catchShadowed", ["withBindings", "shadowed", ["extractBoundNames", ["index", "expr", 2]]]],
-        ["walkSpecExpr", ["index", "expr", 3], "catchShadowed", "ctx", true]
+        ["walkSpecExpr", ["index", "expr", 3], "catchShadowed", "ctx", true],
+        [
+          "if",
+          ["number/greaterThanOrEqualTo", [".", "expr", "length"], 5],
+          ["walkSpecExpr", ["index", "expr", 4], "shadowed", "ctx", true]
+        ]
       ]
     },
     {

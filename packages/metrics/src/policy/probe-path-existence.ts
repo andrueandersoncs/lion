@@ -17,7 +17,12 @@ export interface ProbeFileRefFact {
   readonly probe: string;
 }
 
-const STATIC_FILE_OPS = new Set(["repo/exports", "repo/json", "repo/read"]);
+const STATIC_FILE_OPS = new Set([
+  "repo/exports",
+  "repo/json",
+  "repo/read",
+  "repo/read-closure",
+]);
 
 const isTraversalTestPath = (path: string): boolean =>
   path.startsWith("..") || path.startsWith("/");

@@ -2,8 +2,14 @@
   "module": "metrics-proc-eval-cli",
   "target": "packages/metrics/proc-eval.ts",
   "tier": "compiled-module",
-  "description": "CLI entrypoint for magnitude-stratified agent procedure evaluation (bun run proc-eval).",
+  "description": "CLI entrypoint for magnitude-stratified agent procedure evaluation and GEPA hill-climbing (bun run proc-eval).",
   "imports": [
+    {
+      "from": "./src/gepa-procedure.ts",
+      "names": [
+        "runGepaProcedureStep"
+      ]
+    },
     {
       "from": "./src/proc-eval.ts",
       "names": [
@@ -28,16 +34,99 @@
         "array/make",
         [
           "quote",
+          "agents"
+        ],
+        [
+          "quote",
+          "compare-baseline"
+        ],
+        [
+          "quote",
+          "gepa-step"
+        ],
+        [
+          "quote",
           "help"
         ],
         [
           "quote",
           "json"
+        ],
+        [
+          "quote",
+          "shared"
         ]
       ]
     }
   ],
   "functions": [
+    {
+      "name": "parseOptNum",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string | undefined"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "n",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            "raw"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "n"
+              ],
+              "n"
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
     {
       "name": "parseProcEvalArgs",
       "doc": "Parses CLI flags and options for bun run proc-eval with strict unknown-flag detection.",
@@ -66,11 +155,31 @@
               ],
               [
                 "quote",
+                "budget"
+              ],
+              [
+                "quote",
+                "max-turns"
+              ],
+              [
+                "quote",
+                "model"
+              ],
+              [
+                "quote",
+                "out"
+              ],
+              [
+                "quote",
                 "record-db"
               ],
               [
                 "quote",
                 "suite"
+              ],
+              [
+                "quote",
+                "task-budget"
               ],
               [
                 "quote",
@@ -86,6 +195,15 @@
         [
           "return",
           {
+            "agents": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "agents"
+              ]
+            ],
             "baselinePath": [
               ".call",
               "args",
@@ -93,6 +211,36 @@
               [
                 "quote",
                 "baseline"
+              ]
+            ],
+            "budgetUsd": [
+              "parseOptNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "budget"
+                ]
+              ]
+            ],
+            "compareBaseline": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "compare-baseline"
+              ]
+            ],
+            "gepaStep": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "gepa-step"
               ]
             ],
             "help": [
@@ -111,6 +259,36 @@
               [
                 "quote",
                 "json"
+              ]
+            ],
+            "maxTurns": [
+              "parseOptNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-turns"
+                ]
+              ]
+            ],
+            "model": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "model"
+              ]
+            ],
+            "outDir": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "out"
               ]
             ],
             "procedureVersion": [
@@ -138,6 +316,16 @@
                 "record-db"
               ]
             ],
+            "runGepaProcedureStep": "runGepaProcedureStep",
+            "shared": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "shared"
+              ]
+            ],
             "suitePath": [
               ".call",
               "args",
@@ -145,6 +333,18 @@
               [
                 "quote",
                 "suite"
+              ]
+            ],
+            "taskBudgetUsd": [
+              "parseOptNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "task-budget"
+                ]
               ]
             ],
             "tracesPath": [
