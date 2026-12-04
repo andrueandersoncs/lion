@@ -14,6 +14,7 @@
     {
       "from": "./render-rich.ts",
       "names": [
+        "keyOf",
         "lowerAccordion",
         "lowerCheckbox",
         "lowerDialog",
@@ -33,7 +34,10 @@
         "lowerTabs",
         "lowerTextarea",
         "lowerToast",
-        "lowerTooltip"
+        "lowerTooltip",
+        "num",
+        "str",
+        "toneClass"
       ],
       "typeNames": [
         "RichLowerer"
@@ -70,38 +74,6 @@
     "private:NodeLowerer": "(node: UiNode, ctx: LowerContext) => DomVNode"
   },
   "constants": [
-    {
-      "name": "TONES",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "new",
-        "Set",
-        [
-          "array/make",
-          [
-            "quote",
-            "ok"
-          ],
-          [
-            "quote",
-            "warn"
-          ],
-          [
-            "quote",
-            "error"
-          ],
-          [
-            "quote",
-            "muted"
-          ],
-          [
-            "quote",
-            "accent"
-          ]
-        ]
-      ]
-    },
     {
       "name": "lowerButton",
       "export": false,
@@ -4754,139 +4726,6 @@
   ],
   "functions": [
     {
-      "name": "str",
-      "export": false,
-      "params": [
-        [
-          "value",
-          "unknown"
-        ],
-        [
-          "fallback",
-          "",
-          [
-            "quote",
-            ""
-          ]
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "value"
-            ],
-            [
-              "quote",
-              "string"
-            ]
-          ],
-          [
-            "return",
-            "value"
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "=",
-              [
-                "typeof",
-                "value"
-              ],
-              [
-                "quote",
-                "number"
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                "value"
-              ],
-              [
-                "quote",
-                "boolean"
-              ]
-            ]
-          ],
-          [
-            "return",
-            [
-              "ts/call",
-              [
-                "global",
-                "String"
-              ],
-              "value"
-            ]
-          ]
-        ],
-        [
-          "return",
-          "fallback"
-        ]
-      ]
-    },
-    {
-      "name": "num",
-      "export": false,
-      "params": [
-        [
-          "value",
-          "unknown"
-        ],
-        [
-          "fallback",
-          "number"
-        ]
-      ],
-      "returns": "number",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [
-          [
-            "and",
-            [
-              "=",
-              [
-                "typeof",
-                "value"
-              ],
-              [
-                "quote",
-                "number"
-              ]
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Number"
-              ],
-              "isFinite",
-              "value"
-            ]
-          ],
-          "value"
-        ],
-        [
-          "else",
-          "fallback"
-        ]
-      ]
-    },
-    {
       "name": "bool",
       "export": false,
       "params": [
@@ -4921,158 +4760,6 @@
         [
           "else",
           "fallback"
-        ]
-      ]
-    },
-    {
-      "name": "keyOf",
-      "export": false,
-      "params": [
-        [
-          "node",
-          "UiNode"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "key",
-          [
-            "??",
-            [
-              "??",
-              [
-                ".",
-                [
-                  ".",
-                  "node",
-                  "props"
-                ],
-                "key"
-              ],
-              [
-                ".",
-                [
-                  ".",
-                  "node",
-                  "props"
-                ],
-                "id"
-              ]
-            ],
-            [
-              ".",
-              [
-                ".",
-                "node",
-                "props"
-              ],
-              "label"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "or",
-                [
-                  "=",
-                  [
-                    "typeof",
-                    "key"
-                  ],
-                  [
-                    "quote",
-                    "string"
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    "typeof",
-                    "key"
-                  ],
-                  [
-                    "quote",
-                    "number"
-                  ]
-                ]
-              ],
-              [
-                "ts/call",
-                [
-                  "global",
-                  "String"
-                ],
-                "key"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                ""
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "toneClass",
-      "export": false,
-      "params": [
-        [
-          "tone",
-          "unknown"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "value",
-          [
-            "str",
-            "tone"
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                ".call",
-                "TONES",
-                "has",
-                "value"
-              ],
-              [
-                "template",
-                [
-                  "quote",
-                  "is-"
-                ],
-                "value"
-              ]
-            ],
-            [
-              "else",
-              [
-                "quote",
-                ""
-              ]
-            ]
-          ]
         ]
       ]
     },

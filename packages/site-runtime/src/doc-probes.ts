@@ -7,6 +7,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { unquotedString as unwrapStringLiteral } from "@lionlang/core/logic/terms";
 
 export interface DocProbeEntry {
   readonly case?: string;
@@ -26,20 +27,6 @@ const REPO_FILE_CALLS = new Set<string>(DOC_PROBE_FILE_OPS);
 const TRAILING_SLASH_RE = /\/+$/;
 
 const REGEX_META_RE = /[.+^${}()|[\]\\]/g;
-
-const unwrapStringLiteral = (node: unknown): string | undefined => {
-  if ((typeof node) === "string") {
-    {
-      return node;
-    }
-  }
-  if (((Array.isArray(node) && (node.length === 2)) && (node[0] === "quote")) && ((typeof node[1]) === "string")) {
-    {
-      return node[1];
-    }
-  }
-  return undefined;
-};
 
 export const extractRepoTargets = (program: unknown): readonly string[] => {
   const targets = new Set<string>();

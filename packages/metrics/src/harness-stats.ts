@@ -112,7 +112,7 @@ const createPrng = (seed: number): () => number => {
 };
 };
 
-const meanOf = (values: readonly number[]): number => {
+export const meanOf = (values: readonly number[]): number => {
   if (values.length === 0) {
     return 0;
   }

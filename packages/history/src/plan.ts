@@ -16,6 +16,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
+import { isPlainObject as isRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { ownEnvironment } from "./git.ts";
@@ -195,9 +196,6 @@ export const formatNotesSchemaError = (notes: unknown): string => {
 };
 
 const quoted = (value: unknown) => ["quote", value];
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const frameEnumValues = (schemaName: "Area" | "FeatureKind"): string[] => {
   for (const form of frameSchemaForms()) {
@@ -613,9 +611,6 @@ const STRING_ARG_OPS = new Set([
   "string/startsWith",
 ]);
 
-const probeSubjectLabel = (probe: Probe): string =>
-  "feature" in probe ? `feature:${probe.feature}` : `behavior:${probe.case}`;
-
 const extractParamNames = (params: unknown): readonly string[] =>
   Array.isArray(params)
     ? params.filter((item): item is string => typeof item === "string")
@@ -763,7 +758,7 @@ export const findUnquotedProbeBindingErrors = (
       probe.program,
       new Set(),
       env,
-      probeSubjectLabel(probe),
+      probeKey(probe),
       errors
     );
   }
@@ -1837,8 +1832,10 @@ const evaluateDirectAtRiskProbes = (
       repository,
       direct,
       env,
-      (key, file, expected, actual) =>
-        `${key} (${file}): expected ${String(expected)}, got ${String(actual)} (update probe if refactored intentionally, or fix regression)`
+      formatAtRiskMismatch(
+        "",
+        " (update probe if refactored intentionally, or fix regression)"
+      )
     ).pipe(Effect.orDie);
   });
 
@@ -1974,6 +1971,11 @@ const gitChangedForMode = (
 const normalizeAtRiskMode = (refOrMode: string | AtRiskMode): AtRiskMode =>
   typeof refOrMode === "string" ? { kind: "ref", ref: refOrMode } : refOrMode;
 
+const formatAtRiskMismatch =
+  (prefix: string, suffix: string) =>
+  (key: string, file: string, expected: unknown, actual: unknown): string =>
+    `${prefix}${key} (${file}): expected ${String(expected)}, got ${String(actual)}${suffix}`;
+
 const evaluateAtRiskProbes = (
   repository: string,
   atRisk: readonly LocatedProbe[]
@@ -1982,8 +1984,7 @@ const evaluateAtRiskProbes = (
     repository,
     atRisk,
     probeEnvironment(repository),
-    (key, file, expected, actual) =>
-      `[AT-RISK FAIL] ${key} (${file}): expected ${String(expected)}, got ${String(actual)}`
+    formatAtRiskMismatch("[AT-RISK FAIL] ", "")
   );
 
 /**

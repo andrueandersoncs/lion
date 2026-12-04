@@ -22,10 +22,7 @@ import { exportOssieBundle, importOssieBundle, OSSIE_EXPORT_FILES } from "./ossi
 import { startLionServer } from "./server.ts";
 import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
 import { reportServeOsc } from "./ui-commands.ts";
-
-const toUserError = (cause: unknown): CliError.UserError => {
-  return cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause });
-};
+import { toUserError } from "./ast-commands.ts";
 
 const readDatabaseOrEmpty = (path: string): Effect.Effect<{ readonly existed: boolean; readonly store: LogicDatabase }, unknown> => {
   return Effect.gen(function* () {

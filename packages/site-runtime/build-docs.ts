@@ -14,6 +14,7 @@
 //   bun run docs --check    fail when any generated file is out of date
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/vdom";
 import { assetVersion, stampPage } from "./site.ts";
 import {
   findDocProbes,
@@ -47,8 +48,6 @@ import {
 import { packageReadme } from "./src/package-readme.ts";
 import { renderIndexHtml } from "./src/render-index.ts";
 import {
-  escapeAttribute,
-  escapeHtml,
   renderUiNodeToHtml,
   renderUiNodeToMarkdown,
 } from "./src/render-ui-html.ts";
@@ -223,7 +222,7 @@ const renderExampleHtml = ({
 }: Awaited<ReturnType<typeof runExampleBlock>>) => {
   const result = response.ok ? response.value : response.error;
   const status = response.ok ? "ok" : "error";
-  return `<div class="playground" data-playground="${escapeAttribute(name)}">
+  return `<div class="playground" data-playground="${escapeHtmlAttr(name)}">
   <div class="code-block playground-code">
     <pre><code data-highlight>${escapeHtml(source)}</code></pre>
   </div>
@@ -354,7 +353,7 @@ const renderPagerLink = (doc: BuiltDoc | undefined, direction: string) =>
 
 const renderDoc = (doc: BuiltDoc, previous?: BuiltDoc, next?: BuiltDoc) => {
   const kind = doc.kind?.id ?? "overview";
-  return `<article class="doc docs-kind-${kind}" id="${doc.id}" data-doc data-title="${escapeAttribute(doc.title)}" aria-labelledby="${doc.id}-title">
+  return `<article class="doc docs-kind-${kind}" id="${doc.id}" data-doc data-title="${escapeHtmlAttr(doc.title)}" aria-labelledby="${doc.id}-title">
   <div class="doc-main">
     <header class="doc-header">
       <p class="doc-kind">${kindLabel(doc.kind)}</p>
@@ -571,7 +570,7 @@ const expandSingleBlock = async (
         typeof block.payload.code === "string" ? block.payload.code : "";
       acc.htmlParts.push(renderCodeBlockHtml(block));
       acc.rawParts.push(
-        `<code-block lang="${escapeAttribute(lang)}">${escapeHtml(code)}</code-block>`
+        `<code-block lang="${escapeHtmlAttr(lang)}">${escapeHtml(code)}</code-block>`
       );
       return;
     }
@@ -584,7 +583,7 @@ const expandSingleBlock = async (
       const evaluated = await runExampleBlock(pageId, block);
       acc.htmlParts.push(renderExampleHtml(evaluated));
       acc.rawParts.push(
-        `<lion-example name="${escapeAttribute(evaluated.name)}">${escapeHtml(evaluated.source)}</lion-example>`
+        `<lion-example name="${escapeHtmlAttr(evaluated.name)}">${escapeHtml(evaluated.source)}</lion-example>`
       );
       acc.examples.push(
         evaluated.response.ok
@@ -610,7 +609,7 @@ const expandSingleBlock = async (
           ? block.payload.name
           : `ui-${block.seq}`;
       acc.htmlParts.push(
-        `<div class="lion-ui-block" data-ui-block="${escapeAttribute(name)}">${renderUiNodeToHtml(uiNode)}</div>`
+        `<div class="lion-ui-block" data-ui-block="${escapeHtmlAttr(name)}">${renderUiNodeToHtml(uiNode)}</div>`
       );
       acc.uiMarkdown.push(renderUiNodeToMarkdown(uiNode));
       acc.rawParts.push("<lion-ui-block></lion-ui-block>");

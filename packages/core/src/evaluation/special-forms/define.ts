@@ -8,9 +8,8 @@
 import { Effect, Schema } from "effect";
 import { logicError } from "@/errors/evaluation";
 import { database } from "@/evaluation/asking";
-import { andThen, type Compiled, Pending, toEffect } from "@/evaluation/compiled";
+import { andThen, compile, type Compiled, Pending, toEffect } from "@/evaluation/compiled";
 import { type Scope, setLocalBinding } from "@/evaluation/environment";
-import { compile } from "@/evaluation/evaluate";
 import { nameLambda, suspend } from "@/evaluation/special-forms/lambda";
 import { definePersistent } from "@/logic/database";
 import { parseDefineOptions } from "@/logic/query-options";

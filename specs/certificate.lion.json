@@ -47,9 +47,8 @@
       "names": [
         "floor as floorRat",
         "fromRational",
-        "isNumber",
         "ratio",
-        "toRational"
+        "toWholeBigInt"
       ],
       "typeNames": [
         "LionNumber"
@@ -3140,79 +3139,6 @@
       ]
     },
     {
-      "name": "parseIntBig",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "v",
-          "unknown"
-        ]
-      ],
-      "returns": "bigint | undefined",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "isNumber",
-              "v"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "r",
-          [
-            "toRational",
-            "v"
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "r",
-                  "d"
-                ],
-                [
-                  "ts/bigint",
-                  "1"
-                ]
-              ],
-              [
-                ".",
-                "r",
-                "n"
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "parseCoeffMap",
       "export": false,
       "runtimeOnly": true,
@@ -3271,7 +3197,7 @@
             "define",
             "k",
             [
-              "parseIntBig",
+              "toWholeBigInt",
               "val"
             ]
           ],
@@ -3412,7 +3338,7 @@
           "define",
           "c",
           [
-            "parseIntBig",
+            "toWholeBigInt",
             [
               ".",
               "raw",
@@ -3842,7 +3768,7 @@
           "define",
           "m",
           [
-            "parseIntBig",
+            "toWholeBigInt",
             "rawM"
           ]
         ],
@@ -4579,7 +4505,7 @@
           "define",
           "bound",
           [
-            "parseIntBig",
+            "toWholeBigInt",
             [
               ".",
               "rec",

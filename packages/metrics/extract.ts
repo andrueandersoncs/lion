@@ -35,6 +35,7 @@ import { CORE, REPOSITORY } from "./src/sources.ts";
 import {
   hydrateBarrelSpec,
   listSpecFilesRecursive,
+  loadSpecEntries,
   syncSpecTargetManifest,
 } from "./src/spec-manifest.ts";
 
@@ -155,11 +156,7 @@ export const runStage0Emit = (
   readonly specCount: number;
 } => {
   const allDiscovered = listSpecFilesRecursive(repoRoot);
-  const allLoaded = allDiscovered.map((absPath) => ({
-    absPath,
-    relPath: relative(repoRoot, absPath).replaceAll("\\", "/"),
-    spec: JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec,
-  }));
+  const allLoaded = loadSpecEntries(repoRoot, allDiscovered);
   const targets = specFiles ?? listExtractorBootstrapSpecs(repoRoot);
   const emitted: string[] = [];
 

@@ -53,12 +53,8 @@ const fail = (message: string): Effect.Effect<never, LogicError> =>
 const capitalizeForm = (form: string): string =>
   `${((form).slice(0, 1)).toUpperCase()}${(form).slice(1)}`;
 
-/** Reads the options record of a form, and fails with what is wrong with it. */
-export const readOptions = (form: keyof typeof FORMS, options: unknown): Effect.Effect<Record<string, unknown>, LogicError> => {
-  const spec = FORMS[form];
-  const example = spec.example;
-  const names = spec.names;
-  const subject = capitalizeForm(form);
+/** Validates that `options` is a plain record whose keys all belong to `names`, using the standard options-record and unknown-option wording. */
+export const checkOptionRecord = (subject: string, form: string, example: string, names: readonly string[], options: unknown): Effect.Effect<Record<string, unknown>, LogicError> => {
   if (!(isPlainObject(options))) {
     return fail(`${subject} options must be a record such as ${example}, but found ${show(options)}.`);
   }
@@ -67,13 +63,19 @@ export const readOptions = (form: keyof typeof FORMS, options: unknown): Effect.
     const known = (names).length === 1 ? `The only ${form} option is "${names[0]}".` : `${subject} options are ${((names).map(((name) => `"${name}"`))).join(", ")}.`;
     return fail(`Unknown ${form} option "${unknownKey}". ${known}`);
   }
-  const count = (["limit", "offset"]).find(((name) => (options[name] !== undefined) && !(isCount(options[name]))));
-  if (count !== undefined) {
-    return fail(`The ${form} option "${count}" must be a whole number of at least 0, but found ${show(options[count])}.`);
-  }
-  const assertVal = options.assert;
-  return isValidAssert(assertVal) ? Effect.succeed(options) : fail(`The ${form} option "assert" must be "some" or "none", but found ${show(assertVal)}.`);
+  return Effect.succeed(options);
 };
+
+/** Reads the options record of a form, and fails with what is wrong with it. */
+export const readOptions = (form: keyof typeof FORMS, options: unknown): Effect.Effect<Record<string, unknown>, LogicError> =>
+  Effect.flatMap(checkOptionRecord(capitalizeForm(form), form, FORMS[form].example, FORMS[form].names, options), ((checked) => {
+  const count = (["limit", "offset"]).find(((name) => (checked[name] !== undefined) && !(isCount(checked[name]))));
+  if (count !== undefined) {
+    return fail(`The ${form} option "${count}" must be a whole number of at least 0, but found ${show(checked[count])}.`);
+  }
+  const assertVal = checked.assert;
+  return isValidAssert(assertVal) ? Effect.succeed(checked) : fail(`The ${form} option "assert" must be "some" or "none", but found ${show(assertVal)}.`);
+}));
 
 const parseOrder = (order: unknown, outputs: readonly string[] | undefined): Effect.Effect<readonly SortKey[], LogicError> =>
   Effect.gen(function* () {
@@ -183,6 +185,12 @@ const parseReferences = (value: unknown): Readonly<Record<string, readonly [stri
 const validateStringListOption = (name: string, label: string, raw: unknown): string | undefined =>
   Array.isArray(raw) && (raw).every(isNonEmptyString) ? undefined : `The ${label} of "${name}" must be a list of non-empty strings, but found ${show(raw)}.`;
 
+const booleanOptionError = (form: string, option: string, value: unknown): Effect.Effect<never, LogicError> =>
+  fail(`The ${form} option "${option}" must be true or false, but found ${show(value)}.`);
+
+const booleanMetaOptionError = (option: string, name: string, value: unknown): Effect.Effect<never, LogicError> =>
+  fail(`The ${option} option of "${name}" must be true or false, but found ${show(value)}.`);
+
 const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effect.Effect<{ certified?: boolean; description?: string; fulltext?: readonly string[]; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError> => {
   const certified = raw.certified;
   const description = raw.description;
@@ -217,13 +225,13 @@ const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effe
   }
   if (certified !== undefined) {
     if ((typeof certified) !== "boolean") {
-      return fail(`The certified option of "${name}" must be true or false, but found ${show(certified)}.`);
+      return booleanMetaOptionError("certified", name, certified);
     }
     out.certified = certified;
   }
   if (history !== undefined) {
     if ((typeof history) !== "boolean") {
-      return fail(`The history option of "${name}" must be true or false, but found ${show(history)}.`);
+      return booleanMetaOptionError("history", name, history);
     }
     out.history = history;
   }
@@ -294,7 +302,7 @@ export const parseRetractOptions = (options: unknown): Effect.Effect<unknown, Lo
 
 /** Reads a define form's optional options record (`{"persist": true}`). */
 export const parseDefineOptions = (options: unknown): Effect.Effect<{ readonly persist: boolean }, LogicError> =>
-  Effect.flatMap(readOptions("define", options), ((raw) => (typeof raw.persist) === "boolean" ? Effect.succeed({ "persist": raw.persist }) : fail(`The define option "persist" must be true or false, but found ${show(raw.persist)}.`)));
+  Effect.flatMap(readOptions("define", options), ((raw) => (typeof raw.persist) === "boolean" ? Effect.succeed({ "persist": raw.persist }) : booleanOptionError("define", "persist", raw.persist)));
 
 /** Reads an invariant's options record. Its one option, "assert", is required. */
 export const parseInvariantOptions = (options: unknown): Effect.Effect<Assertion, LogicError> =>
@@ -307,7 +315,7 @@ export const parseQueryOptions = (options: unknown, outputs: readonly string[] |
   const order = raw.order === undefined ? [] : (yield* parseOrder(raw.order, outputs));
   if ((raw.stats !== undefined) && ((typeof raw.stats) !== "boolean")) {
     {
-      return yield* fail(`The query option "stats" must be true or false, but found ${show(raw.stats)}.`);
+      return yield* booleanOptionError("query", "stats", raw.stats);
     }
   }
   return { ...(raw.assert === undefined ? {} : { "assert": raw.assert as Assertion }), ...(raw.limit === undefined ? {} : { "limit": raw.limit as number }), ...(raw.offset === undefined ? {} : { "offset": raw.offset as number }), order, ...(raw.stats === undefined ? {} : { "stats": raw.stats as boolean }) };

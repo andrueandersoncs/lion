@@ -541,21 +541,22 @@ export const createLiveServerController = (): LiveServerController => {
       snapshot = await fetchServerSnapshot(client, nextBranch);
     });
 
-  const diffAgainstBranch = (targetBranch: string) =>
+  const diffProllyWithLabel = (
+    target: { readonly peerUrl: string } | { readonly targetBranch: string },
+    label: string
+  ) =>
     withBusy(async () => {
-      const diff = await getClient().diffProlly({ targetBranch });
+      const diff = await getClient().diffProlly(target);
       prollyDiff = diff;
-      prollyDiffLabel = `Branch ${targetBranch}`;
+      prollyDiffLabel = label;
       return diff;
     });
 
+  const diffAgainstBranch = (targetBranch: string) =>
+    diffProllyWithLabel({ targetBranch }, `Branch ${targetBranch}`);
+
   const diffAgainstPeer = (peerUrl: string) =>
-    withBusy(async () => {
-      const diff = await getClient().diffProlly({ peerUrl });
-      prollyDiff = diff;
-      prollyDiffLabel = `Peer ${peerUrl}`;
-      return diff;
-    });
+    diffProllyWithLabel({ peerUrl }, `Peer ${peerUrl}`);
 
   const syncFromPeer = (peerUrl: string) =>
     withBusy(async () => {

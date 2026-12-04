@@ -1,36 +1,54 @@
 {
-  "module": "agent/protocol-and-consolidation",
+  "module": "agent-protocol-and-consolidation",
   "target": "packages/agent/src/protocol-and-consolidation.ts",
   "tier": "compiled-module",
   "description": "Declarative ActOutcome protocol builders, context curation forms, usage/resource meter projections, and held-out CoW memory consolidation for @lionlang/agent.",
   "imports": [
     {
       "from": "@lionlang/core/evaluation/sandbox",
-      "names": ["type ExecutionLimits"]
+      "names": [
+        "type ExecutionLimits"
+      ]
     },
     {
       "from": "@lionlang/core/logic/journal",
-      "names": ["type Branch", "type JournaledDatabase"]
+      "names": [
+        "type Branch",
+        "type JournaledDatabase"
+      ]
     },
     {
       "from": "@lionlang/core/logic/reconcile",
-      "names": ["type ActOutcome", "quoteData"]
+      "names": [
+        "type ActOutcome",
+        "quoteData"
+      ]
     },
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "./context-helpers.ts",
-      "names": ["isBlankReasoningReply", "parseJsonIfString", "scoreCheckpoints"]
+      "names": [
+        "isBlankReasoningReply",
+        "parseJsonIfString",
+        "scoreCheckpoints"
+      ]
     },
     {
       "from": "./governance.ts",
-      "names": ["type BudgetPool"]
+      "names": [
+        "type BudgetPool"
+      ]
     },
     {
       "from": "./runtime-kernel.ts",
-      "names": ["estimateTokenCountFromLength"]
+      "names": [
+        "estimateTokenCountFromLength"
+      ]
     },
     {
       "from": "./runtime.ts",
@@ -64,9 +82,18 @@
       "name": "computeL0Context",
       "export": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["l0MaxEntries", "number"],
-        ["l0MaxChars", "number"]
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "l0MaxEntries",
+          "number"
+        ],
+        [
+          "l0MaxChars",
+          "number"
+        ]
       ],
       "returns": "{ readonly entries: readonly AgentL0Entry[]; readonly evictedCount: number }",
       "body": [
@@ -86,17 +113,44 @@
                 "read",
                 [
                   "array/make",
-                  ["quote", "query"],
+                  [
+                    "quote",
+                    "query"
+                  ],
                   [
                     "array/make",
-                    ["quote", "active_l0_entry"],
-                    ["quote", "?id"],
-                    ["quote", "?topic"],
-                    ["quote", "?content"],
-                    ["quote", "?source_seqs"],
-                    ["quote", "?usage_count"],
-                    ["quote", "?last_used_seq"],
-                    ["quote", "?expires_after_seq"]
+                    [
+                      "quote",
+                      "active_l0_entry"
+                    ],
+                    [
+                      "quote",
+                      "?id"
+                    ],
+                    [
+                      "quote",
+                      "?topic"
+                    ],
+                    [
+                      "quote",
+                      "?content"
+                    ],
+                    [
+                      "quote",
+                      "?source_seqs"
+                    ],
+                    [
+                      "quote",
+                      "?usage_count"
+                    ],
+                    [
+                      "quote",
+                      "?last_used_seq"
+                    ],
+                    [
+                      "quote",
+                      "?expires_after_seq"
+                    ]
                   ]
                 ]
               ]
@@ -115,33 +169,177 @@
               "map",
               [
                 "lambda",
-                [["row", "RawL0Row"]],
+                [
+                  [
+                    "row",
+                    "RawL0Row"
+                  ]
+                ],
                 [
                   "as",
                   {
-                    "content": ["ts/call", ["global", "String"], [".", "row", "content"]],
+                    "content": [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        ".",
+                        "row",
+                        "content"
+                      ]
+                    ],
                     "expiresAfterSeq": [
                       "cond",
-                      [["value/equals?", ["typeof", [".", "row", "expires_after_seq"]], ["quote", "number"]], [".", "row", "expires_after_seq"]],
-                      ["else", null]
+                      [
+                        [
+                          "value/equals?",
+                          [
+                            "typeof",
+                            [
+                              ".",
+                              "row",
+                              "expires_after_seq"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "number"
+                          ]
+                        ],
+                        [
+                          ".",
+                          "row",
+                          "expires_after_seq"
+                        ]
+                      ],
+                      [
+                        "else",
+                        null
+                      ]
                     ],
-                    "id": ["ts/call", ["global", "String"], [".", "row", "id"]],
-                    "lastUsedSeq": ["ts/call", ["global", "Number"], ["??", [".", "row", "last_used_seq"], 0]],
+                    "id": [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        ".",
+                        "row",
+                        "id"
+                      ]
+                    ],
+                    "lastUsedSeq": [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "row",
+                          "last_used_seq"
+                        ],
+                        0
+                      ]
+                    ],
                     "sourceSeqs": [
                       "cond",
                       [
-                        [".call", ["global", "Array"], "isArray", [".", "row", "source_seqs"]],
                         [
                           ".call",
-                          [".call", [".", "row", "source_seqs"], "filter", ["lambda", ["n"], ["value/equals?", ["typeof", "n"], ["quote", "number"]]]],
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          [
+                            ".",
+                            "row",
+                            "source_seqs"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "row",
+                              "source_seqs"
+                            ],
+                            "filter",
+                            [
+                              "lambda",
+                              [
+                                "n"
+                              ],
+                              [
+                                "value/equals?",
+                                [
+                                  "typeof",
+                                  "n"
+                                ],
+                                [
+                                  "quote",
+                                  "number"
+                                ]
+                              ]
+                            ]
+                          ],
                           "map",
-                          ["lambda", ["n"], ["as", "n", "number"]]
+                          [
+                            "lambda",
+                            [
+                              "n"
+                            ],
+                            [
+                              "as",
+                              "n",
+                              "number"
+                            ]
+                          ]
                         ]
                       ],
-                      ["else", ["array/make"]]
+                      [
+                        "else",
+                        [
+                          "array/make"
+                        ]
+                      ]
                     ],
-                    "topic": ["ts/call", ["global", "String"], [".", "row", "topic"]],
-                    "usageCount": ["ts/call", ["global", "Number"], ["??", [".", "row", "usage_count"], 0]]
+                    "topic": [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        ".",
+                        "row",
+                        "topic"
+                      ]
+                    ],
+                    "usageCount": [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "??",
+                        [
+                          ".",
+                          "row",
+                          "usage_count"
+                        ],
+                        0
+                      ]
+                    ]
                   },
                   "AgentL0Entry"
                 ]
@@ -150,41 +348,261 @@
             "sort",
             [
               "lambda",
-              [["a", "AgentL0Entry"], ["b", "AgentL0Entry"]],
+              [
+                [
+                  "a",
+                  "AgentL0Entry"
+                ],
+                [
+                  "b",
+                  "AgentL0Entry"
+                ]
+              ],
               [
                 "begin",
-                ["if", ["not", ["value/equals?", [".", "b", "usageCount"], [".", "a", "usageCount"]]], ["return", ["number/subtract", [".", "b", "usageCount"], [".", "a", "usageCount"]]]],
-                ["if", ["not", ["value/equals?", [".", "b", "lastUsedSeq"], [".", "a", "lastUsedSeq"]]], ["return", ["number/subtract", [".", "b", "lastUsedSeq"], [".", "a", "lastUsedSeq"]]]],
-                ["return", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      [
+                        ".",
+                        "b",
+                        "usageCount"
+                      ],
+                      [
+                        ".",
+                        "a",
+                        "usageCount"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "number/subtract",
+                      [
+                        ".",
+                        "b",
+                        "usageCount"
+                      ],
+                      [
+                        ".",
+                        "a",
+                        "usageCount"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      [
+                        ".",
+                        "b",
+                        "lastUsedSeq"
+                      ],
+                      [
+                        ".",
+                        "a",
+                        "lastUsedSeq"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "number/subtract",
+                      [
+                        ".",
+                        "b",
+                        "lastUsedSeq"
+                      ],
+                      [
+                        ".",
+                        "a",
+                        "lastUsedSeq"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "a",
+                      "id"
+                    ],
+                    "localeCompare",
+                    [
+                      ".",
+                      "b",
+                      "id"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["define", "selected", ["as", ["array/make"], "AgentL0Entry[]"]],
-        ["let", "usedChars", 0],
+        [
+          "define",
+          "selected",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AgentL0Entry[]"
+          ]
+        ],
+        [
+          "let",
+          "usedChars",
+          0
+        ],
         [
           "for-of",
           "entry",
           "ranked",
-          ["if", ["number/greaterThanOrEqualTo", [".", "selected", "length"], "l0MaxEntries"], ["break"]],
-          ["define", "entryChars", ["number/add", [".", [".", "entry", "topic"], "length"], [".", [".", "entry", "content"], "length"]]],
-          ["if", ["number/greaterThan", ["number/add", "usedChars", "entryChars"], "l0MaxChars"], ["continue"]],
-          ["array/push!", "selected", "entry"],
-          ["set!", "usedChars", ["number/add", "usedChars", "entryChars"]]
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".",
+                "selected",
+                "length"
+              ],
+              "l0MaxEntries"
+            ],
+            [
+              "break"
+            ]
+          ],
+          [
+            "define",
+            "entryChars",
+            [
+              "number/add",
+              [
+                ".",
+                [
+                  ".",
+                  "entry",
+                  "topic"
+                ],
+                "length"
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "entry",
+                  "content"
+                ],
+                "length"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                "number/add",
+                "usedChars",
+                "entryChars"
+              ],
+              "l0MaxChars"
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "array/push!",
+            "selected",
+            "entry"
+          ],
+          [
+            "set!",
+            "usedChars",
+            [
+              "number/add",
+              "usedChars",
+              "entryChars"
+            ]
+          ]
         ],
         [
           ".call",
           "selected",
           "sort",
-          ["lambda", [["a", "AgentL0Entry"], ["b", "AgentL0Entry"]], [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+          [
+            "lambda",
+            [
+              [
+                "a",
+                "AgentL0Entry"
+              ],
+              [
+                "b",
+                "AgentL0Entry"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "a",
+                "id"
+              ],
+              "localeCompare",
+              [
+                ".",
+                "b",
+                "id"
+              ]
+            ]
+          ]
         ],
-        ["return", { "entries": "selected", "evictedCount": ["number/subtract", [".", "ranked", "length"], [".", "selected", "length"]] }]
+        [
+          "return",
+          {
+            "entries": "selected",
+            "evictedCount": [
+              "number/subtract",
+              [
+                ".",
+                "ranked",
+                "length"
+              ],
+              [
+                ".",
+                "selected",
+                "length"
+              ]
+            ]
+          }
+        ]
       ]
     },
     {
       "name": "computeUsageSummary",
       "export": true,
-      "params": [["journal", "JournaledDatabase"]],
+      "params": [
+        [
+          "journal",
+          "JournaledDatabase"
+        ]
+      ],
       "returns": "AgentUsageSummary",
       "body": [
         "begin",
@@ -203,42 +621,139 @@
                 "read",
                 [
                   "array/make",
-                  ["quote", "query"],
+                  [
+                    "quote",
+                    "query"
+                  ],
                   [
                     "array/make",
-                    ["quote", "usage_log"],
-                    ["quote", "?act_id"],
-                    ["quote", "?model"],
-                    ["quote", "?prompt_tokens"],
-                    ["quote", "?cached_tokens"],
-                    ["quote", "?completion_tokens"],
-                    ["quote", "?reasoning_tokens"]
+                    [
+                      "quote",
+                      "usage_log"
+                    ],
+                    [
+                      "quote",
+                      "?act_id"
+                    ],
+                    [
+                      "quote",
+                      "?model"
+                    ],
+                    [
+                      "quote",
+                      "?prompt_tokens"
+                    ],
+                    [
+                      "quote",
+                      "?cached_tokens"
+                    ],
+                    [
+                      "quote",
+                      "?completion_tokens"
+                    ],
+                    [
+                      "quote",
+                      "?reasoning_tokens"
+                    ]
                   ],
-                  { "order": ["quote", "act_id"] }
+                  {
+                    "order": [
+                      "quote",
+                      "act_id"
+                    ]
+                  }
                 ]
               ]
             ],
             "readonly UsageLogRow[]"
           ]
         ],
-        ["let", "promptTokens", 0],
-        ["let", "cachedTokens", 0],
-        ["let", "completionTokens", 0],
-        ["let", "reasoningTokens", 0],
+        [
+          "let",
+          "promptTokens",
+          0
+        ],
+        [
+          "let",
+          "cachedTokens",
+          0
+        ],
+        [
+          "let",
+          "completionTokens",
+          0
+        ],
+        [
+          "let",
+          "reasoningTokens",
+          0
+        ],
         [
           "for-of",
           "row",
           "rows",
-          ["set!", "promptTokens", ["number/add", "promptTokens", [".", "row", "prompt_tokens"]]],
-          ["set!", "cachedTokens", ["number/add", "cachedTokens", [".", "row", "cached_tokens"]]],
-          ["set!", "completionTokens", ["number/add", "completionTokens", [".", "row", "completion_tokens"]]],
-          ["set!", "reasoningTokens", ["number/add", "reasoningTokens", [".", "row", "reasoning_tokens"]]]
+          [
+            "set!",
+            "promptTokens",
+            [
+              "number/add",
+              "promptTokens",
+              [
+                ".",
+                "row",
+                "prompt_tokens"
+              ]
+            ]
+          ],
+          [
+            "set!",
+            "cachedTokens",
+            [
+              "number/add",
+              "cachedTokens",
+              [
+                ".",
+                "row",
+                "cached_tokens"
+              ]
+            ]
+          ],
+          [
+            "set!",
+            "completionTokens",
+            [
+              "number/add",
+              "completionTokens",
+              [
+                ".",
+                "row",
+                "completion_tokens"
+              ]
+            ]
+          ],
+          [
+            "set!",
+            "reasoningTokens",
+            [
+              "number/add",
+              "reasoningTokens",
+              [
+                ".",
+                "row",
+                "reasoning_tokens"
+              ]
+            ]
+          ]
         ],
         [
           "return",
           {
             "cachedTokens": "cachedTokens",
-            "calls": [".", "rows", "length"],
+            "calls": [
+              ".",
+              "rows",
+              "length"
+            ],
             "completionTokens": "completionTokens",
             "promptTokens": "promptTokens",
             "reasoningTokens": "reasoningTokens"
@@ -269,32 +784,91 @@
               "runSync",
               [
                 ".call",
-                [".", "params", "journal"],
+                [
+                  ".",
+                  "params",
+                  "journal"
+                ],
                 "read",
-                ["array/make", ["quote", "find"], ["quote", "?t"], ["array/make", ["quote", "active_tokens"], ["quote", "?t"]]]
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "find"
+                  ],
+                  [
+                    "quote",
+                    "?t"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "active_tokens"
+                    ],
+                    [
+                      "quote",
+                      "?t"
+                    ]
+                  ]
+                ]
               ]
             ],
             "readonly number[]"
           ]
         ],
-        ["define", "activeTokens", ["??", ["index", "tokens", 0], 0]],
+        [
+          "define",
+          "activeTokens",
+          [
+            "??",
+            [
+              "index",
+              "tokens",
+              0
+            ],
+            0
+          ]
+        ],
         [
           "define",
           "elapsedSeconds",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
             0,
             [
               "number/divide",
               [
                 ".call",
-                ["global", "Math"],
+                [
+                  "global",
+                  "Math"
+                ],
                 "round",
                 [
                   "number/multiply",
-                  ["number/divide", ["number/subtract", [".call", "params", "nowMs"], [".", "params", "startedAtMs"]], 1000],
+                  [
+                    "number/divide",
+                    [
+                      "number/subtract",
+                      [
+                        ".call",
+                        "params",
+                        "nowMs"
+                      ],
+                      [
+                        ".",
+                        "params",
+                        "startedAtMs"
+                      ]
+                    ],
+                    1000
+                  ],
                   10
                 ]
               ],
@@ -302,39 +876,129 @@
             ]
           ]
         ],
-        ["define", "usage", [".", "params", "usage"]],
+        [
+          "define",
+          "usage",
+          [
+            ".",
+            "params",
+            "usage"
+          ]
+        ],
         [
           "define",
           "cacheHitPercent",
           [
             "cond",
             [
-              ["number/greaterThan", [".", "usage", "promptTokens"], 0],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "usage",
+                  "promptTokens"
+                ],
+                0
+              ],
               [
                 "number/divide",
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "round",
-                  ["number/multiply", ["number/divide", [".", "usage", "cachedTokens"], [".", "usage", "promptTokens"]], 1000]
+                  [
+                    "number/multiply",
+                    [
+                      "number/divide",
+                      [
+                        ".",
+                        "usage",
+                        "cachedTokens"
+                      ],
+                      [
+                        ".",
+                        "usage",
+                        "promptTokens"
+                      ]
+                    ],
+                    1000
+                  ]
                 ],
                 10
               ]
             ],
-            ["else", 0]
+            [
+              "else",
+              0
+            ]
           ]
         ],
-        ["let", "costUsd", ["as", ["undefined"], "number | undefined"]],
+        [
+          "let",
+          "costUsd",
+          [
+            "as",
+            [
+              "undefined"
+            ],
+            "number | undefined"
+          ]
+        ],
         [
           "if",
-          ["not", ["value/equals?", [".", "params", "pricingPerMillionTokens"], ["undefined"]]],
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                ".",
+                "params",
+                "pricingPerMillionTokens"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "begin",
-            ["define", "pricing", [".", "params", "pricingPerMillionTokens"]],
+            [
+              "define",
+              "pricing",
+              [
+                ".",
+                "params",
+                "pricingPerMillionTokens"
+              ]
+            ],
             [
               "define",
               "uncachedPrompt",
-              [".call", ["global", "Math"], "max", 0, ["number/subtract", [".", "usage", "promptTokens"], [".", "usage", "cachedTokens"]]]
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "usage",
+                    "promptTokens"
+                  ],
+                  [
+                    ".",
+                    "usage",
+                    "cachedTokens"
+                  ]
+                ]
+              ]
             ],
             [
               "define",
@@ -345,31 +1009,175 @@
                   "number/add",
                   [
                     "number/add",
-                    ["number/multiply", "uncachedPrompt", [".", "pricing", "input"]],
-                    ["number/multiply", [".", "usage", "cachedTokens"], [".", "pricing", "cachedInput"]]
+                    [
+                      "number/multiply",
+                      "uncachedPrompt",
+                      [
+                        ".",
+                        "pricing",
+                        "input"
+                      ]
+                    ],
+                    [
+                      "number/multiply",
+                      [
+                        ".",
+                        "usage",
+                        "cachedTokens"
+                      ],
+                      [
+                        ".",
+                        "pricing",
+                        "cachedInput"
+                      ]
+                    ]
                   ],
-                  ["number/multiply", [".", "usage", "completionTokens"], [".", "pricing", "output"]]
+                  [
+                    "number/multiply",
+                    [
+                      ".",
+                      "usage",
+                      "completionTokens"
+                    ],
+                    [
+                      ".",
+                      "pricing",
+                      "output"
+                    ]
+                  ]
                 ],
                 1000000
               ]
             ],
-            ["set!", "costUsd", ["number/divide", [".call", ["global", "Math"], "round", ["number/multiply", "rawUsd", 10000]], 10000]]
+            [
+              "set!",
+              "costUsd",
+              [
+                "number/divide",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "round",
+                  [
+                    "number/multiply",
+                    "rawUsd",
+                    10000
+                  ]
+                ],
+                10000
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["prop", "activeTokens", "activeTokens"],
-            ["prop", "cacheHitPercent", "cacheHitPercent"],
-            ["when", ["not", ["value/equals?", [".", "params", "contextWindow"], ["undefined"]]], "contextWindow", [".", "params", "contextWindow"]],
-            ["when", ["not", ["value/equals?", "costUsd", ["undefined"]]], "costUsd", "costUsd"],
-            ["prop", "elapsedSeconds", "elapsedSeconds"],
-            ["prop", "totalCachedTokens", [".", "usage", "cachedTokens"]],
-            ["prop", "totalCompletionTokens", [".", "usage", "completionTokens"]],
-            ["prop", "totalPromptTokens", [".", "usage", "promptTokens"]],
-            ["prop", "totalReasoningTokens", [".", "usage", "reasoningTokens"]],
-            ["prop", "turn", ["number/add", [".", "usage", "calls"], 1]]
+            [
+              "prop",
+              "activeTokens",
+              "activeTokens"
+            ],
+            [
+              "prop",
+              "cacheHitPercent",
+              "cacheHitPercent"
+            ],
+            [
+              "when",
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [
+                    ".",
+                    "params",
+                    "contextWindow"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              "contextWindow",
+              [
+                ".",
+                "params",
+                "contextWindow"
+              ]
+            ],
+            [
+              "when",
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "costUsd",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              "costUsd",
+              "costUsd"
+            ],
+            [
+              "prop",
+              "elapsedSeconds",
+              "elapsedSeconds"
+            ],
+            [
+              "prop",
+              "totalCachedTokens",
+              [
+                ".",
+                "usage",
+                "cachedTokens"
+              ]
+            ],
+            [
+              "prop",
+              "totalCompletionTokens",
+              [
+                ".",
+                "usage",
+                "completionTokens"
+              ]
+            ],
+            [
+              "prop",
+              "totalPromptTokens",
+              [
+                ".",
+                "usage",
+                "promptTokens"
+              ]
+            ],
+            [
+              "prop",
+              "totalReasoningTokens",
+              [
+                ".",
+                "usage",
+                "reasoningTokens"
+              ]
+            ],
+            [
+              "prop",
+              "turn",
+              [
+                "number/add",
+                [
+                  ".",
+                  "usage",
+                  "calls"
+                ],
+                1
+              ]
+            ]
           ]
         ]
       ]
@@ -378,18 +1186,50 @@
       "name": "buildCurationForms",
       "export": true,
       "params": [
-        ["request", "ContextCurationRequest"],
-        ["seqs", "readonly number[]"]
+        [
+          "request",
+          "ContextCurationRequest"
+        ],
+        [
+          "seqs",
+          "readonly number[]"
+        ]
       ],
       "returns": "{ readonly error?: string; readonly forms: readonly unknown[] }",
       "body": [
         "begin",
         [
           "if",
-          ["value/equals?", [".", "request", "action"], ["quote", "omit"]],
+          [
+            "value/equals?",
+            [
+              ".",
+              "request",
+              "action"
+            ],
+            [
+              "quote",
+              "omit"
+            ]
+          ],
           [
             "begin",
-            ["define", "reason", ["??", [".", "request", "reason"], ["quote", "curated"]]],
+            [
+              "define",
+              "reason",
+              [
+                "??",
+                [
+                  ".",
+                  "request",
+                  "reason"
+                ],
+                [
+                  "quote",
+                  "curated"
+                ]
+              ]
+            ],
             [
               "return",
               {
@@ -399,8 +1239,28 @@
                   "map",
                   [
                     "lambda",
-                    ["seq"],
-                    ["array/make", ["quote", "fact"], ["array/make", ["quote", "context_omit"], "seq", ["quoteData", "reason"]]]
+                    [
+                      "seq"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "context_omit"
+                        ],
+                        "seq",
+                        [
+                          "quoteData",
+                          "reason"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               }
@@ -409,22 +1269,76 @@
         ],
         [
           "if",
-          ["value/equals?", [".", "request", "action"], ["quote", "replace"]],
+          [
+            "value/equals?",
+            [
+              ".",
+              "request",
+              "action"
+            ],
+            [
+              "quote",
+              "replace"
+            ]
+          ],
           [
             "begin",
-            ["define", "summary", ["??", [".", "request", "summary"], ["quote", ""]]],
+            [
+              "define",
+              "summary",
+              [
+                "??",
+                [
+                  ".",
+                  "request",
+                  "summary"
+                ],
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ],
             [
               "if",
-              ["value/equals?", [".", [".call", "summary", "trim"], "length"], 0],
+              [
+                "value/equals?",
+                [
+                  ".",
+                  [
+                    ".call",
+                    "summary",
+                    "trim"
+                  ],
+                  "length"
+                ],
+                0
+              ],
               [
                 "return",
                 {
-                  "error": ["quote", "context-curate replace requires a non-empty summary."],
-                  "forms": ["array/make"]
+                  "error": [
+                    "quote",
+                    "context-curate replace requires a non-empty summary."
+                  ],
+                  "forms": [
+                    "array/make"
+                  ]
                 }
               ]
             ],
-            ["define", "summaryTokens", ["estimateTokenCountFromLength", [".", "summary", "length"]]],
+            [
+              "define",
+              "summaryTokens",
+              [
+                "estimateTokenCountFromLength",
+                [
+                  ".",
+                  "summary",
+                  "length"
+                ]
+              ]
+            ],
             [
               "return",
               {
@@ -434,19 +1348,63 @@
                   "flatMap",
                   [
                     "lambda",
-                    ["seq"],
+                    [
+                      "seq"
+                    ],
                     [
                       "array/make",
                       [
                         "array/make",
-                        ["quote", "retract"],
-                        ["array/make", ["quote", "context_omit"], "seq", ["quote", "?r"]],
-                        { "where": ["array/make", ["quote", "context_omit"], "seq", ["quote", "?r"]] }
+                        [
+                          "quote",
+                          "retract"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "context_omit"
+                          ],
+                          "seq",
+                          [
+                            "quote",
+                            "?r"
+                          ]
+                        ],
+                        {
+                          "where": [
+                            "array/make",
+                            [
+                              "quote",
+                              "context_omit"
+                            ],
+                            "seq",
+                            [
+                              "quote",
+                              "?r"
+                            ]
+                          ]
+                        }
                       ],
                       [
                         "array/make",
-                        ["quote", "fact"],
-                        ["array/make", ["quote", "context_replace"], "seq", ["quoteData", "summary"], "summaryTokens"]
+                        [
+                          "quote",
+                          "fact"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "context_replace"
+                          ],
+                          "seq",
+                          [
+                            "quoteData",
+                            "summary"
+                          ],
+                          "summaryTokens"
+                        ]
                       ]
                     ]
                   ]
@@ -464,20 +1422,84 @@
               "flatMap",
               [
                 "lambda",
-                ["seq"],
+                [
+                  "seq"
+                ],
                 [
                   "array/make",
                   [
                     "array/make",
-                    ["quote", "retract"],
-                    ["array/make", ["quote", "context_omit"], "seq", ["quote", "?r"]],
-                    { "where": ["array/make", ["quote", "context_omit"], "seq", ["quote", "?r"]] }
+                    [
+                      "quote",
+                      "retract"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "context_omit"
+                      ],
+                      "seq",
+                      [
+                        "quote",
+                        "?r"
+                      ]
+                    ],
+                    {
+                      "where": [
+                        "array/make",
+                        [
+                          "quote",
+                          "context_omit"
+                        ],
+                        "seq",
+                        [
+                          "quote",
+                          "?r"
+                        ]
+                      ]
+                    }
                   ],
                   [
                     "array/make",
-                    ["quote", "retract"],
-                    ["array/make", ["quote", "context_replace"], "seq", ["quote", "?s"], ["quote", "?t"]],
-                    { "where": ["array/make", ["quote", "context_replace"], "seq", ["quote", "?s"], ["quote", "?t"]] }
+                    [
+                      "quote",
+                      "retract"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "context_replace"
+                      ],
+                      "seq",
+                      [
+                        "quote",
+                        "?s"
+                      ],
+                      [
+                        "quote",
+                        "?t"
+                      ]
+                    ],
+                    {
+                      "where": [
+                        "array/make",
+                        [
+                          "quote",
+                          "context_replace"
+                        ],
+                        "seq",
+                        [
+                          "quote",
+                          "?s"
+                        ],
+                        [
+                          "quote",
+                          "?t"
+                        ]
+                      ]
+                    }
                   ]
                 ]
               ]
@@ -490,41 +1512,233 @@
       "name": "buildFailedOutcome",
       "export": false,
       "params": [
-        ["deps", "AgentProtocolDeps"],
-        ["outcome", "ActOutcome"]
+        [
+          "deps",
+          "AgentProtocolDeps"
+        ],
+        [
+          "outcome",
+          "ActOutcome"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "errMsg", ["??", [".", "outcome", "error"], ["quote", "Act failed"]]],
+        [
+          "define",
+          "errMsg",
+          [
+            "??",
+            [
+              ".",
+              "outcome",
+              "error"
+            ],
+            [
+              "quote",
+              "Act failed"
+            ]
+          ]
+        ],
         [
           "if",
-          ["not", ["value/equals?", [".", "outcome", "kind"], ["quote", "tool"]]],
-          ["return", ["array/make", ["quote", "fact"], ["array/make", ["quote", "act_failed"], [".", "outcome", "id"], ["quoteData", "errMsg"]]]]
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                ".",
+                "outcome",
+                "kind"
+              ],
+              [
+                "quote",
+                "tool"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "act_failed"
+                ],
+                [
+                  ".",
+                  "outcome",
+                  "id"
+                ],
+                [
+                  "quoteData",
+                  "errMsg"
+                ]
+              ]
+            ]
+          ]
         ],
-        ["define", "seq", [".call", "deps", "nextMessageSeq"]],
+        [
+          "define",
+          "seq",
+          [
+            ".call",
+            "deps",
+            "nextMessageSeq"
+          ]
+        ],
         [
           "define",
           "toolName",
           [
             "ts/call",
-            ["global", "String"],
-            ["??", [".", ["as", [".", "outcome", "payload"], "{ readonly tool?: string }"], "tool"], ["quote", "tool"]]
+            [
+              "global",
+              "String"
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  "as",
+                  [
+                    ".",
+                    "outcome",
+                    "payload"
+                  ],
+                  "{ readonly tool?: string }"
+                ],
+                "tool"
+              ],
+              [
+                "quote",
+                "tool"
+              ]
+            ]
           ]
         ],
-        ["define", "content", ["template", ["quote", "Tool error ("], [".", "outcome", "id"], ["quote", "): "], "errMsg"]],
+        [
+          "define",
+          "content",
+          [
+            "template",
+            [
+              "quote",
+              "Tool error ("
+            ],
+            [
+              ".",
+              "outcome",
+              "id"
+            ],
+            [
+              "quote",
+              "): "
+            ],
+            "errMsg"
+          ]
+        ],
         [
           "return",
           [
             "array/make",
-            ["quote", "begin"],
-            ["array/make", ["quote", "fact"], ["array/make", ["quote", "message"], "seq", ["quote", "tool"], ["quoteData", "content"], ["estimateTokenCountFromLength", [".", "content", "length"]]]],
+            [
+              "quote",
+              "begin"
+            ],
             [
               "array/make",
-              ["quote", "fact"],
-              ["array/make", ["quote", "tool_result"], [".", "outcome", "id"], "seq", ["quoteData", "toolName"], ["quote", "error"], ["quoteData", "content"]]
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "message"
+                ],
+                "seq",
+                [
+                  "quote",
+                  "tool"
+                ],
+                [
+                  "quoteData",
+                  "content"
+                ],
+                [
+                  "estimateTokenCountFromLength",
+                  [
+                    ".",
+                    "content",
+                    "length"
+                  ]
+                ]
+              ]
             ],
-            ["array/make", ["quote", "fact"], ["array/make", ["quote", "act_failed"], [".", "outcome", "id"], ["quoteData", "errMsg"]]]
+            [
+              "array/make",
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "tool_result"
+                ],
+                [
+                  ".",
+                  "outcome",
+                  "id"
+                ],
+                "seq",
+                [
+                  "quoteData",
+                  "toolName"
+                ],
+                [
+                  "quote",
+                  "error"
+                ],
+                [
+                  "quoteData",
+                  "content"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "act_failed"
+                ],
+                [
+                  ".",
+                  "outcome",
+                  "id"
+                ],
+                [
+                  "quoteData",
+                  "errMsg"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -533,30 +1747,115 @@
       "name": "appendUsageFact",
       "export": false,
       "params": [
-        ["forms", "unknown[]"],
-        ["actId", "string"],
-        ["res", "InferOutcomeResult"]
+        [
+          "forms",
+          "unknown[]"
+        ],
+        [
+          "actId",
+          "string"
+        ],
+        [
+          "res",
+          "InferOutcomeResult"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["if", ["value/equals?", [".", "res", "usage"], ["undefined"]], ["return"]],
-        ["define", "u", [".", "res", "usage"]],
+        [
+          "if",
+          [
+            "value/equals?",
+            [
+              ".",
+              "res",
+              "usage"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "define",
+          "u",
+          [
+            ".",
+            "res",
+            "usage"
+          ]
+        ],
         [
           "array/push!",
           "forms",
           [
             "array/make",
-            ["quote", "fact"],
+            [
+              "quote",
+              "fact"
+            ],
             [
               "array/make",
-              ["quote", "usage_log"],
+              [
+                "quote",
+                "usage_log"
+              ],
               "actId",
-              ["quoteData", ["??", [".", "res", "model"], ["quote", "unknown"]]],
-              ["??", [".", "u", "promptTokens"], 0],
-              ["??", [".", "u", "cachedTokens"], 0],
-              ["??", [".", "u", "completionTokens"], 0],
-              ["??", [".", "u", "reasoningTokens"], 0]
+              [
+                "quoteData",
+                [
+                  "??",
+                  [
+                    ".",
+                    "res",
+                    "model"
+                  ],
+                  [
+                    "quote",
+                    "unknown"
+                  ]
+                ]
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "u",
+                  "promptTokens"
+                ],
+                0
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "u",
+                  "cachedTokens"
+                ],
+                0
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "u",
+                  "completionTokens"
+                ],
+                0
+              ],
+              [
+                "??",
+                [
+                  ".",
+                  "u",
+                  "reasoningTokens"
+                ],
+                0
+              ]
             ]
           ]
         ]
@@ -566,9 +1865,18 @@
       "name": "appendReasoningFact",
       "export": false,
       "params": [
-        ["forms", "unknown[]"],
-        ["turnSeq", "number"],
-        ["res", "InferOutcomeResult"]
+        [
+          "forms",
+          "unknown[]"
+        ],
+        [
+          "turnSeq",
+          "number"
+        ],
+        [
+          "res",
+          "InferOutcomeResult"
+        ]
       ],
       "returns": "void",
       "body": [
@@ -577,8 +1885,34 @@
           "if",
           [
             "and",
-            ["value/equals?", ["typeof", [".", "res", "encryptedReasoning"]], ["quote", "string"]],
-            ["number/greaterThan", [".", [".", "res", "encryptedReasoning"], "length"], 0]
+            [
+              "value/equals?",
+              [
+                "typeof",
+                [
+                  ".",
+                  "res",
+                  "encryptedReasoning"
+                ]
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".",
+                  "res",
+                  "encryptedReasoning"
+                ],
+                "length"
+              ],
+              0
+            ]
           ],
           [
             "begin",
@@ -587,27 +1921,99 @@
               "forms",
               [
                 "array/make",
-                ["quote", "fact"],
-                ["array/make", ["quote", "reasoning_trace"], "turnSeq", ["quote", "encrypted"], ["quoteData", [".", "res", "encryptedReasoning"]]]
+                [
+                  "quote",
+                  "fact"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "reasoning_trace"
+                  ],
+                  "turnSeq",
+                  [
+                    "quote",
+                    "encrypted"
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      ".",
+                      "res",
+                      "encryptedReasoning"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["value/equals?", ["typeof", [".", "res", "reasoning"]], ["quote", "string"]],
-            ["number/greaterThan", [".", [".", "res", "reasoning"], "length"], 0]
+            [
+              "value/equals?",
+              [
+                "typeof",
+                [
+                  ".",
+                  "res",
+                  "reasoning"
+                ]
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".",
+                  "res",
+                  "reasoning"
+                ],
+                "length"
+              ],
+              0
+            ]
           ],
           [
             "array/push!",
             "forms",
             [
               "array/make",
-              ["quote", "fact"],
-              ["array/make", ["quote", "reasoning_trace"], "turnSeq", ["quote", "text"], ["quoteData", [".", "res", "reasoning"]]]
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "reasoning_trace"
+                ],
+                "turnSeq",
+                [
+                  "quote",
+                  "text"
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "res",
+                    "reasoning"
+                  ]
+                ]
+              ]
             ]
           ]
         ]
@@ -617,27 +2023,90 @@
       "name": "buildInferOutcome",
       "export": false,
       "params": [
-        ["deps", "AgentProtocolDeps"],
-        ["outcome", "ActOutcome"]
+        [
+          "deps",
+          "AgentProtocolDeps"
+        ],
+        [
+          "outcome",
+          "ActOutcome"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "res", ["as", ["??", [".", "outcome", "result"], {}], "InferOutcomeResult"]],
+        [
+          "define",
+          "res",
+          [
+            "as",
+            [
+              "??",
+              [
+                ".",
+                "outcome",
+                "result"
+              ],
+              {}
+            ],
+            "InferOutcomeResult"
+          ]
+        ],
         [
           "define",
           "turnSeq",
           [
             "ts/call",
-            ["global", "Number"],
-            ["??", [".", ["as", [".", "outcome", "payload"], "{ readonly turn_seq?: number }"], "turn_seq"], 0]
+            [
+              "global",
+              "Number"
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  "as",
+                  [
+                    ".",
+                    "outcome",
+                    "payload"
+                  ],
+                  "{ readonly turn_seq?: number }"
+                ],
+                "turn_seq"
+              ],
+              0
+            ]
           ]
         ],
-        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
-        ["appendUsageFact", "forms", [".", "outcome", "id"], "res"],
+        [
+          "define",
+          "forms",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ]
+        ],
+        [
+          "appendUsageFact",
+          "forms",
+          [
+            ".",
+            "outcome",
+            "id"
+          ],
+          "res"
+        ],
         [
           "if",
-          ["isBlankReasoningReply", "res"],
+          [
+            "isBlankReasoningReply",
+            "res"
+          ],
           [
             "begin",
             [
@@ -646,23 +2115,116 @@
               [
                 "cond",
                 [
-                  ["value/equals?", [".", "res", "finishReason"], ["quote", "length"]],
-                  ["quote", "Model exhausted output token budget during reasoning (finish_reason=length, empty content)."]
+                  [
+                    "value/equals?",
+                    [
+                      ".",
+                      "res",
+                      "finishReason"
+                    ],
+                    [
+                      "quote",
+                      "length"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "Model exhausted output token budget during reasoning (finish_reason=length, empty content)."
+                  ]
                 ],
-                ["else", ["quote", "Model returned reasoning without visible content or tool calls."]]
+                [
+                  "else",
+                  [
+                    "quote",
+                    "Model returned reasoning without visible content or tool calls."
+                  ]
+                ]
               ]
             ],
-            ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "act_failed"], [".", "outcome", "id"], ["quoteData", "reason"]]]],
-            ["return", ["array/concat", ["array/make", ["quote", "begin"]], "forms"]]
+            [
+              "array/push!",
+              "forms",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "fact"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "act_failed"
+                  ],
+                  [
+                    ".",
+                    "outcome",
+                    "id"
+                  ],
+                  [
+                    "quoteData",
+                    "reason"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "array/concat",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "begin"
+                  ]
+                ],
+                "forms"
+              ]
+            ]
           ]
         ],
-        ["let", "seqCursor", [".call", "deps", "nextMessageSeq"]],
+        [
+          "let",
+          "seqCursor",
+          [
+            ".call",
+            "deps",
+            "nextMessageSeq"
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["value/equals?", ["typeof", [".", "res", "text"]], ["quote", "string"]],
-            ["number/greaterThan", [".", [".", "res", "text"], "length"], 0]
+            [
+              "value/equals?",
+              [
+                "typeof",
+                [
+                  ".",
+                  "res",
+                  "text"
+                ]
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".",
+                  "res",
+                  "text"
+                ],
+                "length"
+              ],
+              0
+            ]
           ],
           [
             "begin",
@@ -671,98 +2233,477 @@
               "forms",
               [
                 "array/make",
-                ["quote", "fact"],
-                ["array/make", ["quote", "message"], "seqCursor", ["quote", "assistant"], ["quoteData", [".", "res", "text"]], ["estimateTokenCountFromLength", [".", [".", "res", "text"], "length"]]]
+                [
+                  "quote",
+                  "fact"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "message"
+                  ],
+                  "seqCursor",
+                  [
+                    "quote",
+                    "assistant"
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      ".",
+                      "res",
+                      "text"
+                    ]
+                  ],
+                  [
+                    "estimateTokenCountFromLength",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "res",
+                        "text"
+                      ],
+                      "length"
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["set!", "seqCursor", ["number/add", "seqCursor", 1]]
+            [
+              "set!",
+              "seqCursor",
+              [
+                "number/add",
+                "seqCursor",
+                1
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["value/equals?", ["typeof", [".", "res", "__returnValidationRetryFeedback"]], ["quote", "string"]],
+          [
+            "value/equals?",
+            [
+              "typeof",
+              [
+                ".",
+                "res",
+                "__returnValidationRetryFeedback"
+              ]
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
           [
             "begin",
-            ["define", "feedback", [".", "res", "__returnValidationRetryFeedback"]],
+            [
+              "define",
+              "feedback",
+              [
+                ".",
+                "res",
+                "__returnValidationRetryFeedback"
+              ]
+            ],
             [
               "array/push!",
               "forms",
               [
                 "array/make",
-                ["quote", "fact"],
-                ["array/make", ["quote", "message"], "seqCursor", ["quote", "user"], ["quoteData", "feedback"], ["estimateTokenCountFromLength", [".", "feedback", "length"]]]
+                [
+                  "quote",
+                  "fact"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "message"
+                  ],
+                  "seqCursor",
+                  [
+                    "quote",
+                    "user"
+                  ],
+                  [
+                    "quoteData",
+                    "feedback"
+                  ],
+                  [
+                    "estimateTokenCountFromLength",
+                    [
+                      ".",
+                      "feedback",
+                      "length"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["appendReasoningFact", "forms", "turnSeq", "res"],
+        [
+          "appendReasoningFact",
+          "forms",
+          "turnSeq",
+          "res"
+        ],
         [
           "for-of",
           "call",
-          ["??", [".", "res", "toolCalls"], ["array/make"]],
+          [
+            "??",
+            [
+              ".",
+              "res",
+              "toolCalls"
+            ],
+            [
+              "array/make"
+            ]
+          ],
           [
             "array/push!",
             "forms",
             [
               "array/make",
-              ["quote", "fact"],
-              ["array/make", ["quote", "tool_request"], [".", "call", "id"], "turnSeq", [".", "call", "tool"], ["quoteData", [".", "call", "args"]]]
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "tool_request"
+                ],
+                [
+                  ".",
+                  "call",
+                  "id"
+                ],
+                "turnSeq",
+                [
+                  ".",
+                  "call",
+                  "tool"
+                ],
+                [
+                  "quoteData",
+                  [
+                    ".",
+                    "call",
+                    "args"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "cleanRes", ["as", {}, "Record<string, unknown>"]],
+        [
+          "define",
+          "cleanRes",
+          [
+            "as",
+            {},
+            "Record<string, unknown>"
+          ]
+        ],
         [
           "for-of",
           "entry",
-          [".call", ["global", "Object"], "entries", "res"],
+          [
+            ".call",
+            [
+              "global",
+              "Object"
+            ],
+            "entries",
+            "res"
+          ],
           [
             "if",
-            ["not", ["value/equals?", ["index", "entry", 0], ["quote", "__returnValidationRetryFeedback"]]],
-            ["array/set!", "cleanRes", ["index", "entry", 0], ["index", "entry", 1]]
+            [
+              "not",
+              [
+                "value/equals?",
+                [
+                  "index",
+                  "entry",
+                  0
+                ],
+                [
+                  "quote",
+                  "__returnValidationRetryFeedback"
+                ]
+              ]
+            ],
+            [
+              "array/set!",
+              "cleanRes",
+              [
+                "index",
+                "entry",
+                0
+              ],
+              [
+                "index",
+                "entry",
+                1
+              ]
+            ]
           ]
         ],
-        ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "act_done"], [".", "outcome", "id"], ["quoteData", "cleanRes"]]]],
-        ["return", ["array/concat", ["array/make", ["quote", "begin"]], "forms"]]
+        [
+          "array/push!",
+          "forms",
+          [
+            "array/make",
+            [
+              "quote",
+              "fact"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "act_done"
+              ],
+              [
+                ".",
+                "outcome",
+                "id"
+              ],
+              [
+                "quoteData",
+                "cleanRes"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/concat",
+            [
+              "array/make",
+              [
+                "quote",
+                "begin"
+              ]
+            ],
+            "forms"
+          ]
+        ]
       ]
     },
     {
       "name": "buildCodeletOutcome",
       "export": false,
-      "params": [["outcome", "ActOutcome"]],
+      "params": [
+        [
+          "outcome",
+          "ActOutcome"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "res", ["as", ["??", [".", "outcome", "result"], {}], "CodeletReflexResponse"]],
+        [
+          "define",
+          "res",
+          [
+            "as",
+            [
+              "??",
+              [
+                ".",
+                "outcome",
+                "result"
+              ],
+              {}
+            ],
+            "CodeletReflexResponse"
+          ]
+        ],
         [
           "define",
           "reflex",
           [
             "ts/call",
-            ["global", "String"],
-            ["??", [".", ["as", [".", "outcome", "payload"], "{ readonly reflex?: string }"], "reflex"], ["quote", "reflex"]]
+            [
+              "global",
+              "String"
+            ],
+            [
+              "??",
+              [
+                ".",
+                [
+                  "as",
+                  [
+                    ".",
+                    "outcome",
+                    "payload"
+                  ],
+                  "{ readonly reflex?: string }"
+                ],
+                "reflex"
+              ],
+              [
+                "quote",
+                "reflex"
+              ]
+            ]
           ]
         ],
-        ["define", "topic", ["??", [".", "res", "topic"], ["template", ["quote", "codelet:"], "reflex"]]],
+        [
+          "define",
+          "topic",
+          [
+            "??",
+            [
+              ".",
+              "res",
+              "topic"
+            ],
+            [
+              "template",
+              [
+                "quote",
+                "codelet:"
+              ],
+              "reflex"
+            ]
+          ]
+        ],
         [
           "define",
           "content",
           [
             "cond",
-            [["value/equals?", ["typeof", [".", "res", "content"]], ["quote", "string"]], [".", "res", "content"]],
-            ["else", [".call", ["global", "JSON"], "stringify", ["??", [".", "outcome", "result"], null]]]
+            [
+              [
+                "value/equals?",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "res",
+                    "content"
+                  ]
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                ".",
+                "res",
+                "content"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                [
+                  "??",
+                  [
+                    ".",
+                    "outcome",
+                    "result"
+                  ],
+                  null
+                ]
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "array/make",
-            ["quote", "begin"],
+            [
+              "quote",
+              "begin"
+            ],
             [
               "array/make",
-              ["quote", "fact"],
-              ["array/make", ["quote", "agent_note"], ["template", ["quote", "note:"], [".", "outcome", "id"]], ["quoteData", "topic"], ["quoteData", "content"]]
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "agent_note"
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "note:"
+                  ],
+                  [
+                    ".",
+                    "outcome",
+                    "id"
+                  ]
+                ],
+                [
+                  "quoteData",
+                  "topic"
+                ],
+                [
+                  "quoteData",
+                  "content"
+                ]
+              ]
             ],
-            ["array/make", ["quote", "fact"], ["array/make", ["quote", "act_done"], [".", "outcome", "id"], ["quoteData", ["??", [".", "outcome", "result"], null]]]]
+            [
+              "array/make",
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "act_done"
+                ],
+                [
+                  ".",
+                  "outcome",
+                  "id"
+                ],
+                [
+                  "quoteData",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "outcome",
+                      "result"
+                    ],
+                    null
+                  ]
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -770,46 +2711,158 @@
     {
       "name": "createAgentProtocol",
       "export": true,
-      "params": [["deps", "AgentProtocolDeps"]],
+      "params": [
+        [
+          "deps",
+          "AgentProtocolDeps"
+        ]
+      ],
       "returns": "{ readonly onResult: (outcome: ActOutcome) => unknown }",
       "body": {
         "onResult": [
           "lambda",
-          [["outcome", "ActOutcome"]],
+          [
+            [
+              "outcome",
+              "ActOutcome"
+            ]
+          ],
           [
             "begin",
-            ["if", ["not", [".", "outcome", "ok"]], ["return", ["buildFailedOutcome", "deps", "outcome"]]],
             [
               "if",
-              ["value/equals?", [".", "outcome", "kind"], ["quote", "compact"]],
+              [
+                "not",
+                [
+                  ".",
+                  "outcome",
+                  "ok"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "buildFailedOutcome",
+                  "deps",
+                  "outcome"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "outcome",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "compact"
+                ]
+              ],
               [
                 "begin",
-                ["define", "res", ["as", [".", "outcome", "result"], "CompactOutcomeResult"]],
+                [
+                  "define",
+                  "res",
+                  [
+                    "as",
+                    [
+                      ".",
+                      "outcome",
+                      "result"
+                    ],
+                    "CompactOutcomeResult"
+                  ]
+                ],
                 [
                   "return",
                   [
                     "array/make",
-                    ["quote", "begin"],
+                    [
+                      "quote",
+                      "begin"
+                    ],
                     [
                       "array/make",
-                      ["quote", "fact"],
+                      [
+                        "quote",
+                        "fact"
+                      ],
                       [
                         "array/make",
-                        ["quote", "compaction"],
-                        [".call", "deps", "nextCompactionSeq"],
-                        [".", "res", "coveredUpTo"],
-                        ["quoteData", [".", "res", "summary"]],
-                        [".", "res", "tokens"]
+                        [
+                          "quote",
+                          "compaction"
+                        ],
+                        [
+                          ".call",
+                          "deps",
+                          "nextCompactionSeq"
+                        ],
+                        [
+                          ".",
+                          "res",
+                          "coveredUpTo"
+                        ],
+                        [
+                          "quoteData",
+                          [
+                            ".",
+                            "res",
+                            "summary"
+                          ]
+                        ],
+                        [
+                          ".",
+                          "res",
+                          "tokens"
+                        ]
                       ]
                     ],
-                    ["array/make", ["quote", "fact"], ["array/make", ["quote", "act_done"], [".", "outcome", "id"], ["quoteData", "res"]]]
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "act_done"
+                        ],
+                        [
+                          ".",
+                          "outcome",
+                          "id"
+                        ],
+                        [
+                          "quoteData",
+                          "res"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              ["value/equals?", [".", "outcome", "kind"], ["quote", "tool"]],
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "outcome",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "tool"
+                ]
+              ],
               [
                 "begin",
                 [
@@ -817,39 +2870,275 @@
                   "text",
                   [
                     "cond",
-                    [["value/equals?", ["typeof", [".", "outcome", "result"]], ["quote", "string"]], [".", "outcome", "result"]],
-                    ["else", [".call", ["global", "JSON"], "stringify", ["??", [".", "outcome", "result"], null]]]
+                    [
+                      [
+                        "value/equals?",
+                        [
+                          "typeof",
+                          [
+                            ".",
+                            "outcome",
+                            "result"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ],
+                      [
+                        ".",
+                        "outcome",
+                        "result"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "outcome",
+                            "result"
+                          ],
+                          null
+                        ]
+                      ]
+                    ]
                   ]
                 ],
-                ["define", "seq", [".call", "deps", "nextMessageSeq"]],
+                [
+                  "define",
+                  "seq",
+                  [
+                    ".call",
+                    "deps",
+                    "nextMessageSeq"
+                  ]
+                ],
                 [
                   "define",
                   "toolName",
                   [
                     "ts/call",
-                    ["global", "String"],
-                    ["??", [".", ["as", [".", "outcome", "payload"], "{ readonly tool?: string }"], "tool"], ["quote", "tool"]]
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        [
+                          "as",
+                          [
+                            ".",
+                            "outcome",
+                            "payload"
+                          ],
+                          "{ readonly tool?: string }"
+                        ],
+                        "tool"
+                      ],
+                      [
+                        "quote",
+                        "tool"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "return",
                   [
                     "array/make",
-                    ["quote", "begin"],
-                    ["array/make", ["quote", "fact"], ["array/make", ["quote", "message"], "seq", ["quote", "tool"], ["quoteData", "text"], ["estimateTokenCountFromLength", [".", "text", "length"]]]],
+                    [
+                      "quote",
+                      "begin"
+                    ],
                     [
                       "array/make",
-                      ["quote", "fact"],
-                      ["array/make", ["quote", "tool_result"], [".", "outcome", "id"], "seq", ["quoteData", "toolName"], ["quote", "ok"], ["quoteData", "text"]]
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "message"
+                        ],
+                        "seq",
+                        [
+                          "quote",
+                          "tool"
+                        ],
+                        [
+                          "quoteData",
+                          "text"
+                        ],
+                        [
+                          "estimateTokenCountFromLength",
+                          [
+                            ".",
+                            "text",
+                            "length"
+                          ]
+                        ]
+                      ]
                     ],
-                    ["array/make", ["quote", "fact"], ["array/make", ["quote", "act_done"], [".", "outcome", "id"], ["quoteData", ["??", [".", "outcome", "result"], null]]]]
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "tool_result"
+                        ],
+                        [
+                          ".",
+                          "outcome",
+                          "id"
+                        ],
+                        "seq",
+                        [
+                          "quoteData",
+                          "toolName"
+                        ],
+                        [
+                          "quote",
+                          "ok"
+                        ],
+                        [
+                          "quoteData",
+                          "text"
+                        ]
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "fact"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "act_done"
+                        ],
+                        [
+                          ".",
+                          "outcome",
+                          "id"
+                        ],
+                        [
+                          "quoteData",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "outcome",
+                              "result"
+                            ],
+                            null
+                          ]
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
-            ["if", ["value/equals?", [".", "outcome", "kind"], ["quote", "codelet"]], ["return", ["buildCodeletOutcome", "outcome"]]],
-            ["if", ["value/equals?", [".", "outcome", "kind"], ["quote", "infer"]], ["return", ["buildInferOutcome", "deps", "outcome"]]],
-            ["return", ["array/make", ["quote", "fact"], ["array/make", ["quote", "act_done"], [".", "outcome", "id"], ["quoteData", ["??", [".", "outcome", "result"], null]]]]]
+            [
+              "if",
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "outcome",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "codelet"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "buildCodeletOutcome",
+                  "outcome"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "outcome",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "infer"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "buildInferOutcome",
+                  "deps",
+                  "outcome"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "fact"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "act_done"
+                  ],
+                  [
+                    ".",
+                    "outcome",
+                    "id"
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "outcome",
+                        "result"
+                      ],
+                      null
+                    ]
+                  ]
+                ]
+              ]
+            ]
           ]
         ]
       }
@@ -859,11 +3148,26 @@
       "export": false,
       "async": true,
       "params": [
-        ["ctx", "ConsolidationHostContext"],
-        ["variant", "ConsolidationVariant"],
-        ["trainCheckpoints", "readonly ConsolidationCheckpoint[]"],
-        ["heldOutCheckpoints", "readonly ConsolidationCheckpoint[]"],
-        ["baselineHeldOutErrors", "number"]
+        [
+          "ctx",
+          "ConsolidationHostContext"
+        ],
+        [
+          "variant",
+          "ConsolidationVariant"
+        ],
+        [
+          "trainCheckpoints",
+          "readonly ConsolidationCheckpoint[]"
+        ],
+        [
+          "heldOutCheckpoints",
+          "readonly ConsolidationCheckpoint[]"
+        ],
+        [
+          "baselineHeldOutErrors",
+          "number"
+        ]
       ],
       "returns": "Promise<{ readonly branch?: Branch; readonly score: ConsolidationVariantScore }>",
       "body": [
@@ -871,13 +3175,62 @@
         [
           "define",
           "branch",
-          ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "ctx", "journal"], "fork", ["template", ["quote", "consolidate:"], [".", "variant", "id"]]]]]
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                [
+                  ".",
+                  "ctx",
+                  "journal"
+                ],
+                "fork",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "consolidate:"
+                  ],
+                  [
+                    ".",
+                    "variant",
+                    "id"
+                  ]
+                ]
+              ]
+            ]
+          ]
         ],
         [
           "try",
           [
             "ts/await",
-            [".call", "Effect", "runPromise", [".call", [".", "branch", "journal"], "commit", ["parseJsonIfString", [".", "variant", "program"]]]]
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                [
+                  ".",
+                  "branch",
+                  "journal"
+                ],
+                "commit",
+                [
+                  "parseJsonIfString",
+                  [
+                    ".",
+                    "variant",
+                    "program"
+                  ]
+                ]
+              ]
+            ]
           ],
           "err",
           [
@@ -885,31 +3238,138 @@
             {
               "score": {
                 "applied": false,
-                "error": ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]],
-                "heldOutErrors": [".", "heldOutCheckpoints", "length"],
+                "error": [
+                  "cond",
+                  [
+                    [
+                      "instanceof",
+                      "err",
+                      "Error"
+                    ],
+                    [
+                      ".",
+                      "err",
+                      "message"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "err"
+                    ]
+                  ]
+                ],
+                "heldOutErrors": [
+                  ".",
+                  "heldOutCheckpoints",
+                  "length"
+                ],
                 "heldOutPassed": 0,
-                "id": [".", "variant", "id"],
+                "id": [
+                  ".",
+                  "variant",
+                  "id"
+                ],
                 "rejectedRegression": true,
-                "trainErrors": [".", "trainCheckpoints", "length"],
+                "trainErrors": [
+                  ".",
+                  "trainCheckpoints",
+                  "length"
+                ],
                 "trainPassed": 0
               }
             }
           ]
         ],
-        ["define", "trainScore", ["scoreCheckpoints", [".", [".", "branch", "journal"], "database"], "trainCheckpoints", [".", "ctx", "queryLimits"]]],
-        ["define", "heldOutScore", ["scoreCheckpoints", [".", [".", "branch", "journal"], "database"], "heldOutCheckpoints", [".", "ctx", "queryLimits"]]],
+        [
+          "define",
+          "trainScore",
+          [
+            "scoreCheckpoints",
+            [
+              ".",
+              [
+                ".",
+                "branch",
+                "journal"
+              ],
+              "database"
+            ],
+            "trainCheckpoints",
+            [
+              ".",
+              "ctx",
+              "queryLimits"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "heldOutScore",
+          [
+            "scoreCheckpoints",
+            [
+              ".",
+              [
+                ".",
+                "branch",
+                "journal"
+              ],
+              "database"
+            ],
+            "heldOutCheckpoints",
+            [
+              ".",
+              "ctx",
+              "queryLimits"
+            ]
+          ]
+        ],
         [
           "return",
           {
             "branch": "branch",
             "score": {
               "applied": true,
-              "heldOutErrors": [".", "heldOutScore", "errors"],
-              "heldOutPassed": [".", "heldOutScore", "passed"],
-              "id": [".", "variant", "id"],
-              "rejectedRegression": ["number/greaterThan", [".", "heldOutScore", "errors"], "baselineHeldOutErrors"],
-              "trainErrors": [".", "trainScore", "errors"],
-              "trainPassed": [".", "trainScore", "passed"]
+              "heldOutErrors": [
+                ".",
+                "heldOutScore",
+                "errors"
+              ],
+              "heldOutPassed": [
+                ".",
+                "heldOutScore",
+                "passed"
+              ],
+              "id": [
+                ".",
+                "variant",
+                "id"
+              ],
+              "rejectedRegression": [
+                "number/greaterThan",
+                [
+                  ".",
+                  "heldOutScore",
+                  "errors"
+                ],
+                "baselineHeldOutErrors"
+              ],
+              "trainErrors": [
+                ".",
+                "trainScore",
+                "errors"
+              ],
+              "trainPassed": [
+                ".",
+                "trainScore",
+                "passed"
+              ]
             }
           }
         ]
@@ -919,21 +3379,61 @@
       "name": "isBetterConsolidationScore",
       "export": false,
       "params": [
-        ["score", "ConsolidationVariantScore"],
-        ["bestHeldOut", "number"],
-        ["bestTrain", "number"]
+        [
+          "score",
+          "ConsolidationVariantScore"
+        ],
+        [
+          "bestHeldOut",
+          "number"
+        ],
+        [
+          "bestTrain",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", [".", "score", "rejectedRegression"]],
+        [
+          "not",
+          [
+            ".",
+            "score",
+            "rejectedRegression"
+          ]
+        ],
         [
           "or",
-          ["number/lessThan", [".", "score", "heldOutErrors"], "bestHeldOut"],
+          [
+            "number/lessThan",
+            [
+              ".",
+              "score",
+              "heldOutErrors"
+            ],
+            "bestHeldOut"
+          ],
           [
             "and",
-            ["value/equals?", [".", "score", "heldOutErrors"], "bestHeldOut"],
-            ["number/lessThan", [".", "score", "trainErrors"], "bestTrain"]
+            [
+              "value/equals?",
+              [
+                ".",
+                "score",
+                "heldOutErrors"
+              ],
+              "bestHeldOut"
+            ],
+            [
+              "number/lessThan",
+              [
+                ".",
+                "score",
+                "trainErrors"
+              ],
+              "bestTrain"
+            ]
           ]
         ]
       ]
@@ -943,7 +3443,10 @@
       "export": true,
       "async": true,
       "params": [
-        ["ctx", "ConsolidationHostContext"],
+        [
+          "ctx",
+          "ConsolidationHostContext"
+        ],
         [
           "request",
           "{ readonly budgetPool?: BudgetPool; readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[]; readonly promote?: boolean; readonly trainCheckpoints: readonly ConsolidationCheckpoint[]; readonly variants: readonly ConsolidationVariant[] }"
@@ -954,20 +3457,146 @@
         "begin",
         [
           "if",
-          ["not", ["value/equals?", [".", "request", "budgetPool"], ["undefined"]]],
-          [".call", [".", "request", "budgetPool"], "checkBeforeCall", { "pricingKnown": [".", "ctx", "pricingKnown"] }]
+          [
+            "not",
+            [
+              "value/equals?",
+              [
+                ".",
+                "request",
+                "budgetPool"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            [
+              ".",
+              "request",
+              "budgetPool"
+            ],
+            "checkBeforeCall",
+            {
+              "pricingKnown": [
+                ".",
+                "ctx",
+                "pricingKnown"
+              ]
+            }
+          ]
         ],
-        ["define", "baselineTrain", ["scoreCheckpoints", [".", [".", "ctx", "journal"], "database"], [".", "request", "trainCheckpoints"], [".", "ctx", "queryLimits"]]],
-        ["define", "baselineHeldOut", ["scoreCheckpoints", [".", [".", "ctx", "journal"], "database"], [".", "request", "heldOutCheckpoints"], [".", "ctx", "queryLimits"]]],
-        ["define", "scores", ["as", ["array/make"], "ConsolidationVariantScore[]"]],
-        ["let", "winnerId", ["as", null, "string | null"]],
-        ["let", "winnerBranch", ["as", ["undefined"], "Branch | undefined"]],
-        ["let", "bestHeldOutErrors", [".", "baselineHeldOut", "errors"]],
-        ["let", "bestTrainErrors", [".", "baselineTrain", "errors"]],
+        [
+          "define",
+          "baselineTrain",
+          [
+            "scoreCheckpoints",
+            [
+              ".",
+              [
+                ".",
+                "ctx",
+                "journal"
+              ],
+              "database"
+            ],
+            [
+              ".",
+              "request",
+              "trainCheckpoints"
+            ],
+            [
+              ".",
+              "ctx",
+              "queryLimits"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "baselineHeldOut",
+          [
+            "scoreCheckpoints",
+            [
+              ".",
+              [
+                ".",
+                "ctx",
+                "journal"
+              ],
+              "database"
+            ],
+            [
+              ".",
+              "request",
+              "heldOutCheckpoints"
+            ],
+            [
+              ".",
+              "ctx",
+              "queryLimits"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "scores",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "ConsolidationVariantScore[]"
+          ]
+        ],
+        [
+          "let",
+          "winnerId",
+          [
+            "as",
+            null,
+            "string | null"
+          ]
+        ],
+        [
+          "let",
+          "winnerBranch",
+          [
+            "as",
+            [
+              "undefined"
+            ],
+            "Branch | undefined"
+          ]
+        ],
+        [
+          "let",
+          "bestHeldOutErrors",
+          [
+            ".",
+            "baselineHeldOut",
+            "errors"
+          ]
+        ],
+        [
+          "let",
+          "bestTrainErrors",
+          [
+            ".",
+            "baselineTrain",
+            "errors"
+          ]
+        ],
         [
           "for-of",
           "variant",
-          [".", "request", "variants"],
+          [
+            ".",
+            "request",
+            "variants"
+          ],
           [
             "define",
             "evaluated",
@@ -977,26 +3606,108 @@
                 "evaluateConsolidationVariant",
                 "ctx",
                 "variant",
-                [".", "request", "trainCheckpoints"],
-                [".", "request", "heldOutCheckpoints"],
-                [".", "baselineHeldOut", "errors"]
+                [
+                  ".",
+                  "request",
+                  "trainCheckpoints"
+                ],
+                [
+                  ".",
+                  "request",
+                  "heldOutCheckpoints"
+                ],
+                [
+                  ".",
+                  "baselineHeldOut",
+                  "errors"
+                ]
               ]
             ]
           ],
-          ["array/push!", "scores", [".", "evaluated", "score"]],
+          [
+            "array/push!",
+            "scores",
+            [
+              ".",
+              "evaluated",
+              "score"
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["not", ["value/equals?", [".", "evaluated", "branch"], ["undefined"]]],
-              ["isBetterConsolidationScore", [".", "evaluated", "score"], "bestHeldOutErrors", "bestTrainErrors"]
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [
+                    ".",
+                    "evaluated",
+                    "branch"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "isBetterConsolidationScore",
+                [
+                  ".",
+                  "evaluated",
+                  "score"
+                ],
+                "bestHeldOutErrors",
+                "bestTrainErrors"
+              ]
             ],
             [
               "begin",
-              ["set!", "bestHeldOutErrors", [".", [".", "evaluated", "score"], "heldOutErrors"]],
-              ["set!", "bestTrainErrors", [".", [".", "evaluated", "score"], "trainErrors"]],
-              ["set!", "winnerId", [".", "variant", "id"]],
-              ["set!", "winnerBranch", [".", "evaluated", "branch"]]
+              [
+                "set!",
+                "bestHeldOutErrors",
+                [
+                  ".",
+                  [
+                    ".",
+                    "evaluated",
+                    "score"
+                  ],
+                  "heldOutErrors"
+                ]
+              ],
+              [
+                "set!",
+                "bestTrainErrors",
+                [
+                  ".",
+                  [
+                    ".",
+                    "evaluated",
+                    "score"
+                  ],
+                  "trainErrors"
+                ]
+              ],
+              [
+                "set!",
+                "winnerId",
+                [
+                  ".",
+                  "variant",
+                  "id"
+                ]
+              ],
+              [
+                "set!",
+                "winnerBranch",
+                [
+                  ".",
+                  "evaluated",
+                  "branch"
+                ]
+              ]
             ]
           ]
         ],
@@ -1005,21 +3716,115 @@
           "promo",
           [
             "cond",
-            [["value/equals?", [".", "request", "promote"], true], ["ts/await", [".call", "ctx", "tryPromoteWinner", "winnerBranch"]]],
-            ["else", ["as", { "promoted": false }, "{ readonly promoted: boolean; readonly promotionError?: string }"]]
+            [
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "request",
+                  "promote"
+                ],
+                true
+              ],
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "ctx",
+                  "tryPromoteWinner",
+                  "winnerBranch"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "as",
+                {
+                  "promoted": false
+                },
+                "{ readonly promoted: boolean; readonly promotionError?: string }"
+              ]
+            ]
           ]
         ],
         [
           "return",
           [
             "object/spread",
-            ["prop", "baselineHeldOutErrors", [".", "baselineHeldOut", "errors"]],
-            ["prop", "baselineTrainErrors", [".", "baselineTrain", "errors"]],
-            ["prop", "promoted", [".", "promo", "promoted"]],
-            ["when", ["not", ["value/equals?", [".", "promo", "promotionError"], ["undefined"]]], "promotionError", [".", "promo", "promotionError"]],
-            ["prop", "revision", [".", [".", "ctx", "journal"], "revision"]],
-            ["prop", "scores", "scores"],
-            ["prop", "winnerId", "winnerId"]
+            [
+              "prop",
+              "baselineHeldOutErrors",
+              [
+                ".",
+                "baselineHeldOut",
+                "errors"
+              ]
+            ],
+            [
+              "prop",
+              "baselineTrainErrors",
+              [
+                ".",
+                "baselineTrain",
+                "errors"
+              ]
+            ],
+            [
+              "prop",
+              "promoted",
+              [
+                ".",
+                "promo",
+                "promoted"
+              ]
+            ],
+            [
+              "when",
+              [
+                "not",
+                [
+                  "value/equals?",
+                  [
+                    ".",
+                    "promo",
+                    "promotionError"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              "promotionError",
+              [
+                ".",
+                "promo",
+                "promotionError"
+              ]
+            ],
+            [
+              "prop",
+              "revision",
+              [
+                ".",
+                [
+                  ".",
+                  "ctx",
+                  "journal"
+                ],
+                "revision"
+              ]
+            ],
+            [
+              "prop",
+              "scores",
+              "scores"
+            ],
+            [
+              "prop",
+              "winnerId",
+              "winnerId"
+            ]
           ]
         ]
       ]

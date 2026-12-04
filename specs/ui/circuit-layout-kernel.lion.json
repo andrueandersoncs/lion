@@ -105,28 +105,6 @@
       ]
     },
     {
-      "name": "boxesOverlap",
-      "doc": "Returns true iff two axis-aligned boxes strictly overlap in both X and Y.",
-      "params": [
-        ["ax", "number"],
-        ["ay", "number"],
-        ["aw", "number"],
-        ["ah", "number"],
-        ["bx", "number"],
-        ["by", "number"],
-        ["bw", "number"],
-        ["bh", "number"]
-      ],
-      "returns": "boolean",
-      "body": [
-        "and",
-        ["number/lessThan", "ax", ["number/add", "bx", "bw"]],
-        ["number/lessThan", "bx", ["number/add", "ax", "aw"]],
-        ["number/lessThan", "ay", ["number/add", "by", "bh"]],
-        ["number/lessThan", "by", ["number/add", "ay", "ah"]]
-      ]
-    },
-    {
       "name": "chamferCutSize",
       "doc": "Computes a safe chamfer cut size bounded to at most one-third of the box's smaller dimension.",
       "params": [

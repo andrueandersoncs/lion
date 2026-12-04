@@ -286,12 +286,15 @@ const scoreIndex = (idx: CachedFtsIndex, uniqueTerms: ReadonlySet<string>): { re
   return candidates;
 };
 
+const unknownRelationError = (op: string, relationName: string): Effect.Effect<never, LogicError> =>
+  logicError(`${op}: unknown relation "${relationName}".`);
+
 /** Runs exact-scored, view-aware, excise-clean inverted full-text search over a relation, returning ranked hits with highlighted snippets. */
-export const searchRelation = (database: LogicDatabase, relationName: string, queryText: string, options: SearchRelationOptions = {  }): Effect.Effect<readonly FtsSearchHit[], LogicError> =>
+export const searchFulltext = (database: LogicDatabase, relationName: string, queryText: string, options: SearchRelationOptions = {  }): Effect.Effect<readonly FtsSearchHit[], LogicError> =>
   Effect.gen(function* () {
   const relation = database.relations.get(relationName);
   if (relation === undefined) {
-    return yield* logicError(`db/search: unknown relation "${relationName}".`);
+    return yield* unknownRelationError("db/search", relationName);
   }
   if (database.spines.has(relationName) && (options.allowSpilled !== true)) {
     return yield* logicError(`db/search: relation "${relationName}" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search.`);
@@ -479,11 +482,7 @@ export const describeRelation = (database: LogicDatabase, relationName?: string,
   }
   const relation = database.relations.get(relationName);
   if (relation === undefined) {
-    return yield* logicError(`db/describe: unknown relation "${relationName}".`);
+    return yield* unknownRelationError("db/describe", relationName);
   }
   return describeOneRelation(database, relation, options);
 });
-
-/** Alias for `searchRelation` (opt-in multi-column full-text search with exact integer TF-IDF scoring and `[[term]]` snippets). */
-export const searchFulltext = (database: LogicDatabase, relationName: string, queryText: string, options: SearchRelationOptions = {  }): Effect.Effect<readonly FtsSearchHit[], LogicError> =>
-  searchRelation(database, relationName, queryText, options);

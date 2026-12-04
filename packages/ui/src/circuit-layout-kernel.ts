@@ -41,10 +41,6 @@ export const axisMatchesLock = (wireAxis: string, lockedAxis: string): boolean =
 export const boxContainsBox = (ox: number, oy: number, ow: number, oh: number, ix: number, iy: number, iw: number, ih: number): boolean =>
   (ox <= ix) && (oy <= iy) && ((ix + iw) <= (ox + ow)) && ((iy + ih) <= (oy + oh));
 
-/** Returns true iff two axis-aligned boxes strictly overlap in both X and Y. */
-export const boxesOverlap = (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number): boolean =>
-  (ax < (bx + bw)) && (bx < (ax + aw)) && (ay < (by + bh)) && (by < (ay + ah));
-
 /** Computes a safe chamfer cut size bounded to at most one-third of the box's smaller dimension. */
 export const chamferCutSize = (w: number, h: number, desired: number): number => {
   const small = w < h ? w : h;

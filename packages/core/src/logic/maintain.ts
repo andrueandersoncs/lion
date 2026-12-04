@@ -6,11 +6,13 @@
  */
 
 import { Effect } from "effect";
-import { compilable, type CompiledRule, headsOf, type Literal, makesValues, planLiterals } from "@/logic/compile";
+import { type CompiledRule, type Literal, makesValues } from "@/logic/compile";
 import { derive, forget, forgetBehind, isHomeQuestion, type LogicEffect, type Model, rowsOf, sameTupleSet, TupleSet } from "@/logic/model";
-import { dependencyEdges, isOpaque, mentioned, reachableFrom, reads, type Stratum } from "@/logic/strata";
-import { Atom, isForm, LogicValue, LogicVariable, memoWeak, ownVariables, type RelationInfo } from "@/logic/terms";
-import { followRows as followWeights, unknownsHeld } from "@/logic/weights";
+import { dependencyEdges, isOpaque, reachableFrom, reads, type Stratum } from "@/logic/strata";
+import { LogicValue, memoWeak, type RelationInfo } from "@/logic/terms";
+import { followRows as followWeights, readingOf, termsOf, unknownsHeld, type Use } from "@/logic/weights";
+
+export { readingOf, type Use } from "@/logic/weights";
 
 export interface Pass {
   /**
@@ -31,29 +33,6 @@ export interface Pass {
   readonly unknown: Set<string>;
 }
 
-export interface Use {
-  /**
-   * True when the goal stands in a question: then a row the relation gains
-   * changes what the rule gave, as a row it loses does.
-   */
-  readonly asked: boolean;
-  /** Where the goal stands in `body`. */
-  readonly at: number;
-  /**
-   * The goal, then what the rule's body matches and tests without asking:
-   * an answer that another change has ended is still found. Undefined when
-   * that cannot be ordered to run, so the goal cannot be followed.
-   */
-  readonly body: readonly Literal[] | undefined;
-  readonly relation: string;
-}
-
-interface Reading {
-  /** The relations it mentions other than in a relation goal. */
-  readonly loose: ReadonlySet<string>;
-  readonly uses: readonly Use[];
-}
-
 interface Order {
   readonly strata: readonly Stratum[];
   /**
@@ -72,51 +51,6 @@ const changed = ({ gained, lost }: Pass, name: string) =>
 /** True when a relation changed in a way that was not followed. */
 const untracked = (pass: Pass, { computed, name }: RelationInfo) =>
   computed === undefined ? pass.unknown.has(name) : computed.dependencies.some(((input) => pass.unknown.has(input) || changed(pass, input)));
-
-/** The terms of a rule that can read relations: its body and its heads. */
-const termsOf = (rule: CompiledRule) =>
-  [...(rule.body), ...((headsOf(rule)).flatMap((({ args }) => args)))];
-
-/** A variable of its own, which fits any value. */
-const anything = () => {
-  fresh += 1;
-  return new LogicVariable(`_any${fresh}`);
-};
-
-const asks = (term: unknown) =>
-  (mentioned(term)).length > 0;
-
-/** A relation goal of a rule's body as a changed row is matched against it: an argument that asks a question fits any value, since what it asks may have changed too. */
-const relaxed = (goal: Atom) =>
-  goal.args.some(asks) ? new Atom(goal.relation, goal.args.map(((arg) => asks(arg) ? anything() : arg))) : goal;
-
-/** A relation goal that stands inside a question, as a goal of a body: its values and the variables the rule's body can bind stay, and everything else fits any value. `own` are the variables an `exists` around it keeps to itself. */
-const lifted = (goal: Atom, own: ReadonlySet<string>) =>
-  new Atom(goal.relation, goal.args.map(((arg) => {
-  if (arg instanceof LogicVariable) {
-    return arg.anonymous || own.has(arg.name) ? anything() : arg;
-  }
-  return (arg instanceof LogicValue) || asks(arg) ? anything() : arg;
-})));
-
-/** The relation goals that stand in a term, however deep, each lifted. */
-const goalsIn = (term: unknown, own: ReadonlySet<string> = new Set()): Atom[] => {
-  if (!((term instanceof LogicValue))) {
-    return [];
-  }
-  const inner = isForm(term, "exists", "some") ? new Set([...(own), ...(ownVariables(term))]) : own;
-  const below = term.read.flatMap(((part) => goalsIn(part, inner)));
-  return term instanceof Atom ? [lifted(term, own), ...(below)] : below;
-};
-
-/** A goal in front of some literals, ordered so each can run. */
-const ordered = (goal: Atom, rest: readonly Literal[]) =>
-  compilable((() => goal.plain ? [goal, ...(planLiterals(rest, goal.variables))] : planLiterals([goal, ...(rest)])));
-
-const use = (goal: Atom, rest: readonly Literal[], asked: boolean): Use => {
-  const body = ordered(goal, rest) ?? ordered(goal, rest.filter(((literal) => literal instanceof Atom)));
-  return { asked, "at": body?.indexOf(goal) ?? 0, body, "relation": goal.relation.name };
-};
 
 /** True when a group's rows can be followed through a change. */
 const follows = (pass: Pass, stratum: Stratum) => {
@@ -317,49 +251,6 @@ export const maintain = (model: Model, gained: Rows, lost: Rows, stale: Readonly
 
 /** The relations a group's rules read, worked out once for the group. */
 const readBy = memoWeak(((rules: readonly CompiledRule[]) => rules.flatMap(((rule) => reads((termsOf(rule) as Literal[]))))));
-
-let fresh = 0;
-
-export const readingOf: (rule: CompiledRule) => Reading = memoWeak(((rule) => {
-  const plain = new Map<Literal, Literal>();
-  for (const literal of rule.body) {
-    if (literal instanceof Atom) {
-      plain.set(literal, relaxed(literal));
-    } else if (!(asks(literal))) {
-      plain.set(literal, literal);
-    }
-  }
-  const skeleton = [...(plain.values())];
-  const uses: Use[] = [];
-  const goals = new Map<string, number>();
-  const count = (goal: Atom) => goals.set(goal.relation.name, ((goals.get(goal.relation.name) ?? 0) + 1));
-  const questions = (term: unknown) => {
-  for (const goal of goalsIn(term)) {
-    count(goal);
-    uses.push(use(goal, skeleton, true));
-  }
-};
-  for (const literal of rule.body) {
-    const goal = literal instanceof Atom ? plain.get(literal) : undefined;
-    if (goal instanceof Atom) {
-      count(goal);
-      const rest = skeleton.filter(((other) => other !== goal));
-      uses.push(use(goal, rest, false));
-      (((literal as Atom)).args).map(questions);
-    } else {
-      questions(literal);
-    }
-  }
-  ((headsOf(rule)).flatMap((({ args }) => args))).map(questions);
-  const loose = new Set<string>();
-  for (const { name } of (termsOf(rule)).flatMap(mentioned)) {
-    goals.set(name, ((goals.get(name) ?? 0) - 1));
-    if ((goals.get(name) ?? 0) < 0) {
-      loose.add(name);
-    }
-  }
-  return { loose, uses };
-}));
 
 /** True for a group with a rule that holds a function from the host, whose reads are not known, so the rule may read anything that changed, or that asks `assuming`, which asks a copy of the database as it is now. Neither can be asked what it gave before the change. */
 const isBlind = memoWeak(((stratum: Stratum) => stratum.rules.some(((rule) => (termsOf(rule)).some(((term) => isOpaque(term) || assumes(term)))))));

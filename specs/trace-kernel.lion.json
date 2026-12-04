@@ -12,36 +12,16 @@
       "names": [
         "isPlainObject"
       ]
+    },
+    {
+      "from": "@/logic/query-options-kernel",
+      "fromSpec": "specs/query-options-kernel.lion.json",
+      "names": [
+        "isNonNegativeInt"
+      ]
     }
   ],
   "functions": [
-    {
-      "name": "isNonNegInt",
-      "doc": "Whether a value is a non-negative integer.",
-      "params": [
-        [
-          "v",
-          "unknown"
-        ]
-      ],
-      "returns": "v is number",
-      "body": [
-        "and",
-        [
-          "value/number?",
-          "v"
-        ],
-        [
-          "value/integer?",
-          "v"
-        ],
-        [
-          "number/greaterThanOrEqualTo",
-          "v",
-          0
-        ]
-      ]
-    },
     {
       "name": "traceStepBalanceValid",
       "doc": "Arithmetic invariant: abstractSteps + stutteringSteps === length - 1 === actionCount with length >= 1.",
@@ -203,7 +183,7 @@
                 [
                   "not",
                   [
-                    "isNonNegInt",
+                    "isNonNegativeInt",
                     "len"
                   ]
                 ],
@@ -213,7 +193,7 @@
                 [
                   "not",
                   [
-                    "isNonNegInt",
+                    "isNonNegativeInt",
                     "absSteps"
                   ]
                 ],
@@ -223,7 +203,7 @@
                 [
                   "not",
                   [
-                    "isNonNegInt",
+                    "isNonNegativeInt",
                     "stutSteps"
                   ]
                 ],

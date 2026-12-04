@@ -35,7 +35,10 @@
       "from": "@/evaluation/compiled",
       "names": [
         "andThen",
+        "compile",
+        "compileAll",
         "Pending",
+        "registerApplyIn",
         "returned",
         "runAll",
         "toEffect"
@@ -52,24 +55,11 @@
       ]
     },
     {
-      "from": "@/evaluation/evaluate.ts",
-      "names": [
-        "compile",
-        "compileAll"
-      ]
-    },
-    {
       "from": "@/evaluation/special-forms/lambda",
       "names": [
         "enter",
         "lambdaOf",
         "suspendArguments"
-      ]
-    },
-    {
-      "from": "@/logic/strata",
-      "names": [
-        "mentioned"
       ]
     },
     {
@@ -82,8 +72,9 @@
         "isQuestion",
         "isWaiting",
         "isWaitingForm",
-        "LogicValue",
         "lambdaInfo",
+        "LogicValue",
+        "mentioned",
         "relationOf",
         "show",
         "termVariables"
@@ -1374,5 +1365,17 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "constants": [
+    {
+      "name": "_applyInRegistered",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "registerApplyIn",
+        "applyIn"
+      ]
+    }
+  ]
 }

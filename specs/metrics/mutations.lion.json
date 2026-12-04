@@ -1714,36 +1714,50 @@
             ""
           ]
         ],
-        [
-          "maintained",
-          [
+        {
+          "name": [
             "quote",
             "a goal that stands in a question is not followed"
           ],
-          [
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/weights.ts"
+            ]
+          ],
+          "find": [
             "quote",
             "uses.push(use(goal, skeleton, true));"
           ],
-          [
+          "replace": [
             "quote",
             ""
-          ]
-        ],
-        [
-          "maintained",
-          [
+          ],
+          "tests": "MAINTAINED_TESTS"
+        },
+        {
+          "name": [
             "quote",
             "a variable an exists keeps to itself is the body's"
           ],
-          [
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/weights.ts"
+            ]
+          ],
+          "find": [
             "quote",
             "arg.anonymous || own.has(arg.name) ? anything() : arg"
           ],
-          [
+          "replace": [
             "quote",
             "arg.anonymous ? anything() : arg"
-          ]
-        ],
+          ],
+          "tests": "MAINTAINED_TESTS"
+        },
         [
           "maintained",
           [
@@ -1965,7 +1979,7 @@
           ],
           "replace": [
             "quote",
-            "              : Effect.sync(() => touch(database))"
+            "              : Effect.sync(() => invalidateDatabaseModel(database))"
           ],
           "tests": "MAINTAINED_TESTS"
         },
@@ -5700,7 +5714,7 @@
           ],
           "find": [
             "quote",
-            "    if (model === undefined || running) {\n      touch(database);\n      return Effect.succeed(undefined);\n    }\n    if (goals.size"
+            "    if (model === undefined || running) {\n      invalidateDatabaseModel(database);\n      return Effect.succeed(undefined);\n    }\n    if (goals.size"
           ],
           "replace": [
             "quote",
@@ -8482,7 +8496,7 @@
             "core",
             [
               "quote",
-              "logic/strata.ts"
+              "logic/terms.ts"
             ]
           ],
           "find": [
@@ -8510,7 +8524,7 @@
             "core",
             [
               "quote",
-              "logic/strata.ts"
+              "logic/terms.ts"
             ]
           ],
           "find": [
@@ -8762,7 +8776,7 @@
             "core",
             [
               "quote",
-              "logic/snapshot.ts"
+              "logic/snapshot-write.ts"
             ]
           ],
           "find": [
@@ -8790,7 +8804,7 @@
             "core",
             [
               "quote",
-              "logic/snapshot.ts"
+              "logic/snapshot-write.ts"
             ]
           ],
           "find": [
@@ -9688,7 +9702,7 @@
           ],
           "find": [
             "quote",
-            "touched.size > 0 ? Effect.sync((() => touch(database))) : renew(database, before)"
+            "touched.size > 0 ? Effect.sync((() => invalidateDatabaseModel(database))) : renew(database, before)"
           ],
           "replace": [
             "quote",
@@ -10170,7 +10184,7 @@
             "core",
             [
               "quote",
-              "logic/snapshot.ts"
+              "logic/snapshot-write.ts"
             ]
           ],
           "find": [

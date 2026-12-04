@@ -470,7 +470,18 @@
       ]
     },
     {
-      "name": "searchRelation",
+      "name": "unknownRelationError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["op", "string"],
+        ["relationName", "string"]
+      ],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": ["logicError", ["template", "op", ": unknown relation \"", "relationName", "\"."]]
+    },
+    {
+      "name": "searchFulltext",
       "doc": "Runs exact-scored, view-aware, excise-clean inverted full-text search over a relation, returning ranked hits with highlighted snippets.",
       "export": true,
       "runtimeOnly": true,
@@ -487,7 +498,7 @@
         [
           "if",
           ["=", "relation", ["undefined"]],
-          ["return", ["yield*", ["logicError", ["template", "db/search: unknown relation \"", "relationName", "\"."]]]]
+          ["return", ["yield*", ["unknownRelationError", "db/search", "relationName"]]]
         ],
         [
           "if",
@@ -816,24 +827,10 @@
         [
           "if",
           ["=", "relation", ["undefined"]],
-          ["return", ["yield*", ["logicError", ["template", "db/describe: unknown relation \"", "relationName", "\"."]]]]
+          ["return", ["yield*", ["unknownRelationError", "db/describe", "relationName"]]]
         ],
         ["return", ["describeOneRelation", "database", "relation", "options"]]
       ]
-    },
-    {
-      "name": "searchFulltext",
-      "doc": "Alias for `searchRelation` (opt-in multi-column full-text search with exact integer TF-IDF scoring and `[[term]]` snippets).",
-      "export": true,
-      "runtimeOnly": true,
-      "params": [
-        ["database", "LogicDatabase"],
-        ["relationName", "string"],
-        ["queryText", "string"],
-        ["options", "SearchRelationOptions", {}]
-      ],
-      "returns": "Effect.Effect<readonly FtsSearchHit[], LogicError>",
-      "body": ["searchRelation", "database", "relationName", "queryText", "options"]
     }
   ],
   "theorems": []

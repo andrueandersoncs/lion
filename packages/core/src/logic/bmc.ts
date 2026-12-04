@@ -6,13 +6,12 @@
  */
 
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
+import { expects, expectsField, logicError, mustReturn } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
-import type { LogicDatabase } from "@/logic/database";
+import { type LogicDatabase, proveWithRegisteredProver } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { conjoinPdrLemmas, type PdrLemma, runPdrStrengthening } from "@/logic/pdr";
-import { proveGoal } from "@/logic/proof";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { logicFormToSmtExpr, solveSmt } from "@/logic/smt";
 import { buildOf, forAllGoal, isGoal, isPlainObject, LogicForm, LogicVariable, nameOf, optionalField, schemaOf, show } from "@/logic/terms";
@@ -164,7 +163,7 @@ interface BmcStepEnv {
 type NamedFnMap = Readonly<Record<string, unknown>>;
 
 export const optionsObjectError = (caller: string, value: unknown) =>
-  logicError(`${caller} expects an options object, but found ${show(value)}.`);
+  expects(caller, "an options object", value);
 
 export const buildSymbolicState = (prefix: string, varsSpec: unknown): SymbolicState => {
   if (isPlainObject(varsSpec)) {
@@ -208,7 +207,7 @@ export const evalSymbolicFormula = (fn: unknown, args: readonly unknown[], label
   Effect.gen(function* () {
   const value = yield* writing(apply(fn, args));
   if (!(isGoal(value))) {
-    return yield* logicError(`${label} must return a goal or boolean, but returned ${show(value)}.`);
+    return yield* mustReturn(label, "a goal or boolean", value);
   }
   return value;
 });
@@ -216,7 +215,7 @@ export const evalSymbolicFormula = (fn: unknown, args: readonly unknown[], label
 export const requireFunctionField = (spec: Record<string, unknown>, field: string, caller: string): Effect.Effect<unknown, EvaluationError> => {
   const value = spec[field];
   if ((typeof value) !== "function") {
-    return logicError(`${caller} expects "${field}" to be a function, but found ${show(value)}.`);
+    return expectsField(caller, field, "a function", value);
   }
   return Effect.succeed(value);
 };
@@ -239,11 +238,11 @@ const varsFieldList = (varsSpec: unknown): readonly string[] =>
 
 const parseNamedFnMap = (raw: unknown, field: string, caller: string): Effect.Effect<NamedFnMap, EvaluationError> => {
   if (!(isPlainObject(raw)) || ((Object.keys(raw)).length === 0)) {
-    return logicError(`${caller} expects "${field}" to be a function, but found ${show(raw)}.`);
+    return expectsField(caller, field, "a function", raw);
   }
   for (const fn of Object.values(raw)) {
     if ((typeof fn) !== "function") {
-      return logicError(`${caller} expects "${field}" to be a function, but found ${show(fn)}.`);
+      return expectsField(caller, field, "a function", fn);
     }
   }
   return Effect.succeed(raw);
@@ -341,7 +340,7 @@ export const dischargeObligation = (model: Model, varNames: readonly string[], p
   const body = (((goal.parts[0] as LogicForm)).parts)[1] as LogicForm;
   const smtVars = extractSmtVarSorts(premises);
   return Effect.gen(function* () {
-  const res = yield* (proveGoal(model, goal)).pipe(Effect.catch((() => Effect.succeed({ "counterexample": undefined, "proof": undefined, "proved": false }))));
+  const res = (yield* (proveWithRegisteredProver(model, goal)).pipe(Effect.catch((() => Effect.succeed({ "counterexample": undefined, "proof": undefined, "proved": false }))))) as { readonly counterexample?: unknown; readonly proof?: unknown; readonly proved?: boolean };
   if (res.proved === true) {
     return { ...(optionalField("proof", res.proof)), "proved": true };
   }
@@ -361,7 +360,7 @@ export const readBoundedInt = (spec: Record<string, unknown>, field: string, cal
     return Effect.succeed(fallback);
   }
   if ((!(isNonNegativeInt(raw)) || (raw < min)) || (raw > max)) {
-    return logicError(`${caller} expects "${field}" to be an integer between ${min} and ${max}, but found ${show(raw)}.`);
+    return expectsField(caller, field, `an integer between ${min} and ${max}`, raw);
   }
   return Effect.succeed(raw);
 };

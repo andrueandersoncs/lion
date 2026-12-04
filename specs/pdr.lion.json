@@ -52,8 +52,7 @@
       "from": "@/numbers/exact",
       "names": [
         "fromRational",
-        "isNumber",
-        "toRational"
+        "toWholeBigInt"
       ]
     },
     {
@@ -373,79 +372,6 @@
               "index",
               "rendered",
               0
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "toWholeBigInt",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "raw",
-          "unknown"
-        ]
-      ],
-      "returns": "bigint | undefined",
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "not",
-            [
-              "isNumber",
-              "raw"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "r",
-          [
-            "toRational",
-            "raw"
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "=",
-                [
-                  ".",
-                  "r",
-                  "d"
-                ],
-                [
-                  "ts/bigint",
-                  "1"
-                ]
-              ],
-              [
-                ".",
-                "r",
-                "n"
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
             ]
           ]
         ]

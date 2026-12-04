@@ -7,7 +7,7 @@
  */
 
 import { Effect, Schema } from "effect";
-import { logicError, takes } from "@/errors/evaluation";
+import { expects, logicError, takes } from "@/errors/evaluation";
 import { createVirtualClock } from "@/modules/lib/mock";
 import { over, overEffect } from "@/modules/lib/shared";
 import { civilFromDays, daysFromCivilBig, floorMod, validCivilDate } from "@/numbers/calendar-kernel";
@@ -92,11 +92,11 @@ const decompose = (epochMs: LionNumber) => {
 };
 
 const requireWholeEpoch = (name: string, epochMs: LionNumber) =>
-  isInteger(epochMs) ? Effect.succeed(epochMs) : logicError(`${name} expects a whole number of UTC milliseconds, but found ${String(epochMs)}.`);
+  isInteger(epochMs) ? Effect.succeed(epochMs) : expects(name, "a whole number of UTC milliseconds", epochMs);
 
 const requireUnit = (name: string, unit: string) => {
   const factor = UNIT_MS[unit];
-  return factor === undefined ? logicError(`${name} expects a unit of "ms", "seconds", "minutes", "hours", or "days", but found ${JSON.stringify(unit)}.`) : Effect.succeed(factor);
+  return factor === undefined ? expects(name, "a unit of \"ms\", \"seconds\", \"minutes\", \"hours\", or \"days\"", unit) : Effect.succeed(factor);
 };
 
 const DATE_ONLY = /^(-?\d{4})-(\d{2})-(\d{2})$/;
@@ -109,7 +109,7 @@ export const module = { "symbol": Symbol("time"), "parse": over([Schema.String],
 }), 3), "format": overEffect([NumberSchema, Schema.String], ((epochMs, precision = "second") => Effect.gen(function* () {
   yield* requireWholeEpoch("time/format", epochMs);
   if (!(PRECISIONS.includes((precision as Precision)))) {
-    return yield* logicError(`time/format expects precision "date", "minute", "second", or "ms", but found ${JSON.stringify(precision)}.`);
+    return yield* expects("time/format", "precision \"date\", \"minute\", \"second\", or \"ms\"", precision);
   }
   const { yearBig, month, day, hour, minute, second, ms } = decompose(epochMs);
   const date = `${pad(yearBig, 4)}-${pad(month, 2)}-${pad(day, 2)}`;

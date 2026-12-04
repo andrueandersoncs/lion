@@ -388,7 +388,8 @@ const isWithinOrphanGrace = (store: ObjectStore, path: string, orphanGraceMs: nu
 /** Slices `[start, end)` from `data` (or the trailing `-start` bytes when `start < 0` and `end === undefined`). */
 export const sliceByteRange = (data: Uint8Array, start: number, end?: number): Effect.Effect<Uint8Array, LogicError> => {
   if (!(Number.isFinite(start)) || ((end !== undefined) && !(Number.isFinite(end))) || ((start < 0) && (end !== undefined)) || ((end !== undefined) && (end < start))) {
-    return Effect.fail(new LogicError({ "message": `Invalid byte range [${start}, ${end ?? "EOF"}).` }));
+    const detail = `range[${start},${end ?? "EOF"})`;
+    return Effect.fail(new LogicError({ "message": `Object store error: ${detail}.` }));
   }
   if (start < 0) {
     const from = Math.max(0, (data.byteLength + Math.trunc(start)));
@@ -414,7 +415,7 @@ export const probeObjectStoreConditionalWrites = (store: ObjectStore, prefix = "
   const runProbe = Effect.gen(function* () {
   const first = yield* Effect.result(store.putIfNotExists(probePath, payload));
   if (Result.isFailure(first)) {
-    return yield* Effect.fail(new LogicError({ "message": `Conditional-write startup probe failed on initial create: ${errorMessage(first.failure)}` }));
+    return yield* Effect.fail(new LogicError({ "message": `Object store error: ${errorMessage(first.failure)}.` }));
   }
   const second = yield* Effect.result(store.putIfNotExists(probePath, payload));
   if (Result.isFailure(second)) {

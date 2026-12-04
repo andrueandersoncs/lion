@@ -3,6 +3,7 @@ import { join as joinPath, relative } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { sha256Hex } from "@lionlang/core/logic/envelope";
 import type { JournaledDatabase } from "@lionlang/core/logic/journal";
+import { isPlainObject as isPlainRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import {
@@ -351,9 +352,6 @@ export const evaluateIngestionFindings = (
       rows,
     };
   });
-
-const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const parseJsonlRecords = (
   source: IngestionSourceSpec,

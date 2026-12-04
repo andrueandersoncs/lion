@@ -7,9 +7,8 @@
 
 import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
-import { type Compiled, toEffect } from "@/evaluation/compiled";
+import { compile, type Compiled, toEffect } from "@/evaluation/compiled";
 import type { Scope } from "@/evaluation/environment";
-import { compile } from "@/evaluation/evaluate";
 import type { DelayFormSchema } from "@/schemas/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
 

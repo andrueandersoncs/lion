@@ -1,0 +1,679 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "cc-briand-1998"
+   ],
+   [
+    "quote",
+    "https://doi.org/10.1023/A:1009783721306"
+   ],
+   [
+    "quote",
+    "A Unified Framework for Cohesion Measurement in Object-Oriented Systems"
+   ],
+   [
+    "quote",
+    "Empirical Software Engineering (Briand, Daly, Wust)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    19980101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "cc-hitz-montazeri-1995"
+   ],
+   [
+    "quote",
+    "https://www.semanticscholar.org/paper/Measuring-Coupling-and-Cohesion-in-Object-Oriented-Hitz-Montazeri/5a8467ef"
+   ],
+   [
+    "quote",
+    "Measuring Coupling and Cohesion in Object-Oriented Systems"
+   ],
+   [
+    "quote",
+    "ISACC (Hitz & Montazeri)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    19951001000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "cc-newman-girvan-2004"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/cond-mat/0308217"
+   ],
+   [
+    "quote",
+    "Finding and evaluating community structure in networks"
+   ],
+   [
+    "quote",
+    "Physical Review E (Newman & Girvan)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20040226000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "cc-roy-cordy-2007"
+   ],
+   [
+    "quote",
+    "https://doi.org/10.1016/j.scico.2009.02.007"
+   ],
+   [
+    "quote",
+    "A Survey on Software Clone Detection Research / Comparison and Evaluation of Code Clone Detection Techniques"
+   ],
+   [
+    "quote",
+    "Science of Computer Programming (Roy, Cordy, Koschke)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20090501000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "cc-marcus-2008"
+   ],
+   [
+    "quote",
+    "https://doi.org/10.1109/TSE.2007.70768"
+   ],
+   [
+    "quote",
+    "Using the Conceptual Cohesion of Classes for Fault Prediction in Object-Oriented Systems"
+   ],
+   [
+    "quote",
+    "IEEE Transactions on Software Engineering (Marcus, Poshyvanyk, Ferenc)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20080301000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "cc-parnas-1972"
+   ],
+   [
+    "quote",
+    "https://doi.org/10.1145/361598.361623"
+   ],
+   [
+    "quote",
+    "On the Criteria To Be Used in Decomposing Systems into Modules"
+   ],
+   [
+    "quote",
+    "Communications of the ACM (Parnas)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    19721201000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s1"
+   ],
+   [
+    "quote",
+    "cc-briand-1998"
+   ],
+   [
+    "quote",
+    "1. Non-negativity and normalization: cohesion belongs to [0, 1]."
+   ],
+   [
+    "quote",
+    {
+     "covers": "verified-kernel quality scoring module with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health proofs",
+     "by": "verified-kernel exact-rational quality scoring formulas with universal boundedness and monotonicity proofs",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s1"
+   ],
+   [
+    "quote",
+    "Mathematical properties"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s2"
+   ],
+   [
+    "quote",
+    "cc-briand-1998"
+   ],
+   [
+    "quote",
+    "3. Monotonicity: adding cohesive interactions between elements of a module cannot decrease cohesion."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "verified-kernel exact-rational quality scoring formulas with universal boundedness and monotonicity proofs",
+     "in": "Briand-Daly-Wust Cohesion Framework"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s2"
+   ],
+   [
+    "quote",
+    "Mathematical properties"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s3"
+   ],
+   [
+    "quote",
+    "cc-hitz-montazeri-1995"
+   ],
+   [
+    "quote",
+    "LCOM4 measures the number of connected components in a module's internal dependency graph."
+   ],
+   [
+    "quote",
+    {
+     "covers": "functional-LCOM4 module cohesion, circular import SCC detection, and Newman-Girvan package modularity Q across all 10 packages and specs",
+     "by": "functional-LCOM4 co-consumption and co-verification connected-component cohesion plus Tarjan SCC cycle and Newman-Girvan modularity Q",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s3"
+   ],
+   [
+    "quote",
+    "Definition"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s4"
+   ],
+   [
+    "quote",
+    "cc-hitz-montazeri-1995"
+   ],
+   [
+    "quote",
+    "stateless utility or pure-kernel modules whose functions share no mutable instance state can exhibit LCOM4 = N even when every function serves a single shared consumer or formal theorem"
+   ],
+   [
+    "quote",
+    {
+     "covers": "raw OOP LCOM4 gate across pure functional Lion specs",
+     "by": "naive OOP LCOM4 gate restricted to internal calls and mutable instance fields",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s4"
+   ],
+   [
+    "quote",
+    "Limitation for pure functional modules"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s5"
+   ],
+   [
+    "quote",
+    "cc-newman-girvan-2004"
+   ],
+   [
+    "quote",
+    "Newman and Girvan introduced modularity Q as an objective quality function measuring the strength of a division of a network into communities (modules/packages)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "functional-LCOM4 module cohesion, circular import SCC detection, and Newman-Girvan package modularity Q across all 10 packages and specs",
+     "by": "functional-LCOM4 co-consumption and co-verification connected-component cohesion plus Tarjan SCC cycle and Newman-Girvan modularity Q",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s5"
+   ],
+   [
+    "quote",
+    "Key Contributions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s6"
+   ],
+   [
+    "quote",
+    "cc-newman-girvan-2004"
+   ],
+   [
+    "quote",
+    "Values Q > 0.3 indicate significant community structure in real-world networks"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "functional-LCOM4 co-consumption and co-verification connected-component cohesion plus Tarjan SCC cycle and Newman-Girvan modularity Q",
+     "in": "Newman-Girvan Network Modularity"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s6"
+   ],
+   [
+    "quote",
+    "Key Contributions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s7"
+   ],
+   [
+    "quote",
+    "cc-roy-cordy-2007"
+   ],
+   [
+    "quote",
+    "AST-based alpha-normalized hashing detects Type-1 and Type-2 clones deterministically in linear time with zero false positives from whitespace or local identifier renaming."
+   ],
+   [
+    "quote",
+    {
+     "covers": "deterministic alpha-normalized Type-1 and Type-2 AST clone detection across Lion specs and TypeScript sources",
+     "by": "alpha-normalized Type-1 and Type-2 AST clone detection across Lion specs and TypeScript modules",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s7"
+   ],
+   [
+    "quote",
+    "Standard Code Clone Taxonomy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s8"
+   ],
+   [
+    "quote",
+    "cc-roy-cordy-2007"
+   ],
+   [
+    "quote",
+    "Type-2 (Parameterized / Renamed Clones): Syntactically identical fragments except that identifiers (variable names, function names, type names), literals, and layout/comments can be changed."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "alpha-normalized Type-1 and Type-2 AST clone detection across Lion specs and TypeScript modules",
+     "in": "Roy-Cordy Clone Detection Taxonomy"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s8"
+   ],
+   [
+    "quote",
+    "Standard Code Clone Taxonomy"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s9"
+   ],
+   [
+    "quote",
+    "cc-marcus-2008"
+   ],
+   [
+    "quote",
+    "Conceptual cohesion captures fundamentally different dimensions of module quality than structural cohesion metrics, and combining conceptual cohesion with structural cohesion yields significantly stronger fault-proneness and maintainability models."
+   ],
+   [
+    "quote",
+    {
+     "covers": "deterministic symbolic conceptual cohesion measuring topic locality, file conceptual purity, stdlib predicate symmetry, and topic-split redundancy",
+     "by": "deterministic symbolic conceptual cohesion over structured message topics, stdlib naming symmetry, and namespace-to-spec unity",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s9"
+   ],
+   [
+    "quote",
+    "Key Finding"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s10"
+   ],
+   [
+    "quote",
+    "cc-marcus-2008"
+   ],
+   [
+    "quote",
+    "Unstructured Latent Semantic Indexing (LSI) over free-text identifiers introduces nondeterministic/corpus-sensitive SVD dimensionality choices"
+   ],
+   [
+    "quote",
+    {
+     "covers": "embedding floating-point SVD and Latent Semantic Indexing into @lionlang/core adds nondeterministic ML machinery and violates exactness and Goal #2 complexity discipline",
+     "by": "core-embedded floating-point SVD and Latent Semantic Indexing conceptual cohesion",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s10"
+   ],
+   [
+    "quote",
+    "Note on IR/LSI tradeoffs"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s11"
+   ],
+   [
+    "quote",
+    "cc-marcus-2008"
+   ],
+   [
+    "quote",
+    "Marcus, Poshyvanyk, and Ferenc introduced Conceptual Cohesion of Classes (C3)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "unstructured LSI SVD conceptual cohesion scoring embedded in @lionlang/core",
+     "by": "core-embedded floating-point SVD and Latent Semantic Indexing conceptual cohesion",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s11"
+   ],
+   [
+    "quote",
+    "Summary"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s12"
+   ],
+   [
+    "quote",
+    "cc-parnas-1972"
+   ],
+   [
+    "quote",
+    "If a single design decision or semantic rule is scattered across many modules, changing that decision requires coordinated edits across every module; conversely, bundling unrelated design decisions into one module degrades comprehensibility and product flexibility."
+   ],
+   [
+    "quote",
+    {
+     "covers": "deterministic symbolic conceptual cohesion measuring topic locality, file conceptual purity, stdlib predicate symmetry, and topic-split redundancy",
+     "by": "deterministic symbolic conceptual cohesion over structured message topics, stdlib naming symmetry, and namespace-to-spec unity",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s12"
+   ],
+   [
+    "quote",
+    "Key Concepts"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "cc-s13"
+   ],
+   [
+    "quote",
+    "cc-parnas-1972"
+   ],
+   [
+    "quote",
+    "Parnas established information hiding as the primary criterion for modular decomposition"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "deterministic symbolic conceptual cohesion over structured message topics, stdlib naming symmetry, and namespace-to-spec unity",
+     "in": "Parnas Information Hiding Modularity"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "cc-s13"
+   ],
+   [
+    "quote",
+    "Key Concepts"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "cc-briand-1998"
+   ],
+   [
+    "quote",
+    "cc-lead-cohesion-theory"
+   ],
+   30
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "cc-hitz-montazeri-1995"
+   ],
+   [
+    "quote",
+    "cc-lead-cohesion-theory"
+   ],
+   31
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "cc-newman-girvan-2004"
+   ],
+   [
+    "quote",
+    "cc-lead-cohesion-theory"
+   ],
+   32
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "cc-roy-cordy-2007"
+   ],
+   [
+    "quote",
+    "cc-lead-conceptual-and-clones"
+   ],
+   33
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "cc-marcus-2008"
+   ],
+   [
+    "quote",
+    "cc-lead-conceptual-and-clones"
+   ],
+   34
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "cc-parnas-1972"
+   ],
+   [
+    "quote",
+    "cc-lead-conceptual-and-clones"
+   ],
+   35
+  ]
+ ],
+ "recorded"
+]

@@ -6,7 +6,7 @@ import {
   describeRelation,
   type FtsSearchHit,
   type RelationDescription,
-  searchRelation,
+  searchFulltext,
 } from "@/logic/fts";
 import {
   clampDescribeCount,
@@ -214,14 +214,14 @@ describe("db/search full-text indexing, snippets, and view composability", () =>
         expect(viewResults.assumed.map((h) => h.row.id)).toEqual([3]);
 
         // Base DB was not polluted by `assuming`.
-        const afterAssuming = yield* searchRelation(db, "doc", hypo);
+        const afterAssuming = yield* searchFulltext(db, "doc", hypo);
         expect(afterAssuming).toEqual([]);
 
         // Excising doc 1 scrubs secret term from FTS cache completely.
         yield* exciseDatabase(db, (datom) => datom.tuple[0] === 1, "gdpr-test");
-        const afterExcise = yield* searchRelation(db, "doc", secret);
+        const afterExcise = yield* searchFulltext(db, "doc", secret);
         expect(afterExcise).toEqual([]);
-        const remaining = yield* searchRelation(db, "doc", pub);
+        const remaining = yield* searchFulltext(db, "doc", pub);
         expect(remaining.map((h) => h.row.id)).toEqual([2]);
       }),
     { arbitrary: { runs: 25 } }
@@ -254,10 +254,10 @@ describe("db/search full-text indexing, snippets, and view composability", () =>
         );
         yield* spillRelation(db, "note");
 
-        const refused = yield* Effect.exit(searchRelation(db, "note", term));
+        const refused = yield* Effect.exit(searchFulltext(db, "note", term));
         expect(Exit.isFailure(refused)).toBe(true);
 
-        const allowed = yield* searchRelation(db, "note", term, {
+        const allowed = yield* searchFulltext(db, "note", term, {
           allowSpilled: true,
         });
         expect(allowed.length).toBe(count);

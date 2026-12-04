@@ -69,7 +69,7 @@
   "constants": [
     {
       "name": "TONES",
-      "export": false,
+      "export": true,
       "runtimeOnly": true,
       "value": [
         "new",
@@ -9011,7 +9011,7 @@
   "functions": [
     {
       "name": "str",
-      "export": false,
+      "export": true,
       "params": [
         [
           "value",
@@ -9095,7 +9095,7 @@
     },
     {
       "name": "num",
-      "export": false,
+      "export": true,
       "params": [
         [
           "value",
@@ -9144,7 +9144,7 @@
     },
     {
       "name": "toneClass",
-      "export": false,
+      "export": true,
       "params": [
         [
           "tone",
@@ -9196,7 +9196,7 @@
     },
     {
       "name": "keyOf",
-      "export": false,
+      "export": true,
       "params": [
         [
           "node",

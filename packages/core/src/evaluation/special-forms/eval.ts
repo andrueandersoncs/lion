@@ -7,9 +7,8 @@
 
 import { Effect } from "effect";
 import { answer, isWriting } from "@/evaluation/asking";
-import { andThen, type Compiled, Pending, returned, toEffect } from "@/evaluation/compiled";
+import { andThen, compile, type Compiled, Pending, returned, toEffect } from "@/evaluation/compiled";
 import { asWritten, bodyOf, type Environment, predeclare, type Scope, topOf } from "@/evaluation/environment";
-import { compile } from "@/evaluation/evaluate.ts";
 import { declaredIn, definedIn } from "@/evaluation/hoisting";
 import { DeferredCall, isWaiting, LogicValue, nameFunctions } from "@/logic/terms";
 import type { EvalFormSchema } from "@/schemas/evaluation";

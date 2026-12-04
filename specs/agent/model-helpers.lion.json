@@ -1,5 +1,5 @@
 {
-  "module": "agent/model-helpers",
+  "module": "agent-model-helpers",
   "target": "packages/agent/src/model-helpers.ts",
   "tier": "compiled-module",
   "description": "Prefix-stable AI SDK v7 prompt formatting, resource meter formatting, encrypted reasoning extraction, usage extraction, and transient SubQ retry/backoff helpers for @lionlang/agent.",

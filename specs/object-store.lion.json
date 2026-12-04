@@ -7360,41 +7360,60 @@
             ]
           ],
           [
-            "return",
+            "begin",
             [
-              ".call",
-              "Effect",
-              "fail",
+              "define",
+              "detail",
               [
-                "new",
-                "LogicError",
+                "template",
                 [
-                  "object/spread",
+                  "quote",
+                  "range["
+                ],
+                "start",
+                [
+                  "quote",
+                  ","
+                ],
+                [
+                  "??",
+                  "end",
                   [
-                    "kv",
-                    "message",
+                    "quote",
+                    "EOF"
+                  ]
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "Effect",
+                "fail",
+                [
+                  "new",
+                  "LogicError",
+                  [
+                    "object/spread",
                     [
-                      "template",
+                      "kv",
+                      "message",
                       [
-                        "quote",
-                        "Invalid byte range ["
-                      ],
-                      "start",
-                      [
-                        "quote",
-                        ", "
-                      ],
-                      [
-                        "??",
-                        "end",
+                        "template",
                         [
                           "quote",
-                          "EOF"
+                          "Object store error: "
+                        ],
+                        "detail",
+                        [
+                          "quote",
+                          "."
                         ]
-                      ],
-                      [
-                        "quote",
-                        ")."
                       ]
                     ]
                   ]
@@ -7787,7 +7806,7 @@
                             "template",
                             [
                               "quote",
-                              "Conditional-write startup probe failed on initial create: "
+                              "Object store error: "
                             ],
                             [
                               "errorMessage",
@@ -7796,6 +7815,10 @@
                                 "first",
                                 "failure"
                               ]
+                            ],
+                            [
+                              "quote",
+                              "."
                             ]
                           ]
                         ]

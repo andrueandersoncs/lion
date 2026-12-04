@@ -123,10 +123,9 @@ describe("@lionlang/cli Rex MCP tools & /rex/callback HTTP route properties", ()
         "missing.png",
         "nested/unknown-route",
       ]),
-      portOffset: int(0, 400),
       withTrailingSlash: pick([true, false]),
     },
-    ({ missingAsset, portOffset, withTrailingSlash }) =>
+    ({ missingAsset, withTrailingSlash }) =>
       Effect.promise(async () => {
         const dir = mkdtempSync(join(tmpdir(), "lion-repl-url-"));
         writeFileSync(
@@ -136,25 +135,31 @@ describe("@lionlang/cli Rex MCP tools & /rex/callback HTTP route properties", ()
         );
         const baseHref = pathToFileURL(dir).href.replace(TRAILING_SLASH_RE, "");
         const dirUrl = new URL(withTrailingSlash ? `${baseHref}/` : baseHref);
-        const port = 43_100 + portOffset;
-        const server = await serveBuiltRepl(dirUrl, "127.0.0.1", port);
+        const server = await serveBuiltRepl(dirUrl, "127.0.0.1", 0);
+        const addr = server.address();
+        const port = typeof addr === "object" && addr !== null ? addr.port : 0;
+        const headers = { connection: "close" };
         try {
-          const res = await fetch(`http://127.0.0.1:${port}/`);
+          const res = await fetch(`http://127.0.0.1:${port}/`, { headers });
           expect(res.status).toBe(200);
           expect(await res.text()).toContain("<h1>ok</h1>");
 
           const missingRes = await fetch(
-            `http://127.0.0.1:${port}/${missingAsset}`
+            `http://127.0.0.1:${port}/${missingAsset}`,
+            { headers }
           );
           expect(missingRes.status).toBe(200);
           expect(await missingRes.text()).toContain("<h1>ok</h1>");
 
-          const afterRes = await fetch(`http://127.0.0.1:${port}/`);
+          const afterRes = await fetch(`http://127.0.0.1:${port}/`, {
+            headers,
+          });
           expect(afterRes.status).toBe(200);
         } finally {
+          server.closeAllConnections?.();
           await new Promise<void>((ok) => server.close(() => ok()));
         }
       }),
-    { arbitrary: { runs: 4 } }
+    { arbitrary: { runs: 6 } }
   );
 });

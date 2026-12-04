@@ -32,6 +32,9 @@
     {
       "from": "@/evaluation/compiled",
       "names": [
+        "compile",
+        "compileAll",
+        "registerCompiler",
         "toEffect"
       ],
       "typeNames": [
@@ -144,7 +147,7 @@
   },
   "functions": [
     {
-      "name": "compile",
+      "name": "compileExpr",
       "doc": "Compiles an expression: JSON that `run` or `eval` has checked, written in `scope`. The scope settles what each string means: a name it declares, or data. What it compiles to holds its parts compiled, so a lambda's body is compiled once and runs compiled every time the lambda is called. Nothing else keeps it: once the code that holds it is gone, so is the compiled code.",
       "runtimeOnly": true,
       "params": [
@@ -244,84 +247,8 @@
             ]
           ]
         ]
-      ]
-    },
-    {
-      "name": "compileAll",
-      "doc": "Compiles each expression in the same scope.",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "expressions",
-          "readonly LionExpressionType[]"
-        ],
-        [
-          "scope",
-          "Scope | undefined"
-        ]
       ],
-      "returns": "Compiled[]",
-      "body": [
-        ".call",
-        "expressions",
-        "map",
-        [
-          "lambda",
-          [
-            "expression"
-          ],
-          [
-            "compile",
-            "expression",
-            "scope"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "evaluate",
-      "doc": "Evaluates an expression in the scope of the evaluation.",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "expression",
-          "LionExpressionType"
-        ]
-      ],
-      "returns": "EvaluateResult",
-      "body": [
-        ".call",
-        "Effect",
-        "flatMap",
-        [
-          ".call",
-          "Effect",
-          "service",
-          "LionEnvironmentService"
-        ],
-        [
-          "lambda",
-          [
-            "environment"
-          ],
-          [
-            "toEffect",
-            [
-              "ts/call",
-              [
-                "compile",
-                "expression",
-                [
-                  "asWritten",
-                  "environment"
-                ]
-              ],
-              "environment",
-              0
-            ]
-          ]
-        ]
-      ]
+      "export": false
     },
     {
       "name": "compileProgram",
@@ -890,5 +817,27 @@
       ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "constants": [
+    {
+      "name": "_compilerRegistered",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "registerCompiler",
+        "compileExpr"
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "@/evaluation/compiled",
+      "names": [
+        "compile",
+        "compileAll",
+        "evaluate"
+      ]
+    }
+  ]
 }

@@ -19,6 +19,7 @@
     {
       "from": "@/evaluation/compiled",
       "names": [
+        "compile",
         "toEffect"
       ],
       "typeNames": [
@@ -29,12 +30,6 @@
       "from": "@/evaluation/environment",
       "typeNames": [
         "Scope"
-      ]
-    },
-    {
-      "from": "@/evaluation/evaluate",
-      "names": [
-        "compile"
       ]
     },
     {

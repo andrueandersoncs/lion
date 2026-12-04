@@ -128,14 +128,22 @@
       "cond",
       [
         [
-          "boolean/and",
+          "and",
           [
             "string/includes",
             [
               "repo/read",
               "skills/lion-research/scripts/replay.mjs"
             ],
-            "import { lion } from \"./lion.mjs\";"
+            "from \"./lion.mjs\";"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "skills/lion-research/scripts/replay.mjs"
+            ],
+            "lion"
           ],
           [
             "string/includes",

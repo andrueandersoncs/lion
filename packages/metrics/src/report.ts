@@ -118,3 +118,15 @@ export const assertKnownFlags = (cliName: string, args: Arguments, knownFlags: r
     }
   }
 };
+
+/** Filters named items by CLI substring words (returning all items when words is empty). */
+export const selectByNameWords = <T extends { readonly name: string }>(items: readonly T[], words: readonly string[]): readonly T[] =>
+  words.length === 0 ? items : items.filter(((item) => words.some(((word) => item.name.includes(word)))));
+
+export const parseOptionalNum = (raw: string | undefined): number | undefined => {
+  if (raw === undefined) {
+    return undefined;
+  }
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+};

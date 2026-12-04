@@ -28,6 +28,9 @@
       "from": "@/logic/database",
       "typeNames": [
         "LogicDatabase"
+      ],
+      "names": [
+        "invalidateDatabaseModel"
       ]
     },
     {
@@ -88,6 +91,7 @@
       "from": "@/logic/terms",
       "names": [
         "getOrSet",
+        "projectKey",
         "valueKey"
       ]
     },
@@ -3565,41 +3569,6 @@
       ]
     },
     {
-      "name": "projectKey",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "positions",
-          "readonly number[]"
-        ],
-        [
-          "tuple",
-          "Tuple"
-        ]
-      ],
-      "returns": "string",
-      "body": [
-        "valueKey",
-        [
-          ".call",
-          "positions",
-          "map",
-          [
-            "lambda",
-            [
-              "pos"
-            ],
-            [
-              "index",
-              "tuple",
-              "pos"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "mergeWeight",
       "export": false,
       "runtimeOnly": true,
@@ -3739,41 +3708,6 @@
               "decoded",
               "weight"
             ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "invalidateDatabaseModel",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "database",
-          "LogicDatabase"
-        ]
-      ],
-      "returns": "void",
-      "body": [
-        "begin",
-        [
-          "set-prop!",
-          "database",
-          "model",
-          [
-            "undefined"
-          ]
-        ],
-        [
-          "stmt",
-          [
-            ".call",
-            [
-              ".",
-              "database",
-              "goals"
-            ],
-            "clear"
           ]
         ]
       ]

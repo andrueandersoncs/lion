@@ -6,7 +6,7 @@
  */
 
 import { lowerProof, lowerWhy } from "./lower-proof.ts";
-import { lowerAccordion, lowerCheckbox, lowerDialog, lowerForm, lowerGraph, lowerHero, lowerIsland, lowerKv, lowerLink, lowerList, lowerMenu, lowerNav, lowerPalette, lowerPopover, lowerSection, lowerSplit, lowerTabs, lowerTextarea, lowerToast, lowerTooltip, type RichLowerer } from "./render-rich.ts";
+import { keyOf, lowerAccordion, lowerCheckbox, lowerDialog, lowerForm, lowerGraph, lowerHero, lowerIsland, lowerKv, lowerLink, lowerList, lowerMenu, lowerNav, lowerPalette, lowerPopover, lowerSection, lowerSplit, lowerTabs, lowerTextarea, lowerToast, lowerTooltip, num, type RichLowerer, str, toneClass } from "./render-rich.ts";
 import { isUiNode, type UiChild, type UiKind, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 
@@ -29,33 +29,8 @@ interface LowerContext {
 
 type NodeLowerer = (node: UiNode, ctx: LowerContext) => DomVNode;
 
-const TONES = new Set(["ok", "warn", "error", "muted", "accent"]);
-
-const str = (value: unknown, fallback = ""): string => {
-  if ((typeof value) === "string") {
-    return value;
-  }
-  if (((typeof value) === "number") || ((typeof value) === "boolean")) {
-    return String(value);
-  }
-  return fallback;
-};
-
-const num = (value: unknown, fallback: number): number =>
-  ((typeof value) === "number") && Number.isFinite(value) ? value : fallback;
-
 const bool = (value: unknown, fallback = false): boolean =>
   (typeof value) === "boolean" ? value : fallback;
-
-const keyOf = (node: UiNode): string => {
-  const key = (node.props.key ?? node.props.id) ?? node.props.label;
-  return ((typeof key) === "string") || ((typeof key) === "number") ? String(key) : "";
-};
-
-const toneClass = (tone: unknown): string => {
-  const value = str(tone);
-  return TONES.has(value) ? `is-${value}` : "";
-};
 
 const cx = (ctx: LowerContext, slot: string, base: string, extra?: string): string => {
   const parts: string[] = [];

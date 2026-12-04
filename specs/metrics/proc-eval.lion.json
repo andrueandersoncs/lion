@@ -30,7 +30,8 @@
     {
       "from": "./src/report.ts",
       "names": [
-        "readArguments"
+        "readArguments",
+        "parseOptionalNum as parseOptNum"
       ]
     }
   ],
@@ -68,73 +69,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "parseOptNum",
-      "export": false,
-      "params": [
-        [
-          "raw",
-          "string | undefined"
-        ]
-      ],
-      "returns": "number | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            "raw",
-            [
-              "undefined"
-            ]
-          ],
-          [
-            "return",
-            [
-              "undefined"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "n",
-          [
-            "ts/call",
-            [
-              "global",
-              "Number"
-            ],
-            "raw"
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                ".call",
-                [
-                  "global",
-                  "Number"
-                ],
-                "isFinite",
-                "n"
-              ],
-              "n"
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
     {
       "name": "parseProcEvalArgs",
       "doc": "Parses CLI flags and options for bun run proc-eval with strict unknown-flag detection.",
