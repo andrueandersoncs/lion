@@ -23,5 +23,17 @@
       "packages/metrics/src/project-db-collectors.ts",
       "probe:db-first-v3-spec-outline-in-project-prime"
     ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "concurrent-shared-wal-open-fenced-without-retry",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/queue-cli.ts",
+      "probe:worker-live-telemetry-observations-and-watch-daemon"
+    ]
   ]
 ]

@@ -6,6 +6,7 @@
       "begin",
       ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
       ["define", "we", ["repo/read", "packages/metrics/worker.ts"]],
+      ["define", "qc", ["repo/read", "packages/metrics/src/queue-cli.ts"]],
       [
         "cond",
         [
@@ -15,7 +16,8 @@
             ["string/includes", "wc", "recordFileObservation"],
             ["string/includes", "wc", "queryStaleObservations"],
             ["string/includes", "wc", "clampWorkerPollMs"],
-            ["string/includes", "we", "watch"]
+            ["string/includes", "we", "watch"],
+            ["string/includes", "qc", "lastErr"]
           ],
           ["quote", "enforced"]
         ],
