@@ -132,7 +132,7 @@
     ["package_generated_floor", "site-runtime", 9],
     ["package_generated_floor", "typesafe-ai", 1],
     ["package_generated_floor", "ui", 14],
-    ["package_host_loc_ceiling", "agent", 4300],
+    ["package_host_loc_ceiling", "agent", 3900],
     ["package_host_loc_ceiling", "cli", 12500],
     ["package_host_loc_ceiling", "core", 1100],
     ["package_host_loc_ceiling", "examples", 360],

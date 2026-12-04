@@ -68,6 +68,11 @@
 - verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts (`jaz-stage2-metrics-paired-eval` is `supported`)
 - fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent (`jaz-stage2-spec-compiler-dx-guards` is `supported`)
 - declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle (`jaz-stage2-subagent-policy-and-parallel` is `supported`)
+- extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet (`jaz-stage3-agent-host-loc-reclaimed` is `supported`)
+- ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation (`jaz-stage3-jaz-eval-cli-and-live-provider` is `supported`)
+- run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json (`jaz-stage3-live-empirical-eval-recorded` is `supported`)
+- enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps (`jaz-stage3-test-determinism-and-hook-guards` is `supported`)
+- expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json (`jaz-stage3-tui-replay-helpers-commands` is `supported`)
 
 ### Documentation
 
@@ -97,6 +102,7 @@
 - implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes (`nonstop-research-stage1`: `five-stage1-outer-package-nonstop-research-foundations` over `unattended-cron-before-safety-gates`, `network-crawlers-in-core`)
 - implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes (`nonstop-research-stage2`: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` over `unattended-auto-merge-and-global-bandit-pool`, `scheduler-and-pull-in-core`)
 - We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent. (`jaz-harness-stage2`: `declarative-jaz-stage2-eval-replay-and-guards` over `single-round-unvalidated-meta-optimize`, `write-only-atif-export`, `silent-spec-compiler-footguns`)
+- We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json. (`jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval` over `leave-agent-host-near-ceiling`, `no-tui-or-cli-for-stage2`, `leave-test-determinism-unguarded`)
 
 ### Rules
 
@@ -155,6 +161,11 @@
 - declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle (rule `agent-subagent-tool-policy-and-parallel`)
 - verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts (rule `metrics-jaz-paired-statistical-eval`)
 - fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent (rule `metrics-spec-grammar-and-extract-diagnostics`)
+- extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet (rule `agent-host-loc-reclaimed-via-spec`)
+- expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json (rule `agent-tui-exposes-stage2-commands`)
+- ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation (rule `metrics-jaz-eval-cli-spec-generated`)
+- enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps (rule `policy-test-determinism-guards-enforced`)
+- run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json (rule `research-jaz-live-eval-persisted`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

@@ -14,6 +14,10 @@
       "typeNames": ["AgentHook", "AtifTrajectoryExport", "BudgetPool", "BudgetPoolSnapshot"]
     },
     {
+      "from": "../../agent/src/meta-optimize.ts",
+      "names": ["computeBlockedToolsForFork"]
+    },
+    {
       "from": "../../agent/src/replay.ts",
       "names": ["atifToRecordedTurns", "createReplayModelAdapter", "diffAtifTrajectories"],
       "typeNames": ["AtifTrajectoryDiff"]
@@ -57,7 +61,7 @@
     "AgentEvalCandidateConfig": "{\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly helperDefinitions?: readonly unknown[];\n  readonly hooks?: readonly AgentHook[];\n  readonly id: string;\n  readonly maxDepth?: number;\n  readonly maxStepsPerTask?: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly returnSchema?: unknown;\n  readonly systemPrompt?: string;\n  readonly workspaceFactory?: () => WorkspaceAdapter;\n}",
     "AgentCandidateMetrics": "{\n  readonly candidateId: string;\n  readonly costUsd: number;\n  readonly heldOutPassRate: number;\n  readonly meanSteps: number;\n  readonly passedRuns: number;\n  readonly perSeedPassRates: readonly number[];\n  readonly totalRuns: number;\n  readonly trajectories: readonly AtifTrajectoryExport[];\n  readonly worstSeedPassRate: number;\n}",
     "AgentCandidateVerdict": "{\n  readonly bootstrap: ClusterBootstrapResult;\n  readonly candidateId: string;\n  readonly holmAdjustedPValue: number;\n  readonly metrics: AgentCandidateMetrics;\n  readonly permutation: PermutationResult;\n  readonly promotionAllowed: boolean;\n  readonly rejectionReasons: readonly string[];\n  readonly tost: TostEquivalenceResult;\n  readonly wilcoxon: WilcoxonResult;\n}",
-    "AgentEvalSuiteRequest": "{\n  readonly baseline: AgentEvalCandidateConfig;\n  readonly budgetPool?: BudgetPool;\n  readonly candidates: readonly AgentEvalCandidateConfig[];\n  readonly maxAlpha?: number;\n  readonly maxCostRatio?: number;\n  readonly minHeldOutFloor?: number;\n  readonly resample?: ResampleOptions;\n  readonly roundsPerTask?: number;\n  readonly tasks: readonly MetaOptimizeTask[];\n  readonly tostMargin?: number;\n}",
+    "AgentEvalSuiteRequest": "{\n  readonly baseline: AgentEvalCandidateConfig;\n  readonly budgetPool?: BudgetPool;\n  readonly candidates: readonly AgentEvalCandidateConfig[];\n  readonly maxAlpha?: number;\n  readonly maxCostRatio?: number;\n  readonly minHeldOutFloor?: number;\n  readonly resample?: ResampleOptions;\n  readonly roundsPerTask?: number;\n  readonly setupJournal?: (task: MetaOptimizeTask, round: number) => readonly unknown[];\n  readonly tasks: readonly MetaOptimizeTask[];\n  readonly tostMargin?: number;\n}",
     "AgentEvalSuiteResult": "{\n  readonly baseline: AgentCandidateMetrics;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly paretoFrontier: readonly AgentCandidateMetrics[];\n  readonly verdicts: readonly AgentCandidateVerdict[];\n}",
     "AtifReplayEvalRequest": "{\n  readonly baselineAtif: AtifTrajectoryExport;\n  readonly evaluate: (result: { readonly atif: AtifTrajectoryExport; readonly turn: AgentTurnResult }) => boolean;\n  readonly helperDefinitions?: readonly unknown[];\n  readonly liveFallback: ModelAdapter;\n  readonly maxSteps?: number;\n  readonly stopAtStep: number;\n  readonly systemPrompt?: string;\n  readonly userMessage?: string;\n  readonly workspace?: WorkspaceAdapter;\n}",
     "AtifReplayEvalResult": "{\n  readonly baselineAtif: AtifTrajectoryExport;\n  readonly candidateAtif: AtifTrajectoryExport;\n  readonly diff: AtifTrajectoryDiff;\n  readonly passed: boolean;\n  readonly replayStats: { readonly driftedAtStep: number | null; readonly liveSteps: number; readonly replayedSteps: number };\n  readonly turn: AgentTurnResult;\n}",
@@ -145,7 +149,8 @@
         ["config", "AgentEvalCandidateConfig"],
         ["tasks", "readonly MetaOptimizeTask[]"],
         ["roundsPerTask", "number"],
-        ["budgetPool", "BudgetPool"]
+        ["budgetPool", "BudgetPool"],
+        ["setupJournal", "((task: MetaOptimizeTask, round: number) => readonly unknown[]) | undefined"]
       ],
       "returns": "Promise<CandidateRunOutcome>",
       "body": [
@@ -197,6 +202,27 @@
                     ]
                   ]
                 ]
+              ]
+            ],
+            [
+              "define",
+              "blockedTools",
+              ["computeBlockedToolsForFork", [".", "config", "allowedTools"], [".", "config", "blockedTools"]]
+            ],
+            [
+              "for-of",
+              "toolName",
+              "blockedTools",
+              [".call", "host", "commitMemory", ["array/make", ["quote", "fact"], ["array/make", ["quote", "policy_blocked_tool"], ["array/make", ["quote", "quote"], "toolName"]]]]
+            ],
+            [
+              "if",
+              ["not", ["value/equals?", "setupJournal", ["undefined"]]],
+              [
+                "for-of",
+                "seedForm",
+                ["ts/call", "setupJournal", "task", "round"],
+                [".call", "host", "commitMemory", "seedForm"]
               ]
             ],
             [
@@ -302,13 +328,13 @@
         ["define", "roundsPerTask", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", ["??", [".", "request", "roundsPerTask"], 3]]]],
         ["define", "resample", ["??", [".", "request", "resample"], {}]],
         ["define", "tostMargin", ["??", [".", "request", "tostMargin"], 0.05]],
-        ["define", "baselineRun", ["ts/await", ["runCandidateAcrossTasks", [".", "request", "baseline"], [".", "request", "tasks"], "roundsPerTask", "budgetPool"]]],
+        ["define", "baselineRun", ["ts/await", ["runCandidateAcrossTasks", [".", "request", "baseline"], [".", "request", "tasks"], "roundsPerTask", "budgetPool", [".", "request", "setupJournal"]]]],
         ["define", "candidateRuns", ["as", ["array/make"], "CandidateRunOutcome[]"]],
         [
           "for-of",
           "cand",
           [".", "request", "candidates"],
-          ["array/push!", "candidateRuns", ["ts/await", ["runCandidateAcrossTasks", "cand", [".", "request", "tasks"], "roundsPerTask", "budgetPool"]]]
+          ["array/push!", "candidateRuns", ["ts/await", ["runCandidateAcrossTasks", "cand", [".", "request", "tasks"], "roundsPerTask", "budgetPool", [".", "request", "setupJournal"]]]]
         ],
         ["define", "rawPerms", ["as", ["array/make"], "PermutationResult[]"]],
         ["define", "rawBoots", ["as", ["array/make"], "ClusterBootstrapResult[]"]],
