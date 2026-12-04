@@ -19,6 +19,7 @@
     {
       "from": "@lionlang/core/logic/object-store",
       "names": [
+        "ObjectStoreJournalStore",
         "openObjectStoreJournal"
       ]
     },
@@ -43,6 +44,7 @@
     {
       "from": "./mcp-repo.ts",
       "names": [
+        "isTransientWalFenceError",
         "openRepoBrain"
       ]
     },
@@ -87,6 +89,8 @@
     }
   ],
   "interfaces": {
+    "SharedQueueSessionOptions": "{\n  readonly readOnly?: boolean;\n}",
+    "SharedQueueSessionHandle": "{\n  readonly close: () => void;\n  readonly session: LionRuntimeSession;\n  readonly storePath: string;\n}",
     "QueueStatusSnapshot": "{\n  readonly claimable: readonly WorkClaimableTask[];\n  readonly expiredLeases: readonly Record<string, unknown>[];\n  readonly liveLeases: readonly Record<string, unknown>[];\n  readonly mergeItems: readonly Record<string, unknown>[];\n  readonly scopeLocks: readonly Record<string, unknown>[];\n  readonly storePath: string;\n  readonly tasks: readonly Record<string, unknown>[];\n}",
     "QueueCliOptions": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha?: string | undefined;\n  readonly blockedBy: readonly string[];\n  readonly branch?: string | undefined;\n  readonly category?: string | undefined;\n  readonly command: string;\n  readonly epoch?: number | undefined;\n  readonly headSha?: string | undefined;\n  readonly help: boolean;\n  readonly intervalMs?: number | undefined;\n  readonly iterations?: number | undefined;\n  readonly json: boolean;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly next: boolean;\n  readonly nowMs?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly scopes: readonly string[];\n  readonly source: \"agent\" | \"human\";\n  readonly storePath?: string | undefined;\n  readonly summary?: string | undefined;\n  readonly targetId?: string | undefined;\n  readonly title?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly turn: number;\n  readonly unknownFlags: readonly string[];\n}"
   },
@@ -485,7 +489,7 @@
     },
     {
       "name": "openSharedQueueSession",
-      "doc": "Opens the lightweight shared SQLite WAL session hosting policy/project-db.json and policy/work-queue.json.",
+      "doc": "Opens the lightweight shared SQLite WAL session hosting policy/project-db.json and policy/work-queue.json. Pass `{ readOnly: true }` for status/watch commands so they read via replica mode without claiming a writer epoch or writing WAL entries.",
       "export": true,
       "async": true,
       "params": [
@@ -500,9 +504,14 @@
           [
             "undefined"
           ]
+        ],
+        [
+          "options",
+          "SharedQueueSessionOptions",
+          {}
         ]
       ],
-      "returns": "Promise<{ readonly close: () => void; readonly session: LionRuntimeSession; readonly storePath: string }>",
+      "returns": "Promise<SharedQueueSessionHandle>",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -513,6 +522,19 @@
             "resolveSharedProjectDbPath",
             "repoRoot",
             "overrideStorePath"
+          ]
+        ],
+        [
+          "define",
+          "readOnly",
+          [
+            "=",
+            [
+              ".",
+              "options",
+              "readOnly"
+            ],
+            true
           ]
         ],
         [
@@ -551,17 +573,35 @@
               "define",
               "journal",
               [
-                "ts/await",
+                "cond",
                 [
-                  ".call",
-                  "Effect",
-                  "runPromise",
+                  "readOnly",
                   [
-                    "openObjectStoreJournal",
+                    "new",
+                    "ObjectStoreJournalStore",
                     "sqlite",
                     [
                       "quote",
                       "project-db/"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      "Effect",
+                      "runPromise",
+                      [
+                        "openObjectStoreJournal",
+                        "sqlite",
+                        [
+                          "quote",
+                          "project-db/"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -589,9 +629,15 @@
                       "includeResearch": false,
                       "mcpOptions": {
                         "objectStoreJournal": "journal",
+                        "replica": "readOnly",
                         "store": "journal"
                       },
-                      "repoRoot": "repoRoot"
+                      "readOnly": "readOnly",
+                      "repoRoot": "repoRoot",
+                      "skipRefreshIfInitialized": [
+                        "not",
+                        "readOnly"
+                      ]
                     }
                   ]
                 ]
@@ -627,6 +673,170 @@
               "err"
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "withSharedQueueRetry",
+      "doc": "Executes a writable shared-SQLite queue action with bounded retry on transient multi-process writer-epoch fencing or CAS contention.",
+      "export": true,
+      "async": true,
+      "typeParams": "T",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "overrideStorePath",
+          "string | undefined"
+        ],
+        [
+          "fn",
+          "(handle: SharedQueueSessionHandle) => Promise<T>"
+        ],
+        [
+          "maxAttempts",
+          "number",
+          6
+        ]
+      ],
+      "returns": "Promise<T>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "lastErr",
+          [
+            "undefined"
+          ],
+          "unknown"
+        ],
+        [
+          "for-range",
+          "attempt",
+          0,
+          "maxAttempts",
+          [
+            "let",
+            "handle",
+            [
+              "undefined"
+            ],
+            "SharedQueueSessionHandle | undefined"
+          ],
+          [
+            "try",
+            [
+              "begin",
+              [
+                "set!",
+                "handle",
+                [
+                  "ts/await",
+                  [
+                    "openSharedQueueSession",
+                    "repoRoot",
+                    "overrideStorePath"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "out",
+                [
+                  "ts/await",
+                  [
+                    "ts/call",
+                    "fn",
+                    "handle"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "handle",
+                "close"
+              ],
+              [
+                "return",
+                "out"
+              ]
+            ],
+            "err",
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "handle",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "handle",
+                  "close"
+                ]
+              ],
+              [
+                "set!",
+                "lastErr",
+                "err"
+              ],
+              [
+                "if",
+                [
+                  "or",
+                  [
+                    "not",
+                    [
+                      "isTransientWalFenceError",
+                      "err"
+                    ]
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      "number/add",
+                      "attempt",
+                      1
+                    ],
+                    "maxAttempts"
+                  ]
+                ],
+                [
+                  "throw",
+                  "err"
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  "sleepWatchMs",
+                  [
+                    "number/multiply",
+                    25,
+                    [
+                      "number/add",
+                      "attempt",
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "throw",
+          "lastErr"
         ]
       ]
     },
@@ -3276,7 +3486,10 @@
                       ".",
                       "args",
                       "storePath"
-                    ]
+                    ],
+                    {
+                      "readOnly": true
+                    }
                   ]
                 ]
               ],
@@ -3463,22 +3676,6 @@
         ],
         [
           "define",
-          "handle",
-          [
-            "ts/await",
-            [
-              "openSharedQueueSession",
-              "repoRoot",
-              [
-                ".",
-                "args",
-                "storePath"
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
           "nowMs",
           [
             "??",
@@ -3498,43 +3695,110 @@
           ]
         ],
         [
-          "try",
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "args",
+              "command"
+            ],
+            [
+              "quote",
+              "status"
+            ]
+          ],
           [
             "begin",
             [
               "define",
-              "out",
+              "roHandle",
               [
                 "ts/await",
                 [
-                  "dispatchQueueCommand",
-                  "handle",
-                  "args",
-                  "nowMs"
+                  "openSharedQueueSession",
+                  "repoRoot",
+                  [
+                    ".",
+                    "args",
+                    "storePath"
+                  ],
+                  {
+                    "readOnly": true
+                  }
                 ]
               ]
             ],
             [
-              ".call",
-              "handle",
-              "close"
-            ],
-            [
-              "return",
-              "out"
+              "try",
+              [
+                "begin",
+                [
+                  "define",
+                  "out",
+                  [
+                    "ts/await",
+                    [
+                      "dispatchQueueCommand",
+                      "roHandle",
+                      "args",
+                      "nowMs"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "roHandle",
+                  "close"
+                ],
+                [
+                  "return",
+                  "out"
+                ]
+              ],
+              "err",
+              [
+                "begin",
+                [
+                  ".call",
+                  "roHandle",
+                  "close"
+                ],
+                [
+                  "throw",
+                  "err"
+                ]
+              ]
             ]
-          ],
-          "err",
+          ]
+        ],
+        [
+          "return",
           [
-            "block",
+            "ts/await",
             [
-              ".call",
-              "handle",
-              "close"
-            ],
-            [
-              "throw",
-              "err"
+              "withSharedQueueRetry",
+              "repoRoot",
+              [
+                ".",
+                "args",
+                "storePath"
+              ],
+              [
+                "ts/async-lambda",
+                [
+                  "handle"
+                ],
+                [
+                  "ts/await",
+                  [
+                    "dispatchQueueCommand",
+                    "handle",
+                    "args",
+                    "nowMs"
+                  ]
+                ]
+              ]
             ]
           ]
         ]

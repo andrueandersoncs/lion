@@ -253,7 +253,7 @@
             [".call", "selected", "push", "item"]
           ]
         ],
-        ["define", "handle", ["ts/await", ["openSharedQueueSession", "repoRoot", [".", "options", "storePath"]]]],
+        ["define", "handle", ["ts/await", ["openSharedQueueSession", "repoRoot", [".", "options", "storePath"], { "readOnly": "dryRun" }]]],
         [
           "try",
           [

@@ -205,7 +205,7 @@ export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidates
       selected.push(item);
     }
   }
-  const handle = await openSharedQueueSession(repoRoot, options.storePath);
+  const handle = await openSharedQueueSession(repoRoot, options.storePath, { "readOnly": dryRun });
   try {
     {
       const status = await queryQueueStatus(handle.session, handle.storePath);

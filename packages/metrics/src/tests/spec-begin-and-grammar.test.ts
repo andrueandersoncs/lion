@@ -26,8 +26,9 @@ import {
   SUPPORTED_SPEC_OPERATORS,
 } from "../extract-ts-core.ts";
 import { emitModuleRaw as emitStage1Raw } from "../lion-compiler.ts";
+import { safeIdentArb } from "./policy-test-helpers.ts";
 
-const identArb = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,8}$/));
+const identArb = safeIdentArb;
 const capIdentArb = Schema.String.check(Schema.isPattern(/^[A-Z][a-z]{2,8}$/));
 
 const makeFnSpec = (fnName: string, body: unknown): LionModuleSpec => ({
