@@ -22,6 +22,16 @@ import { stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { LionEnvironmentService } from "@lionlang/core/services/evaluation";
 import { Effect } from "effect";
+import {
+  applyFormUpdate,
+  type MergeResult,
+  mergeJsonAstWithExtract,
+  moveDefinitionWithExtract,
+  renameSymbol as renameSymbolImpl,
+  STDLIB_COSTS as STDLIB_COSTS_IMPL,
+} from "./ast-transform-ops.ts";
+
+export type { MergeResult } from "./ast-transform-ops.ts";
 
 const parseJsonSync = (raw: string): unknown => Effect.runSync(readJson(raw));
 
@@ -54,15 +64,6 @@ export interface SearchHit {
   readonly name: string;
   readonly pointer: string;
   readonly summary: string;
-}
-
-export interface MergeResult {
-  readonly conflicts: readonly {
-    readonly id: string;
-    readonly pointer: string;
-  }[];
-  readonly merged: unknown;
-  readonly ok: boolean;
 }
 
 const sha8 = (value: unknown): string =>
@@ -484,151 +485,6 @@ export const findReferences = (
   return hits;
 };
 
-const reattachHiddenProofs = (oldForm: unknown, newForm: unknown): unknown => {
-  if (
-    Array.isArray(oldForm) &&
-    oldForm[0] === "begin" &&
-    Array.isArray(newForm) &&
-    newForm[0] === "begin"
-  ) {
-    const oldProofs = oldForm
-      .slice(1)
-      .filter(
-        (x) =>
-          Array.isArray(x) &&
-          typeof x[0] === "string" &&
-          x[0].startsWith("proof/")
-      );
-    const hasNewProofs = newForm
-      .slice(1)
-      .some(
-        (x) =>
-          Array.isArray(x) &&
-          typeof x[0] === "string" &&
-          x[0].startsWith("proof/")
-      );
-    if (oldProofs.length > 0 && !hasNewProofs) {
-      return ["begin", ...newForm.slice(1), ...oldProofs];
-    }
-  }
-  return newForm;
-};
-
-const arityOfDefine = (form: unknown): number | undefined => {
-  if (
-    Array.isArray(form) &&
-    form[0] === "define" &&
-    Array.isArray(form[2]) &&
-    form[2][0] === "lambda" &&
-    Array.isArray(form[2][1])
-  ) {
-    return form[2][1].length;
-  }
-  return undefined;
-};
-
-const convertBrokenCallsToPendingHoles = (
-  node: unknown,
-  fnName: string,
-  expectedArity: number,
-  counter: { n: number }
-): unknown => {
-  if (Array.isArray(node)) {
-    if (node[0] === "quote") {
-      return node;
-    }
-    if (node[0] === fnName && node.length - 1 !== expectedArity) {
-      counter.n += 1;
-      return [
-        "func/hole",
-        `pending_${counter.n}`,
-        null,
-        [
-          "quote",
-          {
-            was: node,
-            why: `call to ${fnName}: expects ${expectedArity} argument(s), got ${node.length - 1}`,
-          },
-        ],
-      ];
-    }
-    return node.map((item) =>
-      convertBrokenCallsToPendingHoles(item, fnName, expectedArity, counter)
-    );
-  }
-  if (node !== null && typeof node === "object") {
-    return Object.fromEntries(
-      Object.entries(node).map(([k, v]) => [
-        k,
-        convertBrokenCallsToPendingHoles(v, fnName, expectedArity, counter),
-      ])
-    );
-  }
-  return node;
-};
-
-const inferredFormName = (form: unknown): string | undefined => {
-  if (!Array.isArray(form)) {
-    return undefined;
-  }
-  const head = form[0];
-  if (
-    (head === "define" || head === "relation" || head === "schema") &&
-    typeof form[1] === "string"
-  ) {
-    return form[1];
-  }
-  return undefined;
-};
-
-const applyFormUpdate = (
-  forms: unknown[],
-  defs: readonly AstDefinition[],
-  incomingForm: unknown,
-  options: {
-    readonly name?: string | undefined;
-    readonly pending?: boolean | undefined;
-    readonly proofs?: boolean | undefined;
-  }
-): number => {
-  const targetName = options.name ?? inferredFormName(incomingForm);
-  const idx = targetName ? defs.findIndex((d) => d.name === targetName) : -1;
-  if (idx < 0) {
-    forms.push(incomingForm);
-    return 0;
-  }
-  const oldForm = forms[idx];
-  const mergedForm = options.proofs
-    ? incomingForm
-    : reattachHiddenProofs(oldForm, incomingForm);
-  forms[idx] = mergedForm;
-  const oldArity = arityOfDefine(oldForm);
-  const newArity = arityOfDefine(mergedForm);
-  if (
-    !(
-      options.pending &&
-      targetName &&
-      oldArity !== undefined &&
-      newArity !== undefined &&
-      oldArity !== newArity
-    )
-  ) {
-    return 0;
-  }
-  const counter = { n: 0 };
-  for (let i = 0; i < forms.length; i += 1) {
-    if (i !== idx) {
-      forms[i] = convertBrokenCallsToPendingHoles(
-        forms[i],
-        targetName,
-        newArity,
-        counter
-      );
-    }
-  }
-  return counter.n;
-};
-
 const saveRejectedEdit = (workDir: string, incomingForm: unknown): string => {
   const rejDir = joinPath(workDir, ".lion", "rejected");
   mkdirSync(rejDir, { recursive: true });
@@ -756,204 +612,27 @@ export const finalizePendingEdit = (
   return { message: `Finalized pending change in ${state.file}.`, ok: true };
 };
 
-const renameLambda = (
-  program: readonly unknown[],
-  oldName: string,
-  newName: string,
-  shadowed: ReadonlySet<string>
-): unknown[] => {
-  const nextShadow = new Set(shadowed);
-  const params = program[1];
-  let mappedParams: unknown = params;
-  if (typeof params === "string") {
-    nextShadow.add(params);
-  } else if (Array.isArray(params)) {
-    mappedParams = params.map((p) => {
-      if (typeof p === "string") {
-        nextShadow.add(p);
-        return p;
-      }
-      if (Array.isArray(p) && typeof p[0] === "string") {
-        nextShadow.add(p[0]);
-        return p.length >= 2
-          ? [p[0], renameSymbol(p[1], oldName, newName, shadowed)]
-          : p;
-      }
-      return p;
-    });
-  }
-  const mappedBody = renameSymbol(program[2], oldName, newName, nextShadow);
-  return program.length >= 4
-    ? [
-        "lambda",
-        mappedParams,
-        mappedBody,
-        renameSymbol(program[3], oldName, newName, shadowed),
-      ]
-    : ["lambda", mappedParams, mappedBody];
-};
+/** Capture-avoiding symbol renamer extracted to `./ast-transform-ops.ts`. */
+export const renameSymbol = renameSymbolImpl;
 
-export const renameSymbol = (
-  program: unknown,
-  oldName: string,
-  newName: string,
-  shadowed: ReadonlySet<string> = new Set()
-): unknown => {
-  if (typeof program === "string") {
-    return program === oldName && !shadowed.has(oldName) ? newName : program;
-  }
-  if (Array.isArray(program)) {
-    if (program.length === 0 || program[0] === "quote") {
-      return program;
-    }
-    if (program[0] === "lambda" && program.length >= 3) {
-      return renameLambda(program, oldName, newName, shadowed);
-    }
-    return program.map((item) =>
-      renameSymbol(item, oldName, newName, shadowed)
-    );
-  }
-  if (program !== null && typeof program === "object") {
-    return Object.fromEntries(
-      Object.entries(program).map(([k, v]) => [
-        k,
-        renameSymbol(v, oldName, newName, shadowed),
-      ])
-    );
-  }
-  return program;
-};
-
+/** Moves a named top-level definition from `srcProgram` to `dstProgram`. */
 export const moveDefinition = (
   srcProgram: unknown,
   name: string,
   dstProgram: unknown
-): { readonly dst: unknown; readonly ok: boolean; readonly src: unknown } => {
-  const srcForms =
-    Array.isArray(srcProgram) && srcProgram[0] === "begin"
-      ? [...srcProgram.slice(1)]
-      : [srcProgram];
-  const defs = extractDefinitions(srcProgram);
-  const idx = defs.findIndex((d) => d.name === name);
-  if (idx === -1) {
-    return { dst: dstProgram, ok: false, src: srcProgram };
-  }
-  const [moved] = srcForms.splice(idx, 1);
-  const dstForms =
-    Array.isArray(dstProgram) && dstProgram[0] === "begin"
-      ? [...dstProgram.slice(1)]
-      : [dstProgram];
-  dstForms.push(moved);
-  return {
-    dst: dstForms.length === 1 ? dstForms[0] : ["begin", ...dstForms],
-    ok: true,
-    src: srcForms.length === 1 ? srcForms[0] : ["begin", ...srcForms],
-  };
-};
+): { readonly dst: unknown; readonly ok: boolean; readonly src: unknown } =>
+  moveDefinitionWithExtract(srcProgram, name, dstProgram, extractDefinitions);
 
-const deepEq = (a: unknown, b: unknown): boolean =>
-  JSON.stringify(a) === JSON.stringify(b);
-
-const isBeginForm = (v: unknown): v is readonly unknown[] =>
-  Array.isArray(v) && v[0] === "begin";
-
-const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
-  v !== null && typeof v === "object" && !Array.isArray(v);
-
-const mergeBeginForms = (
-  b: readonly unknown[],
-  o: readonly unknown[],
-  t: readonly unknown[],
-  path: readonly (string | number)[],
-  mergeNode: (
-    bv: unknown,
-    ov: unknown,
-    tv: unknown,
-    p: readonly (string | number)[]
-  ) => unknown
-): unknown[] => {
-  const bMap = new Map(extractDefinitions(b).map((d) => [d.name, d.form]));
-  const oDefs = extractDefinitions(o);
-  const tDefs = extractDefinitions(t);
-  const oMap = new Map(oDefs.map((d) => [d.name, d.form]));
-  const tMap = new Map(tDefs.map((d) => [d.name, d.form]));
-  const order = [...new Set([...oDefs, ...tDefs].map((d) => d.name))];
-  const mergedForms: unknown[] = [];
-  for (const [i, name] of order.entries()) {
-    const bf = bMap.get(name);
-    const of = oMap.get(name);
-    const tf = tMap.get(name);
-    if (of === undefined && tf !== undefined) {
-      if (bf === undefined || !deepEq(bf, tf)) {
-        mergedForms.push(tf);
-      }
-    } else if (tf === undefined && of !== undefined) {
-      if (bf === undefined || !deepEq(bf, of)) {
-        mergedForms.push(of);
-      }
-    } else {
-      mergedForms.push(mergeNode(bf, of, tf, [...path, i + 1]));
-    }
-  }
-  return ["begin", ...mergedForms];
-};
-
+/** 3-way semantic JSON AST merger extracted to `./ast-transform-ops.ts`. */
 export const mergeJsonAst = (
   base: unknown,
   ours: unknown,
   theirs: unknown
-): MergeResult => {
-  const conflicts: { readonly id: string; readonly pointer: string }[] = [];
-  let seq = 0;
+): MergeResult =>
+  mergeJsonAstWithExtract(base, ours, theirs, extractDefinitions);
 
-  const mergeNode = (
-    b: unknown,
-    o: unknown,
-    t: unknown,
-    path: readonly (string | number)[]
-  ): unknown => {
-    if (deepEq(o, t)) {
-      return o;
-    }
-    if (deepEq(b, o)) {
-      return t;
-    }
-    if (deepEq(b, t)) {
-      return o;
-    }
-    if (isBeginForm(b) && isBeginForm(o) && isBeginForm(t)) {
-      return mergeBeginForms(b, o, t, path, mergeNode);
-    }
-    if (
-      Array.isArray(b) &&
-      Array.isArray(o) &&
-      Array.isArray(t) &&
-      b.length === o.length &&
-      b.length === t.length
-    ) {
-      return b.map((bv, i) => mergeNode(bv, o[i], t[i], [...path, i]));
-    }
-    if (isPlainRecord(b) && isPlainRecord(o) && isPlainRecord(t)) {
-      const keys = new Set([
-        ...Object.keys(b),
-        ...Object.keys(o),
-        ...Object.keys(t),
-      ]);
-      const out: Record<string, unknown> = {};
-      for (const k of keys) {
-        out[k] = mergeNode(b[k], o[k], t[k], [...path, k]);
-      }
-      return out;
-    }
-    seq += 1;
-    const id = `conflict_${seq}`;
-    conflicts.push({ id, pointer: pathToPointer(path) });
-    return ["func/hole", id, null, ["quote", { base: b, ours: o, theirs: t }]];
-  };
-
-  const merged = mergeNode(base, ours, theirs, []);
-  return { conflicts, merged, ok: conflicts.length === 0 };
-};
+const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
+  v !== null && typeof v === "object" && !Array.isArray(v);
 
 const verifySingleDef = (
   def: AstDefinition,
@@ -1111,60 +790,8 @@ export const checkCertificateFile = (
   return verifyReleaseCertificate(cert, artifact);
 };
 
-export const STDLIB_COSTS: Readonly<Record<string, string>> = {
-  "array/concat": "Cost: O(n + m) time and space (allocates combined array).",
-  "array/filter": "Cost: O(n) time and space.",
-  "array/flatMap": "Cost: O(n + m) time and space.",
-  "array/group-by": "Cost: O(n) average time and space.",
-  "array/head": "Cost: O(1) time and space.",
-  "array/includes?": "Cost: O(n) linear scan.",
-  "array/length": "Cost: O(1) time and space.",
-  "array/make": "Cost: O(n) time and space.",
-  "array/map": "Cost: O(n) time and space.",
-  "array/reduce": "Cost: O(n) time, O(1) extra space.",
-  "array/sort": "Cost: O(n log n) time, O(n) space.",
-  "func/catch": "Cost: O(1) handler installation.",
-  "func/hole": "Cost: O(1) static hole marker (fails if evaluated).",
-  "func/mock":
-    "Cost: O(m) setup over m methods, O(1) dispatch (testMode only).",
-  "graph/cycles": "Cost: O(V + E) Tarjan SCC traversal.",
-  "graph/dominators": "Cost: O(V * (V + E)) iterative dominator fixpoint.",
-  "graph/influence": "Cost: O(V + E) weighted path propagation.",
-  "graph/pageRank": "Cost: O(k * (V + E)) over k power iterations.",
-  "graph/shortestPath": "Cost: O((V + E) log V) Dijkstra shortest path.",
-  "number/add":
-    "Cost: O(1) for machine integers, O(d) for d-digit exact rationals.",
-  "number/divide": "Cost: O(d^2) exact GCD-normalized rational division.",
-  "number/multiply": "Cost: O(d^2) exact rational multiplication.",
-  "object/get": "Cost: O(1) average property lookup.",
-  "object/has?": "Cost: O(1) average own-property check.",
-  "object/keys": "Cost: O(k) over k keys.",
-  "object/set": "Cost: O(k) shallow copy preserving immutability.",
-  "proof/bounds":
-    "Cost: O(c^2) linear projection / branch-and-bound over constraints.",
-  "proof/calc": "Cost: O(s) step-by-step chain checking across s steps.",
-  "proof/laws":
-    "Cost: O(L) solver checks over L algebraic laws + kernel verification.",
-  "proof/prove":
-    "Cost: O(c) linear/omega proof search; exponential worst case on splits.",
-  "proof/sensitivity": "Cost: O(d) over derivations for min-cut resilience.",
-  "proof/smt":
-    "Cost: Bounded deterministically by rlimit (default 2,000,000 units).",
-  "proof/valid?": "Cost: O(|cert|) linear zero-solver kernel replay.",
-  "proof/verify":
-    "Cost: Solver attempt + O(k) deterministic fuzz/cross-check runs.",
-  "string/concat": "Cost: O(n) total characters.",
-  "string/includes": "Cost: O(n * m) worst case, O(n) typical.",
-  "string/length": "Cost: O(1) UTF-16 code-unit length.",
-  "string/matches?":
-    "Cost: O(n) guarded against catastrophic nested-quantifier ReDoS.",
-  "string/startsWith": "Cost: O(m) prefix length.",
-  "time/add": "Cost: O(1) exact integer millisecond arithmetic.",
-  "time/diff": "Cost: O(1) exact millisecond difference.",
-  "time/parse": "Cost: O(1) fixed ISO-8601 UTC parse.",
-  "time/virtual-clock":
-    "Cost: O(1) schedule, O(t) advanceNext over t pending timers.",
-};
+/** Measured complexity notes for stdlib functions (extracted to `./ast-transform-ops.ts`). */
+export const STDLIB_COSTS: Readonly<Record<string, string>> = STDLIB_COSTS_IMPL;
 
 export const lookupDoc = (
   topic: string | undefined,

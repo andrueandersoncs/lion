@@ -21,12 +21,79 @@ import {
 } from "../spec-dsl-hints.ts";
 import {
   INVALID_OPERATOR_HINTS,
+  JS_RESERVED_KEYWORD_HINTS,
   operatorsInNamespace,
 } from "../spec-grammar-rules.ts";
 
 const HINT_FORM_RE = /\["([^"]+)"/g;
 const CORE_HINT_FORMS = new Set(["=", "and", "index", "not", "or", "spread"]);
 const SUPPORTED_OP_SET = new Set<string>(SUPPORTED_SPEC_OPERATORS);
+const ECMA_RESERVED_KEYWORDS = [
+  "await",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "continue",
+  "debugger",
+  "default",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "export",
+  "extends",
+  "false",
+  "finally",
+  "for",
+  "function",
+  "if",
+  "implements",
+  "import",
+  "in",
+  "instanceof",
+  "interface",
+  "let",
+  "new",
+  "null",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "return",
+  "static",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+] as const;
+const SUPPORTED_SPEC_KEYWORD_HEADS = new Set<string>([
+  "break",
+  "continue",
+  "for",
+  "if",
+  "instanceof",
+  "let",
+  "new",
+  "null",
+  "return",
+  "super",
+  "switch",
+  "throw",
+  "try",
+  "typeof",
+  "while",
+  "yield",
+]);
 
 const NAME_RE = /^[a-z][a-z0-9-]{1,10}$/;
 const pkgArb = Arbitrary.schema(
@@ -183,5 +250,44 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
       ).toBe(true);
     },
     { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "every ECMA-262 reserved keyword is either a supported Lion spec call head or guarded pre-emit by JS_RESERVED_KEYWORD_HINTS",
+    {
+      keyword: Arbitrary.schema(Schema.Literals([...ECMA_RESERVED_KEYWORDS])),
+    },
+    ({ keyword }) => {
+      const isSupported = SUPPORTED_SPEC_KEYWORD_HEADS.has(keyword);
+      const hasHint = Object.hasOwn(JS_RESERVED_KEYWORD_HINTS, keyword);
+      expect(isSupported !== hasHint).toBe(true);
+      if (hasHint) {
+        const hint = JS_RESERVED_KEYWORD_HINTS[keyword] ?? "";
+        expect(hint.length).toBeGreaterThan(0);
+        const errors = validateSpecExpressions({
+          description: "ecma reserved keyword test",
+          functions: [
+            {
+              body: ["return", [keyword, "x"]],
+              export: true,
+              name: "f",
+              params: [["x", "unknown"]],
+              returns: "unknown",
+              runtimeOnly: true,
+            },
+          ],
+          module: "test-ecma-kw",
+          target: "packages/metrics/src/tmp-ecma-kw.ts",
+          theorems: [],
+          tier: "compiled-module",
+        });
+        expect(
+          errors.some(
+            (e) => e.includes("JS reserved keyword") && e.includes(hint)
+          )
+        ).toBe(true);
+      }
+    },
+    { arbitrary: { runs: 80 } }
   );
 });

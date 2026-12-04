@@ -9,6 +9,10 @@
       "target": "packages/cli/src/admission-kernel.ts"
     },
     {
+      "spec": "specs/cli/ast-transform-ops.lion.json",
+      "target": "packages/cli/src/ast-transform-ops.ts"
+    },
+    {
       "spec": "specs/cli/ossie-kernel.lion.json",
       "target": "packages/cli/src/ossie-kernel.ts"
     },
@@ -1000,6 +1004,7 @@
   "targets": [
     "packages/agent/src/runtime-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
+    "packages/cli/src/ast-transform-ops.ts",
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
     "packages/cli/src/repl-server-kernel.ts",

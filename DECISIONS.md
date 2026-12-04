@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 494 questions have been decided, 262 records explain them, and of what the records assert, 1353 hold when Lion is run, 0 are broken, 666 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 495 questions have been decided, 263 records explain them, and of what the records assert, 1356 hold when Lion is run, 0 are broken, 667 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -500,6 +500,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`object-key-guard-and-binding-hints-design`](#object-key-guard-and-binding-hints-design) | `unified-string-key-guard-and-named-binding-hints` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
 | 2026-12-03 | [`spec-enum-validation-design`](#spec-enum-validation-design) | `table-driven-spec-enum-validation-and-fail-closed-emitters` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
 | 2026-12-03 | [`root-merge-main-spec-extract-and-reach-extraction`](#root-merge-main-spec-extract-and-reach-extraction) | `merge-main-auto-extract-and-lion-extracted-reach-targeting` | [Automatic pre-commit spec re-extraction in merge-main and Lion spec extraction of reach.ts targeting](#root-merge-main-spec-extract-and-reach-extraction) |
+| 2026-12-03 | [`root-ecma-keyword-coverage-and-cli-ast-extraction`](#root-ecma-keyword-coverage-and-cli-ast-extraction) | `complete-ecma-keyword-coverage-and-lion-extracted-cli-ast-transforms` | [Complete ECMAScript reserved keyword coverage in spec validator and Lion spec extraction of CLI ast-tools transforms](#root-ecma-keyword-coverage-and-cli-ast-extraction) |
 
 <a id="program-representation"></a>
 
@@ -11669,3 +11670,34 @@ Recorded 2026-12-03 in `history/notes/root-merge-main-spec-extract-and-reach-ext
 - Holds when Lion is run: rule `merge-main-spec-extract-and-reach-ceiling-retirement` holds. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `merge-main-auto-extracts-merged-specs-before-build-and-history` is `supported`. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `reach-targeting-extracted-and-ceiling-retired` is `supported`. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
+
+<a id="root-ecma-keyword-coverage-and-cli-ast-extraction"></a>
+
+## root-ecma-keyword-coverage-and-cli-ast-extraction
+
+Now: `complete-ecma-keyword-coverage-and-lion-extracted-cli-ast-transforms`.
+
+- 2026-12-03 `root-ecma-keyword-coverage-and-cli-ast-extraction`: `complete-ecma-keyword-coverage-and-lion-extracted-cli-ast-transforms` over `reactive-keyword-hints-and-ast-tools-legacy-ceiling`: "complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS" (`root-ecma-keyword-coverage-and-cli-ast-extraction.json`)
+
+<a id="root-ecma-keyword-coverage-and-cli-ast-extraction"></a>
+
+### Complete ECMAScript reserved keyword coverage in spec validator and Lion spec extraction of CLI ast-tools transforms
+
+Recorded 2026-12-03 in `history/notes/root-ecma-keyword-coverage-and-cli-ast-extraction.json`.
+
+**Context.** Authoring specs/metrics/reach-targeting.lion.json surfaced that JS reserved keyword `in` was missing from JS_RESERVED_KEYWORD_HINTS (alongside await, false, super, this, true), causing a downstream TypeScript syntax error instead of a pre-emit hint. Meanwhile packages/cli/src/ast-tools.ts sat at 1,262/1,300 lines with ~400 lines of pure zero-I/O AST transformation, rename/move, 3-way AST merge, and STDLIB_COSTS logic.
+
+**Decision.** We will complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS.
+
+**Consequences.** Every unsupported ECMA-262 reserved keyword used as a Lion spec call head is caught pre-emit with an actionable hint and proved complete by a property test; packages/cli/src/ast-tools.ts drops from 1,262 lines to under 900 lines and retires its LEGACY_TOOLING_FILE_CEILINGS grandfather entry permanently.
+
+**Alternatives considered.**
+
+- Add individual JS reserved keywords reactively whenever a spec hits a TypeScript parse error, and keep packages/cli/src/ast-tools.ts grandfathered at 1,300 lines. Leaves unsupported ECMAScript reserved keywords (await, false, in, this, true) uncaught by pre-emit spec validation until TypeScript syntax parsing fails, and leaves ~400 lines of pure zero-I/O AST transformation and 3-way merge logic handwritten inside ast-tools.ts under a grandfathered ceiling.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `root-ecma-keyword-coverage-and-cli-ast-extraction`: `complete-ecma-keyword-coverage-and-lion-extracted-cli-ast-transforms`. "complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: rule `complete-ecma-keyword-guard-and-cli-ast-tools-ceiling-retirement` holds. "complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `spec-grammar-rules-covers-all-unsupported-ecma-reserved-keywords` is `supported`. "complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `cli-ast-tools-transforms-extracted-and-ceiling-retired` is `supported`. "complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS"

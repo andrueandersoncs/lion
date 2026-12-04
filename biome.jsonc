@@ -51,6 +51,7 @@
       // BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
       "!packages/agent/src/runtime-kernel.ts",
       "!packages/cli/src/admission-kernel.ts",
+      "!packages/cli/src/ast-transform-ops.ts",
       "!packages/cli/src/ossie-kernel.ts",
       "!packages/cli/src/ossie.ts",
       "!packages/cli/src/repl-server-kernel.ts",

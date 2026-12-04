@@ -33,7 +33,6 @@ const SKIPPED_FILES: ReadonlySet<string> = new Set([
  * requires retiring it from this map.
  */
 export const LEGACY_TOOLING_FILE_CEILINGS: Readonly<Record<string, number>> = {
-  "packages/cli/src/ast-tools.ts": 1300,
   "packages/cli/src/index.ts": 2450,
   "packages/cli/src/mcp.ts": 2550,
   "packages/cli/src/server.ts": 1350,
