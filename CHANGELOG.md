@@ -8,6 +8,11 @@
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (`lockfile-workspace-version-sync-policy` is `enforced`)
 - Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (`release-automation-cli` is `supported`)
+- tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans (`jaz-budget-pool-and-lifecycle-hooks` is `supported`)
+- guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping (`jaz-guarded-inloop-self-improvement` is `supported`)
+- a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export (`jaz-prefix-resumable-replay-adapter` is `supported`)
+- model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return (`jaz-recursive-subagent-invoke` is `supported`)
+- reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput (`jaz-reified-prompt-and-self-inspection` is `supported`)
 
 ### Documentation
 
@@ -16,11 +21,17 @@
 ### Decided
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling. (`release-automation-and-lockfile-version-policy-design`: `modular-lockfile-version-policy-and-spec-extracted-release-cli` over `manual-release-checklist`, `monolithic-policy-edit`)
+- We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export. (`jaz-harness-stage1`: `declarative-jaz-stage1-agent-harness` over `core-llm-invoke-special-form`, `inprocess-python-repl-and-nested-prev-history`)
 
 ### Rules
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (rule `lockfile-workspace-version-must-match-package-json`)
 - Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (rule `release-cli-verifies-tarballs-and-topological-waves`)
+- tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans (rule `agent-budget-pool-hooks-and-return-guard`)
+- guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping (rule `agent-guarded-meta-optimize-heldout-gate`)
+- a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export (rule `agent-prefix-resumable-replay-adapter`)
+- model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return (rule `agent-recursive-subagent-invoke-over-cow`)
+- reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput (rule `agent-reified-prompt-and-structured-input`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

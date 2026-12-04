@@ -1,6 +1,26 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/context-helpers.lion.json",
+      "target": "packages/agent/src/context-helpers.ts"
+    },
+    {
+      "spec": "specs/agent/governance.lion.json",
+      "target": "packages/agent/src/governance.ts"
+    },
+    {
+      "spec": "specs/agent/meta-optimize.lion.json",
+      "target": "packages/agent/src/meta-optimize.ts"
+    },
+    {
+      "spec": "specs/agent/model-helpers.lion.json",
+      "target": "packages/agent/src/model-helpers.ts"
+    },
+    {
+      "spec": "specs/agent/replay.lion.json",
+      "target": "packages/agent/src/replay.ts"
+    },
+    {
       "spec": "specs/agent/runtime-kernel.lion.json",
       "target": "packages/agent/src/runtime-kernel.ts"
     },
@@ -1026,6 +1046,11 @@
     }
   ],
   "targets": [
+    "packages/agent/src/context-helpers.ts",
+    "packages/agent/src/governance.ts",
+    "packages/agent/src/meta-optimize.ts",
+    "packages/agent/src/model-helpers.ts",
+    "packages/agent/src/replay.ts",
     "packages/agent/src/runtime-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/ast-transform-ops.ts",

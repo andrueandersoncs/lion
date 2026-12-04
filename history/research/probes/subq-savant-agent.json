@@ -34,6 +34,7 @@
       "begin",
       ["define", "harness", ["repo/read", "packages/agent/src/harness.json"]],
       ["define", "runtime", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "helpers", ["repo/read", "packages/agent/src/context-helpers.ts"]],
       [
         "cond",
         [
@@ -46,7 +47,7 @@
             ["string/includes", "harness", "usage_log"],
             ["string/includes", "runtime", "encryptedReasoning"],
             ["string/includes", "runtime", "getUsageSummary"],
-            ["string/includes", "runtime", "transient_retry"]
+            ["string/includes", "helpers", "transient_retry"]
           ],
           ["quote", "supported"]
         ],
