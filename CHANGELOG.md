@@ -2,6 +2,26 @@
 
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (`lockfile-workspace-version-sync-policy` is `enforced`)
+- Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (`release-automation-cli` is `supported`)
+
+### Documentation
+
+- Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`). (`release-guidelines-documented` is `documented`)
+
+### Decided
+
+- Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling. (`release-automation-and-lockfile-version-policy-design`: `modular-lockfile-version-policy-and-spec-extracted-release-cli` over `manual-release-checklist`, `monolithic-policy-edit`)
+
+### Rules
+
+- Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (rule `lockfile-workspace-version-must-match-package-json`)
+- Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (rule `release-cli-verifies-tarballs-and-topological-waves`)
+
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 
 Ships `@lionlang/core` 0.26.0, `@lionlang/cli` 0.25.0, `@lionlang/ui` 0.3.0, and `@lionlang/typesafe-ai` 0.1.1: extracts 132 of 142 non-test `@lionlang/core` modules from verified Lion specs via Lion's self-hosted compiler; adds Lean 4 & TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, `proof/calc`, `proof/trace`, `proof/transport`, complete EPR/FNT satisfiability, and bounded UEQ E-graph saturation) plus dependent/inductive/symmetry schemas (`schema/fn`, `schema/dependent`, `schema/inductive`, `schema/elim`, `schema/scalarset`); adds the Datomic-style `db/*` suite (`db/pull`, `db/as-of`, `db/since`, `db/filter`, `db/history`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/excisions`, `db/describe`, and exact TF-IDF + block-max WAND BM25/fuzzy/RRF `db/search`), `array/group-by`, reactive effect reconciliation (`logic/reconcile`), CALM tiers, DAG wire, proof-trust policies, and Kosha/Strata storage hardening (SHA-256 Prolly integrity, grace-window GC, SIEVE/S3-FIFO caching, `LsmSpine` Bloom/zone maps, strong/eventual `ReadReplica`, durable idempotency keys, and bounded top-K paging); expands `@lionlang/cli` 0.25.0 with `lion ui verify|compile|calibrate`, fair DRR tenant admission, scoped hashed API keys, idempotent commits and hierarchical CoW actor threads, `lion_describe`/content `lion_search` MCP tools, ingestion/AST tools, and the `@lionlang/ui`-backed `<lion-semantic-graph>` REPL; upgrades `@lionlang/ui` 0.3.0 with formal UI/UX verification (`@lionlang/ui/verify`, `skills`, `compile`, `oracle`), a verified VDOM kernel, universal CSS containment, opaque islands, and `<lion-circuit-diagram>` Neural Circuit Diagrams; and ships `@lionlang/typesafe-ai` 0.1.1 with the verified `./binding-kernel` export.

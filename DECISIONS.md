@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 499 questions have been decided, 267 records explain them, and of what the records assert, 1365 hold when Lion is run, 0 are broken, 671 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 500 questions have been decided, 268 records explain them, and of what the records assert, 1370 hold when Lion is run, 0 are broken, 672 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -505,6 +505,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`root-compiler-closure-and-cli-s3-extraction`](#root-compiler-closure-and-cli-s3-extraction) | `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store` | [Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore](#root-compiler-closure-and-cli-s3-extraction) |
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
+| 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
 
 <a id="program-representation"></a>
 
@@ -11827,3 +11828,37 @@ Recorded 2026-12-04 in `history/notes/site-catalog-sync-and-dynamic-docs.json`.
 - Stated, not checked by running Lion: decided `site-catalog-sync-and-dynamic-docs-design`: `single-source-catalog-expansion-and-datalog-sync-policy`. "expand {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} directly from ARTIFACT_SPECS and countUiPrimitives in specs/site-runtime/site-catalog.lion.json, enforce catalog-to-site parity via policy/invariants/site-catalog-sync.json, and ban positive hardcoded catalog count needles in policy/invariants/probe-brittle-patterns.json"
 - Holds when Lion is run: rule `site-catalog-sync-and-dynamic-docs-invariant` holds. "docs/docs.html and docs/llms-full.txt expand live artifact lists and UI primitive counts from site-catalog, policy/invariants/site-catalog-sync.json verifies every catalog entry across examples, artifacts, playground, index, and docs, and probe-hardcoded-catalog-count bans positive hardcoded app-count needles in probes"
 - Holds when Lion is run: `site-catalog-sync-and-dynamic-docs` is `supported`. "single-source site-catalog expansion, site-catalog-sync Datalog policy, and probe-hardcoded-catalog-count guard are all active"
+
+<a id="release-automation-and-lockfile-version-policy-design"></a>
+
+## release-automation-and-lockfile-version-policy-design
+
+Now: `modular-lockfile-version-policy-and-spec-extracted-release-cli`.
+
+- 2026-12-04 `release-automation-and-lockfile-version-policy-design`: `modular-lockfile-version-policy-and-spec-extracted-release-cli` over `manual-release-checklist`, `monolithic-policy-edit`: "Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling." (`release-automation-and-lockfile-version-policy.json`)
+
+<a id="release-automation-and-lockfile-version-policy"></a>
+
+### Lockfile workspace version sync policy and automated release CLI
+
+Recorded 2026-12-04 in `history/notes/release-automation-and-lockfile-version-policy.json`.
+
+**Context.** During the @lionlang/core@0.26.0 / @lionlang/cli@0.25.0 / @lionlang/ui@0.3.0 / @lionlang/typesafe-ai@0.1.1 release, three recurring friction classes surfaced: (1) bun pm pack resolved workspace:* from stale bun.lock versions (a bug that had already shipped @lionlang/ui@0.2.0 pinned to @lionlang/core@0.24.0 instead of 0.25.0), (2) multi-package release coordination, tarball inspection, and topological publishing were entirely manual, and (3) expired npm auth and npm's 2–4 minute async registry processing queue caused mid-flow interruptions.
+
+**Decision.** Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling. Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`).
+
+**Consequences.** Every bun run policy and pre-commit run rejects stale bun.lock workspace versions; bun run release automates preflight auth checks, tarball manifest verification, topological wave publishing, and async npm propagation polling; and all new metrics code is extracted from Lion specs with zero handwritten host-boundary growth.
+
+**Alternatives considered.**
+
+- Manually remember to run bun install --lockfile-only and inspect packed tarballs before publishing. Already failed on @lionlang/ui@0.2.0 (which shipped depending on @lionlang/core@0.24.0 instead of 0.25.0) and nearly recurred on 0.3.0; manual checklists cannot prevent silent workspace version drift.
+- Add lockfile version checks directly into monolithic policy/repo-invariants.json and packages/metrics/src/policy.ts. Violates Lion's modular policy invariant convention; standalone policy/invariants/<topic>.json + spec-extracted packages/metrics/src/policy/<topic>.ts auto-discovers with zero edits to policy.ts or extensions.ts.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `release-automation-and-lockfile-version-policy-design`: `modular-lockfile-version-policy-and-spec-extracted-release-cli`. "Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling."
+- Holds when Lion is run: rule `lockfile-workspace-version-must-match-package-json` holds. "Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`."
+- Holds when Lion is run: `lockfile-workspace-version-sync-policy` is `enforced`. "Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`."
+- Holds when Lion is run: rule `release-cli-verifies-tarballs-and-topological-waves` holds. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
+- Holds when Lion is run: `release-automation-cli` is `supported`. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
+- Holds when Lion is run: `release-guidelines-documented` is `documented`. "Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`)."
