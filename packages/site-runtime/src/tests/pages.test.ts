@@ -14,6 +14,7 @@ import { renderIndexHtml } from "../render-index.ts";
 import {
   ARTIFACT_SPECS,
   countUiPrimitives,
+  expandSiteCatalogTokens,
   renderSiteNav,
   siteNavLinksFor,
 } from "../site-catalog.ts";
@@ -355,6 +356,21 @@ describe("the unified site navigation and generated landing page", () => {
         'href="playground.html"'
       );
       expect(countUiPrimitives()).toBeGreaterThanOrEqual(40);
+
+      const expanded = expandSiteCatalogTokens(
+        "<p>Intro</p>\n{{ARTIFACT_CATALOG_HTML}}\n<h2>UI ({{UI_PRIMITIVE_COUNT}})</h2>",
+        artifacts,
+        primitives
+      );
+      expect(expanded).not.toContain("{{ARTIFACT_CATALOG_HTML}}");
+      expect(expanded).not.toContain("{{UI_PRIMITIVE_COUNT}}");
+      expect(expanded).toContain(
+        `Explore all ${artifacts.length} live public artifacts`
+      );
+      expect(expanded).toContain(`UI (${primitives})`);
+      for (const app of artifacts) {
+        expect(expanded).toContain(`./artifacts/${app.slug}`);
+      }
     },
     { arbitrary: { runs: 60 } }
   );

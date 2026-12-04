@@ -1,0 +1,33 @@
+[
+  {
+    "area": "site",
+    "case": "site-catalog-sync-and-dynamic-docs",
+    "program": [
+      "begin",
+      ["define", "catalogExports", ["repo/exports", "packages/site-runtime/src/site-catalog.ts"]],
+      ["define", "docModel", ["repo/read", "docs-model/pages/how-to/build-ui-artifacts.json"]],
+      ["define", "syncPolicy", ["repo/read", "policy/invariants/site-catalog-sync.json"]],
+      ["define", "probePolicy", ["repo/read", "policy/invariants/probe-brittle-patterns.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "catalogExports", ["quote", "expandSiteCatalogTokens"]],
+            ["array/includes?", "catalogExports", ["quote", "renderArtifactCatalogHtml"]],
+            ["string/includes", "docModel", ["quote", "{{ARTIFACT_CATALOG_HTML}}"]],
+            ["string/includes", "docModel", ["quote", "{{UI_PRIMITIVE_COUNT}}"]],
+            ["string/includes", "syncPolicy", ["quote", "site-catalog-missing-artifact"]],
+            ["string/includes", "syncPolicy", ["quote", "site-catalog-orphan-artifact"]],
+            ["string/includes", "probePolicy", ["quote", "probe-hardcoded-catalog-count"]]
+          ],
+          ["quote", "supported"]
+        ],
+        [
+          "else",
+          ["quote", "missing"]
+        ]
+      ]
+    ]
+  }
+]

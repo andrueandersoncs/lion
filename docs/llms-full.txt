@@ -5214,29 +5214,34 @@ Section: How-to guides (How-to guide)
 
 With `@lionlang/ui`, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual `assuming` branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.
 
-### Explore live public artifacts and the Studio
+### Explore all 20 live public artifacts and the Studio
 
-Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 signature **Lion-only proof & neural-circuit apps** alongside Graph-as-Code & verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:
+Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 signature **Lion-only proof & neural-circuit apps** alongside 12 Graph-as-Code & verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:
 
-- [Neural Circuit Diagrams (Amazon Ergo & Multi-Model Explorer)](./artifacts/amazon-ergo-ncd.html) — declarative tensor-circuit diagrams for Amazon Ergo (64L), Mixtral-8x7B (32L), and GQA blocks rendered via `` with clickable sub-diagram drill-down, axis wire locking, and live `proof/smt` KV-cache & GQA bounds.
-- [Autonomous Promo & Margin Guardrail Prover](./artifacts/pricing-margin-guardrail.html) — unbounded `proof/smt` across every possible cart ($100–$5k) catching stackable promo margin leaks before launch or certifying zero revenue bleed, plus a live `proof/optimize` optimal safe discount cap.
-- [Zero-Trust IAM & Single-Point-of-Failure Auditor](./artifacts/cloud-iam-spof-auditor.html) — `graph/dominators` SPOF detection, transitive IAM privilege escalation with `why()`, and kernel-verified `proof/sat` RUP isolation seals.
-- [Treasury & Double-Entry Conservation Verifier](./artifacts/treasury-ledger-conservation.html) — exact rational splits (zero cent drift), unbounded `proof/invariant` conservation, QF_AUFLIA array frame isolation, and live `proof/bmc` fault injection.
-- [Multi-Jurisdiction Compliance & Policy Deadlock Prover](./artifacts/regulatory-compliance-prover.html) — executable GDPR, HIPAA, and EU AI Act rules with live fine exposure, `why()` audit trails, and `proof/sat` Catch-22 deadlock detection.
-- [Consensus Liveness & WAL Refinement Verifier](./artifacts/consensus-liveness-refinement.html) — interactive TLA+ Weak Fairness toggle switching between synthesized lasso starvation counterexamples and kernel-checked `proof/liveness` certificates, plus stuttering-invariant buffered WAL `proof/refines`.
-- [SLA-Verified Cloud Cost Optimizer](./artifacts/cloud-cost-sla-optimizer.html) — live mixed-integer `proof/optimize` solving minimum-cost cloud cluster fleets under throughput, RAM, and Multi-AZ Zero-SPOF constraints with Farkas / Chvátal-Gomory duality seals.
-- [Agent Operational Knowledge Graph](./artifacts/graph-as-code.html) — schema as code, clickable ego-network `ui/graph`, counterfactual `assuming` branch toggle with `ui/diff`, `proof/smt` (`forall` E-matching + arrays + Nelson-Oppen), PDR strengthening, and `ui/why` provenance.
-- [Company Brain & Decision Alignment](./artifacts/company-brain.html) — people, initiatives, ADRs, and cited commitments with automatic Datalog contradiction detection and `ui/why` provenance.
-- [Engineering Dev Graph](./artifacts/engineering-dev-graph.html) — specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release blocking.
-- [Orbital Bus Hardware Program](./artifacts/hardware-program.html) — subsystems, power/data buses, interactive payload mass stress-test slider, and live `proof/smt` budget margin verification.
-- [Research Evidence & Contradiction Graph](./artifacts/research-graph.html) — hypotheses, papers, runnable probes, automatic dispute detection, and human-in-the-loop review sign-off.
-- [Dependency-Aware Agent Work Queue](./artifacts/agent-work-queue.html) — Beads-style task DAG where Datalog derives `done`, `ready`, and `blocked` states and unlocks downstream work live.
-- [Verified Escrow Protocol Studio](./artifacts/verified-escrow.html) — live sliders driving `proof/smt` (QF_AUFLIA), `k`-induction, and `proof/bmc` counterexample traces.
-- [Governed Supply Chain Ontology](./artifacts/governed-ontology.html) — foreign-key relations, fanout-safe pre-aggregation, interactive region filter, and schema lineage graph.
+- [Promo & Margin Guardrail](./artifacts/pricing-margin-guardrail.html) — Unbounded DPLL(T) proof across every possible order ($100-$5k) exposing stackable promo-margin loopholes or certifying zero revenue leakage.
+- [Cloud Access & Bottlenecks](./artifacts/cloud-iam-spof-auditor.html) — Detects hidden Single Points of Failure with graph/dominators, traces transitive IAM privilege escalation with why(), and certifies fixes with CDCL SAT.
+- [Treasury Conservation](./artifacts/treasury-ledger-conservation.html) — Proves double-entry money conservation across unbounded transactions with exact rationals, QF_AUFLIA array frame isolation, and BMC exploit synthesis.
+- [Compliance & Deadlock](./artifacts/regulatory-compliance-prover.html) — Executable GDPR, HIPAA, and EU AI Act rules in stratified Datalog with live fine exposure, why() audit trails, and SAT Catch-22 deadlock detection.
+- [Consensus & Recovery Proof](./artifacts/consensus-liveness-refinement.html) — Proves consensus quorum progress under Weak Fairness (proof/liveness) and stuttering-invariant buffered WAL refinement (proof/refines), or synthesizes live lasso & skip counterexamples.
+- [Cloud Cost Optimizer](./artifacts/cloud-cost-sla-optimizer.html) — Solves mixed-integer cloud cluster sizing with proof/optimize and emits a Farkas / Chvátal-Gomory duality proof certifying no cheaper SLA-compliant fleet exists.
+- [Neural Circuit Diagrams](./artifacts/amazon-ergo-ncd.html) — Interactive Neural Circuit Diagram explorer (Amazon Ergo 64L, Mixtral-8x7B 32L, GQA Block 1L) compiled declaratively from Lion JSON with clickable sub-diagram drill-down, axis wire locking, and live proof/smt KV-cache & GQA bounds.
+- [Verified Interface Studio](./artifacts/verified-ui-ux-studio.html) — Live interactive UI/UX proof studio combining Datalog accessibility/craft rules, unbounded viewport SMT layout proofs, TLA+ modal safety, and skill-consistency checking.
+- [Streaming Fact Ingestion](./artifacts/research-stream.html) — Ingest claims, dependency edges, and financial ranges into one Datalog database with live contradiction alerts, graph/dominators SPOF detection, and proof/bounds margin checks.
+- [Dynamic Booking Rules](./artifacts/booking-rules.html) — Replace hardcoded validation and unsafe eval() with serializable Lion lambdas and exact arithmetic: drag Nights to 1 with promo WEEKEND to trigger a live cross-field rule.
+- [Access Policy & Spend Cap](./artifacts/deploy-policy.html) — Model RBAC role inheritance and compliance limits in Datalog: unsuspend Bo to watch why() provenance flip to Allowed, or drag spend past $500 to synthesize a counterexample.
+- [Service Graph & Failover](./artifacts/service-graph.html) — Built-in graph/dominators and graph/influence run as ordinary Datalog goals: toggle the auth-backup failover route to eliminate auth as a single point of failure.
+- [Agent Knowledge Graph](./artifacts/graph-as-code.html) — Operational agent knowledge graph: schema as code, assuming counterfactual branch diffs, SMT forall + arrays, PDR strengthening, and interactive Lion UI.
+- [Company Brain](./artifacts/company-brain.html) — Unify people, initiatives, ADRs, and cited commitments in one graph with live Datalog contradiction detection and evidence provenance.
+- [Engineering Dev Graph](./artifacts/engineering-dev-graph.html) — Specs, PRs, migrations, services, and release gates with transitive blast-radius queries and counterfactual release simulation.
+- [Hardware Program](./artifacts/hardware-program.html) — Flight hardware subsystems, power/mass buses, interactive payload mass stress-test slider, and live SMT margin certification.
+- [Research Evidence Graph](./artifacts/research-graph.html) — Hypotheses, empirical probes, and verbatim citations with automatic dispute derivation and human-in-the-loop review sign-off.
+- [Agent Work Queue](./artifacts/agent-work-queue.html) — Beads-style dependency-aware agent work queue where Datalog derives ready vs blocked tasks and unlocks downstream work live.
+- [Verified Escrow Protocol](./artifacts/verified-escrow.html) — Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.
+- [Governed Ontology](./artifacts/governed-ontology.html) — Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.
 
-### UI primitives (36 elements)
+### UI primitives (46 elements)
 
-`@lionlang/ui` provides 36 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
+`@lionlang/ui` provides 46 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
 
 - **Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
 - **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus & skip-layer arcs), `ui/island` (hosting `` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`

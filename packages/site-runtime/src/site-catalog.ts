@@ -6,6 +6,7 @@
  */
 
 import { makeUiBindings } from "@lionlang/ui";
+import { escapeAttribute, escapeHtml } from "./render-ui-html.ts";
 
 export interface ArtifactSpec {
   readonly category: string;
@@ -69,4 +70,24 @@ export const renderSiteNav = (options: {
   const desktop = (links.map(((link) => renderNavLinkHtml(link, false)))).join("\n          ");
   const mobile = (links.map(((link) => renderNavLinkHtml(link, true)))).join("\n        ");
   return `<nav class="${navClass}">\n      <div class="nav-content">\n        <a href="${logoHref}" class="logo" aria-label="Lion home">\n          <span class="logo-mark" aria-hidden="true">[ ]</span>\n          <span class="logo-icon">Lion</span>\n        </a>\n        <div class="nav-links">\n          ${desktop}\n        </div>\n        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">\n          <span></span>\n          <span></span>\n          <span></span>\n        </button>\n      </div>\n      <div class="mobile-menu" id="mobile-menu">\n        ${mobile}\n      </div>\n    </nav>`;
+};
+
+/** Renders the canonical live public artifacts section HTML directly from ARTIFACT_SPECS so docs never drift from the Studio gallery. */
+export const renderArtifactCatalogHtml = (artifacts: readonly ArtifactSpec[]): string => {
+  const flagshipCount = (artifacts.filter(((a) => a.group === "flagship"))).length;
+  const otherCount = artifacts.length - flagshipCount;
+  const items = (artifacts.map(((a) => `  <li><a href="./artifacts/${escapeAttribute(a.slug)}">${escapeHtml(a.shortTitle)}</a> — ${escapeHtml(a.description)}</li>`))).join("\n");
+  return `<h2>Explore all ${artifacts.length} live public artifacts and the Studio</h2>\n<p>Open the <a href="./playground.html">Lion Artifact Gallery &amp; Live Studio</a> to explore ${flagshipCount} signature <strong>Lion-only proof &amp; neural-circuit apps</strong> alongside ${otherCount} Graph-as-Code &amp; verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:</p>\n<ul>\n${items}\n</ul>`;
+};
+
+/** Expands {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} tokens in docs-model HTML blocks from the live site catalog and @lionlang/ui bindings. */
+export const expandSiteCatalogTokens = (html: string, artifacts: readonly ArtifactSpec[], uiPrimitiveCount: number): string => {
+  let out = html;
+  if (out.includes("{{ARTIFACT_CATALOG_HTML}}")) {
+    out = out.replaceAll("{{ARTIFACT_CATALOG_HTML}}", renderArtifactCatalogHtml(artifacts));
+  }
+  if (out.includes("{{UI_PRIMITIVE_COUNT}}")) {
+    out = out.replaceAll("{{UI_PRIMITIVE_COUNT}}", String(uiPrimitiveCount));
+  }
+  return out;
 };

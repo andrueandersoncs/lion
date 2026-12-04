@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "site-catalog-sync-parity",
+      "human",
+      "site",
+      "promoted",
+      "history/notes/site-catalog-sync-and-dynamic-docs.json",
+      "policy:site-catalog-missing-artifact"
+    ],
+    [
+      "friction_lesson",
+      "probe-hardcoded-catalog-count",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/site-catalog-sync-and-dynamic-docs.json",
+      "policy:probe-hardcoded-catalog-count"
+    ]
+  ]
+]

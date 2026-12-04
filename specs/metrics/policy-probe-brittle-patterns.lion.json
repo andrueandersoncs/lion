@@ -23,7 +23,7 @@
   ],
   "interfaces": {
     "BrittleProbeFinding": "{\n  readonly at: string;\n  readonly needle: string;\n  readonly op: string;\n}",
-    "ProbeBrittlePatternRecord": "{\n  readonly detail: string;\n  readonly kind: \"brittle-numeric\" | \"unquoted-binding\";\n  readonly probeRef: string;\n}"
+    "ProbeBrittlePatternRecord": "{\n  readonly detail: string;\n  readonly kind: \"brittle-numeric\" | \"hardcoded-catalog-count\" | \"unquoted-binding\";\n  readonly probeRef: string;\n}"
   },
   "constants": [
     {
@@ -32,6 +32,13 @@
       "type": "RegExp",
       "runtimeOnly": true,
       "value": ["regex", "(?:[:=(,[\\s]|=>)\\d+(?:_\\d+)*$", ""]
+    },
+    {
+      "name": "HARDCODED_CATALOG_COUNT_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^(?:<span>\\d+\\s+Apps<\\/span>|Explore\\s+(?:all\\s+)?\\d+\\s+(?:interactive|live)(?:\\s+Lion\\s+apps)?)$", "i"]
     },
     {
       "name": "SUBSTRING_OPS",
@@ -170,6 +177,144 @@
       "returns": "boolean",
       "runtimeOnly": true,
       "body": [".call", "UNDELIMITED_TRAILING_NUMBER_RE", "test", "needle"]
+    },
+    {
+      "name": "isHardcodedCatalogCountNeedle",
+      "export": true,
+      "doc": "Returns true iff a substring needle hardcodes a site gallery/app count literal (e.g. \"<span>7 Apps</span>\" or \"Explore 19 interactive Lion apps\").",
+      "params": [["needle", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [".call", "HARDCODED_CATALOG_COUNT_RE", "test", "needle"]
+    },
+    {
+      "name": "scanHardcodedCatalogCountExpr",
+      "export": false,
+      "params": [
+        ["expr", "unknown"],
+        ["negated", "boolean"],
+        ["pointer", "string"],
+        ["findings", "BrittleProbeFinding[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "expr"]],
+            ["value/equals?", [".", "expr", "length"], 0]
+          ],
+          ["return"]
+        ],
+        ["define", "head", ["index", "expr", 0]],
+        ["if", ["value/equals?", "head", ["quote", "quote"]], ["return"]],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", ["typeof", "head"], ["quote", "string"]],
+            [".call", "NEGATION_OPS", "has", "head"]
+          ],
+          [
+            "block",
+            [
+              "for-range",
+              "i",
+              1,
+              [".", "expr", "length"],
+              [
+                "block",
+                [
+                  "scanHardcodedCatalogCountExpr",
+                  ["index", "expr", "i"],
+                  ["not", "negated"],
+                  ["template", "pointer", ["quote", "/"], "i"],
+                  "findings"
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", "negated"],
+            ["value/equals?", ["typeof", "head"], ["quote", "string"]],
+            [".call", "SUBSTRING_OPS", "has", "head"],
+            ["number/greaterThanOrEqualTo", [".", "expr", "length"], 3]
+          ],
+          [
+            "block",
+            ["define", "needle", ["extractStaticNeedle", ["index", "expr", 2]]],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "needle", ["undefined"]]],
+                ["isHardcodedCatalogCountNeedle", "needle"]
+              ],
+              [
+                ".call",
+                "findings",
+                "push",
+                {
+                  "at": [
+                    "cond",
+                    [["value/equals?", "pointer", ["quote", ""]], ["quote", "/"]],
+                    ["else", "pointer"]
+                  ],
+                  "needle": "needle",
+                  "op": "head"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "startIdx",
+          [
+            "cond",
+            [["value/equals?", ["typeof", "head"], ["quote", "string"]], 1],
+            ["else", 0]
+          ]
+        ],
+        [
+          "for-range",
+          "i",
+          "startIdx",
+          [".", "expr", "length"],
+          [
+            "block",
+            [
+              "scanHardcodedCatalogCountExpr",
+              ["index", "expr", "i"],
+              "negated",
+              ["template", "pointer", ["quote", "/"], "i"],
+              "findings"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findHardcodedCatalogCountNeedles",
+      "export": true,
+      "doc": "Finds positive substring checks asserting hardcoded site gallery/app count literals in a probe AST.",
+      "params": [["program", "unknown"]],
+      "returns": "readonly BrittleProbeFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "findings", ["as", ["array/make"], "BrittleProbeFinding[]"]],
+        ["scanHardcodedCatalogCountExpr", "program", false, ["quote", ""], "findings"],
+        ["return", "findings"]
+      ]
     },
     {
       "name": "extractStaticNeedle",
@@ -889,6 +1034,32 @@
                       }
                     ]
                   ]
+                ],
+                ["define", "catalogCountHits", ["findHardcodedCatalogCountNeedles", [".", "rec", "program"]]],
+                [
+                  "for-of",
+                  "hit",
+                  "catalogCountHits",
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "records",
+                      "push",
+                      {
+                        "detail": [
+                          "template",
+                          [".", "hit", "at"],
+                          ["quote", ": "],
+                          [".", "hit", "op"],
+                          ["quote", " "],
+                          [".call", ["global", "JSON"], "stringify", [".", "hit", "needle"]]
+                        ],
+                        "kind": ["quote", "hardcoded-catalog-count"],
+                        "probeRef": "ref"
+                      }
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -917,6 +1088,10 @@
               [
                 ["value/equals?", [".", "rec", "kind"], ["quote", "unquoted-binding"]],
                 ["quote", "probe_unquoted_binding_needle"]
+              ],
+              [
+                ["value/equals?", [".", "rec", "kind"], ["quote", "hardcoded-catalog-count"]],
+                ["quote", "probe_hardcoded_catalog_count"]
               ],
               ["else", ["quote", "probe_brittle_pattern"]]
             ],
@@ -962,6 +1137,21 @@
             ["quote", " ("],
             [".", "violation", "detail"],
             ["quote", ") so it evaluates as a string literal rather than a bound function or special form"]
+          ]
+        ],
+        [
+          [
+            "value/equals?",
+            [".", "violation", "kind"],
+            ["quote", "probe-hardcoded-catalog-count"]
+          ],
+          [
+            "template",
+            ["quote", "derive the gallery app count dynamically from specs/site-runtime/site-catalog.lion.json in "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ") instead of hardcoding a positive count substring"]
           ]
         ],
         ["else", ["undefined"]]

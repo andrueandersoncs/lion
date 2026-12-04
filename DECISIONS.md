@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 498 questions have been decided, 266 records explain them, and of what the records assert, 1363 hold when Lion is run, 0 are broken, 670 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 499 questions have been decided, 267 records explain them, and of what the records assert, 1365 hold when Lion is run, 0 are broken, 671 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -504,6 +504,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`root-ecma-keyword-coverage-and-cli-ast-extraction`](#root-ecma-keyword-coverage-and-cli-ast-extraction) | `complete-ecma-keyword-coverage-and-lion-extracted-cli-ast-transforms` | [Complete ECMAScript reserved keyword coverage in spec validator and Lion spec extraction of CLI ast-tools transforms](#root-ecma-keyword-coverage-and-cli-ast-extraction) |
 | 2026-12-04 | [`root-compiler-closure-and-cli-s3-extraction`](#root-compiler-closure-and-cli-s3-extraction) | `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store` | [Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore](#root-compiler-closure-and-cli-s3-extraction) |
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
+| 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 
 <a id="program-representation"></a>
 
@@ -11796,3 +11797,33 @@ Recorded 2026-12-04 in `history/notes/site-amazon-ergo-gallery.json`.
 - Stated, not checked by running Lion: decided `site-amazon-ergo-gallery-design`: `catalog-registered-flagship-neural-circuit-app`. "register amazon-ergo-ncd as a flagship app in specs/site-runtime/site-catalog.lion.json and derive gallery app counts dynamically in docs probes and browser-overflow tests"
 - Holds when Lion is run: rule `site-amazon-ergo-gallery-invariant` holds. "Neural Circuit Diagrams (Amazon Ergo) is published on docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html with zero browser overflows"
 - Holds when Lion is run: `amazon-ergo-ncd-in-site-gallery` is `supported`. "Neural Circuit Diagrams (Amazon Ergo) is published on docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html"
+
+<a id="site-catalog-sync-and-dynamic-docs-design"></a>
+
+## site-catalog-sync-and-dynamic-docs-design
+
+Now: `single-source-catalog-expansion-and-datalog-sync-policy`.
+
+- 2026-12-04 `site-catalog-sync-and-dynamic-docs-design`: `single-source-catalog-expansion-and-datalog-sync-policy` over `hand-maintained-docs-artifact-lists`, `hardcoded-probe-catalog-counts`: "expand {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} directly from ARTIFACT_SPECS and countUiPrimitives in specs/site-runtime/site-catalog.lion.json, enforce catalog-to-site parity via policy/invariants/site-catalog-sync.json, and ban positive hardcoded catalog count needles in policy/invariants/probe-brittle-patterns.json" (`site-catalog-sync-and-dynamic-docs.json`)
+
+<a id="site-catalog-sync-and-dynamic-docs"></a>
+
+### Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard
+
+Recorded 2026-12-04 in `history/notes/site-catalog-sync-and-dynamic-docs.json`.
+
+**Context.** Publishing amazon-ergo-ncd to the website exposed three instances of the same root problem: (1) docs-model/pages/how-to/build-ui-artifacts.json hand-listed only 15 of 20 artifacts and hardcoded an outdated UI primitives count (36 instead of 46); (2) no repo policy invariant verified parity between site-catalog.lion.json, packages/examples/, docs/artifacts/, docs/playground.html, docs/index.html, and docs/docs.html; (3) history/research/probes/docs.json hardcoded positive app-count strings ('<span>7 Apps</span>', 'Explore 19 interactive Lion apps') that broke on every new gallery app.
+
+**Decision.** We will expand {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} directly from ARTIFACT_SPECS and countUiPrimitives in specs/site-runtime/site-catalog.lion.json, enforce catalog-to-site parity via policy/invariants/site-catalog-sync.json, and ban positive hardcoded catalog count needles in policy/invariants/probe-brittle-patterns.json. Once extracted and verified, single-source site-catalog expansion, site-catalog-sync Datalog policy, and probe-hardcoded-catalog-count guard are all active.
+
+**Consequences.** Eliminates the entire class of website catalog/count drift: docs/docs.html and docs/llms-full.txt expand live artifact lists and UI primitive counts from site-catalog, policy/invariants/site-catalog-sync.json verifies every catalog entry across examples, artifacts, playground, index, and docs, and probe-hardcoded-catalog-count bans positive hardcoded app-count needles in probes.
+
+**Alternatives considered.**
+
+- Manually keep docs-model/pages/how-to/build-ui-artifacts.json, docs/artifacts/, docs/playground.html, docs/index.html, and history/research/probes/ synchronized by hand each time a gallery app or UI primitive is added. Already drifted twice (UI primitives stuck at 36 instead of 46, build-ui-artifacts missing 5 catalog apps, and index-proof-app-count-matches-studio breaking on hardcoded 7/19 strings).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `site-catalog-sync-and-dynamic-docs-design`: `single-source-catalog-expansion-and-datalog-sync-policy`. "expand {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} directly from ARTIFACT_SPECS and countUiPrimitives in specs/site-runtime/site-catalog.lion.json, enforce catalog-to-site parity via policy/invariants/site-catalog-sync.json, and ban positive hardcoded catalog count needles in policy/invariants/probe-brittle-patterns.json"
+- Holds when Lion is run: rule `site-catalog-sync-and-dynamic-docs-invariant` holds. "docs/docs.html and docs/llms-full.txt expand live artifact lists and UI primitive counts from site-catalog, policy/invariants/site-catalog-sync.json verifies every catalog entry across examples, artifacts, playground, index, and docs, and probe-hardcoded-catalog-count bans positive hardcoded app-count needles in probes"
+- Holds when Lion is run: `site-catalog-sync-and-dynamic-docs` is `supported`. "single-source site-catalog expansion, site-catalog-sync Datalog policy, and probe-hardcoded-catalog-count guard are all active"

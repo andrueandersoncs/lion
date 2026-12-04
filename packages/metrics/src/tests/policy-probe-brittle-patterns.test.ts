@@ -12,7 +12,9 @@ import {
   CANONICAL_PROBE_BINDINGS,
   collectProbeBrittlePatterns,
   findBrittleProbePatterns,
+  findHardcodedCatalogCountNeedles,
   findUnquotedBindingNeedles,
+  isHardcodedCatalogCountNeedle,
   isUndelimitedTrailingNumber,
   probeBrittlePatternsExtension,
 } from "../policy/probe-brittle-patterns.ts";
@@ -200,6 +202,87 @@ describe("modular policy extension: probe-brittle-patterns", () => {
         }
       }),
     { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "flags probe-hardcoded-catalog-count on positive gallery/app count literals while allowing negated regression checks and dynamic string/concat",
+    {
+      count: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 99, minimum: 1 }))
+      ),
+      mode: Arbitrary.schema(
+        Schema.Literals([
+          "positive-apps",
+          "positive-explore",
+          "negated",
+          "dynamic",
+        ])
+      ),
+      slug: identArb,
+    },
+    ({ count, mode, slug }) =>
+      Effect.gen(function* () {
+        const appsNeedle = `<span>${count} Apps</span>`;
+        const exploreNeedle = `Explore ${count} interactive Lion apps`;
+        expect(isHardcodedCatalogCountNeedle(appsNeedle)).toBe(true);
+        expect(isHardcodedCatalogCountNeedle(exploreNeedle)).toBe(true);
+
+        let program: unknown;
+        if (mode === "positive-apps") {
+          program = ["string/includes", "pg", ["quote", appsNeedle]];
+        } else if (mode === "positive-explore") {
+          program = ["string/includes", "pg", ["quote", exploreNeedle]];
+        } else if (mode === "negated") {
+          program = [
+            "not",
+            ["string/includes", "pg", ["quote", exploreNeedle]],
+          ];
+        } else {
+          program = [
+            "string/includes",
+            "pg",
+            [
+              "string/concat",
+              "<span>",
+              ["number/toString", "n"],
+              " Apps</span>",
+            ],
+          ];
+        }
+        const expectedFlag =
+          mode === "positive-apps" || mode === "positive-explore";
+        expect(findHardcodedCatalogCountNeedles(program).length > 0).toBe(
+          expectedFlag
+        );
+
+        const root = mkdtempSync(join(tmpdir(), "lion-probe-count-"));
+        try {
+          mkdirSync(join(root, "history/research/probes"), { recursive: true });
+          writeFileSync(
+            join(root, `history/research/probes/${slug}.json`),
+            JSON.stringify([{ area: "docs", case: `c-${slug}`, program }])
+          );
+          const lion = yield* load(join(REPOSITORY, CORE));
+          const report = yield* evaluateRepoPolicy(
+            lion,
+            policyProgram,
+            emptyFacts({
+              extraAtoms: probeBrittlePatternsExtension.collectAtoms(root, []),
+            })
+          );
+          const hit = report.violations.find(
+            (v) => v.kind === "probe-hardcoded-catalog-count"
+          );
+          expect(hit !== undefined).toBe(expectedFlag);
+          if (hit !== undefined) {
+            expect(hit.proofValid).toBe(true);
+            expect(formatPolicyHint(hit)).toContain("site-catalog.lion.json");
+          }
+        } finally {
+          rmSync(root, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 20 } }
   );
 
   it.prop(

@@ -1,0 +1,282 @@
+{
+  "module": "metrics-policy-site-catalog-sync",
+  "target": "packages/metrics/src/policy/site-catalog-sync.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension verifying parity between specs/site-runtime/site-catalog.lion.json ARTIFACT_SPECS, packages/examples/, docs/artifacts/, docs/playground.html, docs/index.html, and docs/docs.html.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "CatalogEntrySummary": "{\n  readonly exampleFile: string;\n  readonly group: string;\n  readonly id: string;\n  readonly slug: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "siteCatalogSyncExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectSiteCatalogSyncAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatSiteCatalogSyncHint",
+        "name": ["quote", "site-catalog-sync"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "unwrapQuotedString",
+      "export": false,
+      "params": [["node", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["value/equals?", ["typeof", "node"], ["quote", "string"]], ["return", "node"]],
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "node"],
+            ["value/equals?", [".", "node", "length"], 2],
+            ["value/equals?", ["index", "node", 0], ["quote", "quote"]],
+            ["value/equals?", ["typeof", ["index", "node", 1]], ["quote", "string"]]
+          ],
+          ["return", ["as", ["index", "node", 1], "string"]]
+        ],
+        ["return", ["quote", ""]]
+      ]
+    },
+    {
+      "name": "readSiteCatalogEntries",
+      "export": true,
+      "doc": "Parses ARTIFACT_SPECS entries directly from specs/site-runtime/site-catalog.lion.json (zero TS-AST parsing).",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly CatalogEntrySummary[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "specPath", ["join", "repoRoot", ["quote", "specs/site-runtime/site-catalog.lion.json"]]],
+        ["if", ["not", ["existsSync", "specPath"]], ["return", ["array/make"]]],
+        ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "specPath", ["quote", "utf8"]]], "Record<string, unknown>"]],
+        ["define", "consts", [".", "raw", "constants"]],
+        ["if", ["not", [".call", ["global", "Array"], "isArray", "consts"]], ["return", ["array/make"]]],
+        ["define", "found", [".call", "consts", "find", ["lambda", ["c"], ["and", ["value/equals?", ["typeof", "c"], ["quote", "object"]], ["not", ["value/equals?", "c", null]], ["value/equals?", [".", ["as", "c", "Record<string, unknown>"], "name"], ["quote", "ARTIFACT_SPECS"]]]]]],
+        ["if", ["value/equals?", "found", ["undefined"]], ["return", ["array/make"]]],
+        ["define", "val", [".", ["as", "found", "Record<string, unknown>"], "value"]],
+        ["if", ["not", [".call", ["global", "Array"], "isArray", "val"]], ["return", ["array/make"]]],
+        ["define", "out", ["as", ["array/make"], "CatalogEntrySummary[]"]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "val", "length"],
+          [
+            "block",
+            ["define", "item", ["index", "val", "i"]],
+            [
+              "if",
+              [
+                "or",
+                ["not", ["value/equals?", ["typeof", "item"], ["quote", "object"]]],
+                ["value/equals?", "item", null],
+                [".call", ["global", "Array"], "isArray", "item"]
+              ],
+              ["continue"]
+            ],
+            ["define", "rec", ["as", "item", "Record<string, unknown>"]],
+            ["define", "id", ["unwrapQuotedString", [".", "rec", "id"]]],
+            ["define", "slug", ["unwrapQuotedString", [".", "rec", "slug"]]],
+            ["define", "exampleFile", ["unwrapQuotedString", [".", "rec", "exampleFile"]]],
+            ["define", "group", ["unwrapQuotedString", [".", "rec", "group"]]],
+            [
+              "if",
+              ["number/greaterThan", [".", "id", "length"], 0],
+              [
+                ".call",
+                "out",
+                "push",
+                {
+                  "exampleFile": "exampleFile",
+                  "group": "group",
+                  "id": "id",
+                  "slug": "slug"
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "readTextOrEmpty",
+      "export": false,
+      "params": [["absPath", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["existsSync", "absPath"], ["readFileSync", "absPath", ["quote", "utf8"]]],
+        ["else", ["quote", ""]]
+      ]
+    },
+    {
+      "name": "collectSiteCatalogSyncAtoms",
+      "export": true,
+      "doc": "Collects Datalog facts comparing ARTIFACT_SPECS against packages/examples/, docs/artifacts/, docs/playground.html, docs/index.html, and docs/docs.html.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "entries", ["readSiteCatalogEntries", "repoRoot"]],
+        ["if", ["value/equals?", [".", "entries", "length"], 0], ["return", ["array/make"]]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "artifactsDir", ["join", "repoRoot", ["quote", "docs/artifacts"]]],
+        ["define", "playgroundHtml", ["readTextOrEmpty", ["join", "repoRoot", ["quote", "docs/playground.html"]]]],
+        ["define", "indexHtml", ["readTextOrEmpty", ["join", "repoRoot", ["quote", "docs/index.html"]]]],
+        ["define", "docsHtml", ["readTextOrEmpty", ["join", "repoRoot", ["quote", "docs/docs.html"]]]],
+        [
+          "if",
+          ["existsSync", "artifactsDir"],
+          [
+            "block",
+            [
+              "for-of",
+              "file",
+              [".call", [".call", ["readdirSync", "artifactsDir"], "filter", ["lambda", ["f"], [".call", "f", "endsWith", ["quote", ".html"]]]], "sort"],
+              [
+                "block",
+                [".call", "atoms", "push", ["array/make", ["quote", "site_artifact_file"], ["array/make", ["quote", "quote"], "file"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            [
+              ".call",
+              "atoms",
+              "push",
+              [
+                "array/make",
+                ["quote", "site_catalog_entry"],
+                ["array/make", ["quote", "quote"], [".", "entry", "id"]],
+                ["array/make", ["quote", "quote"], [".", "entry", "slug"]],
+                ["array/make", ["quote", "quote"], [".", "entry", "exampleFile"]],
+                ["array/make", ["quote", "quote"], [".", "entry", "group"]]
+              ]
+            ],
+            [
+              "if",
+              ["existsSync", ["join", "repoRoot", ["quote", "packages/examples"], [".", "entry", "exampleFile"]]],
+              [
+                ".call",
+                "atoms",
+                "push",
+                ["array/make", ["quote", "site_example_exists"], ["array/make", ["quote", "quote"], [".", "entry", "exampleFile"]]]
+              ]
+            ],
+            [
+              "if",
+              [".call", "playgroundHtml", "includes", ["template", ["quote", "\"id\":\""], [".", "entry", "id"], ["quote", "\""]]],
+              [
+                ".call",
+                "atoms",
+                "push",
+                ["array/make", ["quote", "site_playground_has_id"], ["array/make", ["quote", "quote"], [".", "entry", "id"]]]
+              ]
+            ],
+            [
+              "if",
+              [".call", "indexHtml", "includes", ["template", ["quote", "playground.html#preset="], [".", "entry", "id"]]],
+              [
+                ".call",
+                "atoms",
+                "push",
+                ["array/make", ["quote", "site_index_has_preset"], ["array/make", ["quote", "quote"], [".", "entry", "id"]]]
+              ]
+            ],
+            [
+              "if",
+              [".call", "indexHtml", "includes", ["template", ["quote", "artifacts/"], [".", "entry", "slug"]]],
+              [
+                ".call",
+                "atoms",
+                "push",
+                ["array/make", ["quote", "site_index_has_artifact"], ["array/make", ["quote", "quote"], [".", "entry", "slug"]]]
+              ]
+            ],
+            [
+              "if",
+              [".call", "docsHtml", "includes", ["template", ["quote", "artifacts/"], [".", "entry", "slug"]]],
+              [
+                ".call",
+                "atoms",
+                "push",
+                ["array/make", ["quote", "site_docs_has_artifact"], ["array/make", ["quote", "quote"], [".", "entry", "slug"]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatSiteCatalogSyncHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "site-catalog-missing-example"]],
+          ["template", ["quote", "create missing example file \""], [".", "violation", "detail"], ["quote", "\" referenced by catalog entry \""], [".", "violation", "subject"], ["quote", "\""]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "site-catalog-missing-artifact"]],
+          ["template", ["quote", "run `bun run build` so docs/artifacts/"], [".", "violation", "detail"], ["quote", " is generated for \""], [".", "violation", "subject"], ["quote", "\""]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "site-catalog-orphan-artifact"]],
+          ["template", ["quote", "register docs/artifacts/"], [".", "violation", "subject"], ["quote", " in specs/site-runtime/site-catalog.lion.json or remove the stale artifact"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "site-catalog-missing-in-playground"]],
+          ["template", ["quote", "run `bun run build` so catalog entry \""], [".", "violation", "subject"], ["quote", "\" is bundled into docs/playground.html"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "site-catalog-missing-on-index"]],
+          ["template", ["quote", "run `bun run docs` so flagship catalog entry \""], [".", "violation", "subject"], ["quote", "\" ("], [".", "violation", "detail"], ["quote", ") is linked on docs/index.html"]]
+        ],
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "site-catalog-missing-in-docs"]],
+          ["template", ["quote", "run `bun run docs` so catalog entry \""], [".", "violation", "subject"], ["quote", "\" (artifacts/"], [".", "violation", "detail"], ["quote", ") is linked in docs/docs.html"]]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

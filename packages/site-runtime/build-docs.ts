@@ -55,6 +55,7 @@ import {
 import {
   ARTIFACT_SPECS,
   countUiPrimitives,
+  expandSiteCatalogTokens,
   renderSiteNav,
 } from "./src/site-catalog.ts";
 
@@ -552,8 +553,13 @@ const expandSingleBlock = async (
 ) => {
   switch (block.kind) {
     case "html": {
-      const html =
+      const rawHtml =
         typeof block.payload.html === "string" ? block.payload.html : "";
+      const html = expandSiteCatalogTokens(
+        rawHtml,
+        ARTIFACT_SPECS,
+        countUiPrimitives()
+      );
       acc.htmlParts.push(wrapPlainTables(html));
       acc.rawParts.push(html);
       return;

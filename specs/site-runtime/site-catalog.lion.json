@@ -9,6 +9,13 @@
       "names": [
         "makeUiBindings"
       ]
+    },
+    {
+      "from": "./render-ui-html.ts",
+      "names": [
+        "escapeAttribute",
+        "escapeHtml"
+      ]
     }
   ],
   "interfaces": {
@@ -1484,6 +1491,135 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "renderArtifactCatalogHtml",
+      "export": true,
+      "doc": "Renders the canonical live public artifacts section HTML directly from ARTIFACT_SPECS so docs never drift from the Studio gallery.",
+      "params": [
+        [
+          "artifacts",
+          "readonly ArtifactSpec[]"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "flagshipCount",
+          [
+            ".",
+            [
+              ".call",
+              "artifacts",
+              "filter",
+              [
+                "lambda",
+                ["a"],
+                ["value/equals?", [".", "a", "group"], ["quote", "flagship"]]
+              ]
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "otherCount",
+          ["number/subtract", [".", "artifacts", "length"], "flagshipCount"]
+        ],
+        [
+          "define",
+          "items",
+          [
+            ".call",
+            [
+              ".call",
+              "artifacts",
+              "map",
+              [
+                "lambda",
+                ["a"],
+                [
+                  "template",
+                  ["quote", "  <li><a href=\"./artifacts/"],
+                  ["escapeAttribute", [".", "a", "slug"]],
+                  ["quote", "\">"],
+                  ["escapeHtml", [".", "a", "shortTitle"]],
+                  ["quote", "</a> — "],
+                  ["escapeHtml", [".", "a", "description"]],
+                  ["quote", "</li>"]
+                ]
+              ]
+            ],
+            "join",
+            ["quote", "\n"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            ["quote", "<h2>Explore all "],
+            [".", "artifacts", "length"],
+            ["quote", " live public artifacts and the Studio</h2>\n<p>Open the <a href=\"./playground.html\">Lion Artifact Gallery &amp; Live Studio</a> to explore "],
+            "flagshipCount",
+            ["quote", " signature <strong>Lion-only proof &amp; neural-circuit apps</strong> alongside "],
+            "otherCount",
+            ["quote", " Graph-as-Code &amp; verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:</p>\n<ul>\n"],
+            "items",
+            ["quote", "\n</ul>"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "expandSiteCatalogTokens",
+      "export": true,
+      "doc": "Expands {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} tokens in docs-model HTML blocks from the live site catalog and @lionlang/ui bindings.",
+      "params": [
+        ["html", "string"],
+        ["artifacts", "readonly ArtifactSpec[]"],
+        ["uiPrimitiveCount", "number"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "out", "html"],
+        [
+          "if",
+          [".call", "out", "includes", ["quote", "{{ARTIFACT_CATALOG_HTML}}"]],
+          [
+            "set!",
+            "out",
+            [
+              ".call",
+              "out",
+              "replaceAll",
+              ["quote", "{{ARTIFACT_CATALOG_HTML}}"],
+              ["renderArtifactCatalogHtml", "artifacts"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".call", "out", "includes", ["quote", "{{UI_PRIMITIVE_COUNT}}"]],
+          [
+            "set!",
+            "out",
+            [
+              ".call",
+              "out",
+              "replaceAll",
+              ["quote", "{{UI_PRIMITIVE_COUNT}}"],
+              ["ts/call", ["global", "String"], "uiPrimitiveCount"]
+            ]
+          ]
+        ],
+        ["return", "out"]
       ]
     }
   ],

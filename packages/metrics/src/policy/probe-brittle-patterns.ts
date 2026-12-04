@@ -18,11 +18,13 @@ export interface BrittleProbeFinding {
 
 export interface ProbeBrittlePatternRecord {
   readonly detail: string;
-  readonly kind: "brittle-numeric" | "unquoted-binding";
+  readonly kind: "brittle-numeric" | "hardcoded-catalog-count" | "unquoted-binding";
   readonly probeRef: string;
 }
 
 const UNDELIMITED_TRAILING_NUMBER_RE: RegExp = /(?:[:=(,[\s]|=>)\d+(?:_\d+)*$/;
+
+const HARDCODED_CATALOG_COUNT_RE: RegExp = /^(?:<span>\d+\s+Apps<\/span>|Explore\s+(?:all\s+)?\d+\s+(?:interactive|live)(?:\s+Lion\s+apps)?)$/i;
 
 const SUBSTRING_OPS: ReadonlySet<string> = new Set(["string/includes", "repo/includes-normalized?"]);
 
@@ -37,6 +39,51 @@ const EQUALITY_OPS: ReadonlySet<string> = new Set(["=", "boolean/equal?", "value
 /** Returns true iff a substring needle ends with a bare numeric literal after a separator (e.g. "runs: 3", "= 10") with no closing boundary. */
 export const isUndelimitedTrailingNumber = (needle: string): boolean =>
   UNDELIMITED_TRAILING_NUMBER_RE.test(needle);
+
+/** Returns true iff a substring needle hardcodes a site gallery/app count literal (e.g. "<span>7 Apps</span>" or "Explore 19 interactive Lion apps"). */
+export const isHardcodedCatalogCountNeedle = (needle: string): boolean =>
+  HARDCODED_CATALOG_COUNT_RE.test(needle);
+
+const scanHardcodedCatalogCountExpr = (expr: unknown, negated: boolean, pointer: string, findings: BrittleProbeFinding[]): void => {
+  if (!(Array.isArray(expr)) || (expr.length === 0)) {
+    return;
+  }
+  const head = expr[0];
+  if (head === "quote") {
+    return;
+  }
+  if (((typeof head) === "string") && NEGATION_OPS.has(head)) {
+    {
+      for (let i = 1; i < expr.length; i += 1) {
+        {
+          scanHardcodedCatalogCountExpr(expr[i], !(negated), `${pointer}/${i}`, findings);
+        }
+      }
+      return;
+    }
+  }
+  if (!(negated) && ((typeof head) === "string") && SUBSTRING_OPS.has(head) && (expr.length >= 3)) {
+    {
+      const needle = extractStaticNeedle(expr[2]);
+      if ((needle !== undefined) && isHardcodedCatalogCountNeedle(needle)) {
+        findings.push({ "at": (pointer === "" ? "/" : pointer), needle, "op": head });
+      }
+    }
+  }
+  const startIdx = (typeof head) === "string" ? 1 : 0;
+  for (let i = startIdx; i < expr.length; i += 1) {
+    {
+      scanHardcodedCatalogCountExpr(expr[i], negated, `${pointer}/${i}`, findings);
+    }
+  }
+};
+
+/** Finds positive substring checks asserting hardcoded site gallery/app count literals in a probe AST. */
+export const findHardcodedCatalogCountNeedles = (program: unknown): readonly BrittleProbeFinding[] => {
+  const findings = [] as BrittleProbeFinding[];
+  scanHardcodedCatalogCountExpr(program, false, "", findings);
+  return findings;
+};
 
 const extractStaticNeedle = (node: unknown): string | undefined => {
   if ((typeof node) === "string") {
@@ -282,6 +329,12 @@ export const collectProbeBrittlePatterns = (repoRoot: string): readonly ProbeBri
               records.push({ "detail": `${hit.at}: ${hit.op} ${JSON.stringify(hit.needle)}`, "kind": "unquoted-binding", "probeRef": ref });
             }
           }
+          const catalogCountHits = findHardcodedCatalogCountNeedles(rec.program);
+          for (const hit of catalogCountHits) {
+            {
+              records.push({ "detail": `${hit.at}: ${hit.op} ${JSON.stringify(hit.needle)}`, "kind": "hardcoded-catalog-count", "probeRef": ref });
+            }
+          }
         }
       }
     }
@@ -290,7 +343,7 @@ export const collectProbeBrittlePatterns = (repoRoot: string): readonly ProbeBri
 };
 
 export const collectProbeBrittlePatternAtoms = (repoRoot: string): readonly unknown[] =>
-  (collectProbeBrittlePatterns(repoRoot)).map(((rec) => [(rec.kind === "unquoted-binding" ? "probe_unquoted_binding_needle" : "probe_brittle_pattern"), ["quote", rec.probeRef], ["quote", rec.detail]]));
+  (collectProbeBrittlePatterns(repoRoot)).map(((rec) => [(rec.kind === "unquoted-binding" ? "probe_unquoted_binding_needle" : (rec.kind === "hardcoded-catalog-count" ? "probe_hardcoded_catalog_count" : "probe_brittle_pattern")), ["quote", rec.probeRef], ["quote", rec.detail]]));
 
 export const formatProbeBrittlePatternHint = (violation: PolicyViolationHintInput): string | undefined => {
   if (violation.kind === "probe-brittle-substring") {
@@ -298,6 +351,9 @@ export const formatProbeBrittlePatternHint = (violation: PolicyViolationHintInpu
   }
   if (violation.kind === "probe-unquoted-binding-needle") {
     return `wrap the bare Lion binding needle in ["quote", ...] in ${violation.subject} (${violation.detail}) so it evaluates as a string literal rather than a bound function or special form`;
+  }
+  if (violation.kind === "probe-hardcoded-catalog-count") {
+    return `derive the gallery app count dynamically from specs/site-runtime/site-catalog.lion.json in ${violation.subject} (${violation.detail}) instead of hardcoding a positive count substring`;
   }
   return undefined;
 };

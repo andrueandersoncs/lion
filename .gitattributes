@@ -235,6 +235,7 @@ packages/metrics/src/policy/metrics-cli-flag-validation.ts merge=lion-generated
 packages/metrics/src/policy/policy-test-fixtures.ts merge=lion-generated
 packages/metrics/src/policy/probe-brittle-patterns.ts merge=lion-generated
 packages/metrics/src/policy/research-live-probes.ts merge=lion-generated
+packages/metrics/src/policy/site-catalog-sync.ts merge=lion-generated
 packages/metrics/src/policy/spec-proof-trust.ts merge=lion-generated
 packages/metrics/src/policy/tsdown-asset-exports.ts merge=lion-generated
 packages/metrics/src/policy/turbo-docs-cache.ts merge=lion-generated

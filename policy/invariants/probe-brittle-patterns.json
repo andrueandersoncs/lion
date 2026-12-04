@@ -21,6 +21,16 @@
     }
   ],
   [
+    "relation",
+    "probe_hardcoded_catalog_count",
+    ["probe_ref", "detail"],
+    {
+      "certified": true,
+      "description": "Positive substring check asserting a hardcoded site gallery or app count literal (e.g. '<span>7 Apps</span>' or 'Explore 19 interactive Lion apps') in history/research/probes/*.json instead of deriving counts dynamically from site-catalog.lion.json",
+      "key": ["probe_ref", "detail"]
+    }
+  ],
+  [
     "fact",
     [
       "policy_hint",
@@ -31,6 +41,11 @@
       "policy_hint",
       "probe-unquoted-binding-needle",
       "wrap the bare Lion binding needle in [\"quote\", ...] in {subject} ({detail}) so it evaluates as a string literal rather than a bound function or special form"
+    ],
+    [
+      "policy_hint",
+      "probe-hardcoded-catalog-count",
+      "derive the gallery app count dynamically from specs/site-runtime/site-catalog.lion.json in {subject} ({detail}) instead of hardcoding a positive count substring"
     ]
   ],
   [
@@ -47,5 +62,15 @@
       "?detail"
     ],
     ["probe_unquoted_binding_needle", "?probe_ref", "?detail"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "probe-hardcoded-catalog-count",
+      "?probe_ref",
+      "?detail"
+    ],
+    ["probe_hardcoded_catalog_count", "?probe_ref", "?detail"]
   ]
 ]
