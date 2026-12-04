@@ -234,7 +234,7 @@ export const createRexShellAdapter = (
               output = await client.captureTerminalFormat(
                 sessionId,
                 blockId,
-                "plain"
+                "text"
               );
             } catch {
               // Fall back to CLI output if block already closed.

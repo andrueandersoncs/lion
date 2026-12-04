@@ -156,7 +156,7 @@ export interface RexClient {
   readonly captureTerminalFormat: (
     sessionId: string,
     blockId: string,
-    format?: "plain" | "vt"
+    format?: "html" | "text" | "vt"
   ) => Promise<string>;
   readonly focusBlock: (sessionId: string, blockId: string) => Promise<unknown>;
   readonly helpAll: () => Promise<RexHelpCatalog>;
@@ -316,7 +316,7 @@ export const createRexClient = (options: RexClientOptions = {}): RexClient => {
   ): Promise<unknown> => {
     const args = ["api", "call", method];
     if (params && Object.keys(params).length > 0) {
-      args.push("--params", JSON.stringify(params));
+      args.push(JSON.stringify(params));
     }
     const res = await runCommand(args);
     if (res.exitCode !== 0) {
@@ -343,7 +343,7 @@ export const createRexClient = (options: RexClientOptions = {}): RexClient => {
     attachmentTier,
     binary,
     callApi,
-    captureTerminalFormat: async (sessionId, blockId, format = "plain") => {
+    captureTerminalFormat: async (sessionId, blockId, format = "text") => {
       const result = (await callApi("block.method", {
         args: { format },
         block_id: blockId,
@@ -365,7 +365,7 @@ export const createRexClient = (options: RexClientOptions = {}): RexClient => {
       }),
     helpAll,
     inspectSession: (sessionId) =>
-      callApi("session.inspect", { session_id: sessionId }),
+      callApi("session.view", { session_id: sessionId }),
     listBlockCreators: () => callApi("block_creator.list"),
     listSessions: () => callApi("session.list"),
     openUrl: (urlOrPath, client) =>
@@ -471,12 +471,7 @@ export const setupRexLuaConfig = async (
     };
   }
 
-  const check = await client.runCommand([
-    "config",
-    "check",
-    "--config",
-    configPath,
-  ]);
+  const check = await client.runCommand(["config", "check", configPath]);
   if (check.exitCode !== 0) {
     if (hadFile) {
       copyFileSync(backupPath, configPath);

@@ -328,6 +328,14 @@ export const startRexBridge = async (
         readonly pwd?: string;
       }[];
       readonly label?: string;
+      readonly layers?: readonly {
+        readonly blocks?: readonly {
+          readonly block_id?: string;
+          readonly id?: string;
+          readonly label?: string;
+          readonly pwd?: string;
+        }[];
+      }[];
       readonly window_id?: string;
     },
     activeWindowId: string | undefined,
@@ -340,8 +348,10 @@ export const startRexBridge = async (
       label: w.label ?? "tab",
       session_id: sid,
     });
+    const layerBlocks = (w.layers ?? []).flatMap((l) => l.blocks ?? []);
+    const allBlocks = layerBlocks.length > 0 ? layerBlocks : (w.blocks ?? []);
     let tileIndex = startIndex;
-    for (const b of w.blocks ?? []) {
+    for (const b of allBlocks) {
       const bid = b.block_id ?? b.id;
       if (!bid) {
         continue;
@@ -409,6 +419,14 @@ export const startRexBridge = async (
             readonly pwd?: string;
           }[];
           readonly label?: string;
+          readonly layers?: readonly {
+            readonly blocks?: readonly {
+              readonly block_id?: string;
+              readonly id?: string;
+              readonly label?: string;
+              readonly pwd?: string;
+            }[];
+          }[];
           readonly window_id?: string;
         }[];
       };
@@ -524,7 +542,7 @@ export const startRexBridge = async (
         try {
           screen = cacheMirror(
             mirrorKey,
-            await client.captureTerminalFormat(sessionId, blockId, "plain")
+            await client.captureTerminalFormat(sessionId, blockId, "text")
           );
         } catch {
           effectiveTier = "tier1-documented";
@@ -558,7 +576,7 @@ export const startRexBridge = async (
       try {
         screen = cacheMirror(
           mirrorKey,
-          await client.captureTerminalFormat(sessionId, blockId, "plain")
+          await client.captureTerminalFormat(sessionId, blockId, "text")
         );
       } catch {
         // Fall back to cached mirror content.
