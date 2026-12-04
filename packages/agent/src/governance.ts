@@ -649,10 +649,30 @@ export const exportAtifTrajectory = (journal: JournaledDatabase): AtifTrajectory
     (reqsByTurn).set(r.turn_seq, list);
   }
   const resultBySeq = new Map(toolResults.map(((r) => [r.seq, r])));
-  const steps = messages.map(((m) => {
-  const reqs = (reqsByTurn).get(m.seq);
-  const res = (resultBySeq).get(m.seq);
-  return { "content": m.content, "role": m.role, "seq": m.seq, "tokens": m.tokens, ...(reqs !== undefined ? { "toolCalls": reqs } : {}), ...(res !== undefined ? { "toolResult": { "callId": res.call_id, "status": res.status, "tool": res.tool } } : {}) };
-}));
+  const steps = [] as AtifTrajectoryStep[];
+  const emittedTurns = new Set<number>();
+  for (let i = 0; i < messages.length; i += 1) {
+    const m = messages[i];
+    if (m === undefined) {
+      continue;
+    }
+    const prev = i > 0 ? messages[(i - 1)] : undefined;
+    const next = messages[(i + 1)];
+    const res = (resultBySeq).get(m.seq);
+    if (m.role === "assistant") {
+      const attachedReqs = (prev !== undefined) && !(emittedTurns.has(prev.seq)) ? (reqsByTurn).get(prev.seq) : undefined;
+      if ((attachedReqs !== undefined) && (prev !== undefined)) {
+        (emittedTurns).add(prev.seq);
+      }
+      (steps).push({ "content": m.content, "role": m.role, "seq": m.seq, "tokens": m.tokens, ...(attachedReqs !== undefined ? { "toolCalls": attachedReqs } : {}) });
+    } else {
+      (steps).push({ "content": m.content, "role": m.role, "seq": m.seq, "tokens": m.tokens, ...(res !== undefined ? { "toolResult": { "callId": res.call_id, "status": res.status, "tool": res.tool } } : {}) });
+      const ownReqs = (reqsByTurn).get(m.seq);
+      if ((ownReqs !== undefined) && !(emittedTurns.has(m.seq)) && (next?.role !== "assistant")) {
+        (emittedTurns).add(m.seq);
+        (steps).push({ "content": "", "role": "assistant", "seq": m.seq, "tokens": 0, "toolCalls": ownReqs });
+      }
+    }
+  }
   return { "schemaVersion": "ATIF-v1.6", steps, "subagentRuns": subagentRuns.map(((s) => ({ "depth": s.depth, "id": s.id, "model": s.model, "parentSeq": s.parent_seq, "status": s.status, "summary": s.summary }))), "systemPrompts": systemPrompts.map(((p) => ({ "content": p.content, "epoch": p.epoch }))), "usage": usageRows.map(((u) => ({ "actId": u.act_id, "cachedTokens": u.cached_tokens, "completionTokens": u.completion_tokens, "model": u.model, "promptTokens": u.prompt_tokens, "reasoningTokens": u.reasoning_tokens }))) };
 };

@@ -7,8 +7,7 @@
 //
 // Writes research/sources/<source id>.txt.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { Effect } from "effect";
 import { run } from "../../../packages/core/src/evaluation/evaluate.ts";
 import { profileRun } from "../../../packages/core/src/evaluation/profile.ts";
@@ -19,6 +18,7 @@ import {
   openReadReplica,
 } from "../../../packages/core/src/logic/journal.ts";
 import { stdlib } from "../../../packages/core/src/modules/index.ts";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const [id] = process.argv.slice(2);
 if (id === undefined) {
@@ -230,6 +230,5 @@ lines.push(
   `Per-clause query-stats (sched/rows-in/rows-out/binds-in/expansion/unbound-vars) present: ${hasClauseStats}`
 );
 
-const outPath = join("research", "sources", `${id}.txt`);
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(lines.join("\n"));
+const outPath = `research/sources/${id}.txt`;
+emitOrSnapshot(process.cwd(), outPath, `${lines.join("\n")}\n`);

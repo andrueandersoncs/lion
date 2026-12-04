@@ -11,6 +11,7 @@ export default defineConfig({
     "src/artifact.ts",
     "src/browser-runtime.ts",
     "src/verify.ts",
+    "src/geometry-scene.ts",
     "src/skills.ts",
     "src/compile.ts",
     "src/oracle.ts",
@@ -18,6 +19,7 @@ export default defineConfig({
   exports: {
     customExports(pkg) {
       pkg["./styles.css"] = "./src/styles.css";
+      pkg["./static-viewer.js"] = "./dist/static-viewer.js";
       return pkg;
     },
   },

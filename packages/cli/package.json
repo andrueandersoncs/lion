@@ -26,7 +26,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsdown && bun build src/worker.ts --target browser --format iife --minify --outfile dist/worker.js && bun build ../ui/src/browser-runtime.ts --target browser --format esm --minify --outfile dist/artifact-runtime.js && cp ../ui/src/styles.css dist/artifact-styles.css",
+    "build": "tsdown && bun build src/worker.ts --target browser --format iife --minify --outfile dist/worker.js && bun build ../ui/src/browser-runtime.ts --target browser --format esm --minify --outfile dist/artifact-runtime.js && cp ../ui/src/styles.css dist/artifact-styles.css && cp ../ui/dist/static-viewer.js dist/static-viewer.js",
     "test": "vitest run"
   },
   "devDependencies": {

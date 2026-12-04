@@ -21,7 +21,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
 import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
@@ -55,6 +55,7 @@ import {
   computeProjectTreeKey,
   hashRepoFile,
   PROJECT_DB_SCHEMA_VERSION,
+  resolveSharedProjectDbPath,
 } from "./project-db-collectors.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
 
@@ -407,27 +408,34 @@ const buildSchemaForms = (
   repoRoot: string,
   options: RepoBrainOptions
 ): unknown[] => {
+  const policyRoot = existsSync(join(repoRoot, "policy/rules.json"))
+    ? repoRoot
+    : REPOSITORY;
   const forms: unknown[] = [
-    loadPolicyProgram(repoRoot),
+    loadPolicyProgram(policyRoot),
     SESSION_MEMORY_PROGRAM,
     ...LEGACY_SUMMARY_SCHEMA,
   ];
-  const projectDbOntology = loadJsonIfPresent(
-    join(repoRoot, "policy/project-db.json")
-  );
+  const projectDbOntology =
+    loadJsonIfPresent(join(repoRoot, "policy/project-db.json")) ??
+    loadJsonIfPresent(join(REPOSITORY, "policy/project-db.json"));
   if (projectDbOntology !== undefined) {
     forms.push(projectDbOntology);
   }
-  const workQueueOntology = loadJsonIfPresent(
-    join(repoRoot, "policy/work-queue.json")
-  );
+  const workQueueOntology =
+    loadJsonIfPresent(join(repoRoot, "policy/work-queue.json")) ??
+    loadJsonIfPresent(join(REPOSITORY, "policy/work-queue.json"));
   if (workQueueOntology !== undefined) {
     forms.push(workQueueOntology);
   }
   if (options.includeMessageRules !== false) {
-    const msgRules = loadJsonIfPresent(
-      join(repoRoot, "packages/metrics/src/message-rules.json")
-    );
+    const msgRules =
+      loadJsonIfPresent(
+        join(repoRoot, "packages/metrics/src/message-rules.json")
+      ) ??
+      loadJsonIfPresent(
+        join(REPOSITORY, "packages/metrics/src/message-rules.json")
+      );
     if (msgRules !== undefined) {
       forms.push(msgRules);
     }
@@ -669,6 +677,7 @@ export const exportRepoOssie = (
 };
 
 export interface ProjectPrimeCliOptions {
+  readonly ephemeral?: boolean | undefined;
   readonly fast: boolean;
   readonly files: readonly string[];
   readonly help: boolean;
@@ -682,8 +691,9 @@ const PRIME_USAGE = `Usage: bun run project:prime [options]
 Options:
   --files <p1,p2,...>  Target repo paths to run work/preflight against
   --fast               Fast path for XS/trivial tasks (skips full policy/reach scan)
+  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL
   --json               Emit structured JSON briefing
-  --store <path>       Optional persistent SQLite WAL path for the project DB
+  --store <path>       Override persistent SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)
   --help               Show this help message
 `;
 
@@ -700,6 +710,60 @@ const detectDirtyRepoFiles = (repoRoot: string): string[] => {
     .split("\n")
     .map((line) => line.slice(3).trim())
     .filter((p) => p.length > 0);
+};
+
+const writeProjectPrimeHuman = (summary: {
+  readonly counts: {
+    readonly docGuidelines: number;
+    readonly docPages: number;
+    readonly histDecisions: number;
+    readonly histNotes: number;
+    readonly histRules: number;
+    readonly impNotes: number;
+    readonly polFriction: number;
+    readonly polInvariants: number;
+    readonly resCandidates: number;
+    readonly resSources: number;
+    readonly specTargets: number;
+  };
+  readonly fast: boolean;
+  readonly preflight: readonly PreflightFinding[];
+  readonly revision: number;
+  readonly staleObservations: readonly StaleObservation[];
+  readonly storePath: string;
+  readonly targetFiles: readonly string[];
+}): void => {
+  const c = summary.counts;
+  process.stdout.write(
+    `${[
+      `Lion Unified Project Database primed (rev ${summary.revision}, fast=${summary.fast}, store=${summary.storePath})`,
+      `  hist: ${c.histNotes} notes, ${c.histDecisions} decisions, ${c.histRules} rules`,
+      `  res:  ${c.resSources} sources, ${c.resCandidates} candidates`,
+      `  pol:  ${c.polFriction} friction lessons, ${c.polInvariants} modular invariants`,
+      `  doc:  ${c.docGuidelines} guidelines, ${c.docPages} Diátaxis pages`,
+      `  code: ${c.specTargets} spec targets | imp: ${c.impNotes} notes (judge isolated)`,
+    ].join("\n")}\n`
+  );
+  if (summary.targetFiles.length > 0) {
+    process.stdout.write(
+      `\nPreflight (${summary.targetFiles.length} path(s), ${summary.preflight.length} finding(s)):\n`
+    );
+    for (const f of summary.preflight.slice(0, 30)) {
+      process.stdout.write(
+        `  [${f.kind}] ${f.path} -> ${f.ref}: ${f.detail}\n`
+      );
+    }
+  }
+  if (summary.staleObservations.length > 0) {
+    process.stdout.write(
+      `\nStale observations (${summary.staleObservations.length}):\n`
+    );
+    for (const s of summary.staleObservations) {
+      process.stdout.write(
+        `  [STALE] agent=${s.agentId} path=${s.path} (${s.observedHash} -> ${s.currentHash})\n`
+      );
+    }
+  }
 };
 
 /** Executes `bun run project:prime` and prints a grounded preflight briefing. */
@@ -719,11 +783,15 @@ export const runProjectPrimeCli = async (
     Effect.gen(function* () {
       let sqliteStore: SqliteObjectStore | undefined;
       try {
-        const storePath = args.storePath;
+        const storePath =
+          args.ephemeral === true
+            ? undefined
+            : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
         const mcpOptions =
           storePath === undefined
             ? {}
             : yield* Effect.gen(function* () {
+                mkdirSync(dirname(storePath), { recursive: true });
                 sqliteStore = yield* SqliteObjectStore.open(storePath);
                 const journal = yield* openObjectStoreJournal(
                   sqliteStore,
@@ -769,43 +837,14 @@ export const runProjectPrimeCli = async (
           revision: session.revision,
           snapshot: snapRows[0] ?? null,
           staleObservations,
+          storePath: storePath ?? "ephemeral",
           targetFiles,
         };
         if (args.json) {
           process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
           return;
         }
-        const c = summary.counts;
-        process.stdout.write(
-          `${[
-            `Lion Unified Project Database primed (rev ${summary.revision}, fast=${summary.fast})`,
-            `  hist: ${c.histNotes} notes, ${c.histDecisions} decisions, ${c.histRules} rules`,
-            `  res:  ${c.resSources} sources, ${c.resCandidates} candidates`,
-            `  pol:  ${c.polFriction} friction lessons, ${c.polInvariants} modular invariants`,
-            `  doc:  ${c.docGuidelines} guidelines, ${c.docPages} Diátaxis pages`,
-            `  code: ${c.specTargets} spec targets | imp: ${c.impNotes} notes (judge isolated)`,
-          ].join("\n")}\n`
-        );
-        if (targetFiles.length > 0) {
-          process.stdout.write(
-            `\nPreflight (${targetFiles.length} path(s), ${preflight.length} finding(s)):\n`
-          );
-          for (const f of preflight.slice(0, 30)) {
-            process.stdout.write(
-              `  [${f.kind}] ${f.path} -> ${f.ref}: ${f.detail}\n`
-            );
-          }
-        }
-        if (staleObservations.length > 0) {
-          process.stdout.write(
-            `\nStale observations (${staleObservations.length}):\n`
-          );
-          for (const s of staleObservations) {
-            process.stdout.write(
-              `  [STALE] agent=${s.agentId} path=${s.path} (${s.observedHash} -> ${s.currentHash})\n`
-            );
-          }
-        }
+        writeProjectPrimeHuman(summary);
       } finally {
         sqliteStore?.close();
       }

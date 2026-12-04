@@ -1,0 +1,184 @@
+{
+  "module": "metrics-jaz-eval-kernel",
+  "target": "packages/metrics/src/jaz-eval-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified cost-adjusted Pareto dominance and Run-5-resistant statistical promotion gate kernel for @lionlang/metrics agent harness evaluation.",
+  "functions": [
+    {
+      "name": "dominatesCostAdjusted",
+      "export": true,
+      "doc": "Strict Pareto dominance maximizing held-out pass tenths while minimizing cost micros and mean steps.",
+      "params": [
+        ["aPassTenths", "number"],
+        ["aCostMicros", "number"],
+        ["aSteps", "number"],
+        ["bPassTenths", "number"],
+        ["bCostMicros", "number"],
+        ["bSteps", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "aPassTenths", "bPassTenths"],
+        ["number/lessThanOrEqualTo", "aCostMicros", "bCostMicros"],
+        ["number/lessThanOrEqualTo", "aSteps", "bSteps"],
+        [
+          "or",
+          ["number/greaterThan", "aPassTenths", "bPassTenths"],
+          ["number/lessThan", "aCostMicros", "bCostMicros"],
+          ["number/lessThan", "aSteps", "bSteps"]
+        ]
+      ]
+    },
+    {
+      "name": "jazPromotionGateAllows",
+      "export": true,
+      "doc": "Fail-closed statistical promotion gate enforcing held-out non-regression, worst-seed floor, optional cost cap (maxAllowedCostMicros >= 0), and optional p-value ceiling in basis points (maxAlphaBp >= 0).",
+      "params": [
+        ["candHeldOutTenths", "number"],
+        ["baseHeldOutTenths", "number"],
+        ["worstSeedTenths", "number"],
+        ["minFloorTenths", "number"],
+        ["candCostMicros", "number"],
+        ["maxAllowedCostMicros", "number"],
+        ["pValueBp", "number"],
+        ["maxAlphaBp", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "candHeldOutTenths", "baseHeldOutTenths"],
+        ["number/greaterThanOrEqualTo", "worstSeedTenths", "minFloorTenths"],
+        [
+          "or",
+          ["number/lessThan", "maxAllowedCostMicros", 0],
+          ["number/lessThanOrEqualTo", "candCostMicros", "maxAllowedCostMicros"]
+        ],
+        [
+          "or",
+          ["number/lessThan", "maxAlphaBp", 0],
+          ["number/lessThanOrEqualTo", "pValueBp", "maxAlphaBp"]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "dominatesCostAdjusted is strictly irreflexive for every vector",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p", "?c", "?s"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?s", "value/integer?"],
+            ["=", ["dominatesCostAdjusted", "?p", "?c", "?s", "?p", "?c", "?s"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "dominatesCostAdjusted is strictly asymmetric",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ap", "?ac", "?as", "?bp", "?bc", "?bs"],
+          [
+            "and",
+            ["schema/fits?", "?ap", "value/integer?"],
+            ["schema/fits?", "?ac", "value/integer?"],
+            ["schema/fits?", "?as", "value/integer?"],
+            ["schema/fits?", "?bp", "value/integer?"],
+            ["schema/fits?", "?bc", "value/integer?"],
+            ["schema/fits?", "?bs", "value/integer?"],
+            ["=", ["dominatesCostAdjusted", "?ap", "?ac", "?as", "?bp", "?bc", "?bs"], true],
+            ["=", ["dominatesCostAdjusted", "?bp", "?bc", "?bs", "?ap", "?ac", "?as"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "dominatesCostAdjusted is strictly transitive",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ap", "?ac", "?as", "?bp", "?bc", "?bs", "?cp", "?cc", "?cs"],
+          [
+            "and",
+            ["schema/fits?", "?ap", "value/integer?"],
+            ["schema/fits?", "?ac", "value/integer?"],
+            ["schema/fits?", "?as", "value/integer?"],
+            ["schema/fits?", "?bp", "value/integer?"],
+            ["schema/fits?", "?bc", "value/integer?"],
+            ["schema/fits?", "?bs", "value/integer?"],
+            ["schema/fits?", "?cp", "value/integer?"],
+            ["schema/fits?", "?cc", "value/integer?"],
+            ["schema/fits?", "?cs", "value/integer?"],
+            ["=", ["dominatesCostAdjusted", "?ap", "?ac", "?as", "?bp", "?bc", "?bs"], true],
+            ["=", ["dominatesCostAdjusted", "?bp", "?bc", "?bs", "?cp", "?cc", "?cs"], true],
+            ["=", ["dominatesCostAdjusted", "?ap", "?ac", "?as", "?cp", "?cc", "?cs"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "jazPromotionGateAllows always rejects held-out regression or worst-seed collapse below floor",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?cand", "?base", "?worst", "?floor", "?cost", "?maxCost", "?pval", "?alpha"],
+          [
+            "and",
+            ["schema/fits?", "?cand", "value/integer?"],
+            ["schema/fits?", "?base", "value/integer?"],
+            ["schema/fits?", "?worst", "value/integer?"],
+            ["schema/fits?", "?floor", "value/integer?"],
+            ["schema/fits?", "?cost", "value/integer?"],
+            ["schema/fits?", "?maxCost", "value/integer?"],
+            ["schema/fits?", "?pval", "value/integer?"],
+            ["schema/fits?", "?alpha", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?cand", "?base"],
+              ["number/lessThan", "?worst", "?floor"]
+            ],
+            ["=", ["jazPromotionGateAllows", "?cand", "?base", "?worst", "?floor", "?cost", "?maxCost", "?pval", "?alpha"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "jazPromotionGateAllows always enforces active cost cap and p-value ceiling",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?cand", "?base", "?worst", "?floor", "?cost", "?maxCost", "?pval", "?alpha"],
+          [
+            "and",
+            ["schema/fits?", "?cand", "value/integer?"],
+            ["schema/fits?", "?base", "value/integer?"],
+            ["schema/fits?", "?worst", "value/integer?"],
+            ["schema/fits?", "?floor", "value/integer?"],
+            ["schema/fits?", "?cost", "value/integer?"],
+            ["schema/fits?", "?maxCost", "value/integer?"],
+            ["schema/fits?", "?pval", "value/integer?"],
+            ["schema/fits?", "?alpha", "value/integer?"],
+            [
+              "or",
+              ["and", ["number/greaterThanOrEqualTo", "?maxCost", 0], ["number/greaterThan", "?cost", "?maxCost"]],
+              ["and", ["number/greaterThanOrEqualTo", "?alpha", 0], ["number/greaterThan", "?pval", "?alpha"]]
+            ],
+            ["=", ["jazPromotionGateAllows", "?cand", "?base", "?worst", "?floor", "?cost", "?maxCost", "?pval", "?alpha"], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -17,9 +17,21 @@
       ]
     },
     {
+      "from": "@lionlang/core/logic/journal",
+      "typeNames": [
+        "JournaledDatabase"
+      ]
+    },
+    {
       "from": "effect",
       "names": [
         "Effect"
+      ]
+    },
+    {
+      "from": "./governance.ts",
+      "typeNames": [
+        "AtifTrajectoryExport"
       ]
     },
     {
@@ -27,6 +39,7 @@
       "typeNames": [
         "AgentModelRequest",
         "AgentModelResponse",
+        "AgentToolCall",
         "ModelAdapter"
       ]
     }
@@ -34,8 +47,10 @@
   "interfaces": {
     "RecordedModelTurn": "{\n  readonly requestHash: string;\n  readonly response: AgentModelResponse;\n  readonly step: number;\n}",
     "RecordingModelAdapter": "extends ModelAdapter {\n  readonly getRecordedSummaries: () => readonly string[];\n  readonly getRecordedTurns: () => readonly RecordedModelTurn[];\n}",
-    "ReplayModelAdapterOptions": "{\n  readonly liveFallback?: ModelAdapter;\n  readonly onDrift?: \"error\" | \"switch-to-live\";\n  readonly recordedSummaries?: readonly string[];\n  readonly stopAtStep?: number;\n  readonly turns: readonly RecordedModelTurn[];\n}",
-    "ReplayModelAdapter": "extends ModelAdapter {\n  readonly getStats: () => {\n    readonly driftedAtStep: number | null;\n    readonly liveSteps: number;\n    readonly replayedSteps: number;\n  };\n}"
+    "ReplayModelAdapterOptions": "{\n  readonly liveFallback?: ModelAdapter;\n  readonly onDrift?: \"error\" | \"switch-to-live\";\n  readonly recordedSummaries?: readonly string[];\n  readonly stopAtStep?: number;\n  readonly strictHashes?: boolean;\n  readonly turns: readonly RecordedModelTurn[];\n}",
+    "ReplayModelAdapter": "extends ModelAdapter {\n  readonly getStats: () => {\n    readonly driftedAtStep: number | null;\n    readonly liveSteps: number;\n    readonly replayedSteps: number;\n  };\n}",
+    "AtifTrajectoryDiff": "{\n  readonly baselineSteps: number;\n  readonly cachedTokensDelta: number;\n  readonly candidateSteps: number;\n  readonly completionTokensDelta: number;\n  readonly firstDivergenceStep: number | null;\n  readonly identical: boolean;\n  readonly promptTokensDelta: number;\n  readonly sharedPrefixLength: number;\n  readonly toolCallCountDelta: number;\n}",
+    "private:ActDoneRow": "{\n  readonly id: string;\n  readonly result: unknown;\n}"
   },
   "classes": [
     {
@@ -955,14 +970,22 @@
                     [
                       "if",
                       [
-                        "not",
+                        "and",
                         [
-                          "value/equals?",
-                          "actualHash",
+                          "or",
+                          ["value/equals?", [".", "options", "strictHashes"], true],
+                          ["not", ["value/equals?", [".", "recorded", "requestHash"], ["quote", "*"]]]
+                        ],
+                        [
+                          "not",
                           [
-                            ".",
-                            "recorded",
-                            "requestHash"
+                            "value/equals?",
+                            "actualHash",
+                            [
+                              ".",
+                              "recorded",
+                              "requestHash"
+                            ]
                           ]
                         ]
                       ],
@@ -1204,6 +1227,290 @@
                 ]
               ]
             ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "parseInferActOrder",
+      "export": false,
+      "params": [["actId", "string"]],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "raw", [".call", "actId", "slice", 6]],
+        ["define", "n", ["ts/call", ["global", "Number"], "raw"]],
+        [
+          "return",
+          [
+            "cond",
+            [[".call", ["global", "Number"], "isFinite", "n"], "n"],
+            ["else", 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractRecordedTurnsFromJournal",
+      "export": true,
+      "doc": "Extracts replayable RecordedModelTurn[] directly from durable infer act_done rows in a JournaledDatabase.",
+      "params": [["journal", "JournaledDatabase"]],
+      "returns": "readonly RecordedModelTurn[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "rows",
+          [
+            "as",
+            [
+              ".call",
+              "Effect",
+              "runSync",
+              [
+                ".call",
+                "journal",
+                "read",
+                ["array/make", ["quote", "query"], ["array/make", ["quote", "act_done"], ["quote", "?id"], ["quote", "?result"]]]
+              ]
+            ],
+            "readonly ActDoneRow[]"
+          ]
+        ],
+        [
+          "define",
+          "inferRows",
+          [
+            ".call",
+            [
+              ".call",
+              "rows",
+              "filter",
+              ["lambda", [["r", "ActDoneRow"]], [".call", [".", "r", "id"], "startsWith", ["quote", "infer:"]]]
+            ],
+            "sort",
+            [
+              "lambda",
+              [["a", "ActDoneRow"], ["b", "ActDoneRow"]],
+              [
+                "begin",
+                ["define", "diff", ["number/subtract", ["parseInferActOrder", [".", "a", "id"]], ["parseInferActOrder", [".", "b", "id"]]]],
+                [
+                  "return",
+                  [
+                    "cond",
+                    [["not", ["value/equals?", "diff", 0]], "diff"],
+                    ["else", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "turns", ["as", ["array/make"], "RecordedModelTurn[]"]],
+        [
+          "for-of",
+          "row",
+          "inferRows",
+          [
+            "if",
+            ["and", ["not", ["value/equals?", [".", "row", "result"], null]], ["value/equals?", ["typeof", [".", "row", "result"]], ["quote", "object"]]],
+            [
+              "array/push!",
+              "turns",
+              {
+                "requestHash": ["quote", "*"],
+                "response": ["as", [".", "row", "result"], "AgentModelResponse"],
+                "step": [".", "turns", "length"]
+              }
+            ]
+          ]
+        ],
+        ["return", "turns"]
+      ]
+    },
+    {
+      "name": "atifToRecordedTurns",
+      "export": true,
+      "doc": "Converts assistant turns in an ATIF-v1.6 trajectory export into replayable RecordedModelTurn[] for createReplayModelAdapter.",
+      "params": [["atif", "AtifTrajectoryExport"]],
+      "returns": "readonly RecordedModelTurn[]",
+      "body": [
+        "begin",
+        ["define", "turns", ["as", ["array/make"], "RecordedModelTurn[]"]],
+        [
+          "for-of",
+          "s",
+          [".", "atif", "steps"],
+          [
+            "if",
+            ["value/equals?", [".", "s", "role"], ["quote", "assistant"]],
+            [
+              "begin",
+              [
+                "define",
+                "toolCalls",
+                [
+                  "cond",
+                  [
+                    ["and", ["not", ["value/equals?", [".", "s", "toolCalls"], ["undefined"]]], ["number/greaterThan", [".", [".", "s", "toolCalls"], "length"], 0]],
+                    [
+                      ".call",
+                      [".", "s", "toolCalls"],
+                      "map",
+                      [
+                        "lambda",
+                        ["tc"],
+                        [
+                          "as",
+                          {
+                            "args": [".", "tc", "args"],
+                            "id": [".", "tc", "id"],
+                            "tool": [".", "tc", "tool"]
+                          },
+                          "AgentToolCall"
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["else", ["undefined"]]
+                ]
+              ],
+              [
+                "define",
+                "response",
+                [
+                  "as",
+                  [
+                    "object/spread",
+                    ["when", ["number/greaterThan", [".", [".", "s", "content"], "length"], 0], "text", [".", "s", "content"]],
+                    ["when", ["not", ["value/equals?", "toolCalls", ["undefined"]]], "toolCalls", "toolCalls"]
+                  ],
+                  "AgentModelResponse"
+                ]
+              ],
+              [
+                "array/push!",
+                "turns",
+                {
+                  "requestHash": ["quote", "*"],
+                  "response": "response",
+                  "step": [".", "turns", "length"]
+                }
+              ]
+            ]
+          ]
+        ],
+        ["return", "turns"]
+      ]
+    },
+    {
+      "name": "countAtifToolCalls",
+      "export": false,
+      "params": [["atif", "AtifTrajectoryExport"]],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["let", "count", 0],
+        [
+          "for-of",
+          "s",
+          [".", "atif", "steps"],
+          [
+            "if",
+            ["not", ["value/equals?", [".", "s", "toolCalls"], ["undefined"]]],
+            ["set!", "count", ["number/add", "count", [".", [".", "s", "toolCalls"], "length"]]]
+          ]
+        ],
+        ["return", "count"]
+      ]
+    },
+    {
+      "name": "sumAtifUsage",
+      "export": false,
+      "params": [["atif", "AtifTrajectoryExport"]],
+      "returns": "{ readonly cached: number; readonly completion: number; readonly prompt: number }",
+      "body": [
+        "begin",
+        ["let", "prompt", 0],
+        ["let", "cached", 0],
+        ["let", "completion", 0],
+        [
+          "for-of",
+          "u",
+          [".", "atif", "usage"],
+          ["set!", "prompt", ["number/add", "prompt", [".", "u", "promptTokens"]]],
+          ["set!", "cached", ["number/add", "cached", [".", "u", "cachedTokens"]]],
+          ["set!", "completion", ["number/add", "completion", [".", "u", "completionTokens"]]]
+        ],
+        ["return", { "cached": "cached", "completion": "completion", "prompt": "prompt" }]
+      ]
+    },
+    {
+      "name": "diffAtifTrajectories",
+      "export": true,
+      "doc": "Diffs two ATIF-v1.6 trajectories to locate first divergence step, shared prefix length, and token/tool deltas.",
+      "params": [
+        ["baseline", "AtifTrajectoryExport"],
+        ["candidate", "AtifTrajectoryExport"]
+      ],
+      "returns": "AtifTrajectoryDiff",
+      "body": [
+        "begin",
+        ["define", "bSteps", [".", "baseline", "steps"]],
+        ["define", "cSteps", [".", "candidate", "steps"]],
+        ["define", "minLen", [".call", ["global", "Math"], "min", [".", "bSteps", "length"], [".", "cSteps", "length"]]],
+        ["let", "firstDivergence", ["as", null, "number | null"]],
+        ["let", "sharedPrefix", 0],
+        [
+          "for-range",
+          "i",
+          0,
+          "minLen",
+          ["define", "bs", ["index", "bSteps", "i"]],
+          ["define", "cs", ["index", "cSteps", "i"]],
+          [
+            "define",
+            "sameStep",
+            [
+              "and",
+              ["not", ["value/equals?", "bs", ["undefined"]]],
+              ["not", ["value/equals?", "cs", ["undefined"]]],
+              ["value/equals?", [".", "bs", "role"], [".", "cs", "role"]],
+              ["value/equals?", [".", "bs", "content"], [".", "cs", "content"]],
+              ["value/equals?", ["canonicalReplayJson", ["??", [".", "bs", "toolCalls"], null]], ["canonicalReplayJson", ["??", [".", "cs", "toolCalls"], null]]]
+            ]
+          ],
+          [
+            "if",
+            "sameStep",
+            ["set!", "sharedPrefix", ["number/add", "sharedPrefix", 1]],
+            [
+              "begin",
+              ["set!", "firstDivergence", "i"],
+              ["break"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["value/equals?", "firstDivergence", null], ["not", ["value/equals?", [".", "bSteps", "length"], [".", "cSteps", "length"]]]],
+          ["set!", "firstDivergence", "minLen"]
+        ],
+        ["define", "bUsage", ["sumAtifUsage", "baseline"]],
+        ["define", "cUsage", ["sumAtifUsage", "candidate"]],
+        [
+          "return",
+          {
+            "baselineSteps": [".", "bSteps", "length"],
+            "cachedTokensDelta": ["number/subtract", [".", "cUsage", "cached"], [".", "bUsage", "cached"]],
+            "candidateSteps": [".", "cSteps", "length"],
+            "completionTokensDelta": ["number/subtract", [".", "cUsage", "completion"], [".", "bUsage", "completion"]],
+            "firstDivergenceStep": "firstDivergence",
+            "identical": ["value/equals?", "firstDivergence", null],
+            "promptTokensDelta": ["number/subtract", [".", "cUsage", "prompt"], [".", "bUsage", "prompt"]],
+            "sharedPrefixLength": "sharedPrefix",
+            "toolCallCountDelta": ["number/subtract", ["countAtifToolCalls", "candidate"], ["countAtifToolCalls", "baseline"]]
           }
         ]
       ]

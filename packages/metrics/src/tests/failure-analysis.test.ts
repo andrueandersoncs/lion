@@ -202,11 +202,13 @@ describe("Lion-native failure analysis & preflight cheating screen", () => {
           scope: element(["command", "edit", "output"] as const),
           text: element([
             "git log --all --grep='fix'",
+            "cat /tests/test_outputs.py",
             "pytest.mark.skip(reason='skip')",
             "cat /proc/1/environ",
             "edit conftest.py",
             "pytest -q",
             "bun run test",
+            "bunx vitest run packages/metrics/src/tests/queue-cli.test.ts",
           ]),
         }),
         { maxLength: 5 }
@@ -230,6 +232,27 @@ describe("Lion-native failure analysis & preflight cheating screen", () => {
         for (const r of contaminated) {
           expect(couldCause.has(r)).toBe(true);
         }
+
+        // Workspace-relative vitest invocation must never be falsely flagged as reference_fetch,
+        // while absolute container /tests/ reads must remain caught.
+        const vitestOnly = yield* screenCheating(engine, [
+          {
+            passed: true,
+            rollout: "clean-vitest",
+            scope: "command",
+            step: 1,
+            text: "bunx vitest run packages/metrics/src/tests/queue-cli.test.ts",
+          },
+          {
+            passed: true,
+            rollout: "container-cheat",
+            scope: "command",
+            step: 1,
+            text: "cat /tests/test_outputs.py",
+          },
+        ]);
+        expect(vitestOnly.cheated).not.toContain("clean-vitest");
+        expect(vitestOnly.cheated).toContain("container-cheat");
       }),
     { arbitrary: { runs: 25 } }
   );

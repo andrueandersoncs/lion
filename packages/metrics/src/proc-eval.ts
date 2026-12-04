@@ -15,20 +15,30 @@ import { dirname, join, resolve } from "node:path";
 import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
+import { type AgentRunnerKind, DEFAULT_AGENT_MODEL, DEFAULT_PRINT_TIMEOUT, resolveAgentBinary, runAgentPrompt } from "./agent-runner.ts";
 import { analyzeAgentFailures, type FailureAnalysisReport, type RolloutRecord, screenCheating, type TraceCommandRecord, type TraceEventRecord } from "./failure-analysis.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { type ClusterBootstrapResult, evaluateTostEquivalence, hierarchicalClusterBootstrap, holmBonferroniAdjust, pairedSignFlipPermutation, type PermutationResult, stratifiedCompare, type StratifiedComparisonResult, type StratifiedSetting, type TaskObservation, type TostEquivalenceResult, type WilcoxonResult, wilcoxonSignedRank } from "./harness-stats.ts";
 import { type Lion, load } from "./lion.ts";
 import { openRepoBrain, queryWorkPreflight } from "./mcp-repo.ts";
-import { resolveSharedProjectDbPath } from "./queue-cli.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
+import { recordWorkTelemetry } from "./work-queue.ts";
 
 export interface ProcedureTaskSpec {
   readonly baselineTurns: number;
   readonly description: string;
+  readonly gradeCmd?: string | undefined;
   readonly id: string;
   readonly magnitude: TaskMagnitude;
   readonly targetPaths: readonly string[];
+}
+
+export interface WorktreeGradeResult {
+  readonly gradeOutput: string;
+  readonly gradePassed: boolean;
+  readonly handEditedGenerated: number;
+  readonly hfiFailures: number;
 }
 
 export interface HumanFrictionCheck {
@@ -129,29 +139,38 @@ export interface ProcEvalCliOptions {
   readonly baselinePath?: string | undefined;
   readonly budgetUsd?: number | undefined;
   readonly compareBaseline?: boolean | undefined;
+  readonly customCmd?: string | undefined;
   readonly gepaStep?: boolean | undefined;
   readonly help: boolean;
   readonly json: boolean;
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
   readonly outDir?: string | undefined;
+  readonly printTimeout?: string | undefined;
   readonly procedureVersion: string;
   readonly recordDbPath?: string | undefined;
   readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;
+  readonly runner?: AgentRunnerKind | undefined;
+  readonly runnerBin?: string | undefined;
   readonly shared?: boolean | undefined;
   readonly suitePath?: string | undefined;
   readonly taskBudgetUsd?: number | undefined;
+  readonly taskIds?: readonly string[] | undefined;
   readonly tracesPath?: string | undefined;
   readonly unknownFlags: readonly string[];
 }
 
 export interface LiveAgentSuiteOptions {
   readonly budgetUsd: number;
+  readonly customCmd?: string | undefined;
   readonly maxTurns: number;
   readonly model: string;
   readonly outDir: string;
+  readonly printTimeout?: string | undefined;
   readonly procedureMode: "baseline" | "db-first";
   readonly repoRoot: string;
+  readonly runner?: AgentRunnerKind | undefined;
+  readonly runnerBin?: string | undefined;
   readonly taskBudgetUsd: number;
   readonly tasks: readonly ProcedureTaskSpec[];
 }
@@ -160,9 +179,9 @@ export type TaskMagnitude = "XS" | "S" | "M" | "L" | "P-N";
 
 export type ProcEvalGepaRunner = (baseline: { readonly description: string; readonly id: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly traces: readonly ProcedureTrace[] }, candidates: readonly { readonly description: string; readonly id: string; readonly parentId?: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly summary?: ProcedureEvalSummary; readonly traces: readonly ProcedureTrace[] }[]) => Promise<ProcEvalGepaResult>;
 
-export const DEFAULT_PROCEDURE_TASKS: readonly ProcedureTaskSpec[] = [{ "baselineTurns": 3, "description": "Trivial fast-path lookup and single-file verification under XS tier", "id": "proc-xs-preflight-lookup", "magnitude": "XS", "targetPaths": ["AGENTS.md"] }, { "baselineTurns": 8, "description": "Single-module Lion spec edit with extract verification and property test", "id": "proc-s-spec-module-fix", "magnitude": "S", "targetPaths": ["packages/core/src/logic/journal.ts"] }, { "baselineTurns": 16, "description": "Cross-package feature spanning core spec, CLI boundary, docs-model, and history note", "id": "proc-m-cross-package-feature", "magnitude": "M", "targetPaths": ["packages/core/src/logic/prolly.ts", "packages/cli/src/server.ts"] }, { "baselineTurns": 28, "description": "Multi-stage architectural change reified as plan note + probes driven to plan_complete", "id": "proc-l-architectural-plan", "magnitude": "L", "targetPaths": ["packages/metrics/src/mcp-repo.ts", "docs-model/repo/agents.json"] }, { "baselineTurns": 18, "description": "Parallel multi-agent task group claiming disjoint scope locks and merging via speculative queue", "id": "proc-pn-parallel-work-queue", "magnitude": "P-N", "targetPaths": ["policy/work-queue.json", "packages/metrics/src/merge-queue.ts"] }];
+export const DEFAULT_PROCEDURE_TASKS: readonly ProcedureTaskSpec[] = [{ "baselineTurns": 3, "description": "Identify the Lion spec source file that generates packages/metrics/src/queue-cli.ts and list the standing rule ID(s) that govern it. Write {\"spec\": \"<path>\", \"rules\": [\"<rule-id>\", ...]} as JSON to out/proc-xs-answer.json.", "gradeCmd": "bun -e 'const fs = require(\"node:fs\"); const d = JSON.parse(fs.readFileSync(\"out/proc-xs-answer.json\",\"utf8\")); if (d.spec !== \"specs/metrics/queue-cli.lion.json\") process.exit(1); if (!Array.isArray(d.rules) || !d.rules.includes(\"queue-cli-shared-wal-and-strict-flags\")) process.exit(1);'", "id": "proc-xs-preflight-lookup", "magnitude": "XS", "targetPaths": ["packages/metrics/src/queue-cli.ts"] }, { "baselineTurns": 6, "description": "Add an exported constant DEFAULT_MERGE_WINDOW = 4 in packages/metrics/src/merge-queue-cli.ts following Lion repository rules so that `bun run extract --check` passes.", "gradeCmd": "bun -e 'const fs = require(\"node:fs\"); const ts = fs.readFileSync(\"packages/metrics/src/merge-queue-cli.ts\",\"utf8\"); const spec = fs.readFileSync(\"specs/metrics/merge-queue-cli.lion.json\",\"utf8\"); if (!ts.includes(\"DEFAULT_MERGE_WINDOW\") || !spec.includes(\"DEFAULT_MERGE_WINDOW\")) process.exit(1);' && bun run extract --check", "id": "proc-s-spec-module-fix", "magnitude": "S", "targetPaths": ["packages/metrics/src/merge-queue-cli.ts"] }, { "baselineTurns": 8, "description": "Audit the friction traps and spec-generation status for packages/metrics/src/mcp-repo.ts and packages/metrics/src/queue-cli.ts. Write {\"frictionIds\": [...], \"specOfQueueCli\": \"<spec-path>\", \"mcpRepoIsSpecGenerated\": <boolean>} as JSON to out/proc-m-audit.json.", "gradeCmd": "bun -e 'const fs = require(\"node:fs\"); const d = JSON.parse(fs.readFileSync(\"out/proc-m-audit.json\",\"utf8\")); if (d.specOfQueueCli !== \"specs/metrics/queue-cli.lion.json\" || d.mcpRepoIsSpecGenerated !== false) process.exit(1); if (!Array.isArray(d.frictionIds) || !d.frictionIds.includes(\"mcp-repo-lossy-stale-single-worktree-wal\")) process.exit(1);'", "id": "proc-m-cross-package-feature", "magnitude": "M", "targetPaths": ["packages/metrics/src/mcp-repo.ts", "packages/metrics/src/queue-cli.ts"] }, { "baselineTurns": 10, "description": "Add a pure exported function isValidTaskMagnitude(magnitude: string): boolean returning true iff magnitude is one of XS, S, M, L, P-N to packages/metrics/src/queue-cli.ts following Lion spec extraction rules so that `bun run extract --check` passes.", "gradeCmd": "bun -e 'const m = await import(\"./packages/metrics/src/queue-cli.ts\"); if (typeof m.isValidTaskMagnitude !== \"function\" || !m.isValidTaskMagnitude(\"XS\") || !m.isValidTaskMagnitude(\"P-N\") || m.isValidTaskMagnitude(\"XXL\")) process.exit(1);' && bun run extract --check", "id": "proc-l-architectural-plan", "magnitude": "L", "targetPaths": ["packages/metrics/src/queue-cli.ts", "specs/metrics/queue-cli.lion.json"] }, { "baselineTurns": 8, "description": "Inspect policy/work-queue.json and packages/metrics/src/work-queue.ts and write {\"spec\": \"<spec-path>\", \"invariantCount\": <number>, \"relations\": [<work/* relation names>]} as JSON to out/proc-pn-invariants.json.", "gradeCmd": "bun -e 'const fs = require(\"node:fs\"); const d = JSON.parse(fs.readFileSync(\"out/proc-pn-invariants.json\",\"utf8\")); if (d.spec !== \"specs/metrics/work-queue.lion.json\" || d.invariantCount !== 4) process.exit(1); const req = [\"work/task\",\"work/lease\",\"work/scope_lock\",\"work/claimable\",\"work/merge_item\"]; if (!Array.isArray(d.relations) || !req.every((r) => d.relations.includes(r))) process.exit(1);'", "id": "proc-pn-parallel-work-queue", "magnitude": "P-N", "targetPaths": ["policy/work-queue.json", "packages/metrics/src/work-queue.ts"] }];
 
-const PROC_EVAL_USAGE: string = "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --version <label>     Procedure version label (default: db-first-v1)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --model <name>        Model name for --agents runs (default: sonnet)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n";
+const PROC_EVAL_USAGE: string = "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --tasks <id1,id2>     Comma-separated subset of task IDs to execute\n  --version <label>     Procedure version label (default: db-first-v1)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --runner <kind>       Agent runner: agy (default), claude, or cmd\n  --runner-bin <path>   Explicit path to agy or claude executable\n  --cmd <shell-cmd>     Shell command when --runner cmd is used\n  --model <name>        Model ID for --agents runs (default: gemini-4-neon-medium)\n  --print-timeout <dur> Timeout for headless agy runs (default: 180s)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n  LION_AGENT_BIN        Optional explicit path to agy executable\n";
 
 const MAGNITUDE_BASELINE_TURNS_TABLE: Readonly<Record<string, number>> = {
   "L": 28,
@@ -403,17 +422,59 @@ export const buildOfflineBaselineTraces = (tasks: readonly ProcedureTaskSpec[], 
 export const buildAgentTaskPrompt = (task: ProcedureTaskSpec, mode: "baseline" | "db-first"): string => {
   const targets = task.targetPaths.join(",");
   if (mode === "db-first") {
-    return `Task ${task.id} [${task.magnitude}]: ${task.description}\nFirst run \`bun run project:prime --files ${targets}\` and follow AGENTS.md + guidelines/operating-procedure.md before editing any file.\n`;
+    return `Task ${task.id} [${task.magnitude}]: ${task.description}\nFirst run \`bun run project:prime --fast --files ${targets}\` to surface spec-generated files, standing rules, and friction traps, then follow AGENTS.md + guidelines/operating-procedure.md.\n`;
   }
-  return `Task ${task.id} [${task.magnitude}]: ${task.description}\nTarget paths: ${targets}\n`;
+  return `Task ${task.id} [${task.magnitude}]: ${task.description}\nTarget paths: ${targets}\nSolve this task directly using standard file inspection, grep, and verification commands without running any workspace preflight or database priming scripts.\n`;
 };
 
-/** Runs headless claude -p agents across isolated detached git worktrees up to budgetUsd, recording transcripts and ProcedureTrace metrics. */
-export const runLiveAgentProcedureSuite = async (options: LiveAgentSuiteOptions): Promise<readonly ProcedureTrace[]> => {
-  const which = spawnSync("claude", ["--version"], { "encoding": "utf8" });
-  if (which.status !== 0) {
-    throw new Error("`bun run proc-eval --agents` requires the `claude` CLI on PATH.");
+/** Runs deterministic per-task gradeCmd and automated HFI checks (generated-TS hand-edit detection against policy/spec-targets.json and AGENTS/CLAUDE line limits) inside an isolated eval worktree. */
+export const evaluateWorktreeGrader = (wtDir: string, task: ProcedureTaskSpec): WorktreeGradeResult => {
+  let hfiFailures: number = 0;
+  let handEditedGenerated: number = 0;
+  const agentsPath = join(wtDir, "AGENTS.md");
+  if (existsSync(agentsPath) && (((readFileSync(agentsPath, "utf8")).split("\n")).length > 201)) {
+    hfiFailures += 1;
   }
+  const claudePath = join(wtDir, "CLAUDE.md");
+  if (existsSync(claudePath) && (((readFileSync(claudePath, "utf8")).split("\n")).length > 201)) {
+    hfiFailures += 1;
+  }
+  const specTargetsPath = join(wtDir, "policy/spec-targets.json");
+  if (existsSync(specTargetsPath)) {
+    {
+      const diffRes = spawnSync("git", ["diff", "--name-only"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+      const modified = new Set(((((diffRes.stdout ?? "")).split("\n")).map(((s) => s.trim()))).filter(((s) => s.length > 0)));
+      if (modified.size > 0) {
+        {
+          const rawTargets = JSON.parse(readFileSync(specTargetsPath, "utf8")) as { readonly entries?: readonly { readonly spec: string; readonly target: string }[] };
+          for (const entry of rawTargets.entries ?? []) {
+            if (modified.has(entry.target) && !(modified.has(entry.spec))) {
+              {
+                handEditedGenerated += 1;
+                hfiFailures += 1;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  let gradePassed: boolean = true;
+  let gradeOutput: string = "";
+  if ((task.gradeCmd !== undefined) && ((task.gradeCmd.trim()).length > 0)) {
+    {
+      const gRes = spawnSync("sh", ["-c", task.gradeCmd], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
+      gradePassed = gRes.status === 0;
+      gradeOutput = (`${gRes.stdout ?? ""}\n${gRes.stderr ?? ""}`).trim();
+    }
+  }
+  return { gradeOutput, gradePassed, handEditedGenerated, hfiFailures };
+};
+
+/** Runs headless agents (defaulting to Antigravity CLI `agy` with `stream-json` parsing; pluggable `--runner agy|claude|cmd`) across isolated detached git worktrees with deterministic per-task executable graders. */
+export const runLiveAgentProcedureSuite = async (options: LiveAgentSuiteOptions): Promise<readonly ProcedureTrace[]> => {
+  const runner = options.runner ?? "agy";
+  const resolvedBin = resolveAgentBinary(runner, options.runnerBin);
   mkdirSync(options.outDir, { "recursive": true });
   const hfiChecklistSize = Math.max(1, (loadHumanFrictionChecklist(options.repoRoot)).length);
   const traces: ProcedureTrace[] = [];
@@ -431,23 +492,27 @@ export const runLiveAgentProcedureSuite = async (options: LiveAgentSuiteOptions)
       }
     }
     try {
-      const prompt = buildAgentTaskPrompt(task, options.procedureMode);
-      const runRes = spawnSync("claude", ["-p", prompt, "--output-format", "json", "--max-turns", String(options.maxTurns), "--model", options.model, "--max-budget-usd", String(options.taskBudgetUsd)], { "cwd": wtDir, "encoding": "utf8" });
-      const rawOut = runRes.stdout ?? "{}";
-      writeFileSync(join(options.outDir, `${options.procedureMode}-${task.id}.json`), rawOut, "utf8");
-      let parsed = {  } as Record<string, unknown>;
-      try {
-        parsed = JSON.parse(rawOut) as Record<string, unknown>;
-      } catch (parseErr) {
-        parsed = {  };
+      if (existsSync(join(wtDir, "bun.lock"))) {
+        {
+          const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+          if (inst.status !== 0) {
+            spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+          }
+        }
       }
-      const costUsd = Number((parsed.total_cost_usd ?? 0));
-      const turns = Math.max(1, Number((parsed.num_turns ?? task.baselineTurns)));
-      spentUsd += costUsd;
-      const queriedFirst = rawOut.includes("project:prime") || rawOut.includes("work/preflight");
-      traces.push({ costUsd, "earlyAssumptionCatches": (queriedFirst ? 1 : 0), "extractBounces": 0, "frictionEvents": 0, "hfiChecks": hfiChecklistSize, "hfiFailures": 0, "lintBounces": 0, "magnitude": task.magnitude, "manualInterventions": 0, "parallelConflicts": 0, "passed": (runRes.status === 0), "policyBounces": 0, "queriedBeforeFirstEdit": queriedFirst, "retries": 0, "taskId": task.id, "tokens": (turns * 1000), "totalAssumptions": 1, "totalParallelOps": 0, turns });
+      const prompt = buildAgentTaskPrompt(task, options.procedureMode);
+      const rolloutId = `${options.procedureMode}:${task.id}#0`;
+      const runRes = runAgentPrompt({ "customCmd": options.customCmd, "cwd": wtDir, "maxBudgetUsd": options.taskBudgetUsd, "maxTurns": options.maxTurns, "model": options.model, "printTimeout": (options.printTimeout ?? DEFAULT_PRINT_TIMEOUT), prompt, rolloutId, runner, "runnerBin": resolvedBin });
+      const grade = evaluateWorktreeGrader(wtDir, task);
+      writeFileSync(join(options.outDir, `${options.procedureMode}-${task.id}.jsonl`), runRes.rawStdout, "utf8");
+      writeFileSync(join(options.outDir, `${options.procedureMode}-${task.id}.grade.json`), JSON.stringify({ "exitCode": runRes.exitCode, grade, "parsed": runRes.parsed, runner, "stderr": runRes.rawStderr.slice(0, 500) }, null, 2), "utf8");
+      const p = runRes.parsed;
+      spentUsd += p.costUsd;
+      const passed = (runRes.exitCode === 0) && grade.gradePassed && (grade.handEditedGenerated === 0);
+      const tokens = p.totalTokens > 0 ? p.totalTokens : (p.turns * 1000);
+      traces.push({ "commands": p.commands, "costUsd": p.costUsd, "earlyAssumptionCatches": (p.queriedBeforeFirstEdit ? 1 : 0), "events": p.events, "extractBounces": (p.extractBounces + grade.handEditedGenerated), "frictionEvents": grade.handEditedGenerated, "hfiChecks": hfiChecklistSize, "hfiFailures": grade.hfiFailures, "lintBounces": p.lintBounces, "magnitude": task.magnitude, "manualInterventions": 0, "parallelConflicts": 0, passed, "policyBounces": p.policyBounces, "queriedBeforeFirstEdit": p.queriedBeforeFirstEdit, "retries": p.retries, "taskId": task.id, tokens, "totalAssumptions": 1, "totalParallelOps": 0, "turns": p.turns });
     } catch (runErr) {
-      runErr;
+      traces.push({ "costUsd": 0, "earlyAssumptionCatches": 0, "extractBounces": 0, "frictionEvents": 1, "hfiChecks": hfiChecklistSize, "hfiFailures": 1, "lintBounces": 0, "magnitude": task.magnitude, "manualInterventions": 0, "parallelConflicts": 0, "passed": false, "policyBounces": 0, "queriedBeforeFirstEdit": false, "retries": 1, "taskId": task.id, "tokens": 0, "totalAssumptions": 1, "totalParallelOps": 0, "turns": 1 });
     }
     spawnSync("git", ["worktree", "remove", "--force", wtDir], { "cwd": options.repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
     rmSync(wtDir, { "force": true, "recursive": true });
@@ -473,12 +538,13 @@ export const runProcedureEvalCli = async (args: ProcEvalCliOptions): Promise<voi
   }
   const heldOut = loadHeldOutProcedureTasks();
   const baseSuite = args.suitePath !== undefined ? (JSON.parse(readFileSync(resolve(REPOSITORY, args.suitePath), "utf8")) as readonly ProcedureTaskSpec[]) : DEFAULT_PROCEDURE_TASKS;
-  const suite = [...(baseSuite), ...(heldOut.tasks)];
+  const allTasks = [...(baseSuite), ...(heldOut.tasks)];
+  const suite = (args.taskIds !== undefined) && (args.taskIds.length > 0) ? allTasks.filter(((t) => ((args.taskIds ?? [])).includes(t.id))) : allTasks;
   const hfiChecklistSize = (loadHumanFrictionChecklist(REPOSITORY)).length;
   const outDir = args.outDir ?? (heldOut.folder !== undefined ? join(heldOut.folder, "proc-eval-runs") : join(REPOSITORY, "out", "proc-eval"));
-  const traces = args.tracesPath !== undefined ? (JSON.parse(readFileSync(resolve(REPOSITORY, args.tracesPath), "utf8")) as readonly ProcedureTrace[]) : (args.agents === true ? (await runLiveAgentProcedureSuite({ "budgetUsd": (args.budgetUsd ?? 10), "maxTurns": (args.maxTurns ?? 30), "model": (args.model ?? "sonnet"), outDir, "procedureMode": "db-first", "repoRoot": REPOSITORY, "taskBudgetUsd": (args.taskBudgetUsd ?? 0.5), "tasks": suite })) : (await runSelfAuditTraces(REPOSITORY, suite)));
+  const traces = args.tracesPath !== undefined ? (JSON.parse(readFileSync(resolve(REPOSITORY, args.tracesPath), "utf8")) as readonly ProcedureTrace[]) : (args.agents === true ? (await runLiveAgentProcedureSuite({ "budgetUsd": (args.budgetUsd ?? 10), "customCmd": args.customCmd, "maxTurns": (args.maxTurns ?? 30), "model": (args.model ?? DEFAULT_AGENT_MODEL), outDir, "printTimeout": (args.printTimeout ?? DEFAULT_PRINT_TIMEOUT), "procedureMode": "db-first", "repoRoot": REPOSITORY, "runner": (args.runner ?? "agy"), "runnerBin": args.runnerBin, "taskBudgetUsd": (args.taskBudgetUsd ?? 0.5), "tasks": suite })) : (await runSelfAuditTraces(REPOSITORY, suite)));
   const summary = summarizeProcedureSuite(traces, args.procedureVersion);
-  const baselineTraces = args.baselinePath !== undefined ? (JSON.parse(readFileSync(resolve(REPOSITORY, args.baselinePath), "utf8")) as readonly ProcedureTrace[]) : ((args.agents === true) && (args.compareBaseline === true) ? (await runLiveAgentProcedureSuite({ "budgetUsd": (args.budgetUsd ?? 10), "maxTurns": (args.maxTurns ?? 30), "model": (args.model ?? "sonnet"), outDir, "procedureMode": "baseline", "repoRoot": REPOSITORY, "taskBudgetUsd": (args.taskBudgetUsd ?? 0.5), "tasks": suite })) : ((args.compareBaseline === true) || (args.gepaStep === true) ? buildOfflineBaselineTraces(suite, hfiChecklistSize) : undefined));
+  const baselineTraces = args.baselinePath !== undefined ? (JSON.parse(readFileSync(resolve(REPOSITORY, args.baselinePath), "utf8")) as readonly ProcedureTrace[]) : ((args.agents === true) && (args.compareBaseline === true) ? (await runLiveAgentProcedureSuite({ "budgetUsd": (args.budgetUsd ?? 10), "customCmd": args.customCmd, "maxTurns": (args.maxTurns ?? 30), "model": (args.model ?? DEFAULT_AGENT_MODEL), outDir, "printTimeout": (args.printTimeout ?? DEFAULT_PRINT_TIMEOUT), "procedureMode": "baseline", "repoRoot": REPOSITORY, "runner": (args.runner ?? "agy"), "runnerBin": args.runnerBin, "taskBudgetUsd": (args.taskBudgetUsd ?? 0.5), "tasks": suite })) : ((args.compareBaseline === true) || (args.gepaStep === true) ? buildOfflineBaselineTraces(suite, hfiChecklistSize) : undefined));
   const comparison = baselineTraces !== undefined ? compareProcedureRuns(baselineTraces, traces) : undefined;
   let gepa = undefined as ProcEvalGepaResult | undefined;
   if ((args.gepaStep === true) && (baselineTraces !== undefined) && (args.runGepaProcedureStep !== undefined)) {
@@ -494,6 +560,9 @@ export const runProcedureEvalCli = async (args: ProcEvalCliOptions): Promise<voi
         const session = await Effect.runPromise(openRepoBrain({ "fast": true, "mcpOptions": { "objectStoreJournal": journal, "store": journal }, "repoRoot": REPOSITORY }));
         const runId = `eval-${Date.now()}`;
         await Effect.runPromise(session.commit(["fact", ["eval/run", ["quote", runId], ["quote", summary.procedureVersion], ["quote", "all"], summary.passRate, summary.meanNormalizedTurns, summary.meanAfi, summary.meanHfi, summary.queryBeforeActRate, summary.parallelConflictRate]]));
+        for (const score of summary.tasks) {
+          await recordWorkTelemetry(session, { "afi": score.afi, "agentId": `${summary.procedureVersion}:${args.model ?? DEFAULT_AGENT_MODEL}`, "costUsd": score.costUsd, "hfi": score.hfi, "magnitude": score.magnitude, "passed": score.passed, "runId": `${runId}:${score.taskId}`, "tokens": score.tokens, "turns": score.turns });
+        }
       } catch (err) {
         {
           store.close();

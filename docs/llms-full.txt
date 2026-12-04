@@ -5244,7 +5244,7 @@ Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 s
 `@lionlang/ui` provides 46 pure JSON UI constructors rendered by a zero-dependency, XSS-safe DOM renderer:
 
 - **Layout & Visual Hierarchy:** `ui/section` (numbered visual chapters), `ui/stack`, `ui/row`, `ui/grid`, `ui/split`, `ui/card`, `ui/hero`, `ui/tabs`, `ui/accordion`, `ui/divider`
-- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus & skip-layer arcs), `ui/island` (hosting `` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
+- **Relational Data & Graphs:** `ui/graph` (clickable non-overlapping SVG with ego-network focus, skip-layer arcs, barycenter crossing minimization, nested `groupRegion` boxes, identical external-node bundling, minimal unique dotted-suffix labels, rule-violation badges, and zero-movement Before/After `strokeDashoffset` diff scrubbing), `ui/island` (hosting `` for declarative multi-row Neural Circuit Diagrams with nested blocks, repetition brackets, axis wire locking, and sub-diagram drill-down via `data` + `lion-island-action`; see `packages/examples/amazon-ergo-ncd.json`), `ui/table` (clickable linked rows), `ui/chart`, `ui/metric`, `ui/kv`, `ui/list`, `ui/diff`, `ui/badge`, `ui/alert`, `ui/progress`, `ui/code`, `ui/text`, `ui/heading`, `ui/link`, `ui/timeline`, `ui/source`
 - **Interactive Controls:** `ui/button`, `ui/input`, `ui/textarea`, `ui/select`, `ui/toggle`, `ui/checkbox`, `ui/slider`
 - **Logic & Verification:** `ui/why` (derivation provenance tree), `ui/proof` (live SMT counterexample models, `proof/optimize` witnesses, liveness lassos, and expandable DPLL(T)/PDR theory lemma cards), `ui/frame`
 
@@ -5287,9 +5287,13 @@ Result:
 lion artifact packages/examples/graph-as-code-agent-memory.json \
   --title "Agent Knowledge Graph" \
   --out agent-knowledge-graph.html
+
+# Or emit a compact (~30 KB) static graph/diff viewer or zero-server #deflate-raw share URL:
+lion artifact diff-payload.json --static-graph --out architecture-diff.html
+lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.html
 ```
 
-Open `agent-knowledge-graph.html` directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — all queries, counterfactual branches, and formal proofs execute locally in the visitor's browser.
+Open `agent-knowledge-graph.html` directly from disk or host it on any static file server (GitHub Pages, S3, Cloudflare Pages, Vercel) — standalone artifacts make zero external font or CDN requests, and zero-server `#deflate-raw` links decode locally in `docs/view.html` via native `DecompressionStream("deflate-raw")` with strict allowlist validation.
 
 ---
 
@@ -10965,10 +10969,10 @@ Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lio
 ### `lion diff `
 
 ```shell
-lion diff [--derived] <left> <right>
+lion diff [--derived] [--format json|markdown] [--git-base <ref>] [--evidence-before <path>] [--evidence-after <path>] [--link] [--viewer-url <url>] <left> [<right>]
 ```
 
-Compares two saved Lion database snapshots and prints added and removed relations, rules, invariants, base facts, and (with `--derived`) derived rows.
+Compares two saved Lion database snapshots (or compares a working-tree file against `--git-base `, treating absent base files on adoption PRs as an empty baseline) and prints added and removed relations, rules, invariants, base facts, and (with `--derived`) derived rows. Pass `--format markdown` for a PR change report separating semantic and derived impact from collapsed `` anchor churn (with credential scrubbing and 120-char snippet capping), and pass `--link` to emit a zero-server `#deflate-raw` viewer share URL (warning if over the 16 KiB URL budget).
 
 ### `lion schema`
 
@@ -11052,7 +11056,10 @@ Ingests JSON and JSONL sources declaratively from a manifest without aborting on
 | `lion verify [--require-proven] [--cache ] [--certify ]` | Runs graduated 5-state verification (`proven`, `fuzzed`, `failed`, `incomplete`, `assumed`) with interface-split content-addressed caching and optional standalone replayable release certificates. |
 | `lion check-certificate [--artifact ]` | Independently verifies a release proof certificate against an artifact without re-running the full solver. |
 | `lion doc [topic]` | Offline documentation lookup with measured standard library Big-O `Cost:` annotations. See also `examples/learn-lion.json` for the single-file executable onboarding program. |
-| `lion skill install [--dir ] [--force]` | Installs Lion's agent skills (`lion-research`, `lion-reasoning`) into local coding-agent skill folders. |
+| `lion anchor [check] [--root ] [--model ] [--evidence ] [--reflexion] [--strict-secrets] [--deny-dir ]` | Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (`.lion/`) checks plus credential-secret linting. Pass `--reflexion` for two-sided static import Reflexion checking against modeled edges (reporting `convergent`, `divergent`, and `absent` edges). |
+| `lion fmt [--check] [--separate-evidence] ` | Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative `define`/`set!` order). Pass `--separate-evidence` to split `anchor`/`known_anchor` facts into a sibling `evidence.json` file. |
+| `lion artifact [--out ] [--link] [--static-graph] [--viewer-url ]` | Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with `--static-graph`, or a zero-server `#deflate-raw` share URL with `--link`. |
+| `lion skill install [--dir ] [--force]` | Recursively installs Lion's agent skills (`lion-research`, `lion-reasoning`, `lion-arch` — including runtime `scripts/`, `references/`, and `assets/`, excluding `evals/`) into local coding-agent skill folders. |
 
 ### Global flags
 

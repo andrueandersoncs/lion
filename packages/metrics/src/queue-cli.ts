@@ -7,15 +7,14 @@
  * - [prove] clampOccRetries always bounds retries inside [1, 16] (proved: true, proof/valid?: true)
  */
 
-import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname } from "node:path";
 import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
-import { cleanGitEnv } from "./git-env.ts";
 import { openRepoBrain } from "./mcp-repo.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryClaimableWork, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
 
@@ -81,22 +80,6 @@ export const clampOccRetries = (retries: number): number => {
     return 16;
   }
   return retries;
-};
-
-/** Resolves the shared multi-worktree SQLite Project DB path: explicit override > LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite. */
-export const resolveSharedProjectDbPath = (repoRoot: string = REPOSITORY, overridePath: string | undefined = undefined): string => {
-  if ((overridePath !== undefined) && ((overridePath.trim()).length > 0)) {
-    return resolve(repoRoot, overridePath);
-  }
-  const envPath = process.env.LION_PROJECT_DB;
-  if ((envPath !== undefined) && ((envPath.trim()).length > 0)) {
-    return resolve(repoRoot, envPath);
-  }
-  const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
-  if ((gitRes.status === 0) && ((((gitRes.stdout ?? "")).trim()).length > 0)) {
-    return join(resolve(repoRoot, gitRes.stdout.trim()), "lion-project.sqlite");
-  }
-  return join(repoRoot, "out", "lion-project.sqlite");
 };
 
 /** Parses scope lock specs like write:packages/core or read:docs-model into WorkScopeLockInput entries. */

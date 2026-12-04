@@ -6,7 +6,10 @@
 //   bun run artifacts --check    fail when any generated file is out of date
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
+import {
+  buildHostedFragmentViewerHtml,
+  buildPublicArtifactHtml,
+} from "@lionlang/ui/artifact";
 import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
@@ -26,6 +29,10 @@ const DOCS_DIR = join(REPOSITORY, "docs");
 const ARTIFACTS_DIR = join(DOCS_DIR, "artifacts");
 const EXAMPLES_DIR = join(REPOSITORY, "packages/examples");
 const UI_STYLES_PATH = join(REPOSITORY, "packages/ui/src/styles.css");
+const STATIC_VIEWER_JS_PATH = join(
+  REPOSITORY,
+  "packages/ui/dist/static-viewer.js"
+);
 
 const escapeScriptJson = (value: unknown): string =>
   JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
@@ -734,6 +741,14 @@ const outputs: { readonly content: string; readonly path: string }[] = [
     DOCS_DIR,
     researchSharded
   ),
+  {
+    content: buildHostedFragmentViewerHtml({
+      inlineViewerJs: readFileSync(STATIC_VIEWER_JS_PATH, "utf8"),
+      theme: "dark",
+      title: "Lion Zero-Server Architecture Viewer",
+    }),
+    path: join(DOCS_DIR, "view.html"),
+  },
 ];
 
 let stale = 0;

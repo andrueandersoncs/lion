@@ -8,6 +8,8 @@
 import { isUiNode, type UiChild, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h, svgEl } from "./vdom.ts";
 import { isSafeHrefProtocol } from "./vdom-kernel.ts";
+import { clampDiffProgress, diffEdgeStrokeDashoffset, diffNodeOpacity } from "./graph-layout-kernel.ts";
+import { barycenterOrderLayer, bundleIdenticalExternals, computeGroupRegions, fitLayoutToViewport, type GroupRegionBox, shortenDottedLabels, unionGraphForDiff } from "./graph-layout-ops.ts";
 
 export interface LowerRichContext {
   readonly classes: Readonly<Partial<Record<string, string>>> | undefined;
@@ -17,8 +19,13 @@ export interface LowerRichContext {
 }
 
 interface GraphNodeSpec {
+  readonly bundledIds?: readonly string[] | undefined;
+  readonly ch?: string | undefined;
+  readonly fullLabel?: string | undefined;
   readonly group: string;
+  readonly groups?: readonly string[] | undefined;
   readonly id: string;
+  readonly kind?: string | undefined;
   readonly label: string;
   readonly metric: string;
   readonly subtitle: string;
@@ -26,10 +33,13 @@ interface GraphNodeSpec {
 }
 
 interface GraphEdgeSpec {
+  readonly broken?: boolean | undefined;
+  readonly ch?: string | undefined;
   readonly from: string;
   readonly label: string;
   readonly to: string;
   readonly tone: string;
+  readonly via?: string | undefined;
 }
 
 export interface GraphNodeBox {
@@ -42,6 +52,7 @@ export interface GraphNodeBox {
 }
 
 export interface GraphLayoutResult {
+  readonly groupRegions?: readonly GroupRegionBox[] | undefined;
   readonly height: number;
   readonly positions: ReadonlyMap<string, GraphNodeBox>;
   readonly width: number;
@@ -50,6 +61,36 @@ export interface GraphLayoutResult {
 export type RichLowerer = (node: UiNode, ctx: LowerRichContext) => DomVNode;
 
 const TONES = new Set(["ok", "warn", "error", "muted", "accent"]);
+
+export const lowerGraph: RichLowerer = (node, ctx) => {
+  const key = keyOf(node);
+  const hasUnionProps = Array.isArray(node.props.beforeNodes) || Array.isArray(node.props.afterNodes);
+  const rawGraph = hasUnionProps ? unionGraphForDiff(parseGraphNodes(node.props.beforeNodes), parseGraphEdges(node.props.beforeEdges), parseGraphNodes((node.props.afterNodes ?? node.props.nodes)), parseGraphEdges((node.props.afterEdges ?? node.props.edges))) : { "edges": parseGraphEdges(node.props.edges), "nodes": parseGraphNodes(node.props.nodes) };
+  const shortened = node.props.shortenLabels === false ? rawGraph.nodes : shortenDottedLabels(rawGraph.nodes);
+  const bundled = node.props.bundleExternals === false ? { "edges": rawGraph.edges, "nodes": shortened } : bundleIdenticalExternals(shortened, rawGraph.edges);
+  const nodes = bundled.nodes;
+  const edges = bundled.edges;
+  const groupParents = parseGroupParents(node.props.groups);
+  const laid = computeGraphLayout(nodes, edges, str(node.props.layout, "layered"), num(node.props.width, 720), num(node.props.height, 220), groupParents);
+  const selected = str(node.props.selected);
+  const action = node.props.onSelect ?? node.props.action;
+  const progressAction = node.props.onDiffProgress ?? node.props.onProgress;
+  const diffProgress = clampDiffProgress(num(node.props.diffProgress, 1));
+  const addCount = (nodes.filter(((n) => n.ch === "add"))).length + (edges.filter(((e) => e.ch === "add"))).length;
+  const delCount = (nodes.filter(((n) => n.ch === "del"))).length + (edges.filter(((e) => e.ch === "del"))).length;
+  const modCount = (nodes.filter(((n) => n.ch === "mod"))).length;
+  const hasDiff = (addCount + (delCount + modCount)) > 0;
+  const onScrub = (val: number, el: Element): void => {
+  const cb = ctx.onAction;
+  if (!(((progressAction) === undefined)) && !(((cb) === undefined))) {
+    cb(progressAction, val);
+  } else {
+    applyInlineGraphDiffProgress(el.closest(".lion-ui-graph"), val);
+  }
+};
+  const scrubberBar = hasDiff ? h("div", { "className": "lion-ui-graph-scrubber", "key": "scrubber" }, h("button", { "className": "lion-ui-graph-scrubber-btn", "events": { "click": ((_ev, el) => onScrub(0, el)) }, "type": "button" }, "Before"), h("input", { "attrs": { "aria-label": "Before to After diff progress", "max": "1", "min": "0", "step": "0.01", "type": "range" }, "className": "lion-ui-graph-scrubber-range", "events": { "input": ((_ev, el) => onScrub(Number(((el as HTMLInputElement)).value), el)) }, "value": String(diffProgress) }), h("button", { "className": "lion-ui-graph-scrubber-btn", "events": { "click": ((_ev, el) => onScrub(1, el)) }, "type": "button" }, "After"), h("span", { "className": "lion-ui-graph-scrubber-pct" }, `${Math.round((diffProgress * 100))}%`), h("span", { "className": "lion-ui-graph-diff-counts" }, `+${addCount} / -${delCount}${modCount > 0 ? ` / ~${modCount}` : ""}`)) : null;
+  return h("div", { "className": nodeClass(ctx, "graph", "lion-ui-graph", node), "dataset": { "uiKey": key, "uiKind": "graph" }, key }, (node.props.title ? h("div", { "className": "lion-ui-graph-title" }, str(node.props.title)) : null), scrubberBar, svgEl("svg", { "class": "lion-ui-graph-svg", "preserveAspectRatio": "xMidYMid meet", "role": "img", "viewBox": `0 0 ${laid.width} ${laid.height}` }, svgEl("defs", {  }, ARROW_MARKER_VARIANTS.map(((pair) => svgEl("marker", { "id": pair[0], "markerHeight": 8, "markerWidth": 8, "orient": "auto-start-reverse", "refX": 6.5, "refY": 4 }, svgEl("path", { "class": pair[1], "d": "M0,1 L7,4 L0,7 z" }))))), ...(lowerGraphGroupRegions((laid.groupRegions ?? []))), ...(lowerGraphEdges(edges, laid.positions, selected, diffProgress)), ...(lowerGraphNodes(nodes, edges, laid.positions, selected, action, ctx.onAction, diffProgress))), (node.props.hint ? h("div", { "className": "lion-ui-graph-hint" }, str(node.props.hint)) : null));
+};
 
 const str = (value: unknown, fallback = ""): string => {
   if ((typeof value) === "string") {
@@ -131,34 +172,49 @@ const hasSkipOrBackEdge = (edges: readonly GraphEdgeSpec[], ranks: ReadonlyMap<s
   return ((r1 !== undefined) && (r2 !== undefined)) && ((r2 <= r1) || (Math.abs((r2 - r1)) > 1));
 }));
 
-const layoutLayeredGraph = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], minWidth: number, minHeight: number): GraphLayoutResult => {
+const layoutLayeredGraph = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult => {
   const ranks = computeNodeRanks(nodes, edges);
   const layers = new Map<number, GraphNodeSpec[]>();
   const sizes = new Map<string, { readonly h: number; readonly w: number }>();
   for (const n of nodes) {
-    sizes.set(n.id, measureNodeBox(n));
-    const r = ranks.get(n.id) ?? 0;
-    const bucket = layers.get(r) ?? [];
-    bucket.push(n);
-    layers.set(r, bucket);
+    {
+      (sizes).set(n.id, measureNodeBox(n));
+      const r = (ranks).get(n.id) ?? 0;
+      const bucket = (layers).get(r) ?? ([] as GraphNodeSpec[]);
+      (bucket).push(n);
+      (layers).set(r, bucket);
+    }
   }
-  const sortedRanks = ([...(layers.keys())]).sort(((a, b) => a - b));
-  const colWidths = sortedRanks.map(((r) => Math.max(...(((layers.get(r) ?? [])).map(((n) => (sizes.get(n.id))?.w ?? 140))))));
-  const maxAdjLabel = Math.max(0, ...((edges.filter(((e) => {
-  const r1 = ranks.get(e.from) ?? 0;
-  const r2 = ranks.get(e.to) ?? 0;
+  const sortedRanks = (Array.from(layers.keys())).sort(((a, b) => a - b));
+  let prevOrder = new Map<string, number>();
+  for (const r of sortedRanks) {
+    {
+      const rawBucket = (layers).get(r) ?? ([] as GraphNodeSpec[]);
+      const ordered = barycenterOrderLayer(rawBucket, edges, prevOrder) as GraphNodeSpec[];
+      (layers).set(r, ordered);
+      const nextOrder = new Map<string, number>();
+      ordered.forEach(((n, idx) => (nextOrder).set(n.id, idx)));
+      prevOrder = nextOrder;
+    }
+  }
+  const hasGroups = nodes.some(((n) => n.group !== ""));
+  const colWidths = sortedRanks.map(((r) => Math.max(...((((layers).get(r) ?? [])).map(((n) => ((sizes).get(n.id))?.w ?? 140))))));
+  const adjEdges = edges.filter(((e) => {
+  const r1 = (ranks).get(e.from) ?? 0;
+  const r2 = (ranks).get(e.to) ?? 0;
   return r2 === (r1 + 1);
-}))).map(((e) => (e.label.length * 6.8) + 28))));
-  const colGap = Math.max(76, Math.min(148, Math.ceil(maxAdjLabel)));
-  const rowGap = 36;
-  const padX = 36;
-  const topArcPad = hasSkipOrBackEdge(edges, ranks) ? 84 : 36;
-  const padBottom = 36;
-  const contentW = colWidths.reduce(((sum, w) => sum + w), 0) + (Math.max(0, (sortedRanks.length - 1)) * colGap);
+}));
+  const maxAdjLabel = Math.max(0, ...(adjEdges.map(((e) => (e.label.length * 6.8) + 28))));
+  const colGap = Math.max((hasGroups ? 104 : 76), Math.min(156, Math.ceil(maxAdjLabel)));
+  const rowGap = hasGroups ? 48 : 36;
+  const padX = hasGroups ? 68 : 36;
+  const topArcPad = (hasSkipOrBackEdge(edges, ranks) ? 84 : 36) + (hasGroups ? 32 : 0);
+  const padBottom = hasGroups ? 56 : 36;
+  const contentW = colWidths.reduce(((sum, w) => sum + w), 0) + (Math.max(0, ((sortedRanks).length - 1)) * colGap);
   const maxLayerH = Math.max(54, ...(sortedRanks.map(((r) => {
-  const bucket = layers.get(r) ?? [];
-  const sumH = bucket.reduce(((acc, n) => acc + ((sizes.get(n.id))?.h ?? 54)), 0);
-  return sumH + (Math.max(0, (bucket.length - 1)) * rowGap);
+  const bucket = (layers).get(r) ?? [];
+  const sumH = bucket.reduce(((acc, n) => acc + (((sizes).get(n.id))?.h ?? 54)), 0);
+  return sumH + (Math.max(0, ((bucket).length - 1)) * rowGap);
 }))));
   const width = Math.max(minWidth, (contentW + (padX * 2)));
   const height = Math.max(minHeight, ((maxLayerH + topArcPad) + padBottom));
@@ -167,31 +223,34 @@ const layoutLayeredGraph = (nodes: readonly GraphNodeSpec[], edges: readonly Gra
   const positions = new Map<string, GraphNodeBox>();
   let cursorX = startX;
   sortedRanks.forEach(((r, ci) => {
-  const bucket = layers.get(r) ?? [];
+  const bucket = (layers).get(r) ?? [];
   const colW = colWidths[ci] ?? 140;
-  const layerH = bucket.reduce(((acc, n) => acc + ((sizes.get(n.id))?.h ?? 54)), 0) + (Math.max(0, (bucket.length - 1)) * rowGap);
+  const layerH = bucket.reduce(((acc, n) => acc + (((sizes).get(n.id))?.h ?? 54)), 0) + (Math.max(0, ((bucket).length - 1)) * rowGap);
   let cursorY = centerY - (layerH / 2);
   for (const n of bucket) {
-    const box = sizes.get(n.id) ?? { "h": 54, "w": 140 };
-    positions.set(n.id, { "h": box.h, "id": n.id, "rank": r, "w": box.w, "x": (cursorX + (colW / 2)), "y": (cursorY + (box.h / 2)) });
-    cursorY += box.h + rowGap;
+    {
+      const box = (sizes).get(n.id) ?? { "h": 54, "w": 140 };
+      (positions).set(n.id, { "h": box.h, "id": n.id, "rank": r, "w": box.w, "x": (cursorX + (colW / 2)), "y": (cursorY + (box.h / 2)) });
+      cursorY += (box.h + rowGap);
+    }
   }
-  cursorX += colW + colGap;
+  cursorX += (colW + colGap);
 }));
-  return { height, positions, width };
+  const groupRegions = computeGroupRegions(nodes, positions, groupParents);
+  return fitLayoutToViewport(positions, groupRegions, width, height);
 };
 
-export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], layout: string, minWidth: number, minHeight: number): GraphLayoutResult => {
-  if (nodes.length === 0) {
-    return { "height": minHeight, "positions": new Map(), "width": minWidth };
+export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], layout: string, minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult => {
+  if ((nodes).length === 0) {
+    return { "groupRegions": [], "height": minHeight, "positions": new Map(), "width": minWidth };
   }
   if (layout === "layered") {
-    return layoutLayeredGraph(nodes, edges, minWidth, minHeight);
+    return layoutLayeredGraph(nodes, edges, minWidth, minHeight, groupParents);
   }
   const sizes = nodes.map(((n) => ({ "box": measureNodeBox(n), n })));
   const maxW = Math.max(...(sizes.map(((s) => s.box.w))));
   const maxH = Math.max(...(sizes.map(((s) => s.box.h))));
-  const sinHalf = Math.max(0.01, Math.sin((Math.PI / Math.max(2, nodes.length))));
+  const sinHalf = Math.max(0.01, Math.sin((Math.PI / Math.max(2, (nodes).length))));
   const rx = Math.max(120, Math.ceil(((maxW + 28) / (Math.SQRT2 * sinHalf))), (((minWidth / 2) - (maxW / 2)) - 40));
   const ry = Math.max(90, Math.ceil(((maxH + 28) / (Math.SQRT2 * sinHalf))), (((minHeight / 2) - (maxH / 2)) - 40));
   const width = Math.max(minWidth, Math.ceil((((rx * 2) + maxW) + 80)));
@@ -199,18 +258,29 @@ export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: reado
   const cx = width / 2;
   const cy = height / 2;
   const positions = new Map<string, GraphNodeBox>();
-  sizes.forEach((({ box, n }, idx) => {
-  const angle = (((2 * Math.PI) * idx) / nodes.length) - (Math.PI / 2);
-  positions.set(n.id, { "h": box.h, "id": n.id, "rank": idx, "w": box.w, "x": (cx + (rx * Math.cos(angle))), "y": (cy + (ry * Math.sin(angle))) });
+  sizes.forEach(((item, idx) => {
+  const box = item.box;
+  const n = item.n;
+  const angle = (((2 * Math.PI) * idx) / (nodes).length) - (Math.PI / 2);
+  return (positions).set(n.id, { "h": box.h, "id": n.id, "rank": idx, "w": box.w, "x": (cx + (rx * Math.cos(angle))), "y": (cy + (ry * Math.sin(angle))) });
 }));
-  return { height, positions, width };
+  const groupRegions = computeGroupRegions(nodes, positions, groupParents);
+  return fitLayoutToViewport(positions, groupRegions, width, height);
 };
 
 const parseGraphNodes = (raw: unknown): readonly GraphNodeSpec[] =>
-  Array.isArray(raw) ? (raw.filter(((x): x is Record<string, unknown> => ((typeof x) === "object") && (x !== null)))).map(((n) => ({ "group": str(n.group), "id": str((n.id ?? n.label)), "label": str((n.label ?? n.id)), "metric": str(n.metric), "subtitle": str(n.subtitle), "tone": str(n.tone) }))) : [];
+  Array.isArray(raw) ? (raw.filter(((x) => (typeof (x) === "object" && (x) !== null && !Array.isArray(x)) && !(((x) === null))))).map(((rawN) => {
+  const n = rawN as Record<string, unknown>;
+  const rawGroups = n.groups;
+  const groups = Array.isArray(rawGroups) ? rawGroups.map(((g) => str(g))) : undefined;
+  return { "ch": (!(((n.ch) === undefined)) ? str(n.ch) : undefined), "group": str(n.group), groups, "id": str((n.id ?? n.label)), "kind": (!(((n.kind) === undefined)) ? str(n.kind) : undefined), "label": str((n.label ?? n.id)), "metric": str(n.metric), "subtitle": str(n.subtitle), "tone": str(n.tone) };
+})) : [];
 
 const parseGraphEdges = (raw: unknown): readonly GraphEdgeSpec[] =>
-  Array.isArray(raw) ? (raw.filter(((x): x is Record<string, unknown> => ((typeof x) === "object") && (x !== null)))).map(((e) => ({ "from": str(e.from), "label": str(e.label), "to": str(e.to), "tone": str(e.tone) }))) : [];
+  Array.isArray(raw) ? (raw.filter(((x) => (typeof (x) === "object" && (x) !== null && !Array.isArray(x)) && !(((x) === null))))).map(((rawE) => {
+  const e = rawE as Record<string, unknown>;
+  return { "broken": (e.broken === true), "ch": (!(((e.ch) === undefined)) ? str(e.ch) : undefined), "from": str((e.from ?? e.src)), "label": str(e.label), "to": str((e.to ?? e.tgt)), "tone": str(e.tone), "via": (!(((e.via) === undefined)) ? str(e.via) : undefined) };
+})) : [];
 
 const clipRayToBox = (box: GraphNodeBox, targetX: number, targetY: number, pad = 0): { readonly x: number; readonly y: number } => {
   const dx = targetX - box.x;
@@ -239,45 +309,57 @@ const edgeFocusClass = (hasFocus: boolean, edge: GraphEdgeSpec, selected: string
   return (edge.from === selected) || (edge.to === selected) ? "is-related" : "is-dimmed";
 };
 
-const lowerGraphEdges = (edges: readonly GraphEdgeSpec[], positions: ReadonlyMap<string, GraphNodeBox>, selected: string): DomVChild[] => {
-  const hasFocus = (selected !== "") && positions.has(selected);
-  const out: DomVChild[] = [];
+const lowerGraphEdges = (edges: readonly GraphEdgeSpec[], positions: ReadonlyMap<string, GraphNodeBox>, selected: string, diffProgress = 1): DomVChild[] => {
+  const hasFocus = (selected !== "") && (positions).has(selected);
+  const out = [] as DomVChild[];
+  const t = clampDiffProgress(diffProgress);
   for (const edge of edges) {
-    const p1 = positions.get(edge.from);
-    const p2 = positions.get(edge.to);
-    if (!((p1 && p2))) {
-      continue;
-    }
-    const focusCls = edgeFocusClass(hasFocus, edge, selected);
-    const isSkipOrBack = (p2.rank <= p1.rank) || (Math.abs((p2.rank - p1.rank)) > 1);
-    let d: string;
-    let labelX: number;
-    let labelY: number;
-    if (isSkipOrBack) {
-      {
-        const startX = p1.x;
-        const startY = p1.y - (p1.h / 2);
-        const endX = p2.x;
-        const endY = (p2.y - (p2.h / 2)) - 4;
-        const archLift = Math.min(92, (48 + (Math.abs((p2.rank - p1.rank)) * 12)));
-        const ctrlX = (startX + endX) / 2;
-        const ctrlY = Math.min(startY, endY) - archLift;
-        d = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
-        labelX = ctrlX;
-        labelY = ((startY + (2 * ctrlY)) + endY) / 4;
+    {
+      const p1 = (positions).get(edge.from);
+      const p2 = (positions).get(edge.to);
+      if (!((p1 && p2))) {
+        continue;
       }
-    } else {
-      {
-        const start = clipRayToBox(p1, p2.x, p2.y, 1);
-        const end = clipRayToBox(p2, p1.x, p1.y, 4);
-        d = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
-        labelX = (start.x + end.x) / 2;
-        labelY = ((start.y + end.y) / 2) - 15;
+      const focusCls = edgeFocusClass(hasFocus, edge, selected);
+      const isSkipOrBack = (p2.rank <= p1.rank) || (Math.abs((p2.rank - p1.rank)) > 1);
+      let d: string;
+      let labelX: number;
+      let labelY: number;
+      let edgeLen: number;
+      if (isSkipOrBack) {
+        {
+          const startX = p1.x;
+          const startY = p1.y - (p1.h / 2);
+          const endX = p2.x;
+          const endY = (p2.y - (p2.h / 2)) - 4;
+          const archLift = Math.min(92, (48 + (Math.abs((p2.rank - p1.rank)) * 12)));
+          const ctrlX = (startX + endX) / 2;
+          const ctrlY = Math.min(startY, endY) - archLift;
+          d = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+          labelX = ctrlX;
+          labelY = ((startY + (2 * ctrlY)) + endY) / 4;
+          edgeLen = Math.ceil((Math.hypot((endX - startX), (endY - startY)) * 1.35));
+        }
+      } else {
+        {
+          const start = clipRayToBox(p1, p2.x, p2.y, 1);
+          const end = clipRayToBox(p2, p1.x, p1.y, 4);
+          d = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
+          labelX = (start.x + end.x) / 2;
+          labelY = ((start.y + end.y) / 2) - 15;
+          edgeLen = Math.ceil(Math.max(1, Math.hypot((end.x - start.x), (end.y - start.y))));
+        }
       }
+      const ch = edge.ch ?? "same";
+      const strokeDashoffset = diffEdgeStrokeDashoffset(ch, edgeLen, t);
+      const diffCls = ch === "add" ? "is-diff-add" : (ch === "del" ? "is-diff-del" : "");
+      const groupOpacity = ch === "del" ? (1 - t) : (ch === "add" ? (t > 0 ? 1 : 0) : 1);
+      const effTone = edge.broken ? "error" : edge.tone;
+      const pillW = Math.ceil(((edge.label.length * 6.5) + 14));
+      const pillH = 18;
+      const pathAttrs = { "class": (`lion-ui-graph-edge ${toneClass(effTone)} ${isSkipOrBack ? "is-arc" : ""} ${focusCls} ${diffCls}`).trim(), d, "data-diff-ch": ch, "data-path-len": edgeLen, "fill": "none", "marker-end": `url(#${edgeMarkerId(effTone)})`, "stroke-dasharray": (ch === "add" ? edgeLen : undefined), "stroke-dashoffset": (ch === "add" ? strokeDashoffset : undefined) };
+      (out).push(h("g", { "attrs": { "class": (`lion-ui-graph-edge-group ${focusCls} ${diffCls}`).trim(), "data-diff-ch": ch }, "ns": "svg", "style": ((ch === "add") || (ch === "del") ? { "opacity": String(groupOpacity) } : undefined) }, svgEl("path", pathAttrs), (edge.label ? svgEl("rect", { "class": (`lion-ui-graph-edge-pill ${toneClass(effTone)}`).trim(), "height": pillH, "rx": 5, "width": pillW, "x": (labelX - (pillW / 2)), "y": (labelY - (pillH / 2)) }) : null), (edge.label ? svgEl("text", { "class": (`lion-ui-graph-edge-label ${toneClass(effTone)}`).trim(), "dominant-baseline": "central", "text-anchor": "middle", "x": labelX, "y": labelY }, edge.label) : null), (edge.broken ? svgEl("g", { "class": "lion-ui-graph-violation-badge" }, svgEl("rect", { "class": "lion-ui-graph-violation-pill", "height": 16, "rx": 8, "width": 44, "x": (labelX - 22), "y": (labelY + 12) }), svgEl("text", { "class": "lion-ui-graph-violation-text", "dominant-baseline": "central", "text-anchor": "middle", "x": labelX, "y": (labelY + 20) }, "! rule")) : null)));
     }
-    const pillW = Math.ceil(((edge.label.length * 6.5) + 14));
-    const pillH = 18;
-    out.push(svgEl("g", { "class": (`lion-ui-graph-edge-group ${focusCls}`).trim() }, svgEl("path", { "class": (`lion-ui-graph-edge ${toneClass(edge.tone)} ${isSkipOrBack ? "is-arc" : ""} ${focusCls}`).trim(), d, "fill": "none", "marker-end": `url(#${edgeMarkerId(edge.tone)})` }), (edge.label ? svgEl("rect", { "class": (`lion-ui-graph-edge-pill ${toneClass(edge.tone)}`).trim(), "height": pillH, "rx": 5, "width": pillW, "x": (labelX - (pillW / 2)), "y": (labelY - (pillH / 2)) }) : null), (edge.label ? svgEl("text", { "class": (`lion-ui-graph-edge-label ${toneClass(edge.tone)}`).trim(), "dominant-baseline": "central", "text-anchor": "middle", "x": labelX, "y": labelY }, edge.label) : null)));
   }
   return out;
 };
@@ -308,25 +390,89 @@ const graphNodeFocusClass = (hasFocus: boolean, id: string, selected: string, ne
   return neighbors.has(id) ? "is-neighbor" : "is-dimmed";
 };
 
-const lowerSingleGraphNode = (n: GraphNodeSpec, p: GraphNodeBox, focusCls: string, action: unknown, onAction: ((action: unknown, value?: unknown) => void) | undefined): DomVNode => {
-  const subText = (n.subtitle || n.group) || n.metric;
-  const clickable = (action !== undefined) && Boolean(onAction);
-  return h("g", { "attrs": { "class": (`lion-ui-graph-node ${toneClass(n.tone)} ${focusCls}`).trim(), "data-node-id": n.id, "transform": `translate(${p.x}, ${p.y})`, ...((clickable ? { "role": "button", "tabindex": "0" } : {  })) }, "events": (clickable ? { "click": (() => (onAction)?.(action, n.id)) } : undefined), "key": n.id, "ns": "svg" }, svgEl("rect", { "class": "lion-ui-graph-rect", "height": p.h, "rx": 10, "width": p.w, "x": ((0 - p.w) / 2), "y": ((0 - p.h) / 2) }), svgEl("circle", { "class": (`lion-ui-graph-dot ${toneClass(n.tone)}`).trim(), "cx": (((0 - p.w) / 2) + 12), "cy": (((0 - p.h) / 2) + 12), "r": 3.2 }), svgEl("text", { "class": "lion-ui-graph-label", "text-anchor": "middle", "y": (subText ? -4 : 4) }, n.label), (subText ? svgEl("text", { "class": "lion-ui-graph-sub", "text-anchor": "middle", "y": 14 }, subText) : null));
+const lowerSingleGraphNode = (n: GraphNodeSpec, p: GraphNodeBox, focusCls: string, action: unknown, onAction: ((action: unknown, value?: unknown) => void) | undefined, diffProgress = 1): DomVNode => {
+  const subText = n.subtitle || n.group || n.metric;
+  const clickable = !(((action) === undefined)) && Boolean(onAction);
+  const ch = n.ch ?? "same";
+  const diffCls = ch === "add" ? "is-diff-add" : (ch === "del" ? "is-diff-del" : (ch === "mod" ? "is-diff-mod" : ""));
+  const nodeOpacity = diffNodeOpacity(ch, diffProgress);
+  const hasFullTip = !(((n.fullLabel) === undefined)) && (n.fullLabel !== n.label);
+  return h("g", { "attrs": { "class": (`lion-ui-graph-node ${toneClass(n.tone)} ${focusCls} ${diffCls}`).trim(), "data-diff-ch": ch, "data-node-id": n.id, "role": (clickable ? "button" : undefined), "tabindex": (clickable ? "0" : undefined), "transform": `translate(${p.x}, ${p.y})` }, "events": (clickable ? { "click": (() => {
+  if (!(((onAction) === undefined))) {
+    onAction(action, n.id);
+  }
+}) } : undefined), "key": n.id, "ns": "svg", "style": ((ch === "add") || (ch === "del") ? { "opacity": String(nodeOpacity) } : undefined) }, (hasFullTip ? svgEl("title", {  }, (n.fullLabel ?? n.label)) : null), svgEl("rect", { "class": "lion-ui-graph-rect", "height": p.h, "rx": 10, "width": p.w, "x": ((0 - p.w) / 2), "y": ((0 - p.h) / 2) }), svgEl("circle", { "class": (`lion-ui-graph-dot ${toneClass(n.tone)}`).trim(), "cx": (((0 - p.w) / 2) + 12), "cy": (((0 - p.h) / 2) + 12), "r": 3.2 }), svgEl("text", { "class": "lion-ui-graph-label", "text-anchor": "middle", "y": (subText ? -4 : 4) }, n.label), (subText ? svgEl("text", { "class": "lion-ui-graph-sub", "text-anchor": "middle", "y": 14 }, subText) : null));
 };
 
-const lowerGraphNodes = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], positions: ReadonlyMap<string, GraphNodeBox>, selected: string, action: unknown, onAction: ((action: unknown, value?: unknown) => void) | undefined): DomVChild[] => {
-  const hasFocus = (selected !== "") && positions.has(selected);
+const lowerGraphNodes = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], positions: ReadonlyMap<string, GraphNodeBox>, selected: string, action: unknown, onAction: ((action: unknown, value?: unknown) => void) | undefined, diffProgress = 1): DomVChild[] => {
+  const hasFocus = (selected !== "") && (positions).has(selected);
   const neighbors = collectNeighbors(edges, selected);
-  const out: DomVChild[] = [];
+  const out = [] as DomVChild[];
   for (const n of nodes) {
-    const p = positions.get(n.id);
-    if (!(p)) {
-      continue;
+    {
+      const p = (positions).get(n.id);
+      if (!(p)) {
+        continue;
+      }
+      const focusCls = graphNodeFocusClass(hasFocus, n.id, selected, neighbors);
+      (out).push(lowerSingleGraphNode(n, p, focusCls, action, onAction, diffProgress));
     }
-    const focusCls = graphNodeFocusClass(hasFocus, n.id, selected, neighbors);
-    out.push(lowerSingleGraphNode(n, p, focusCls, action, onAction));
   }
   return out;
+};
+
+const parseGroupParents = (raw: unknown): ReadonlyMap<string, string> => {
+  const out = new Map<string, string>();
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if ((typeof (item) === "object" && (item) !== null && !Array.isArray(item)) && !(((item) === null))) {
+        {
+          const rec = item as Record<string, unknown>;
+          const id = str(rec.id);
+          const parent = str(rec.parent);
+          if ((id !== "") && (parent !== "")) {
+            (out).set(id, parent);
+          }
+        }
+      }
+    }
+  }
+  return out;
+};
+
+const lowerGraphGroupRegions = (groupRegions: readonly GroupRegionBox[]): DomVChild[] => {
+  return groupRegions.map(((groupRegion) => svgEl("g", { "class": `lion-ui-graph-group-region is-depth-${groupRegion.depth}`, "data-group-id": groupRegion.id }, svgEl("rect", { "class": "lion-ui-graph-group-box", "height": groupRegion.h, "rx": 12, "width": groupRegion.w, "x": groupRegion.x, "y": groupRegion.y }), svgEl("text", { "class": "lion-ui-graph-group-label", "x": (groupRegion.x + 12), "y": (groupRegion.y + 17) }, groupRegion.label))));
+};
+
+const applyInlineGraphDiffProgress = (rootEl: Element | null, progress: number): void => {
+  if ((rootEl) === null) {
+    return;
+  }
+  const t = clampDiffProgress(progress);
+  const slider = rootEl.querySelector("input.lion-ui-graph-scrubber-range");
+  if (!(((slider) === null))) {
+    ((slider as HTMLInputElement)).value = String(t);
+  }
+  const pctLabel = rootEl.querySelector(".lion-ui-graph-scrubber-pct");
+  if (!(((pctLabel) === null))) {
+    pctLabel.textContent = `${Math.round((t * 100))}%`;
+  }
+  for (const el of Array.from(rootEl.querySelectorAll("[data-diff-ch]"))) {
+    {
+      const ch = el.getAttribute("data-diff-ch") ?? "same";
+      const lenAttr = el.getAttribute("data-path-len");
+      if (!(((lenAttr) === null))) {
+        {
+          const len = Number(lenAttr);
+          if (ch === "add") {
+            el.setAttribute("stroke-dashoffset", String(diffEdgeStrokeDashoffset(ch, len, t)));
+          }
+        }
+      } else if ((ch === "add") || (ch === "del")) {
+        (((el as HTMLElement)).style).setProperty("opacity", String(((ch === "add") && el.classList.contains("lion-ui-graph-edge-group") ? (t > 0 ? 1 : 0) : diffNodeOpacity(ch, t))));
+      }
+    }
+  }
 };
 
 export const lowerHero: RichLowerer = (node, ctx) => {
@@ -407,16 +553,6 @@ export const lowerLink: RichLowerer = (node, ctx) => {
 };
 
 const ARROW_MARKER_VARIANTS: readonly (readonly [string, string])[] = [["lion-graph-arrow", "lion-ui-graph-arrow-fill"], ["lion-graph-arrow-ok", "lion-ui-graph-arrow-fill is-ok"], ["lion-graph-arrow-accent", "lion-ui-graph-arrow-fill is-accent"], ["lion-graph-arrow-warn", "lion-ui-graph-arrow-fill is-warn"], ["lion-graph-arrow-error", "lion-ui-graph-arrow-fill is-error"]];
-
-export const lowerGraph: RichLowerer = (node, ctx) => {
-  const key = keyOf(node);
-  const nodes = parseGraphNodes(node.props.nodes);
-  const edges = parseGraphEdges(node.props.edges);
-  const laid = computeGraphLayout(nodes, edges, str(node.props.layout, "layered"), num(node.props.width, 720), num(node.props.height, 220));
-  const selected = str(node.props.selected);
-  const action = node.props.onSelect ?? node.props.action;
-  return h("div", { "className": nodeClass(ctx, "graph", "lion-ui-graph", node), "dataset": { "uiKey": key, "uiKind": "graph" }, key }, (node.props.title ? h("div", { "className": "lion-ui-graph-title" }, str(node.props.title)) : null), svgEl("svg", { "class": "lion-ui-graph-svg", "preserveAspectRatio": "xMidYMid meet", "role": "img", "viewBox": `0 0 ${laid.width} ${laid.height}` }, svgEl("defs", {  }, ARROW_MARKER_VARIANTS.map((([id, cls]) => svgEl("marker", { id, "markerHeight": 8, "markerWidth": 8, "orient": "auto-start-reverse", "refX": 6.5, "refY": 4 }, svgEl("path", { "class": cls, "d": "M0,1 L7,4 L0,7 z" }))))), ...(lowerGraphEdges(edges, laid.positions, selected)), ...(lowerGraphNodes(nodes, edges, laid.positions, selected, action, ctx.onAction))), (node.props.hint ? h("div", { "className": "lion-ui-graph-hint" }, str(node.props.hint)) : null));
-};
 
 export const lowerTextarea: RichLowerer = (node, ctx) => {
   const key = keyOf(node);

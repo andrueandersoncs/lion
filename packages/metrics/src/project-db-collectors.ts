@@ -8,9 +8,10 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { readMap } from "./reach.ts";
+import { REPOSITORY } from "./sources.ts";
 
 interface RawHistoryClaim {
   readonly says?: {
@@ -475,4 +476,20 @@ export const collectUnifiedImprovementAtoms = (repoRoot: string): unknown[] => {
     }
   }
   return atoms;
+};
+
+/** Resolves the shared multi-worktree SQLite Project DB path: explicit override > LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite. */
+export const resolveSharedProjectDbPath = (repoRoot: string = REPOSITORY, overridePath: string | undefined = undefined): string => {
+  if ((overridePath !== undefined) && ((overridePath.trim()).length > 0)) {
+    return resolve(repoRoot, overridePath);
+  }
+  const envPath = process.env.LION_PROJECT_DB;
+  if ((envPath !== undefined) && ((envPath.trim()).length > 0)) {
+    return resolve(repoRoot, envPath);
+  }
+  const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+  if ((gitRes.status === 0) && ((((gitRes.stdout ?? "")).trim()).length > 0)) {
+    return join(resolve(repoRoot, gitRes.stdout.trim()), "lion-project.sqlite");
+  }
+  return join(repoRoot, "out", "lion-project.sqlite");
 };

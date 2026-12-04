@@ -1,0 +1,183 @@
+{
+  "module": "metrics-policy-immutable-research-sources",
+  "target": "packages/metrics/src/policy/immutable-research-sources.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension ensuring every research/probes/**/*.mjs runner writing into research/sources/ routes through research/probes/safe-runner.mjs and every cited research/sources/*.txt exists on disk.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join", "relative"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "ResearchProbeWriteAudit": "{\n  readonly file: string;\n  readonly guarded: boolean;\n  readonly writesSources: boolean;\n}"
+  },
+  "constants": [
+    {
+      "name": "CITED_SOURCE_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "research\\/sources\\/[A-Za-z0-9._-]+\\.txt", "g"]
+    },
+    {
+      "name": "DIRECT_SOURCES_WRITE_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "\\bwriteFile(?:Sync)?\\s*\\(\\s*(?:join\\([^)]*sources|[\"'`][^\"'`]*research\\/sources)", ""]
+    },
+    {
+      "name": "DIRECT_VAR_WRITE_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "\\bwriteFile(?:Sync)?\\s*\\(\\s*(?:outPath|path)\\b", ""]
+    },
+    {
+      "name": "SOURCES_ASSIGN_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "(?:const|let|var)\\s+(?:outPath|path)\\s*=[^\\n]*(?:research\\/sources|[\"']sources[\"'])", ""]
+    },
+    {
+      "name": "immutableResearchSourcesExtension",
+      "export": true,
+      "afterFunctions": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectImmutableResearchSourcesAtoms", "repoRoot"]],
+        "formatHint": "formatImmutableResearchHint",
+        "name": ["quote", "immutable-research-sources"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "walkMjsFiles",
+      "export": false,
+      "params": [
+        ["dir", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dir"]], ["return"]],
+        [
+          "for-of",
+          "ent",
+          ["readdirSync", "dir", { "withFileTypes": true }],
+          [
+            "block",
+            ["define", "full", ["join", "dir", [".", "ent", "name"]]],
+            [
+              "if",
+              [".call", "ent", "isDirectory"],
+              ["walkMjsFiles", "full", "out"],
+              ["if", ["and", [".call", "ent", "isFile"], [".call", [".", "ent", "name"], "endsWith", ["quote", ".mjs"]]], ["array/push!", "out", "full"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditResearchProbeScript",
+      "export": true,
+      "doc": "Checks whether a research/probes/**/*.mjs script writes into research/sources/ and whether it routes writes through safe-runner.mjs (emitOrSnapshot).",
+      "params": [
+        ["relPath", "string"],
+        ["sourceText", "string"]
+      ],
+      "returns": "ResearchProbeWriteAudit",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "relPath", ["quote", "research/probes/safe-runner.mjs"]], ["return", { "file": "relPath", "guarded": true, "writesSources": false }]],
+        ["define", "usesSafeRunner", [".call", "sourceText", "includes", ["quote", "safe-runner.mjs"]]],
+        ["define", "hasDirectSourcesWrite", ["or", [".call", "DIRECT_SOURCES_WRITE_RE", "test", "sourceText"], ["and", [".call", "DIRECT_VAR_WRITE_RE", "test", "sourceText"], [".call", "SOURCES_ASSIGN_RE", "test", "sourceText"]]]],
+        ["define", "writesSources", ["or", "usesSafeRunner", "hasDirectSourcesWrite"]],
+        ["define", "guarded", ["or", ["not", "writesSources"], ["and", "usesSafeRunner", ["not", "hasDirectSourcesWrite"]]]],
+        ["return", { "file": "relPath", "guarded": "guarded", "writesSources": "writesSources" }]
+      ]
+    },
+    {
+      "name": "collectImmutableResearchSourcesAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "scripts", ["as", ["array/make"], "string[]"]],
+        ["walkMjsFiles", ["join", "repoRoot", ["quote", "research/probes"]], "scripts"],
+        [".call", "scripts", "sort"],
+        [
+          "for-of",
+          "absPath",
+          "scripts",
+          [
+            "block",
+            ["define", "relPath", [".call", ["relative", "repoRoot", "absPath"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+            ["define", "audit", ["auditResearchProbeScript", "relPath", ["readFileSync", "absPath", ["quote", "utf8"]]]],
+            ["if", [".", "audit", "writesSources"], ["array/push!", "atoms", ["array/make", ["quote", "research_probe_write_guard"], ["array/make", ["quote", "quote"], [".", "audit", "file"]], [".", "audit", "guarded"]]]]
+          ]
+        ],
+        ["define", "cited", ["new", "Set<string>"]],
+        ["define", "stepsDir", ["join", "repoRoot", ["quote", "research/steps"]]],
+        [
+          "if",
+          ["existsSync", "stepsDir"],
+          [
+            "for-of",
+            "ent",
+            ["readdirSync", "stepsDir", { "withFileTypes": true }],
+            [
+              "if",
+              ["and", [".call", "ent", "isFile"], [".call", [".", "ent", "name"], "endsWith", ["quote", ".json"]]],
+              [
+                "block",
+                ["define", "txt", ["readFileSync", ["join", "stepsDir", [".", "ent", "name"]], ["quote", "utf8"]]],
+                ["define", "matches", [".call", "txt", "match", "CITED_SOURCE_RE"]],
+                ["if", ["not", ["value/null?", "matches"]], ["for-of", "m", "matches", ["set/add!", "cited", "m"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "srcRel",
+          [".call", ["ts/call", ["global", "Array.from"], "cited"], "sort"],
+          ["array/push!", "atoms", ["array/make", ["quote", "cited_research_source_exists"], ["array/make", ["quote", "quote"], "srcRel"], ["existsSync", ["join", "repoRoot", "srcRel"]]]]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatImmutableResearchHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "violation", "kind"], ["quote", "mutable-research-probe-write"]], ["return", ["template", ["quote", "route research/sources/ output in "], [".", "violation", "subject"], ["quote", " through emitOrSnapshot from research/probes/safe-runner.mjs (read-only by default, fail-closed on cited sources) ("], [".", "violation", "detail"], ["quote", ")"]]]],
+        ["if", ["=", [".", "violation", "kind"], ["quote", "missing-cited-research-source"]], ["return", ["template", ["quote", "restore missing research source "], [".", "violation", "subject"], ["quote", " cited by research/steps/*.json ("], [".", "violation", "detail"], ["quote", ")"]]]],
+        ["return", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

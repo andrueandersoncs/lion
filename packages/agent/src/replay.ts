@@ -7,8 +7,10 @@
 
 import { createHash } from "node:crypto";
 import { steers } from "@lionlang/core/errors/evaluation";
+import type { JournaledDatabase } from "@lionlang/core/logic/journal";
 import { Effect } from "effect";
-import type { AgentModelRequest, AgentModelResponse, ModelAdapter } from "./runtime.ts";
+import type { AtifTrajectoryExport } from "./governance.ts";
+import type { AgentModelRequest, AgentModelResponse, AgentToolCall, ModelAdapter } from "./runtime.ts";
 
 export interface RecordedModelTurn {
   readonly requestHash: string;
@@ -26,6 +28,7 @@ export interface ReplayModelAdapterOptions {
   readonly onDrift?: "error" | "switch-to-live";
   readonly recordedSummaries?: readonly string[];
   readonly stopAtStep?: number;
+  readonly strictHashes?: boolean;
   readonly turns: readonly RecordedModelTurn[];
 }
 
@@ -35,6 +38,23 @@ export interface ReplayModelAdapter extends ModelAdapter {
     readonly liveSteps: number;
     readonly replayedSteps: number;
   };
+}
+
+export interface AtifTrajectoryDiff {
+  readonly baselineSteps: number;
+  readonly cachedTokensDelta: number;
+  readonly candidateSteps: number;
+  readonly completionTokensDelta: number;
+  readonly firstDivergenceStep: number | null;
+  readonly identical: boolean;
+  readonly promptTokensDelta: number;
+  readonly sharedPrefixLength: number;
+  readonly toolCallCountDelta: number;
+}
+
+interface ActDoneRow {
+  readonly id: string;
+  readonly result: unknown;
 }
 
 /** Raised when a replay prefix diverges from the recorded SHA-256 request fingerprint. Marked uncatchable via steers. */
@@ -114,7 +134,7 @@ export const createReplayModelAdapter = (options: ReplayModelAdapterOptions): Re
     return delegateLive(request);
   }
   const actualHash = computeRequestFingerprint(request);
-  if (actualHash !== recorded.requestHash) {
+  if (((options.strictHashes === true) || (recorded.requestHash !== "*")) && (actualHash !== recorded.requestHash)) {
     driftedAtStep = step;
     if (onDrift === "switch-to-live") {
       switchedToLive = true;
@@ -136,4 +156,87 @@ export const createReplayModelAdapter = (options: ReplayModelAdapterOptions): Re
   }
   return Effect.succeed(`Replayed summary of ${messages.length} turns.`);
 }))) };
+};
+
+const parseInferActOrder = (actId: string): number => {
+  const raw = actId.slice(6);
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Extracts replayable RecordedModelTurn[] directly from durable infer act_done rows in a JournaledDatabase. */
+export const extractRecordedTurnsFromJournal = (journal: JournaledDatabase): readonly RecordedModelTurn[] => {
+  const rows = Effect.runSync(journal.read(["query", ["act_done", "?id", "?result"]])) as readonly ActDoneRow[];
+  const inferRows = (rows.filter(((r: ActDoneRow) => r.id.startsWith("infer:")))).sort(((a: ActDoneRow, b: ActDoneRow) => {
+  const diff = parseInferActOrder(a.id) - parseInferActOrder(b.id);
+  return diff !== 0 ? diff : a.id.localeCompare(b.id);
+}));
+  const turns = [] as RecordedModelTurn[];
+  for (const row of inferRows) {
+    if ((row.result !== null) && ((typeof row.result) === "object")) {
+      (turns).push({ "requestHash": "*", "response": (row.result as AgentModelResponse), "step": turns.length });
+    }
+  }
+  return turns;
+};
+
+/** Converts assistant turns in an ATIF-v1.6 trajectory export into replayable RecordedModelTurn[] for createReplayModelAdapter. */
+export const atifToRecordedTurns = (atif: AtifTrajectoryExport): readonly RecordedModelTurn[] => {
+  const turns = [] as RecordedModelTurn[];
+  for (const s of atif.steps) {
+    if (s.role === "assistant") {
+      const toolCalls = (s.toolCalls !== undefined) && (s.toolCalls.length > 0) ? s.toolCalls.map(((tc) => ({ "args": tc.args, "id": tc.id, "tool": tc.tool } as AgentToolCall))) : undefined;
+      const response = { ...(s.content.length > 0 ? { "text": s.content } : {}), ...(toolCalls !== undefined ? { toolCalls } : {}) } as AgentModelResponse;
+      (turns).push({ "requestHash": "*", response, "step": turns.length });
+    }
+  }
+  return turns;
+};
+
+const countAtifToolCalls = (atif: AtifTrajectoryExport): number => {
+  let count = 0;
+  for (const s of atif.steps) {
+    if (s.toolCalls !== undefined) {
+      count += s.toolCalls.length;
+    }
+  }
+  return count;
+};
+
+const sumAtifUsage = (atif: AtifTrajectoryExport): { readonly cached: number; readonly completion: number; readonly prompt: number } => {
+  let prompt = 0;
+  let cached = 0;
+  let completion = 0;
+  for (const u of atif.usage) {
+    prompt += u.promptTokens;
+    cached += u.cachedTokens;
+    completion += u.completionTokens;
+  }
+  return { cached, completion, prompt };
+};
+
+/** Diffs two ATIF-v1.6 trajectories to locate first divergence step, shared prefix length, and token/tool deltas. */
+export const diffAtifTrajectories = (baseline: AtifTrajectoryExport, candidate: AtifTrajectoryExport): AtifTrajectoryDiff => {
+  const bSteps = baseline.steps;
+  const cSteps = candidate.steps;
+  const minLen = Math.min(bSteps.length, cSteps.length);
+  let firstDivergence = null as number | null;
+  let sharedPrefix = 0;
+  for (let i = 0; i < minLen; i += 1) {
+    const bs = bSteps[i];
+    const cs = cSteps[i];
+    const sameStep = (bs !== undefined) && (cs !== undefined) && (bs.role === cs.role) && (bs.content === cs.content) && (canonicalReplayJson((bs.toolCalls ?? null)) === canonicalReplayJson((cs.toolCalls ?? null)));
+    if (sameStep) {
+      sharedPrefix += 1;
+    } else {
+      firstDivergence = i;
+      break;
+    }
+  }
+  if ((firstDivergence === null) && (bSteps.length !== cSteps.length)) {
+    firstDivergence = minLen;
+  }
+  const bUsage = sumAtifUsage(baseline);
+  const cUsage = sumAtifUsage(candidate);
+  return { "baselineSteps": bSteps.length, "cachedTokensDelta": (cUsage.cached - bUsage.cached), "candidateSteps": cSteps.length, "completionTokensDelta": (cUsage.completion - bUsage.completion), "firstDivergenceStep": firstDivergence, "identical": (firstDivergence === null), "promptTokensDelta": (cUsage.prompt - bUsage.prompt), "sharedPrefixLength": sharedPrefix, "toolCallCountDelta": (countAtifToolCalls(candidate) - countAtifToolCalls(baseline)) };
 };

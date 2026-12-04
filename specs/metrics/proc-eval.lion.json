@@ -5,6 +5,14 @@
   "description": "CLI entrypoint for magnitude-stratified agent procedure evaluation and GEPA hill-climbing (bun run proc-eval).",
   "imports": [
     {
+      "from": "./src/agent-runner.ts",
+      "names": [
+        "DEFAULT_AGENT_MODEL",
+        "DEFAULT_PRINT_TIMEOUT",
+        "resolveRunnerKind"
+      ]
+    },
+    {
       "from": "./src/gepa-procedure.ts",
       "names": [
         "runGepaProcedureStep"
@@ -159,6 +167,10 @@
               ],
               [
                 "quote",
+                "cmd"
+              ],
+              [
+                "quote",
                 "max-turns"
               ],
               [
@@ -171,7 +183,19 @@
               ],
               [
                 "quote",
+                "print-timeout"
+              ],
+              [
+                "quote",
                 "record-db"
+              ],
+              [
+                "quote",
+                "runner"
+              ],
+              [
+                "quote",
+                "runner-bin"
               ],
               [
                 "quote",
@@ -180,6 +204,10 @@
               [
                 "quote",
                 "task-budget"
+              ],
+              [
+                "quote",
+                "tasks"
               ],
               [
                 "quote",
@@ -234,6 +262,15 @@
                 "compare-baseline"
               ]
             ],
+            "customCmd": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "cmd"
+              ]
+            ],
             "gepaStep": [
               ".call",
               "args",
@@ -274,13 +311,17 @@
               ]
             ],
             "model": [
-              ".call",
-              "args",
-              "option",
+              "??",
               [
-                "quote",
-                "model"
-              ]
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "model"
+                ]
+              ],
+              "DEFAULT_AGENT_MODEL"
             ],
             "outDir": [
               ".call",
@@ -290,6 +331,19 @@
                 "quote",
                 "out"
               ]
+            ],
+            "printTimeout": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "print-timeout"
+                ]
+              ],
+              "DEFAULT_PRINT_TIMEOUT"
             ],
             "procedureVersion": [
               "??",
@@ -317,6 +371,27 @@
               ]
             ],
             "runGepaProcedureStep": "runGepaProcedureStep",
+            "runner": [
+              "resolveRunnerKind",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "runner"
+                ]
+              ]
+            ],
+            "runnerBin": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "runner-bin"
+              ]
+            ],
             "shared": [
               ".call",
               "args",
@@ -344,6 +419,93 @@
                 [
                   "quote",
                   "task-budget"
+                ]
+              ]
+            ],
+            "taskIds": [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".call",
+                      "args",
+                      "option",
+                      [
+                        "quote",
+                        "tasks"
+                      ]
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "args",
+                          "option",
+                          [
+                            "quote",
+                            "tasks"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ],
+                      "split",
+                      [
+                        "quote",
+                        ","
+                      ]
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      [
+                        ".call",
+                        "s",
+                        "trim"
+                      ]
+                    ]
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "s",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "undefined"
                 ]
               ]
             ],

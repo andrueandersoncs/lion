@@ -335,6 +335,32 @@
   ],
   [
     "relation",
+    "policy_blocked_tool",
+    ["tool"],
+    {
+      "certified": true,
+      "description": "Tools declaratively blocked by host or per-subagent least-privilege capability policy",
+      "key": ["tool"]
+    }
+  ],
+  [
+    "relation",
+    "meta_optimization_run",
+    [
+      "run_id",
+      "winning_id",
+      "baseline_held_out",
+      "winning_held_out",
+      "cost_usd"
+    ],
+    {
+      "certified": true,
+      "description": "Certified provenance record of promoted metaOptimize self-improvement runs",
+      "key": ["run_id"]
+    }
+  ],
+  [
+    "relation",
     "approval_decision",
     ["call_id", "action", "note"],
     {
@@ -673,6 +699,16 @@
     ],
     ["pending_tool", "?id", "?_", "?_", "?_"],
     ["tool_step_limit_exceeded", "?_", "?max"]
+  ],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      ["string/concat", "Blocked tool policy: ", "?tool"]
+    ],
+    ["tool_request", "?id", "?_", "?tool", "?_"],
+    ["policy_blocked_tool", "?tool"]
   ],
   [
     "rule",

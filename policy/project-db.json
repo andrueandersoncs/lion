@@ -324,6 +324,33 @@
     [
       "work/preflight",
       "?path",
+      ["quote", "active_lock"],
+      "?task",
+      "?agent"
+    ],
+    ["code/file_hash", "?path", "?_h"],
+    ["work/scope_lock", "?task", "?agent", "?prefix", ["quote", "write"]],
+    ["string/endsWith", "?prefix", ["quote", "/"]],
+    ["string/startsWith", "?path", "?prefix"]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "active_lock"],
+      "?task",
+      "?agent"
+    ],
+    ["code/file_hash", "?path", "?_h"],
+    ["work/scope_lock", "?task", "?agent", "?prefix", ["quote", "write"]],
+    ["string/startsWith", "?path", ["string/concat", "?prefix", ["quote", "/"]]]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
       ["quote", "reached_test"],
       "?test",
       ["quote", "Run via bun run affected --run or vitest"]
