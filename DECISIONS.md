@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 500 questions have been decided, 268 records explain them, and of what the records assert, 1370 hold when Lion is run, 0 are broken, 672 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1378 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -506,6 +506,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
+| 2026-12-04 | [`wiremap-stage1-architecture-workflow`](#wiremap-stage1-architecture-workflow) | `outer-package-wiremap-stage1-adoptions` | [Wiremap Stage-1 architecture-as-code, PR diffs, skill packaging, and UI graph upgrades](#wiremap-stage1) |
 
 <a id="program-representation"></a>
 
@@ -11862,3 +11863,41 @@ Recorded 2026-12-04 in `history/notes/release-automation-and-lockfile-version-po
 - Holds when Lion is run: rule `release-cli-verifies-tarballs-and-topological-waves` holds. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-automation-cli` is `supported`. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-guidelines-documented` is `documented`. "Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`)."
+
+<a id="wiremap-stage1-architecture-workflow"></a>
+
+## wiremap-stage1-architecture-workflow
+
+Now: `outer-package-wiremap-stage1-adoptions`.
+
+- 2026-12-04 `wiremap-stage1-architecture-workflow`: `outer-package-wiremap-stage1-adoptions` over `custom-non-json-wiremap-dsl`, `in-core-filesystem-anchors`, `one-hop-or-anchor-only-checks`: "Implement all six gated Stage-1 Wiremap adoptions strictly outside @lionlang/core: symlink-safe repo/read and opt-in CLI anchor/Reflexion verifier, Markdown PR reports on lion diff, canonical lion fmt, recursive lion skill install plus lion-arch skill and Claude Code/Codex plugin packaging, offline artifacts with zero-server deflate-raw fragment sharing, and zero-movement diff plus clustered layout in @lionlang/ui ui/graph." (`wiremap-stage1.json`)
+
+<a id="wiremap-stage1"></a>
+
+### Wiremap Stage-1 architecture-as-code, PR diffs, skill packaging, and UI graph upgrades
+
+Recorded 2026-12-04 in `history/notes/wiremap-stage1.json`.
+
+**Context.** The wiremap deep research run (research/runs/wiremap/report.md) proved Lion's Datalog engine strictly subsumes Wiremap's 1-hop rules while exposing two host bugs (symlink escape in repo/read and 25 of 27 dropped runtime files in lion skill install) plus six high-leverage outer-package improvements across CLI anchor verification, Markdown PR diffs, canonical JSON formatting, skill/plugin packaging, offline #deflate-raw share links, and clustered zero-movement graph diffs.
+
+**Decision.** Implement all six gated Stage-1 Wiremap adoptions strictly outside @lionlang/core: symlink-safe repo/read and opt-in CLI anchor/Reflexion verifier, Markdown PR reports on lion diff, canonical lion fmt, recursive lion skill install plus lion-arch skill and Claude Code/Codex plugin packaging, offline artifacts with zero-server deflate-raw fragment sharing, and zero-movement diff plus clustered layout in @lionlang/ui ui/graph. Specifically: packages/history/src/repo.ts rejects symlink escapes with lstatSync and realpathSync segment checks, exact directory-entry case matching, and model-directory self-reference denial. lion anchor check verifies verbatim code-snippet anchors symlink-safely with git-root monorepo paths, credential scrubbing, and opt-in two-sided Reflexion divergence detection. lion diff supports deterministic Markdown PR change reports (--format markdown), git-ref base comparison (--git-base), anchor-churn separation, and derived-conclusion impact summaries. lion fmt canonically formats pure declarative Lion models with deterministic fact/rule sorting and supports separated model.json and evidence.json workflows. lion skill install recursively copies all runtime skill files (SKILL.md, scripts, assets, references), ships skills/lion-arch with conventions.md and team-owned invariant immutability, and packages .claude-plugin marketplace manifests. @lionlang/ui removes external Google Fonts from standalone HTML artifacts and adds zero-server deflate-raw base64url URL-fragment sharing (--link) with strict allowlist validation and a compact static graph viewer. @lionlang/ui ui/graph adds zero-movement union(base, head) diff scrubbing, rule-violation edge badges, nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization via specs/ui/graph-layout-kernel.lion.json.
+
+**Consequences.** Zero changes to @lionlang/core; closes two empirical host bugs (symlink escape in packages/history/src/repo.ts and dropped runtime files in lion skill install) and flips all 16 live capability probes in research/probes/capabilities/wiremap.json to true.
+
+**Alternatives considered.**
+
+- Adopt Wiremap's bespoke plaintext model.txt and evidence.txt DSL. Conflicts with Lion's core guarantee that every program is valid JSON.
+- Add filesystem anchor reading directly inside @lionlang/core. Conflicts with Lion's core guarantee that @lionlang/core evaluates entirely in memory.
+- Restrict architecture checking to 1-hop rules or 1-sided anchor checks without Reflexion. Breaks composability with Lion's transitive Datalog, graph/cycles, graph/dominators, assuming counterfactuals, and allows 0% recall on unmodeled rogue edges.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wiremap-stage1-architecture-workflow`: `outer-package-wiremap-stage1-adoptions`. "Implement all six gated Stage-1 Wiremap adoptions strictly outside @lionlang/core: symlink-safe repo/read and opt-in CLI anchor/Reflexion verifier, Markdown PR reports on lion diff, canonical lion fmt, recursive lion skill install plus lion-arch skill and Claude Code/Codex plugin packaging, offline artifacts with zero-server deflate-raw fragment sharing, and zero-movement diff plus clustered layout in @lionlang/ui ui/graph."
+- Holds when Lion is run: rule `repo-read-no-symlink-escape` holds. "packages/history/src/repo.ts rejects symlink escapes with lstatSync and realpathSync segment checks, exact directory-entry case matching, and model-directory self-reference denial."
+- Holds when Lion is run: `repo-read-symlink-safe` is `enforced`. "packages/history/src/repo.ts rejects symlink escapes with lstatSync and realpathSync segment checks, exact directory-entry case matching, and model-directory self-reference denial."
+- Holds when Lion is run: `cli-anchor-and-reflexion-check` is `supported`. "lion anchor check verifies verbatim code-snippet anchors symlink-safely with git-root monorepo paths, credential scrubbing, and opt-in two-sided Reflexion divergence detection."
+- Holds when Lion is run: `cli-diff-markdown-pr-report` is `supported`. "lion diff supports deterministic Markdown PR change reports (--format markdown), git-ref base comparison (--git-base), anchor-churn separation, and derived-conclusion impact summaries."
+- Holds when Lion is run: `cli-canonical-fmt` is `supported`. "lion fmt canonically formats pure declarative Lion models with deterministic fact/rule sorting and supports separated model.json and evidence.json workflows."
+- Holds when Lion is run: `cli-recursive-skills-and-plugin` is `supported`. "lion skill install recursively copies all runtime skill files (SKILL.md, scripts, assets, references), ships skills/lion-arch with conventions.md and team-owned invariant immutability, and packages .claude-plugin marketplace manifests."
+- Holds when Lion is run: `ui-offline-artifact-and-fragment-link` is `supported`. "@lionlang/ui removes external Google Fonts from standalone HTML artifacts and adds zero-server deflate-raw base64url URL-fragment sharing (--link) with strict allowlist validation and a compact static graph viewer."
+- Holds when Lion is run: `ui-graph-diff-and-clustered-layout` is `supported`. "@lionlang/ui ui/graph adds zero-movement union(base, head) diff scrubbing, rule-violation edge badges, nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization via specs/ui/graph-layout-kernel.lion.json."

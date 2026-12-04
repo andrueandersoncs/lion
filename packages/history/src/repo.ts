@@ -16,8 +16,15 @@
  * ask for it, so every probe is told the same.
  */
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import {
+  existsSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { logicError } from "@lionlang/core/errors/evaluation";
 import { overEffect } from "@lionlang/core/modules/lib/shared";
 import { Effect, Schema } from "effect";
@@ -62,11 +69,143 @@ export interface Ran {
   readonly output: string;
 }
 
+/** Options controlling strict path, symlink, case, and self-reference containment. */
+export interface RepoSafeReadOptions {
+  /** Directory prefixes (relative to repo root) forbidden from being read (anti-self-reference). */
+  readonly denyPrefixes?: readonly string[] | undefined;
+  /** Enforce exact directory-entry filename case even on case-insensitive filesystems. */
+  readonly exactCase?: boolean | undefined;
+  /** Reject any symbolic link segment, even intra-repo symlinks (Wiremap anchor discipline). */
+  readonly rejectSymlinks?: boolean | undefined;
+}
+
+const isWithinRoot = (rootReal: string, candidateReal: string): boolean => {
+  const rel = relative(rootReal, candidateReal);
+  return rel === "" || !(rel.startsWith("..") || isAbsolute(rel));
+};
+
 /** The path inside the repository, or nothing when it leads out of it. */
 const inside = (repository: string, path: string) => {
+  if (path.includes("\\")) {
+    return undefined;
+  }
   const full = resolve(repository, path);
   const from = relative(repository, full);
   return from.startsWith("..") || isAbsolute(from) ? undefined : full;
+};
+
+const EDGE_SLASHES_RE = /^\/+|\/+$/g;
+
+const walkRepoSegments = (
+  repository: string,
+  relPath: string,
+  walkParts: readonly string[],
+  options: RepoSafeReadOptions
+): string | undefined => {
+  let cur = repository;
+  for (const part of walkParts) {
+    if (
+      options.exactCase &&
+      existsSync(cur) &&
+      !readdirSync(cur).includes(part)
+    ) {
+      return `the repository has no file "${relPath}" (case mismatch).`;
+    }
+    cur = join(cur, part);
+    if (!existsSync(cur)) {
+      return `the repository has no file "${relPath}".`;
+    }
+    if (options.rejectSymlinks && lstatSync(cur).isSymbolicLink()) {
+      return `"${relPath}" traverses a symbolic link.`;
+    }
+  }
+  return undefined;
+};
+
+const checkDeniedRepoPrefix = (
+  relPath: string,
+  realRelPosix: string,
+  denied: readonly string[]
+): string | undefined => {
+  for (const prefix of denied) {
+    const cleanPrefix = prefix.replace(EDGE_SLASHES_RE, "");
+    if (
+      cleanPrefix.length > 0 &&
+      (realRelPosix === cleanPrefix ||
+        realRelPosix.startsWith(`${cleanPrefix}/`))
+    ) {
+      return `"${relPath}" is inside denied directory "${cleanPrefix}/".`;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * Validates and resolves `relPath` inside `repository`:
+ * - Rejects `..`, backslashes, empty segments, and paths outside `repository`.
+ * - Resolves `realpathSync` and verifies containment inside `realpathSync(repository)`
+ *   so symlinks can NEVER escape outside the repository root.
+ * - Optionally rejects all symbolic link segments (`lstatSync`), verifies exact
+ *   directory-entry casing, and blocks `denyPrefixes` (anti-self-reference).
+ */
+export const resolveRepoPathSafe = (
+  repository: string,
+  relPath: string,
+  options: RepoSafeReadOptions = {}
+):
+  | { readonly ok: true; readonly fullPath: string }
+  | { readonly ok: false; readonly reason: string } => {
+  if (relPath.includes("\\")) {
+    return { ok: false, reason: `"${relPath}" must use / as its separator.` };
+  }
+  const full = inside(repository, relPath);
+  if (full === undefined) {
+    return { ok: false, reason: `"${relPath}" is outside the repository.` };
+  }
+  const repoReal = existsSync(repository)
+    ? realpathSync(repository)
+    : resolve(repository);
+  const relFromRepo = relative(repository, full);
+  const walkParts = relFromRepo.length === 0 ? [] : relFromRepo.split(sep);
+  const walkErr = walkRepoSegments(repository, relPath, walkParts, options);
+  if (walkErr !== undefined) {
+    return { ok: false, reason: walkErr };
+  }
+  const targetReal = realpathSync(full);
+  if (!isWithinRoot(repoReal, targetReal)) {
+    return {
+      ok: false,
+      reason: `"${relPath}" resolves outside the repository via symbolic link.`,
+    };
+  }
+  const realRelPosix = relative(repoReal, targetReal).replaceAll("\\", "/");
+  const denyErr = checkDeniedRepoPrefix(
+    relPath,
+    realRelPosix,
+    options.denyPrefixes ?? []
+  );
+  if (denyErr !== undefined) {
+    return { ok: false, reason: denyErr };
+  }
+  if (!statSync(full).isFile()) {
+    return { ok: false, reason: `"${relPath}" is not a regular file.` };
+  }
+  return { fullPath: full, ok: true };
+};
+
+/** Synchronously reads a regular file inside `repository` with symlink, case, and deny-prefix checks. */
+export const readRepoFileSafe = (
+  repository: string,
+  relPath: string,
+  options: RepoSafeReadOptions = {}
+):
+  | { readonly ok: true; readonly text: string }
+  | { readonly ok: false; readonly reason: string } => {
+  const resolved = resolveRepoPathSafe(repository, relPath, options);
+  if (!resolved.ok) {
+    return resolved;
+  }
+  return { ok: true, text: readFileSync(resolved.fullPath, "utf8") };
 };
 
 /** Folders no probe looks into: git's own, agent worktrees, and installed packages. */
@@ -414,7 +553,11 @@ const filesAt = (repository: string, full: string): string[] => {
   if (!existsSync(full)) {
     return [];
   }
-  if (statSync(full).isFile()) {
+  const st = lstatSync(full);
+  if (st.isSymbolicLink()) {
+    return [];
+  }
+  if (st.isFile()) {
     return [relative(repository, full)];
   }
   return readdirSync(full, { withFileTypes: true })
@@ -431,14 +574,11 @@ const filesAt = (repository: string, full: string): string[] => {
 };
 
 const readText = (repository: string, name: string, path: string) => {
-  const full = inside(repository, path);
-  if (full === undefined) {
-    return logicError(`${name}: "${path}" is outside the repository.`);
+  const safe = readRepoFileSafe(repository, path);
+  if (!safe.ok) {
+    return logicError(`${name}: ${safe.reason}`);
   }
-  if (!(existsSync(full) && statSync(full).isFile())) {
-    return logicError(`${name}: the repository has no file "${path}".`);
-  }
-  return Effect.succeed(readFileSync(full, "utf8"));
+  return Effect.succeed(safe.text);
 };
 
 const spawnDeclaredCommand = (

@@ -6,7 +6,10 @@
 //   bun run artifacts --check    fail when any generated file is out of date
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
+import {
+  buildHostedFragmentViewerHtml,
+  buildPublicArtifactHtml,
+} from "@lionlang/ui/artifact";
 import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
@@ -727,6 +730,13 @@ const outputs: { readonly content: string; readonly path: string }[] = [
       },
     }),
     path: join(DOCS_DIR, "research.html"),
+  },
+  {
+    content: buildHostedFragmentViewerHtml({
+      theme: "dark",
+      title: "Lion Zero-Server Architecture Viewer",
+    }),
+    path: join(DOCS_DIR, "view.html"),
   },
 ];
 

@@ -1,0 +1,192 @@
+{
+  "module": "ui-graph-layout-kernel",
+  "target": "packages/ui/src/graph-layout-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for zero-movement Before/After graph diff scrubbing, external-node bundling threshold, and SVG strokeDashoffset edge draw-in.",
+  "constants": [
+    {
+      "name": "EXTERNAL_BUNDLE_THRESHOLD",
+      "export": true,
+      "type": "number",
+      "value": 3
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampDiffProgress",
+      "export": true,
+      "doc": "Clamps diff scrubber progress into the inclusive unit interval [0, 1].",
+      "params": [["progress", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "progress", 0], 0],
+        [["number/greaterThan", "progress", 1], 1],
+        ["else", "progress"]
+      ]
+    },
+    {
+      "name": "shouldBundleExternalCount",
+      "export": true,
+      "doc": "Returns true iff count of identically connected external leaf nodes meets a valid bundling threshold (>= 2).",
+      "params": [
+        ["count", "number"],
+        ["threshold", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "threshold", 2],
+        ["number/greaterThanOrEqualTo", "count", "threshold"]
+      ]
+    },
+    {
+      "name": "diffNodeOpacity",
+      "export": true,
+      "doc": "Computes deterministic node opacity at scrubber progress t in [0, 1] without moving layout positions.",
+      "params": [
+        ["ch", "string"],
+        ["progress", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "t", ["clampDiffProgress", "progress"]],
+        [
+          "cond",
+          [["value/equals?", "ch", "add"], "t"],
+          [["value/equals?", "ch", "del"], ["number/subtract", 1, "t"]],
+          ["else", 1]
+        ]
+      ]
+    },
+    {
+      "name": "diffEdgeStrokeDashoffset",
+      "export": true,
+      "doc": "Computes SVG strokeDashoffset for smooth draw-in of added edges during Before->After scrubbing.",
+      "params": [
+        ["ch", "string"],
+        ["pathLength", "number"],
+        ["progress", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "t", ["clampDiffProgress", "progress"]],
+        [
+          "cond",
+          [
+            ["and", ["value/equals?", "ch", "add"], ["number/greaterThan", "pathLength", 0]],
+            ["number/multiply", "pathLength", ["number/subtract", 1, "t"]]
+          ],
+          ["else", 0]
+        ]
+      ]
+    },
+    {
+      "name": "diffChangeRank",
+      "export": true,
+      "doc": "Returns deterministic ordering rank for diff status words.",
+      "params": [["ch", "string"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["value/equals?", "ch", "same"], 0],
+        [["value/equals?", "ch", "mod"], 1],
+        [["value/equals?", "ch", "add"], 2],
+        [["value/equals?", "ch", "del"], 3],
+        ["else", 4]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampDiffProgress always returns a value inside [0, 1]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?p", "value/number?"]],
+          [
+            "or",
+            ["number/lessThan", ["clampDiffProgress", "?p"], 0],
+            ["number/greaterThan", ["clampDiffProgress", "?p"], 1]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldBundleExternalCount is true whenever threshold >= 2 and count >= threshold",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?c", "value/integer?"], ["?th", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?th", 2],
+            ["number/greaterThanOrEqualTo", "?c", "?th"],
+            ["=", ["shouldBundleExternalCount", "?c", "?th"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldBundleExternalCount is false whenever count < threshold",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?c", "value/integer?"], ["?th", "value/integer?"]],
+          [
+            "and",
+            ["number/lessThan", "?c", "?th"],
+            ["=", ["shouldBundleExternalCount", "?c", "?th"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "diffNodeOpacity matches Before/After endpoints for add, del, and same",
+      "goal": [
+        "and",
+        ["=", ["diffNodeOpacity", "add", 0], 0],
+        ["=", ["diffNodeOpacity", "add", 1], 1],
+        ["=", ["diffNodeOpacity", "del", 0], 1],
+        ["=", ["diffNodeOpacity", "del", 1], 0],
+        ["=", ["diffNodeOpacity", "same", 0], 1],
+        ["=", ["diffNodeOpacity", "same", 1], 1]
+      ]
+    },
+    {
+      "name": "diffNodeOpacity for unchanged ('same') nodes is strictly 1 across all progress values",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?p", "value/number?"]],
+          ["not", ["=", ["diffNodeOpacity", "same", "?p"], 1]]
+        ]
+      ]
+    },
+    {
+      "name": "diffEdgeStrokeDashoffset is zero at After (progress = 1) and for unchanged edges",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?len", "value/number?"]],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?len", 0],
+            [
+              "or",
+              ["not", ["=", ["diffEdgeStrokeDashoffset", "add", "?len", 1], 0]],
+              ["not", ["=", ["diffEdgeStrokeDashoffset", "same", "?len", 0], 0]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

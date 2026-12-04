@@ -8,6 +8,13 @@
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (`lockfile-workspace-version-sync-policy` is `enforced`)
 - Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (`release-automation-cli` is `supported`)
+- lion anchor check verifies verbatim code-snippet anchors symlink-safely with git-root monorepo paths, credential scrubbing, and opt-in two-sided Reflexion divergence detection. (`cli-anchor-and-reflexion-check` is `supported`)
+- lion fmt canonically formats pure declarative Lion models with deterministic fact/rule sorting and supports separated model.json and evidence.json workflows. (`cli-canonical-fmt` is `supported`)
+- lion diff supports deterministic Markdown PR change reports (--format markdown), git-ref base comparison (--git-base), anchor-churn separation, and derived-conclusion impact summaries. (`cli-diff-markdown-pr-report` is `supported`)
+- lion skill install recursively copies all runtime skill files (SKILL.md, scripts, assets, references), ships skills/lion-arch with conventions.md and team-owned invariant immutability, and packages .claude-plugin marketplace manifests. (`cli-recursive-skills-and-plugin` is `supported`)
+- packages/history/src/repo.ts rejects symlink escapes with lstatSync and realpathSync segment checks, exact directory-entry case matching, and model-directory self-reference denial. (`repo-read-symlink-safe` is `enforced`)
+- @lionlang/ui ui/graph adds zero-movement union(base, head) diff scrubbing, rule-violation edge badges, nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization via specs/ui/graph-layout-kernel.lion.json. (`ui-graph-diff-and-clustered-layout` is `supported`)
+- @lionlang/ui removes external Google Fonts from standalone HTML artifacts and adds zero-server deflate-raw base64url URL-fragment sharing (--link) with strict allowlist validation and a compact static graph viewer. (`ui-offline-artifact-and-fragment-link` is `supported`)
 
 ### Documentation
 
@@ -16,11 +23,13 @@
 ### Decided
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling. (`release-automation-and-lockfile-version-policy-design`: `modular-lockfile-version-policy-and-spec-extracted-release-cli` over `manual-release-checklist`, `monolithic-policy-edit`)
+- Implement all six gated Stage-1 Wiremap adoptions strictly outside @lionlang/core: symlink-safe repo/read and opt-in CLI anchor/Reflexion verifier, Markdown PR reports on lion diff, canonical lion fmt, recursive lion skill install plus lion-arch skill and Claude Code/Codex plugin packaging, offline artifacts with zero-server deflate-raw fragment sharing, and zero-movement diff plus clustered layout in @lionlang/ui ui/graph. (`wiremap-stage1-architecture-workflow`: `outer-package-wiremap-stage1-adoptions` over `custom-non-json-wiremap-dsl`, `in-core-filesystem-anchors`, `one-hop-or-anchor-only-checks`)
 
 ### Rules
 
 - Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. (rule `lockfile-workspace-version-must-match-package-json`)
 - Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). (rule `release-cli-verifies-tarballs-and-topological-waves`)
+- packages/history/src/repo.ts rejects symlink escapes with lstatSync and realpathSync segment checks, exact directory-entry case matching, and model-directory self-reference denial. (rule `repo-read-no-symlink-escape`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

@@ -51,6 +51,9 @@
       // BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
       "!packages/agent/src/runtime-kernel.ts",
       "!packages/cli/src/admission-kernel.ts",
+      "!packages/cli/src/arch-commands.ts",
+      "!packages/cli/src/arch-kernel.ts",
+      "!packages/cli/src/arch-ops.ts",
       "!packages/cli/src/ast-transform-ops.ts",
       "!packages/cli/src/ossie-kernel.ts",
       "!packages/cli/src/ossie.ts",
@@ -297,6 +300,8 @@
       "!packages/ui/src/circuit-scene.ts",
       "!packages/ui/src/craft-rules.ts",
       "!packages/ui/src/dom.ts",
+      "!packages/ui/src/graph-layout-kernel.ts",
+      "!packages/ui/src/graph-layout-ops.ts",
       "!packages/ui/src/lower-proof.ts",
       "!packages/ui/src/lower-ui.ts",
       "!packages/ui/src/oracle-physics-kernel.ts",
@@ -313,6 +318,7 @@
       "!docs/docs.html",
       "!docs/playground.html",
       "!docs/research.html",
+      "!docs/view.html",
       "!docs/artifacts",
       // Written by the model of Lion's development from history/outputs.json.
       "!docs/changelog.html",

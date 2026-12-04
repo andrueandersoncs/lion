@@ -9,6 +9,18 @@
       "target": "packages/cli/src/admission-kernel.ts"
     },
     {
+      "spec": "specs/cli/arch-commands.lion.json",
+      "target": "packages/cli/src/arch-commands.ts"
+    },
+    {
+      "spec": "specs/cli/arch-kernel.lion.json",
+      "target": "packages/cli/src/arch-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/arch-ops.lion.json",
+      "target": "packages/cli/src/arch-ops.ts"
+    },
+    {
       "spec": "specs/cli/ast-transform-ops.lion.json",
       "target": "packages/cli/src/ast-transform-ops.ts"
     },
@@ -993,6 +1005,14 @@
       "target": "packages/ui/src/dom.ts"
     },
     {
+      "spec": "specs/ui/graph-layout-kernel.lion.json",
+      "target": "packages/ui/src/graph-layout-kernel.ts"
+    },
+    {
+      "spec": "specs/ui/graph-layout-ops.lion.json",
+      "target": "packages/ui/src/graph-layout-ops.ts"
+    },
+    {
       "spec": "specs/ui/lower-proof.lion.json",
       "target": "packages/ui/src/lower-proof.ts"
     },
@@ -1028,6 +1048,9 @@
   "targets": [
     "packages/agent/src/runtime-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
+    "packages/cli/src/arch-commands.ts",
+    "packages/cli/src/arch-kernel.ts",
+    "packages/cli/src/arch-ops.ts",
     "packages/cli/src/ast-transform-ops.ts",
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
@@ -1274,6 +1297,8 @@
     "packages/ui/src/circuit-scene.ts",
     "packages/ui/src/craft-rules.ts",
     "packages/ui/src/dom.ts",
+    "packages/ui/src/graph-layout-kernel.ts",
+    "packages/ui/src/graph-layout-ops.ts",
     "packages/ui/src/lower-proof.ts",
     "packages/ui/src/lower-ui.ts",
     "packages/ui/src/oracle-physics-kernel.ts",

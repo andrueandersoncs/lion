@@ -1,0 +1,210 @@
+{
+  "module": "cli-arch-kernel",
+  "target": "packages/cli/src/arch-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified pure architecture-as-code, Reflexion classification, snippet-cap, share-link budget/allowlist, and canonical-formatting safety kernel for @lionlang/cli.",
+  "constants": [
+    {
+      "name": "SHARE_LINK_FORMAT",
+      "export": true,
+      "type": "number",
+      "doc": "Current zero-server deflate-raw fragment payload schema version.",
+      "value": 1
+    },
+    {
+      "name": "SHARE_LINK_MAX_BYTES",
+      "export": true,
+      "type": "number",
+      "doc": "Safe URL-fragment byte budget (16 KiB) above which CLI falls back to --out <file>.html.",
+      "value": 16384
+    },
+    {
+      "name": "SNIPPET_MAX_CHARS",
+      "export": true,
+      "type": "number",
+      "doc": "Maximum verbatim snippet excerpt length rendered into PR Markdown reports.",
+      "value": 120
+    }
+  ],
+  "functions": [
+    {
+      "name": "exceedsShareUrlBudget",
+      "doc": "Returns true iff the base64url-encoded fragment payload exceeds the 16 KiB safe URL budget.",
+      "params": [["encodedBytes", "number"]],
+      "returns": "boolean",
+      "body": ["number/greaterThan", "encodedBytes", "SHARE_LINK_MAX_BYTES"]
+    },
+    {
+      "name": "isShareableFormatVersion",
+      "doc": "Returns true iff a decoded zero-server fragment payload matches the supported format version.",
+      "params": [["version", "number"]],
+      "returns": "boolean",
+      "body": ["=", "version", "SHARE_LINK_FORMAT"]
+    },
+    {
+      "name": "isDeclarativeCommutativeHead",
+      "doc": "Returns true iff a Lion form head is purely declarative and safe for canonical deterministic sorting in lion fmt (never reorders imperative define/set!/begin forms).",
+      "params": [["head", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "head", "fact"],
+        ["=", "head", "relation"],
+        ["=", "head", "rule"],
+        ["=", "head", "schema"],
+        ["=", "head", "invariant"]
+      ]
+    },
+    {
+      "name": "classifyReflexionEdgeStatus",
+      "doc": "Classifies an architectural edge under Murphy-Notkin-Sullivan Software Reflexion Models: convergent (modeled + in code), divergent (in code only — unmodeled rogue edge), absent (modeled only), or none.",
+      "params": [
+        ["inModel", "boolean"],
+        ["inStaticCode", "boolean"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["and", "inModel", "inStaticCode"], "convergent"],
+        [["and", ["boolean/not", "inModel"], "inStaticCode"], "divergent"],
+        [["and", "inModel", ["boolean/not", "inStaticCode"]], "absent"],
+        ["else", "none"]
+      ]
+    },
+    {
+      "name": "isValidShareWord",
+      "doc": "Allowlist validator for enum fields (kind, presence, ch) in untrusted decoded zero-server URL-fragment payloads.",
+      "params": [
+        ["field", "string"],
+        ["value", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          ["=", "field", "kind"],
+          [
+            "or",
+            ["=", "value", "actor"],
+            ["=", "value", "service"],
+            ["=", "value", "job"],
+            ["=", "value", "store"],
+            ["=", "value", "channel"],
+            ["=", "value", "queue"],
+            ["=", "value", "external"],
+            ["=", "value", "library"],
+            ["=", "value", "ui"],
+            ["=", "value", "module"],
+            ["=", "value", "package"],
+            ["=", "value", "call"],
+            ["=", "value", "read"],
+            ["=", "value", "write"],
+            ["=", "value", "publish"],
+            ["=", "value", "consume"],
+            ["=", "value", "import"],
+            ["=", "value", "via"]
+          ]
+        ],
+        [
+          ["=", "field", "presence"],
+          [
+            "or",
+            ["=", "value", "built"],
+            ["=", "value", "observed"],
+            ["=", "value", "outside"],
+            ["=", "value", "planned"],
+            ["=", "value", "removed"]
+          ]
+        ],
+        [
+          ["=", "field", "ch"],
+          [
+            "or",
+            ["=", "value", "add"],
+            ["=", "value", "del"],
+            ["=", "value", "mod"],
+            ["=", "value", "same"]
+          ]
+        ],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "effectiveSnippetCap",
+      "doc": "Computes a safe positive snippet cap bounded to at least 20 characters and at most SNIPPET_MAX_CHARS when requested is non-positive.",
+      "params": [["requested", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "requested", 0], "SNIPPET_MAX_CHARS"],
+        [["number/lessThan", "requested", 20], 20],
+        ["else", "requested"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "classifyReflexionEdgeStatus detects every unmodeled static edge as divergent and every modeled static edge as convergent",
+      "goal": [
+        "and",
+        ["=", ["classifyReflexionEdgeStatus", true, true], "convergent"],
+        ["=", ["classifyReflexionEdgeStatus", false, true], "divergent"],
+        ["=", ["classifyReflexionEdgeStatus", true, false], "absent"],
+        ["=", ["classifyReflexionEdgeStatus", false, false], "none"]
+      ]
+    },
+    {
+      "name": "isDeclarativeCommutativeHead never marks imperative forms (define, set!, begin, let) as reorderable",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?h"],
+          [
+            "and",
+            ["in", "?h", ["quote", ["define", "set!", "begin", "let", "console/log", "cond"]]],
+            ["=", ["isDeclarativeCommutativeHead", "?h"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "exceedsShareUrlBudget strictly enforces the 16384-byte URL fragment ceiling",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?n", "value/integer?"]],
+          [
+            "and",
+            ["number/greaterThan", "?n", 16384],
+            ["=", ["exceedsShareUrlBudget", "?n"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidShareWord accepts canonical node/edge/change words and rejects XSS or arbitrary strings",
+      "goal": [
+        "and",
+        ["=", ["isValidShareWord", "kind", "service"], true],
+        ["=", ["isValidShareWord", "presence", "planned"], true],
+        ["=", ["isValidShareWord", "ch", "add"], true],
+        ["=", ["isValidShareWord", "kind", "<script>"], false],
+        ["=", ["isValidShareWord", "ch", "javascript:alert(1)"], false],
+        ["=", ["isValidShareWord", "unknown", "service"], false]
+      ]
+    },
+    {
+      "name": "effectiveSnippetCap is always at least 20 for every integer input",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [["?r", "value/integer?"]],
+          ["number/lessThan", ["effectiveSnippetCap", "?r"], 20]
+        ]
+      ]
+    }
+  ]
+}

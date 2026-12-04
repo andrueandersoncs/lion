@@ -31,10 +31,16 @@ import {
   valueKey,
 } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
-import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 
+import {
+  buildAnchorCommand,
+  buildArtifactCommand,
+  buildFmtCommand,
+  formatDiffCliOutput,
+  loadGitBaseText,
+} from "./arch-commands.ts";
 import {
   checkCertificateFile,
   checkedEdit,
@@ -1012,6 +1018,20 @@ const diffCommand = Command.make(
     derived: derivedFlag,
     bind: bindFlag,
     bindFile: bindFileFlag,
+    format: Flag.String("format").pipe(
+      Flag.withDescription("json or markdown"),
+      Flag.withDefault("json")
+    ),
+    gitBase: Flag.String("git-base").pipe(
+      Flag.withDescription("Git base ref for PR diff"),
+      Flag.optional
+    ),
+    evidenceBefore: Flag.String("evidence-before").pipe(Flag.optional),
+    evidenceAfter: Flag.String("evidence-after").pipe(Flag.optional),
+    link: Flag.Boolean("link").pipe(Flag.withDefault(false)),
+    viewerUrl: Flag.String("viewer-url").pipe(
+      Flag.withDefault("https://lionlang.org/view.html")
+    ),
   },
   Effect.fn(
     function* ({
@@ -1022,8 +1042,15 @@ const diffCommand = Command.make(
       derived,
       bind,
       bindFile,
+      format,
+      gitBase,
+      evidenceBefore,
+      evidenceAfter,
+      link,
+      viewerUrl,
     }) {
       const afterPath = Option.getOrUndefined(afterOption);
+      const gitRef = Option.getOrUndefined(gitBase);
       const hasPreview = applyFiles.length > 0 || Option.isSome(inline);
       if (afterPath !== undefined && hasPreview) {
         return yield* Effect.fail(
@@ -1032,16 +1059,26 @@ const diffCommand = Command.make(
           )
         );
       }
-      if (afterPath === undefined && !hasPreview) {
+      if (afterPath === undefined && !hasPreview && gitRef === undefined) {
         return yield* Effect.fail(
           new Error(
-            "Give a second database file to compare against, or pass --apply <file> or --eval '<json>' to preview changes."
+            "Give a second database file, --git-base <ref>, or --apply/--eval."
           )
         );
       }
-      const beforeStore = yield* loadExistingDatabase(beforePath);
+      let beforeStore: LogicDatabase;
       let afterStore: LogicDatabase;
-      if (afterPath === undefined) {
+      if (gitRef !== undefined) {
+        afterStore = yield* loadExistingDatabase(beforePath);
+        const baseText = loadGitBaseText(process.cwd(), gitRef, beforePath);
+        beforeStore =
+          baseText === undefined
+            ? new LogicDatabase()
+            : yield* readJson(baseText).pipe(
+                Effect.flatMap((saved) => loadDatabase(saved, stdlib))
+              );
+      } else if (afterPath === undefined) {
+        beforeStore = yield* loadExistingDatabase(beforePath);
         afterStore = yield* loadExistingDatabase(beforePath);
         const bindings = yield* readBindings(bind, bindFile);
         const sources = yield* readProgramSources(applyFiles, inline);
@@ -1060,16 +1097,34 @@ const diffCommand = Command.make(
           );
         }
       } else {
+        beforeStore = yield* loadExistingDatabase(beforePath);
         afterStore = yield* loadExistingDatabase(afterPath);
       }
       const diff = yield* diffDatabases(beforeStore, afterStore, { derived });
-      yield* Console.log(yield* writeJson(diff, 2));
+      const rendered = formatDiffCliOutput(
+        diff as unknown as Record<string, unknown>,
+        {
+          afterEvidencePath: Option.getOrUndefined(evidenceAfter),
+          baseLabel: gitRef ?? beforePath,
+          beforeEvidencePath: Option.getOrUndefined(evidenceBefore),
+          format,
+          gitBase: gitRef,
+          headLabel: afterPath ?? beforePath,
+          link,
+          lionVersion: VERSION,
+          viewerUrl,
+        }
+      );
+      if (rendered.warning !== undefined) {
+        yield* Console.error(rendered.warning);
+      }
+      yield* Console.log(rendered.output);
     },
     Effect.mapError((cause) => new CliError.UserError({ cause }))
   )
 ).pipe(
   Command.withDescription(
-    "Compute the semantic diff between two Lion databases (or preview the impact of --apply/--eval steps in memory), including derived conclusions with --derived"
+    "Compute the semantic diff between two Lion databases (or --git-base / --apply / --eval), as json or markdown with --derived and --link"
   )
 );
 
@@ -1695,121 +1750,11 @@ const artifactStylesFile = new URL(
   import.meta.url
 );
 
-const artifactOutFlag = Flag.String("out").pipe(
-  Flag.withAlias("o"),
-  Flag.withDescription("Write the generated HTML artifact to this file path"),
-  Flag.optional
-);
-
-const artifactTitleFlag = Flag.String("title").pipe(
-  Flag.withDescription("HTML document title for the public artifact"),
-  Flag.withDefault("Lion Public Artifact")
-);
-
-const artifactDescriptionFlag = Flag.String("description").pipe(
-  Flag.withDescription("Short meta description for shared link previews"),
-  Flag.optional
-);
-
-const artifactThemeFlag = Flag.String("theme").pipe(
-  Flag.withDescription("Color theme preset: dark or light"),
-  Flag.withDefault("dark")
-);
-
-const artifactRuntimeSrcFlag = Flag.String("runtime-src").pipe(
-  Flag.withDescription(
-    "External URL for lion-artifact-runtime.js (omit to inline the full runtime for offline single-file HTML)"
-  ),
-  Flag.optional
-);
-
-const artifactCommand = Command.make(
-  "artifact",
-  {
-    description: artifactDescriptionFlag,
-    file,
-    out: artifactOutFlag,
-    runtimeSrc: artifactRuntimeSrcFlag,
-    theme: artifactThemeFlag,
-    title: artifactTitleFlag,
-  },
-  Effect.fn(
-    function* ({ description, file, out, runtimeSrc, theme, title }) {
-      const sourcePath = Option.getOrUndefined(file);
-      if (sourcePath === undefined) {
-        return yield* Effect.fail(
-          new CliError.UserError({
-            cause: new Error("Provide a Lion JSON program path or - for stdin"),
-          })
-        );
-      }
-      const rawJson = yield* Effect.tryPromise({
-        catch: (cause) => new CliError.UserError({ cause }),
-        try: () =>
-          sourcePath === "-"
-            ? new Response(process.stdin).text()
-            : readFile(sourcePath, "utf8"),
-      });
-      const parsed = yield* readJson(rawJson);
-      const css = yield* Effect.tryPromise({
-        catch: () =>
-          new CliError.UserError({
-            cause: new Error(
-              `Missing artifact styles at ${fileURLToPath(artifactStylesFile)}: run \`bun run --cwd packages/cli build\`.`
-            ),
-          }),
-        try: () => readFile(fileURLToPath(artifactStylesFile), "utf8"),
-      });
-      const extRuntime = Option.getOrUndefined(runtimeSrc);
-      const inlineRuntimeJs =
-        extRuntime === undefined
-          ? yield* Effect.tryPromise({
-              catch: () =>
-                new CliError.UserError({
-                  cause: new Error(
-                    `Missing artifact runtime at ${fileURLToPath(artifactRuntimeScript)}: run \`bun run --cwd packages/cli build\`.`
-                  ),
-                }),
-              try: () => readFile(fileURLToPath(artifactRuntimeScript), "utf8"),
-            })
-          : undefined;
-
-      const html = buildPublicArtifactHtml({
-        css,
-        ...(Option.isSome(description)
-          ? { description: description.value }
-          : {}),
-        ...(inlineRuntimeJs === undefined ? {} : { inlineRuntimeJs }),
-        program: parsed,
-        ...(extRuntime === undefined ? {} : { runtimeScriptUrl: extRuntime }),
-        theme: theme === "light" ? "light" : "dark",
-        title,
-      });
-
-      const outPath = Option.getOrUndefined(out);
-      if (outPath === undefined) {
-        yield* Console.log(html);
-        return;
-      }
-      yield* Effect.tryPromise({
-        catch: (cause) => new CliError.UserError({ cause }),
-        try: () => writeFile(outPath, html, "utf8"),
-      });
-      yield* Console.log(
-        JSON.stringify({ bytes: Buffer.byteLength(html, "utf8"), out: outPath })
-      );
-    },
-    Effect.mapError((cause) =>
-      cause instanceof CliError.UserError
-        ? cause
-        : new CliError.UserError({ cause })
-    )
-  )
-).pipe(
-  Command.withDescription(
-    "Export a Lion UI program as a standalone shareable public HTML artifact"
-  )
-);
+const artifactCommand = buildArtifactCommand({
+  runtimeScriptUrl: artifactRuntimeScript,
+  stylesFileUrl: artifactStylesFile,
+  version: VERSION,
+});
 
 const ingestManifestArg = Argument.String("manifest").pipe(
   Argument.withDescription(
@@ -2371,9 +2316,13 @@ const skillCommand = Command.make(
   })
 ).pipe(
   Command.withDescription(
-    "Install Lion's agent skills (lion-research, lion-reasoning) into coding-agent skill folders"
+    "Install Lion's agent skills (lion-research, lion-reasoning, lion-arch) into coding-agent skill folders"
   )
 );
+
+// Symlink-safe code-snippet anchor + two-sided reflexion verifier, and canonical formatter (supporting evidence.json)
+const anchorCommand = buildAnchorCommand();
+const fmtCommand = buildFmtCommand();
 
 export const command = evaluateCommand.pipe(
   Command.withSubcommands([
@@ -2381,6 +2330,8 @@ export const command = evaluateCommand.pipe(
     workerCommand,
     artifactCommand,
     uiCommand,
+    anchorCommand,
+    fmtCommand,
     checkCommand,
     viewCommand,
     holesCommand,
