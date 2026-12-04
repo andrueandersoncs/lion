@@ -977,33 +977,139 @@
                   ]
                 ],
                 [
-                  "return",
-                  {
-                    "distMtimeMs": [
-                      "cond",
+                  "define",
+                  "pkgRoot",
+                  [
+                    "join",
+                    "repoRoot",
+                    [
+                      "dirname",
                       [
-                        [
-                          "number/greaterThan",
-                          [
-                            ".",
-                            "dist",
-                            "count"
-                          ],
-                          0
-                        ],
+                        ".",
+                        "target",
+                        "srcDir"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "contentFresh",
+                  [
+                    "isPackageDistContentFresh",
+                    "pkgRoot"
+                  ]
+                ],
+                [
+                  "let",
+                  "distMtimeMs",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
                         [
                           ".",
                           "dist",
-                          "maxMtimeMs"
-                        ]
+                          "count"
+                        ],
+                        0
                       ],
                       [
-                        "else",
+                        ".",
+                        "dist",
+                        "maxMtimeMs"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "distMtimeMs",
                         [
                           "undefined"
                         ]
                       ]
                     ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "srcMtimeMs",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "if",
+                      [
+                        "=",
+                        "contentFresh",
+                        true
+                      ],
+                      [
+                        "set!",
+                        "distMtimeMs",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "max",
+                          "distMtimeMs",
+                          "srcMtimeMs"
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "=",
+                        "contentFresh",
+                        false
+                      ],
+                      [
+                        "set!",
+                        "distMtimeMs",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Math"
+                          ],
+                          "min",
+                          "distMtimeMs",
+                          [
+                            "number/subtract",
+                            "srcMtimeMs",
+                            1
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  {
+                    "distMtimeMs": "distMtimeMs",
                     "name": [
                       ".",
                       "target",
@@ -1074,6 +1180,12 @@
         "discoverDistBuiltPackageNames",
         "findStaleDistBuiltPackageNames",
         "scanDistTree"
+      ]
+    },
+    {
+      "from": "../../metrics/src/dist-hash.ts",
+      "names": [
+        "isPackageDistContentFresh"
       ]
     }
   ],

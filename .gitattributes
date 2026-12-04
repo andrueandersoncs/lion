@@ -1,6 +1,7 @@
 # Deterministic generated history, docs, and site outputs: resolved cleanly on
 # merge/rebase by the `lion-generated` merge driver (`bun run prepare`) and
 # regenerated automatically by `.husky/post-merge` and `.husky/post-rewrite`.
+# BEGIN LION-GENERATED-ARTIFACTS (managed by `bun run regen` from policy/generated-artifacts.json)
 CHANGELOG.md merge=lion-generated
 DECISIONS.md merge=lion-generated
 docs/changelog.html merge=lion-generated
@@ -21,6 +22,7 @@ docs/view.html merge=lion-generated
 docs/artifacts/*.html merge=lion-generated
 docs/lion-worker.js merge=lion-generated
 docs/lion-artifact-runtime.js merge=lion-generated
+# END LION-GENERATED-ARTIFACTS
 
 # Append-only hand-authored research run index: semantically 3-way union-merged
 # by run id in the `## Runs` Markdown table via `lion-generated` (concurrent
@@ -243,12 +245,14 @@ packages/history/src/plan-kernel.ts merge=lion-generated
 packages/history/src/probe-hints.ts merge=lion-generated
 packages/history/src/ts-closure.ts merge=lion-generated
 packages/metrics/affected.ts merge=lion-generated
+packages/metrics/git-hook-check.ts merge=lion-generated
 packages/metrics/jaz-eval.ts merge=lion-generated
 packages/metrics/merge-queue.ts merge=lion-generated
 packages/metrics/proc-eval.ts merge=lion-generated
 packages/metrics/project-prime.ts merge=lion-generated
 packages/metrics/quality.ts merge=lion-generated
 packages/metrics/queue.ts merge=lion-generated
+packages/metrics/regen.ts merge=lion-generated
 packages/metrics/release.ts merge=lion-generated
 packages/metrics/research-runner.ts merge=lion-generated
 packages/metrics/research-scout.ts merge=lion-generated
@@ -265,12 +269,15 @@ packages/metrics/src/cli-args-kernel.ts merge=lion-generated
 packages/metrics/src/codelet-credit-kernel.ts merge=lion-generated
 packages/metrics/src/codelet-credit.ts merge=lion-generated
 packages/metrics/src/compute-slots.ts merge=lion-generated
+packages/metrics/src/dist-hash.ts merge=lion-generated
 packages/metrics/src/doc-programs.ts merge=lion-generated
 packages/metrics/src/docs-model-merge.ts merge=lion-generated
 packages/metrics/src/eval-gates.ts merge=lion-generated
 packages/metrics/src/extract-bootstrap-kernel.ts merge=lion-generated
+packages/metrics/src/generated-artifacts-manifest.ts merge=lion-generated
 packages/metrics/src/generated-paths.ts merge=lion-generated
 packages/metrics/src/gepa-procedure.ts merge=lion-generated
+packages/metrics/src/git-hook-changeset.ts merge=lion-generated
 packages/metrics/src/git-spawn-env-kernel.ts merge=lion-generated
 packages/metrics/src/grid-cases.ts merge=lion-generated
 packages/metrics/src/grid.ts merge=lion-generated
@@ -295,6 +302,7 @@ packages/metrics/src/policy/cli-docs-parity.ts merge=lion-generated
 packages/metrics/src/policy/docs-model-merge-safety.ts merge=lion-generated
 packages/metrics/src/policy/dom-boundary-hygiene.ts merge=lion-generated
 packages/metrics/src/policy/extract-bootstrap-safety.ts merge=lion-generated
+packages/metrics/src/policy/generated-artifacts-sync.ts merge=lion-generated
 packages/metrics/src/policy/immutable-research-sources.ts merge=lion-generated
 packages/metrics/src/policy/living-arch-and-hook-hygiene.ts merge=lion-generated
 packages/metrics/src/policy/lockfile-workspace-version-sync.ts merge=lion-generated
@@ -361,6 +369,7 @@ packages/metrics/src/vocabulary.ts merge=lion-generated
 packages/metrics/src/work-queue.ts merge=lion-generated
 packages/metrics/src/worker-cli.ts merge=lion-generated
 packages/metrics/src/workloads.ts merge=lion-generated
+packages/metrics/stamp-dist.ts merge=lion-generated
 packages/metrics/worker.ts merge=lion-generated
 packages/repl/src/editor/document.ts merge=lion-generated
 packages/repl/src/editor/editor.worker.ts merge=lion-generated

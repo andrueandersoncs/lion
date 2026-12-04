@@ -1,22 +1,7 @@
 #!/bin/sh
 # Enforce that every `feat` commit touching core, specs, or CLI runtime code
-# includes a runnable documentation update in docs-model/.
+# includes a runnable documentation update in docs-model/ (amend-aware via
+# packages/metrics/git-hook-check.ts + .husky/prepare-commit-msg).
 set -e
 
-MSG_FILE="$1"
-FIRST_LINE=$(head -n 1 "$MSG_FILE")
-
-case "$FIRST_LINE" in
-  feat:*|feat!:*|feat\(*\):*|feat\(*\)!:*)
-    STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
-    TOUCHES_RUNTIME=$(printf '%s\n' "$STAGED" | grep -E '^(packages/(core|cli)/src/|specs/.*\.lion\.json$)' | grep -vE '(\.test\.ts|/tests/)' || true)
-    if [ -n "$TOUCHES_RUNTIME" ]; then
-      DOCS_FILES=$(printf '%s\n' "$STAGED" | grep -E '^docs-model/.*\.json$' || true)
-      if [ -z "$DOCS_FILES" ]; then
-        echo "✗ feat commit modifies runtime code or specs without updating Lion docs under docs-model/."
-        echo "  Update docs-model/, rebuild docs with \`bun run docs\`, and stage both."
-        exit 1
-      fi
-    fi
-    ;;
-esac
+bun run packages/metrics/git-hook-check.ts --commit-msg "$1"

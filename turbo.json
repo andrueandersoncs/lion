@@ -26,6 +26,8 @@
       "outputs": [
         "../../docs/lion-worker.js",
         "../../docs/lion-artifact-runtime.js",
+        "../../docs/blog.html",
+        "../../docs/blog/**",
         "../../docs/docs.html",
         "../../docs/llms.txt",
         "../../docs/llms-full.txt",
@@ -39,6 +41,14 @@
     },
     "typecheck": {
       "dependsOn": ["^typecheck", "^build"]
+    },
+    "@lionlang/metrics#typecheck": {
+      "dependsOn": [
+        "^typecheck",
+        "^build",
+        "@lionlang/ui#build",
+        "@lionlang/rex#build"
+      ]
     },
     "dev": {
       "persistent": true,
