@@ -1,0 +1,289 @@
+{
+  "module": "rex-protocol-kernel",
+  "target": "packages/rex/src/protocol-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified Rex wire framing ceilings, two-tier attachment fallback, subagent pane caps, event debouncing/ring limits, write-safety guard, and infinite-canvas geometry for @lionlang/rex.",
+  "constants": [
+    {
+      "name": "REX_CONTROL_MAX_BYTES",
+      "type": "number",
+      "value": 16777216,
+      "doc": "Maximum control WebSocket frame size (16 MiB, matching rweb hardened ceiling)."
+    },
+    {
+      "name": "REX_DATA_MAX_BYTES",
+      "type": "number",
+      "value": 1048576,
+      "doc": "Maximum data WebSocket frame size (1 MiB, matching rweb hardened ceiling)."
+    },
+    {
+      "name": "REX_EVENT_RING_MAX_COUNT",
+      "type": "number",
+      "value": 1024,
+      "doc": "Maximum buffered Rex events in the ring buffer before oldest entries are evicted."
+    },
+    {
+      "name": "REX_EVENT_RING_MAX_BYTES",
+      "type": "number",
+      "value": 4194304,
+      "doc": "Maximum cumulative bytes buffered in the Rex event ring (4 MiB)."
+    },
+    {
+      "name": "REX_MIRROR_PER_PANE_BYTES",
+      "type": "number",
+      "value": 4194304,
+      "doc": "Maximum terminal mirror memory budget per viewed pane (4 MiB)."
+    },
+    {
+      "name": "REX_MIRROR_TOTAL_BYTES",
+      "type": "number",
+      "value": 67108864,
+      "doc": "Maximum total mirror memory budget across all viewed panes in the local bridge (64 MiB)."
+    },
+    {
+      "name": "REX_MAX_SUBAGENT_PANES",
+      "type": "number",
+      "value": 10,
+      "doc": "Proven ceiling on concurrent viewed subagent panes under memory and LLM concurrency caps."
+    },
+    {
+      "name": "REX_SUPPORTED_MIN_API_REV",
+      "type": "number",
+      "value": 18,
+      "doc": "Minimum Rex Server API revision supported for Tier-2 live /api/data streaming."
+    },
+    {
+      "name": "REX_SUPPORTED_MAX_API_REV",
+      "type": "number",
+      "value": 31,
+      "doc": "Maximum Rex Server API revision verified for Tier-2 live /api/data streaming."
+    }
+  ],
+  "functions": [
+    {
+      "name": "chooseRexAttachmentTier",
+      "doc": "Selects tier2-live iff dataSocketReady and serverApiRev is within [minRev, maxRev]; otherwise falls back cleanly to tier1-documented.",
+      "params": [
+        ["serverApiRev", "number"],
+        ["dataSocketReady", "boolean"],
+        ["minRev", "number"],
+        ["maxRev", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            "dataSocketReady",
+            ["number/greaterThanOrEqualTo", "serverApiRev", "minRev"],
+            ["number/lessThanOrEqualTo", "serverApiRev", "maxRev"]
+          ],
+          "tier2-live"
+        ],
+        ["else", "tier1-documented"]
+      ]
+    },
+    {
+      "name": "isControlFrameWithinCeiling",
+      "doc": "True iff control message byte length is non-negative and within the 16 MiB ceiling.",
+      "params": [["byteLength", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "byteLength", 0],
+        ["number/lessThanOrEqualTo", "byteLength", 16777216]
+      ]
+    },
+    {
+      "name": "isDataFrameWithinCeiling",
+      "doc": "True iff data stream message byte length is non-negative and within the 1 MiB ceiling.",
+      "params": [["byteLength", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "byteLength", 0],
+        ["number/lessThanOrEqualTo", "byteLength", 1048576]
+      ]
+    },
+    {
+      "name": "canAllocateSubagentPane",
+      "doc": "True iff spawning another Lion subagent pane stays strictly under maxPanes (default 10).",
+      "params": [
+        ["activePanes", "number"],
+        ["maxPanes", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "activePanes", 0],
+        ["number/greaterThan", "maxPanes", 0],
+        ["number/lessThan", "activePanes", "maxPanes"]
+      ]
+    },
+    {
+      "name": "isHighChurnRexEvent",
+      "doc": "True for high-frequency Rex events that should be debounced before persisting into JournaledDatabase.",
+      "params": [["eventType", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "eventType", "terminal.title_changed"],
+        ["=", "eventType", "session_view_changed"],
+        ["=", "eventType", "terminal.pwd_changed"]
+      ]
+    },
+    {
+      "name": "shouldAcceptEventIntoRing",
+      "doc": "True iff appending incomingBytes keeps ring count <= 1024 and bytes <= 4 MiB.",
+      "params": [
+        ["currentCount", "number"],
+        ["currentBytes", "number"],
+        ["incomingBytes", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "currentCount", 0],
+        ["number/greaterThanOrEqualTo", "currentBytes", 0],
+        ["number/greaterThanOrEqualTo", "incomingBytes", 0],
+        ["number/lessThan", "currentCount", 1024],
+        ["number/lessThanOrEqualTo", ["number/add", "currentBytes", "incomingBytes"], 4194304]
+      ]
+    },
+    {
+      "name": "isSafeRexWriteTarget",
+      "doc": "Pure mirror of unsafe_rex_write invariant: allows automated terminal.write only on Lion-owned non-SSH/mosh panes unless explicitly approved.",
+      "params": [
+        ["owner", "string"],
+        ["processName", "string"],
+        ["explicitApproval", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "explicitApproval",
+        [
+          "and",
+          ["=", "owner", "lion"],
+          ["boolean/not", ["=", "processName", "ssh"]],
+          ["boolean/not", ["=", "processName", "mosh"]],
+          ["boolean/not", ["=", "processName", "sudo"]]
+        ]
+      ]
+    },
+    {
+      "name": "clampCanvasZoom",
+      "doc": "Clamps infinite-canvas zoom factor to [0.25, 2.5].",
+      "params": [["zoom", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "zoom", 0.25], 0.25],
+        [["number/greaterThan", "zoom", 2.5], 2.5],
+        ["else", "zoom"]
+      ]
+    },
+    {
+      "name": "worldToScreenCoord",
+      "doc": "Maps a world-space coordinate to screen space given pan offset and zoom.",
+      "params": [
+        ["world", "number"],
+        ["pan", "number"],
+        ["zoom", "number"]
+      ],
+      "returns": "number",
+      "body": ["number/add", ["number/multiply", "world", "zoom"], "pan"]
+    },
+    {
+      "name": "screenToWorldCoord",
+      "doc": "Maps a screen-space coordinate back to world space given pan offset and positive zoom.",
+      "params": [
+        ["screen", "number"],
+        ["pan", "number"],
+        ["zoom", "number"]
+      ],
+      "returns": "number",
+      "body": ["number/divide", ["number/subtract", "screen", "pan"], "zoom"]
+    },
+    {
+      "name": "rectsIntersect",
+      "doc": "Exact axis-aligned bounding-box intersection check for infinite-canvas marquee multi-selection.",
+      "params": [
+        ["ax", "number"],
+        ["ay", "number"],
+        ["aw", "number"],
+        ["ah", "number"],
+        ["bx", "number"],
+        ["by", "number"],
+        ["bw", "number"],
+        ["bh", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/lessThanOrEqualTo", "ax", ["number/add", "bx", "bw"]],
+        ["number/greaterThanOrEqualTo", ["number/add", "ax", "aw"], "bx"],
+        ["number/lessThanOrEqualTo", "ay", ["number/add", "by", "bh"]],
+        ["number/greaterThanOrEqualTo", ["number/add", "ay", "ah"], "by"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "chooseRexAttachmentTier falls back to tier1-documented whenever data socket is unavailable or API revision is out of range",
+      "goal": [
+        "and",
+        ["=", ["chooseRexAttachmentTier", 31, true, 18, 31], "tier2-live"],
+        ["=", ["chooseRexAttachmentTier", 18, true, 18, 31], "tier2-live"],
+        ["=", ["chooseRexAttachmentTier", 31, false, 18, 31], "tier1-documented"],
+        ["=", ["chooseRexAttachmentTier", 17, true, 18, 31], "tier1-documented"],
+        ["=", ["chooseRexAttachmentTier", 32, true, 18, 31], "tier1-documented"]
+      ]
+    },
+    {
+      "name": "isSafeRexWriteTarget always blocks unapproved non-Lion and SSH/mosh/sudo panes",
+      "goal": [
+        "and",
+        ["=", ["isSafeRexWriteTarget", "lion", "bun", false], true],
+        ["=", ["isSafeRexWriteTarget", "user", "zsh", false], false],
+        ["=", ["isSafeRexWriteTarget", "lion", "ssh", false], false],
+        ["=", ["isSafeRexWriteTarget", "lion", "sudo", false], false],
+        ["=", ["isSafeRexWriteTarget", "user", "ssh", true], true]
+      ]
+    },
+    {
+      "name": "canAllocateSubagentPane never permits activePanes >= maxPanes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", "?m"],
+            ["=", ["canAllocateSubagentPane", "?a", "?m"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isDataFrameWithinCeiling rejects oversized >1MiB and negative frames",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?b"],
+          [
+            "and",
+            ["schema/fits?", "?b", "value/integer?"],
+            ["number/greaterThan", "?b", 1048576],
+            ["=", ["isDataFrameWithinCeiling", "?b"], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

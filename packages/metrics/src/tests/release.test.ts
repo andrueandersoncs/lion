@@ -220,13 +220,14 @@ describe("release-kernel and release CLI", () => {
   );
 
   it.prop(
-    "live repository discovers 4 public packages with zero lockfile drift and @lionlang/core before @lionlang/ui",
+    "live repository discovers 5 public packages with zero lockfile drift and @lionlang/core before @lionlang/rex and @lionlang/ui",
     { _tick: Schema.Literal(1) },
     () => {
       const pkgs = discoverPublicPackages(REPOSITORY);
       expect(pkgs.map((p) => p.name)).toEqual([
         "@lionlang/cli",
         "@lionlang/core",
+        "@lionlang/rex",
         "@lionlang/typesafe-ai",
         "@lionlang/ui",
       ]);
@@ -235,10 +236,14 @@ describe("release-kernel and release CLI", () => {
       const coreWave = waves.findIndex((w) =>
         w.some((p) => p.name === "@lionlang/core")
       );
+      const rexWave = waves.findIndex((w) =>
+        w.some((p) => p.name === "@lionlang/rex")
+      );
       const uiWave = waves.findIndex((w) =>
         w.some((p) => p.name === "@lionlang/ui")
       );
       expect(coreWave).toBeGreaterThanOrEqual(0);
+      expect(rexWave).toBeGreaterThan(coreWave);
       expect(uiWave).toBeGreaterThan(coreWave);
     },
     { arbitrary: { runs: 1 } }

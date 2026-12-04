@@ -1,0 +1,55 @@
+{
+  "name": "@lionlang/rex",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Superlogical Rex terminal multiplexer integration for Lion: OSC 7501/7577 reporters, stateless Lua workflows, help.all Server API client, declarative Datalog conductor, watchable ShellAdapter, and unified infinite-canvas bridge and Web Component.",
+  "license": "MIT",
+  "author": "Andrue Anderson <andrueanderson.cs@gmail.com>",
+  "homepage": "https://lionlang.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrueandersoncs/lion.git",
+    "directory": "packages/rex"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./bridge": "./dist/bridge.mjs",
+    "./canvas-element": "./dist/canvas-element.mjs",
+    "./client": "./dist/client.mjs",
+    "./conductor": "./dist/conductor.mjs",
+    "./events": "./dist/events.mjs",
+    "./lua-kernel": "./dist/lua-kernel.mjs",
+    "./osc": "./dist/osc.mjs",
+    "./osc-kernel": "./dist/osc-kernel.mjs",
+    "./protocol-kernel": "./dist/protocol-kernel.mjs",
+    "./shell-adapter": "./dist/shell-adapter.mjs",
+    "./package.json": "./package.json",
+    "./canvas": "./dist/canvas-element.mjs",
+    "./conductor.json": "./src/conductor.json"
+  },
+  "files": [
+    "dist",
+    "src/conductor.json"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "tsdown"
+  },
+  "dependencies": {
+    "@lionlang/core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.1.2",
+    "@types/bun": "latest",
+    "tsdown": "^0.21.10",
+    "vitest": "^5.0.1"
+  },
+  "peerDependencies": {
+    "typescript": "catalog:"
+  }
+}

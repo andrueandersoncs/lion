@@ -31,6 +31,7 @@ import type {
   InstallSnapshotRequest,
   VoteRequest,
 } from "@lionlang/core/logic/quorum";
+import { buildRexCallbackProgram } from "@lionlang/rex";
 import { Effect, Exit } from "effect";
 import {
   ApiError,
@@ -772,6 +773,25 @@ const handlePostRoute = async (
     case "/v1/watch":
       await handleWatchRoute(session, req, res, ctx);
       return true;
+    case "/rex/callback": {
+      const body = await readOptionalJson(req, ctx.maxBodyBytes);
+      const blockId =
+        typeof body.block_id === "string" && body.block_id.length > 0
+          ? body.block_id
+          : (process.env.REX_BLOCK ?? "");
+      const prog = buildRexCallbackProgram(
+        `cb-${ctx.requestId}`,
+        typeof body.session_id === "string" ? body.session_id : "",
+        blockId,
+        typeof body.source === "string" && body.source.length > 0
+          ? body.source
+          : "ui",
+        JSON.stringify(body.payload ?? {}),
+        Date.now()
+      );
+      await handleEffect(res, ctx, session.commit(prog));
+      return true;
+    }
     case "/v1/mcp": {
       const rpc = JSON.parse(
         await readBody(req, ctx.maxBodyBytes)

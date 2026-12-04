@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 500 questions have been decided, 268 records explain them, and of what the records assert, 1370 hold when Lion is run, 0 are broken, 672 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1375 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -506,6 +506,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
+| 2026-12-04 | [`rex-integration-architecture`](#rex-integration-architecture) | `outer-rex-package-and-journaled-canvas` | [Integrate Lion with Rex across OSC 7501/7577, @lionlang/rex, RexShellAdapter, and unified infinite-canvas REPL](#rex-integration) |
 
 <a id="program-representation"></a>
 
@@ -11862,3 +11863,38 @@ Recorded 2026-12-04 in `history/notes/release-automation-and-lockfile-version-po
 - Holds when Lion is run: rule `release-cli-verifies-tarballs-and-topological-waves` holds. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-automation-cli` is `supported`. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-guidelines-documented` is `documented`. "Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`)."
+
+<a id="rex-integration-architecture"></a>
+
+## rex-integration-architecture
+
+Now: `outer-rex-package-and-journaled-canvas`.
+
+- 2026-12-04 `rex-integration-architecture`: `outer-rex-package-and-journaled-canvas` over `in-core-rex-wire-client`, `server-side-lua-canvas-state-module`, `unsandboxed-ambient-rex-terminal-write`: "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills" (`rex-integration.json`)
+
+<a id="rex-integration"></a>
+
+### Integrate Lion with Rex across OSC 7501/7577, @lionlang/rex, RexShellAdapter, and unified infinite-canvas REPL
+
+Recorded 2026-12-04 in `history/notes/rex-integration.json`.
+
+**Context.** Based on the rex-integration deep research run (research/runs/rex-integration/report.md, commit 0928f3a1), Lion needs first-class integration with Superlogical Rex across terminal status/resume protocols, Lua command palette workflows, declarative multi-agent workspace orchestration, watchable agent shells, and an @oppili-style infinite-canvas workspace unified with Lion's semantic graph.
+
+**Decision.** We will isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills. Wave 1 adds TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent, stateless Rex init.lua palette actions and lion rex setup with config-check rollback, automatic rex-open/forward plus $REX_BLOCK HTTP callbacks, and $REX_BLOCK-aware skills plus focused invariant-checked lion mcp Rex tools. Wave 2 introduces outer package @lionlang/rex with spec-extracted OSC/Lua/protocol/canvas kernels, help.all-validated Server API bindings, debounced rex events ingestion into JournaledDatabase, a declarative Datalog conductor enforcing unsafe_rex_write invariants with why provenance, and an opt-in watchable RexShellAdapter for @lionlang/agent. Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback.
+
+**Consequences.** Zero changes to @lionlang/core; pure OSC, Lua, protocol, and REPL Rex UI logic are spec-extracted from specs/rex/*.lion.json and specs/repl/rex-canvas-ui.lion.json; every gate from the rex-integration research run is enforced structurally and verified by property-based tests and live REPL e2e proof.
+
+**Alternatives considered.**
+
+- Embed a reverse-engineered Rex Unix-socket/WebSocket wire client inside @lionlang/core. Violates Lion's evaluates-entirely-in-memory guarantee and creates a circular workspace dependency between @lionlang/core and @lionlang/rex.
+- Store shared infinite-canvas layout state in a manually installed server-side Rex Lua module (like tarp-canvas.lua). Duplicates JournaledDatabase, breaks why/db/as-of/assuming/Prolly composability, and requires manual SSH sync plus module_version drift detection because Rex 1.0.1 has 0 client-module registration RPCs.
+- Allow autonomous agents unrestricted terminal.write across all ambient user Rex sessions. Breaks unsafe_tool_request policy invariants and risks prompt-injection execution in user SSH/production panes or secret leakage via persisted rex --env variables.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-integration-architecture`: `outer-rex-package-and-journaled-canvas`. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills"
+- Holds when Lion is run: `rex-wave1-osc-lua-open-skills` exists. "Wave 1 adds TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent, stateless Rex init.lua palette actions and lion rex setup with config-check rollback, automatic rex-open/forward plus $REX_BLOCK HTTP callbacks, and $REX_BLOCK-aware skills plus focused invariant-checked lion mcp Rex tools"
+- Holds when Lion is run: `rex-wave2-sdk-conductor-shell-adapter` exists. "Wave 2 introduces outer package @lionlang/rex with spec-extracted OSC/Lua/protocol/canvas kernels, help.all-validated Server API bindings, debounced rex events ingestion into JournaledDatabase, a declarative Datalog conductor enforcing unsafe_rex_write invariants with why provenance, and an opt-in watchable RexShellAdapter for @lionlang/agent"
+- Holds when Lion is run: `rex-wave3-infinite-canvas-workspace` exists. "Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback"
+- Holds when Lion is run: rule `rex-never-in-core` holds. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
+- Holds when Lion is run: `rex-core-isolation` is `pure-in-memory`. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"

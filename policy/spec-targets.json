@@ -897,12 +897,40 @@
       "target": "packages/repl/src/editor/repl-ui.ts"
     },
     {
+      "spec": "specs/repl/rex-canvas-ui.lion.json",
+      "target": "packages/repl/src/editor/rex-canvas-ui.ts"
+    },
+    {
       "spec": "specs/repl/editor-types.lion.json",
       "target": "packages/repl/src/editor/types.ts"
     },
     {
       "spec": "specs/repl/editor-worker-client.lion.json",
       "target": "packages/repl/src/editor/worker-client.ts"
+    },
+    {
+      "spec": "specs/rex/canvas-kernel.lion.json",
+      "target": "packages/rex/src/canvas-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/barrel.lion.json",
+      "target": "packages/rex/src/index.ts"
+    },
+    {
+      "spec": "specs/rex/lua-kernel.lion.json",
+      "target": "packages/rex/src/lua-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/mcp-kernel.lion.json",
+      "target": "packages/rex/src/mcp-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/osc-kernel.lion.json",
+      "target": "packages/rex/src/osc-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/protocol-kernel.lion.json",
+      "target": "packages/rex/src/protocol-kernel.ts"
     },
     {
       "spec": "specs/site-runtime/barrel.lion.json",
@@ -1250,8 +1278,15 @@
     "packages/repl/src/editor/parse-kernel.ts",
     "packages/repl/src/editor/proof-inspector.ts",
     "packages/repl/src/editor/repl-ui.ts",
+    "packages/repl/src/editor/rex-canvas-ui.ts",
     "packages/repl/src/editor/types.ts",
     "packages/repl/src/editor/worker-client.ts",
+    "packages/rex/src/canvas-kernel.ts",
+    "packages/rex/src/index.ts",
+    "packages/rex/src/lua-kernel.ts",
+    "packages/rex/src/mcp-kernel.ts",
+    "packages/rex/src/osc-kernel.ts",
+    "packages/rex/src/protocol-kernel.ts",
     "packages/site-runtime/src/barrel.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",
     "packages/site-runtime/src/example-speed-kernel.ts",

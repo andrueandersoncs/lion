@@ -116,7 +116,7 @@
     "id": "cap-rx-lua-palette",
     "program": [
       "begin",
-      ["define", "files", ["repo/files", "packages/cli/src/*rex*.lua"]],
+      ["define", "files", ["repo/files", "packages/rex/src/*lua*.ts"]],
       ["number/greaterThan", ["array/length", "files"], 0]
     ],
     "run": "rex-integration"

@@ -31,6 +31,7 @@ import {
   valueKey,
 } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
+import { createOsc7501Reporter } from "@lionlang/rex";
 import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
@@ -59,7 +60,13 @@ import {
 } from "./ossie.ts";
 import { startLionServer } from "./server.ts";
 import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
-import { uiCommand } from "./ui-commands.ts";
+import {
+  launchBuiltRepl,
+  reportServeOsc,
+  rexCommandFlags,
+  runRexSubcommand,
+  uiCommand,
+} from "./ui-commands.ts";
 
 export const VERSION = "0.25.0";
 
@@ -400,25 +407,20 @@ const replDir = new URL("./repl/", import.meta.url);
 
 const replCommand = Command.make(
   "repl",
-  { host, port },
-  Effect.fn(function* ({ host, port }) {
-    if (port < 1 || port > 65_535) {
-      return yield* new CliError.UserError({
-        cause: new Error("Port must be between 1 and 65535."),
-      });
-    }
-
-    const { serveBuiltRepl } = yield* Effect.tryPromise({
-      catch: (cause) => new CliError.UserError({ cause }),
-      try: () => import("./ui-commands.ts"),
-    });
-    yield* Effect.tryPromise({
-      catch: (cause) => new CliError.UserError({ cause }),
-      try: () => serveBuiltRepl(replDir, host, port),
-    });
-    yield* Console.log(`Lion graph editor: http://${host}:${port}`);
-    return yield* Effect.never;
-  })
+  {
+    host,
+    open: Flag.Boolean("open").pipe(
+      Flag.withDescription("Open URL via rex-open / rex open"),
+      Flag.withDefault(false)
+    ),
+    port,
+    rex: Flag.Boolean("rex").pipe(
+      Flag.withDescription("Start local Rex infinite-canvas bridge"),
+      Flag.withDefault(false)
+    ),
+  },
+  ({ host, open, port, rex }) =>
+    launchBuiltRepl({ host, open, port, replDirUrl: replDir, rex })
 ).pipe(Command.withDescription("Serve the Lion graph editor"));
 
 // The build writes the worker beside the command, as dist/worker.js. From
@@ -1429,6 +1431,7 @@ const serveCommand = Command.make(
       try: () => startLionServer(serverOpts),
       catch: (cause) => new CliError.UserError({ cause }),
     });
+    reportServeOsc(running.url, storeSpec, host, port);
     const modeLabel = multiTenant ? "multi-tenant" : running.session.mode;
     yield* Console.log(
       `Lion server (${modeLabel}) listening at ${running.url}`
@@ -2282,10 +2285,16 @@ const verifyCommand = Command.make(
     ),
   },
   Effect.fn(function* ({ file: filePath, requireProven, cache, certify }) {
+    const osc7501 = createOsc7501Reporter({ app: "lion-verify" });
+    osc7501.report({ msg: `Verifying ${filePath}`, state: "working" });
     const res = yield* verifyProgramFile(filePath, {
       cacheDir: Option.getOrUndefined(cache),
       certifyOut: Option.getOrUndefined(certify),
       requireProven,
+    });
+    osc7501.report({
+      msg: res.ok ? `Verified ${filePath}` : `Verification failed: ${filePath}`,
+      state: res.ok ? "done" : "error",
     });
     yield* Console.log(JSON.stringify(res, null, 2));
     if (!res.ok) {
@@ -2375,6 +2384,12 @@ const skillCommand = Command.make(
   )
 );
 
+const rexCommand = Command.make("rex", rexCommandFlags, runRexSubcommand).pipe(
+  Command.withDescription(
+    "Integrate Lion with Superlogical Rex (status, setup, remove, lua, bridge)"
+  )
+);
+
 export const command = evaluateCommand.pipe(
   Command.withSubcommands([
     replCommand,
@@ -2396,6 +2411,7 @@ export const command = evaluateCommand.pipe(
     checkCertificateCommand,
     docCommand,
     skillCommand,
+    rexCommand,
     schemaCommand,
     ossieCommand,
     ingestCommand,

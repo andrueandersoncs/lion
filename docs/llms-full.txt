@@ -10911,7 +10911,7 @@ lion serve [--host <address>] [--port <number>] [--store <spec>] [--replica] [--
   [--peer <url>]... [--peer-sync-ms <ms>] [--auth-token <secret>]
 ```
 
-Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit` (accepting `idempotencyKey` or an `Idempotency-Key` header), `GET /v1/commits/:key`, `POST /v1/preview-acts`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie/import`, `GET /v1/quorum/status`, `POST /v1/quorum/elect`, `POST /v1/quorum/replicate`, `POST /v1/quorum/vote`, `POST /v1/quorum/append`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, `/v1/tenants/:id/`, and hierarchical actor threads via `POST /v1/threads`, `GET /v1/threads`, `GET /v1/threads/:id/lineage`, and `POST /v1/threads/:id/merge`.
+Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes `GET /health`, `GET /v1/inspect`, `GET /v1/schema`, `GET /v1/calm`, `GET /v1/merkle`, `GET/POST /v1/delta`, `POST /v1/check`, `POST /v1/eval`, `POST /v1/commit` (accepting `idempotencyKey` or an `Idempotency-Key` header), `GET /v1/commits/:key`, `POST /v1/preview-acts`, `POST /v1/branches`, `POST /v1/sync`, `POST /v1/prolly/blocks`, `POST /v1/prolly/diff`, `POST /v1/sync/prolly`, `POST /v1/compact`, `POST /v1/clone`, `POST /v1/watch`, `POST /rex/callback` (recording `$REX_BLOCK`-attributed UI review/research callbacks), `GET /v1/ontology/fks`, `GET /v1/ontology/join-path`, `POST /v1/ontology/search`, `POST /v1/ontology/answerable`, `GET /v1/ontology/ossie`, `POST /v1/ontology/ossie/import`, `GET /v1/quorum/status`, `POST /v1/quorum/elect`, `POST /v1/quorum/replicate`, `POST /v1/quorum/vote`, `POST /v1/quorum/append`, `POST /v1/quorum/snapshot`, `POST /v1/quorum/compact`, and `POST /v1/mcp`. With `--multi-tenant`, also exposes `GET /v1/tenants`, `POST /v1/tenants/:id/hibernate`, `/v1/tenants/:id/`, and hierarchical actor threads via `POST /v1/threads`, `GET /v1/threads`, `GET /v1/threads/:id/lineage`, and `POST /v1/threads/:id/merge`. When attached to an interactive TTY with `$OSC7577_TOKEN` and `--store`, emits OSC 7501 status and secret-free HMAC-authenticated OSC 7577 resume metadata.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
@@ -10934,7 +10934,7 @@ Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled L
 lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>]
 ```
 
-Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`.
+Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), `lion_compact`, plus three focused Superlogical Rex workspace tools: `lion_rex_status`, `lion_rex_attention`, and `lion_rex_propose_write` (enforcing Lion's `unsafe_rex_write` Datalog invariant with kernel-verified `why` provenance).
 
 ### `lion diff `
 
@@ -11027,6 +11027,7 @@ Ingests JSON and JSONL sources declaratively from a manifest without aborting on
 | `lion check-certificate [--artifact ]` | Independently verifies a release proof certificate against an artifact without re-running the full solver. |
 | `lion doc [topic]` | Offline documentation lookup with measured standard library Big-O `Cost:` annotations. See also `examples/learn-lion.json` for the single-file executable onboarding program. |
 | `lion skill install [--dir ] [--force]` | Installs Lion's agent skills (`lion-research`, `lion-reasoning`) into local coding-agent skill folders. |
+| `lion rex [status\|setup\|remove\|lua\|bridge] [--config ] [--server ] [--host ] [--port ] [--bridge-url ] [--skip-reload]` | Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and `rex config check` rollback, prints the generated Lua plugin, or runs the hardened loopback infinite-canvas bridge (also launchable via `lion repl --rex [--open]`). |
 
 ### Global flags
 

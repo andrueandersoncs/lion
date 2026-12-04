@@ -343,13 +343,13 @@ describe("outer-host-boundary policy invariant & bootstrap stratification", () =
   );
 
   it.prop(
-    "live repository covers all 10 packages with acyclic Stage-0 bootstrap and synced spec manifest",
+    "live repository covers all 11 packages with acyclic Stage-0 bootstrap and synced spec manifest",
     {
       dummy: Arbitrary.schema(Schema.Literals([0])),
     },
     () => {
       const counts = collectPackageBoundaryCounts(REPOSITORY);
-      expect(counts.length).toBe(10);
+      expect(counts.length).toBe(11);
       const manifest = buildSpecTargetManifest(REPOSITORY);
       const audit = auditBootstrapStratification(
         REPOSITORY,

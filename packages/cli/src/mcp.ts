@@ -95,6 +95,11 @@ import {
 import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
+import {
+  executeRexMcpTool,
+  isRexMcpToolName,
+  REX_MCP_TOOLS,
+} from "@lionlang/rex";
 import { Cause, Effect, Exit } from "effect";
 import {
   exportOssieBundle,
@@ -462,6 +467,7 @@ const TOOL_DEFINITIONS = [
     },
     name: "lion_compact",
   },
+  ...REX_MCP_TOOLS,
 ] as const;
 
 export const extractErrorInfo = (
@@ -2372,7 +2378,11 @@ const dispatchTool = (
     case "lion_compact":
       return dispatchCompactTool(session, args);
     default:
-      return undefined;
+      return typeof name === "string" && isRexMcpToolName(name)
+        ? Effect.tryPromise(() =>
+            executeRexMcpTool(name, args, process.env.REX_BLOCK)
+          )
+        : undefined;
   }
 };
 
