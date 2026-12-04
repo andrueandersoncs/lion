@@ -4,7 +4,7 @@
 
 Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
-> **IMPORTANT**: Most of `@lionlang/core` (132 of 142 non-test files) and `packages/metrics/src/lion-compiler.ts` are generated from declarative Lion specifications in `specs/*.lion.json` by Lion's self-hosted compiler. Never hand-edit a generated `.ts` file: edit its spec in `specs/` and run `bun run extract`.
+> **IMPORTANT**: Most of `@lionlang/core` (and `packages/metrics/src/lion-compiler.ts`, plus outer specs tracked in `policy/spec-targets.json`) are generated from declarative Lion specifications in `specs/**/*.lion.json` by Lion's self-hosted compiler. Never hand-edit a generated `.ts` file: edit its spec in `specs/` and run `bun run extract`.
 
 ## What Is Generated vs. Handwritten
 

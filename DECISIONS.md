@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 499 questions have been decided, 267 records explain them, and of what the records assert, 1365 hold when Lion is run, 0 are broken, 671 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 268 records explain them, and of what the records assert, 1386 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -505,6 +505,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`root-compiler-closure-and-cli-s3-extraction`](#root-compiler-closure-and-cli-s3-extraction) | `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store` | [Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore](#root-compiler-closure-and-cli-s3-extraction) |
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
+| 2026-12-04 | [`agents-md-single-source-replication`](#agents-md-single-source-replication) | `single-source-auto-replicated-under-200-lines` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
+| 2026-12-04 | [`unified-project-database-architecture`](#unified-project-database-architecture) | `namespaced-unified-project-db-with-pinned-judge` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
 
 <a id="program-representation"></a>
 
@@ -11827,3 +11829,63 @@ Recorded 2026-12-04 in `history/notes/site-catalog-sync-and-dynamic-docs.json`.
 - Stated, not checked by running Lion: decided `site-catalog-sync-and-dynamic-docs-design`: `single-source-catalog-expansion-and-datalog-sync-policy`. "expand {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} directly from ARTIFACT_SPECS and countUiPrimitives in specs/site-runtime/site-catalog.lion.json, enforce catalog-to-site parity via policy/invariants/site-catalog-sync.json, and ban positive hardcoded catalog count needles in policy/invariants/probe-brittle-patterns.json"
 - Holds when Lion is run: rule `site-catalog-sync-and-dynamic-docs-invariant` holds. "docs/docs.html and docs/llms-full.txt expand live artifact lists and UI primitive counts from site-catalog, policy/invariants/site-catalog-sync.json verifies every catalog entry across examples, artifacts, playground, index, and docs, and probe-hardcoded-catalog-count bans positive hardcoded app-count needles in probes"
 - Holds when Lion is run: `site-catalog-sync-and-dynamic-docs` is `supported`. "single-source site-catalog expansion, site-catalog-sync Datalog policy, and probe-hardcoded-catalog-count guard are all active"
+
+<a id="agents-md-single-source-replication"></a>
+
+## agents-md-single-source-replication
+
+Now: `single-source-auto-replicated-under-200-lines`.
+
+- 2026-12-04 `agents-md-single-source-replication`: `single-source-auto-replicated-under-200-lines` over `separate-claude-body-prose`, `unbounded-monolithic-agents-md`: "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts" (`unified-project-database-and-parallel-agents.json`)
+
+<a id="unified-project-database-and-parallel-agents"></a>
+
+### Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues
+
+Recorded 2026-12-04 in `history/notes/unified-project-database-and-parallel-agents.json`.
+
+**Context.** Deep research run `unified-project-db` (commit 0d127875) audited Lion's twelve internal models, workspace MCP brain, core/CLI concurrency runtime, friction ledger, and eval tooling. A naive flat merge crashes on 22 cross-silo relation collisions (8 arity clashes) and breaks improvement-judge independence; `mcp-repo.ts` drops 331/617 history decisions and 139/142 research relations while freezing stale after revision 0; `JournaledDatabase.commit` has no async write mutex or store-failure rollback; `LazyProllySpine` disables lazy restore whenever invariants exist; `merge-main` guarantees fast-forward aborts at N>=4 default / N>=7 max retries; `harness-stats.ts` and `failure-analysis.ts` have 0 CLI callers; `AGENTS.md` and `CLAUDE.md` drift via duplicated `claude_body` prose; and `replay.mjs` wraps steps 100+ before step 11 via ASCII sort.
+
+**Decision.** With explicit user approval on both intentional constraints (preserving an isolated pinned published-CLI judge for `improvement/` and preserving the <=200-line ceiling on `AGENTS.md` and `CLAUDE.md`), implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency (`commitMutex` + store-failure rollback, invariant-aware `LazyProllySpine`, SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers); (2) upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`; (3) add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks; (4) generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts; (5) ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`); (6) ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts; and (7) ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission.
+
+**Consequences.** Every agent session operates DB-first against one live namespaced Lion Project Database with kernel-verified preflight provenance, zero-conflict hash-ID sharding, formal safety/liveness proofs for unlimited parallel agent queues, automated procedure evals + GEPA hill-climbing under the pinned judge, and all 16 live `unified-project-db` capability probes flipping to `true`.
+
+**Alternatives considered.**
+
+- Naive flat un-namespaced merge of all project models evaluated by HEAD Lion. Immediately fails on 22 cross-silo relation collisions (8 arity clashes) and breaks improvement-judge independence.
+- Expand AGENTS.md and CLAUDE.md past 200 lines by inlining all schemas and query cookbooks. Overturns the 200-line ceiling, duplicates prose, and bloats byte-0 system prompts on frontier models; single-source concise AGENTS.md + auto-replicated CLAUDE.md + guidelines/operating-procedure.md + project:prime stays under 200 lines.
+- Use an external Dolt or Postgres database as mandatory runtime control plane. Conflicts with Lion's evaluates-entirely-in-memory guarantee and forfeits native Datalog/was/proof/CALM integration.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge`. "implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency"
+- Holds when Lion is run: `journal-serialized-commits-with-rollback` is `enforced`. "`commitMutex` + store-failure rollback"
+- Holds when Lion is run: `prolly-lazy-spine-under-invariants` is `active`. "invariant-aware `LazyProllySpine`"
+- Holds when Lion is run: `cli-and-reach-concurrency-hardened` is `enforced`. "SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers"
+- Holds when Lion is run: `unified-project-db-namespaced-refresh` is `enforced`. "upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh"
+- Holds when Lion is run: `unified-project-db-preflight-and-probes` is `enforced`. "cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`"
+- Holds when Lion is run: `hash-id-sharding-and-lattice-ratchets` is `enforced`. "add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks"
+- Holds when Lion is run: `single-source-db-first-agents-docs` is `enforced`. "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts"
+- Holds when Lion is run: `calm-fenced-work-queue-and-acls` is `enforced`. "ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`)"
+- Holds when Lion is run: `procedure-eval-and-gepa-wired` is `enforced`. "ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts`"
+- Holds when Lion is run: `speculative-merge-queue-and-compute-slots` is `enforced`. "ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission"
+- Stated, not checked by running Lion: decided `agents-md-single-source-replication`: `single-source-auto-replicated-under-200-lines`. "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts"
+- Holds when Lion is run: `project-prime-cli` exists. "`bun run project:prime`"
+- Holds when Lion is run: `procedure-eval-cli` exists. "`bun run proc-eval`"
+- Holds when Lion is run: `calm-fenced-work-queue-ontology` exists. "`policy/work-queue.json`"
+- Holds when Lion is run: `speculative-merge-queue-conductor` exists. "`merge-queue.ts`"
+- Holds when Lion is run: rule `core-cli-concurrency-safe-for-multi-agent-db` holds. "`commitMutex` + store-failure rollback, invariant-aware `LazyProllySpine`, SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers"
+- Holds when Lion is run: rule `unified-project-db-lossless-and-fresh` holds. "upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`"
+- Holds when Lion is run: rule `conflict-free-sharded-project-records` holds. "add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks"
+- Holds when Lion is run: rule `agents-and-claude-generated-from-one-source` holds. "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts"
+- Holds when Lion is run: rule `multi-agent-work-queue-fenced-and-isolated` holds. "ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`)"
+- Holds when Lion is run: rule `procedure-effectiveness-measured-and-hill-climbed` holds. "ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts"
+- Holds when Lion is run: rule `parallel-landing-uses-speculative-merge-queue` holds. "ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission"
+
+<a id="unified-project-database-architecture"></a>
+
+## unified-project-database-architecture
+
+Now: `namespaced-unified-project-db-with-pinned-judge`.
+
+- 2026-12-04 `unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge` over `separate-siloed-models`, `naive-flat-unnamespaced-merge`, `external-dolt-or-postgres-control-plane`: "implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency" (`unified-project-database-and-parallel-agents.json`)

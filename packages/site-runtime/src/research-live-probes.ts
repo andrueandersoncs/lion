@@ -14,6 +14,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { over, overEffect } from "@lionlang/core/modules/lib/shared";
 import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { Effect, Schema } from "effect";
+import { type BindingName, canHaveModifiers, createSourceFile, type ExportDeclaration, getModifiers, isBindingElement, isClassDeclaration, isEnumDeclaration, isExportDeclaration, isFunctionDeclaration, isIdentifier, isInterfaceDeclaration, isNamedExports, isNamespaceExport, isTypeAliasDeclaration, isVariableStatement, type Node, ScriptTarget, type Statement, SyntaxKind } from "typescript";
 
 export interface ResearchCapabilityProbe {
   readonly feature: string;
@@ -49,14 +50,6 @@ const WHITESPACE_RUN_RE = /\s+/g;
 const SPACE_BEFORE_PUNCT_RE = /\s+([()[\]{},;:.])/g;
 
 const SPACE_AFTER_PUNCT_RE = /([()[\]{},;:.])\s+/g;
-
-const EXPORT_DECL_RE = /\bexport\s+(?:declare\s+)?(?:async\s+)?(?:const|let|var|function|class|type|interface|enum)\s+([A-Za-z_$][\w$]*)/g;
-
-const EXPORT_BRACE_RE = /\bexport\s+(?:type\s+)?\{([^}]+)\}/g;
-
-const AS_ALIAS_RE = /\s+as\s+/;
-
-const TYPE_PREFIX_RE = /^type\s+/;
 
 const LEADING_DOT_SLASH_RE = /^\.\//;
 
@@ -155,26 +148,59 @@ const listRepoFiles = (repository: string, pattern: string): string[] => {
   return (all.filter(((p) => re.test(p)))).sort();
 };
 
-const extractExportsFromSource = (source: string): string[] => {
-  const names = new Set<string>();
-  for (const match of source.matchAll(EXPORT_DECL_RE)) {
-    if (match[1]) {
-      names.add(match[1]);
+const hasExportModifier = (node: Node): boolean =>
+  canHaveModifiers(node) && ((getModifiers(node))?.some(((m) => m.kind === SyntaxKind.ExportKeyword)) ?? false);
+
+const collectBindingExportNames = (name: BindingName, out: Set<string>): void => {
+  if (isIdentifier(name)) {
+    out.add(name.text);
+    return;
+  }
+  for (const el of name.elements) {
+    if (isBindingElement(el)) {
+      collectBindingExportNames(el.name, out);
     }
   }
-  for (const match of source.matchAll(EXPORT_BRACE_RE)) {
-    const body = match[1] ?? "";
-    for (const part of body.split(",")) {
-      const cleaned = (part.trim()).replace(TYPE_PREFIX_RE, "");
-      if (!(cleaned)) {
-        continue;
-      }
-      const pieces = cleaned.split(AS_ALIAS_RE);
-      const exported = (((pieces[1] ?? pieces[0]) ?? "")).trim();
-      if (exported) {
-        names.add(exported);
-      }
+};
+
+const collectExportDeclNames = (stmt: ExportDeclaration, names: Set<string>): void => {
+  const clause = stmt.exportClause;
+  if (clause === undefined) {
+    return;
+  }
+  if (isNamedExports(clause)) {
+    for (const spec of clause.elements) {
+      names.add(spec.name.text);
     }
+  } else if (isNamespaceExport(clause)) {
+    names.add(clause.name.text);
+  }
+};
+
+const collectStmtExportNames = (stmt: Statement, names: Set<string>): void => {
+  if (isExportDeclaration(stmt)) {
+    collectExportDeclNames(stmt, names);
+    return;
+  }
+  if (!(hasExportModifier(stmt))) {
+    return;
+  }
+  if (isVariableStatement(stmt)) {
+    for (const decl of stmt.declarationList.declarations) {
+      collectBindingExportNames(decl.name, names);
+    }
+    return;
+  }
+  if ((isFunctionDeclaration(stmt) || (isClassDeclaration(stmt) || (isInterfaceDeclaration(stmt) || (isTypeAliasDeclaration(stmt) || isEnumDeclaration(stmt))))) && (stmt.name !== undefined)) {
+    names.add(stmt.name.text);
+  }
+};
+
+const extractExportsFromSource = (source: string): string[] => {
+  const sf = createSourceFile("module.ts", source, ScriptTarget.Latest, true);
+  const names = new Set<string>();
+  for (const stmt of sf.statements) {
+    collectStmtExportNames(stmt, names);
   }
   return ([...(names)]).sort();
 };

@@ -1,0 +1,216 @@
+{
+  "module": "metrics-proc-eval-cli",
+  "target": "packages/metrics/proc-eval.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for magnitude-stratified agent procedure evaluation (bun run proc-eval).",
+  "imports": [
+    {
+      "from": "./src/proc-eval.ts",
+      "names": [
+        "runProcedureEvalCli"
+      ],
+      "typeNames": [
+        "ProcEvalCliOptions"
+      ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "readArguments"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KNOWN_PROC_EVAL_FLAGS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "help"
+        ],
+        [
+          "quote",
+          "json"
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseProcEvalArgs",
+      "doc": "Parses CLI flags and options for bun run proc-eval with strict unknown-flag detection.",
+      "export": true,
+      "params": [
+        [
+          "argv",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "ProcEvalCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "array/make",
+              [
+                "quote",
+                "baseline"
+              ],
+              [
+                "quote",
+                "record-db"
+              ],
+              [
+                "quote",
+                "suite"
+              ],
+              [
+                "quote",
+                "traces"
+              ],
+              [
+                "quote",
+                "version"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "baselinePath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "baseline"
+              ]
+            ],
+            "help": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "help"
+              ]
+            ],
+            "json": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "json"
+              ]
+            ],
+            "procedureVersion": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "version"
+                ]
+              ],
+              [
+                "quote",
+                "db-first-v1"
+              ]
+            ],
+            "recordDbPath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "record-db"
+              ]
+            ],
+            "suitePath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "suite"
+              ]
+            ],
+            "tracesPath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "traces"
+              ]
+            ],
+            "unknownFlags": [
+              ".call",
+              "args",
+              "unknownFlags",
+              "KNOWN_PROC_EVAL_FLAGS"
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [
+        ".",
+        [
+          "global",
+          "import.meta"
+        ],
+        "main"
+      ],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "ts/await",
+              [
+                "runProcedureEvalCli",
+                [
+                  "parseProcEvalArgs",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "argv"
+                    ],
+                    "slice",
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

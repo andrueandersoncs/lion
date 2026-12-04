@@ -34,13 +34,8 @@
 // The record is judged by the published Lion CLI that LION_CLI names, never
 // by the Lion the loop is changing, so the judge stays fixed.
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { errorWords } from "./src/corpus-agents.ts";
@@ -528,11 +523,15 @@ const observe = (label: string | undefined) => {
   process.stdout.write(seen.stdout);
   const text = readFileSync(join(RECORD, "seen", `${label}.txt`), "utf8");
   const observations = observationsOf(text, label, args.option("tries"));
-  const number = readdirSync(join(RECORD, "notes")).length + 1;
-  const notes = join(
-    "notes",
-    `${String(number).padStart(2, "0")}-${label}.json`
-  );
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:TZ.]/g, "")
+    .slice(0, 14);
+  const hash = createHash("sha256")
+    .update(`${stamp}:${label}:${JSON.stringify(observations)}`)
+    .digest("hex")
+    .slice(0, 6);
+  const notes = join("notes", `${stamp}-${hash}-${label}.json`);
   writeFileSync(
     join(RECORD, notes),
     `${JSON.stringify({ observations }, null, 2)}\n`

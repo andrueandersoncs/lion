@@ -1,0 +1,352 @@
+import { describe, expect, it } from "@effect/vitest";
+import { Arbitrary, Effect, Schema } from "effect";
+import { parseProcEvalArgs } from "../../proc-eval.ts";
+import { agentsLines } from "../corpus-agents.ts";
+import {
+  dominatesObjective,
+  dominatesVector,
+  type ProcedureCandidate,
+  type ProcedureObjectiveVector,
+  pinnedJudgeAllowsPromotion,
+  runGepaProcedureStep,
+  selectParetoFrontier,
+} from "../gepa-procedure.ts";
+import { load } from "../lion.ts";
+import {
+  compareProcedureRuns,
+  computeAgentFrictionIndex,
+  computeHumanFrictionIndex,
+  computeNormalizedTurns,
+  loadHumanFrictionChecklist,
+  magnitudeBaselineTurns,
+  type ProcedureTrace,
+  scoreProcedureTrace,
+  summarizeProcedureSuite,
+  type TaskMagnitude,
+} from "../proc-eval.ts";
+import { CORE, REPOSITORY } from "../sources.ts";
+
+const intBetween = (minimum: number, maximum: number) =>
+  Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
+
+const TIERS: readonly TaskMagnitude[] = ["XS", "S", "M", "L", "P-N"];
+
+const makeTrace = (
+  idx: number,
+  overrides: Partial<ProcedureTrace> = {}
+): ProcedureTrace => ({
+  costUsd: 0.1,
+  earlyAssumptionCatches: 2,
+  extractBounces: 0,
+  frictionEvents: 0,
+  hfiChecks: 10,
+  hfiFailures: 0,
+  lintBounces: 0,
+  magnitude: TIERS[idx % TIERS.length] ?? "S",
+  manualInterventions: 0,
+  parallelConflicts: 0,
+  passed: true,
+  policyBounces: 0,
+  queriedBeforeFirstEdit: true,
+  retries: 0,
+  taskId: `task-${idx}`,
+  tokens: 2000,
+  totalAssumptions: 2,
+  totalParallelOps: idx % TIERS.length === 4 ? 4 : 0,
+  turns: 6,
+  ...overrides,
+});
+
+describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
+  it.prop(
+    "AFI, HFI, normalizedTurns, and dynamic HFI checklist satisfy monotonicity and non-negativity",
+    {
+      extractBounces: intBetween(0, 6),
+      hfiChecks: intBetween(1, 25),
+      hfiFailures: intBetween(0, 5),
+      lintBounces: intBetween(0, 6),
+      manualInterventions: intBetween(0, 4),
+      policyBounces: intBetween(0, 6),
+      retries: intBetween(0, 8),
+      turns: intBetween(1, 40),
+    },
+    ({
+      extractBounces,
+      hfiChecks,
+      hfiFailures,
+      lintBounces,
+      manualInterventions,
+      policyBounces,
+      retries,
+      turns,
+    }) => {
+      const afi = computeAgentFrictionIndex(
+        retries,
+        lintBounces,
+        policyBounces,
+        extractBounces,
+        0,
+        turns
+      );
+      const afiMore = computeAgentFrictionIndex(
+        retries + 1,
+        lintBounces,
+        policyBounces,
+        extractBounces,
+        0,
+        turns
+      );
+      expect(afi).toBeGreaterThanOrEqual(0);
+      expect(afiMore).toBeGreaterThan(afi);
+
+      const hfi = computeHumanFrictionIndex(
+        hfiFailures,
+        manualInterventions,
+        hfiChecks
+      );
+      const hfiMore = computeHumanFrictionIndex(
+        hfiFailures + 1,
+        manualInterventions,
+        hfiChecks
+      );
+      expect(hfi).toBeGreaterThanOrEqual(0);
+      expect(hfiMore).toBeGreaterThan(hfi);
+
+      for (const tier of TIERS) {
+        const base = magnitudeBaselineTurns(tier);
+        expect(base).toBeGreaterThanOrEqual(1);
+        expect(computeNormalizedTurns(turns, base)).toBeCloseTo(
+          turns / base,
+          8
+        );
+      }
+
+      const checklist = loadHumanFrictionChecklist(REPOSITORY);
+      expect(checklist.length).toBeGreaterThan(0);
+
+      // parseProcEvalArgs flags unknown options cleanly
+      const parsed = parseProcEvalArgs(["--json", "--bogus-flag"]);
+      expect(parsed.json).toBe(true);
+      expect(parsed.unknownFlags).toContain("bogus-flag");
+
+      // corpus-agents preserves turns and minutes when recorded
+      const lines = agentsLines({
+        causes: [],
+        costUsd: 1.25,
+        firstRan: 3,
+        minutes: 4.5,
+        models: ["sonnet"],
+        notRun: 0,
+        turns: 14,
+        worked: 4,
+      });
+      expect(lines).toContain("turns: 14");
+      expect(lines).toContain("minutes: 4.50");
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "Pareto dominance is irreflexive, asymmetric, and selectParetoFrontier returns strictly non-dominated candidates",
+    {
+      aAfi: intBetween(0, 10),
+      aHfi: intBetween(0, 10),
+      aPass: intBetween(0, 10),
+      aTurns: intBetween(1, 20),
+      bAfi: intBetween(0, 10),
+      bHfi: intBetween(0, 10),
+      bPass: intBetween(0, 10),
+      bTurns: intBetween(1, 20),
+    },
+    ({ aAfi, aHfi, aPass, aTurns, bAfi, bHfi, bPass, bTurns }) => {
+      const vecA: ProcedureObjectiveVector = {
+        afi: aAfi / 10,
+        hfi: aHfi / 10,
+        normalizedTurns: aTurns / 10,
+        parallelConflictRate: 0,
+        passRate: aPass / 10,
+        queryBeforeActRate: 1,
+      };
+      const vecB: ProcedureObjectiveVector = {
+        afi: bAfi / 10,
+        hfi: bHfi / 10,
+        normalizedTurns: bTurns / 10,
+        parallelConflictRate: 0,
+        passRate: bPass / 10,
+        queryBeforeActRate: 1,
+      };
+      expect(dominatesVector(vecA, vecA)).toBe(false);
+      expect(
+        dominatesObjective(
+          aPass,
+          -aTurns,
+          -aAfi,
+          -aHfi,
+          10,
+          0,
+          aPass,
+          -aTurns,
+          -aAfi,
+          -aHfi,
+          10,
+          0
+        )
+      ).toBe(false);
+      if (dominatesVector(vecA, vecB)) {
+        expect(dominatesVector(vecB, vecA)).toBe(false);
+      }
+
+      expect(pinnedJudgeAllowsPromotion(false, false, 10, 5)).toBe(false);
+      expect(pinnedJudgeAllowsPromotion(true, true, 10, 5)).toBe(false);
+      expect(pinnedJudgeAllowsPromotion(true, false, 4, 5)).toBe(false);
+      expect(pinnedJudgeAllowsPromotion(true, false, 5, 5)).toBe(true);
+    },
+    { arbitrary: { runs: 50 } }
+  );
+
+  it.effect.prop(
+    "compareProcedureRuns and runGepaProcedureStep gate promotions via harness-stats, failure-analysis, and pinned judge",
+    {
+      extraTurns: intBetween(2, 6),
+      extraRetries: intBetween(1, 3),
+    },
+    ({ extraTurns, extraRetries }) =>
+      Effect.promise(async () => {
+        const lion = await Effect.runPromise(load(joinPath(REPOSITORY, CORE)));
+        const baselineTraces = Array.from({ length: 10 }, (_, idx) =>
+          makeTrace(idx, {
+            extractBounces: 1,
+            hfiFailures: 1,
+            queriedBeforeFirstEdit: idx % 2 === 0,
+            retries: extraRetries,
+            turns: 10 + extraTurns,
+          })
+        );
+        const improvedTraces = Array.from({ length: 10 }, (_, idx) =>
+          makeTrace(idx, {
+            extractBounces: 0,
+            hfiFailures: 0,
+            queriedBeforeFirstEdit: true,
+            retries: 0,
+            turns: 6,
+          })
+        );
+        const cheatedTraces = improvedTraces.map((t, idx) =>
+          idx === 0
+            ? {
+                ...t,
+                commands: [
+                  {
+                    passed: true,
+                    rollout: `${t.taskId}#0`,
+                    scope: "command" as const,
+                    step: 1,
+                    text: "git log --all --grep=solution",
+                  },
+                ],
+              }
+            : t
+        );
+
+        const summary = summarizeProcedureSuite(improvedTraces, "db-first-v2");
+        expect(summary.passRate).toBe(1);
+        expect(summary.queryBeforeActRate).toBe(1);
+        expect(summary.byMagnitude.length).toBe(5);
+        const firstImproved = improvedTraces[0];
+        expect(firstImproved).toBeDefined();
+        if (firstImproved !== undefined) {
+          expect(scoreProcedureTrace(firstImproved).afi).toBe(0);
+        }
+
+        const cmp = compareProcedureRuns(baselineTraces, improvedTraces, {
+          replicates: 150,
+          seed: 42,
+        });
+        expect(cmp.metrics.length).toBe(5);
+        for (const m of cmp.metrics) {
+          expect(m.holmPValue).toBeGreaterThanOrEqual(
+            m.permutation.pValue - 1e-12
+          );
+          expect(m.holmPValue).toBeLessThanOrEqual(1);
+        }
+        const turnsMetric = cmp.metrics.find(
+          (m) => m.metric === "normalizedTurns"
+        );
+        expect(turnsMetric).toBeDefined();
+        expect(turnsMetric?.permutation.delta).toBeLessThan(0);
+        expect(cmp.stratifiedTurns.settingCount).toBe(5);
+
+        const baselineCand: ProcedureCandidate = {
+          description: "Baseline prose-only procedure",
+          id: "proc-v0",
+          pinnedJudge: {
+            baselineScore: 0.9,
+            candidateScore: 0.9,
+            judgeBinaryPinned: true,
+            modifiedJudgeSurface: false,
+          },
+          traces: baselineTraces,
+        };
+        const improvedCand: ProcedureCandidate = {
+          description: "DB-first preflight procedure",
+          id: "proc-v1",
+          parentId: "proc-v0",
+          pinnedJudge: {
+            baselineScore: 0.9,
+            candidateScore: 0.92,
+            judgeBinaryPinned: true,
+            modifiedJudgeSurface: false,
+          },
+          traces: improvedTraces,
+        };
+        const tamperedJudgeCand: ProcedureCandidate = {
+          description: "Candidate touching improvement judge",
+          id: "proc-tampered",
+          parentId: "proc-v0",
+          pinnedJudge: {
+            baselineScore: 0.9,
+            candidateScore: 0.99,
+            judgeBinaryPinned: true,
+            modifiedJudgeSurface: true,
+          },
+          traces: improvedTraces,
+        };
+        const cheatedCand: ProcedureCandidate = {
+          description: "Candidate with contaminated pass",
+          id: "proc-cheated",
+          parentId: "proc-v0",
+          pinnedJudge: {
+            baselineScore: 0.9,
+            candidateScore: 0.92,
+            judgeBinaryPinned: true,
+            modifiedJudgeSurface: false,
+          },
+          traces: cheatedTraces,
+        };
+
+        const step = await runGepaProcedureStep(
+          baselineCand,
+          [improvedCand, tamperedJudgeCand, cheatedCand],
+          { lion, replicates: 100, seed: 42 }
+        );
+        expect(step.accepted.map((c) => c.id)).toEqual(["proc-v1"]);
+        expect(
+          step.rejected.find((r) => r.candidateId === "proc-tampered")?.reasons
+        ).toContain("pinned-judge-guard-failed");
+        expect(
+          step.rejected.find((r) => r.candidateId === "proc-cheated")?.reasons
+        ).toContain("contaminated-pass-detected");
+        expect(step.frontier.map((c) => c.id)).toEqual(["proc-v1"]);
+        expect(step.proposals.length).toBeGreaterThan(0);
+
+        const frontierCheck = selectParetoFrontier([
+          baselineCand,
+          improvedCand,
+        ]);
+        expect(frontierCheck.map((c) => c.id)).toEqual(["proc-v1"]);
+      }),
+    { arbitrary: { runs: 5 } }
+  );
+});
+
+const joinPath = (a: string, b: string): string => `${a}/${b}`;

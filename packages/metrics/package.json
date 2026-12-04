@@ -20,6 +20,8 @@
     "policy": "bun run policy.ts",
     "extract": "bun run extract.ts",
     "mcp-repo": "bun run mcp-repo.ts",
+    "project-prime": "bun run project-prime.ts",
+    "proc-eval": "bun run proc-eval.ts",
     "skill-eval": "bun run skill-eval.ts",
     "capability": "bun run capability.ts",
     "efficacy": "bun run efficacy.ts",

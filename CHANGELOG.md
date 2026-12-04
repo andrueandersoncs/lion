@@ -2,6 +2,46 @@
 
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `policy/work-queue.json` (`calm-fenced-work-queue-ontology` added)
+- `bun run proc-eval` (`procedure-eval-cli` added)
+- `bun run project:prime` (`project-prime-cli` added)
+- `merge-queue.ts` (`speculative-merge-queue-conductor` added)
+
+### Changed
+
+- ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`) (`calm-fenced-work-queue-and-acls` is `enforced`)
+- SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers (`cli-and-reach-concurrency-hardened` is `enforced`)
+- add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks (`hash-id-sharding-and-lattice-ratchets` is `enforced`)
+- `commitMutex` + store-failure rollback (`journal-serialized-commits-with-rollback` is `enforced`)
+- ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` (`procedure-eval-and-gepa-wired` is `enforced`)
+- invariant-aware `LazyProllySpine` (`prolly-lazy-spine-under-invariants` is `active`)
+- ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission (`speculative-merge-queue-and-compute-slots` is `enforced`)
+- upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh (`unified-project-db-namespaced-refresh` is `enforced`)
+- cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime` (`unified-project-db-preflight-and-probes` is `enforced`)
+
+### Documentation
+
+- generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (`single-source-db-first-agents-docs` is `enforced`)
+
+### Decided
+
+- generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (`agents-md-single-source-replication`: `single-source-auto-replicated-under-200-lines` over `separate-claude-body-prose`, `unbounded-monolithic-agents-md`)
+- implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency (`unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge` over `separate-siloed-models`, `naive-flat-unnamespaced-merge`, `external-dolt-or-postgres-control-plane`)
+
+### Rules
+
+- generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (rule `agents-and-claude-generated-from-one-source`)
+- add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks (rule `conflict-free-sharded-project-records`)
+- `commitMutex` + store-failure rollback, invariant-aware `LazyProllySpine`, SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers (rule `core-cli-concurrency-safe-for-multi-agent-db`)
+- ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`) (rule `multi-agent-work-queue-fenced-and-isolated`)
+- ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission (rule `parallel-landing-uses-speculative-merge-queue`)
+- ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts (rule `procedure-effectiveness-measured-and-hill-climbed`)
+- upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime` (rule `unified-project-db-lossless-and-fresh`)
+
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 
 Ships `@lionlang/core` 0.26.0, `@lionlang/cli` 0.25.0, `@lionlang/ui` 0.3.0, and `@lionlang/typesafe-ai` 0.1.1: extracts 132 of 142 non-test `@lionlang/core` modules from verified Lion specs via Lion's self-hosted compiler; adds Lean 4 & TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, `proof/calc`, `proof/trace`, `proof/transport`, complete EPR/FNT satisfiability, and bounded UEQ E-graph saturation) plus dependent/inductive/symmetry schemas (`schema/fn`, `schema/dependent`, `schema/inductive`, `schema/elim`, `schema/scalarset`); adds the Datomic-style `db/*` suite (`db/pull`, `db/as-of`, `db/since`, `db/filter`, `db/history`, `db/tx-log`, `db/tx-range`, `db/tx-data`, `db/excisions`, `db/describe`, and exact TF-IDF + block-max WAND BM25/fuzzy/RRF `db/search`), `array/group-by`, reactive effect reconciliation (`logic/reconcile`), CALM tiers, DAG wire, proof-trust policies, and Kosha/Strata storage hardening (SHA-256 Prolly integrity, grace-window GC, SIEVE/S3-FIFO caching, `LsmSpine` Bloom/zone maps, strong/eventual `ReadReplica`, durable idempotency keys, and bounded top-K paging); expands `@lionlang/cli` 0.25.0 with `lion ui verify|compile|calibrate`, fair DRR tenant admission, scoped hashed API keys, idempotent commits and hierarchical CoW actor threads, `lion_describe`/content `lion_search` MCP tools, ingestion/AST tools, and the `@lionlang/ui`-backed `<lion-semantic-graph>` REPL; upgrades `@lionlang/ui` 0.3.0 with formal UI/UX verification (`@lionlang/ui/verify`, `skills`, `compile`, `oracle`), a verified VDOM kernel, universal CSS containment, opaque islands, and `<lion-circuit-diagram>` Neural Circuit Diagrams; and ships `@lionlang/typesafe-ai` 0.1.1 with the verified `./binding-kernel` export.
@@ -2438,14 +2478,14 @@ Schemas say what a value must be, and one rule says what fits: whatever checks a
 
 ### Rules
 
-- Add a new kind of expression, or a new place one can stand, to the interop grid in `packages/metrics/src/grid-cases.ts` (rule `add-to-interop-grid`)
-- Be ambitious: prefer one rule that removes special cases to another special case, and do the deeper work that takes. (rule `be-ambitious`)
+- Add a row for a new kind of expression and a column for a new place, then run `bun run measure --grid`. (rule `add-to-interop-grid`)
+- **Be ambitious.** When the unified design needs deeper work, do that work (rule `be-ambitious`)
 - Benchmark times move by a few percent between runs, so `bun run bench` is run twice (rule `bench-twice`)
 - Before you write that a change fixes, breaks, or keeps something, in a changelog or a report, put the program in a file and run `bun run compare`. (rule `compare-before-claiming`)
 - Cover every case of a new feature: each form it adds, each place the form can stand, and each existing feature it meets. (rule `cover-every-case`)
 - Every exception in the interop grid is listed in `KNOWN`, and the record runs `bun run measure` to see that none is `NOT DOCUMENTED` (rule `grid-exceptions-documented`)
 - Lion evaluates a program entirely in memory: no file of the core imports a module of the host, such as `node:fs`, or calls `fetch`, `require`, or `process` (rule `in-memory-evaluation`)
-- Integrate a new feature deeply, so it works with every existing feature in plain code and in the logic layer. (rule `integrate-deeply`)
+- **Integrate deeply.** A new feature works together with every existing feature when it ships, in plain code and in the logic layer. (rule `integrate-deeply`)
 - Before you finish a change to the evaluator or the logic engine, run its properties once with a few thousand runs each, by raising `runs`, and then put the number back. (rule `many-runs-before-finishing`)
 - AGENTS.md asks that every change to core be measured before it is done (rule `measure-every-change`)
 - that the numbers go in the commit message also when they went up (rule `measurements-in-commit-message`)
@@ -2454,7 +2494,7 @@ Schemas say what a value must be, and one rule says what fits: whatever checks a
 - Do not write any file while `bun run mutate` runs, not even one outside the code (rule `no-edits-during-mutate`)
 - that a new exception in the grid be fixed rather than added to `KNOWN` (rule `no-new-grid-exceptions`)
 - Pay for it in the same change: find the rule that makes special cases redundant, and delete them. (rule `pay-for-what-you-add`)
-- Leave Lion simpler than you found it, in its code and in its semantics, without removing a feature. (rule `reduce-complexity`)
+- **Reduce complexity.** Each change should leave Lion simpler, in its code and in its semantics, without removing a feature. (rule `reduce-complexity`)
 - Each core commit since states its numbers, including the ones that grew (rule `report-what-measured`)
 - Where an argument waits for a logic variable, the list waits with it, as a list written with `array/make` does, so the lambda gives in a rule, a query, or a `find` what it gives in plain code with the values in place. (rule `same-as-plain-code`)
 - A generator can carry its own model (rule `generators-carry-models`)

@@ -1,0 +1,1066 @@
+{
+  "module": "metrics-compute-slots",
+  "target": "packages/metrics/src/compute-slots.ts",
+  "tier": "compiled-module",
+  "description": "Cross-worktree compute-slot admission capping concurrent Vitest and tsc worker pools across parallel agent worktrees.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync",
+        "mkdirSync",
+        "readdirSync",
+        "readFileSync",
+        "rmSync",
+        "statSync",
+        "writeFileSync"
+      ]
+    },
+    {
+      "from": "node:os",
+      "names": [
+        "cpus"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "dirname",
+        "join"
+      ]
+    }
+  ],
+  "interfaces": {
+    "ComputeSlotLease": "{\n  readonly activeSlots: number;\n  readonly maxSlots: number;\n  readonly release: () => void;\n  readonly slotIndex: number;\n}",
+    "AcquireComputeSlotOptions": "{\n  readonly label?: string;\n  readonly maxSlots?: number;\n  readonly staleMs?: number;\n  readonly waitTimeoutMs?: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_STALE_MS",
+      "export": false,
+      "value": 600000
+    },
+    {
+      "name": "DEFAULT_WAIT_TIMEOUT_MS",
+      "export": false,
+      "value": 60000
+    }
+  ],
+  "functions": [
+    {
+      "name": "computeSlotCapForCpus",
+      "doc": "Pure bounded default compute-slot cap from host core count (1..4).",
+      "export": true,
+      "params": [
+        [
+          "cpuCount",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "number/max",
+        1,
+        [
+          "number/min",
+          4,
+          [
+            "number/floor",
+            [
+              "number/divide",
+              [
+                "number/max",
+                1,
+                "cpuCount"
+              ],
+              3
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveComputeSlotDir",
+      "doc": "Resolves the shared compute-slot directory next to a shared reach map or fallback out/ path.",
+      "export": true,
+      "params": [
+        [
+          "sharedMapPath",
+          "string | undefined"
+        ],
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "join",
+        [
+          "dirname",
+          [
+            "??",
+            "sharedMapPath",
+            [
+              "join",
+              "repoRoot",
+              [
+                "quote",
+                "out"
+              ],
+              [
+                "quote",
+                "map.json"
+              ]
+            ]
+          ]
+        ],
+        [
+          "quote",
+          "lion-compute-slots"
+        ]
+      ]
+    },
+    {
+      "name": "defaultMaxComputeSlots",
+      "doc": "Default concurrent heavy-validation slots for a host with cpuCount cores.",
+      "export": true,
+      "params": [
+        [
+          "cpuCount",
+          "number",
+          [
+            ".",
+            [
+              "cpus"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "envValue",
+          "string | undefined",
+          [
+            ".",
+            [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "env"
+            ],
+            "LION_COMPUTE_SLOTS"
+          ]
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "envValue",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "envValue",
+                [
+                  "quote",
+                  ""
+                ]
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "parsed",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "envValue"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  "isFinite",
+                  "parsed"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  "parsed",
+                  1
+                ]
+              ],
+              [
+                "return",
+                [
+                  "number/floor",
+                  "parsed"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "computeSlotCapForCpus",
+            "cpuCount"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isPidAlive",
+      "export": false,
+      "params": [
+        [
+          "pid",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isInteger",
+                "pid"
+              ]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "pid",
+              0
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              ".call",
+              [
+                "global",
+                "process"
+              ],
+              "kill",
+              "pid",
+              0
+            ],
+            [
+              "return",
+              true
+            ]
+          ],
+          "error",
+          [
+            "block",
+            [
+              "define",
+              "code",
+              [
+                "?.",
+                [
+                  "as",
+                  "error",
+                  "{ readonly code?: string } | null"
+                ],
+                "code"
+              ]
+            ],
+            [
+              "return",
+              [
+                "=",
+                "code",
+                [
+                  "quote",
+                  "EPERM"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSlotStale",
+      "export": false,
+      "params": [
+        [
+          "slotPath",
+          "string"
+        ],
+        [
+          "staleMs",
+          "number"
+        ],
+        [
+          "nowMs",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "begin",
+          [
+            "define",
+            "metaPath",
+            [
+              "join",
+              "slotPath",
+              [
+                "quote",
+                "owner.json"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "existsSync",
+              "metaPath"
+            ],
+            [
+              "block",
+              [
+                "define",
+                "meta",
+                [
+                  "as",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "parse",
+                    [
+                      "readFileSync",
+                      "metaPath",
+                      [
+                        "quote",
+                        "utf8"
+                      ]
+                    ]
+                  ],
+                  "{ readonly pid?: number; readonly startedAtMs?: number }"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "meta",
+                        "pid"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "number"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "isPidAlive",
+                      [
+                        ".",
+                        "meta",
+                        "pid"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  true
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "meta",
+                        "startedAtMs"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "number"
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      "number/subtract",
+                      "nowMs",
+                      [
+                        ".",
+                        "meta",
+                        "startedAtMs"
+                      ]
+                    ],
+                    "staleMs"
+                  ]
+                ],
+                [
+                  "return",
+                  true
+                ]
+              ],
+              [
+                "return",
+                false
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "number/greaterThan",
+              [
+                "number/subtract",
+                "nowMs",
+                [
+                  ".",
+                  [
+                    "statSync",
+                    "slotPath"
+                  ],
+                  "mtimeMs"
+                ]
+              ],
+              [
+                "number/min",
+                "staleMs",
+                15000
+              ]
+            ]
+          ]
+        ],
+        "err",
+        [
+          "block",
+          [
+            "return",
+            false
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "countActiveComputeSlots",
+      "doc": "Reclaims dead-PID/stale slots in slotDir and returns the live active slot count.",
+      "export": true,
+      "params": [
+        [
+          "slotDir",
+          "string"
+        ],
+        [
+          "staleMs",
+          "number",
+          "DEFAULT_STALE_MS"
+        ],
+        [
+          "nowMs",
+          "number",
+          [
+            ".call",
+            [
+              "global",
+              "Date"
+            ],
+            "now"
+          ]
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "existsSync",
+              "slotDir"
+            ]
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "let",
+          "live",
+          0
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            "readdirSync",
+            "slotDir"
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                ".call",
+                "entry",
+                "startsWith",
+                [
+                  "quote",
+                  "slot-"
+                ]
+              ]
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "define",
+            "full",
+            [
+              "join",
+              "slotDir",
+              "entry"
+            ]
+          ],
+          [
+            "if",
+            [
+              "isSlotStale",
+              "full",
+              "staleMs",
+              "nowMs"
+            ],
+            [
+              "block",
+              [
+                "rmSync",
+                "full",
+                {
+                  "force": true,
+                  "recursive": true
+                }
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "live",
+            "+=",
+            1
+          ]
+        ],
+        [
+          "return",
+          "live"
+        ]
+      ]
+    },
+    {
+      "name": "acquireComputeSlot",
+      "doc": "Acquires one bounded cross-worktree compute slot under slotDir.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "slotDir",
+          "string"
+        ],
+        [
+          "options",
+          "AcquireComputeSlotOptions",
+          [
+            "object/spread"
+          ]
+        ]
+      ],
+      "returns": "Promise<ComputeSlotLease>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "maxSlots",
+          [
+            "number/max",
+            1,
+            [
+              "number/floor",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "maxSlots"
+                ],
+                [
+                  "defaultMaxComputeSlots"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "staleMs",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "staleMs"
+            ],
+            "DEFAULT_STALE_MS"
+          ]
+        ],
+        [
+          "define",
+          "waitTimeoutMs",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "waitTimeoutMs"
+            ],
+            "DEFAULT_WAIT_TIMEOUT_MS"
+          ]
+        ],
+        [
+          "mkdirSync",
+          "slotDir",
+          {
+            "recursive": true
+          }
+        ],
+        [
+          "define",
+          "deadline",
+          [
+            "number/add",
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
+            ],
+            "waitTimeoutMs"
+          ]
+        ],
+        [
+          "let",
+          "backoffMs",
+          25
+        ],
+        [
+          "while",
+          true,
+          [
+            "define",
+            "now",
+            [
+              ".call",
+              [
+                "global",
+                "Date"
+              ],
+              "now"
+            ]
+          ],
+          [
+            "for-range",
+            "idx",
+            0,
+            "maxSlots",
+            [
+              "define",
+              "slotPath",
+              [
+                "join",
+                "slotDir",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "slot-"
+                  ],
+                  "idx"
+                ]
+              ]
+            ],
+            [
+              "try",
+              [
+                "begin",
+                [
+                  "mkdirSync",
+                  "slotPath"
+                ],
+                [
+                  "writeFileSync",
+                  [
+                    "join",
+                    "slotPath",
+                    [
+                      "quote",
+                      "owner.json"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    {
+                      "label": [
+                        "??",
+                        [
+                          ".",
+                          "options",
+                          "label"
+                        ],
+                        [
+                          "quote",
+                          "lion-worker"
+                        ]
+                      ],
+                      "pid": [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "pid"
+                      ],
+                      "startedAtMs": "now"
+                    }
+                  ]
+                ],
+                [
+                  "let",
+                  "released",
+                  false
+                ],
+                [
+                  "return",
+                  {
+                    "activeSlots": [
+                      "countActiveComputeSlots",
+                      "slotDir",
+                      "staleMs",
+                      "now"
+                    ],
+                    "maxSlots": "maxSlots",
+                    "release": [
+                      "lambda",
+                      [],
+                      [
+                        "if",
+                        [
+                          "not",
+                          "released"
+                        ],
+                        [
+                          "block",
+                          [
+                            "set!",
+                            "released",
+                            true
+                          ],
+                          [
+                            "rmSync",
+                            "slotPath",
+                            {
+                              "force": true,
+                              "recursive": true
+                            }
+                          ]
+                        ]
+                      ]
+                    ],
+                    "slotIndex": "idx"
+                  }
+                ]
+              ],
+              "err",
+              [
+                "if",
+                [
+                  "isSlotStale",
+                  "slotPath",
+                  "staleMs",
+                  "now"
+                ],
+                [
+                  "rmSync",
+                  "slotPath",
+                  {
+                    "force": true,
+                    "recursive": true
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [
+                ".call",
+                [
+                  "global",
+                  "Date"
+                ],
+                "now"
+              ],
+              "deadline"
+            ],
+            [
+              "return",
+              {
+                "activeSlots": [
+                  "countActiveComputeSlots",
+                  "slotDir",
+                  "staleMs"
+                ],
+                "maxSlots": "maxSlots",
+                "release": [
+                  "lambda",
+                  [],
+                  [
+                    "undefined"
+                  ]
+                ],
+                "slotIndex": -1
+              }
+            ]
+          ],
+          [
+            "ts/await",
+            [
+              "new",
+              "Promise<void>",
+              [
+                "lambda",
+                [
+                  "resolve"
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "setTimeout"
+                  ],
+                  "resolve",
+                  "backoffMs"
+                ]
+              ]
+            ]
+          ],
+          [
+            "set!",
+            "backoffMs",
+            [
+              "number/min",
+              250,
+              [
+                "number/multiply",
+                "backoffMs",
+                2
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "withComputeSlot",
+      "doc": "Runs fn while holding a bounded cross-worktree compute slot.",
+      "export": true,
+      "async": true,
+      "typeParams": "T",
+      "params": [
+        [
+          "slotDir",
+          "string"
+        ],
+        [
+          "fn",
+          "(lease: ComputeSlotLease) => Promise<T>"
+        ],
+        [
+          "options",
+          "AcquireComputeSlotOptions",
+          [
+            "object/spread"
+          ]
+        ]
+      ],
+      "returns": "Promise<T>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "lease",
+          [
+            "ts/await",
+            [
+              "acquireComputeSlot",
+              "slotDir",
+              "options"
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              "define",
+              "out",
+              [
+                "ts/await",
+                [
+                  "fn",
+                  "lease"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "lease",
+              "release"
+            ],
+            [
+              "return",
+              "out"
+            ]
+          ],
+          "error",
+          [
+            "block",
+            [
+              ".call",
+              "lease",
+              "release"
+            ],
+            [
+              "throw",
+              "error"
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "computeSlotCapForCpus always returns an integer in [1, 4]",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "computeSlotCapForCpus",
+            1
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "computeSlotCapForCpus",
+            6
+          ],
+          2
+        ],
+        [
+          "=",
+          [
+            "computeSlotCapForCpus",
+            32
+          ],
+          4
+        ]
+      ]
+    }
+  ]
+}

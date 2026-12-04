@@ -14,6 +14,7 @@
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import { isAbsolute, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import {
   applyJsonPatches,
@@ -284,13 +285,32 @@ export interface ModelAdapter {
   ) => Effect.Effect<string, Error>;
 }
 
-/** Real Node.js filesystem workspace adapter. */
-export const createNodeWorkspace = (): WorkspaceAdapter => ({
+const resolveConfinedPath = (
+  rootDir: string | undefined,
+  targetPath: string
+): string => {
+  if (rootDir === undefined) {
+    return targetPath;
+  }
+  const absRoot = resolve(rootDir);
+  const absTarget = resolve(absRoot, targetPath);
+  const rel = relative(absRoot, absTarget);
+  if (rel === ".." || rel.startsWith("../") || isAbsolute(rel)) {
+    throw new Error(
+      `Workspace path "${targetPath}" escapes isolated root "${absRoot}".`
+    );
+  }
+  return absTarget;
+};
+
+/** Real Node.js filesystem workspace adapter, optionally confined to an isolated worktree rootDir. */
+export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter => ({
   editFile: (path, oldString, newString) =>
     Effect.try({
       catch: (err) => (err instanceof Error ? err : new Error(String(err))),
       try: () => {
-        const contents = fs.readFileSync(path, "utf8");
+        const resolved = resolveConfinedPath(rootDir, path);
+        const contents = fs.readFileSync(resolved, "utf8");
         const parts = contents.split(oldString);
         if (parts.length - 1 !== 1) {
           throw new Error(
@@ -298,19 +318,19 @@ export const createNodeWorkspace = (): WorkspaceAdapter => ({
           );
         }
         const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
-        fs.writeFileSync(path, updated);
+        fs.writeFileSync(resolved, updated);
         return updated;
       },
     }),
   readDirectory: (path) =>
     Effect.try({
       catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-      try: () => fs.readdirSync(path),
+      try: () => fs.readdirSync(resolveConfinedPath(rootDir, path)),
     }),
   readFile: (path) =>
     Effect.try({
       catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-      try: () => fs.readFileSync(path, "utf8"),
+      try: () => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8"),
     }),
 });
 
@@ -672,6 +692,12 @@ export interface AgentHostOptions {
   readonly workspace?: WorkspaceAdapter;
 }
 
+export interface ForkSubagentOptions {
+  readonly shell?: ShellAdapter;
+  readonly workspace?: WorkspaceAdapter;
+  readonly workspaceRoot?: string;
+}
+
 export interface AgentHost {
   readonly checkLion: (
     programOrJson: unknown,
@@ -696,7 +722,10 @@ export interface AgentHost {
   readonly curateContext: (
     request: ContextCurationRequest
   ) => ContextCurationResult;
-  readonly forkSubagent: (name?: string) => Promise<{
+  readonly forkSubagent: (
+    name?: string,
+    forkOptions?: ForkSubagentOptions
+  ) => Promise<{
     readonly branch: Branch;
     readonly host: AgentHost;
   }>;
@@ -2591,11 +2620,28 @@ const buildAgentHost = (
   const previewNextActs = (candidateProgram: unknown): Promise<ActPreview> =>
     Effect.runPromise(previewActs(journal, candidateProgram));
 
-  const forkSubagent = async (name = "subagent") => {
+  const forkSubagent = async (
+    name = "subagent",
+    forkOptions?: ForkSubagentOptions
+  ) => {
     const branch = await Effect.runPromise(journal.fork(name));
+    const isolatedWorkspace =
+      forkOptions?.workspace ??
+      (forkOptions?.workspaceRoot === undefined
+        ? options.workspace
+        : createNodeWorkspace(forkOptions.workspaceRoot));
+    const isolatedShell =
+      forkOptions?.shell ??
+      (forkOptions?.workspaceRoot !== undefined && options.shell !== undefined
+        ? createNodeShellAdapter({ cwd: forkOptions.workspaceRoot })
+        : options.shell);
     return {
       branch,
-      host: buildAgentHost(branch.journal, options),
+      host: buildAgentHost(branch.journal, {
+        ...options,
+        ...(isolatedShell === undefined ? {} : { shell: isolatedShell }),
+        workspace: isolatedWorkspace,
+      }),
     };
   };
 
@@ -2608,6 +2654,9 @@ const buildAgentHost = (
   ) => {
     const res = await Effect.runPromise(
       journal.merge(branch, {
+        ...(mergeOptions.idempotencyKey === undefined
+          ? {}
+          : { idempotencyKey: mergeOptions.idempotencyKey }),
         ...(mergeOptions.requireBaseRevision === undefined
           ? {}
           : { requireBaseRevision: mergeOptions.requireBaseRevision }),
