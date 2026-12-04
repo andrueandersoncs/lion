@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 551 questions have been decided, 311 records explain them, and of what the records assert, 1652 hold when Lion is run, 0 are broken, 723 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 552 questions have been decided, 312 records explain them, and of what the records assert, 1656 hold when Lion is run, 0 are broken, 724 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -557,6 +557,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`closed-loop-external-cli-rpc-contracts`](#closed-loop-external-cli-rpc-contracts) | `verified-contract-registry-plus-ast-policy-plus-live-verifier` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
 | 2026-12-04 | [`eliminate-cli-version-duplication-and-release-tag-split-brain`](#eliminate-cli-version-duplication-and-release-tag-split-brain) | `single-source-cli-version-and-npm-gated-release-tag-machine` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
 | 2026-12-04 | [`unify-spec-dsl-fn-block-body-compiler`](#unify-spec-dsl-fn-block-body-compiler) | `unified-fn-block-body-emission-across-stage0-and-stage1` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
+| 2026-12-04 | [`worker-full-lion-procedure-design`](#worker-full-lion-procedure-design) | `full-lion-procedure-worker-harness` | [Full Lion Procedure, live blog publishing, and telemetry in bun run worker](#worker-full-lion-procedure) |
 
 <a id="program-representation"></a>
 
@@ -13504,3 +13505,35 @@ Now: `single-source-cli-version-and-npm-gated-release-tag-machine`.
 Now: `unified-fn-block-body-emission-across-stage0-and-stage1`.
 
 - 2026-12-04 `unify-spec-dsl-fn-block-body-compiler`: `unified-fn-block-body-emission-across-stage0-and-stage1` over `reject-block-inside-lambda`, `patch-only-async-lambda-block`: "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`" (`agent-friction-class-elimination.json`)
+
+<a id="worker-full-lion-procedure-design"></a>
+
+## worker-full-lion-procedure-design
+
+Now: `full-lion-procedure-worker-harness`.
+
+- 2026-12-04 `worker-full-lion-procedure-design`: `full-lion-procedure-worker-harness` over `minimal-prompt-without-telemetry`: "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post." (`worker-full-lion-procedure.json`)
+
+<a id="worker-full-lion-procedure"></a>
+
+### Full Lion Procedure, live blog publishing, and telemetry in bun run worker
+
+Recorded 2026-12-04 in `history/notes/worker-full-lion-procedure.json`.
+
+**Context.** After live site blog publishing (docs-model/blog/*.json -> docs/blog/<slug>.html) and worktree auto-commit landed on main, bun run worker still omitted reified plans, blog publishing, friction reflections, and research-probe replay from its prompt, dropped agent finalText and bounce telemetry on successful runs, and had no deliverable verifier before --no-verify auto-commit.
+
+**Decision.** Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post.
+
+**Consequences.** Every bun run worker invocation now executes Lion's complete operating procedure (reified plans, specs, property tests, docs-model/blog posts, friction lessons, and research probe verification), persists AFI/telemetry/friction into the shared Project DB on every run, saves structured run reports under .cache/worker-runs/, and surfaces published live blog URLs.
+
+**Alternatives considered.**
+
+- Leave bun run worker with a minimal 3-line prompt, no telemetry persistence on success, and discarded finalText. Workers skip Lion Procedure deliverables (reified plans, docs-model/blog posts, friction lessons, research probe replays), drop bounce telemetry/AFI on successful runs, and lose generated blog URLs and final reflections.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-full-lion-procedure-design`: `full-lion-procedure-worker-harness`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+- Holds when Lion is run: rule `worker-full-lion-procedure-invariant` holds. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+- Holds when Lion is run: `worker-procedure-kernel-verified` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+- Holds when Lion is run: `worker-cli-full-procedure-telemetry` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+- Holds when Lion is run: `nonstop-research-moldable-blog-published` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."

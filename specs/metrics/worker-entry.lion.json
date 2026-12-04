@@ -9,7 +9,6 @@
       "names": [
         "clampWorkerConcurrency",
         "DEFAULT_AGENT_MODEL",
-        "DEFAULT_PRINT_TIMEOUT",
         "resolveRunnerKind"
       ]
     },
@@ -34,6 +33,7 @@
     {
       "from": "./src/worker-cli.ts",
       "names": [
+        "DEFAULT_WORKER_PRINT_TIMEOUT",
         "runWorkerCli"
       ],
       "typeNames": [
@@ -62,6 +62,10 @@
         [
           "quote",
           "once"
+        ],
+        [
+          "quote",
+          "strict-procedure"
         ]
       ]
     }
@@ -333,7 +337,7 @@
                   "print-timeout"
                 ]
               ],
-              "DEFAULT_PRINT_TIMEOUT"
+              "DEFAULT_WORKER_PRINT_TIMEOUT"
             ],
             "runner": [
               "resolveRunnerKind",
@@ -372,6 +376,15 @@
               [
                 "quote",
                 "store"
+              ]
+            ],
+            "strictProcedure": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "strict-procedure"
               ]
             ],
             "targetBranch": [
