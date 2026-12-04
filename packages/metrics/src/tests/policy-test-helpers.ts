@@ -11,10 +11,90 @@ import {
 } from "../policy.ts";
 import { REPOSITORY } from "../sources.ts";
 
+/** JavaScript/TypeScript keywords and Lion special forms unsafe as bare test identifiers. */
+export const JS_AND_LION_RESERVED_WORDS: ReadonlySet<string> = new Set([
+  "and",
+  "arguments",
+  "assuming",
+  "await",
+  "begin",
+  "break",
+  "case",
+  "catch",
+  "class",
+  "cond",
+  "const",
+  "continue",
+  "debugger",
+  "default",
+  "define",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "eval",
+  "exists",
+  "export",
+  "extends",
+  "fact",
+  "false",
+  "finally",
+  "find",
+  "for",
+  "forall",
+  "function",
+  "if",
+  "implements",
+  "import",
+  "in",
+  "instanceof",
+  "interface",
+  "lambda",
+  "let",
+  "match",
+  "new",
+  "not",
+  "null",
+  "or",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "query",
+  "quote",
+  "relation",
+  "return",
+  "rule",
+  "schema",
+  "static",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "undefined",
+  "var",
+  "void",
+  "while",
+  "with",
+  "yield",
+]);
+
 export const identSchema = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9]{1,8}$/)
 );
-export const identArb = Arbitrary.schema(identSchema);
+export const safeIdentArb = Arbitrary.filter(
+  Arbitrary.schema(
+    Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,8}$/))
+  ),
+  (name) => !JS_AND_LION_RESERVED_WORDS.has(name)
+);
+export const identArb = Arbitrary.filter(
+  Arbitrary.schema(identSchema),
+  (name) => !JS_AND_LION_RESERVED_WORDS.has(name)
+);
 
 export const ioTargetArb = Arbitrary.schema(
   Schema.Literals(["node:fs", "node:http", "bun:sqlite", "fs", "child_process"])

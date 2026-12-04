@@ -18,7 +18,34 @@ const failure = (program: unknown) =>
 
 const KEY = /^[a-z]{1,6}$/;
 
+const RESERVED_LION_NAMES: ReadonlySet<string> = new Set([
+  "and",
+  "begin",
+  "cond",
+  "define",
+  "else",
+  "exists",
+  "fact",
+  "false",
+  "find",
+  "forall",
+  "if",
+  "in",
+  "lambda",
+  "let",
+  "match",
+  "not",
+  "null",
+  "or",
+  "query",
+  "quote",
+  "rule",
+  "schema",
+  "true",
+]);
+
 const key = Arbitrary.schema(Schema.String.check(Schema.isPattern(KEY)));
+const relKey = Arbitrary.filter(key, (name) => !RESERVED_LION_NAMES.has(name));
 
 const keys = Arbitrary.filter(
   Arbitrary.array(key, { minLength: 1, maxLength: 4 }),
@@ -102,7 +129,7 @@ describe("object function errors", () => {
       badKey: Arbitrary.schema(
         Schema.Union([Schema.Int, Schema.Boolean, Schema.Null])
       ),
-      relName: key,
+      relName: relKey,
     },
     ({ badKey, relName }) =>
       Effect.gen(function* () {

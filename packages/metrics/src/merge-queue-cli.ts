@@ -268,7 +268,7 @@ export const runMergeQueueCli = async (args: MergeQueueCliOptions): Promise<unkn
   const repoRoot = args.repoRoot ?? REPOSITORY;
   if (args.statusOnly) {
     {
-      const handle = await openSharedQueueSession(repoRoot, args.storePath);
+      const handle = await openSharedQueueSession(repoRoot, args.storePath, { "readOnly": true });
       try {
         const snap = await queryQueueStatus(handle.session, handle.storePath);
         handle.close();

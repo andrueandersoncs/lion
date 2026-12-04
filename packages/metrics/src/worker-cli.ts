@@ -13,7 +13,7 @@ import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpeculativeMergeCycle } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { claimNextClaimableWork, clampLeaseTtlMs, openSharedQueueSession, parseScopeSpecs } from "./queue-cli.ts";
+import { claimNextClaimableWork, clampLeaseTtlMs, parseScopeSpecs, type SharedQueueSessionHandle, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, queryRows, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
 import { collectMissingProcedureDeliverables, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
@@ -102,9 +102,6 @@ const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n 
 
 const LOCAL_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
 
-const sleepMs = (ms: number): Promise<void> =>
-  new Promise(((resolve) => setTimeout(resolve, ms)));
-
 /** Normalizes a task ID into a safe git branch name segment. */
 export const sanitizeBranchSegment = (raw: string): string => {
   let out: string = "";
@@ -117,7 +114,7 @@ export const sanitizeBranchSegment = (raw: string): string => {
   return out.length > 0 ? out : "task";
 };
 
-const withSharedQueueRetry = async <T>(repoRoot: string, storePath: string, fn: (session: Awaited<ReturnType<typeof openSharedQueueSession>>["session"]) => Promise<T>, maxAttempts = 8): Promise<T> => {
+const withSharedQueueRetry = async <T>(repoRoot: string, storePath: string, fn: (session: SharedQueueSessionHandle["session"]) => Promise<T>, maxAttempts = 8): Promise<T> => {
   const prev = LOCAL_STORE_CHAINS.get(storePath) ?? Promise.resolve();
   let release: () => void = () => undefined;
   const gate = new Promise(((r) => {
@@ -126,25 +123,9 @@ const withSharedQueueRetry = async <T>(repoRoot: string, storePath: string, fn: 
   LOCAL_STORE_CHAINS.set(storePath, prev.then((() => gate)));
   await prev;
   try {
-    let lastErr: unknown = undefined;
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const handle = await openSharedQueueSession(repoRoot, storePath);
-      try {
-        const out = await fn(handle.session);
-        handle.close();
-        release();
-        return out;
-      } catch (err) {
-        {
-          handle.close();
-          lastErr = err;
-          const jitter = Math.floor((Math.random() * 45));
-          await sleepMs((20 + jitter + (attempt * 35)));
-        }
-      }
-    }
+    const out = await runWithSharedQueueRetry(repoRoot, storePath, (async (handle) => await fn(handle.session)), maxAttempts);
     release();
-    throw lastErr;
+    return out;
   } catch (outerErr) {
     {
       release();
@@ -182,7 +163,7 @@ const collectChangedRepoPaths = (wtDir: string, baseSha: string): readonly strin
   return (Array.from(paths)).sort();
 };
 
-const lookupWorkTaskMeta = async (session: Awaited<ReturnType<typeof openSharedQueueSession>>["session"], taskId: string): Promise<{ readonly magnitude: string; readonly title: string | undefined }> => {
+const lookupWorkTaskMeta = async (session: SharedQueueSessionHandle["session"], taskId: string): Promise<{ readonly magnitude: string; readonly title: string | undefined }> => {
   const rows = await queryRows(session, ["query", ["work/task", ["quote", taskId], "?title", "?mag", "?_status", "?_ts"]]);
   const first = rows[0];
   if (first === undefined) {
