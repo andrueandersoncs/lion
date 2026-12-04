@@ -1,0 +1,114 @@
+[
+  {
+    "area": "process",
+    "case": "queue-cli-spec-extracted-and-wired",
+    "program": [
+      "begin",
+      ["define", "q", ["repo/files", "packages/metrics/queue.ts"]],
+      ["define", "qc", ["repo/files", "packages/metrics/src/queue-cli.ts"]],
+      ["define", "pkg", ["repo/read", "package.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "q"], 0],
+            ["number/greaterThan", ["array/length", "qc"], 0],
+            ["string/includes", "pkg", "\"queue\""]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "merge-queue-cli-isolated-worktrees",
+    "program": [
+      "begin",
+      ["define", "mq", ["repo/files", "packages/metrics/merge-queue.ts"]],
+      ["define", "mqc", ["repo/files", "packages/metrics/src/merge-queue-cli.ts"]],
+      ["define", "pkg", ["repo/read", "package.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "mq"], 0],
+            ["number/greaterThan", ["array/length", "mqc"], 0],
+            ["string/includes", "pkg", "\"merge-queue\""]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "proc-eval-agents-and-gepa-wired",
+    "program": [
+      "begin",
+      ["define", "pe", ["repo/read", "packages/metrics/proc-eval.ts"]],
+      ["define", "pee", ["repo/read", "packages/metrics/src/proc-eval.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "pe", "gepa-step"],
+            ["string/includes", "pe", "agents"],
+            ["string/includes", "pee", "LION_HELD_OUT"],
+            ["string/includes", "pee", "runGepaProcedureStep"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "docs",
+    "case": "docs-include-queue-and-merge-queue-clis",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/read", "AGENTS.md"]],
+      ["define", "c", ["repo/read", "CLAUDE.md"]],
+      ["define", "op", ["repo/read", "guidelines/operating-procedure.md"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "a", "bun run queue"],
+            ["string/includes", "a", "bun run merge-queue"],
+            ["string/includes", "op", "bun run merge-queue"],
+            ["number/lessThanOrEqualTo", ["array/length", ["string/split", "a", "\n"]], 201],
+            ["number/lessThanOrEqualTo", ["array/length", ["string/split", "c", "\n"]], 201]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "feature": "queue-cli",
+    "kind": "tool",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "package.json"]],
+      ["string/includes", "pkg", "\"queue\""]
+    ]
+  },
+  {
+    "feature": "merge-queue-cli",
+    "kind": "tool",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "package.json"]],
+      ["string/includes", "pkg", "\"merge-queue\""]
+    ]
+  }
+]

@@ -193,6 +193,7 @@
         "FindFormSchema",
         "InFormSchema",
         "InvariantFormSchema",
+        "NotEqualFormSchema",
         "NotFormSchema",
         "OrFormSchema",
         "QueryFormSchema",
@@ -6915,6 +6916,42 @@
             "b"
           ]
         ]
+      ]
+    },
+    {
+      "name": "compileNotEqual",
+      "doc": "Tests disequality of two terms; without logic variables it is plain !sameValue, and with logic variables it desugars to not(=(left, right)).",
+      "localNames": [
+        "_",
+        "left",
+        "right",
+        "scope"
+      ],
+      "runtimeOnly": true,
+      "params": [
+        [
+          "[_, left, right]",
+          "typeof NotEqualFormSchema.Type"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
+      ],
+      "returns": "Compiled",
+      "body": [
+        "compileNot",
+        [
+          "array/make",
+          ["quote", "not"],
+          [
+            "array/make",
+            ["quote", "="],
+            "left",
+            "right"
+          ]
+        ],
+        "scope"
       ]
     },
     {

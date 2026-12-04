@@ -1,0 +1,41 @@
+// Generated from specs/metrics/queue-entry.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * CLI entrypoint for live multi-agent work queue (bun run queue).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import { type QueueCliOptions, runQueueCli } from "./src/queue-cli.ts";
+import { readArguments } from "./src/report.ts";
+
+export const KNOWN_QUEUE_FLAGS: readonly string[] = ["help", "json", "next"];
+
+const parseOptionalNum = (raw: string | undefined): number | undefined => {
+  if (raw === undefined) {
+    return undefined;
+  }
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+/** Parses bun run queue arguments with strict unknown-flag detection. */
+export const parseQueueArgs = (argv: readonly string[]): QueueCliOptions => {
+  const args = readArguments(argv, ["agent", "base", "blocked-by", "branch", "category", "epoch", "head", "mag", "now", "scope", "source", "store", "summary", "title", "ttl", "turn"]);
+  const blockedBy: string[] = [];
+  for (const entry of args.optionAll("blocked-by")) {
+    for (const part of entry.split(",")) {
+      const trimmed = part.trim();
+      if (trimmed.length > 0) {
+        blockedBy.push(trimmed);
+      }
+    }
+  }
+  const rawMag = args.option("mag") ?? "S";
+  const magnitude = (rawMag === "XS") || (rawMag === "S") || (rawMag === "M") || (rawMag === "L") || (rawMag === "P-N") ? (rawMag as "XS" | "S" | "M" | "L" | "P-N") : ("S" as "XS" | "S" | "M" | "L" | "P-N");
+  const rawSource = args.option("source") ?? "agent";
+  return { "agentId": args.option("agent"), "baseSha": args.option("base"), blockedBy, "branch": args.option("branch"), "category": args.option("category"), "command": (args.rest[0] ?? ""), "epoch": parseOptionalNum(args.option("epoch")), "headSha": args.option("head"), "help": args.flag("help"), "json": args.flag("json"), magnitude, "next": args.flag("next"), "nowMs": parseOptionalNum(args.option("now")), "scopes": args.optionAll("scope"), "source": (rawSource === "human" ? ("human" as "agent" | "human") : ("agent" as "agent" | "human")), "storePath": args.option("store"), "summary": args.option("summary"), "targetId": args.rest[1], "title": args.option("title"), "ttlMs": parseOptionalNum(args.option("ttl")), "turn": (parseOptionalNum(args.option("turn")) ?? 1), "unknownFlags": args.unknownFlags(KNOWN_QUEUE_FLAGS) };
+};
+
+if (import.meta.main) {
+  ((async () => await runQueueCli(parseQueueArgs(process.argv.slice(2)))))();
+}

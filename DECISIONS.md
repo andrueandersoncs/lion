@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 502 questions have been decided, 270 records explain them, and of what the records assert, 1383 hold when Lion is run, 0 are broken, 674 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 515 questions have been decided, 281 records explain them, and of what the records assert, 1468 hold when Lion is run, 0 are broken, 687 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -505,8 +505,21 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`root-compiler-closure-and-cli-s3-extraction`](#root-compiler-closure-and-cli-s3-extraction) | `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store` | [Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore](#root-compiler-closure-and-cli-s3-extraction) |
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
+| 2026-12-04 | [`research-friction-structural-fixes`](#research-friction-structural-fixes) | `structural-research-and-history-cache-gates` | [Structural fixes for research caveat polarity, page.json bare bindings, and worktree history cache](#research-friction-structural-fixes) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
+| 2026-12-04 | [`autofit-stage1-adoptions`](#autofit-stage1-adoptions) | `six-outer-package-autofit-adoptions` | [Implement six Stage-1 PriorLabs/autofit outer-package adoptions](#autofit-stage1-adoptions) |
+| 2026-12-04 | [`not-equal-special-form-design`](#not-equal-special-form-design) | `first-class-not-equal-special-form` | [First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler](#not-equal-special-form) |
+| 2026-12-04 | [`autofit-stage1-5-wiring-and-dx`](#autofit-stage1-5-wiring-and-dx) | `end-to-end-stage1-wiring-and-dx-fixes` | [Wire Stage-1 Autofit primitives end-to-end and close DX friction items](#autofit-stage1-5-wiring-and-dx) |
+| 2026-12-04 | [`anti-workaround-language-fix-guideline-design`](#anti-workaround-language-fix-guideline-design) | `codify-root-language-fix-guideline-and-policy-load-error-guard` | [Codify fix-language-gaps-in-Lion rule and policy-load-error assertion](#anti-workaround-language-fix-guideline) |
+| 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
+| 2026-12-04 | [`agents-md-single-source-replication`](#agents-md-single-source-replication) | `single-source-auto-replicated-under-200-lines` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
+| 2026-12-04 | [`unified-project-database-architecture`](#unified-project-database-architecture) | `namespaced-unified-project-db-with-pinned-judge` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
+| 2026-12-04 | [`retire-affected-cli-ceiling-and-schema-literals-doc`](#retire-affected-cli-ceiling-and-schema-literals-doc) | `spec-extract-affected-cli-and-document-schema-literals` | [Retire affected-cli legacy line ceiling via Lion specs and document Effect v4 Schema.Literals testing guidance](#retire-affected-cli-ceiling-and-schema-literals-doc) |
 | 2026-12-04 | [`wiremap-stage1-architecture-workflow`](#wiremap-stage1-architecture-workflow) | `outer-package-wiremap-stage1-adoptions` | [Wiremap Stage-1 architecture-as-code, PR diffs, skill packaging, and UI graph upgrades](#wiremap-stage1) |
+| 2026-12-04 | [`jaz-harness-stage1`](#jaz-harness-stage1) | `declarative-jaz-stage1-agent-harness` | [Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent](#jaz-harness-stage1) |
+| 2026-12-04 | [`unify-spec-compiler-and-probe-closures`](#unify-spec-compiler-and-probe-closures) | `unify-spec-compiler-and-probe-closures` | [Unify Lion spec compiler forms (set!, expression if, object/spread, try/finally) and add module-closure history probes](#unify-spec-compiler-and-probe-closures) |
+| 2026-12-04 | [`live-queue-and-merge-queue-clis`](#live-queue-and-merge-queue-clis) | `spec-extracted-queue-and-merge-queue-clis` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
+| 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`structural-root-causes-architecture`](#structural-root-causes-architecture) | `five-wave-structural-root-cause-architecture` | [Eliminate five structural root-cause friction classes across specs, UI geometry, CLI registry, and research evidence](#structural-root-causes) |
 
 <a id="program-representation"></a>
@@ -11831,6 +11844,42 @@ Recorded 2026-12-04 in `history/notes/site-catalog-sync-and-dynamic-docs.json`.
 - Holds when Lion is run: rule `site-catalog-sync-and-dynamic-docs-invariant` holds. "docs/docs.html and docs/llms-full.txt expand live artifact lists and UI primitive counts from site-catalog, policy/invariants/site-catalog-sync.json verifies every catalog entry across examples, artifacts, playground, index, and docs, and probe-hardcoded-catalog-count bans positive hardcoded app-count needles in probes"
 - Holds when Lion is run: `site-catalog-sync-and-dynamic-docs` is `supported`. "single-source site-catalog expansion, site-catalog-sync Datalog policy, and probe-hardcoded-catalog-count guard are all active"
 
+<a id="research-friction-structural-fixes"></a>
+
+## research-friction-structural-fixes
+
+Now: `structural-research-and-history-cache-gates`.
+
+- 2026-12-04 `research-friction-structural-fixes`: `structural-research-and-history-cache-gates` over `downstream-error-discovery`, `worktree-local-only-history-cache`: "enforce inverted_concern_claim invariant in 01-frame.src.json, check bare relation/schema bindings statically in build-explorer.mjs, and share content-addressed history caches across git worktrees via --git-common-dir" (`research-friction-structural-fixes.json`)
+
+<a id="research-friction-structural-fixes"></a>
+
+### Structural fixes for research caveat polarity, page.json bare bindings, and worktree history cache
+
+Recorded 2026-12-04 in `history/notes/research-friction-structural-fixes.json`.
+
+**Context.** During the PriorLabs/autofit research run, three structural friction points slowed iteration: (1) writing covers: true for concern_meta caveats silently skipped typed_caveat until unexamined_adoption failed on replay, (2) writing an unquoted relation name ('caveat') in a page.json expression was only caught after building a 22MB explorer.html and running page-check.json, and (3) packages/history/src/cache.ts stored content-addressed caches only worktree-locally, forcing a 49.6s cold history check on a fresh worktree's first commit.
+
+**Decision.** We will enforce inverted_concern_claim invariant in 01-frame.src.json, check bare relation/schema bindings statically in build-explorer.mjs, and share content-addressed history caches across git worktrees via --git-common-dir: research/steps/01-frame.src.json enforces inverted_concern_claim so concern_meta caveats cannot invert covers polarity to true; build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html; and packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir.
+
+**Consequences.** Eliminates three recurring agent friction points permanently across all research runs and fresh git worktrees, with zero @lionlang/core changes and property-based test coverage.
+
+**Alternatives considered.**
+
+- Leave caveat polarity undocumented and rely on downstream unexamined_adoption failures. Forces agents to read 01-frame.src.json mid-run to discover why typed_caveat did not fire when covers: true was written for a concern_meta feature.
+- Wait for page-check.json runtime errors to catch bare relation names in page.json. Wastes a full explorer.html build and 20s page-check.json evaluation cycle on a statically detectable AST error.
+- Keep packages/history caches strictly worktree-local. Forces every fresh git worktree to pay a ~50s cold history rebuild on its first commit even though probe and report caches are already SHA-256 content-addressed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-friction-structural-fixes`: `structural-research-and-history-cache-gates`. "enforce inverted_concern_claim invariant in 01-frame.src.json, check bare relation/schema bindings statically in build-explorer.mjs, and share content-addressed history caches across git worktrees via --git-common-dir"
+- Holds when Lion is run: rule `research-concern-meta-polarity-rule` holds. "research/steps/01-frame.src.json enforces inverted_concern_claim so concern_meta caveats cannot invert covers polarity to true"
+- Holds when Lion is run: `research-concern-meta-polarity-invariant` is `enforced`. "research/steps/01-frame.src.json enforces inverted_concern_claim so concern_meta caveats cannot invert covers polarity to true"
+- Holds when Lion is run: rule `research-page-bare-binding-rule` holds. "build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html"
+- Holds when Lion is run: `research-page-bare-binding-check` is `enforced`. "build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html"
+- Holds when Lion is run: rule `history-shared-worktree-cache-rule` holds. "packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir"
+- Holds when Lion is run: `history-shared-worktree-cache` is `supported`. "packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir"
+
 <a id="release-automation-and-lockfile-version-policy-design"></a>
 
 ## release-automation-and-lockfile-version-policy-design
@@ -11864,6 +11913,277 @@ Recorded 2026-12-04 in `history/notes/release-automation-and-lockfile-version-po
 - Holds when Lion is run: rule `release-cli-verifies-tarballs-and-topological-waves` holds. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-automation-cli` is `supported`. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-guidelines-documented` is `documented`. "Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`)."
+
+<a id="autofit-stage1-adoptions"></a>
+
+## autofit-stage1-adoptions
+
+Now: `six-outer-package-autofit-adoptions`.
+
+- 2026-12-04 `autofit-stage1-adoptions`: `six-outer-package-autofit-adoptions` over `cloudpickle-and-ambient-bash`, `core-package-expansion`: "implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat" (`autofit-stage1-adoptions.json`)
+
+<a id="autofit-stage1-adoptions"></a>
+
+### Implement six Stage-1 PriorLabs/autofit outer-package adoptions
+
+Recorded 2026-12-04 in `history/notes/autofit-stage1-adoptions.json`.
+
+**Context.** The PriorLabs/autofit research run (research/runs/autofit/report.md) identified six high-leverage, zero-core-bloat Stage-1 adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research, including two live defects in Lion's MCP server (silent wrong-branch commits on argument typos and 42.22% pretty-print JSON overhead).
+
+**Decision.** We will implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat: packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses; @lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent; @lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths; skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback; @lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs; and @lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests.
+
+**Consequences.** Flips all six Stage-1 PriorLabs/autofit research candidates to Lion does this already via live HEAD capability probes with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Adopt Autofit's cloudpickle serialization, ambient-env dontAsk bash, or TabPFN API in @lionlang/core. Breaks Lion's JSON-program, sandboxed policy invariant, and in-memory evaluation guarantees; mechanically deferred/rejected in research/runs/autofit.
+- Implement HITL gates with 500ms file polling instead of declarative JournaledDatabase relations + watchQuery. Lion's JournaledDatabase already supports declarative Datalog gates and push-based listen()/watchStatus() notifications with zero polling latency.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autofit-stage1-adoptions`: `six-outer-package-autofit-adoptions`. "implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat"
+- Holds when Lion is run: rule `metrics-eval-key-invariance-rule` holds. "@lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs"
+- Holds when Lion is run: `metrics-eval-key-invariance-and-based-on` is `supported`. "@lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs"
+- Holds when Lion is run: rule `scenario-qa-and-llm-double-rule` holds. "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests"
+- Holds when Lion is run: `scenario-qa-and-deterministic-llm-double` is `supported`. "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests"
+- Holds when Lion is run: rule `mcp-strict-args-compact-wire-rule` holds. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
+- Holds when Lion is run: `mcp-strict-args-compact-wire-framing` is `supported`. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
+- Holds when Lion is run: rule `agent-declarative-hitl-rule` holds. "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent"
+- Holds when Lion is run: `agent-declarative-hitl-and-signed-steering` is `supported`. "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent"
+- Holds when Lion is run: rule `agent-redacted-diagnostic-bundle-rule` holds. "@lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths"
+- Holds when Lion is run: `agent-redacted-diagnostic-bundle` is `supported`. "@lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths"
+- Holds when Lion is run: rule `research-report-prose-verifier-rule` holds. "skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback"
+- Holds when Lion is run: `research-report-prose-verifier` is `supported`. "skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback"
+
+<a id="not-equal-special-form-design"></a>
+
+## not-equal-special-form-design
+
+Now: `first-class-not-equal-special-form`.
+
+- 2026-12-04 `not-equal-special-form-design`: `first-class-not-equal-special-form` over `lint-workaround-without-not-equal`, `separate-not-equal-logic-form`: "Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot(["not", ["=", left, right]], scope)` and symbolic `SPECIAL_EXPRS["!="]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`." (`not-equal-special-form.json`)
+
+<a id="not-equal-special-form"></a>
+
+### First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler
+
+Recorded 2026-12-04 in `history/notes/not-equal-special-form.json`.
+
+**Context.** While authoring policy/invariants/lockfile-workspace-version-sync.json, writing ["!=", "?pkg_ver", "?lock_ver"] failed with "not a call" even though "=" is a first-class special form and "!=" is already supported inside proof/smt, solver, polynomial, and calc. Rather than adding a downstream lint workaround, Lion should provide != natively everywhere.
+
+**Decision.** Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot(["not", ["=", left, right]], scope)` and symbolic `SPECIAL_EXPRS["!="]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`. Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core`. In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`. Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS["!="] = "!=="` and `SUPPORTED_SPEC_OPERATORS`), and use `["!=", "?pkg_ver", "?lock_ver"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`. Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`).
+
+**Consequences.** Lion programmers and agents can write ["!=", a, b] uniformly across plain code, Datalog rules, queries, symbolic proofs, policy invariants, and Lion specs; snapshots serialize rules containing != as ["not", ["=", a, b]] with zero wire/storage/proof-kernel bloat.
+
+**Alternatives considered.**
+
+- Leave != unsupported in Lion and add a static lint warning for != inside policy/invariants/*.json. Small-minded workaround that violates Principle of Least Astonishment and Goal #1: proof/smt, solver, polynomial, and calc already accept !=, so plain code and Datalog rules should accept != natively too.
+- Introduce a distinct LogicForm('!=', ...) AST and wire/certificate variant. Duplicates every compilation, explanation, proof-certificate, snapshot, and wire path that not(=(a, b)) already handles cleanly and soundly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `not-equal-special-form-design`: `first-class-not-equal-special-form`. "Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot(["not", ["=", left, right]], scope)` and symbolic `SPECIAL_EXPRS["!="]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`."
+- Holds when Lion is run: `!=` exists. "Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core`."
+- Holds when Lion is run: rule `not-equal-matches-negated-equality-everywhere` holds. "In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`."
+- Holds when Lion is run: `not-equal-plain-and-logic` is `unified`. "In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`."
+- Holds when Lion is run: `not-equal-in-spec-compiler-and-policy` is `supported`. "Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS["!="] = "!=="` and `SUPPORTED_SPEC_OPERATORS`), and use `["!=", "?pkg_ver", "?lock_ver"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`."
+- Holds when Lion is run: `not-equal-documented` is `documented`. "Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`)."
+
+<a id="autofit-stage1-5-wiring-and-dx"></a>
+
+## autofit-stage1-5-wiring-and-dx
+
+Now: `end-to-end-stage1-wiring-and-dx-fixes`.
+
+- 2026-12-04 `autofit-stage1-5-wiring-and-dx`: `end-to-end-stage1-wiring-and-dx-fixes` over `library-only-stage1-exports`, `undocumented-spec-and-testing-pitfalls`: "wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items" (`autofit-stage1-5-wiring-and-dx.json`)
+
+<a id="autofit-stage1-5-wiring-and-dx"></a>
+
+### Wire Stage-1 Autofit primitives end-to-end and close DX friction items
+
+Recorded 2026-12-04 in `history/notes/autofit-stage1-5-wiring-and-dx.json`.
+
+**Context.** After landing all six Stage-1 Autofit outer-package primitives onto main, wiring them into the user-facing CLI, TUI, and research scripts—and encoding the three DX friction lessons from implementation into spec-grammar-rules and docs-model/repo/guidelines.json—closes the loop end to end.
+
+**Decision.** We will wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items: skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds; packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md; packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval; and specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax.
+
+**Consequences.** Every Stage-1 Autofit capability is directly reachable from Lion's research builder, improvement loop CLI, QA scenario harness, and interactive agent TUI, while spec-DSL and testing friction lessons are encoded structurally in compiler hints and generated guidelines.
+
+**Alternatives considered.**
+
+- Leave Stage-1 Autofit primitives as unreferenced library exports without CLI/TUI/research-builder wiring. Primitives only eliminate real-world defects when invoked automatically during explorer builds, improvement-loop runs, QA checks, and interactive agent TUI sessions.
+- Keep spec-DSL spread syntax, all-package outer-host-boundary ceilings, and Effect v4 it.prop options undocumented. Every future agent would rediscover the same extraction and test-API errors manually.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autofit-stage1-5-wiring-and-dx`: `end-to-end-stage1-wiring-and-dx-fixes`. "wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items"
+- Holds when Lion is run: rule `research-explorer-prose-gate-rule` holds. "skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds"
+- Holds when Lion is run: `research-explorer-prose-gate` is `supported`. "skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds"
+- Holds when Lion is run: rule `loop-cli-eval-gates-and-scenario-qa-rule` holds. "packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md"
+- Holds when Lion is run: `loop-cli-eval-gates-and-scenario-qa` is `supported`. "packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md"
+- Holds when Lion is run: rule `agent-tui-hitl-and-diagnostics-rule` holds. "packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval"
+- Holds when Lion is run: `agent-tui-hitl-and-diagnostics` is `supported`. "packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval"
+- Holds when Lion is run: rule `spec-dsl-spread-hint-and-guidelines-rule` holds. "specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax"
+- Holds when Lion is run: `spec-dsl-spread-hint-and-guidelines` is `supported`. "specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax"
+
+<a id="anti-workaround-language-fix-guideline-design"></a>
+
+## anti-workaround-language-fix-guideline-design
+
+Now: `codify-root-language-fix-guideline-and-policy-load-error-guard`.
+
+- 2026-12-04 `anti-workaround-language-fix-guideline-design`: `codify-root-language-fix-guideline-and-policy-load-error-guard` over `friction-entry-only`: "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions." (`anti-workaround-language-fix-guideline.json`)
+
+<a id="anti-workaround-language-fix-guideline"></a>
+
+### Codify fix-language-gaps-in-Lion rule and policy-load-error assertion
+
+Recorded 2026-12-04 in `history/notes/anti-workaround-language-fix-guideline.json`.
+
+**Context.** Human review caught an agent proposing a downstream lint warning for != in policy/invariants/*.json instead of adding != to @lionlang/core — a bias reinforced when a kind-filtered policy test masked a policy-load-error as a silent non-firing rule.
+
+**Decision.** Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions. Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds. Export `violationsOfKind(report, kind)` from `packages/metrics/src/tests/policy-test-helpers.ts` that fails immediately on any `policy-load-error` before filtering by violation kind, and use it in `packages/metrics/src/tests/policy-lockfile-workspace-version-sync.test.ts`.
+
+**Consequences.** Future agents reading guidelines/designing-features.md see an explicit rule against downstream lint workarounds for language gaps, and policy tests using violationsOfKind never mistake a policy-load-error for a silently non-firing Datalog rule.
+
+**Alternatives considered.**
+
+- Leave the human-caught downstream-workaround lesson only in policy/friction/not-equal-special-form.json. Future agents read AGENTS.md and guidelines/designing-features.md before designing changes; codifying the anti-workaround rule directly in docs-model/repo/guidelines.json and guarding policy-load-error in policy tests ensures the lesson actively shapes agent decisions.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `anti-workaround-language-fix-guideline-design`: `codify-root-language-fix-guideline-and-policy-load-error-guard`. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions."
+- Holds when Lion is run: rule `fix-language-gaps-in-core-not-downstream-workarounds` holds. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds."
+- Holds when Lion is run: `anti-workaround-language-fix-guideline` is `documented`. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds."
+- Holds when Lion is run: `policy-test-helpers-fail-fast-on-load-error` is `supported`. "Export `violationsOfKind(report, kind)` from `packages/metrics/src/tests/policy-test-helpers.ts` that fails immediately on any `policy-load-error` before filtering by violation kind, and use it in `packages/metrics/src/tests/policy-lockfile-workspace-version-sync.test.ts`."
+
+<a id="tooling-papercuts-and-affected-check"></a>
+
+## tooling-papercuts-and-affected-check
+
+Now: `root-cause-tooling-papercut-fixes`.
+
+- 2026-12-04 `tooling-papercuts-and-affected-check`: `root-cause-tooling-papercut-fixes` over `regex-workaround-for-swapped-args`, `growing-affected-cli-past-ceiling`: "fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec" (`tooling-papercuts-and-affected-check.json`)
+
+<a id="tooling-papercuts-and-affected-check"></a>
+
+### Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping
+
+Recorded 2026-12-04 in `history/notes/tooling-papercuts-and-affected-check.json`.
+
+**Context.** During Stage-1 verification we observed three repo-tooling papercuts: a swapped-argument call to validateEmittedTypeScript in extraction-guards.test.ts that flaked whenever FastCheck generated pkg='do', a TypeError on quote.slice when a history note claim lacked a quote field, and bun run affected --check unconditionally re-checking all 792 core mutations even on outer-package branches.
+
+**Decision.** We will fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec: packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do'; packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice; and specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling.
+
+**Consequences.** Eliminates the intermittent extraction-guards flake while restoring real emitted-TS syntax checks, replaces an uncaught history plan TypeError with a clear diagnostic, and cuts outer-package affected --check runs from ~11 minutes to under 1 second.
+
+**Alternatives considered.**
+
+- Work around extraction-guards.test.ts failure by excluding 'do' from the pkg regex instead of fixing the swapped arguments. Masking the swapped validateEmittedTypeScript(spec.target, out0) call leaves emitted TypeScript completely unvalidated in that test.
+- Add handwritten mutation-scoping logic directly inside packages/metrics/src/affected-cli.ts. affected-cli.ts is at 1538/1550 lines and outer-host-boundary enforces package_pure_ceiling=0; pure scoping belongs in a Lion spec under specs/metrics/.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `tooling-papercuts-and-affected-check`: `root-cause-tooling-papercut-fixes`. "fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec"
+- Holds when Lion is run: rule `extraction-guards-validates-emitted-ts-rule` holds. "packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do'"
+- Holds when Lion is run: `extraction-guards-validates-emitted-ts` is `supported`. "packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do'"
+- Holds when Lion is run: rule `history-plan-missing-quote-safe-rule` holds. "packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice"
+- Holds when Lion is run: `history-plan-missing-quote-safe` is `supported`. "packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice"
+- Holds when Lion is run: rule `affected-check-changed-scoping-rule` holds. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
+- Holds when Lion is run: `affected-check-changed-scoping` is `supported`. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
+
+<a id="agents-md-single-source-replication"></a>
+
+## agents-md-single-source-replication
+
+Now: `single-source-auto-replicated-under-200-lines`.
+
+- 2026-12-04 `agents-md-single-source-replication`: `single-source-auto-replicated-under-200-lines` over `separate-claude-body-prose`, `unbounded-monolithic-agents-md`: "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts" (`unified-project-database-and-parallel-agents.json`)
+
+<a id="unified-project-database-and-parallel-agents"></a>
+
+### Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues
+
+Recorded 2026-12-04 in `history/notes/unified-project-database-and-parallel-agents.json`.
+
+**Context.** Deep research run `unified-project-db` (commit 0d127875) audited Lion's twelve internal models, workspace MCP brain, core/CLI concurrency runtime, friction ledger, and eval tooling. A naive flat merge crashes on 22 cross-silo relation collisions (8 arity clashes) and breaks improvement-judge independence; `mcp-repo.ts` drops 331/617 history decisions and 139/142 research relations while freezing stale after revision 0; `JournaledDatabase.commit` has no async write mutex or store-failure rollback; `LazyProllySpine` disables lazy restore whenever invariants exist; `merge-main` guarantees fast-forward aborts at N>=4 default / N>=7 max retries; `harness-stats.ts` and `failure-analysis.ts` have 0 CLI callers; `AGENTS.md` and `CLAUDE.md` drift via duplicated `claude_body` prose; and `replay.mjs` wraps steps 100+ before step 11 via ASCII sort.
+
+**Decision.** With explicit user approval on both intentional constraints (preserving an isolated pinned published-CLI judge for `improvement/` and preserving the <=200-line ceiling on `AGENTS.md` and `CLAUDE.md`), implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency (`commitMutex` + store-failure rollback, invariant-aware `LazyProllySpine`, SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers); (2) upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`; (3) add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks; (4) generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts; (5) ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`); (6) ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts; and (7) ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission.
+
+**Consequences.** Every agent session operates DB-first against one live namespaced Lion Project Database with kernel-verified preflight provenance, zero-conflict hash-ID sharding, formal safety/liveness proofs for unlimited parallel agent queues, automated procedure evals + GEPA hill-climbing under the pinned judge, and all 16 live `unified-project-db` capability probes flipping to `true`.
+
+**Alternatives considered.**
+
+- Naive flat un-namespaced merge of all project models evaluated by HEAD Lion. Immediately fails on 22 cross-silo relation collisions (8 arity clashes) and breaks improvement-judge independence.
+- Expand AGENTS.md and CLAUDE.md past 200 lines by inlining all schemas and query cookbooks. Overturns the 200-line ceiling, duplicates prose, and bloats byte-0 system prompts on frontier models; single-source concise AGENTS.md + auto-replicated CLAUDE.md + guidelines/operating-procedure.md + project:prime stays under 200 lines.
+- Use an external Dolt or Postgres database as mandatory runtime control plane. Conflicts with Lion's evaluates-entirely-in-memory guarantee and forfeits native Datalog/was/proof/CALM integration.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge`. "implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency"
+- Holds when Lion is run: `journal-serialized-commits-with-rollback` is `enforced`. "`commitMutex` + store-failure rollback"
+- Holds when Lion is run: `prolly-lazy-spine-under-invariants` is `active`. "invariant-aware `LazyProllySpine`"
+- Holds when Lion is run: `cli-and-reach-concurrency-hardened` is `enforced`. "SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers"
+- Holds when Lion is run: `unified-project-db-namespaced-refresh` is `enforced`. "upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh"
+- Holds when Lion is run: `unified-project-db-preflight-and-probes` is `enforced`. "cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`"
+- Holds when Lion is run: `hash-id-sharding-and-lattice-ratchets` is `enforced`. "add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks"
+- Holds when Lion is run: `single-source-db-first-agents-docs` is `enforced`. "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts"
+- Holds when Lion is run: `calm-fenced-work-queue-and-acls` is `enforced`. "ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`)"
+- Holds when Lion is run: `procedure-eval-and-gepa-wired` is `enforced`. "ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts`"
+- Holds when Lion is run: `speculative-merge-queue-and-compute-slots` is `enforced`. "ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission"
+- Stated, not checked by running Lion: decided `agents-md-single-source-replication`: `single-source-auto-replicated-under-200-lines`. "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts"
+- Holds when Lion is run: `project-prime-cli` exists. "`bun run project:prime`"
+- Holds when Lion is run: `procedure-eval-cli` exists. "`bun run proc-eval`"
+- Holds when Lion is run: `calm-fenced-work-queue-ontology` exists. "`policy/work-queue.json`"
+- Holds when Lion is run: `speculative-merge-queue-conductor` exists. "`merge-queue.ts`"
+- Holds when Lion is run: rule `core-cli-concurrency-safe-for-multi-agent-db` holds. "`commitMutex` + store-failure rollback, invariant-aware `LazyProllySpine`, SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers"
+- Holds when Lion is run: rule `unified-project-db-lossless-and-fresh` holds. "upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`"
+- Holds when Lion is run: rule `conflict-free-sharded-project-records` holds. "add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks"
+- Holds when Lion is run: rule `agents-and-claude-generated-from-one-source` holds. "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts"
+- Holds when Lion is run: rule `multi-agent-work-queue-fenced-and-isolated` holds. "ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`)"
+- Holds when Lion is run: rule `procedure-effectiveness-measured-and-hill-climbed` holds. "ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts"
+- Holds when Lion is run: rule `parallel-landing-uses-speculative-merge-queue` holds. "ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission"
+
+<a id="unified-project-database-architecture"></a>
+
+## unified-project-database-architecture
+
+Now: `namespaced-unified-project-db-with-pinned-judge`.
+
+- 2026-12-04 `unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge` over `separate-siloed-models`, `naive-flat-unnamespaced-merge`, `external-dolt-or-postgres-control-plane`: "implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency" (`unified-project-database-and-parallel-agents.json`)
+
+<a id="retire-affected-cli-ceiling-and-schema-literals-doc"></a>
+
+## retire-affected-cli-ceiling-and-schema-literals-doc
+
+Now: `spec-extract-affected-cli-and-document-schema-literals`.
+
+- 2026-12-04 `retire-affected-cli-ceiling-and-schema-literals-doc`: `spec-extract-affected-cli-and-document-schema-literals` over `keep-affected-cli-legacy-ceiling`, `handwritten-ts-extraction-in-metrics`: "extract pure planning/formatting and subcommand runner helpers from packages/metrics/src/affected-cli.ts into Lion specs under specs/metrics/ so affected-cli.ts drops under 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS entry, and document Effect v4 Schema.Literals and Biome useDefaultSwitchClause guidance in docs-model/repo/guidelines.json" (`retire-affected-cli-ceiling-and-schema-literals-doc.json`)
+
+<a id="retire-affected-cli-ceiling-and-schema-literals-doc"></a>
+
+### Retire affected-cli legacy line ceiling via Lion specs and document Effect v4 Schema.Literals testing guidance
+
+Recorded 2026-12-04 in `history/notes/retire-affected-cli-ceiling-and-schema-literals-doc.json`.
+
+**Context.** packages/metrics/src/affected-cli.ts stood at 1,549 of its grandfathered 1,550-line LEGACY_TOOLING_FILE_CEILINGS limit, and authoring Effect v4 property tests repeatedly hit runtime rejections when passing undefined or null to Schema.Literals([...]) or lint failures from switch statements lacking a default clause.
+
+**Decision.** We will extract pure planning/formatting and subcommand runner helpers from packages/metrics/src/affected-cli.ts into Lion specs under specs/metrics/ so affected-cli.ts drops under 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS entry, and document Effect v4 Schema.Literals and Biome useDefaultSwitchClause guidance in docs-model/repo/guidelines.json: specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry; and docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause.
+
+**Consequences.** packages/metrics/src/affected-cli.ts drops below the universal 1,000-line ceiling with zero legacy grandfather entry, metrics handwritten host LOC shrinks while preserving every exported helper and standing probe, and contributors get upfront guidance on Effect v4 Schema.Literals and Biome switch defaults.
+
+**Alternatives considered.**
+
+- Keep packages/metrics/src/affected-cli.ts under its grandfathered 1,550-line LEGACY_TOOLING_FILE_CEILINGS entry. Leaving affected-cli.ts at 1,549/1,550 lines blocks routine maintenance with a 1-line headroom budget and retains an avoidable legacy monolith exception.
+- Extract affected-cli.ts helpers into handwritten TypeScript sibling files. policy/invariants/outer-host-boundary.json enforces package_pure_ceiling=0 and package_host_ceiling=79 for metrics; pure and mode helpers belong in Lion specs under specs/metrics/.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `retire-affected-cli-ceiling-and-schema-literals-doc`: `spec-extract-affected-cli-and-document-schema-literals`. "extract pure planning/formatting and subcommand runner helpers from packages/metrics/src/affected-cli.ts into Lion specs under specs/metrics/ so affected-cli.ts drops under 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS entry, and document Effect v4 Schema.Literals and Biome useDefaultSwitchClause guidance in docs-model/repo/guidelines.json"
+- Holds when Lion is run: rule `affected-cli-legacy-ceiling-retired-rule` holds. "specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry"
+- Holds when Lion is run: `affected-cli-legacy-ceiling-retired` is `supported`. "specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry"
+- Holds when Lion is run: rule `testing-guideline-schema-literals-and-switch-default-rule` holds. "docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause"
+- Holds when Lion is run: `testing-guideline-schema-literals-and-switch-default` is `supported`. "docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause"
 
 <a id="wiremap-stage1-architecture-workflow"></a>
 
@@ -11902,6 +12222,123 @@ Recorded 2026-12-04 in `history/notes/wiremap-stage1.json`.
 - Holds when Lion is run: `cli-recursive-skills-and-plugin` is `supported`. "lion skill install recursively copies all runtime skill files (SKILL.md, scripts, assets, references), ships skills/lion-arch with conventions.md and team-owned invariant immutability, and packages .claude-plugin marketplace manifests."
 - Holds when Lion is run: `ui-offline-artifact-and-fragment-link` is `supported`. "@lionlang/ui removes external Google Fonts from standalone HTML artifacts and adds zero-server deflate-raw base64url URL-fragment sharing (--link) with strict allowlist validation and a compact static graph viewer."
 - Holds when Lion is run: `ui-graph-diff-and-clustered-layout` is `supported`. "@lionlang/ui ui/graph adds zero-movement union(base, head) diff scrubbing, rule-violation edge badges, nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization via specs/ui/graph-layout-kernel.lion.json."
+
+<a id="jaz-harness-stage1"></a>
+
+## jaz-harness-stage1
+
+Now: `declarative-jaz-stage1-agent-harness`.
+
+- 2026-12-04 `jaz-harness-stage1`: `declarative-jaz-stage1-agent-harness` over `core-llm-invoke-special-form`, `inprocess-python-repl-and-nested-prev-history`: "We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export." (`jaz-harness-stage1.json`)
+
+<a id="jaz-harness-stage1"></a>
+
+### Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent
+
+Recorded 2026-12-04 in `history/notes/jaz-harness-stage1.json`.
+
+**Context.** Research run jaz-harness (arXiv:2609.26891v3, jaz-lang/jaz v0.2.0 @ 40b91257ab) identified one live @lionlang/agent gap (dead max_tool_steps config) and five high-leverage harness improvements (tree-wide BudgetPool + RecursionLimit + active max_tool_steps + Lion schema return guard + order-independent AgentHook/HookEffect spans; reified system_prompt/tool_schema/turn_history relations + renderStructuredInput; model-callable subagent-invoke and outer-package agent/invoke over CoW forks; held-out regression-gated metaOptimize over persisted Lion helper defines; and prefix-resumable createReplayModelAdapter with ATIF export) while rejecting core LLM invoke special forms, arbitrary in-process PythonREPL, and nested RAM prev_history call stacks.
+
+**Decision.** We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export.
+
+**Consequences.** All five JAZ Stage-1 proposals land cleanly in @lionlang/agent with verified runtime-kernel guards and zero @lionlang/core spec growth, verified by property-based tests, executable history probes, and live research capability probes.
+
+**Alternatives considered.**
+
+- Add a language-native invoke special form or ambient LLM I/O directly inside @lionlang/core. Violates Lion's core guarantees that every Lion program evaluates purely in memory and remains deterministic offline, while adding network/effect complexity to @lionlang/core.
+- Embed an unsandboxed in-process PythonREPL or accumulate nested prev_history call-stack frames in RAM. Arbitrary in-process Python execution breaks Lion's memory-sandboxed ExecutionMeter and permission boundaries, while nested prev_history call stacks grow O(depth * history) in RAM and duplicate Lion's indexed lossless JournaledDatabase.
+- Leave @lionlang/agent with dead max_tool_steps config, no BudgetPool, no recursive subagent-invoke tool, and no prefix-resumable replay adapter. Leaves recursive subagent orchestration unreachable from model tool calls, allows unbounded cost/recursion fan-out across subagent trees, keeps system prompts/tool schemas invisible to lion-eval, lacks order-independent lifecycle hooks and Lion schema return validation, and forces expensive full re-runs when debugging mid-trajectory failures.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `jaz-harness-stage1`: `declarative-jaz-stage1-agent-harness`. "We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export."
+- Holds when Lion is run: `jaz-prefix-resumable-replay-adapter` is `supported`. "a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export"
+- Holds when Lion is run: rule `agent-prefix-resumable-replay-adapter` holds. "a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export"
+- Holds when Lion is run: `jaz-budget-pool-and-lifecycle-hooks` is `supported`. "tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans"
+- Holds when Lion is run: rule `agent-budget-pool-hooks-and-return-guard` holds. "tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans"
+- Holds when Lion is run: `jaz-reified-prompt-and-self-inspection` is `supported`. "reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput"
+- Holds when Lion is run: rule `agent-reified-prompt-and-structured-input` holds. "reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput"
+- Holds when Lion is run: `jaz-recursive-subagent-invoke` is `supported`. "model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return"
+- Holds when Lion is run: rule `agent-recursive-subagent-invoke-over-cow` holds. "model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return"
+- Holds when Lion is run: `jaz-guarded-inloop-self-improvement` is `supported`. "guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping"
+- Holds when Lion is run: rule `agent-guarded-meta-optimize-heldout-gate` holds. "guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping"
+
+<a id="unify-spec-compiler-and-probe-closures"></a>
+
+## unify-spec-compiler-and-probe-closures
+
+Now: `unify-spec-compiler-and-probe-closures`.
+
+- 2026-12-04 `unify-spec-compiler-and-probe-closures`: `unify-spec-compiler-and-probe-closures` over `spec-grammar-lint-hints-only`, `constraints-dump-cli-workaround`: "unify set!, 3-argument expression-position if, natural object/spread entries, and try/finally across Stage-0 and Stage-1 of the Lion spec compiler, and add module-closure repo/read-closure plus re-export-aware repo/exports to history probes with full cache and at-risk tracking" (`unify-spec-compiler-and-probe-closures.json`)
+
+<a id="unify-spec-compiler-and-probe-closures"></a>
+
+### Unify Lion spec compiler forms (set!, expression if, object/spread, try/finally) and add module-closure history probes
+
+Recorded 2026-12-04 in `history/notes/unify-spec-compiler-and-probe-closures.json`.
+
+**Context.** Splitting packages/metrics/src/affected-cli.ts into Lion specs exposed two root architectural bottlenecks: artificial syntax fragmentation in the Lion spec compiler (separate set!/set-prop!/set-index!, statement-only 3-arg if, rigid object/spread tuples, no try/finally) and single-file source coupling in history probes where 25 probes grepped affected-cli.ts directly.
+
+**Decision.** We will unify set!, 3-argument expression-position if, natural object/spread entries, and try/finally across Stage-0 and Stage-1 of the Lion spec compiler, and add module-closure repo/read-closure plus re-export-aware repo/exports to history probes with full cache and at-risk tracking: packages/metrics/src/extract-ts-core.ts and specs/lion-compiler.lion.json unify set! for variable/property/index targets, support 3-argument if in expression position, accept plain objects and bare spread expressions in object/spread, and support try with finally while preserving Stage 1 === Stage 2 === Stage 0 bootstrap parity; and packages/history/src/repo.ts provides repo/read-closure via resolveLocalTsClosure and re-export-aware repo/exports, wired into cache.ts, plan.ts, at-risk.ts, doc-probes.ts, and policy invariants so probes over extracted modules stay refactoring-invariant and cache-sound.
+
+**Consequences.** Lion spec authors can write idiomatic unified set!, 3-argument expression if, natural object/spread, and try/finally with full 3-stage compiler parity, and history probes using repo/read-closure survive monolith splitting and Lion spec extraction without losing cache invalidation or constraint protection.
+
+**Alternatives considered.**
+
+- Add more pre-emit spec-grammar-rules lint hints telling authors to use set-prop!, cond instead of 3-arg if, and wrapped object/spread tuples. Lint hints codify accidental compiler special cases instead of unifying the language; one rule for set!, expression-position 3-arg if, natural object/spread, and try/finally removes the entire friction class.
+- Add a history plan --constraints-for CLI flag so authors can tiptoe around brittle single-file substring probes during refactoring. Listing hardcoded single-file substrings preserves the coupling between history probes and monolith file layout; adding module-closure repo/read-closure and re-export-aware repo/exports fixes the root cause so spec extraction is refactoring-invariant.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-spec-compiler-and-probe-closures`: `unify-spec-compiler-and-probe-closures`. "unify set!, 3-argument expression-position if, natural object/spread entries, and try/finally across Stage-0 and Stage-1 of the Lion spec compiler, and add module-closure repo/read-closure plus re-export-aware repo/exports to history probes with full cache and at-risk tracking"
+- Holds when Lion is run: rule `spec-compiler-unified-forms-rule` holds. "packages/metrics/src/extract-ts-core.ts and specs/lion-compiler.lion.json unify set! for variable/property/index targets, support 3-argument if in expression position, accept plain objects and bare spread expressions in object/spread, and support try with finally while preserving Stage 1 === Stage 2 === Stage 0 bootstrap parity"
+- Holds when Lion is run: `spec-compiler-unified-forms` is `supported`. "packages/metrics/src/extract-ts-core.ts and specs/lion-compiler.lion.json unify set! for variable/property/index targets, support 3-argument if in expression position, accept plain objects and bare spread expressions in object/spread, and support try with finally while preserving Stage 1 === Stage 2 === Stage 0 bootstrap parity"
+- Holds when Lion is run: rule `history-probe-module-closure-rule` holds. "packages/history/src/repo.ts provides repo/read-closure via resolveLocalTsClosure and re-export-aware repo/exports, wired into cache.ts, plan.ts, at-risk.ts, doc-probes.ts, and policy invariants so probes over extracted modules stay refactoring-invariant and cache-sound"
+- Holds when Lion is run: `history-probe-module-closure` is `supported`. "packages/history/src/repo.ts provides repo/read-closure via resolveLocalTsClosure and re-export-aware repo/exports, wired into cache.ts, plan.ts, at-risk.ts, doc-probes.ts, and policy invariants so probes over extracted modules stay refactoring-invariant and cache-sound"
+
+<a id="live-queue-and-merge-queue-clis"></a>
+
+## live-queue-and-merge-queue-clis
+
+Now: `spec-extracted-queue-and-merge-queue-clis`.
+
+- 2026-12-04 `live-queue-and-merge-queue-clis`: `spec-extracted-queue-and-merge-queue-clis` over `handwritten-metrics-cli-files`, `library-only-queues`: "Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)`" (`parallel-agent-queue-conductor-and-live-proc-eval.json`)
+
+<a id="parallel-agent-queue-conductor-and-live-proc-eval"></a>
+
+### Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing
+
+Recorded 2026-12-04 in `history/notes/parallel-agent-queue-conductor-and-live-proc-eval.json`.
+
+**Context.** Stage 1–3 of the Unified Lion Project Database landed into `main` with formally verified libraries (`work-queue.ts`, `merge-queue.ts`, `proc-eval.ts`, `gepa-procedure.ts`), `policy/work-queue.json`, and `bun run project:prime`. To run an arbitrary number of parallel agents end-to-end across git worktrees and hill-climb the operating procedure on real trajectories, those libraries need operational CLIs backed by a shared git-common-dir SQLite WAL (`<git-common-dir>/lion-project.sqlite`), a live git-worktree speculative merge conductor using atomic `git update-ref` compare-and-swap, and `--agents` / `--compare-baseline` / `--gepa-step` / `$LION_HELD_OUT` execution wired directly into `bun run proc-eval`.
+
+**Decision.** Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)` while shipping: (1) `resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees; (2) `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation; (3) `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap; (4) `bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned; and (5) `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` updated to document `bun run queue`, `bun run merge-queue`, and `bun run proc-eval --gepa-step` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines.
+
+**Consequences.** Multiple parallel agent sessions across isolated git worktrees can claim work, declare scope locks, land disjoint batches speculatively into the target branch, and run paired baseline-vs-DB-first GEPA hill-climbing iterations directly from the repository root.
+
+**Alternatives considered.**
+
+- Store the shared SQLite Project DB inside each worktree root. Splits worktree state into disconnected files and dirties git status; storing it in `<git-common-dir>/lion-project.sqlite` shares one transactional WAL cleanly across all worktrees.
+- Add handwritten TypeScript CLI files directly under packages/metrics/. Exceeds `outer_host_ceiling("metrics", 79)`; authoring Lion specs under `specs/metrics/*.lion.json` keeps the boundary intact and proves pure CLI invariants via Lion's proof kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal`. "`resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees"
+- Stated, not checked by running Lion: decided `live-queue-and-merge-queue-clis`: `spec-extracted-queue-and-merge-queue-clis`. "Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)`"
+- Holds when Lion is run: rule `queue-cli-shared-wal-and-strict-flags` holds. "`bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation"
+- Holds when Lion is run: rule `merge-queue-cli-isolated-worktrees-and-cas-ref` holds. "`bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap"
+- Holds when Lion is run: rule `proc-eval-agents-and-gepa-cli` holds. "`bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned"
+- Holds when Lion is run: rule `docs-cover-live-queue-merge-queue-and-gepa-clis` holds. "`docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` updated to document `bun run queue`, `bun run merge-queue`, and `bun run proc-eval --gepa-step` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines"
+- Holds when Lion is run: `queue-cli` exists. "`bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`)"
+- Holds when Lion is run: `merge-queue-cli` exists. "`bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees"
+
+<a id="shared-common-dir-project-db"></a>
+
+## shared-common-dir-project-db
+
+Now: `git-common-dir-shared-sqlite-wal`.
+
+- 2026-12-04 `shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`: "`resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees" (`parallel-agent-queue-conductor-and-live-proc-eval.json`)
 
 <a id="structural-root-causes-architecture"></a>
 

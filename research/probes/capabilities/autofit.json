@@ -1,0 +1,188 @@
+[
+  {
+    "feature": "frozen-version external experiment judge and env-scrubbed stdin-closed shell execution",
+    "id": "cap-plaf-isolated-judge-and-scrubbed-exec",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "imp", ["repo/read", "improvement/README.md"]],
+      [
+        "and",
+        ["string/includes", "r", "filterShellEnv"],
+        ["string/includes", "r", "\"ignore\", \"pipe\", \"pipe\""],
+        ["string/includes", "imp", "@lionlang/cli@0.14.0"]
+      ]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "strict unknown-argument rejection on MCP tools forbidding silent fallback to default branches",
+    "id": "cap-plaf-mcp-strict-args",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["and", ["string/includes", "m", "additionalProperties: false"], ["string/includes", "m", "Unknown argument"]]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "compact JSON MCP tool serialization eliminating pretty-print whitespace overhead",
+    "id": "cap-plaf-mcp-compact-json",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["not", ["string/includes", "m", "JSON.stringify(encoded, null, 2)"]]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "explicit data-not-instructions prompt-injection framing on stored-text MCP responses",
+    "id": "cap-plaf-mcp-data-framing",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["string/includes", "m", "data_not_instructions"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "declarative HITL pause, approval-edit-skip gate, and held-turn accounting in @lionlang/agent",
+    "id": "cap-plaf-hitl-gate",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["and", ["string/includes", "h", "pending_approval"], ["string/includes", "h", "approval_decision"], ["string/includes", "h", "control_paused"]]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "per-run cryptographic steering nonce separating authentic user steering from untrusted tool output",
+    "id": "cap-plaf-steering-nonce",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["string/includes", "r", "steeringNonce"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "event-driven wait-for-change session control replacing polling loops",
+    "id": "cap-plaf-event-wait",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["string/includes", "r", "waitForAgentEvent"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "post-generation number, sign, and direction grounding verifier for LLM reports against model facts",
+    "id": "cap-plaf-report-number-verifier",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", ".agents/skills/lion-research/scripts/check-report.mjs"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "subjective judging-word screen and exact entity-partition check with deterministic template fallback",
+    "id": "cap-plaf-report-judging-screen",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", ".agents/skills/lion-research/scripts/check-report.mjs"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "content-addressed eval comparability fingerprint (cv_key) locking data, evaluator SHA-256, and splits",
+    "id": "cap-plaf-eval-cv-key",
+    "program": [
+      "begin",
+      ["define", "l", ["repo/read", "packages/metrics/src/loop.ts"]],
+      ["string/includes", "l", "evalKey"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "preflight evaluator sanity and whole-vs-halves row-independence invariance checks before spending budget",
+    "id": "cap-plaf-eval-invariance-sanity",
+    "program": [
+      "begin",
+      ["define", "l", ["repo/read", "packages/metrics/src/loop.ts"]],
+      ["string/includes", "l", "checkEvaluatorSanity"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "explicit parent-lineage experiment diffs (based_on) rather than chronological diffs",
+    "id": "cap-plaf-based-on-diffs",
+    "program": [
+      "begin",
+      ["define", "l", ["repo/read", "packages/metrics/src/loop.ts"]],
+      ["string/includes", "l", "basedOn"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "local-only diagnostic bundle export with multi-pass secret-env, JSON-escaped, regex-shape, and home-path redaction",
+    "id": "cap-plaf-redacted-bundle",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["string/includes", "r", "exportDiagnosticBundle"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "stable-ID scenario-spec QA runner with automatic cross-run setup-diff comparison and not-recorded enforcement",
+    "id": "cap-plaf-scenario-qa-runner",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "packages/metrics/src/scenario-qa.ts"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "deterministic streaming fake-LLM harness double covering hooks, hangs, interrupts, and rate-limit pauses in CI",
+    "id": "cap-plaf-fake-llm-double",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "packages/agent/src/tests/fake-llm-double.ts"]],
+      ["number/greaterThan", ["array/length", "f"], 0]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "code-carrying cloudpickle pipeline serialization executing Python code on load",
+    "id": "cap-plaf-no-cloudpickle",
+    "program": [
+      "begin",
+      ["define", "w", ["repo/read", "packages/core/src/evaluation/wire.ts"]],
+      ["string/includes", "w", "cloudpickle"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "ambient-environment unsandboxed agent subprocess running dontAsk bash with parent shell secrets",
+    "id": "cap-plaf-no-ambient-bash",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["string/includes", "r", "dontAsk"]
+    ],
+    "run": "autofit"
+  },
+  {
+    "feature": "TabPFN cloud API and pandas/sklearn tabular pipeline runtime embedded inside @lionlang/core",
+    "id": "cap-plaf-no-tabpfn-in-core",
+    "program": [
+      "begin",
+      ["define", "w", ["repo/read", "packages/core/package.json"]],
+      ["string/includes", "w", "tabpfn"]
+    ],
+    "run": "autofit"
+  }
+]

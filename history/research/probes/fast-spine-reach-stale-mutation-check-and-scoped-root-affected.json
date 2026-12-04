@@ -4,19 +4,47 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "src", ["repo/read", "packages/metrics/src/spine-reach.ts"]],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/metrics/src/spine-reach.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "src", "DEFAULT_REACH_PROLLY_OPTIONS"],
-            ["string/includes", "src", "DEFAULT_REACH_MEMTABLE_LIMIT"],
-            ["string/includes", "src", "prollyOptions"]
+            [
+              "string/includes",
+              "src",
+              "DEFAULT_REACH_PROLLY_OPTIONS"
+            ],
+            [
+              "string/includes",
+              "src",
+              "DEFAULT_REACH_MEMTABLE_LIMIT"
+            ],
+            [
+              "string/includes",
+              "src",
+              "prollyOptions"
+            ]
           ],
-          ["quote", "bulk-spilled"]
+          [
+            "quote",
+            "bulk-spilled"
+          ]
         ],
-        ["else", ["quote", "tiny-chunks"]]
+        [
+          "else",
+          [
+            "quote",
+            "tiny-chunks"
+          ]
+        ]
       ]
     ]
   },
@@ -25,12 +53,34 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "mut", ["repo/read", "packages/metrics/src/mutation.ts"]],
-      ["define", "ext", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "define",
+        "mut",
+        [
+          "repo/read",
+          "packages/metrics/src/mutation.ts"
+        ]
+      ],
+      [
+        "define",
+        "ext",
+        [
+          "repo/read",
+          "packages/metrics/extract.ts"
+        ]
+      ],
       [
         "and",
-        ["string/includes", "mut", "export const findStaleMutations"],
-        ["string/includes", "ext", "findStaleMutations"]
+        [
+          "string/includes",
+          "mut",
+          "export const findStaleMutations"
+        ],
+        [
+          "string/includes",
+          "ext",
+          "findStaleMutations"
+        ]
       ]
     ]
   },
@@ -39,19 +89,50 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "mut", ["repo/read", "packages/metrics/src/mutation.ts"]],
-      ["define", "ext", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "define",
+        "mut",
+        [
+          "repo/read",
+          "packages/metrics/src/mutation.ts"
+        ]
+      ],
+      [
+        "define",
+        "ext",
+        [
+          "repo/read",
+          "packages/metrics/extract.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "mut", "export const findStaleMutations"],
-            ["string/includes", "ext", "findStaleMutations"]
+            [
+              "string/includes",
+              "mut",
+              "export const findStaleMutations"
+            ],
+            [
+              "string/includes",
+              "ext",
+              "findStaleMutations"
+            ]
           ],
-          ["quote", "checked"]
+          [
+            "quote",
+            "checked"
+          ]
         ],
-        ["else", ["quote", "unchecked"]]
+        [
+          "else",
+          [
+            "quote",
+            "unchecked"
+          ]
+        ]
       ]
     ]
   },
@@ -60,20 +141,55 @@
     "area": "tests",
     "program": [
       "begin",
-      ["define", "muts", ["repo/read", "packages/metrics/src/mutations.ts"]],
-      ["define", "model", ["repo/read", "packages/core/src/logic/model.ts"]],
+      [
+        "define",
+        "muts",
+        [
+          "repo/read",
+          "packages/metrics/src/mutations.ts"
+        ]
+      ],
+      [
+        "define",
+        "model",
+        [
+          "repo/read",
+          "packages/core/src/logic/model.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "muts", "why treats a suspended lambda as having an unbound variable"],
-            ["string/includes", "muts", "list.pop();"],
-            ["string/includes", "model", "list.pop();"]
+            [
+              "string/includes",
+              "muts",
+              "why treats a suspended lambda as having an unbound variable"
+            ],
+            [
+              "string/includes",
+              "muts",
+              "list.pop();"
+            ],
+            [
+              "string/includes",
+              "model",
+              "list.pop();"
+            ]
           ],
-          ["quote", "zero-stale"]
+          [
+            "quote",
+            "zero-stale"
+          ]
         ],
-        ["else", ["quote", "stale"]]
+        [
+          "else",
+          [
+            "quote",
+            "stale"
+          ]
+        ]
       ]
     ]
   },
@@ -82,15 +198,52 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
-      ["define", "lib", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "rules",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.json"
+        ]
+      ],
+      [
+        "define",
+        "lib",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "and",
-        ["string/includes", "rules", "scoped_root"],
-        ["string/includes", "rules", "scoped_root_package"],
-        ["string/includes", "lib", "export const classifyScopedRootChange"],
-        ["string/includes", "cli", "classifyScopedRootChange"]
+        [
+          "string/includes",
+          "rules",
+          "scoped_root"
+        ],
+        [
+          "string/includes",
+          "rules",
+          "scoped_root_package"
+        ],
+        [
+          "string/includes",
+          "lib",
+          "export const classifyScopedRootChange"
+        ],
+        [
+          "string/includes",
+          "cli",
+          "classifyScopedRootChange"
+        ]
       ]
     ]
   },
@@ -99,22 +252,68 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
-      ["define", "lib", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "rules",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.json"
+        ]
+      ],
+      [
+        "define",
+        "lib",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "rules", "scoped_root"],
-            ["string/includes", "rules", "scoped_root_package"],
-            ["string/includes", "lib", "export const classifyScopedRootChange"],
-            ["string/includes", "cli", "classifyScopedRootChange"]
+            [
+              "string/includes",
+              "rules",
+              "scoped_root"
+            ],
+            [
+              "string/includes",
+              "rules",
+              "scoped_root_package"
+            ],
+            [
+              "string/includes",
+              "lib",
+              "export const classifyScopedRootChange"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "classifyScopedRootChange"
+            ]
           ],
-          ["quote", "scoped"]
+          [
+            "quote",
+            "scoped"
+          ]
         ],
-        ["else", ["quote", "unscoped"]]
+        [
+          "else",
+          [
+            "quote",
+            "unscoped"
+          ]
+        ]
       ]
     ]
   }

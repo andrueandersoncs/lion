@@ -22,7 +22,7 @@
     "rule",
     ["policy_violation", "lockfile-workspace-version-drift", "?pkg", "?detail"],
     ["lockfile_workspace_version", "?pkg", "?pkg_ver", "?lock_ver"],
-    ["=", false, ["value/equals?", "?pkg_ver", "?lock_ver"]],
+    ["!=", "?pkg_ver", "?lock_ver"],
     [
       "=",
       "?detail",

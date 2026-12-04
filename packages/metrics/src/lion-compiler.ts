@@ -63,7 +63,7 @@ const wrapRecv = (expr: unknown): string =>
 
 /** True when `expr` is a statement-only Lion compiler form (if/while/for/switch/try/throw/return/set!) that must compile inside a block. */
 const isStatementForm = (expr: unknown): boolean =>
-  Array.isArray(expr) && (typeof (((expr as unknown as readonly unknown[])).at(0)) === "string") && ((["if","while","for","for-of","for-range","switch","try","throw","return","set!","set-prop!","set-index!"] as unknown as readonly unknown[])).includes(((expr as unknown as readonly unknown[])).at(0));
+  Array.isArray(expr) && (typeof (((expr as unknown as readonly unknown[])).at(0)) === "string") && ((["if","while","for","for-of","for-range","switch","try","try-finally","throw","return","set!","set-prop!","set-index!"] as unknown as readonly unknown[])).includes(((expr as unknown as readonly unknown[])).at(0));
 
 /** Whether a TypeScript expression string is a simple bigint literal like 0n or -1n. */
 const isBigintLiteralStr = (text: unknown): boolean => {
@@ -125,6 +125,7 @@ export const stripOuterParens = (text: unknown): string => {
 };
 
 const BINARY_OP_OF_TABLE: Readonly<Record<string, string | undefined>> = {
+  "!=": "!==",
   "=": "===",
   "bit/and": "&",
   "bit/or": "|",
@@ -408,6 +409,10 @@ const compileNot = (args: unknown, env: unknown): string => {
   }
   return `${"!("}${compileExpr(inner, env)}${")"}`;
 };
+
+/** Compiles a 3-argument expression-position `if` form via `compileCondExpr`. */
+const compileIfExpr = (args: unknown, env: unknown): string =>
+  compileCondExpr([[((args as unknown as readonly unknown[])).at(0), ((args as unknown as readonly unknown[])).at(1)], ["else", ((args as unknown as readonly unknown[])).at(2)]], env);
 
 /** Compiles a `cond` expression into chained ternary expressions. */
 const compileCondExpr = (clauses: unknown, env: unknown): string => {
@@ -730,6 +735,9 @@ const compileCoreSpecial = (head: unknown, args: unknown, env: unknown): string 
   if (head === "cond") {
     return compileCondExpr(args, env);
   }
+  if ((head === "if") && (((args as unknown as readonly unknown[])).length === 3)) {
+    return compileIfExpr(args, env);
+  }
   if (head === "lambda") {
     return compileLambda(args, env);
   }
@@ -910,14 +918,17 @@ const formatSpreadKv = (k: unknown, valTs: unknown): string =>
 
 /** Compiles an object/spread form with spread, conditional when, and kv entries. */
 const compileObjectSpread = (entries: unknown, env: unknown): string =>
-  `${"{ "}${((((entries as unknown as readonly unknown[])).map(((entry: unknown) => {
-  if (((entry as unknown as readonly unknown[])).at(0) === "...") {
+  `${"{ "}${((((((entries as unknown as readonly unknown[])).map(((entry: unknown) => {
+  if (typeof (entry) === "object" && (entry) !== null && !Array.isArray(entry)) {
+    return (((Object.entries((entry as unknown as Record<string, unknown>))).map(((pair: unknown) => formatSpreadKv((((pair as unknown as readonly unknown[])).at(0) ?? ""), stripOuterParens(compileExpr(((pair as unknown as readonly unknown[])).at(1), env))))) as unknown as readonly unknown[])).join(", ");
+  }
+  if (Array.isArray(entry) && (((entry as unknown as readonly unknown[])).length >= 2) && (((entry as unknown as readonly unknown[])).at(0) === "...")) {
     return `${"...("}${compileExpr(((entry as unknown as readonly unknown[])).at(1), env)}${")"}`;
   }
-  if ((((entry as unknown as readonly unknown[])).at(0) === "computed") && (((entry as unknown as readonly unknown[])).length === 3)) {
+  if (Array.isArray(entry) && (((entry as unknown as readonly unknown[])).at(0) === "computed") && (((entry as unknown as readonly unknown[])).length === 3)) {
     return `${"["}${stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(1), env))}${"]: "}${stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(2), env))}`;
   }
-  if (((((entry as unknown as readonly unknown[])).at(0) === "when") || (((entry as unknown as readonly unknown[])).at(0) === "unless")) && (((entry as unknown as readonly unknown[])).length === 4)) {
+  if (Array.isArray(entry) && ((((entry as unknown as readonly unknown[])).at(0) === "when") || (((entry as unknown as readonly unknown[])).at(0) === "unless")) && (((entry as unknown as readonly unknown[])).length === 4)) {
     const condTs = stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(1), env));
     const kvStr = formatSpreadKv((((entry as unknown as readonly unknown[])).at(2) ?? ""), stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(3), env)));
     if (((entry as unknown as readonly unknown[])).at(0) === "unless") {
@@ -925,8 +936,11 @@ const compileObjectSpread = (entries: unknown, env: unknown): string =>
     }
     return `${"...("}${condTs}${" ? { "}${kvStr}${" } : {})"}`;
   }
-  return formatSpreadKv((((entry as unknown as readonly unknown[])).at(1) ?? ""), stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(2), env)));
-})) as unknown as readonly unknown[])).join(", ")}${" }"}`;
+  if (Array.isArray(entry) && ((((entry as unknown as readonly unknown[])).at(0) === "kv") || (((entry as unknown as readonly unknown[])).at(0) === "prop")) && (((entry as unknown as readonly unknown[])).length === 3)) {
+    return formatSpreadKv((((entry as unknown as readonly unknown[])).at(1) ?? ""), stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(2), env)));
+  }
+  return `${"...("}${compileExpr(entry, env)}${")"}`;
+})) as unknown as readonly unknown[])).filter(((part: unknown) => ((part as unknown as string)).length > 0)) as unknown as readonly unknown[])).join(", ")}${" }"}`;
 
 /** Formats `obj.prop` without wrapping `super` in parentheses. */
 const formatMemberRecv = (objTs: unknown, prop: unknown): string =>
@@ -1543,7 +1557,7 @@ const emitCondStatements = (clauses: unknown, env: unknown, indent: unknown, tai
 
 /** Whether a Lion AST form is an explicit statement rather than an implicit return expression. */
 const isExplicitStmtForm = (form: unknown): boolean =>
-  Array.isArray(form) && ((["if", "while", "for", "for-of", "for-range", "switch", "try", "return", "throw", "continue", "break", "set!", "set-prop!", "set-index!", "assign", "block", "stmt", "let-decl", "define-destr", "let-destr"] as unknown as readonly unknown[])).includes((((form as unknown as readonly unknown[])).at(0) ?? ""));
+  Array.isArray(form) && ((["if", "while", "for", "for-of", "for-range", "switch", "try", "try-finally", "return", "throw", "continue", "break", "set!", "set-prop!", "set-index!", "assign", "block", "stmt", "let-decl", "define-destr", "let-destr"] as unknown as readonly unknown[])).includes((((form as unknown as readonly unknown[])).at(0) ?? ""));
 
 /** Whether a Lion AST form is a local `define`, `let`, `let-decl`, `define-destr`, or `let-destr` binding. */
 const isBindingForm = (form: unknown): boolean =>
@@ -1675,7 +1689,8 @@ const emitTryStmt = (form: unknown, env: unknown, indent: unknown, tailTarget: u
   const catchEnv = hasErr ? { ...((env as unknown as Record<string, unknown>)), locals: { ...((__get(env, "locals", {  }) as unknown as Record<string, unknown>)), [(errVar as unknown as string)]: true } } : env;
   const catchTs = emitStmtBlock(((form as unknown as readonly unknown[])).at(3), catchEnv, `${indent}${"  "}`, tailTarget);
   const catchHead = hasErr ? `${"catch ("}${errVar}${")"}` : "catch";
-  return `${indent}${"try {\n"}${tryTs}${"\n"}${indent}${"} "}${catchHead}${" {\n"}${catchTs}${"\n"}${indent}${"}"}`;
+  const finPart = ((form as unknown as readonly unknown[])).length === 5 ? `${" finally {\n"}${emitStmtBlock(((form as unknown as readonly unknown[])).at(4), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}` : "";
+  return `${indent}${"try {\n"}${tryTs}${"\n"}${indent}${"} "}${catchHead}${" {\n"}${catchTs}${"\n"}${indent}${"}"}${finPart}`;
 };
 
 /** Emits the update clause of a general C-style `for` loop. */
@@ -1774,8 +1789,11 @@ const emitControlStmt = (head: unknown, form: unknown, env: unknown, indent: unk
   if ((head === "switch") && (((form as unknown as readonly unknown[])).length >= 3)) {
     return emitSwitchStmt(form, env, indent, tailTarget);
   }
-  if ((head === "try") && (((form as unknown as readonly unknown[])).length === 4)) {
+  if ((head === "try") && ((((form as unknown as readonly unknown[])).length === 4) || (((form as unknown as readonly unknown[])).length === 5))) {
     return emitTryStmt(form, env, indent, tailTarget);
+  }
+  if ((head === "try-finally") && (((form as unknown as readonly unknown[])).length === 3)) {
+    return `${indent}${"try {\n"}${emitStmtBlock(((form as unknown as readonly unknown[])).at(1), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"} finally {\n"}${emitStmtBlock(((form as unknown as readonly unknown[])).at(2), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
   }
   return `${indent}${stripOuterParens(compileExpr(form, env))}${";"}`;
 };
@@ -1784,6 +1802,12 @@ const emitControlStmt = (head: unknown, form: unknown, env: unknown, indent: unk
 const emitAssignStmt = (head: unknown, form: unknown, env: unknown, indent: unknown): string | undefined => {
   if ((head === "set!") && (typeof (((form as unknown as readonly unknown[])).at(1)) === "string") && (((form as unknown as readonly unknown[])).length === 3)) {
     return `${indent}${emitSingleAssign((((form as unknown as readonly unknown[])).at(1) ?? ""), stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(2), env)))}`;
+  }
+  if ((head === "set!") && (((form as unknown as readonly unknown[])).length === 3) && Array.isArray(((form as unknown as readonly unknown[])).at(1)) && (((((form as unknown as readonly unknown[])).at(1) as unknown as readonly unknown[])).length === 3) && (((((form as unknown as readonly unknown[])).at(1) as unknown as readonly unknown[])).at(0) === ".")) {
+    return `${indent}${wrapRecv(compileExpr(((((form as unknown as readonly unknown[])).at(1) as unknown as readonly unknown[])).at(1), env))}${"."}${(((((form as unknown as readonly unknown[])).at(1) as unknown as readonly unknown[])).at(2) ?? "")}${" = "}${stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(2), env))}${";"}`;
+  }
+  if ((head === "set!") && (((form as unknown as readonly unknown[])).length === 3) && Array.isArray(((form as unknown as readonly unknown[])).at(1)) && (((((form as unknown as readonly unknown[])).at(1) as unknown as readonly unknown[])).length === 3) && (((((form as unknown as readonly unknown[])).at(1) as unknown as readonly unknown[])).at(0) === "index")) {
+    return `${indent}${wrapRecv(compileExpr(((((form as unknown as readonly unknown[])).at(1) as unknown as readonly unknown[])).at(1), env))}${"["}${compileExpr(((((form as unknown as readonly unknown[])).at(1) as unknown as readonly unknown[])).at(2), env)}${"] = "}${stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(2), env))}${";"}`;
   }
   if ((head === "set-prop!") && (((form as unknown as readonly unknown[])).length === 4)) {
     return `${indent}${wrapRecv(compileExpr(((form as unknown as readonly unknown[])).at(1), env))}${"."}${(((form as unknown as readonly unknown[])).at(2) ?? "")}${" = "}${stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(3), env))}${";"}`;

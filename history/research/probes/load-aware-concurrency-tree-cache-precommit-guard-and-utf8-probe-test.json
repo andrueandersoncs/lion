@@ -4,18 +4,42 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "cli", "export const selectAffectedConcurrency"],
-            ["string/includes", "cli", "loadavg"]
+            [
+              "string/includes",
+              "cli",
+              "export const selectAffectedConcurrency"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "loadavg"
+            ]
           ],
-          ["quote", "load-aware"]
+          [
+            "quote",
+            "load-aware"
+          ]
         ],
-        ["else", ["quote", "static"]]
+        [
+          "else",
+          [
+            "quote",
+            "static"
+          ]
+        ]
       ]
     ]
   },
@@ -24,22 +48,68 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "tel", ["repo/read", "packages/metrics/src/telemetry.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
-      ["define", "entry", ["repo/read", "packages/metrics/affected.ts"]],
+      [
+        "define",
+        "tel",
+        [
+          "repo/read",
+          "packages/metrics/src/telemetry.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "entry",
+        [
+          "repo/read",
+          "packages/metrics/affected.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "tel", "export const passedChecksForTree"],
-            ["string/includes", "tel", "export const readPassedChecksForTree"],
-            ["string/includes", "cli", "readPassedChecksForTree"],
-            ["string/includes", "entry", "\"no-cache\""]
+            [
+              "string/includes",
+              "tel",
+              "export const passedChecksForTree"
+            ],
+            [
+              "string/includes",
+              "tel",
+              "export const readPassedChecksForTree"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "readPassedChecksForTree"
+            ],
+            [
+              "string/includes",
+              "entry",
+              "\"no-cache\""
+            ]
           ],
-          ["quote", "cached"]
+          [
+            "quote",
+            "cached"
+          ]
         ],
-        ["else", ["quote", "uncached"]]
+        [
+          "else",
+          [
+            "quote",
+            "uncached"
+          ]
+        ]
       ]
     ]
   },
@@ -48,20 +118,55 @@
     "area": "build",
     "program": [
       "begin",
-      ["define", "hook", ["repo/read", ".husky/pre-commit"]],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "hook",
+        [
+          "repo/read",
+          ".husky/pre-commit"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "cli", "export const findRuntimeFilesMissingDocs"],
-            ["string/includes", "hook", "LION_COMMIT_TYPE"],
-            ["string/includes", "hook", "docs-model/"]
+            [
+              "string/includes",
+              "cli",
+              "export const findRuntimeFilesMissingDocs"
+            ],
+            [
+              "string/includes",
+              "hook",
+              "LION_COMMIT_TYPE"
+            ],
+            [
+              "string/includes",
+              "hook",
+              "docs-model/"
+            ]
           ],
-          ["quote", "guarded"]
+          [
+            "quote",
+            "guarded"
+          ]
         ],
-        ["else", ["quote", "unguarded"]]
+        [
+          "else",
+          [
+            "quote",
+            "unguarded"
+          ]
+        ]
       ]
     ]
   },
@@ -70,19 +175,47 @@
     "area": "tests",
     "program": [
       "begin",
-      ["define", "test", ["repo/read", "packages/history/src/tests/model.test.ts"]],
+      [
+        "define",
+        "test",
+        [
+          "repo/read",
+          "packages/history/src/tests/model.test.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "test", "Buffer.from(a1, \"utf8\")"],
-            ["string/includes", "test", "Buffer.from(a2, \"utf8\")"],
-            ["string/includes", "test", ".equals("]
+            [
+              "string/includes",
+              "test",
+              "Buffer.from(a1, \"utf8\")"
+            ],
+            [
+              "string/includes",
+              "test",
+              "Buffer.from(a2, \"utf8\")"
+            ],
+            [
+              "string/includes",
+              "test",
+              ".equals("
+            ]
           ],
-          ["quote", "utf8-safe"]
+          [
+            "quote",
+            "utf8-safe"
+          ]
         ],
-        ["else", ["quote", "utf16-only"]]
+        [
+          "else",
+          [
+            "quote",
+            "utf16-only"
+          ]
+        ]
       ]
     ]
   }

@@ -53,6 +53,7 @@ import {
 } from "./mcp.ts";
 import { TenantHost } from "./tenants.ts";
 
+const DIGITS_ONLY_RE = /^\d+$/;
 const TENANT_ROUTE_PREFIX = "/v1/tenants/";
 const THREAD_ROUTE_PREFIX = "/v1/threads/";
 const COMMIT_RECEIPT_PREFIX = "/v1/commits/";
@@ -273,18 +274,26 @@ const handleWatchRoute = async (
     "content-type": "text/event-stream; charset=utf-8",
     "x-request-id": ctx.requestId,
   });
-  const sendEvent = (event: string, data: unknown) => {
-    res.write(`event: ${event}\ndata: ${stringifyWire(data)}\n\n`);
+  const lastId = headerString(req, "last-event-id")?.trim();
+  const lastRev =
+    lastId && DIGITS_ONLY_RE.test(lastId) ? Number(lastId) : undefined;
+  const sendEvent = (event: string, data: unknown, rev?: number) => {
+    res.write(
+      `${rev === undefined ? "" : `id: ${rev}\n`}event: ${event}\ndata: ${stringifyWire(data)}\n\n`
+    );
   };
   const exit = await Effect.runPromiseExit(
-    watch(decodedQuery, session.environment, target.database, (watched) => {
-      sendEvent("delta", {
-        added: watched.added,
-        answers: watched.answers,
-        removed: watched.removed,
-        revision:
-          session.mode === "writer" ? target.revision + 1 : target.revision,
-      });
+    watch(decodedQuery, session.environment, target.database, (w) => {
+      sendEvent(
+        "delta",
+        {
+          added: w.added,
+          answers: w.answers,
+          removed: w.removed,
+          revision: target.revision,
+        },
+        target.revision
+      );
     })
   );
   if (Exit.isFailure(exit)) {
@@ -294,7 +303,18 @@ const handleWatchRoute = async (
     return;
   }
   const { answers, stop } = exit.value;
-  sendEvent("initial", { answers, revision: target.revision });
+  const resumeFields =
+    lastRev === undefined
+      ? {}
+      : {
+          missedRevisions: Math.max(0, target.revision - lastRev),
+          resumedFromRevision: lastRev,
+        };
+  sendEvent(
+    "initial",
+    { answers, ...resumeFields, revision: target.revision },
+    target.revision
+  );
   req.on("close", () => {
     stop();
   });
@@ -950,21 +970,22 @@ const handleTenantRoute = async (
     sendJson(res, 200, await tenantHost.hibernate(tenantId), ctx.requestId);
     return true;
   }
-  const tenantSession = await tenantHost.getOrWake(tenantId);
-  const subUrl = new URL(`${subPath}${url.search}`, url.origin);
-  if (
-    method === "GET" &&
-    (await handleGetRoute(tenantSession, subUrl, res, ctx))
-  ) {
-    return true;
-  }
-  if (
-    method === "POST" &&
-    (await handlePostRoute(tenantSession, subUrl.pathname, req, res, ctx))
-  ) {
-    return true;
-  }
-  return false;
+  return await tenantHost.withTenant(tenantId, async (tenantSession) => {
+    const subUrl = new URL(`${subPath}${url.search}`, url.origin);
+    if (method === "GET") {
+      return await handleGetRoute(tenantSession, subUrl, res, ctx);
+    }
+    if (method === "POST") {
+      return await handlePostRoute(
+        tenantSession,
+        subUrl.pathname,
+        req,
+        res,
+        ctx
+      );
+    }
+    return false;
+  });
 };
 
 const buildTenantHost = (
@@ -1018,11 +1039,14 @@ const startPeriodicTask = (
   return timer;
 };
 
+const TENANT_OR_THREAD_PREFIXES = [TENANT_ROUTE_PREFIX, THREAD_ROUTE_PREFIX];
+
 const extractTenantFromPath = (pathname: string): string | undefined => {
-  if (!pathname.startsWith(TENANT_ROUTE_PREFIX)) {
+  const prefix = TENANT_OR_THREAD_PREFIXES.find((p) => pathname.startsWith(p));
+  if (prefix === undefined) {
     return undefined;
   }
-  const rest = pathname.slice(TENANT_ROUTE_PREFIX.length);
+  const rest = pathname.slice(prefix.length);
   const slash = rest.indexOf("/");
   return slash > 0 ? decodeURIComponent(rest.slice(0, slash)) : undefined;
 };
@@ -1093,10 +1117,21 @@ const authorizeRequest = (
     const tenantId = extractTenantFromPath(pathname);
     const scope = requiredScopeForRequest(method, pathname);
     const checked = options.apiKeys.authenticate(token, scope, tenantId);
-    if (checked.ok) {
-      return { ok: true };
+    if (!checked.ok) {
+      return { code: checked.code, message: checked.reason, ok: false };
     }
-    return { code: checked.code, message: checked.reason, ok: false };
+    if (
+      tenantId === undefined &&
+      checked.record.tenants !== undefined &&
+      (pathname === "/v1/threads" || pathname === "/v1/tenants")
+    ) {
+      return {
+        code: "forbidden",
+        message: `Tenant-restricted API key "${checked.record.id}" cannot access cluster route "${pathname}".`,
+        ok: false,
+      };
+    }
+    return { ok: true };
   }
   if (options.authToken === undefined) {
     return { ok: true };

@@ -183,15 +183,21 @@ export interface Point {
 export const BASE_OFFSET: number = ${base};
 
 export const ${fnName} = (items: readonly number[], limit: number = ${step}): number => {
+  const kept: number[] = [];
   let total = BASE_OFFSET;
   for (const item of items) {
     if (item > limit) {
       total += item;
+      kept.push(item);
     } else {
       total += 1;
     }
   }
-  return total;
+  const pairs: readonly (readonly [number, number])[] = kept.map((v) => [v, v]);
+  const inspect = (x: unknown): boolean => typeof x === "number";
+  const labeled = [{ x: total, y: pairs.length }].map(({ x, y }) => \`\${x}:\${y}\`);
+  const sums = pairs.map(([a, b]) => a + b);
+  return labeled.length + sums.length + (inspect(total) ? total : 0);
 };
 `;
       const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
@@ -211,6 +217,12 @@ export const ${fnName} = (items: readonly number[], limit: number = ${step}): nu
       expect(emitted).toContain("export interface Point");
       expect(emitted).toContain(`export const BASE_OFFSET: number = ${base};`);
       expect(emitted).toContain(`export const ${fnName} =`);
+      expect(emitted).toContain("const kept = [] as number[];");
+      expect(emitted).toContain("(x: unknown) =>");
+      expect(emitted).toContain("const x = __p0.x;");
+      expect(emitted).toContain("const y = __p0.y;");
+      expect(emitted).toContain("const a = __p0[0];");
+      expect(emitted).toContain("const b = __p0[1];");
       expect(emitted).toContain("let total = BASE_OFFSET;");
       expect(emitted).toContain("for (const item of items)");
     },

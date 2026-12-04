@@ -1,0 +1,916 @@
+{
+  "module": "metrics-affected-planning",
+  "target": "packages/metrics/src/affected-planning.ts",
+  "tier": "compiled-module",
+  "description": "Pure zero-I/O planning, concurrency budgeting, formatting, telemetry-key canonicalization, and failure-summary helpers extracted from affected-cli.ts.",
+  "imports": [
+    {
+      "from": "./affected.ts",
+      "typeNames": [
+        "Change",
+        "Checked",
+        "MergeSpec",
+        "Picked",
+        "Reached",
+        "ReachMap"
+      ]
+    },
+    {
+      "from": "./reach.ts",
+      "typeNames": ["ReachMapStatus"]
+    }
+  ],
+  "interfaces": {
+    "AffectedCliOptions": "{\n  readonly against: string | undefined;\n  readonly changed: boolean;\n  readonly changedPackages?: boolean | undefined;\n  readonly check: boolean;\n  readonly map: boolean;\n  readonly noCache?: boolean | undefined;\n  readonly only?: string | undefined;\n  readonly replay: string | undefined;\n  readonly resume: boolean;\n  readonly run: boolean;\n  readonly spine: boolean;\n  readonly status: boolean;\n  readonly stragglers?: boolean | undefined;\n  readonly unexpectedArgs?: readonly string[] | undefined;\n  readonly unknownFlags?: readonly string[] | undefined;\n  readonly unmapped?: boolean | undefined;\n  readonly untraced?: boolean | undefined;\n}",
+    "AffectedContext": "{\n  readonly ask: (\n    changes: readonly Change[],\n    asMutations?: boolean,\n    merges?: readonly MergeSpec[]\n  ) => Promise<Picked>;\n  readonly byFunctions: boolean;\n  readonly byTest: ReadonlyMap<string, Reached>;\n  readonly checked: readonly Checked[];\n  readonly map: ReachMap;\n}",
+    "PackageRunPlan": "{\n  readonly commands: readonly (readonly [string, ...string[]])[];\n  readonly folder: string;\n}",
+    "FailedCheckSummary": "{\n  readonly check: string;\n  readonly failedTests: readonly string[];\n  readonly replays: readonly string[];\n}",
+    "ParallelProgressDetails": "{\n  readonly check: string;\n  readonly index: number;\n  readonly passed?: boolean | undefined;\n  readonly seconds?: number | undefined;\n  readonly total: number;\n  readonly tree?: string | undefined;\n}",
+    "AffectedCheckTiming": "{\n  readonly cached: boolean;\n  readonly check: string;\n  readonly passed: boolean;\n  readonly seconds: number;\n}",
+    "PickedCommandResult": "{\n  readonly failure?: FailedCheckSummary;\n  readonly timing: AffectedCheckTiming;\n}"
+  },
+  "constants": [
+    {
+      "name": "RUNTIME_OR_SPEC_RE",
+      "export": false,
+      "value": [
+        "regex",
+        "^(packages\\/(core|cli)\\/src\\/|specs\\/.*\\.lion\\.json$)",
+        ""
+      ]
+    },
+    {
+      "name": "TEST_FILE_RE",
+      "export": false,
+      "value": ["regex", "(\\.test\\.ts|\\/tests\\/)", ""]
+    },
+    {
+      "name": "DOCS_MODEL_RE",
+      "export": false,
+      "value": ["regex", "^docs-model\\/.*\\.json$", ""]
+    }
+  ],
+  "functions": [
+    {
+      "name": "selectRefreshTargets",
+      "export": true,
+      "doc": "Pure helper selecting which present test files must be re-traced on --map --changed.",
+      "params": [
+        ["presentTests", "readonly string[]"],
+        ["mappedTests", "ReadonlySet<string>"],
+        ["changedFiles", "readonly string[]"],
+        ["pickedTests", "readonly string[]"]
+      ],
+      "returns": "{ readonly targets: readonly string[]; readonly untracedCount: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "presentSet", ["new", "Set", "presentTests"]],
+        [
+          "define",
+          "untraced",
+          [
+            ".call",
+            "presentTests",
+            "filter",
+            ["lambda", ["t"], ["not", [".call", "mappedTests", "has", "t"]]]
+          ]
+        ],
+        ["define", "targets", ["as", ["new", "Set", "untraced"], "Set<string>"]],
+        [
+          "for-of",
+          "file",
+          "changedFiles",
+          [
+            "if",
+            [".call", "presentSet", "has", "file"],
+            ["stmt", [".call", "targets", "add", "file"]]
+          ]
+        ],
+        [
+          "for-of",
+          "test",
+          "pickedTests",
+          [
+            "if",
+            [".call", "presentSet", "has", "test"],
+            ["stmt", [".call", "targets", "add", "test"]]
+          ]
+        ],
+        [
+          "return",
+          {
+            "targets": [".call", ["array/make", ["spread", "targets"]], "sort"],
+            "untracedCount": [".", "untraced", "length"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "formatReachMapStatus",
+      "export": true,
+      "doc": "Formats local and shared reach map status lines for bun run affected --status.",
+      "params": [["status", "ReachMapStatus"]],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "describe",
+          [
+            "lambda",
+            [
+              ["label", "string"],
+              ["info", "ReachMapStatus[\"local\"]"]
+            ],
+            [
+              "cond",
+              [
+                ["=", "info", ["undefined"]],
+                ["template", ["quote", "  "], "label", ["quote", ": none"]]
+              ],
+              [
+                "else",
+                [
+                  "template",
+                  ["quote", "  "],
+                  "label",
+                  ["quote", ": "],
+                  [".", "info", "path"],
+                  ["quote", " (commit "],
+                  [".call", [".", "info", "commit"], "slice", 0, 7],
+                  ["quote", ", "],
+                  [".", "info", "testCount"],
+                  ["quote", " tests, updated "],
+                  [".call", ["new", "Date", [".", "info", "mtimeMs"]], "toISOString"],
+                  ["quote", ")"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "template",
+              ["quote", "Reach map status (active: "],
+              [".", "status", "active"],
+              ["quote", ")"]
+            ],
+            ["describe", ["quote", "local"], [".", "status", "local"]],
+            ["describe", ["quote", "shared"], [".", "status", "shared"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mapPackagesOf",
+      "export": true,
+      "doc": "Returns the deduplicated workspace package folders referenced by a reach map.",
+      "params": [["map", "ReachMap"]],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "pkgs", ["as", ["new", "Set"], "Set<string>"]],
+        [
+          "for-of",
+          "t",
+          [".", "map", "tests"],
+          ["stmt", [".call", "pkgs", "add", [".", "t", "package"]]],
+          [
+            "for-of",
+            "p",
+            [".", "t", "packages"],
+            ["stmt", [".call", "pkgs", "add", "p"]]
+          ]
+        ],
+        ["return", ["array/make", ["spread", "pkgs"]]]
+      ]
+    },
+    {
+      "name": "planPackageRuns",
+      "export": true,
+      "doc": "Purely groups picked tests/checks by package into ordered runnable command invocations.",
+      "params": [
+        ["tests", "readonly Reached[]"],
+        [
+          "options?",
+          "{ readonly fileExists?: (repoRelPath: string) => boolean; readonly maxWorkers?: number }"
+        ]
+      ],
+      "returns": "PackageRunPlan[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "workerArgs",
+          [
+            "cond",
+            [
+              [
+                "and",
+                ["not", ["=", "options", ["undefined"]]],
+                ["not", ["=", [".", "options", "maxWorkers"], ["undefined"]]],
+                ["number/greaterThanOrEqualTo", [".", "options", "maxWorkers"], 1]
+              ],
+              [
+                "array/make",
+                [
+                  "template",
+                  ["quote", "--maxWorkers="],
+                  [".call", ["global", "Math"], "floor", [".", "options", "maxWorkers"]]
+                ]
+              ]
+            ],
+            ["else", ["as", ["array/make"], "string[]"]]
+          ]
+        ],
+        [
+          "define",
+          "fileExists",
+          [
+            "cond",
+            [["=", "options", ["undefined"]], ["undefined"]],
+            ["else", [".", "options", "fileExists"]]
+          ]
+        ],
+        [
+          "define",
+          "folderSet",
+          [
+            "as",
+            [
+              "new",
+              "Set",
+              [".call", "tests", "map", ["lambda", ["t"], [".", "t", "package"]]]
+            ],
+            "Set<string>"
+          ]
+        ],
+        ["define", "folders", [".call", ["array/make", ["spread", "folderSet"]], "sort"]],
+        ["define", "plans", ["as", ["array/make"], "PackageRunPlan[]"]],
+        [
+          "for-of",
+          "folder",
+          "folders",
+          [
+            "define",
+            "mine",
+            [
+              ".call",
+              "tests",
+              "filter",
+              ["lambda", ["t"], ["=", [".", "t", "package"], "folder"]]
+            ]
+          ],
+          [
+            "define",
+            "files",
+            [
+              ".call",
+              [
+                ".call",
+                "mine",
+                "filter",
+                [
+                  "lambda",
+                  ["t"],
+                  [
+                    "and",
+                    ["not", [".call", [".", "t", "test"], "includes", ["quote", ": "]]],
+                    [
+                      "or",
+                      ["=", "fileExists", ["undefined"]],
+                      ["fileExists", [".", "t", "test"]]
+                    ]
+                  ]
+                ]
+              ],
+              "map",
+              [
+                "lambda",
+                ["t"],
+                [".call", [".", "t", "test"], "slice", ["number/add", [".", "folder", "length"], 1]]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "shellCommands",
+            [
+              ".call",
+              [
+                ".call",
+                "mine",
+                "filter",
+                ["lambda", ["t"], [".call", [".", "t", "test"], "includes", ["quote", ": "]]]
+              ],
+              "map",
+              [
+                "lambda",
+                ["t"],
+                [".call", [".", "t", "test"], "slice", ["number/add", [".", "folder", "length"], 2]]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "commands",
+            ["as", ["array/make"], "(readonly [string, ...string[]])[]"]
+          ],
+          [
+            "if",
+            ["number/greaterThan", [".", "files", "length"], 0],
+            [
+              "stmt",
+              [
+                ".call",
+                "commands",
+                "push",
+                [
+                  "as",
+                  [
+                    "array/make",
+                    ["quote", "bunx"],
+                    ["quote", "vitest"],
+                    ["quote", "run"],
+                    ["spread", "workerArgs"],
+                    ["spread", "files"]
+                  ],
+                  "readonly [string, ...string[]]"
+                ]
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "command",
+            "shellCommands",
+            [
+              "stmt",
+              [
+                ".call",
+                "commands",
+                "push",
+                [
+                  "as",
+                  ["array/make", ["quote", "sh"], ["quote", "-c"], "command"],
+                  "readonly [string, ...string[]]"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            ["number/greaterThan", [".", "commands", "length"], 0],
+            ["stmt", [".call", "plans", "push", { "commands": "commands", "folder": "folder" }]]
+          ]
+        ],
+        ["return", "plans"]
+      ]
+    },
+    {
+      "name": "runWithConcurrency",
+      "export": true,
+      "async": true,
+      "doc": "Runs async worker over items with at most limit concurrent invocations, preserving order.",
+      "typeParams": "T, R",
+      "params": [
+        ["items", "readonly T[]"],
+        ["limit", "number"],
+        ["worker", "(item: T) => Promise<R>"]
+      ],
+      "returns": "Promise<R[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "safeLimit",
+          [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", "limit"]]
+        ],
+        ["define", "results", ["as", ["new", "Array", [".", "items", "length"]], "R[]"]],
+        ["let", "cursor", 0],
+        [
+          "define",
+          "runWorker",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "begin",
+              [
+                "while",
+                ["number/lessThan", "cursor", [".", "items", "length"]],
+                ["define", "index", "cursor"],
+                ["set!", "cursor", ["number/add", "cursor", 1]],
+                [
+                  "array/set!",
+                  "results",
+                  "index",
+                  ["ts/await", ["worker", ["as", ["index", "items", "index"], "T"]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "poolSize",
+          [".call", ["global", "Math"], "min", "safeLimit", [".", "items", "length"]]
+        ],
+        ["define", "workers", ["as", ["array/make"], "Promise<void>[]"]],
+        ["let", "w", 0],
+        [
+          "while",
+          ["number/lessThan", "w", "poolSize"],
+          ["stmt", [".call", "workers", "push", ["runWorker"]]],
+          ["set!", "w", ["number/add", "w", 1]]
+        ],
+        ["stmt", ["ts/await", [".call", ["global", "Promise"], "all", "workers"]]],
+        ["return", "results"]
+      ]
+    },
+    {
+      "name": "findRuntimeFilesMissingDocs",
+      "export": true,
+      "doc": "Returns non-test runtime/spec staged files that require a docs-model/*.json update for feat commits, or [] once at least one docs-model/*.json file is staged.",
+      "params": [["stagedFiles", "readonly string[]"]],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".call",
+            "stagedFiles",
+            "some",
+            ["lambda", ["file"], [".call", "DOCS_MODEL_RE", "test", "file"]]
+          ],
+          ["return", ["array/make"]]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "stagedFiles",
+            "filter",
+            [
+              "lambda",
+              ["file"],
+              [
+                "and",
+                [".call", "RUNTIME_OR_SPEC_RE", "test", "file"],
+                ["not", [".call", "TEST_FILE_RE", "test", "file"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectAffectedConcurrency",
+      "export": true,
+      "doc": "Selects bounded package concurrency for affected --run honoring explicit env override and host load saturation.",
+      "params": [
+        ["cpuCount", "number"],
+        ["load1m", "number"],
+        ["envValue?", "string"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "envValue", ["undefined"]]],
+            ["not", ["=", "envValue", ["quote", ""]]]
+          ],
+          [
+            "block",
+            ["define", "parsed", ["ts/call", ["global", "Number"], "envValue"]],
+            [
+              "if",
+              [
+                "and",
+                [".call", ["global", "Number"], "isFinite", "parsed"],
+                ["number/greaterThanOrEqualTo", "parsed", 1]
+              ],
+              ["return", [".call", ["global", "Math"], "floor", "parsed"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "safeCpus",
+          [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", "cpuCount"]]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [".call", ["global", "Number"], "isFinite", "load1m"],
+            ["number/greaterThanOrEqualTo", "load1m", "safeCpus"]
+          ],
+          ["return", 1]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            ["global", "Math"],
+            "min",
+            3,
+            [
+              ".call",
+              ["global", "Math"],
+              "max",
+              1,
+              [".call", ["global", "Math"], "floor", ["number/divide", "safeCpus", 4]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectContentionTimeoutScale",
+      "export": true,
+      "doc": "Selects LION_TRACE_TIMEOUT_SCALE for child test processes under multi-package concurrency.",
+      "params": [
+        ["packageConcurrency", "number"],
+        ["envValue?", "string"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "envValue", ["undefined"]]],
+            ["not", ["=", "envValue", ["quote", ""]]]
+          ],
+          ["return", "envValue"]
+        ],
+        [
+          "define",
+          "safePackages",
+          [
+            ".call",
+            ["global", "Math"],
+            "max",
+            1,
+            [".call", ["global", "Math"], "floor", "packageConcurrency"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              ["number/greaterThan", "safePackages", 1],
+              ["ts/call", ["global", "String"], "safePackages"]
+            ],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "printFailureSummary",
+      "export": true,
+      "doc": "Prints a concise summary of failing affected checks, failing test headers, and replay tokens.",
+      "params": [["failedChecks", "readonly FailedCheckSummary[]"]],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "failedChecks", "length"], 0], ["return"]],
+        [
+          "stmt",
+          [
+            ".call",
+            ["global", "console"],
+            "error",
+            [
+              "template",
+              ["quote", "\nFailing checks summary ("],
+              [".", "failedChecks", "length"],
+              ["quote", "):"]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "item",
+          "failedChecks",
+          [
+            "stmt",
+            [
+              ".call",
+              ["global", "console"],
+              "error",
+              ["template", ["quote", "  - "], [".", "item", "check"]]
+            ]
+          ],
+          [
+            "for-of",
+            "test",
+            [".", "item", "failedTests"],
+            [
+              "stmt",
+              [
+                ".call",
+                ["global", "console"],
+                "error",
+                ["template", ["quote", "      FAIL: "], "test"]
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "replay",
+            [".", "item", "replays"],
+            [
+              "stmt",
+              [
+                ".call",
+                ["global", "console"],
+                "error",
+                ["template", ["quote", "      Replay: "], "replay"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatParallelProgress",
+      "export": true,
+      "doc": "Formats one-line live progress updates for parallel runPicked commands.",
+      "params": [
+        ["event", "\"cached\" | \"done\" | \"start\""],
+        ["details", "ParallelProgressDetails"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "prefix",
+          [
+            "template",
+            ["quote", "["],
+            [".", "details", "index"],
+            ["quote", "/"],
+            [".", "details", "total"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "event", ["quote", "start"]],
+          ["return", ["template", "prefix", ["quote", " start] "], [".", "details", "check"]]]
+        ],
+        [
+          "if",
+          ["=", "event", ["quote", "cached"]],
+          [
+            "block",
+            [
+              "define",
+              "shortTree",
+              [".call", ["??", [".", "details", "tree"], ["quote", "unknown"]], "slice", 0, 7]
+            ],
+            [
+              "return",
+              [
+                "template",
+                "prefix",
+                ["quote", " CACHED "],
+                "shortTree",
+                ["quote", "] "],
+                [".", "details", "check"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "verdict",
+          [
+            "cond",
+            [["=", [".", "details", "passed"], true], ["quote", "PASS"]],
+            ["else", ["quote", "FAIL"]]
+          ]
+        ],
+        [
+          "define",
+          "duration",
+          [
+            "template",
+            [".call", ["??", [".", "details", "seconds"], 0], "toFixed", 1],
+            ["quote", "s"]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            "prefix",
+            ["quote", " "],
+            "verdict",
+            ["quote", " "],
+            "duration",
+            ["quote", "] "],
+            [".", "details", "check"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatAffectedTimingSummary",
+      "export": true,
+      "doc": "Formats a concise single-line timing summary for affected --run showing total wall time, cached count, and top slowest executed checks.",
+      "params": [
+        ["timings", "readonly AffectedCheckTiming[]"],
+        ["totalSeconds", "number"],
+        ["limit", "number", 5]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "executed",
+          [".call", "timings", "filter", ["lambda", ["t"], ["not", [".", "t", "cached"]]]]
+        ],
+        [
+          "define",
+          "cachedCount",
+          ["number/subtract", [".", "timings", "length"], [".", "executed", "length"]]
+        ],
+        [
+          "define",
+          "failedCount",
+          [
+            ".",
+            [".call", "timings", "filter", ["lambda", ["t"], ["not", [".", "t", "passed"]]]],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "status",
+          [
+            "cond",
+            [["=", "failedCount", 0], ["quote", "passed"]],
+            ["else", ["template", ["quote", "failed ("], "failedCount", ["quote", " failed)"]]]
+          ]
+        ],
+        [
+          "define",
+          "sorted",
+          [
+            ".call",
+            ["array/make", ["spread", "executed"]],
+            "sort",
+            [
+              "lambda",
+              ["a", "b"],
+              [
+                "begin",
+                ["define", "diff", ["number/subtract", [".", "b", "seconds"], [".", "a", "seconds"]]],
+                [
+                  "if",
+                  ["not", ["=", "diff", 0]],
+                  ["return", "diff"],
+                  ["return", [".call", [".", "a", "check"], "localeCompare", [".", "b", "check"]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "slowest",
+          [
+            ".call",
+            [".call", "sorted", "slice", 0, [".call", ["global", "Math"], "max", 1, "limit"]],
+            "map",
+            [
+              "lambda",
+              ["t"],
+              [
+                "template",
+                [".", "t", "check"],
+                ["quote", " ("],
+                [".call", [".", "t", "seconds"], "toFixed", 1],
+                ["quote", "s)"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cacheNote",
+          [
+            "cond",
+            [
+              ["number/greaterThan", "cachedCount", 0],
+              ["template", ["quote", ", "], "cachedCount", ["quote", " cached"]]
+            ],
+            ["else", ["quote", ""]]
+          ]
+        ],
+        [
+          "define",
+          "slowNote",
+          [
+            "cond",
+            [
+              ["number/greaterThan", [".", "slowest", "length"], 0],
+              ["template", ["quote", " | slowest: "], [".call", "slowest", "join", ["quote", ", "]]]
+            ],
+            ["else", ["quote", ""]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            ["quote", "Affected summary: "],
+            [".", "timings", "length"],
+            ["quote", " check(s) "],
+            "status",
+            ["quote", " in "],
+            [".call", "totalSeconds", "toFixed", 1],
+            ["quote", "s ("],
+            [".", "executed", "length"],
+            ["quote", " ran"],
+            "cacheNote",
+            ["quote", ")"],
+            "slowNote"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canonicalCheckKey",
+      "export": true,
+      "doc": "Canonicalizes an affected --run check identifier for clean-tree telemetry caching by stripping volatile --maxWorkers flags.",
+      "params": [
+        ["folder", "string"],
+        ["program", "string"],
+        ["words", "readonly string[]"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "normalized", ["as", ["array/make"], "string[]"]],
+        ["let", "skipNext", false],
+        [
+          "for-of",
+          "word",
+          "words",
+          [
+            "if",
+            "skipNext",
+            ["block", ["set!", "skipNext", false], ["continue"]]
+          ],
+          [
+            "if",
+            [".call", "word", "startsWith", ["quote", "--maxWorkers="]],
+            ["continue"]
+          ],
+          [
+            "if",
+            ["=", "word", ["quote", "--maxWorkers"]],
+            ["block", ["set!", "skipNext", true], ["continue"]]
+          ],
+          ["stmt", [".call", "normalized", "push", "word"]]
+        ],
+        [
+          "return",
+          [
+            "template",
+            "folder",
+            ["quote", ": "],
+            [".call", ["array/make", "program", ["spread", "normalized"]], "join", ["quote", " "]]
+          ]
+        ]
+      ]
+    }
+  ]
+}

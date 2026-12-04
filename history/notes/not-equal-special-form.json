@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave != unsupported in Lion and add a static lint warning for != inside policy/invariants/*.json",
+      "rejected": "Small-minded workaround that violates Principle of Least Astonishment and Goal #1: proof/smt, solver, polynomial, and calc already accept !=, so plain code and Datalog rules should accept != natively too."
+    },
+    {
+      "option": "Introduce a distinct LogicForm('!=', ...) AST and wire/certificate variant",
+      "rejected": "Duplicates every compilation, explanation, proof-certificate, snapshot, and wire path that not(=(a, b)) already handles cleanly and soundly."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Add `!=` (`[\"!=\", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot([\"not\", [\"=\", left, right]], scope)` and symbolic `SPECIAL_EXPRS[\"!=\"]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`.",
+      "says": {
+        "area": "forms",
+        "because": "proof/smt, solver, polynomial, and calc already use !=, and desugaring != to not(=(left, right)) gives uniform plain-code, Datalog rule, query, assuming, why, proof/valid?, and symbolic proof semantics with zero new LogicForm or wire variants",
+        "chose": "first-class-not-equal-special-form",
+        "decision": "not-equal-special-form-design",
+        "over": [
+          "lint-workaround-without-not-equal",
+          "separate-not-equal-logic-form"
+        ]
+      }
+    },
+    {
+      "quote": "Add `!=` (`[\"!=\", left, right]`) as a first-class special form in `@lionlang/core`.",
+      "says": {
+        "feature": "!=",
+        "kind": "special-form",
+        "present": true
+      }
+    },
+    {
+      "quote": "In plain code `[\"!=\", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `[\"not\", [\"=\", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS[\"!=\"]`.",
+      "says": {
+        "area": "forms",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "not-equal-plain-and-logic",
+            "is": "unified"
+          }
+        ],
+        "rule": "not-equal-matches-negated-equality-everywhere",
+        "statement": "The != special form agrees with not(=) across plain code, Datalog rules, queries, why/proof/valid?, and symbolic proofs"
+      }
+    },
+    {
+      "quote": "In plain code `[\"!=\", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `[\"not\", [\"=\", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS[\"!=\"]`.",
+      "says": {
+        "area": "forms",
+        "behavior": "not-equal-plain-and-logic",
+        "is": "unified"
+      }
+    },
+    {
+      "quote": "Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS[\"!=\"] = \"!==\"` and `SUPPORTED_SPEC_OPERATORS`), and use `[\"!=\", \"?pkg_ver\", \"?lock_ver\"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`.",
+      "says": {
+        "area": "forms",
+        "behavior": "not-equal-in-spec-compiler-and-policy",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`).",
+      "says": {
+        "area": "docs",
+        "behavior": "not-equal-documented",
+        "is": "documented"
+      }
+    }
+  ],
+  "consequences": "Lion programmers and agents can write [\"!=\", a, b] uniformly across plain code, Datalog rules, queries, symbolic proofs, policy invariants, and Lion specs; snapshots serialize rules containing != as [\"not\", [\"=\", a, b]] with zero wire/storage/proof-kernel bloat.",
+  "context": "While authoring policy/invariants/lockfile-workspace-version-sync.json, writing [\"!=\", \"?pkg_ver\", \"?lock_ver\"] failed with \"not a call\" even though \"=\" is a first-class special form and \"!=\" is already supported inside proof/smt, solver, polynomial, and calc. Rather than adding a downstream lint workaround, Lion should provide != natively everywhere.",
+  "decision": "Add `!=` (`[\"!=\", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot([\"not\", [\"=\", left, right]], scope)` and symbolic `SPECIAL_EXPRS[\"!=\"]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`. Add `!=` (`[\"!=\", left, right]`) as a first-class special form in `@lionlang/core`. In plain code `[\"!=\", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `[\"not\", [\"=\", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS[\"!=\"]`. Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS[\"!=\"] = \"!==\"` and `SUPPORTED_SPEC_OPERATORS`), and use `[\"!=\", \"?pkg_ver\", \"?lock_ver\"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`. Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`).",
+  "title": "First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler"
+}

@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBlock, isBreakStatement, isCallExpression, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isNamedExports, isNamedImports, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind } from "typescript";
+import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isNamedExports, isNamedImports, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind } from "typescript";
 import type { LionConstantSpec, LionFunctionSpec, LionImportSpec, LionModuleSpec, LionParamSpec, LionReExportSpec } from "./extract-ts-core.ts";
 
 export interface LiftSpecOptions {
@@ -307,13 +307,60 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
   if (isArrowFunction(node) || isFunctionExpression(node)) {
     {
       const isAsync = hasModifier(node.modifiers, SyntaxKind.AsyncKeyword);
-      const pNames = node.parameters.map(((p) => p.name.getText(ctx.sf)));
-      const body = isBlock(node.body) ? liftBlock(node.body, ctx, true) : liftExpr(node.body, ctx);
-      return [(isAsync ? "ts/async-lambda" : "lambda"), pNames, body];
+      const lp = liftLambdaParams(node.parameters, ctx);
+      const rawBody = isBlock(node.body) ? liftBlock(node.body, ctx, true) : liftExpr(node.body, ctx);
+      const body = lp.prelude.length === 0 ? rawBody : (isBlock(node.body) ? ["begin", ...(lp.prelude), ...(((rawBody as readonly unknown[])).slice(1))] : ["begin", ...(lp.prelude), ["return", rawBody]]);
+      return [(isAsync ? "ts/async-lambda" : "lambda"), lp.names, body];
     }
   }
   (ctx.warnings).push(`Unsupported expression lifted as raw: ${node.getText(ctx.sf)}`);
   return ["raw", node.getText(ctx.sf)];
+};
+
+const liftLambdaParams = (params: NodeArray<ParameterDeclaration>, ctx: LiftCtx): { readonly names: readonly unknown[]; readonly prelude: readonly unknown[] } => {
+  const names = [] as unknown[];
+  const prelude = [] as unknown[];
+  let idx = 0;
+  for (const p of params) {
+    {
+      const pNode = p.name;
+      if (isObjectBindingPattern(pNode)) {
+        {
+          const synth = `__p${idx}`;
+          (names).push(synth);
+          for (const el of pNode.elements) {
+            if (isBindingElement(el) && isIdentifier(el.name)) {
+              {
+                const localName = el.name.text;
+                const propKey = (el.propertyName) === undefined ? localName : (isIdentifier(el.propertyName) || isStringLiteral(el.propertyName) ? el.propertyName.text : el.propertyName.getText(ctx.sf));
+                (prelude).push(["define", localName, [".", synth, propKey]]);
+              }
+            }
+          }
+        }
+      } else if (isArrayBindingPattern(pNode)) {
+        {
+          const synth = `__p${idx}`;
+          (names).push(synth);
+          let j = 0;
+          for (const el of pNode.elements) {
+            {
+              if (isBindingElement(el) && isIdentifier(el.name)) {
+                (prelude).push(["define", el.name.text, ["index", synth, j]]);
+              }
+              j += 1;
+            }
+          }
+        }
+      } else if (!(((p.type) === undefined))) {
+        (names).push([pNode.getText(ctx.sf), p.type.getText(ctx.sf)]);
+      } else {
+        (names).push(pNode.getText(ctx.sf));
+      }
+      idx += 1;
+    }
+  }
+  return { names, prelude };
 };
 
 const liftBlock = (block: Block, ctx: LiftCtx, asBegin: boolean): unknown => {
@@ -341,7 +388,8 @@ const liftStatement = (stmt: Statement, ctx: LiftCtx): unknown => {
       if ((firstDecl.initializer) === undefined) {
         return ["let-decl", vName, (!(((firstDecl.type) === undefined)) ? firstDecl.type.getText(ctx.sf) : "unknown")];
       }
-      return [(isConst ? "define" : "let"), vName, liftExpr(firstDecl.initializer, ctx)];
+      const initExpr = !(((firstDecl.type) === undefined)) && isArrayLiteralExpression(firstDecl.initializer) && (firstDecl.initializer.elements.length === 0) ? ["as", ["array/make"], firstDecl.type.getText(ctx.sf)] : liftExpr(firstDecl.initializer, ctx);
+      return [(isConst ? "define" : "let"), vName, initExpr];
     }
   }
   if (isReturnStatement(stmt)) {

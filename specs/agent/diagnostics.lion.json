@@ -1,0 +1,672 @@
+{
+  "module": "agent-diagnostics",
+  "target": "packages/agent/src/diagnostics.ts",
+  "tier": "compiled-module",
+  "description": "Local-only, secret-redacted diagnostic bundle export for @lionlang/agent.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["chmodSync", "mkdirSync", "writeFileSync"]
+    },
+    {
+      "from": "node:os",
+      "names": ["homedir"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname"]
+    }
+  ],
+  "interfaces": {
+    "private:SecretShapeRule": "{\n  readonly keepGroup1: boolean;\n  readonly pattern: RegExp;\n}",
+    "DiagnosticBundle": "{\n  readonly createdAt: string;\n  readonly envNames: readonly string[];\n  readonly files: Readonly<Record<string, string>>;\n  readonly localOnly: true;\n  readonly outputPath?: string;\n  readonly privacyWarning: string;\n}",
+    "DiagnosticBundleInput": "{\n  readonly env?: Readonly<Record<string, string | undefined>>;\n  readonly extraSecrets?: readonly string[];\n  readonly homeDir?: string;\n  readonly metadata: Readonly<Record<string, unknown>>;\n  readonly outputPath?: string;\n  readonly transcript: unknown;\n}"
+  },
+  "constants": [
+    {
+      "name": "DIAGNOSTIC_REDACTED",
+      "export": true,
+      "runtimeOnly": true,
+      "value": ["quote", "[REDACTED]"]
+    },
+    {
+      "name": "DIAGNOSTIC_PRIVACY_WARNING",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "Local diagnostic bundle only (not uploaded). Secrets, auth headers, private keys, session nonces, and home-directory paths have been redacted, but conversation messages and tool outputs may still contain domain data—review before sharing."
+      ]
+    },
+    {
+      "name": "SECRET_ENV_NAME_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "TOKEN|KEY|SECRET|PASSW|CREDENTIAL|AUTH(?!ORS?(?![A-Z]))",
+        "i"
+      ]
+    },
+    {
+      "name": "MIN_SECRET_LENGTH",
+      "export": false,
+      "runtimeOnly": true,
+      "value": 6
+    },
+    {
+      "name": "NON_SECRET_LITERALS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "false"],
+          ["quote", "no"],
+          ["quote", "none"],
+          ["quote", "null"],
+          ["quote", "off"],
+          ["quote", "on"],
+          ["quote", "true"],
+          ["quote", "yes"]
+        ]
+      ]
+    },
+    {
+      "name": "ONLY_DIGITS_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "^\\d+$", ""]
+    },
+    {
+      "name": "START",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["quote", "(?:(?<=\\\\[nrt])|(?<![A-Za-z0-9_]))"]
+    },
+    {
+      "name": "ASSIGNED_PREFIX",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "template",
+        "START",
+        [
+          "quote",
+          "([A-Z0-9_]*(?:TOKEN|KEY|SECRET|PASSW|CREDENTIAL|AUTH(?!ORS?(?![A-Z])))[A-Z0-9_]*="
+        ]
+      ]
+    },
+    {
+      "name": "SECRET_SHAPE_RULES",
+      "export": false,
+      "type": "readonly SecretShapeRule[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "keepGroup1": false,
+          "pattern": [
+            "new",
+            "RegExp",
+            ["template", "START", ["quote", "sk-[A-Za-z0-9_-]{20,}"]],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": false,
+          "pattern": [
+            "new",
+            "RegExp",
+            ["template", "START", ["quote", "gh[pousr]_[A-Za-z0-9]{20,}"]],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": false,
+          "pattern": [
+            "new",
+            "RegExp",
+            ["template", "START", ["quote", "github_pat_[A-Za-z0-9_]{20,}"]],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": false,
+          "pattern": [
+            "new",
+            "RegExp",
+            [
+              "template",
+              "START",
+              ["quote", "AKIA[0-9A-Z]{16}(?![A-Za-z0-9])"]
+            ],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": false,
+          "pattern": [
+            "new",
+            "RegExp",
+            ["template", "START", ["quote", "xox[abprs]-[A-Za-z0-9-]{10,}"]],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": false,
+          "pattern": [
+            "new",
+            "RegExp",
+            [
+              "template",
+              "START",
+              [
+                "quote",
+                "eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}"
+              ]
+            ],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": true,
+          "pattern": [
+            "new",
+            "RegExp",
+            [
+              "template",
+              "START",
+              ["quote", "(bearer\\s+)[A-Za-z0-9._~+/=-]{16,}"]
+            ],
+            ["quote", "gi"]
+          ]
+        },
+        {
+          "keepGroup1": false,
+          "pattern": [
+            "regex",
+            "-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----",
+            "g"
+          ]
+        },
+        {
+          "keepGroup1": true,
+          "pattern": [
+            "new",
+            "RegExp",
+            [
+              "template",
+              "ASSIGNED_PREFIX",
+              ["quote", "\\\\+\")[^\"\\\\\\n]{6,}(?=\\\\+\")"]
+            ],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": true,
+          "pattern": [
+            "new",
+            "RegExp",
+            ["template", "ASSIGNED_PREFIX", ["quote", "\")[^\"\\n]{6,}(?=\")"]],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": true,
+          "pattern": [
+            "new",
+            "RegExp",
+            ["template", "ASSIGNED_PREFIX", ["quote", "')[^'\\n]{6,}(?=')"]],
+            ["quote", "g"]
+          ]
+        },
+        {
+          "keepGroup1": true,
+          "pattern": [
+            "new",
+            "RegExp",
+            [
+              "template",
+              "ASSIGNED_PREFIX",
+              ["quote", "(?:\\\\+\"|[\"'])?)[^\\s\"'\\\\]{6,}"]
+            ],
+            ["quote", "g"]
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isSubstantiveSecret",
+      "export": false,
+      "params": [["value", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["number/lessThan", [".", "value", "length"], "MIN_SECRET_LENGTH"],
+          ["return", false]
+        ],
+        ["define", "lower", [".call", "value", "toLowerCase"]],
+        [
+          "if",
+          [
+            "or",
+            [".call", "NON_SECRET_LITERALS", "has", "lower"],
+            [".call", "ONLY_DIGITS_RE", "test", "value"]
+          ],
+          ["return", false]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "collectRedactionSecrets",
+      "export": true,
+      "doc": "Collects substantive secret values from an environment map and explicit extras (such as session steering nonces).",
+      "params": [
+        ["env", "Readonly<Record<string, string | undefined>> = process.env"],
+        ["extraSecrets", "readonly string[] = []"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "secrets", ["new", "Set<string>"]],
+        [
+          "for-of",
+          ["key", "rawValue"],
+          [".call", ["global", "Object"], "entries", "env"],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "rawValue", ["undefined"]]],
+              [".call", "SECRET_ENV_NAME_RE", "test", "key"],
+              ["isSubstantiveSecret", "rawValue"]
+            ],
+            ["stmt", [".call", "secrets", "add", "rawValue"]]
+          ]
+        ],
+        [
+          "for-of",
+          "extra",
+          "extraSecrets",
+          [
+            "if",
+            ["isSubstantiveSecret", "extra"],
+            ["stmt", [".call", "secrets", "add", "extra"]]
+          ]
+        ],
+        ["return", [".call", ["global", "Array"], "from", "secrets"]]
+      ]
+    },
+    {
+      "name": "expandSecretForms",
+      "export": false,
+      "params": [["secrets", "readonly string[]"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "forms", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "secret",
+          "secrets",
+          [
+            "if",
+            ["not", ["isSubstantiveSecret", "secret"]],
+            ["continue"]
+          ],
+          ["stmt", [".call", "forms", "add", "secret"]],
+          [
+            "define",
+            "jsonEscaped",
+            [
+              ".call",
+              [".call", ["global", "JSON"], "stringify", "secret"],
+              "slice",
+              1,
+              -1
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [".", "jsonEscaped", "length"],
+              "MIN_SECRET_LENGTH"
+            ],
+            ["stmt", [".call", "forms", "add", "jsonEscaped"]]
+          ],
+          [
+            "define",
+            "doubleEscaped",
+            [
+              ".call",
+              [".call", ["global", "JSON"], "stringify", "jsonEscaped"],
+              "slice",
+              1,
+              -1
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/greaterThanOrEqualTo",
+              [".", "doubleEscaped", "length"],
+              "MIN_SECRET_LENGTH"
+            ],
+            ["stmt", [".call", "forms", "add", "doubleEscaped"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [".call", ["global", "Array"], "from", "forms"],
+            "sort",
+            [
+              "lambda",
+              ["a", "b"],
+              ["number/subtract", [".", "b", "length"], [".", "a", "length"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "redactHomePaths",
+      "export": false,
+      "params": [
+        ["text", "string"],
+        ["homeDir", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "normalized",
+          [".call", "homeDir", "replace", ["regex", "\\/+$", ""], ["quote", ""]]
+        ],
+        [
+          "if",
+          ["number/lessThanOrEqualTo", [".", "normalized", "length"], 1],
+          ["return", "text"]
+        ],
+        [
+          "let",
+          "out",
+          [".call", "text", "replaceAll", "normalized", ["quote", "~"]]
+        ],
+        [
+          "define",
+          "jsonHome",
+          [
+            ".call",
+            [".call", ["global", "JSON"], "stringify", "normalized"],
+            "slice",
+            1,
+            -1
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", "jsonHome", "normalized"]],
+          [
+            "set!",
+            "out",
+            [".call", "out", "replaceAll", "jsonHome", ["quote", "~"]]
+          ]
+        ],
+        [
+          "define",
+          "dashEncoded",
+          [
+            ".call",
+            "normalized",
+            "replace",
+            ["regex", "[^A-Za-z0-9]", "g"],
+            ["quote", "-"]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "dashEncoded", "length"], 2],
+          [
+            "set!",
+            "out",
+            [".call", "out", "replaceAll", "dashEncoded", ["quote", "~"]]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "redactDiagnosticText",
+      "export": true,
+      "doc": "Multi-pass redaction for diagnostic exports: raw/JSON-escaped secret values (longest-first), credential shapes, and home-directory paths.",
+      "params": [
+        ["text", "string"],
+        [
+          "options",
+          "{ readonly homeDir?: string; readonly secrets?: readonly string[] } = {}"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "out", "text"],
+        [
+          "for-of",
+          "form",
+          ["expandSecretForms", ["??", [".", "options", "secrets"], ["array/make"]]],
+          [
+            "set!",
+            "out",
+            [".call", "out", "replaceAll", "form", "DIAGNOSTIC_REDACTED"]
+          ]
+        ],
+        [
+          "for-of",
+          "rule",
+          "SECRET_SHAPE_RULES",
+          [
+            "set!",
+            "out",
+            [
+              ".call",
+              "out",
+              "replace",
+              [".", "rule", "pattern"],
+              [
+                "lambda",
+                [["_match", "string"], ["group1", "string | undefined"]],
+                [
+                  "cond",
+                  [
+                    [
+                      "and",
+                      [".", "rule", "keepGroup1"],
+                      ["=", ["typeof", "group1"], ["quote", "string"]]
+                    ],
+                    ["template", "group1", "DIAGNOSTIC_REDACTED"]
+                  ],
+                  ["else", "DIAGNOSTIC_REDACTED"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "homeDir", ["??", [".", "options", "homeDir"], ["homedir"]]],
+        ["return", ["redactHomePaths", "out", "homeDir"]]
+      ]
+    },
+    {
+      "name": "buildDiagnosticBundle",
+      "export": true,
+      "doc": "Builds (and optionally writes with 0o600 permissions) a local-only, redacted diagnostic bundle.",
+      "params": [["input", "DiagnosticBundleInput"]],
+      "returns": "DiagnosticBundle",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "env", ["??", [".", "input", "env"], [".", ["global", "process"], "env"]]],
+        [
+          "define",
+          "secrets",
+          [
+            "collectRedactionSecrets",
+            "env",
+            ["??", [".", "input", "extraSecrets"], ["array/make"]]
+          ]
+        ],
+        [
+          "define",
+          "redactOpts",
+          [
+            "object/spread",
+            [
+              "...",
+              [
+                "cond",
+                [
+                  ["=", [".", "input", "homeDir"], ["undefined"]],
+                  {}
+                ],
+                ["else", { "homeDir": [".", "input", "homeDir"] }]
+              ]
+            ],
+            ["prop", "secrets", "secrets"]
+          ]
+        ],
+        [
+          "define",
+          "envNames",
+          [".call", [".call", ["global", "Object"], "keys", "env"], "sort"]
+        ],
+        [
+          "define",
+          "createdAt",
+          [".call", ["new", "Date"], "toISOString"]
+        ],
+        [
+          "define",
+          "summaryJson",
+          [
+            "redactDiagnosticText",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              {
+                "createdAt": "createdAt",
+                "envNames": "envNames",
+                "localOnly": true,
+                "metadata": [".", "input", "metadata"],
+                "privacyWarning": "DIAGNOSTIC_PRIVACY_WARNING"
+              },
+              ["null"],
+              2
+            ],
+            "redactOpts"
+          ]
+        ],
+        [
+          "define",
+          "transcriptJson",
+          [
+            "redactDiagnosticText",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [".", "input", "transcript"],
+              ["null"],
+              2
+            ],
+            "redactOpts"
+          ]
+        ],
+        [
+          "define",
+          "files",
+          {
+            "summary.json": "summaryJson",
+            "transcript.json": "transcriptJson"
+          }
+        ],
+        [
+          "if",
+          ["not", ["=", [".", "input", "outputPath"], ["undefined"]]],
+          [
+            "block",
+            ["define", "dir", ["dirname", [".", "input", "outputPath"]]],
+            ["stmt", ["mkdirSync", "dir", { "mode": 448, "recursive": true }]],
+            [
+              "define",
+              "bundlePayload",
+              [
+                ".call",
+                ["global", "JSON"],
+                "stringify",
+                {
+                  "createdAt": "createdAt",
+                  "envNames": "envNames",
+                  "files": "files",
+                  "localOnly": true,
+                  "privacyWarning": "DIAGNOSTIC_PRIVACY_WARNING"
+                },
+                ["null"],
+                2
+              ]
+            ],
+            [
+              "stmt",
+              [
+                "writeFileSync",
+                [".", "input", "outputPath"],
+                "bundlePayload",
+                { "encoding": ["quote", "utf8"], "mode": 384 }
+              ]
+            ],
+            ["stmt", ["chmodSync", [".", "input", "outputPath"], 384]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            ["prop", "createdAt", "createdAt"],
+            ["prop", "envNames", "envNames"],
+            ["prop", "files", "files"],
+            ["prop", "localOnly", ["as", true, "const"]],
+            [
+              "...",
+              [
+                "cond",
+                [
+                  ["=", [".", "input", "outputPath"], ["undefined"]],
+                  {}
+                ],
+                ["else", { "outputPath": [".", "input", "outputPath"] }]
+              ]
+            ],
+            ["prop", "privacyWarning", "DIAGNOSTIC_PRIVACY_WARNING"]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

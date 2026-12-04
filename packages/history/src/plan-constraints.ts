@@ -105,7 +105,7 @@ export const formatPlanReportText = (
   }
   for (const quote of report.quoteErrors) {
     lines.push(
-      `[QUOTE] claim quote not found in note prose: ${quote.slice(0, 80)}`
+      `[QUOTE] claim quote not found in note prose: ${String(quote ?? "<missing quote>").slice(0, 80)}`
     );
   }
   for (const err of report.schemaErrors) {

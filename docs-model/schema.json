@@ -192,7 +192,17 @@
     ["key", "value"],
     {
       "certified": true,
-      "description": "Structured sections used by render-repo.json to compute AGENTS.md and CLAUDE.md",
+      "description": "Structured sections used by render-repo.json to compute AGENTS.md and auto-replicated CLAUDE.md",
+      "key": ["key"]
+    }
+  ],
+  [
+    "relation",
+    "repo_stat",
+    ["key", "value"],
+    {
+      "certified": true,
+      "description": "Live repository statistics injected during docs-model loading so generated docs never drift on spec or file counts",
       "key": ["key"]
     }
   ],

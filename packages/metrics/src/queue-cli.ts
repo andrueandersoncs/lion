@@ -1,0 +1,312 @@
+// Generated from specs/metrics/queue-cli.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Live multi-agent work-queue CLI backed by a shared SQLite WAL in git's common directory (<git-common-dir>/lion-project.sqlite).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampLeaseTtlMs always returns a positive TTL inside [1000, 86400000] (proved: true, proof/valid?: true)
+ * - [prove] clampOccRetries always bounds retries inside [1, 16] (proved: true, proof/valid?: true)
+ */
+
+import { spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
+import { Effect } from "effect";
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { SqliteObjectStore } from "../../cli/src/storage.ts";
+import { cleanGitEnv } from "./git-env.ts";
+import { openRepoBrain } from "./mcp-repo.ts";
+import { REPOSITORY } from "./sources.ts";
+import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryClaimableWork, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
+
+export interface QueueStatusSnapshot {
+  readonly claimable: readonly WorkClaimableTask[];
+  readonly expiredLeases: readonly Record<string, unknown>[];
+  readonly liveLeases: readonly Record<string, unknown>[];
+  readonly mergeItems: readonly Record<string, unknown>[];
+  readonly scopeLocks: readonly Record<string, unknown>[];
+  readonly storePath: string;
+  readonly tasks: readonly Record<string, unknown>[];
+}
+
+export interface QueueCliOptions {
+  readonly agentId?: string | undefined;
+  readonly baseSha?: string | undefined;
+  readonly blockedBy: readonly string[];
+  readonly branch?: string | undefined;
+  readonly category?: string | undefined;
+  readonly command: string;
+  readonly epoch?: number | undefined;
+  readonly headSha?: string | undefined;
+  readonly help: boolean;
+  readonly json: boolean;
+  readonly magnitude: "XS" | "S" | "M" | "L" | "P-N";
+  readonly next: boolean;
+  readonly nowMs?: number | undefined;
+  readonly repoRoot?: string | undefined;
+  readonly scopes: readonly string[];
+  readonly source: "agent" | "human";
+  readonly storePath?: string | undefined;
+  readonly summary?: string | undefined;
+  readonly targetId?: string | undefined;
+  readonly title?: string | undefined;
+  readonly ttlMs?: number | undefined;
+  readonly turn: number;
+  readonly unknownFlags: readonly string[];
+}
+
+export const MIN_LEASE_TTL_MS: number = 1000;
+
+export const MAX_LEASE_TTL_MS: number = 86_400_000;
+
+const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
+
+/** Clamps a requested lease TTL into [1_000, 86_400_000] ms. */
+export const clampLeaseTtlMs = (ttlMs: number): number => {
+  if (ttlMs < 1000) {
+    return 1000;
+  }
+  if (ttlMs > 86_400_000) {
+    return 86_400_000;
+  }
+  return ttlMs;
+};
+
+/** Clamps OCC claim retry budget into [1, 16]. */
+export const clampOccRetries = (retries: number): number => {
+  if (retries < 1) {
+    return 1;
+  }
+  if (retries > 16) {
+    return 16;
+  }
+  return retries;
+};
+
+/** Resolves the shared multi-worktree SQLite Project DB path: explicit override > LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite. */
+export const resolveSharedProjectDbPath = (repoRoot: string = REPOSITORY, overridePath: string | undefined = undefined): string => {
+  if ((overridePath !== undefined) && ((overridePath.trim()).length > 0)) {
+    return resolve(repoRoot, overridePath);
+  }
+  const envPath = process.env.LION_PROJECT_DB;
+  if ((envPath !== undefined) && ((envPath.trim()).length > 0)) {
+    return resolve(repoRoot, envPath);
+  }
+  const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+  if ((gitRes.status === 0) && ((((gitRes.stdout ?? "")).trim()).length > 0)) {
+    return join(resolve(repoRoot, gitRes.stdout.trim()), "lion-project.sqlite");
+  }
+  return join(repoRoot, "out", "lion-project.sqlite");
+};
+
+/** Parses scope lock specs like write:packages/core or read:docs-model into WorkScopeLockInput entries. */
+export const parseScopeSpecs = (rawSpecs: readonly string[]): readonly WorkScopeLockInput[] => {
+  const out: WorkScopeLockInput[] = [];
+  for (const entry of rawSpecs) {
+    for (const part of entry.split(",")) {
+      const trimmed = part.trim();
+      if (trimmed.length === 0) {
+        continue;
+      }
+      if (trimmed.startsWith("read:")) {
+        {
+          out.push({ "mode": "read", "pathPrefix": trimmed.slice(5) });
+          continue;
+        }
+      }
+      if (trimmed.startsWith("write:")) {
+        {
+          out.push({ "mode": "write", "pathPrefix": trimmed.slice(6) });
+          continue;
+        }
+      }
+      out.push({ "mode": "write", "pathPrefix": trimmed });
+    }
+  }
+  return out;
+};
+
+/** Opens the lightweight shared SQLite WAL session hosting policy/project-db.json and policy/work-queue.json. */
+export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<{ readonly close: () => void; readonly session: LionRuntimeSession; readonly storePath: string }> => {
+  const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
+  mkdirSync(dirname(storePath), { "recursive": true });
+  const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
+  try {
+    const journal = await Effect.runPromise(openObjectStoreJournal(sqlite, "project-db/"));
+    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "objectStoreJournal": journal, "store": journal }, repoRoot }));
+    return { "close": (() => sqlite.close()), session, storePath };
+  } catch (err) {
+    {
+      sqlite.close();
+      throw err;
+    }
+  }
+};
+
+const querySimpleRows = async (session: LionRuntimeSession, program: unknown): Promise<readonly Record<string, unknown>[]> => {
+  const res = await Effect.runPromise(session.evalReadOnly(program));
+  return (res.value ?? []) as readonly Record<string, unknown>[];
+};
+
+/** Claims the next unblocked claimable task with OCC retry and automatic fallback to subsequent claimable tasks on contention. */
+export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
+  const attempts = clampOccRetries((req.maxRetries ?? 4));
+  const ttlMs = clampLeaseTtlMs((req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const claimable = await queryClaimableWork(session);
+    if (claimable.length === 0) {
+      return undefined;
+    }
+    for (const candidate of claimable) {
+      try {
+        return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": (req.scopeLocks ?? []), "taskId": candidate.taskId, ttlMs });
+      } catch (err) {
+        continue;
+      }
+    }
+  }
+  return undefined;
+};
+
+/** Returns a full live snapshot of tasks, claimable queue, leases, scope locks, and merge-queue items. */
+export const queryQueueStatus = async (session: LionRuntimeSession, storePath: string): Promise<QueueStatusSnapshot> => {
+  const tasks = await querySimpleRows(session, ["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]);
+  const claimable = await queryClaimableWork(session);
+  const liveLeases = await querySimpleRows(session, ["query", ["work/lease_active", "?task_id", "?agent_id", "?epoch"]]);
+  const expiredLeases = await querySimpleRows(session, ["query", ["work/lease_expired", "?task_id", "?agent_id", "?epoch"]]);
+  const scopeLocks = await querySimpleRows(session, ["query", ["work/scope_lock", "?task_id", "?agent_id", "?path_prefix", "?mode"]]);
+  const mergeItems = await querySimpleRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
+  return { claimable, expiredLeases, liveLeases, mergeItems, scopeLocks, storePath, tasks };
+};
+
+const emitOutput = (asJson: boolean, payload: unknown, humanLine: string): void => {
+  if (asJson) {
+    process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+  } else {
+    process.stdout.write(`${humanLine}\n`);
+  }
+  return;
+};
+
+const requireArg = (val: string | undefined, label: string): string => {
+  if ((val === undefined) || ((val.trim()).length === 0)) {
+    throw new Error(`Missing required argument: ${label}`);
+  }
+  return val;
+};
+
+const dispatchQueueCommand = async (handle: { readonly close: () => void; readonly session: LionRuntimeSession; readonly storePath: string }, args: QueueCliOptions, nowMs: number): Promise<unknown> => {
+  const cmd = args.command;
+  if (cmd === "enqueue") {
+    {
+      const id = requireArg(args.targetId, "<taskId>");
+      const title = requireArg(args.title, "--title");
+      const rev = await enqueueWorkTask(handle.session, { "blockedBy": args.blockedBy, "createdAtMs": nowMs, id, "magnitude": args.magnitude, title });
+      const out = { id, "magnitude": args.magnitude, "revision": rev, "storePath": handle.storePath, title };
+      emitOutput(args.json, out, `Enqueued task ${id} [${args.magnitude}] (rev ${rev})`);
+      return out;
+    }
+  }
+  if (cmd === "claim") {
+    {
+      const agentId = requireArg(args.agentId, "--agent");
+      const scopeLocks = parseScopeSpecs(args.scopes);
+      const ttlMs = clampLeaseTtlMs((args.ttlMs ?? DEFAULT_LEASE_TTL_MS));
+      const receipt = args.next || (args.targetId === undefined) ? (await claimNextClaimableWork(handle.session, { agentId, nowMs, scopeLocks, ttlMs })) : (await claimWorkTask(handle.session, { agentId, nowMs, scopeLocks, "taskId": args.targetId, ttlMs }));
+      emitOutput(args.json, { "claimed": receipt, "storePath": handle.storePath }, (receipt === undefined ? "No claimable tasks available." : `Claimed ${receipt.taskId} for ${agentId} (epoch=${receipt.epoch}, expires=${receipt.expiresAtMs})`));
+      return receipt;
+    }
+  }
+  if (cmd === "renew") {
+    {
+      const taskId = requireArg(args.targetId, "<taskId>");
+      const agentId = requireArg(args.agentId, "--agent");
+      const epoch = args.epoch ?? 0;
+      const receipt = await renewWorkLease(handle.session, { agentId, epoch, nowMs, taskId, "ttlMs": clampLeaseTtlMs((args.ttlMs ?? DEFAULT_LEASE_TTL_MS)) });
+      emitOutput(args.json, receipt, `Renewed ${taskId} for ${agentId} (epoch=${receipt.epoch}, expires=${receipt.expiresAtMs})`);
+      return receipt;
+    }
+  }
+  if ((cmd === "complete") || (cmd === "release")) {
+    {
+      const taskId = requireArg(args.targetId, "<taskId>");
+      const agentId = requireArg(args.agentId, "--agent");
+      const epoch = args.epoch ?? 0;
+      const rev = cmd === "complete" ? (await completeWorkTask(handle.session, { agentId, epoch, taskId })) : (await releaseWorkLease(handle.session, { agentId, epoch, taskId }));
+      const out = { "action": cmd, agentId, epoch, "revision": rev, taskId };
+      emitOutput(args.json, out, `${cmd} ${taskId} (epoch=${epoch}, rev=${rev})`);
+      return out;
+    }
+  }
+  if (cmd === "clock") {
+    {
+      const rev = await advanceWorkClock(handle.session, nowMs);
+      const out = { nowMs, "revision": rev, "storePath": handle.storePath };
+      emitOutput(args.json, out, `Advanced work/clock to ${nowMs} (rev ${rev})`);
+      return out;
+    }
+  }
+  if (cmd === "friction") {
+    {
+      const id = requireArg(args.targetId, "<frictionId>");
+      const agentId = requireArg(args.agentId, "--agent");
+      const category = requireArg(args.category, "--category");
+      const summary = requireArg(args.summary, "--summary");
+      const rev = await recordWorkFriction(handle.session, { agentId, category, id, "source": args.source, summary, "turn": args.turn });
+      const out = { category, id, "revision": rev };
+      emitOutput(args.json, out, `Recorded friction ${id} [${category}] (rev ${rev})`);
+      return out;
+    }
+  }
+  if (cmd === "enqueue-merge") {
+    {
+      const id = requireArg(args.targetId, "<mergeItemId>");
+      const branch = requireArg(args.branch, "--branch");
+      const baseSha = requireArg(args.baseSha, "--base");
+      const headSha = requireArg(args.headSha, "--head");
+      const epoch = args.epoch ?? 1;
+      const rev = await enqueueMergeItem(handle.session, { baseSha, branch, epoch, headSha, id, "status": "queued" });
+      const out = { branch, epoch, id, "revision": rev };
+      emitOutput(args.json, out, `Enqueued merge item ${id} (${branch}, epoch=${epoch}, rev=${rev})`);
+      return out;
+    }
+  }
+  if (cmd === "status") {
+    {
+      const snap = await queryQueueStatus(handle.session, handle.storePath);
+      emitOutput(args.json, snap, `Queue (${snap.storePath}): ${snap.tasks.length} tasks | ${snap.claimable.length} claimable | ${snap.liveLeases.length} active leases | ${snap.scopeLocks.length} scope locks | ${snap.mergeItems.length} merge items`);
+      return snap;
+    }
+  }
+  throw new Error(`Unknown queue command: ${cmd}`);
+};
+
+/** Executes bun run queue subcommands against the shared SQLite Project DB and always closes the store. */
+export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
+  if (args.unknownFlags.length > 0) {
+    {
+      console.error(`Unknown option(s): ${args.unknownFlags.join(", ")}`);
+      console.error(QUEUE_CLI_USAGE);
+      process.exit(2);
+    }
+  }
+  if (args.help || (args.command === "")) {
+    {
+      process.stdout.write(QUEUE_CLI_USAGE);
+      return undefined;
+    }
+  }
+  const repoRoot = args.repoRoot ?? REPOSITORY;
+  const handle = await openSharedQueueSession(repoRoot, args.storePath);
+  const nowMs = args.nowMs ?? Date.now();
+  try {
+    const out = await dispatchQueueCommand(handle, args, nowMs);
+    handle.close();
+    return out;
+  } catch (err) {
+    {
+      handle.close();
+      throw err;
+    }
+  }
+};

@@ -104,6 +104,37 @@
   ],
   [
     "define",
+    "render-pending-approvals",
+    [
+      "lambda",
+      [],
+      [
+        "array/map",
+        [".", ["()", "LionHost", "getStatus"], "pendingApprovals"],
+        [
+          "lambda",
+          ["pending"],
+          [
+            "add-message-box",
+            ["string/concat", "Approval Required · ", [".", "pending", "id"]],
+            [
+              "string/concat",
+              "Tool: ",
+              [".", "pending", "tool"],
+              " | Args: ",
+              ["object/json-stringify", [".", "pending", "args"]],
+              " — Run /approve ",
+              [".", "pending", "id"],
+              " or /skip ",
+              [".", "pending", "id"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "render-turn-result",
     [
       "=>",
@@ -134,6 +165,151 @@
               ["msg"],
               ["add-message-box", "Assistant", [".", "msg", "content"]]
             ]
+          ],
+          ["render-pending-approvals"]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render-control-result",
+    [
+      "=>",
+      [
+        "lambda",
+        ["res"],
+        [
+          "begin",
+          [
+            "add-message-box",
+            "Control",
+            ["object/json-stringify", "res", null, 2]
+          ],
+          ["render-pending-approvals"]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "handle-slash-command",
+    [
+      "lambda",
+      ["trimmed"],
+      [
+        "cond",
+        [
+          ["string/startsWith", "trimmed", "/pause"],
+          [
+            "add-message-box",
+            "Control · Paused",
+            [
+              "object/json-stringify",
+              ["()", "LionHost", "pause", "tui_user_paused"],
+              null,
+              2
+            ]
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/resume"],
+          [
+            "()",
+            ["()", "LionHost", "resume"],
+            "then",
+            "render-control-result"
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/approval "],
+          [
+            "add-message-box",
+            "Control · Approval Mode",
+            [
+              "object/json-stringify",
+              [
+                "()",
+                "LionHost",
+                "setApprovalMode",
+                ["string/trim", ["string/slice", "trimmed", 10]]
+              ],
+              null,
+              2
+            ]
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/approve "],
+          [
+            "()",
+            [
+              "()",
+              "LionHost",
+              "decideApproval",
+              ["string/trim", ["string/slice", "trimmed", 9]],
+              "approve"
+            ],
+            "then",
+            "render-control-result"
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/skip "],
+          [
+            "()",
+            [
+              "()",
+              "LionHost",
+              "decideApproval",
+              ["string/trim", ["string/slice", "trimmed", 6]],
+              "skip"
+            ],
+            "then",
+            "render-control-result"
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/steer "],
+          [
+            "()",
+            [
+              "()",
+              "LionHost",
+              "steer",
+              ["string/trim", ["string/slice", "trimmed", 7]]
+            ],
+            "then",
+            "render-turn-result"
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/diagnostics"],
+          [
+            "begin",
+            ["define", "bundle", ["()", "LionHost", "exportDiagnosticBundle"]],
+            [
+              "add-message-box",
+              "Diagnostics (Local Only)",
+              [
+                "string/concat",
+                [".", "bundle", "privacyWarning"],
+                "\nFiles: summary.json, transcript.json | Env keys: ",
+                [
+                  "object/json-stringify",
+                  ["array/length", [".", "bundle", "envNames"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "()",
+            ["()", "LionHost", "submitUserMessage", "trimmed"],
+            "then",
+            "render-turn-result"
           ]
         ]
       ]
@@ -149,12 +325,7 @@
         "begin",
         ["add-message-box", "User", "message"],
         ["()", "my-input", "clear"],
-        [
-          "()",
-          ["()", "LionHost", "submitUserMessage", "message"],
-          "then",
-          "render-turn-result"
-        ]
+        ["handle-slash-command", ["string/trim", "message"]]
       ]
     ]
   ],

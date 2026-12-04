@@ -1,0 +1,122 @@
+[
+  {
+    "area": "cli",
+    "case": "mcp-strict-args-compact-wire-framing",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/read", "packages/cli/src/mcp.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "m", "additionalProperties: false"],
+            ["string/includes", "m", "Unknown argument"],
+            ["string/includes", "m", "data_not_instructions"],
+            ["boolean/not", ["string/includes", "m", "JSON.stringify(encoded, null, 2)"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "agent-declarative-hitl-and-signed-steering",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "h", "pending_approval"],
+            ["string/includes", "h", "approval_decision"],
+            ["string/includes", "h", "control_paused"],
+            ["string/includes", "r", "steeringNonce"],
+            ["string/includes", "r", "waitForAgentEvent"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "host",
+    "case": "agent-redacted-diagnostic-bundle",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "cond",
+        [
+          ["string/includes", "r", "exportDiagnosticBundle"],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "skills",
+    "case": "research-report-prose-verifier",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "skills/lion-research/scripts/check-report.mjs"]],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["array/length", "f"], 0],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-eval-key-invariance-and-based-on",
+    "program": [
+      "begin",
+      ["define", "l", ["repo/read", "packages/metrics/src/loop.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "l", "evalKey"],
+            ["string/includes", "l", "checkEvaluatorSanity"],
+            ["string/includes", "l", "basedOn"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "tests",
+    "case": "scenario-qa-and-deterministic-llm-double",
+    "program": [
+      "begin",
+      ["define", "q", ["repo/files", "packages/metrics/src/scenario-qa.ts"]],
+      ["define", "d", ["repo/files", "packages/agent/src/tests/fake-llm-double.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "q"], 0],
+            ["number/greaterThan", ["array/length", "d"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

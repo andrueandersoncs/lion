@@ -29,6 +29,12 @@ import { logicError } from "@lionlang/core/errors/evaluation";
 import { overEffect } from "@lionlang/core/modules/lib/shared";
 import { Effect, Schema } from "effect";
 import ts from "typescript";
+import {
+  collectExportsWithStarReExports,
+  resolveLocalTsClosure as resolveLocalTsClosureImpl,
+} from "./ts-closure.ts";
+
+export const resolveLocalTsClosure = resolveLocalTsClosureImpl;
 
 /** The file that declares the commands a probe may run, in the research folder. */
 export const COMMANDS = "commands.json";
@@ -39,6 +45,7 @@ export const REPO_FILE_OPS = [
   "repo/files",
   "repo/json",
   "repo/read",
+  "repo/read-closure",
 ] as const;
 
 /** `repo/*` functions whose first argument names a repository path or command. */
@@ -573,6 +580,19 @@ const filesAt = (repository: string, full: string): string[] => {
     .sort();
 };
 
+const readClosureText = (repository: string, entryPath: string) =>
+  Effect.map(
+    readText(repository, "repo/read-closure", entryPath),
+    (initial) => {
+      const closure = resolveLocalTsClosure(repository, entryPath);
+      return closure.length <= 1
+        ? initial
+        : closure
+            .map((rel) => readFileSync(resolve(repository, rel), "utf8"))
+            .join("\n");
+    }
+  );
+
 const readText = (repository: string, name: string, path: string) => {
   const safe = readRepoFileSafe(repository, path);
   if (!safe.ok) {
@@ -696,7 +716,9 @@ export const repositoryFunctions = (
   };
   return {
     "repo/exports": overEffect([Schema.String], (path) =>
-      Effect.map(readText(repository, "repo/exports", path), extractTsExports)
+      Effect.map(readText(repository, "repo/exports", path), (src) =>
+        collectExportsWithStarReExports(repository, path, src, extractTsExports)
+      )
     ),
     "repo/files": overEffect([Schema.String], (path) => {
       if (HAS_GLOB.test(path)) {
@@ -735,6 +757,9 @@ export const repositoryFunctions = (
     ),
     "repo/read": overEffect([Schema.String], (path) =>
       readText(repository, "repo/read", path)
+    ),
+    "repo/read-closure": overEffect([Schema.String], (path) =>
+      readClosureText(repository, path)
     ),
     "repo/run": overEffect([Schema.String], runCommand),
   };
