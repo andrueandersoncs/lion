@@ -1,0 +1,22 @@
+[
+  "begin",
+  [
+    "relation",
+    "work/lease",
+    ["task_id", "agent_id", "epoch"],
+    { "key": ["task_id"] }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["was", ["work/lease", "?t", "?_", "?old_epoch"]],
+      ["work/lease", "?t", "?_", "?new_epoch"],
+      ["number/lessThan", "?new_epoch", "?old_epoch"]
+    ],
+    { "assert": "none" }
+  ],
+  ["fact", ["work/lease", "t-1", "agent-a", 1]],
+  ["fact", ["work/lease", "t-1", "agent-b", 2]],
+  ["fact", ["work/lease", "t-1", "agent-a", 1]]
+]
