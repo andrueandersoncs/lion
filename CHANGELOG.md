@@ -2,6 +2,24 @@
 
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`worker-cli-full-procedure-telemetry` is `supported`; `worker-procedure-kernel-verified` is `supported`)
+
+### Documentation
+
+- Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`nonstop-research-moldable-blog-published` is `supported`)
+
+### Decided
+
+- Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`worker-full-lion-procedure-design`: `full-lion-procedure-worker-harness` over `minimal-prompt-without-telemetry`)
+
+### Rules
+
+- Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (rule `worker-full-lion-procedure-invariant`)
+
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
 Ships `@lionlang/core` 0.27.0, `@lionlang/cli` 0.27.0, and `@lionlang/typesafe-ai` 0.2.0: hardens `@lionlang/core` object-store journals with `getRange` / `readObjectRange` (including negative suffix footer reads), `probeObjectStoreConditionalWrites` (`If-None-Match: *` startup probe), and idempotent WAL `writeId` retry deduplication while unifying error constructors and removing circular runtime imports; upgrades `@lionlang/cli` 0.27.0 with object-store-native SPANN/IVF + 1-bit RaBitQ ANN vector search and persistent BM25 hybrid RRF (`@lionlang/cli/vector-ann`, `@lionlang/cli/vector-ann-kernel`, `<= 4`-wave cold byte-range search, `db/filter` + `excise()` tombstone enforcement), code-attached verbatim citation ingest (`citation-ingest-kernel`, 5 universal theorems), MCP `lion_facts_since_written` incremental watermark cursors, single-flight `DiskCachedObjectStore`, `S3ObjectStore` CAS probing, and workspace `lion-arch` Reflexion / model projection; and upgrades `@lionlang/typesafe-ai` 0.2.0 with the verified Understudy shadow proxy (`./shadow-kernel`, `./shadow-proxy`: Wilson lower-bound graduation, 25% drift audit window `[10, 40]`, and automatic drift demotion).
