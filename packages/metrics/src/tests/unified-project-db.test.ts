@@ -30,6 +30,10 @@ import {
   recordFileObservation,
   refreshRepoBrain,
 } from "../mcp-repo.ts";
+import {
+  collectMissingAtomRelations,
+  computeProjectSchemaDigest,
+} from "../project-db-collectors.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
@@ -354,30 +358,45 @@ describe("Unified Lion Project Database", () => {
       })
   );
 
-  it.effect.prop(
-    "reconciles newly added modular policy/invariants relations into an already-seeded WAL store without crashing",
+  it.prop(
+    "hasMissingSchemaRelations returns true iff at least one declared relation in nested schema forms is absent",
     {
-      suffix: intBetween(1, 9999),
+      dropIdx: intBetween(0, 2),
+      extraCount: intBetween(1, 4),
     },
-    ({ suffix }) =>
-      Effect.gen(function* () {
-        const relName = `custom_policy_rel_${suffix}`;
-        const schemaForm = [
+    ({ dropIdx, extraCount }) => {
+      const names = Array.from(
+        { length: extraCount + 3 },
+        (_, i) => `rel/p${i}`
+      );
+      const schemaForms = [
+        [
           "begin",
-          ["relation", relName, ["k", "v"]],
-          ["relation", "already_present", ["x"]],
-        ];
-        expect(collectDeclaredPolicyRelations(schemaForm)).toContain(relName);
-        expect(
-          hasMissingSchemaRelations(new Set(["already_present"]), [schemaForm])
-        ).toBe(true);
-        expect(
-          hasMissingSchemaRelations(new Set(["already_present", relName]), [
-            schemaForm,
-          ])
-        ).toBe(false);
+          ...names.map((name) => ["relation", name, ["a", "b"]]),
+          ["fact", ["policy_hint", "k", "msg"]],
+        ],
+      ];
+      expect(collectDeclaredPolicyRelations(schemaForms[0])).toEqual(names);
+      expect(hasMissingSchemaRelations(new Set(names), schemaForms)).toBe(
+        false
+      );
+      expect(
+        hasMissingSchemaRelations(
+          new Set(names.filter((_, i) => i !== dropIdx)),
+          schemaForms
+        )
+      ).toBe(true);
+    }
+  );
 
-        const tempRepo = mkdtempSync(join(tmpdir(), "lion-projdb-evolve-"));
+  it.effect.prop(
+    "evolves persisted Project DB schemas idempotently when new modular policy/invariants/*.json relations arrive, preserving live work/* commits",
+    {
+      seed: intBetween(1, 10_000),
+    },
+    ({ seed }) =>
+      Effect.gen(function* () {
+        const tempRepo = mkdtempSync(join(tmpdir(), "lion-projdb-schema-"));
         try {
           mkdirSync(join(tempRepo, "policy/friction"), { recursive: true });
           mkdirSync(join(tempRepo, "policy/invariants"), { recursive: true });
@@ -394,36 +413,89 @@ describe("Unified Lion Project Database", () => {
             join(tempRepo, "policy/project-db.json"),
             readFileSync(join(REPOSITORY, "policy/project-db.json"), "utf8")
           );
-          const session = yield* openRepoBrain({
+          writeFileSync(
+            join(tempRepo, "policy/work-queue.json"),
+            readFileSync(join(REPOSITORY, "policy/work-queue.json"), "utf8")
+          );
+
+          const objStore = new MemoryObjectStore();
+          const relName = `custom_evolved_rel_${seed}`;
+          const store1 = yield* openObjectStoreJournal(objStore, "pdb/");
+          const s1 = yield* openRepoBrain({
             fast: true,
+            includeMessageRules: false,
+            includePolicyFacts: false,
+            mcpOptions: { objectStoreJournal: store1, store: store1 },
             repoRoot: tempRepo,
           });
-          expect(session.database.relations.has(relName)).toBe(false);
+          const beforeDigest = computeProjectSchemaDigest(tempRepo);
+          // Commit live agent task state that must survive schema evolution
+          yield* s1.commit([
+            "fact",
+            [
+              "session_task",
+              ["quote", `task-${seed}`],
+              ["quote", "Survive schema evolution"],
+              ["quote", "in_progress"],
+            ],
+          ]);
+          expect(s1.database.relations.has(relName)).toBe(false);
+          expect(
+            collectMissingAtomRelations(
+              [[relName, ["quote", "a"]]],
+              new Set(s1.database.relations.keys())
+            )
+          ).toEqual([relName]);
 
-          // Simulate a new modular policy invariant being added later to the repo
+          // Drop a brand-new modular policy invariant declaring a new relation
           writeFileSync(
-            join(tempRepo, `policy/invariants/mod-${suffix}.json`),
+            join(tempRepo, `policy/invariants/custom-${seed}.json`),
             JSON.stringify([
               "begin",
-              ["relation", relName, ["k", "v"]],
-              [
-                "rule",
-                ["policy_violation", `bad-${suffix}`, "?k", "?v"],
-                [relName, "?k", "?v"],
-              ],
+              ["relation", relName, ["id"]],
+              ["fact", [relName, ["quote", `v-${seed}`]]],
             ])
           );
-          writeFileSync(join(tempRepo, "trigger.txt"), `bump-${suffix}\n`);
+          const afterDigest = computeProjectSchemaDigest(tempRepo);
+          expect(afterDigest).not.toBe(beforeDigest);
 
-          const refreshed = yield* refreshRepoBrain(session, tempRepo, {
+          // Reopen persisted store and refresh: new relation declares cleanly, live task survives
+          const store2 = yield* openObjectStoreJournal(objStore, "pdb/");
+          const s2 = yield* openRepoBrain({
             fast: true,
+            includeMessageRules: false,
+            includePolicyFacts: false,
+            mcpOptions: { objectStoreJournal: store2, store: store2 },
+            repoRoot: tempRepo,
           });
-          expect(refreshed.refreshed).toBe(true);
-          expect(session.database.relations.has(relName)).toBe(true);
+          expect(s2.database.relations.has(relName)).toBe(true);
+          const customRows = (yield* s2.evalReadOnly([
+            "query",
+            [relName, "?id"],
+          ])).value as readonly { readonly id: string }[];
+          expect(customRows.map((r) => r.id)).toEqual([`v-${seed}`]);
+          const taskRows = (yield* s2.evalReadOnly([
+            "query",
+            ["session_task", ["quote", `task-${seed}`], "?title", "?status"],
+          ])).value as readonly {
+            readonly status: string;
+            readonly title: string;
+          }[];
+          expect(taskRows).toEqual([
+            { status: "in_progress", title: "Survive schema evolution" },
+          ]);
+
+          // Refreshing again with unchanged tree & schema is an instant no-op
+          const secondRefresh = yield* refreshRepoBrain(s2, tempRepo, {
+            fast: true,
+            includeMessageRules: false,
+            includePolicyFacts: false,
+          });
+          expect(secondRefresh.refreshed).toBe(false);
         } finally {
           rmSync(tempRepo, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 5 } }
+    { arbitrary: { runs: 6 } }
   );
 });

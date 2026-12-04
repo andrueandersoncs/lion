@@ -16,6 +16,15 @@ export interface ObjectStore {
   readonly get: (
     path: string
   ) => Effect.Effect<Uint8Array | undefined, LogicError>;
+  /**
+   * Optional byte-range read `[start, end)`.
+   * When `start < 0` and `end === undefined`, reads the trailing `-start` bytes (suffix/footer read).
+   */
+  readonly getRange?: (
+    path: string,
+    start: number,
+    end?: number
+  ) => Effect.Effect<Uint8Array | undefined, LogicError>;
   readonly list: (
     prefix: string
   ) => Effect.Effect<readonly string[], LogicError>;
@@ -35,6 +44,11 @@ export interface ObjectStore {
   readonly stat?: (
     path: string
   ) => Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError>;
+}
+
+export interface ConditionalWriteProbeResult {
+  readonly mode: "multi_writer" | "single_writer";
+  readonly supported: boolean;
 }
 
 export interface CheckpointPointer {
@@ -62,6 +76,7 @@ export interface ObjectStoreManifest {
 interface StoredWalRecord {
   readonly entries?: readonly JournalEntry[];
   readonly entry?: JournalEntry;
+  readonly writeId?: string;
   readonly writerEpoch: number;
 }
 
@@ -370,6 +385,50 @@ const isWithinOrphanGrace = (store: ObjectStore, path: string, orphanGraceMs: nu
   return Effect.map(store.stat(path), ((info) => (info !== undefined) && ((nowMs - info.modifiedAtMs) < orphanGraceMs)));
 };
 
+/** Slices `[start, end)` from `data` (or the trailing `-start` bytes when `start < 0` and `end === undefined`). */
+export const sliceByteRange = (data: Uint8Array, start: number, end?: number): Effect.Effect<Uint8Array, LogicError> => {
+  if (!(Number.isFinite(start)) || ((end !== undefined) && !(Number.isFinite(end))) || ((start < 0) && (end !== undefined)) || ((end !== undefined) && (end < start))) {
+    const detail = `range[${start},${end ?? "EOF"})`;
+    return Effect.fail(new LogicError({ "message": `Object store error: ${detail}.` }));
+  }
+  if (start < 0) {
+    const from = Math.max(0, (data.byteLength + Math.trunc(start)));
+    return Effect.succeed(data.slice(from));
+  }
+  const lo = Math.max(0, Math.min(data.byteLength, Math.floor(start)));
+  const hi = end === undefined ? data.byteLength : Math.max(lo, Math.min(data.byteLength, Math.floor(end)));
+  return Effect.succeed(data.slice(lo, hi));
+};
+
+/** Reads byte range `[start, end)` (or trailing `-start` bytes when `start < 0` and `end === undefined`) from `store`, using `store.getRange` when available and falling back to `store.get` + `sliceByteRange`. */
+export const readObjectRange = (store: ObjectStore, path: string, start: number, end?: number): Effect.Effect<Uint8Array | undefined, LogicError> => {
+  if (store.getRange !== undefined) {
+    return store.getRange(path, start, end);
+  }
+  return Effect.flatMap(store.get(path), ((bytes) => bytes === undefined ? Effect.succeed(undefined) : sliceByteRange(bytes, start, end)));
+};
+
+/** Verifies at writable startup whether `store` enforces `putIfNotExists` (`If-None-Match: *`) by creating a unique scratch key twice and deleting it afterward. */
+export const probeObjectStoreConditionalWrites = (store: ObjectStore, prefix = ""): Effect.Effect<ConditionalWriteProbeResult, LogicError> => {
+  const probePath = `${normalizePrefix(prefix)}_lion_cas_probe/${globalThis.crypto.randomUUID()}.json`;
+  const payload = encodeJson({ "probe": true });
+  const runProbe = Effect.gen(function* () {
+  const first = yield* Effect.result(store.putIfNotExists(probePath, payload));
+  if (Result.isFailure(first)) {
+    return yield* Effect.fail(new LogicError({ "message": `Object store error: ${errorMessage(first.failure)}.` }));
+  }
+  const second = yield* Effect.result(store.putIfNotExists(probePath, payload));
+  if (Result.isFailure(second)) {
+    if (second.failure._tag === "ConflictError") {
+      return { "mode": "multi_writer", "supported": true } as ConditionalWriteProbeResult;
+    }
+    return yield* Effect.fail(second.failure);
+  }
+  return { "mode": "single_writer", "supported": false } as ConditionalWriteProbeResult;
+});
+  return Effect.ensuring(runProbe, Effect.ignore(store.delete(probePath)));
+};
+
 /** Pure in-memory `ObjectStore` with atomic `putIfNotExists` CAS. */
 export class MemoryObjectStore implements ObjectStore {
   private readonly objects = new Map<string, Uint8Array>();
@@ -382,6 +441,16 @@ export class MemoryObjectStore implements ObjectStore {
 
   get(path: string): Effect.Effect<Uint8Array | undefined, LogicError> {
     return Effect.sync((() => copyBytes(this.objects.get(path))));
+  }
+
+  getRange(path: string, start: number, end?: number): Effect.Effect<Uint8Array | undefined, LogicError> {
+    return Effect.suspend((() => {
+  const bytes = this.objects.get(path);
+  if (bytes === undefined) {
+    return Effect.succeed(undefined);
+  }
+  return sliceByteRange(bytes, start, end);
+}));
   }
 
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
@@ -437,10 +506,13 @@ export class ObjectStoreJournalStore implements JournalStore {
 
   private _fenced = false;
 
+  private readonly writerInstanceId: string;
+
   constructor(objectStore: ObjectStore, prefix = "", writerEpoch = 0) {
     this.objectStore = objectStore;
     this.prefix = normalizePrefix(prefix);
     this._writerEpoch = writerEpoch;
+    this.writerInstanceId = globalThis.crypto.randomUUID();
     this.blockStore = new ObjectStoreBlockStore(objectStore, "blocks/");
   }
 
@@ -521,14 +593,22 @@ export class ObjectStoreJournalStore implements JournalStore {
     return Effect.gen({ self: this }, function* () {
   yield* this.ensureActiveWriter();
   yield* checkFailpoint("wal.put.before");
-  const record = (entries.length === 1 ? { "entry": last, "writerEpoch": this._writerEpoch } : { entries, "writerEpoch": this._writerEpoch }) as StoredWalRecord;
-  const putResult = yield* Effect.result(this.objectStore.putIfNotExists(this.seqPath("wal", last.revision), encodeJson(record)));
+  const writeId = yield* sha256Hex(JSON.stringify({ "entries": entries.map(((entry) => ({ "baseRevision": entry.baseRevision, "idempotencyKey": entry.idempotencyKey, "meta": entry.meta, "program": entry.program, "result": entry.result, "revision": entry.revision }))), "writerEpoch": this._writerEpoch, "writerInstanceId": this.writerInstanceId }));
+  const record = (entries.length === 1 ? { "entry": last, writeId, "writerEpoch": this._writerEpoch } : { entries, writeId, "writerEpoch": this._writerEpoch }) as StoredWalRecord;
+  const walPath = this.seqPath("wal", last.revision);
+  const putResult = yield* Effect.result(this.objectStore.putIfNotExists(walPath, encodeJson(record)));
   if (Result.isFailure(putResult)) {
     if (putResult.failure._tag === "ConflictError") {
-      this._fenced = true;
-      return yield* Effect.fail(fencedError(this._writerEpoch));
+      const existing = yield* readJsonObject<StoredWalRecord>(this.objectStore, walPath, `WAL ${walPath}`);
+      const ownRetry = (existing !== undefined) && (existing.writerEpoch === this._writerEpoch) && (existing.writeId === writeId);
+      if (!(ownRetry)) {
+        this._fenced = true;
+        return yield* Effect.fail(fencedError(this._writerEpoch));
+      }
     }
-    return yield* Effect.fail(putResult.failure);
+    if (putResult.failure._tag !== "ConflictError") {
+      return yield* Effect.fail(putResult.failure);
+    }
   }
   yield* checkFailpoint("wal.put.after_before_manifest");
   return yield* this.updateManifest(((current) => ({ ...(current), "latestRevision": Math.max(current.latestRevision, last.revision) })));

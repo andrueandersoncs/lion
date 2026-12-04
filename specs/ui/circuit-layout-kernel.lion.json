@@ -125,8 +125,40 @@
       ]
     },
     {
+      "name": "portBandLow",
+      "doc": "Computes the clamped lower port-band boundary y + clamp(pad, 0, max(0, h) / 2).",
+      "params": [
+        ["y", "number"],
+        ["h", "number"],
+        ["pad", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "safeH", ["cond", [["number/lessThan", "h", 0], 0], ["else", "h"]]],
+        ["define", "effectivePad", ["clampNumber", "pad", 0, ["number/divide", "safeH", 2]]],
+        ["number/add", "y", "effectivePad"]
+      ]
+    },
+    {
+      "name": "portBandHigh",
+      "doc": "Computes the clamped upper port-band boundary (y + max(0, h)) - clamp(pad, 0, max(0, h) / 2).",
+      "params": [
+        ["y", "number"],
+        ["h", "number"],
+        ["pad", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "safeH", ["cond", [["number/lessThan", "h", 0], 0], ["else", "h"]]],
+        ["define", "effectivePad", ["clampNumber", "pad", 0, ["number/divide", "safeH", 2]]],
+        ["number/subtract", ["number/add", "y", "safeH"], "effectivePad"]
+      ]
+    },
+    {
       "name": "portYPosition",
-      "doc": "Distributes port index (0-based) evenly across total ports inside [y, y + h] with vertical padding.",
+      "doc": "Distributes port index (0-based) evenly across total ports inside [y, y + h] with vertical padding, clamping padding and interior interpolation to prevent IEEE-754 overshoot.",
       "params": [
         ["y", "number"],
         ["h", "number"],
@@ -136,26 +168,30 @@
       ],
       "returns": "number",
       "body": [
-        "cond",
+        "begin",
+        ["define", "safeH", ["cond", [["number/lessThan", "h", 0], 0], ["else", "h"]]],
+        ["define", "low", ["portBandLow", "y", "safeH", "pad"]],
+        ["define", "high", ["portBandHigh", "y", "safeH", "pad"]],
         [
-          ["number/lessThanOrEqualTo", "total", 1],
-          ["number/add", "y", ["number/divide", "h", 2]]
-        ],
-        [
-          "else",
+          "cond",
+          [["number/lessThanOrEqualTo", "total", 1], ["number/add", "y", ["number/divide", "safeH", 2]]],
+          [["number/lessThanOrEqualTo", "index", 0], "low"],
+          [["number/greaterThanOrEqualTo", "index", ["number/subtract", "total", 1]], "high"],
           [
-            "begin",
-            ["define", "usable", ["number/subtract", "h", ["number/multiply", 2, "pad"]]],
-            ["define", "span", ["cond", [["number/lessThan", "usable", 0], 0], ["else", "usable"]]],
+            "else",
             [
-              "define",
-              "step",
-              ["number/divide", "span", ["number/subtract", "total", 1]]
-            ],
-            [
-              "number/add",
-              ["number/add", "y", "pad"],
-              ["number/multiply", "index", "step"]
+              "clampNumber",
+              [
+                "number/add",
+                "low",
+                [
+                  "number/divide",
+                  ["number/multiply", "index", ["number/subtract", "high", "low"]],
+                  ["number/subtract", "total", 1]
+                ]
+              ],
+              "low",
+              "high"
             ]
           ]
         ]
@@ -250,6 +286,55 @@
               "or",
               ["number/lessThan", ["chamferCutSize", "?w", "?h", "?d"], 0],
               ["number/greaterThan", ["chamferCutSize", "?w", "?h", "?d"], "?d"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "portBandLow and portBandHigh stay ordered inside [y, y + h] for all non-negative heights and arbitrary padding",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?y", "?h", "?p"],
+          [
+            "and",
+            ["schema/fits?", "?y", "value/integer?"],
+            ["schema/fits?", "?h", "value/integer?"],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?h", 0],
+            [
+              "or",
+              ["number/lessThan", ["portBandLow", "?y", "?h", "?p"], "?y"],
+              ["number/greaterThan", ["portBandLow", "?y", "?h", "?p"], ["portBandHigh", "?y", "?h", "?p"]],
+              ["number/greaterThan", ["portBandHigh", "?y", "?h", "?p"], ["number/add", "?y", "?h"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "portYPosition stays inside [y, y + h] for single-port, endpoints, and interior slots across all non-negative heights and arbitrary padding",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?y", "?h", "?p"],
+          [
+            "and",
+            ["schema/fits?", "?y", "value/integer?"],
+            ["schema/fits?", "?h", "value/integer?"],
+            ["schema/fits?", "?p", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?h", 0],
+            [
+              "or",
+              ["number/lessThan", ["portYPosition", "?y", "?h", 0, 1, "?p"], "?y"],
+              ["number/greaterThan", ["portYPosition", "?y", "?h", 0, 1, "?p"], ["number/add", "?y", "?h"]],
+              ["number/lessThan", ["portYPosition", "?y", "?h", 0, 8, "?p"], "?y"],
+              ["number/greaterThan", ["portYPosition", "?y", "?h", 7, 8, "?p"], ["number/add", "?y", "?h"]],
+              ["number/lessThan", ["portYPosition", "?y", "?h", 3, 8, "?p"], "?y"],
+              ["number/greaterThan", ["portYPosition", "?y", "?h", 3, 8, "?p"], ["number/add", "?y", "?h"]]
             ]
           ]
         ]

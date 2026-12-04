@@ -17,6 +17,8 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./binding-kernel": "./dist/binding-kernel.mjs",
+    "./shadow-kernel": "./dist/shadow-kernel.mjs",
+    "./shadow-proxy": "./dist/shadow-proxy.mjs",
     "./package.json": "./package.json"
   },
   "files": [

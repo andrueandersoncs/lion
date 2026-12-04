@@ -1,0 +1,4 @@
+#!/bin/sh
+# Records Git's official commit source ($2=commit $3=HEAD on --amend, $2=merge
+# on merges) so commit-msg evaluates the full effective changeset accurately.
+bun run packages/metrics/git-hook-check.ts --prepare-commit-msg "$1" "$2" "$3"

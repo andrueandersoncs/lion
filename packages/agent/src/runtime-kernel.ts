@@ -13,6 +13,7 @@
  * - [prove] isToolStepLimitExceeded never triggers when completedToolSteps < maxToolSteps (proved: true, proof/valid?: true)
  * - [prove] shouldEmitContextWindowWarning never triggers when contextWindow <= 0 or activeTokens <= 0 (proved: true, proof/valid?: true)
  * - [prove] hookEffectPrecedenceRank strictly orders abort > raise > return > continue (proved: true, proof/valid?: true)
+ * - [prove] groundingMeetsFloor rejects every score strictly below minGrounding and accepts scores at or above (proved: true, proof/valid?: true)
  */
 
 /** Deterministic conservative token estimator from character length (ceil(len / 4), minimum 1). */
@@ -56,3 +57,7 @@ const HOOK_EFFECT_PRECEDENCE_RANK_TABLE: Readonly<Record<string, number>> = {
 /** Total precedence order for order-independent HookEffect composition: abort (4) > raise (3) > return (2) > continue (1). */
 export const hookEffectPrecedenceRank = (kind: string): number =>
   HOOK_EFFECT_PRECEDENCE_RANK_TABLE[kind] ?? 1;
+
+/** Returns true iff a sentence entailment score meets or exceeds minGrounding. */
+export const groundingMeetsFloor = (score: number, minGrounding: number): boolean =>
+  score >= minGrounding;

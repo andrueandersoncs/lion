@@ -102,17 +102,26 @@ describe("circuit-layout-kernel properties", () => {
   );
 
   it.prop(
-    "portYPosition stays inside [y, y + h] and increases monotonically with index",
-    { h: int(20, 400), pad: int(0, 10), total: int(1, 8), y: int(-200, 200) },
+    "portYPosition stays inside [y, y + h] and increases monotonically with index across arbitrary heights and padding",
+    {
+      h: int(0, 400),
+      pad: int(-10, 250),
+      total: int(1, 12),
+      y: int(-200, 200),
+    },
     ({ h, pad, total, y }) => {
       let prev = Number.NEGATIVE_INFINITY;
       for (let idx = 0; idx < total; idx += 1) {
         const py = portYPosition(y, h, idx, total, pad);
+        expect(Number.isFinite(py)).toBe(true);
         expect(py).toBeGreaterThanOrEqual(y);
         expect(py).toBeLessThanOrEqual(y + h);
         expect(py).toBeGreaterThanOrEqual(prev);
         prev = py;
       }
+      // Explicitly verify previously failing IEEE-754 overshoot cases (pad = 0, total = 8).
+      expect(portYPosition(-200, 116, 7, 8, 0)).toBeLessThanOrEqual(-84);
+      expect(portYPosition(-200, 225, 7, 8, 0)).toBeLessThanOrEqual(25);
     }
   );
 

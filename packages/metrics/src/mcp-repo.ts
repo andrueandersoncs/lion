@@ -46,6 +46,7 @@ import {
   loadPolicyProgram,
 } from "./policy.ts";
 import {
+  collectMissingAtomRelations,
   collectReachedTestsForPaths,
   collectUnifiedCodeAtoms,
   collectUnifiedDocsAtoms,
@@ -53,6 +54,7 @@ import {
   collectUnifiedImprovementAtoms,
   collectUnifiedPolicyAtoms,
   collectUnifiedResearchAtoms,
+  computeProjectSchemaDigest,
   computeProjectTreeKey,
   formatProjectPrimeHuman,
   hashRepoFile,
@@ -466,22 +468,6 @@ export const collectDeclaredPolicyRelations = (
   return [...out];
 };
 
-export const hasMissingSchemaRelations = (
-  existingRelations: ReadonlySet<string> | ReadonlyMap<string, unknown>,
-  schemaForms: readonly unknown[]
-): boolean => {
-  const declared = new Set<string>();
-  for (const form of schemaForms) {
-    collectDeclaredPolicyRelations(form, declared);
-  }
-  for (const rel of declared) {
-    if (!existingRelations.has(rel)) {
-      return true;
-    }
-  }
-  return false;
-};
-
 const checkSeedResponse = (
   res: JsonRpcResponse | undefined
 ): Effect.Effect<void, Error> => {
@@ -506,7 +492,12 @@ const checkSeedResponse = (
 const readStoredSnapshot = (
   session: LionRuntimeSession
 ): Effect.Effect<
-  { readonly schemaVersion: number; readonly treeSha: string } | undefined,
+  | {
+      readonly schemaDigest: string;
+      readonly schemaVersion: number;
+      readonly treeSha: string;
+    }
+  | undefined,
   never
 > =>
   Effect.gen(function* () {
@@ -524,16 +515,67 @@ const readStoredSnapshot = (
     if (row === undefined) {
       return undefined;
     }
+    const digestRes = yield* session
+      .evalReadOnly([
+        "query",
+        ["code/snapshot", q("schema_digest"), "?digest", "?_", "?_"],
+      ])
+      .pipe(Effect.orElseSucceed(() => undefined));
+    const digestRows = (digestRes?.value ?? []) as readonly Record<
+      string,
+      unknown
+    >[];
     return {
+      schemaDigest: String(digestRows[0]?.digest ?? ""),
       schemaVersion: Number(row.schema_version ?? 0),
       treeSha: String(row.tree_sha ?? ""),
     };
   });
 
+const collectDeclaredRelationNames = (
+  form: unknown,
+  out: Set<string>
+): void => {
+  if (!Array.isArray(form) || form.length === 0) {
+    return;
+  }
+  if (form[0] === "begin") {
+    for (let i = 1; i < form.length; i += 1) {
+      collectDeclaredRelationNames(form[i], out);
+    }
+    return;
+  }
+  if (form[0] === "relation" && typeof form[1] === "string") {
+    out.add(form[1]);
+  }
+};
+
+/**
+ * Returns true iff `schemaForms` declares at least one relation not yet
+ * present in `existingRelations` (e.g., when a new modular `policy/invariants/*.json`
+ * file lands after a persistent SQLite WAL Project DB was first created).
+ */
+export const hasMissingSchemaRelations = (
+  existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>,
+  schemaForms: readonly unknown[]
+): boolean => {
+  const declared = new Set<string>();
+  for (const form of schemaForms) {
+    collectDeclaredRelationNames(form, declared);
+  }
+  for (const name of declared) {
+    if (!existingRelations.has(name)) {
+      return true;
+    }
+  }
+  return false;
+};
+
 /**
  * Refreshes derived repository facts (`hist/decision`, `res/candidate`, `pol/*`,
- * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key or schema
- * version changed, while preserving live agent `session_*` and `work/*` commits.
+ * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key, schema
+ * version, or modular ontology digest changed, while preserving live agent
+ * `session_*` and `work/*` commits.
  */
 export const refreshRepoBrain = (
   session: LionRuntimeSession,
@@ -545,6 +587,7 @@ export const refreshRepoBrain = (
 > =>
   Effect.gen(function* () {
     const treeKey = computeProjectTreeKey(repoRoot);
+    const schemaDigest = computeProjectSchemaDigest(repoRoot);
     const stored = yield* readStoredSnapshot(session);
     const schemaForms = buildSchemaForms(repoRoot, options);
     const missingSchema = hasMissingSchemaRelations(
@@ -555,16 +598,35 @@ export const refreshRepoBrain = (
       !missingSchema &&
       stored !== undefined &&
       stored.treeSha === treeKey &&
-      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION;
+      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION &&
+      stored.schemaDigest === schemaDigest;
     if (isFresh) {
       return { refreshed: false, treeKey };
     }
+    const atoms = [
+      ...(yield* collectDerivedFactAtoms(repoRoot, options, treeKey)),
+      [
+        "code/snapshot",
+        q("schema_digest"),
+        q(schemaDigest),
+        PROJECT_DB_SCHEMA_VERSION,
+        Date.now(),
+      ],
+    ];
+    const declaredRelations = new Set<string>(
+      session.database.relations.keys()
+    );
+    const missingRelations = collectMissingAtomRelations(
+      atoms,
+      declaredRelations
+    );
     const needsSchema =
       missingSchema ||
       !session.database.relations.has("hist/decision") ||
-      stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION;
+      stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION ||
+      stored?.schemaDigest !== schemaDigest ||
+      missingRelations.length > 0;
     const forms: unknown[] = needsSchema ? schemaForms : [];
-    const atoms = yield* collectDerivedFactAtoms(repoRoot, options, treeKey);
     if (atoms.length > 0) {
       forms.push(["fact", ...atoms]);
     }

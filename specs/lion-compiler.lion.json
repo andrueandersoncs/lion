@@ -17940,11 +17940,22 @@
               ],
               [
                 [
-                  "value/equals?",
-                  "head",
+                  "or",
                   [
-                    "quote",
-                    "block"
+                    "value/equals?",
+                    "head",
+                    [
+                      "quote",
+                      "block"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "head",
+                    [
+                      "quote",
+                      "begin"
+                    ]
                   ]
                 ],
                 [

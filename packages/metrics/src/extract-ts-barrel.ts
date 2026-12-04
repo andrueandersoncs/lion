@@ -4,6 +4,32 @@
  * self-dependency; mirrors `specs/lion-compiler.lion.json`).
  */
 
+export const groupThousands = (digits: string): string => {
+  if (digits.length <= 3) {
+    return digits;
+  }
+  const split = digits.length - 3;
+  return `${groupThousands(digits.slice(0, split))}_${digits.slice(split)}`;
+};
+
+export const stripOuterParens = (ts: string): string => {
+  if (!(ts.startsWith("(") && ts.endsWith(")"))) {
+    return ts;
+  }
+  let depth = 0;
+  for (let i = 0; i < ts.length - 1; i += 1) {
+    if (ts[i] === "(") {
+      depth += 1;
+    } else if (ts[i] === ")") {
+      depth -= 1;
+      if (depth === 0) {
+        return ts;
+      }
+    }
+  }
+  return ts.slice(1, -1);
+};
+
 export interface LionBarrelEntrySpec {
   readonly export?: string;
   readonly from: string;
@@ -406,14 +432,6 @@ export const STATEMENT_FORMS: ReadonlySet<string> = new Set([
   "set-index!",
 ]);
 
-export const groupThousands = (digits: string): string => {
-  if (digits.length <= 3) {
-    return digits;
-  }
-  const split = digits.length - 3;
-  return `${groupThousands(digits.slice(0, split))}_${digits.slice(split)}`;
-};
-
 export const compileNumberLiteral = (
   value: number,
   env: CompileEnv
@@ -451,6 +469,21 @@ export const emitCompoundAssign = (lhs: string, rhs: string): string => {
   }
   return `${lhs} = ${rhs};`;
 };
+
+/** Canonical set of all statement-only Lion spec forms (invalid in expression position). */
+export const STATEMENT_ONLY_FORMS: ReadonlySet<string> = new Set([
+  ...[...STATEMENT_FORMS].filter((f) => f !== "if"),
+  "assign",
+  "block",
+  "break",
+  "continue",
+  "define",
+  "define-destr",
+  "let",
+  "let-decl",
+  "let-destr",
+  "stmt",
+]);
 
 export const EXTRA_SLASH_OPERATORS: readonly string[] =
   "array/pop! array/push! array/set! array/sort-by bigint/from effect/fail effect/flatMap effect/forEach effect/gen effect/gen-self effect/map effect/succeed effect/suspend effect/sync effect/try effect/void func/raise map/clear! map/delete! map/entries map/from map/get map/has? map/keys map/new map/set! map/size map/values number/fromBigint number/isFinite number/isSafeInteger object/spread set/add! set/delete! set/from set/has? set/new set/size set/values ts/async-lambda ts/await ts/bigint ts/call ts/call-t ts/fn ts/gen ts/inst ts/opt-call ts/opt-index ts/opt-mcall ts/satisfies weakmap/new".split(

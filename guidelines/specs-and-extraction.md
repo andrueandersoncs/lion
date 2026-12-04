@@ -20,8 +20,15 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 ## Commands and Iteration Loop
 
 ```bash
-# Scaffold a new verified-kernel spec with a valid starter theorem and Spec DSL cheatsheet
+# Print live canonical spec operators, statement forms, and authoring rules (optional prefix filter)
+bun run extract --forms [prefix]
+
+# Scaffold a new verified-kernel or compiled-module spec with starter code and Spec DSL cheatsheet
 bun run extract --scaffold-kernel <pkg>/<name>
+bun run extract --scaffold-module <pkg>/<name>
+
+# Inspect package host-LOC and tooling file ceiling headroom before editing outer hosts
+bun run policy --budget
 
 # Emit the live Draft 2020-12 JSON Schema for specs/**/*.lion.json
 bun run extract --schema [--out <file.json>]

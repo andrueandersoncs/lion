@@ -35,6 +35,8 @@ import {
   type LionModuleSpec,
   type LionParamSpec,
   STATEMENT_FORMS,
+  STATEMENT_ONLY_FORMS as STATEMENT_ONLY_FORMS_IMPL,
+  stripOuterParens as stripOuterParensImpl,
   type TheoremVerificationSummary,
 } from "./extract-ts-barrel.ts";
 
@@ -56,21 +58,11 @@ export type {
   LionTheoremSpec,
   TheoremVerificationSummary,
 } from "./extract-ts-barrel.ts";
+export const STATEMENT_ONLY_FORMS: ReadonlySet<string> =
+  STATEMENT_ONLY_FORMS_IMPL;
 
-/** Canonical set of all statement-only Lion spec forms (invalid in expression position). */
-export const STATEMENT_ONLY_FORMS: ReadonlySet<string> = new Set([
-  ...[...STATEMENT_FORMS].filter((f) => f !== "if"),
-  "assign",
-  "block",
-  "break",
-  "continue",
-  "define",
-  "define-destr",
-  "let",
-  "let-decl",
-  "let-destr",
-  "stmt",
-]);
+export const stripOuterParens = (ts: string): string =>
+  stripOuterParensImpl(ts);
 
 const isStatementForm = (expr: unknown): boolean =>
   Array.isArray(expr) &&
@@ -104,24 +96,6 @@ const isPureLiteralValue = (expr: unknown, env: CompileEnv): boolean => {
     return !isKnownIdent(expr, env);
   }
   return Array.isArray(expr) && expr[0] === "quote";
-};
-
-export const stripOuterParens = (ts: string): string => {
-  if (!(ts.startsWith("(") && ts.endsWith(")"))) {
-    return ts;
-  }
-  let depth = 0;
-  for (let i = 0; i < ts.length - 1; i += 1) {
-    if (ts[i] === "(") {
-      depth += 1;
-    } else if (ts[i] === ")") {
-      depth -= 1;
-      if (depth === 0) {
-        return ts;
-      }
-    }
-  }
-  return ts.slice(1, -1);
 };
 
 interface CondDispatchMatch {
@@ -1909,21 +1883,14 @@ const emitSetStmt = (
   return undefined;
 };
 
-const emitStmt = (
-  form: unknown,
+const emitAssignStmt = (
+  head: string,
+  form: readonly unknown[],
   env: CompileEnv,
-  indent: string,
-  tailTarget?: { readonly name: string; readonly params: readonly string[] }
-): string => {
-  if (!Array.isArray(form) || typeof form[0] !== "string") {
-    return `${indent}${stripOuterParens(compileExpr(form, env))};`;
-  }
-  const head = form[0];
+  indent: string
+): string | undefined => {
   if (head === "set!" && form.length === 3) {
-    const emitted = emitSetStmt(form, env, indent);
-    if (emitted !== undefined) {
-      return emitted;
-    }
+    return emitSetStmt(form, env, indent);
   }
   if (head === "set-prop!" && form.length === 4) {
     return `${indent}${wrapRecv(compileExpr(form[1], env))}.${String(form[2])} = ${stripOuterParens(compileExpr(form[3], env))};`;
@@ -1934,7 +1901,24 @@ const emitStmt = (
   if (head === "assign" && form.length === 4) {
     return `${indent}${stripOuterParens(compileExpr(form[1], env))} ${String(form[2])} ${stripOuterParens(compileExpr(form[3], env))};`;
   }
-  if (head === "block") {
+  return undefined;
+};
+
+const emitStmt = (
+  form: unknown,
+  env: CompileEnv,
+  indent: string,
+  tailTarget?: { readonly name: string; readonly params: readonly string[] }
+): string => {
+  if (!Array.isArray(form) || typeof form[0] !== "string") {
+    return `${indent}${stripOuterParens(compileExpr(form, env))};`;
+  }
+  const head = form[0];
+  const assigned = emitAssignStmt(head, form, env, indent);
+  if (assigned !== undefined) {
+    return assigned;
+  }
+  if (head === "block" || head === "begin") {
     return `${indent}{\n${emitStmtSequence(form.slice(1), env, `${indent}  `, tailTarget)}\n${indent}}`;
   }
   if (head === "stmt" && form.length === 2) {

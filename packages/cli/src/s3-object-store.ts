@@ -6,7 +6,7 @@
  */
 
 import { ConflictError, LogicError } from "@lionlang/core/errors/evaluation";
-import type { ObjectStore } from "@lionlang/core/logic/object-store";
+import { type ConditionalWriteProbeResult, type ObjectStore, probeObjectStoreConditionalWrites, sliceByteRange } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 
 export interface S3ObjectStoreOptions {
@@ -18,6 +18,26 @@ export interface S3ObjectStoreOptions {
   readonly region?: string;
   readonly secretAccessKey?: string;
   readonly sessionToken?: string;
+}
+
+export interface AlignedRangeBlock {
+  readonly blockEnd: number;
+  readonly blockIndex: number;
+  readonly blockStart: number;
+}
+
+export interface WarmSetEntry {
+  readonly key: string;
+  readonly score: number;
+}
+
+export interface DiskCacheEntry {
+  readonly filePath: string;
+  hits: number;
+  readonly key: string;
+  readonly sizeBytes: number;
+  readonly tenant: string;
+  visited: boolean;
 }
 
 interface SigV4Params {
@@ -44,6 +64,155 @@ const XML_NEXT_TOKEN_TAG: RegExp = /<NextContinuationToken>([^<]+)<\/NextContinu
 const URI_EXTRA_ENCODE_RE: RegExp = /[!'()*]/g;
 
 const utf8: TextEncoder = new TextEncoder();
+
+/** Pure in-memory SIEVE scan-resistant eviction ring with active-read pinning and weighted per-tenant fair byte accounting. */
+export class DiskCacheIndex {
+  readonly entries = new Map<string, DiskCacheEntry>();
+
+  private readonly order = [] as string[];
+
+  private readonly pins = new Map<string, number>();
+
+  private readonly tenantBytes = new Map<string, number>();
+
+  private readonly tenantWeights: Readonly<Record<string, number>>;
+
+  private hand = 0;
+
+  bytesUsed = 0;
+
+  evictions = 0;
+
+  constructor(tenantWeights: Readonly<Record<string, number>> = {  }) {
+    this.tenantWeights = tenantWeights;
+  }
+
+  pin(key: string): void {
+    this.pins.set(key, ((this.pins.get(key) ?? 0) + 1));
+  }
+
+  unpin(key: string): void {
+    const next = (this.pins.get(key) ?? 0) - 1;
+    if (next <= 0) {
+      this.pins.delete(key);
+    } else {
+      this.pins.set(key, next);
+    }
+  }
+
+  isPinned(key: string): boolean {
+    return (this.pins.get(key) ?? 0) > 0;
+  }
+
+  putEntry(entry: DiskCacheEntry): void {
+    this.entries.set(entry.key, entry);
+    this.order.push(entry.key);
+    this.bytesUsed = this.bytesUsed + entry.sizeBytes;
+    this.tenantBytes.set(entry.tenant, ((this.tenantBytes.get(entry.tenant) ?? 0) + entry.sizeBytes));
+  }
+
+  removeEntry(key: string): DiskCacheEntry | undefined {
+    const entry = this.entries.get(key);
+    if (entry === undefined) {
+      return undefined;
+    }
+    this.entries.delete(key);
+    const idx = this.order.indexOf(key);
+    if (idx >= 0) {
+      {
+        this.order.splice(idx, 1);
+        if (this.order.length === 0) {
+          this.hand = 0;
+        } else if (idx < this.hand) {
+          this.hand = this.hand - 1;
+        } else if (this.hand >= this.order.length) {
+          this.hand = 0;
+        }
+      }
+    }
+    this.bytesUsed = Math.max(0, (this.bytesUsed - entry.sizeBytes));
+    const prevTenantBytes = this.tenantBytes.get(entry.tenant) ?? 0;
+    const nextTenantBytes = Math.max(0, (prevTenantBytes - entry.sizeBytes));
+    if (nextTenantBytes === 0) {
+      this.tenantBytes.delete(entry.tenant);
+    } else {
+      this.tenantBytes.set(entry.tenant, nextTenantBytes);
+    }
+    return entry;
+  }
+
+  private pickOverQuotaTenant(): string | undefined {
+    let bestTenant = undefined as string | undefined;
+    let bestRatio = 0;
+    for (const pair of this.tenantBytes.entries()) {
+      {
+        const tenant = pair[0];
+        const used = pair[1];
+        const weight = Math.max(0.01, (this.tenantWeights[tenant] ?? 1));
+        const ratio = used / weight;
+        if (ratio > bestRatio) {
+          {
+            bestRatio = ratio;
+            bestTenant = tenant;
+          }
+        }
+      }
+    }
+    return this.tenantBytes.size > 1 ? bestTenant : undefined;
+  }
+
+  private evictInPass(preferTenant: string | undefined): DiskCacheEntry | undefined {
+    const maxSteps = (this.order.length * 2) + 1;
+    for (let step = 0; step < maxSteps; step += 1) {
+      {
+        if (this.order.length === 0) {
+          break;
+        }
+        const idx = this.hand % this.order.length;
+        const key = this.order[idx];
+        if (key === undefined) {
+          break;
+        }
+        const entry = this.entries.get(key);
+        this.hand = (idx + 1) % this.order.length;
+        if ((entry === undefined) || this.isPinned(key) || ((preferTenant !== undefined) && (entry.tenant !== preferTenant))) {
+          continue;
+        }
+        if (entry.visited) {
+          {
+            entry.visited = false;
+            continue;
+          }
+        }
+        const removed = this.removeEntry(key);
+        if (removed !== undefined) {
+          {
+            this.evictions = this.evictions + 1;
+            return removed;
+          }
+        }
+      }
+    }
+    return undefined;
+  }
+
+  /** Selects and removes one unpinned SIEVE eviction victim, preferring the tenant furthest over its weighted byte share. */
+  evictVictim(): DiskCacheEntry | undefined {
+    if (this.order.length === 0) {
+      return undefined;
+    }
+    const preferTenant = this.pickOverQuotaTenant();
+    if (preferTenant !== undefined) {
+      {
+        const picked = this.evictInPass(preferTenant);
+        if (picked !== undefined) {
+          return picked;
+        }
+      }
+    }
+    return this.evictInPass(undefined);
+  }
+}
 
 /** Strips leading slashes from an object key and rejects path-traversal segments (..). */
 export const normalizeObjectKey = (key: string): string => {
@@ -93,6 +262,66 @@ export const defaultTenantFromKey = (key: string): string => {
     }
   }
   return "default";
+};
+
+/** Formats an RFC 9110 HTTP Range header for `[start, end)` (or suffix `-start` when `start < 0` and `end === undefined`). Returns `undefined` for an empty `[k, k)` range. */
+export const formatHttpRangeHeader = (start: number, end?: number): string | undefined => {
+  if (start < 0) {
+    return `bytes=${Math.trunc(start)}`;
+  }
+  const lo = Math.floor(start);
+  if (end === undefined) {
+    return `bytes=${lo}-`;
+  }
+  const hi = Math.floor(end);
+  if (hi <= lo) {
+    return undefined;
+  }
+  return `bytes=${lo}-${hi - 1}`;
+};
+
+/** Splits `[start, end)` into fixed `blockBytes`-aligned cache blocks. */
+export const alignedRangeBlocks = (start: number, end: number, blockBytes: number): readonly AlignedRangeBlock[] => {
+  const size = Math.max(1, Math.floor(blockBytes));
+  const lo = Math.max(0, Math.floor(start));
+  const hi = Math.max(lo, Math.floor(end));
+  if (hi <= lo) {
+    return [];
+  }
+  const firstBlock = Math.floor((lo / size));
+  const lastBlock = Math.floor(((hi - 1) / size));
+  const out = [] as AlignedRangeBlock[];
+  for (let blockIndex = firstBlock; blockIndex < lastBlock + 1; blockIndex += 1) {
+    out.push({ "blockEnd": ((blockIndex + 1) * size), blockIndex, "blockStart": (blockIndex * size) });
+  }
+  return out;
+};
+
+/** Builds a cache key for an aligned immutable range block while preserving any leading `tenants/<id>/` prefix. */
+export const diskRangeBlockKey = (key: string, blockBytes: number, blockIndex: number): string => {
+  return `${key}@@range:${blockBytes}:${blockIndex}`;
+};
+
+/** Merges decayed historical `_warmset.json` entries with current cache hit counts, sorted descending and capped to `maxEntries`. */
+export const mergeWarmSetEntries = (previous: readonly WarmSetEntry[], current: readonly { readonly hits: number; readonly key: string }[], decay: number, maxEntries: number): readonly WarmSetEntry[] => {
+  const merged = new Map<string, number>();
+  for (const item of previous) {
+    {
+      const decayed = item.score * decay;
+      if (decayed >= 0.1) {
+        merged.set(item.key, decayed);
+      }
+    }
+  }
+  for (const entry of current) {
+    merged.set(entry.key, ((merged.get(entry.key) ?? 0) + entry.hits));
+  }
+  const out = [] as WarmSetEntry[];
+  for (const pair of merged.entries()) {
+    out.push({ "key": pair[0], "score": Number(pair[1].toFixed(4)) });
+  }
+  out.sort(((a, b) => b.score - a.score));
+  return out.slice(0, maxEntries);
 };
 
 const toHex = (bytes: Uint8Array): string => {
@@ -363,5 +592,57 @@ export class S3ObjectStore implements ObjectStore {
     throw new Error(`HTTP ${res.status} ${res.statusText}`);
   }
 }) });
+  }
+
+  /** Fetches object size and last-modified timestamp via HTTP `HEAD`. */
+  stat(path: string): Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError> {
+    return Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`S3ObjectStore.stat("${path}")`, error)), "try": (async () => {
+  const res = await this.request("HEAD", this.buildUrl(path));
+  if (res.status === 404) {
+    return undefined;
+  }
+  if (!(res.ok)) {
+    throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  }
+  const lenHdr = res.headers.get("content-length");
+  const modHdr = res.headers.get("last-modified");
+  const parsedSize = lenHdr === null ? 0 : Number.parseInt(lenHdr, 10);
+  const parsedMod = modHdr === null ? Date.now() : Date.parse(modHdr);
+  return { "modifiedAtMs": (Number.isFinite(parsedMod) ? parsedMod : Date.now()), "size": (Number.isFinite(parsedSize) ? parsedSize : 0) };
+}) });
+  }
+
+  /** Fetches byte range `[start, end)` (or trailing `-start` suffix bytes when `start < 0` and `end === undefined`) using HTTP `Range`. */
+  getRange(path: string, start: number, end?: number): Effect.Effect<Uint8Array | undefined, LogicError> {
+    return Effect.gen({ self: this }, function* () {
+  yield* sliceByteRange(new Uint8Array(0), start, end);
+  const rangeHeader = formatHttpRangeHeader(start, end);
+  if (rangeHeader === undefined) {
+    const info = yield* this.stat(path);
+    return info === undefined ? undefined : new Uint8Array(0);
+  }
+  const res = yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`S3ObjectStore.getRange("${path}")`, error)), "try": (() => this.request("GET", this.buildUrl(path), undefined, { "Range": rangeHeader })) });
+  if (res.status === 404) {
+    return undefined;
+  }
+  if (res.status === 416) {
+    return new Uint8Array(0);
+  }
+  if (!(res.ok)) {
+    return yield* Effect.fail(new LogicError({ "message": `S3ObjectStore.getRange("${path}"): HTTP ${res.status} ${res.statusText}` }));
+  }
+  const bytes = yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`S3ObjectStore.getRange("${path}")`, error)), "try": (async () => {
+  return new Uint8Array((await res.arrayBuffer()));
+}) });
+  if (res.status === 206) {
+    return bytes;
+  }
+  return yield* sliceByteRange(bytes, start, end);
+});
+  }
+
+  /** Verifies at startup whether this S3-compatible endpoint enforces `If-None-Match: *` conditional creates. */
+  probeConditionalWrites(prefix = ""): Effect.Effect<ConditionalWriteProbeResult, LogicError> {
+    return probeObjectStoreConditionalWrites(this, prefix);
   }
 }

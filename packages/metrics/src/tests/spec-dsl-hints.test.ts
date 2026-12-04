@@ -38,15 +38,22 @@ import { buildSpecTargetManifest } from "../spec-manifest.ts";
 const HINT_FORM_RE = /\["([^"]+)"/g;
 const IDENT_RE = /^[a-z]{3,8}$/;
 const CORE_HINT_FORMS = new Set([
+  ...STATEMENT_ONLY_FORMS,
   "!=",
   ".call",
   "=",
   "and",
+  "global",
+  "in-op",
   "index",
+  "instanceof",
+  "new",
   "not",
   "or",
   "spread",
   "template",
+  "typeof",
+  "undefined",
 ]);
 const SUPPORTED_OP_SET = new Set<string>(SUPPORTED_SPEC_OPERATORS);
 const ECMA_RESERVED_KEYWORDS = [

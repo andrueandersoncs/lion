@@ -1,0 +1,122 @@
+[
+  {
+    "area": "record",
+    "case": "project-db-live-schema-evolution",
+    "program": [
+      "begin",
+      ["define", "collectors", ["repo/exports", "packages/metrics/src/project-db-collectors.ts"]],
+      ["define", "mcpRepo", ["repo/read-closure", "packages/metrics/src/mcp-repo.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "collectors", "computeProjectSchemaDigest"],
+            ["array/includes?", "collectors", "collectMissingAtomRelations"],
+            ["string/includes", "mcpRepo", "computeProjectSchemaDigest"],
+            ["string/includes", "mcpRepo", "collectMissingAtomRelations"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "generated-artifacts-single-source-sync",
+    "program": [
+      "begin",
+      ["define", "manifestSpec", ["repo/files", "specs/metrics/generated-artifacts-manifest.lion.json"]],
+      ["define", "policyFile", ["repo/files", "policy/invariants/generated-artifacts-sync.json"]],
+      ["define", "policyExt", ["repo/files", "packages/metrics/src/policy/generated-artifacts-sync.ts"]],
+      ["define", "manifestJson", ["repo/read", "policy/generated-artifacts.json"]],
+      ["define", "biome", ["repo/read", "biome.jsonc"]],
+      ["define", "gitattrs", ["repo/read", ".gitattributes"]],
+      ["define", "precommit", ["repo/read", ".husky/pre-commit"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["value/equals?", ["array/length", "manifestSpec"], 1],
+            ["value/equals?", ["array/length", "policyFile"], 1],
+            ["value/equals?", ["array/length", "policyExt"], 1],
+            ["string/includes", "manifestJson", "docsFiles"],
+            ["string/includes", "manifestJson", "docsPrefixes"],
+            ["string/includes", "biome", "BEGIN LION-GENERATED-ARTIFACTS"],
+            ["string/includes", "gitattrs", "BEGIN LION-GENERATED-ARTIFACTS"],
+            ["string/includes", "precommit", "BEGIN LION-DOCS-CHECK-TRIGGER"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "git-hooks-amend-aware-changeset",
+    "program": [
+      "begin",
+      ["define", "specFiles", ["repo/files", "specs/metrics/git-hook-changeset.lion.json"]],
+      ["define", "prepFiles", ["repo/files", ".husky/prepare-commit-msg"]],
+      ["define", "commitMsg", ["repo/read", ".husky/commit-msg"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["value/equals?", ["array/length", "specFiles"], 1],
+            ["value/equals?", ["array/length", "prepFiles"], 1],
+            ["string/includes", "commitMsg", "git-hook-check.ts"]
+          ],
+          [
+            "begin",
+            ["define", "exports", ["repo/exports", "packages/metrics/src/git-hook-changeset.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exports", "evaluateFeatDocsPolicy"],
+                  ["array/includes?", "exports", "computeEffectiveCommitFiles"],
+                  ["array/includes?", "exports", "parseCommitSource"]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "dist-freshness-content-hash-turbo-safe",
+    "program": [
+      "begin",
+      ["define", "stampSpec", ["repo/files", "specs/metrics/stamp-dist.lion.json"]],
+      ["define", "metricsDist", ["repo/read-closure", "packages/metrics/src/dist-freshness.ts"]],
+      ["define", "historyDist", ["repo/read", "packages/history/src/dist-freshness.ts"]],
+      ["define", "rootPkg", ["repo/read", "package.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["value/equals?", ["array/length", "stampSpec"], 1],
+            ["string/includes", "metricsDist", ".lion-src-hash"],
+            ["string/includes", "metricsDist", "computePackageSrcHash"],
+            ["string/includes", "historyDist", "isPackageDistContentFresh"],
+            ["string/includes", "rootPkg", "stamp-dist.ts"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
