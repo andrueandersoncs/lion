@@ -7,8 +7,7 @@
 //   4. MCP ontology search (lion_search) vs event-content search and lion_inspect payload shape visibility
 //   5. CoW journal.fork() latency for closed-loop memory variant evaluation
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import { Effect } from "effect";
 import { createAgentHost } from "../../../packages/agent/src/runtime";
@@ -20,6 +19,7 @@ import {
 import { searchOntology } from "../../../packages/core/src/logic/ontology";
 import { MemoryBlockStore } from "../../../packages/core/src/logic/prolly";
 import { stdlib } from "../../../packages/core/src/modules";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
   encoding: "utf8",
@@ -439,6 +439,5 @@ lines.push(
   );
 }
 
-const outPath = join("research", "sources", "lion-host-bl-2026-12-02.txt");
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(lines.join("\n"));
+const outPath = "research/sources/lion-host-bl-2026-12-02.txt";
+emitOrSnapshot(process.cwd(), outPath, `${lines.join("\n")}\n`);

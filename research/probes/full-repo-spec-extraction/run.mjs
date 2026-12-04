@@ -6,9 +6,10 @@
 // AST policy scanners, audits extractor/Biome/gitattributes readiness, and
 // inspects inter-package dependencies & bundler constraints.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
   encoding: "utf8",
@@ -394,5 +395,4 @@ const output = [
 ].join("\n");
 
 const outPath = `research/sources/lion-host-se-${day}.txt`;
-writeFileSync(outPath, output);
-console.log(`Wrote ${outPath} (${output.split("\n").length} lines)`);
+emitOrSnapshot(process.cwd(), outPath, output);

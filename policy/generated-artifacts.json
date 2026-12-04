@@ -19,6 +19,7 @@
     "docs/llms.txt",
     "docs/playground.html",
     "docs/research.html",
+    "docs/view.html",
     "packages/core/README.md"
   ],
   "prefixes": [
@@ -40,6 +41,7 @@
     { "pattern": "docs/llms-full.txt", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/playground.html", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/research.html", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/view.html", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/artifacts/*.html", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/lion-worker.js", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/lion-artifact-runtime.js", "driver": "lion-generated", "kind": "docs" },

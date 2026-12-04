@@ -21,6 +21,7 @@
     "./browser-runtime": "./dist/browser-runtime.mjs",
     "./compile": "./dist/compile.mjs",
     "./dom": "./dist/dom.mjs",
+    "./geometry-scene": "./dist/geometry-scene.mjs",
     "./lower-ui": "./dist/lower-ui.mjs",
     "./oracle": "./dist/oracle.mjs",
     "./skills": "./dist/skills.mjs",
@@ -28,7 +29,8 @@
     "./vdom": "./dist/vdom.mjs",
     "./verify": "./dist/verify.mjs",
     "./package.json": "./package.json",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./static-viewer.js": "./dist/static-viewer.js"
   },
   "files": [
     "dist",
@@ -37,7 +39,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "tsdown"
+    "build": "tsdown && bun build src/static-viewer.ts --target browser --format iife --minify --outfile dist/static-viewer.js"
   },
   "dependencies": {
     "@lionlang/core": "workspace:*",

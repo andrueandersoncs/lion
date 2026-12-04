@@ -1,0 +1,1012 @@
+{
+  "module": "cli-arch-ops",
+  "target": "packages/cli/src/arch-ops.ts",
+  "tier": "compiled-module",
+  "description": "Symlink-safe code-snippet anchor verifier, two-sided Reflexion checker, canonical declarative JSON formatter, Markdown PR diff reporter, and zero-server deflate-raw fragment encoder/decoder for @lionlang/cli.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["execFileSync"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "lstatSync", "readdirSync", "readFileSync", "realpathSync", "statSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "isAbsolute", "join", "relative", "resolve"]
+    },
+    {
+      "from": "node:zlib",
+      "names": ["deflateRawSync", "inflateRawSync"]
+    },
+    {
+      "from": "@lionlang/ui/artifact",
+      "names": [
+        "SHARE_LINK_FORMAT",
+        "exceedsShareUrlBudget",
+        "isShareableFormatVersion",
+        "isValidShareWord"
+      ]
+    },
+    {
+      "from": "./arch-kernel.ts",
+      "fromSpec": "specs/cli/arch-kernel.lion.json",
+      "names": [
+        "SNIPPET_MAX_CHARS",
+        "classifyReflexionEdgeStatus",
+        "effectiveSnippetCap",
+        "isDeclarativeCommutativeHead"
+      ]
+    }
+  ],
+  "interfaces": {
+    "CodeAnchorRecord": "{\n  readonly known?: string | undefined;\n  readonly path?: string | undefined;\n  readonly snippet?: string | undefined;\n  readonly subject: string;\n}",
+    "AnchorProblem": "{\n  readonly kind: \"missing_file\" | \"symlink_rejected\" | \"case_mismatch\" | \"path_invalid\" | \"self_reference\" | \"snippet_missing\" | \"credential_secret\" | \"reflexion_divergence\";\n  readonly message: string;\n  readonly path?: string | undefined;\n  readonly subject: string;\n}",
+    "ReflexionEdge": "{\n  readonly kind: string;\n  readonly src: string;\n  readonly status: string;\n  readonly tgt: string;\n}",
+    "AnchorCheckSummary": "{\n  readonly checkedAnchors: number;\n  readonly knownAnchors: number;\n  readonly ok: boolean;\n  readonly problems: readonly AnchorProblem[];\n  readonly reflexion: readonly ReflexionEdge[];\n}",
+    "ShareFragmentResult": "{\n  readonly bytes: number;\n  readonly exceedsBudget: boolean;\n  readonly fragment: string;\n  readonly url: string;\n}",
+    "MarkdownDiffOptions": "{\n  readonly afterEvidence?: readonly CodeAnchorRecord[] | undefined;\n  readonly baseLabel?: string | undefined;\n  readonly beforeEvidence?: readonly CodeAnchorRecord[] | undefined;\n  readonly headLabel?: string | undefined;\n  readonly shareUrl?: string | undefined;\n  readonly snippetCap?: number | undefined;\n}"
+  },
+  "constants": [
+    {
+      "name": "CREDENTIAL_URI_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", ":\\/\\/([^\\s:/$]+):([^\\s/@$]+)@", "g"]
+    },
+    {
+      "name": "CREDENTIAL_TOKEN_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "(?:sk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\\s+[A-Za-z0-9._-]{16,}|(?:api[_-]?key|password|secret|token)\\s*[:=]\\s*[\"']?[^\\s\"'$}{]{8,})", "gi"]
+    },
+    {
+      "name": "TS_IMPORT_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "from\\s+[\"']([^\"']+)[\"']", "g"]
+    },
+    {
+      "name": "GIT_ENV_STRIP_KEYS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          ["quote", "GIT_DIR"],
+          ["quote", "GIT_WORK_TREE"],
+          ["quote", "GIT_INDEX_FILE"],
+          ["quote", "GIT_COMMON_DIR"],
+          ["quote", "GIT_OBJECT_DIRECTORY"],
+          ["quote", "GIT_ALTERNATE_OBJECT_DIRECTORIES"]
+        ],
+        "const"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "cleanGitEnv",
+      "export": true,
+      "doc": "Returns a sanitized environment object stripping inherited git hook repository overrides.",
+      "params": [],
+      "returns": "NodeJS.ProcessEnv",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "strip", ["new", "Set<string>", "GIT_ENV_STRIP_KEYS"]],
+        ["define", "pairs", ["as", ["array/make"], "[string, string | undefined][]"]],
+        [
+          "for-of",
+          "entry",
+          ["object/entries", ["as", [".", ["global", "process"], "env"], "Record<string, string | undefined>"]],
+          [
+            "if",
+            ["not", ["set/has?", "strip", ["index", "entry", 0]]],
+            ["array/push!", "pairs", "entry"]
+          ]
+        ],
+        ["return", ["as", ["object/fromEntries", "pairs"], "NodeJS.ProcessEnv"]]
+      ]
+    },
+    {
+      "name": "containsCredentialSecret",
+      "export": true,
+      "doc": "Returns true iff text contains an embedded URI credential or API secret pattern (ignoring ${VAR} placeholders).",
+      "params": [["text", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set-prop!", "CREDENTIAL_URI_RE", "lastIndex", 0],
+        ["set-prop!", "CREDENTIAL_TOKEN_RE", "lastIndex", 0],
+        ["define", "uriHit", [".call", "CREDENTIAL_URI_RE", "test", "text"]],
+        ["define", "tokHit", [".call", "CREDENTIAL_TOKEN_RE", "test", "text"]],
+        ["return", ["or", "uriHit", "tokHit"]]
+      ]
+    },
+    {
+      "name": "scrubCredentialSnippet",
+      "export": true,
+      "doc": "Redacts credential secrets and caps a code snippet excerpt cleanly for PR Markdown reports.",
+      "params": [
+        ["text", "string"],
+        ["maxChars", "number", "SNIPPET_MAX_CHARS"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cap", ["effectiveSnippetCap", "maxChars"]],
+        ["define", "step1", [".call", [".call", "text", "trim"], "replace", "CREDENTIAL_URI_RE", ["quote", "://[REDACTED]@"]]],
+        ["define", "clean", [".call", "step1", "replace", "CREDENTIAL_TOKEN_RE", ["quote", "[REDACTED]"]]],
+        ["if", ["number/lessThanOrEqualTo", [".", "clean", "length"], "cap"], ["return", "clean"]],
+        ["return", ["template", [".call", "clean", "slice", 0, ["number/subtract", "cap", 3]], ["quote", "..."]]]
+      ]
+    },
+    {
+      "name": "findGitRoot",
+      "export": true,
+      "doc": "Finds the nearest directory at or above startDir holding .git (directory or worktree file).",
+      "params": [["startDir", "string"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "cur", ["resolve", "startDir"]],
+        [
+          "while",
+          true,
+          [
+            "block",
+            ["define", "gitPath", ["join", "cur", ["quote", ".git"]]],
+            ["if", ["existsSync", "gitPath"], ["return", "cur"]],
+            ["define", "parent", ["dirname", "cur"]],
+            ["if", ["=", "parent", "cur"], ["return", ["undefined"]]],
+            ["set!", "cur", "parent"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveAnchorFileSafe",
+      "export": true,
+      "doc": "Resolves a verbatim anchor path (relative to repoRoot or leading '/' relative to gitRoot), rejecting symlinks, '..', backslashes, case mismatches, and model-directory self-references.",
+      "params": [
+        ["repoRoot", "string"],
+        ["rawPath", "string"],
+        ["denyDir", "string", ["quote", ".lion"]]
+      ],
+      "returns": "{ readonly ok: true; readonly fullPath: string } | { readonly ok: false; readonly kind: AnchorProblem[\"kind\"]; readonly message: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", [".call", "rawPath", "includes", ["quote", "\\"]], ["return", { "kind": ["quote", "path_invalid"], "message": ["template", ["quote", "`"], "rawPath", ["quote", "` must use / as its separator"]], "ok": false }]],
+        ["define", "fromGit", [".call", "rawPath", "startsWith", ["quote", "/"]]],
+        ["define", "trimmed", ["cond", ["fromGit", [".call", "rawPath", "slice", 1]], ["else", "rawPath"]]],
+        ["define", "segments", [".call", "trimmed", "split", ["quote", "/"]]],
+        [
+          "if",
+          [".call", "segments", "some", ["lambda", ["s"], ["or", ["=", "s", ["quote", ""]], ["=", "s", ["quote", "."]], ["=", "s", ["quote", ".."]]]]],
+          ["return", { "kind": ["quote", "path_invalid"], "message": ["template", ["quote", "`"], "rawPath", ["quote", "` has an empty, . or .. segment"]], "ok": false }]
+        ],
+        ["define", "rootReal", ["cond", [["existsSync", "repoRoot"], ["realpathSync", "repoRoot"]], ["else", ["resolve", "repoRoot"]]]],
+        ["define", "gitRoot", ["cond", ["fromGit", ["findGitRoot", "rootReal"]], ["else", ["undefined"]]]],
+        ["if", ["and", "fromGit", ["value/undefined?", "gitRoot"]], ["return", { "kind": ["quote", "path_invalid"], "message": ["template", ["quote", "`"], "rawPath", ["quote", "` starts with /, but no .git root exists"]], "ok": false }]],
+        ["define", "base", ["cond", ["fromGit", ["as", "gitRoot", "string"]], ["else", "rootReal"]]],
+        ["let", "cur", "base"],
+        [
+          "for-of",
+          "seg",
+          "segments",
+          [
+            "block",
+            ["if", ["not", ["existsSync", "cur"]], ["return", { "kind": ["quote", "missing_file"], "message": ["template", ["quote", "`"], "rawPath", ["quote", "` does not exist"]], "ok": false }]],
+            ["define", "entries", ["readdirSync", "cur"]],
+            [
+              "if",
+              ["not", [".call", "entries", "includes", "seg"]],
+              [
+                "block",
+                ["define", "ciHit", [".call", "entries", "some", ["lambda", ["e"], ["=", [".call", "e", "toLowerCase"], [".call", "seg", "toLowerCase"]]]]],
+                ["return", { "kind": ["cond", ["ciHit", ["quote", "case_mismatch"]], ["else", ["quote", "missing_file"]]], "message": ["cond", ["ciHit", ["template", ["quote", "`"], "rawPath", ["quote", "` failed exact case match"]]], ["else", ["template", ["quote", "`"], "rawPath", ["quote", "` does not exist"]]]], "ok": false }]
+              ]
+            ],
+            ["set!", "cur", ["join", "cur", "seg"]],
+            ["if", [".call", ["lstatSync", "cur"], "isSymbolicLink"], ["return", { "kind": ["quote", "symlink_rejected"], "message": ["template", ["quote", "`"], "rawPath", ["quote", "` traverses a symbolic link"]], "ok": false }]]
+          ]
+        ],
+        ["define", "targetReal", ["realpathSync", "cur"]],
+        ["define", "baseReal", ["realpathSync", "base"]],
+        ["define", "relFromBase", ["relative", "baseReal", "targetReal"]],
+        ["if", ["or", [".call", "relFromBase", "startsWith", ["quote", ".."]], ["isAbsolute", "relFromBase"]], ["return", { "kind": ["quote", "symlink_rejected"], "message": ["template", ["quote", "`"], "rawPath", ["quote", "` resolves outside repository root"]], "ok": false }]],
+        ["define", "denyNorm", [".call", "denyDir", "replace", ["regex", "^\\/+|\\/+$", "g"], ["quote", ""]]],
+        ["define", "relFromRepo", [".call", ["relative", "rootReal", "targetReal"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+        [
+          "if",
+          ["and", ["number/greaterThan", [".", "denyNorm", "length"], 0], ["or", ["=", "relFromRepo", "denyNorm"], [".call", "relFromRepo", "startsWith", ["template", "denyNorm", ["quote", "/"]]]]],
+          ["return", { "kind": ["quote", "self_reference"], "message": ["template", ["quote", "`"], "rawPath", ["quote", "` is inside denied model directory `"], "denyNorm", ["quote", "/`"]], "ok": false }]
+        ],
+        ["if", ["not", [".call", ["statSync", "cur"], "isFile"]], ["return", { "kind": ["quote", "missing_file"], "message": ["template", ["quote", "`"], "rawPath", ["quote", "` is not a regular file"]], "ok": false }]],
+        ["return", { "fullPath": "cur", "ok": true }]
+      ]
+    },
+    {
+      "name": "extractAnchorsFromJson",
+      "export": true,
+      "doc": "Extracts CodeAnchorRecord items from evidence JSON (plain anchor array, {anchors:[...]}, or Lion fact program).",
+      "params": [["parsed", "unknown"]],
+      "returns": "readonly CodeAnchorRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "CodeAnchorRecord[]"]],
+        ["define", "unwrap", ["lambda", [["v", "unknown"]], ["cond", [["and", ["value/array?", "v"], ["=", ["array/length", "v"], 2], ["=", ["index", "v", 0], ["quote", "quote"]]], ["index", "v", 1]], ["else", "v"]], "unknown"]],
+        [
+          "define",
+          "pushObj",
+          [
+            "lambda",
+            [["item", "unknown"]],
+            [
+              "if",
+              ["and", ["value/object?", "item"], ["not", ["value/null?", "item"]], ["not", ["value/array?", "item"]]],
+              [
+                "block",
+                ["define", "rec", ["as", "item", "Record<string, unknown>"]],
+                ["define", "rawSubj", ["object/get", "rec", ["quote", "subject"]]],
+                ["define", "subject", ["cond", [["value/string?", "rawSubj"], "rawSubj"], ["else", ["quote", "model"]]]],
+                ["define", "rawKnown", ["object/get", "rec", ["quote", "known"]]],
+                ["define", "rawPath", ["object/get", "rec", ["quote", "path"]]],
+                ["define", "rawSnip", ["object/get", "rec", ["quote", "snippet"]]],
+                [
+                  "if",
+                  ["value/string?", "rawKnown"],
+                  ["array/push!", "out", { "known": "rawKnown", "subject": "subject" }],
+                  [
+                    "if",
+                    ["and", ["value/string?", "rawPath"], ["value/string?", "rawSnip"]],
+                    ["array/push!", "out", { "path": "rawPath", "snippet": "rawSnip", "subject": "subject" }]
+                  ]
+                ]
+              ]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "if",
+          ["and", ["value/object?", "parsed"], ["not", ["value/null?", "parsed"]], ["not", ["value/array?", "parsed"]]],
+          [
+            "block",
+            ["define", "arr", ["object/get", ["as", "parsed", "Record<string, unknown>"], ["quote", "anchors"]]],
+            ["if", ["value/array?", "arr"], ["for-of", "item", "arr", ["pushObj", "item"]]],
+            ["return", "out"]
+          ]
+        ],
+        [
+          "if",
+          ["value/array?", "parsed"],
+          [
+            "block",
+            [
+              "if",
+              ["=", ["index", "parsed", 0], ["quote", "begin"]],
+              [
+                "for-of",
+                "form",
+                [".call", "parsed", "slice", 1],
+                [
+                  "if",
+                  ["and", ["value/array?", "form"], ["=", ["index", "form", 0], ["quote", "fact"]]],
+                  [
+                    "for-of",
+                    "atom",
+                    [".call", "form", "slice", 1],
+                    [
+                      "if",
+                      ["value/array?", "atom"],
+                      [
+                        "block",
+                        ["define", "rel", ["index", "atom", 0]],
+                        [
+                          "if",
+                          ["and", ["=", "rel", ["quote", "anchor"]], ["number/greaterThanOrEqualTo", ["array/length", "atom"], 4]],
+                          ["array/push!", "out", { "path": ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 2]]], "snippet": ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 3]]], "subject": ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 1]]] }],
+                          [
+                            "if",
+                            ["and", ["=", "rel", ["quote", "known_anchor"]], ["number/greaterThanOrEqualTo", ["array/length", "atom"], 3]],
+                            ["array/push!", "out", { "known": ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 2]]], "subject": ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 1]]] }]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["for-of", "item", "parsed", ["pushObj", "item"]]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "extractModeledEdgesFromJson",
+      "export": true,
+      "doc": "Extracts modeled directed edges (edge/imports/depends_on/calls/reads/writes) from a Lion JSON model program.",
+      "params": [["parsed", "unknown"]],
+      "returns": "readonly { readonly kind: string; readonly src: string; readonly tgt: string }[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "{ readonly kind: string; readonly src: string; readonly tgt: string }[]"]],
+        ["define", "edgeRels", ["new", "Set<string>", ["array/make", ["quote", "edge"], ["quote", "imports"], ["quote", "depends_on"], ["quote", "calls"], ["quote", "reads"], ["quote", "writes"]]]],
+        ["define", "unwrap", ["lambda", [["v", "unknown"]], ["cond", [["and", ["value/array?", "v"], ["=", ["array/length", "v"], 2], ["=", ["index", "v", 0], ["quote", "quote"]]], ["index", "v", 1]], ["else", "v"]], "unknown"]],
+        [
+          "if",
+          ["and", ["value/array?", "parsed"], ["=", ["index", "parsed", 0], ["quote", "begin"]]],
+          [
+            "for-of",
+            "form",
+            [".call", "parsed", "slice", 1],
+            [
+              "if",
+              ["and", ["value/array?", "form"], ["=", ["index", "form", 0], ["quote", "fact"]]],
+              [
+                "for-of",
+                "atom",
+                [".call", "form", "slice", 1],
+                [
+                  "if",
+                  ["and", ["value/array?", "atom"], ["value/string?", ["index", "atom", 0]], ["set/has?", "edgeRels", ["index", "atom", 0]], ["number/greaterThanOrEqualTo", ["array/length", "atom"], 3]],
+                  [
+                    "block",
+                    ["define", "rel", ["as", ["index", "atom", 0], "string"]],
+                    ["define", "src", ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 1]]]],
+                    ["define", "tgt", ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 2]]]],
+                    ["define", "kind", ["cond", [["and", ["=", "rel", ["quote", "edge"]], ["number/greaterThanOrEqualTo", ["array/length", "atom"], 4]], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 3]]]], ["else", "rel"]]],
+                    ["array/push!", "out", { "kind": "kind", "src": "src", "tgt": "tgt" }]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "extractStaticImportEdges",
+      "export": true,
+      "doc": "Statically extracts directed module import edges from specs/**/*.lion.json and TS files for two-sided Reflexion checking.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly { readonly src: string; readonly tgt: string }[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "edges", ["as", ["array/make"], "{ readonly src: string; readonly tgt: string }[]"]],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "define",
+          "recordEdge",
+          [
+            "lambda",
+            [["src", "string"], ["tgt", "string"]],
+            [
+              "begin",
+              ["define", "k", ["template", "src", ["quote", "->"], "tgt"]],
+              ["if", ["not", ["set/has?", "seen", "k"]], ["block", ["set/add!", "seen", "k"], ["array/push!", "edges", { "src": "src", "tgt": "tgt" }]]]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "define",
+          "walk",
+          [
+            "lambda",
+            [["dir", "string"]],
+            [
+              "begin",
+              ["if", ["not", ["existsSync", "dir"]], ["return"]],
+              [
+                "for-of",
+                "ent",
+                ["readdirSync", "dir", { "withFileTypes": true }],
+                [
+                  "block",
+                  ["define", "ename", [".", "ent", "name"]],
+                  ["if", ["or", ["=", "ename", ["quote", "node_modules"]], ["=", "ename", ["quote", ".git"]], ["=", "ename", ["quote", "dist"]]], ["continue"]],
+                  ["define", "full", ["join", "dir", "ename"]],
+                  [
+                    "if",
+                    [".call", "ent", "isDirectory"],
+                    ["walk", "full"],
+                    [
+                      "if",
+                      ["and", [".call", "ent", "isFile"], ["or", [".call", "ename", "endsWith", ["quote", ".ts"]], [".call", "ename", "endsWith", ["quote", ".lion.json"]]]],
+                      [
+                        "block",
+                        ["define", "src", [".call", ["relative", "repoRoot", "full"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+                        ["define", "text", ["readFileSync", "full", ["quote", "utf8"]]],
+                        [
+                          "if",
+                          [".call", "ename", "endsWith", ["quote", ".lion.json"]],
+                          [
+                            "try",
+                            [
+                              "block",
+                              ["define", "obj", ["as", ["object/json-parse", "text"], "Record<string, unknown>"]],
+                              ["define", "imps", ["object/get", "obj", ["quote", "imports"]]],
+                              [
+                                "if",
+                                ["value/array?", "imps"],
+                                [
+                                  "for-of",
+                                  "imp",
+                                  "imps",
+                                  [
+                                    "block",
+                                    ["define", "tgt", ["object/get", ["as", "imp", "Record<string, unknown>"], ["quote", "from"]]],
+                                    ["if", ["value/string?", "tgt"], ["recordEdge", "src", "tgt"]]
+                                  ]
+                                ]
+                              ]
+                            ],
+                            "_err",
+                            ["block"]
+                          ],
+                          [
+                            "block",
+                            ["set-prop!", "TS_IMPORT_RE", "lastIndex", 0],
+                            ["let", "m", [".call", "TS_IMPORT_RE", "exec", "text"]],
+                            [
+                              "while",
+                              ["not", ["value/null?", "m"]],
+                              [
+                                "block",
+                                ["define", "tgt", ["index", "m", 1]],
+                                ["if", ["value/string?", "tgt"], ["recordEdge", "src", "tgt"]],
+                                ["set!", "m", [".call", "TS_IMPORT_RE", "exec", "text"]]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "void"
+          ]
+        ],
+        ["walk", "repoRoot"],
+        ["return", "edges"]
+      ]
+    },
+    {
+      "name": "verifyAnchorsInRepo",
+      "export": true,
+      "doc": "Verifies all code-snippet anchors symlink-safely with exact case and anti-self-reference checks, credential linting, and optional two-sided Reflexion divergence detection.",
+      "params": [
+        [
+          "options",
+          "{ readonly denyDir?: string | undefined; readonly evidence: readonly CodeAnchorRecord[]; readonly modeledEdges?: readonly { readonly kind: string; readonly src: string; readonly tgt: string }[] | undefined; readonly reflexion?: boolean | undefined; readonly repoRoot: string; readonly strictSecrets?: boolean | undefined }"
+        ]
+      ],
+      "returns": "AnchorCheckSummary",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "problems", ["as", ["array/make"], "AnchorProblem[]"]],
+        ["define", "fileCache", ["new", "Map<string, string>"]],
+        ["let", "checkedAnchors", 0],
+        ["let", "knownAnchors", 0],
+        ["define", "denyDir", ["??", [".", "options", "denyDir"], ["quote", ".lion"]]],
+        [
+          "for-of",
+          "a",
+          [".", "options", "evidence"],
+          [
+            "if",
+            ["not", ["value/undefined?", [".", "a", "known"]]],
+            ["set!", "knownAnchors", ["number/add", "knownAnchors", 1]],
+            [
+              "block",
+              ["define", "aPath", [".", "a", "path"]],
+              ["define", "aSnip", [".", "a", "snippet"]],
+              ["define", "aSubj", [".", "a", "subject"]],
+              [
+                "if",
+                ["and", ["not", ["value/undefined?", "aPath"]], ["not", ["value/undefined?", "aSnip"]]],
+                [
+                  "block",
+                  ["set!", "checkedAnchors", ["number/add", "checkedAnchors", 1]],
+                  [
+                    "if",
+                    ["and", ["not", ["=", [".", "options", "strictSecrets"], false]], ["containsCredentialSecret", "aSnip"]],
+                    ["array/push!", "problems", { "kind": ["quote", "credential_secret"], "message": ["template", ["quote", "Anchor snippet for `"], "aSubj", ["quote", "` appears to contain a hardcoded credential"]], "path": "aPath", "subject": "aSubj" }]
+                  ],
+                  ["define", "res", ["resolveAnchorFileSafe", [".", "options", "repoRoot"], "aPath", "denyDir"]],
+                  [
+                    "if",
+                    ["not", [".", "res", "ok"]],
+                    ["array/push!", "problems", { "kind": [".", "res", "kind"], "message": [".", "res", "message"], "path": "aPath", "subject": "aSubj" }],
+                    [
+                      "block",
+                      ["define", "fullPath", [".", "res", "fullPath"]],
+                      ["define", "cached", ["map/get", "fileCache", "fullPath"]],
+                      ["define", "bytesStr", ["cond", [["not", ["value/undefined?", "cached"]], "cached"], ["else", [".call", ["readFileSync", "fullPath"], "toString", ["quote", "latin1"]]]]],
+                      ["if", ["value/undefined?", "cached"], ["map/set!", "fileCache", "fullPath", "bytesStr"]],
+                      ["define", "needle", [".call", [".call", ["global", "Buffer"], "from", "aSnip", ["quote", "utf8"]], "toString", ["quote", "latin1"]]],
+                      [
+                        "if",
+                        ["not", [".call", "bytesStr", "includes", "needle"]],
+                        ["array/push!", "problems", { "kind": ["quote", "snippet_missing"], "message": ["template", ["quote", "the snippet does not appear byte-for-byte in `"], "aPath", ["quote", "`"]], "path": "aPath", "subject": "aSubj" }]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "reflexion", ["as", ["array/make"], "ReflexionEdge[]"]],
+        [
+          "if",
+          ["ts/call", ["global", "Boolean"], [".", "options", "reflexion"]],
+          [
+            "block",
+            ["define", "modeled", ["??", [".", "options", "modeledEdges"], ["array/make"]]],
+            ["define", "staticEdges", ["extractStaticImportEdges", [".", "options", "repoRoot"]]],
+            ["define", "modeledSet", ["new", "Set<string>", [".call", "modeled", "map", ["lambda", ["e"], ["template", [".", "e", "src"], ["quote", "->"], [".", "e", "tgt"]]]]]],
+            ["define", "staticSet", ["new", "Set<string>", [".call", "staticEdges", "map", ["lambda", ["e"], ["template", [".", "e", "src"], ["quote", "->"], [".", "e", "tgt"]]]]]],
+            ["define", "allSet", ["new", "Set<string>", ["array/concat", [".call", ["global", "Array"], "from", "modeledSet"], [".call", ["global", "Array"], "from", "staticSet"]]]],
+            ["define", "allKeys", [".call", ["global", "Array"], "from", "allSet"]],
+            [".call", "allKeys", "sort"],
+            [
+              "for-of",
+              "key",
+              "allKeys",
+              [
+                "block",
+                ["define", "parts", [".call", "key", "split", ["quote", "->"]]],
+                ["define", "src", ["??", ["index", "parts", 0], ["quote", ""]]],
+                ["define", "tgt", ["??", ["index", "parts", 1], ["quote", ""]]],
+                ["define", "status", ["classifyReflexionEdgeStatus", ["set/has?", "modeledSet", "key"], ["set/has?", "staticSet", "key"]]],
+                ["array/push!", "reflexion", { "kind": ["quote", "import"], "src": "src", "status": "status", "tgt": "tgt" }],
+                [
+                  "if",
+                  ["=", "status", ["quote", "divergent"]],
+                  ["array/push!", "problems", { "kind": ["quote", "reflexion_divergence"], "message": ["template", ["quote", "unmodeled static edge `"], "src", ["quote", "` -> `"], "tgt", ["quote", "`"]], "path": "src", "subject": "key" }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "checkedAnchors": "checkedAnchors", "knownAnchors": "knownAnchors", "ok": ["=", ["array/length", "problems"], 0], "problems": "problems", "reflexion": "reflexion" }]
+      ]
+    },
+    {
+      "name": "canonicalizeDeclarativeForm",
+      "export": true,
+      "doc": "Canonically sorts pure declarative commutative fact/relation/rule blocks while strictly preserving imperative define/set!/begin statement order.",
+      "params": [["program", "unknown"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "sortObjKeys",
+          [
+            "lambda",
+            [["val", "unknown"]],
+            [
+              "cond",
+              [["value/array?", "val"], [".call", "val", "map", ["lambda", ["x"], ["sortObjKeys", "x"]]]],
+              [
+                ["and", ["value/object?", "val"], ["not", ["value/null?", "val"]]],
+                [
+                  "begin",
+                  ["define", "rec", ["as", "val", "Record<string, unknown>"]],
+                  ["define", "sortedKeys", [".call", ["object/keys", "rec"], "sort"]],
+                  ["define", "entries", [".call", "sortedKeys", "map", ["lambda", ["k"], ["array/make", "k", ["sortObjKeys", ["object/get", "rec", "k"]]]]]],
+                  ["return", ["object/fromEntries", "entries"]]
+                ]
+              ],
+              ["else", "val"]
+            ],
+            "unknown"
+          ]
+        ],
+        [
+          "if",
+          ["or", ["not", ["value/array?", "program"]], ["not", ["=", ["index", "program", 0], ["quote", "begin"]]]],
+          ["return", ["sortObjKeys", "program"]]
+        ],
+        ["define", "items", [".call", "program", "slice", 1]],
+        ["define", "allDeclarative", [".call", "items", "every", ["lambda", ["it"], ["or", ["value/string?", "it"], ["and", ["value/array?", "it"], ["value/string?", ["index", "it", 0]], ["isDeclarativeCommutativeHead", ["index", "it", 0]]]]]]],
+        [
+          "define",
+          "normForm",
+          [
+            "lambda",
+            [["f", "unknown"]],
+            [
+              "begin",
+              ["define", "s", ["sortObjKeys", "f"]],
+              [
+                "if",
+                ["and", ["value/array?", "s"], ["=", ["index", "s", 0], ["quote", "fact"]]],
+                [
+                  "block",
+                  ["define", "rows", [".call", "s", "slice", 1]],
+                  [".call", "rows", "sort", ["lambda", ["a", "b"], [".call", ["object/json-stringify", "a"], "localeCompare", ["object/json-stringify", "b"]]]],
+                  ["return", ["array/concat", ["array/make", ["quote", "fact"]], "rows"]]
+                ]
+              ],
+              ["return", "s"]
+            ],
+            "unknown"
+          ]
+        ],
+        ["define", "mapped", [".call", "items", "map", "normForm"]],
+        [
+          "if",
+          "allDeclarative",
+          [
+            "block",
+            ["define", "orderRank", ["lambda", [["x", "unknown"]], ["cond", [["not", ["value/array?", "x"]], 9], [["=", ["index", "x", 0], ["quote", "schema"]], 1], [["=", ["index", "x", 0], ["quote", "relation"]], 2], [["=", ["index", "x", 0], ["quote", "fact"]], 3], [["=", ["index", "x", 0], ["quote", "rule"]], 4], [["=", ["index", "x", 0], ["quote", "invariant"]], 5], ["else", 8]], "number"]],
+            [".call", "mapped", "sort", ["lambda", ["a", "b"], ["begin", ["define", "ra", ["orderRank", "a"]], ["define", "rb", ["orderRank", "b"]], ["if", ["not", ["=", "ra", "rb"]], ["return", ["number/subtract", "ra", "rb"]]], ["return", [".call", ["object/json-stringify", "a"], "localeCompare", ["object/json-stringify", "b"]]]]]]
+          ]
+        ],
+        ["return", ["array/concat", ["array/make", ["quote", "begin"]], "mapped"]]
+      ]
+    },
+    {
+      "name": "formatCanonicalLionJson",
+      "export": true,
+      "doc": "Formats a Lion JSON program into a deterministic, diff-friendly canonical one-fact-per-line string.",
+      "params": [["program", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "canon", ["canonicalizeDeclarativeForm", "program"]],
+        [
+          "if",
+          ["and", ["value/array?", "canon"], ["=", ["index", "canon", 0], ["quote", "begin"]]],
+          [
+            "block",
+            ["define", "lines", ["array/make", ["quote", "["], ["quote", "  \"begin\","]]],
+            ["define", "forms", [".call", "canon", "slice", 1]],
+            ["let", "i", 0],
+            [
+              "while",
+              ["number/lessThan", "i", ["array/length", "forms"]],
+              [
+                "block",
+                ["define", "f", ["index", "forms", "i"]],
+                ["define", "comma", ["cond", [["number/lessThan", ["number/add", "i", 1], ["array/length", "forms"]], ["quote", ","]], ["else", ["quote", ""]]]],
+                [
+                  "if",
+                  ["and", ["value/array?", "f"], ["=", ["index", "f", 0], ["quote", "fact"]], ["number/greaterThan", ["array/length", "f"], 2]],
+                  [
+                    "block",
+                    ["array/push!", "lines", ["quote", "  [\"fact\","]],
+                    ["let", "j", 1],
+                    [
+                      "while",
+                      ["number/lessThan", "j", ["array/length", "f"]],
+                      [
+                        "block",
+                        ["define", "fc", ["cond", [["number/lessThan", ["number/add", "j", 1], ["array/length", "f"]], ["quote", ","]], ["else", ["quote", ""]]]],
+                        ["array/push!", "lines", ["template", ["quote", "    "], ["object/json-stringify", ["index", "f", "j"]], "fc"]],
+                        ["set!", "j", ["number/add", "j", 1]]
+                      ]
+                    ],
+                    ["array/push!", "lines", ["template", ["quote", "  ]"], "comma"]]
+                  ],
+                  ["array/push!", "lines", ["template", ["quote", "  "], ["object/json-stringify", "f"], "comma"]]
+                ],
+                ["set!", "i", ["number/add", "i", 1]]
+              ]
+            ],
+            ["array/push!", "lines", ["quote", "]"]],
+            ["return", ["template", [".call", "lines", "join", ["quote", "\n"]], ["quote", "\n"]]]
+          ]
+        ],
+        ["return", ["template", [".call", ["global", "JSON"], "stringify", "canon", ["null"], 2], ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "splitModelAndEvidence",
+      "export": true,
+      "doc": "Splits a Lion architecture program into separated canonical model.json and evidence.json programs.",
+      "params": [["program", "unknown"]],
+      "returns": "{ readonly evidence: unknown; readonly model: unknown }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["not", ["value/array?", "program"]], ["not", ["=", ["index", "program", 0], ["quote", "begin"]]]], ["return", { "evidence": ["array/make", ["quote", "begin"]], "model": "program" }]],
+        ["define", "modelForms", ["as", ["array/make", ["quote", "begin"]], "unknown[]"]],
+        ["define", "evidenceFacts", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "form",
+          [".call", "program", "slice", 1],
+          [
+            "if",
+            ["and", ["value/array?", "form"], ["=", ["index", "form", 0], ["quote", "fact"]]],
+            [
+              "block",
+              ["define", "kept", ["as", ["array/make"], "unknown[]"]],
+              [
+                "for-of",
+                "atom",
+                [".call", "form", "slice", 1],
+                [
+                  "if",
+                  ["and", ["value/array?", "atom"], ["or", ["=", ["index", "atom", 0], ["quote", "anchor"]], ["=", ["index", "atom", 0], ["quote", "known_anchor"]]]],
+                  ["array/push!", "evidenceFacts", "atom"],
+                  ["array/push!", "kept", "atom"]
+                ]
+              ],
+              ["if", ["number/greaterThan", ["array/length", "kept"], 0], ["array/push!", "modelForms", ["array/concat", ["array/make", ["quote", "fact"]], "kept"]]]
+            ],
+            ["array/push!", "modelForms", "form"]
+          ]
+        ],
+        ["define", "evidenceProg", ["cond", [["number/greaterThan", ["array/length", "evidenceFacts"], 0], ["array/make", ["quote", "begin"], ["array/concat", ["array/make", ["quote", "fact"]], "evidenceFacts"]]], ["else", ["array/make", ["quote", "begin"]]]]],
+        ["return", { "evidence": "evidenceProg", "model": "modelForms" }]
+      ]
+    },
+    {
+      "name": "loadGitRefFile",
+      "export": true,
+      "doc": "Reads a file at gitRef:relPath using a hook-sanitized git environment, returning undefined when absent at base (for adoption PRs).",
+      "params": [
+        ["repoRoot", "string"],
+        ["gitRef", "string"],
+        ["relPath", "string"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "return",
+          [
+            "execFileSync",
+            ["quote", "git"],
+            ["array/make", ["quote", "show"], ["template", "gitRef", ["quote", ":"], [".call", "relPath", "replaceAll", ["quote", "\\"], ["quote", "/"]]]],
+            { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }
+          ]
+        ],
+        "_err",
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "encodeShareFragment",
+      "export": true,
+      "doc": "Encodes a viewer payload into a zero-server deflate-raw base64url URL fragment with format version and 16 KiB budget status.",
+      "params": [
+        ["page", "unknown"],
+        ["viewerUrl", "string"],
+        ["lionVersion", "string"],
+        ["route", "string", ["quote", "change"]]
+      ],
+      "returns": "ShareFragmentResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "envelope", ["object/json-stringify", { "format": "SHARE_LINK_FORMAT", "lion": "lionVersion", "page": "page" }]],
+        ["define", "deflated", ["deflateRawSync", [".call", ["global", "Buffer"], "from", "envelope", ["quote", "utf8"]], { "level": 9 }]],
+        ["define", "b64", [".call", [".call", [".call", [".call", "deflated", "toString", ["quote", "base64"]], "replaceAll", ["quote", "+"], ["quote", "-"]], "replaceAll", ["quote", "/"], ["quote", "_"]], "replace", ["regex", "=+$", ""], ["quote", ""]]],
+        ["define", "bytes", [".call", ["global", "Buffer"], "byteLength", "b64", ["quote", "utf8"]]],
+        ["define", "url", ["template", "viewerUrl", ["quote", "#"], "b64", ["quote", "~"], "route"]],
+        ["return", { "bytes": "bytes", "exceedsBudget": ["exceedsShareUrlBudget", "bytes"], "fragment": "b64", "url": "url" }]
+      ]
+    },
+    {
+      "name": "decodeShareFragment",
+      "export": true,
+      "doc": "Decodes and allowlist-validates a zero-server deflate-raw base64url URL fragment payload.",
+      "params": [["fragment", "string"]],
+      "returns": "{ readonly ok: true; readonly format: number; readonly lion: string; readonly page: unknown } | { readonly ok: false; readonly reason: string }",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "rawPart", ["??", ["index", [".call", "fragment", "split", ["quote", "~"]], 0], ["quote", ""]]],
+          ["define", "b64", [".call", [".call", "rawPart", "replaceAll", ["quote", "-"], ["quote", "+"]], "replaceAll", ["quote", "_"], ["quote", "/"]]],
+          ["define", "text", [".call", ["inflateRawSync", [".call", ["global", "Buffer"], "from", "b64", ["quote", "base64"]]], "toString", ["quote", "utf8"]]],
+          ["define", "parsed", ["as", ["object/json-parse", "text"], "Record<string, unknown>"]],
+          ["define", "fmt", ["object/get", "parsed", ["quote", "format"]]],
+          ["define", "lionVer", ["object/get", "parsed", ["quote", "lion"]]],
+          ["if", ["or", ["not", ["value/number?", "fmt"]], ["not", ["value/string?", "lionVer"]]], ["return", { "ok": false, "reason": ["quote", "Invalid fragment envelope"] }]],
+          ["if", ["not", ["isShareableFormatVersion", "fmt"]], ["return", { "ok": false, "reason": ["template", ["quote", "Unsupported fragment format version: "], "fmt"] }]],
+          ["define", "checkWords", ["lambda", [["x", "unknown"]], [
+            "cond",
+            [["value/array?", "x"], [".call", "x", "every", "checkWords"]],
+            [
+              ["and", ["value/object?", "x"], ["not", ["value/null?", "x"]]],
+              [".call", ["object/entries", ["as", "x", "Record<string, unknown>"]], "every", ["lambda", ["entry"], ["begin", ["define", "k", ["index", "entry", 0]], ["define", "v", ["index", "entry", 1]], ["if", ["and", ["or", ["=", "k", ["quote", "kind"]], ["=", "k", ["quote", "presence"]], ["=", "k", ["quote", "ch"]]], ["value/string?", "v"], ["not", ["isValidShareWord", "k", "v"]]], ["return", false]], ["return", ["checkWords", "v"]]]]]
+            ],
+            ["else", true]
+          ], "boolean"]],
+          ["define", "page", ["object/get", "parsed", ["quote", "page"]]],
+          ["if", ["not", ["checkWords", "page"]], ["return", { "ok": false, "reason": ["quote", "Fragment payload failed strict allowlist validation"] }]],
+          ["return", { "format": "fmt", "lion": "lionVer", "ok": true, "page": "page" }]
+        ],
+        "_err",
+        ["return", { "ok": false, "reason": ["quote", "Failed to decode deflate-raw fragment payload"] }]
+      ]
+    },
+    {
+      "name": "renderMarkdownPrDiffReport",
+      "export": true,
+      "doc": "Renders a deterministic Markdown PR change report from a Lion database diff, separating semantic/derived impact from anchor-only churn with 120-char credential-scrubbed snippets.",
+      "params": [
+        ["diff", "Record<string, unknown>"],
+        ["options", "MarkdownDiffOptions", {}]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cap", ["effectiveSnippetCap", ["??", [".", "options", "snippetCap"], "SNIPPET_MAX_CHARS"]]],
+        ["define", "lines", ["array/make", ["quote", "# Architecture & Model Change"], ["quote", ""]]],
+        [
+          "define",
+          "flattenDiffSection",
+          [
+            "lambda",
+            [["sec", "unknown"]],
+            [
+              "begin",
+              ["define", "added", ["as", ["array/make"], "unknown[]"]],
+              ["define", "removed", ["as", ["array/make"], "unknown[]"]],
+              [
+                "if",
+                ["or", ["not", ["value/object?", "sec"]], ["value/null?", "sec"], ["value/array?", "sec"]],
+                ["return", { "added": "added", "removed": "removed" }]
+              ],
+              ["define", "rec", ["as", "sec", "Record<string, unknown>"]],
+              ["define", "directAdded", ["object/get", "rec", ["quote", "added"]]],
+              ["define", "directRemoved", ["object/get", "rec", ["quote", "removed"]]],
+              [
+                "if",
+                ["or", ["value/array?", "directAdded"], ["value/array?", "directRemoved"]],
+                [
+                  "return",
+                  {
+                    "added": ["cond", [["value/array?", "directAdded"], "directAdded"], ["else", "added"]],
+                    "removed": ["cond", [["value/array?", "directRemoved"], "directRemoved"], ["else", "removed"]]
+                  }
+                ]
+              ],
+              [
+                "for-of",
+                "entry",
+                ["object/entries", "rec"],
+                [
+                  "block",
+                  ["define", "rel", ["index", "entry", 0]],
+                  ["define", "val", ["index", "entry", 1]],
+                  [
+                    "if",
+                    ["and", ["value/object?", "val"], ["not", ["value/null?", "val"]], ["not", ["value/array?", "val"]]],
+                    [
+                      "block",
+                      ["define", "dRec", ["as", "val", "Record<string, unknown>"]],
+                      ["define", "rAdd", ["object/get", "dRec", ["quote", "added"]]],
+                      ["define", "rRem", ["object/get", "dRec", ["quote", "removed"]]],
+                      [
+                        "if",
+                        ["value/array?", "rAdd"],
+                        ["for-of", "row", "rAdd", ["array/push!", "added", ["cond", [["value/array?", "row"], ["array/concat", ["array/make", "rel"], "row"]], ["else", ["array/make", "rel", "row"]]]]]
+                      ],
+                      [
+                        "if",
+                        ["value/array?", "rRem"],
+                        ["for-of", "row", "rRem", ["array/push!", "removed", ["cond", [["value/array?", "row"], ["array/concat", ["array/make", "rel"], "row"]], ["else", ["array/make", "rel", "row"]]]]]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              ["return", { "added": "added", "removed": "removed" }]
+            ],
+            "{ readonly added: readonly unknown[]; readonly removed: readonly unknown[] }"
+          ]
+        ],
+        ["define", "factsFlat", ["flattenDiffSection", ["object/get", "diff", ["quote", "facts"]]]],
+        ["define", "addedFacts", [".", "factsFlat", "added"]],
+        ["define", "removedFacts", [".", "factsFlat", "removed"]],
+        ["define", "derivedFlat", ["flattenDiffSection", ["object/get", "diff", ["quote", "derived"]]]],
+        ["define", "addedDerived", [".", "derivedFlat", "added"]],
+        ["define", "removedDerived", [".", "derivedFlat", "removed"]],
+        ["define", "beforeEv", ["??", [".", "options", "beforeEvidence"], ["array/make"]]],
+        ["define", "afterEv", ["??", [".", "options", "afterEvidence"], ["array/make"]]],
+        ["define", "fmtEv", ["lambda", [["a", "CodeAnchorRecord"]], ["cond", [["not", ["value/undefined?", [".", "a", "known"]]], ["template", [".", "a", "subject"], ["quote", " known | "], ["scrubCredentialSnippet", [".", "a", "known"], "cap"]]], ["else", ["template", [".", "a", "subject"], ["quote", " at "], ["??", [".", "a", "path"], ["quote", ""]], ["quote", " | "], ["scrubCredentialSnippet", ["??", [".", "a", "snippet"], ["quote", ""]], "cap"]]]], "string"]],
+        ["define", "beforeKeys", ["new", "Set<string>", [".call", "beforeEv", "map", "fmtEv"]]],
+        ["define", "afterKeys", ["new", "Set<string>", [".call", "afterEv", "map", "fmtEv"]]],
+        ["define", "movedAdded", [".call", [".call", ["global", "Array"], "from", "afterKeys"], "filter", ["lambda", ["k"], ["not", ["set/has?", "beforeKeys", "k"]]]]],
+        ["define", "movedRemoved", [".call", [".call", ["global", "Array"], "from", "beforeKeys"], "filter", ["lambda", ["k"], ["not", ["set/has?", "afterKeys", "k"]]]]],
+        [".call", "movedAdded", "sort"],
+        [".call", "movedRemoved", "sort"],
+        ["define", "semanticCount", ["number/add", ["array/length", "addedFacts"], ["number/add", ["array/length", "removedFacts"], ["number/add", ["array/length", "addedDerived"], ["array/length", "removedDerived"]]]]],
+        [
+          "if",
+          ["=", "semanticCount", 0],
+          [
+            "array/push!",
+            "lines",
+            ["cond", [["number/greaterThan", ["number/add", ["array/length", "movedAdded"], ["array/length", "movedRemoved"]], 0], ["template", ["quote", "No semantic architecture change. Anchors moved: +"], ["array/length", "movedAdded"], ["quote", " / -"], ["array/length", "movedRemoved"], ["quote", "."]]], ["else", ["quote", "No semantic architecture change."]]]
+          ],
+          [
+            "array/push!",
+            "lines",
+            ["template", ["quote", "**Base facts:** +"], ["array/length", "addedFacts"], ["quote", " added, -"], ["array/length", "removedFacts"], ["quote", " removed. **Derived impact:** +"], ["array/length", "addedDerived"], ["quote", " added, -"], ["array/length", "removedDerived"], ["quote", " removed."]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", ["number/add", ["array/length", "addedFacts"], ["array/length", "removedFacts"]], 0],
+          [
+            "block",
+            ["array/push!", "lines", ["quote", ""]],
+            ["array/push!", "lines", ["quote", "## Facts"]],
+            ["define", "aStrs", [".call", [".call", "addedFacts", "map", ["lambda", ["x"], ["object/json-stringify", "x"]]], "sort"]],
+            ["define", "rStrs", [".call", [".call", "removedFacts", "map", ["lambda", ["x"], ["object/json-stringify", "x"]]], "sort"]],
+            ["for-of", "s", "aStrs", ["array/push!", "lines", ["template", ["quote", "- added `"], ["scrubCredentialSnippet", "s", "cap"], ["quote", "`"]]]],
+            ["for-of", "s", "rStrs", ["array/push!", "lines", ["template", ["quote", "- removed `"], ["scrubCredentialSnippet", "s", "cap"], ["quote", "`"]]]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", ["number/add", ["array/length", "addedDerived"], ["array/length", "removedDerived"]], 0],
+          [
+            "block",
+            ["array/push!", "lines", ["quote", ""]],
+            ["array/push!", "lines", ["quote", "## Derived & Rule Impact"]],
+            ["define", "daStrs", [".call", [".call", "addedDerived", "map", ["lambda", ["x"], ["object/json-stringify", "x"]]], "sort"]],
+            ["define", "drStrs", [".call", [".call", "removedDerived", "map", ["lambda", ["x"], ["object/json-stringify", "x"]]], "sort"]],
+            ["for-of", "s", "daStrs", ["array/push!", "lines", ["template", ["quote", "- newly derived `"], ["scrubCredentialSnippet", "s", "cap"], ["quote", "`"]]]],
+            ["for-of", "s", "drStrs", ["array/push!", "lines", ["template", ["quote", "- no longer derived `"], ["scrubCredentialSnippet", "s", "cap"], ["quote", "`"]]]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", ["number/add", ["array/length", "movedAdded"], ["array/length", "movedRemoved"]], 0],
+          [
+            "block",
+            ["array/push!", "lines", ["quote", ""]],
+            ["array/push!", "lines", ["quote", "## Anchors moved"]],
+            ["array/push!", "lines", ["quote", "<details>"]],
+            ["array/push!", "lines", ["template", ["quote", "<summary>"], ["number/add", ["array/length", "movedAdded"], ["array/length", "movedRemoved"]], ["quote", " anchor line(s) changed</summary>"]]],
+            ["array/push!", "lines", ["quote", ""]],
+            ["for-of", "m", "movedRemoved", ["array/push!", "lines", ["template", ["quote", "- removed `"], "m", ["quote", "`"]]]],
+            ["for-of", "m", "movedAdded", ["array/push!", "lines", ["template", ["quote", "- added `"], "m", ["quote", "`"]]]],
+            ["array/push!", "lines", ["quote", ""]],
+            ["array/push!", "lines", ["quote", "</details>"]]
+          ]
+        ],
+        ["define", "shareUrl", [".", "options", "shareUrl"]],
+        ["if", ["not", ["value/undefined?", "shareUrl"]], ["block", ["array/push!", "lines", ["quote", ""]], ["array/push!", "lines", ["template", ["quote", "[Open in the viewer]("], "shareUrl", ["quote", ")"]]]]],
+        ["return", ["template", [".call", "lines", "join", ["quote", "\n"]], ["quote", "\n"]]]
+      ]
+    }
+  ]
+}

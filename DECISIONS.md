@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 520 questions have been decided, 285 records explain them, and of what the records assert, 1501 hold when Lion is run, 0 are broken, 692 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 522 questions have been decided, 287 records explain them, and of what the records assert, 1514 hold when Lion is run, 0 are broken, 694 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -515,6 +515,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`agents-md-single-source-replication`](#agents-md-single-source-replication) | `single-source-auto-replicated-under-200-lines` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
 | 2026-12-04 | [`unified-project-database-architecture`](#unified-project-database-architecture) | `namespaced-unified-project-db-with-pinned-judge` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
 | 2026-12-04 | [`retire-affected-cli-ceiling-and-schema-literals-doc`](#retire-affected-cli-ceiling-and-schema-literals-doc) | `spec-extract-affected-cli-and-document-schema-literals` | [Retire affected-cli legacy line ceiling via Lion specs and document Effect v4 Schema.Literals testing guidance](#retire-affected-cli-ceiling-and-schema-literals-doc) |
+| 2026-12-04 | [`wiremap-stage1-architecture-workflow`](#wiremap-stage1-architecture-workflow) | `outer-package-wiremap-stage1-adoptions` | [Wiremap Stage-1 architecture-as-code, PR diffs, skill packaging, and UI graph upgrades](#wiremap-stage1) |
 | 2026-12-04 | [`rex-integration-architecture`](#rex-integration-architecture) | `outer-rex-package-and-journaled-canvas` | [Integrate Lion with Rex across OSC 7501/7577, @lionlang/rex, RexShellAdapter, and unified infinite-canvas REPL](#rex-integration) |
 | 2026-12-04 | [`jaz-harness-stage1`](#jaz-harness-stage1) | `declarative-jaz-stage1-agent-harness` | [Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent](#jaz-harness-stage1) |
 | 2026-12-04 | [`unify-spec-compiler-and-probe-closures`](#unify-spec-compiler-and-probe-closures) | `unify-spec-compiler-and-probe-closures` | [Unify Lion spec compiler forms (set!, expression if, object/spread, try/finally) and add module-closure history probes](#unify-spec-compiler-and-probe-closures) |
@@ -522,6 +523,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`root-friction-and-marketing-workflow-design`](#root-friction-and-marketing-workflow-design) | `whole-class-root-hardening-and-marketing-workflow` | [Eliminate Rex-integration friction classes at the root and add AGENTS.md marketing materials workflow](#root-friction-and-marketing-workflow) |
 | 2026-12-04 | [`nonstop-research-stage1`](#nonstop-research-stage1) | `five-stage1-outer-package-nonstop-research-foundations` | [Implement Stage-1 nonstop autonomous research foundations across outer packages](#nonstop-research-stage1) |
+| 2026-12-04 | [`structural-root-causes-architecture`](#structural-root-causes-architecture) | `five-wave-structural-root-cause-architecture` | [Eliminate five structural root-cause friction classes across specs, UI geometry, CLI registry, and research evidence](#structural-root-causes) |
 | 2026-12-04 | [`nonstop-research-stage2`](#nonstop-research-stage2) | `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` | [Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner](#nonstop-research-stage2) |
 | 2026-12-04 | [`jaz-harness-stage2`](#jaz-harness-stage2) | `declarative-jaz-stage2-eval-replay-and-guards` | [Implement JAZ Stage-2 statistical eval, ATIF replay round-trip, least-privilege parallel subagents, and spec-compiler DX guards](#jaz-harness-stage2) |
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
@@ -12190,6 +12192,44 @@ Recorded 2026-12-04 in `history/notes/retire-affected-cli-ceiling-and-schema-lit
 - Holds when Lion is run: rule `testing-guideline-schema-literals-and-switch-default-rule` holds. "docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause"
 - Holds when Lion is run: `testing-guideline-schema-literals-and-switch-default` is `supported`. "docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause"
 
+<a id="wiremap-stage1-architecture-workflow"></a>
+
+## wiremap-stage1-architecture-workflow
+
+Now: `outer-package-wiremap-stage1-adoptions`.
+
+- 2026-12-04 `wiremap-stage1-architecture-workflow`: `outer-package-wiremap-stage1-adoptions` over `custom-non-json-wiremap-dsl`, `in-core-filesystem-anchors`, `one-hop-or-anchor-only-checks`: "Implement all six gated Stage-1 Wiremap adoptions strictly outside @lionlang/core: symlink-safe repo/read and opt-in CLI anchor/Reflexion verifier, Markdown PR reports on lion diff, canonical lion fmt, recursive lion skill install plus lion-arch skill and Claude Code/Codex plugin packaging, offline artifacts with zero-server deflate-raw fragment sharing, and zero-movement diff plus clustered layout in @lionlang/ui ui/graph." (`wiremap-stage1.json`)
+
+<a id="wiremap-stage1"></a>
+
+### Wiremap Stage-1 architecture-as-code, PR diffs, skill packaging, and UI graph upgrades
+
+Recorded 2026-12-04 in `history/notes/wiremap-stage1.json`.
+
+**Context.** The wiremap deep research run (research/runs/wiremap/report.md) proved Lion's Datalog engine strictly subsumes Wiremap's 1-hop rules while exposing two host bugs (symlink escape in repo/read and 25 of 27 dropped runtime files in lion skill install) plus six high-leverage outer-package improvements across CLI anchor verification, Markdown PR diffs, canonical JSON formatting, skill/plugin packaging, offline #deflate-raw share links, and clustered zero-movement graph diffs.
+
+**Decision.** Implement all six gated Stage-1 Wiremap adoptions strictly outside @lionlang/core: symlink-safe repo/read and opt-in CLI anchor/Reflexion verifier, Markdown PR reports on lion diff, canonical lion fmt, recursive lion skill install plus lion-arch skill and Claude Code/Codex plugin packaging, offline artifacts with zero-server deflate-raw fragment sharing, and zero-movement diff plus clustered layout in @lionlang/ui ui/graph. Specifically: packages/history/src/repo.ts rejects symlink escapes with lstatSync and realpathSync segment checks, exact directory-entry case matching, and model-directory self-reference denial. lion anchor check verifies verbatim code-snippet anchors symlink-safely with git-root monorepo paths, credential scrubbing, and opt-in two-sided Reflexion divergence detection. lion diff supports deterministic Markdown PR change reports (--format markdown), git-ref base comparison (--git-base), anchor-churn separation, and derived-conclusion impact summaries. lion fmt canonically formats pure declarative Lion models with deterministic fact/rule sorting and supports separated model.json and evidence.json workflows. lion skill install recursively copies all runtime skill files (SKILL.md, scripts, assets, references), ships skills/lion-arch with conventions.md and team-owned invariant immutability, and packages .claude-plugin marketplace manifests. @lionlang/ui removes external Google Fonts from standalone HTML artifacts and adds zero-server deflate-raw base64url URL-fragment sharing (--link) with strict allowlist validation and a compact static graph viewer. @lionlang/ui ui/graph adds zero-movement union(base, head) diff scrubbing, rule-violation edge badges, nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization via specs/ui/graph-layout-kernel.lion.json.
+
+**Consequences.** Zero changes to @lionlang/core; closes two empirical host bugs (symlink escape in packages/history/src/repo.ts and dropped runtime files in lion skill install) and flips all 16 live capability probes in research/probes/capabilities/wiremap.json to true.
+
+**Alternatives considered.**
+
+- Adopt Wiremap's bespoke plaintext model.txt and evidence.txt DSL. Conflicts with Lion's core guarantee that every program is valid JSON.
+- Add filesystem anchor reading directly inside @lionlang/core. Conflicts with Lion's core guarantee that @lionlang/core evaluates entirely in memory.
+- Restrict architecture checking to 1-hop rules or 1-sided anchor checks without Reflexion. Breaks composability with Lion's transitive Datalog, graph/cycles, graph/dominators, assuming counterfactuals, and allows 0% recall on unmodeled rogue edges.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wiremap-stage1-architecture-workflow`: `outer-package-wiremap-stage1-adoptions`. "Implement all six gated Stage-1 Wiremap adoptions strictly outside @lionlang/core: symlink-safe repo/read and opt-in CLI anchor/Reflexion verifier, Markdown PR reports on lion diff, canonical lion fmt, recursive lion skill install plus lion-arch skill and Claude Code/Codex plugin packaging, offline artifacts with zero-server deflate-raw fragment sharing, and zero-movement diff plus clustered layout in @lionlang/ui ui/graph."
+- Holds when Lion is run: rule `repo-read-no-symlink-escape` holds. "packages/history/src/repo.ts rejects symlink escapes with lstatSync and realpathSync segment checks, exact directory-entry case matching, and model-directory self-reference denial."
+- Holds when Lion is run: `repo-read-symlink-safe` is `enforced`. "packages/history/src/repo.ts rejects symlink escapes with lstatSync and realpathSync segment checks, exact directory-entry case matching, and model-directory self-reference denial."
+- Holds when Lion is run: `cli-anchor-and-reflexion-check` is `supported`. "lion anchor check verifies verbatim code-snippet anchors symlink-safely with git-root monorepo paths, credential scrubbing, and opt-in two-sided Reflexion divergence detection."
+- Holds when Lion is run: `cli-diff-markdown-pr-report` is `supported`. "lion diff supports deterministic Markdown PR change reports (--format markdown), git-ref base comparison (--git-base), anchor-churn separation, and derived-conclusion impact summaries."
+- Holds when Lion is run: `cli-canonical-fmt` is `supported`. "lion fmt canonically formats pure declarative Lion models with deterministic fact/rule sorting and supports separated model.json and evidence.json workflows."
+- Holds when Lion is run: `cli-recursive-skills-and-plugin` is `supported`. "lion skill install recursively copies all runtime skill files (SKILL.md, scripts, assets, references), ships skills/lion-arch with conventions.md and team-owned invariant immutability, and packages .claude-plugin marketplace manifests."
+- Holds when Lion is run: `ui-offline-artifact-and-fragment-link` is `supported`. "@lionlang/ui removes external Google Fonts from standalone HTML artifacts and adds zero-server deflate-raw base64url URL-fragment sharing (--link) with strict allowlist validation and a compact static graph viewer."
+- Holds when Lion is run: `ui-graph-diff-and-clustered-layout` is `supported`. "@lionlang/ui ui/graph adds zero-movement union(base, head) diff scrubbing, rule-violation edge badges, nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization via specs/ui/graph-layout-kernel.lion.json."
+
 <a id="rex-integration-architecture"></a>
 
 ## rex-integration-architecture
@@ -12414,6 +12454,40 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage1.json`.
 - Holds when Lion is run: `multi-source-open-discovery-harvesters` is `supported`. "@lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json"
 - Holds when Lion is run: rule `ssrf-safe-fetcher-and-quarantined-reader-rule` holds. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
 - Holds when Lion is run: `ssrf-safe-fetcher-and-quarantined-reader` is `supported`. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
+
+<a id="structural-root-causes-architecture"></a>
+
+## structural-root-causes-architecture
+
+Now: `five-wave-structural-root-cause-architecture`.
+
+- 2026-12-04 `structural-root-causes-architecture`: `five-wave-structural-root-cause-architecture` over `point-symptom-patches`, `duplicated-inline-js-and-lint-ignores`: "Eliminate all five structural friction classes at the root strictly outside @lionlang/core: zero-inline-JS compiled static viewer sharing one verified share-contract kernel, universal GeometryScene collision/clearance verifier with kernel-proved nested group header bounds, pre-emit Spec IR static analysis plus TS-to-Spec lifting and --schema generation, decomposed CLI command registry retiring the 2450-LOC legacy exemption with automated CLI-to-docs parity, and immutable research source ledgers with read-only-by-default probes and package-scoped affected checks." (`structural-root-causes.json`)
+
+<a id="structural-root-causes"></a>
+
+### Eliminate five structural root-cause friction classes across specs, UI geometry, CLI registry, and research evidence
+
+Recorded 2026-12-04 in `history/notes/structural-root-causes.json`.
+
+**Context.** Implementing the Wiremap Stage-1 waves surfaced five structural classes of agent and human friction: hand-authoring low-level Spec IR without pre-emit mutability/dotted-literal checks or TS lifting, SVG label/badge overlaps bypassing @lionlang/ui verification, duplicated inline JS and allowlist contracts across CLI and UI, the 2450-LOC packages/cli/src/index.ts monolith without CLI-to-docs parity, and mutable-by-default research probe scripts overwriting committed baseline sources.
+
+**Decision.** Eliminate all five structural friction classes at the root strictly outside @lionlang/core: zero-inline-JS compiled static viewer sharing one verified share-contract kernel, universal GeometryScene collision/clearance verifier with kernel-proved nested group header bounds, pre-emit Spec IR static analysis plus TS-to-Spec lifting and --schema generation, decomposed CLI command registry retiring the 2450-LOC legacy exemption with automated CLI-to-docs parity, and immutable research source ledgers with read-only-by-default probes and package-scoped affected checks. Specifically: @lionlang/ui compiles the zero-server viewer from a typed Lion spec importing graph-layout-kernel, graph-layout-ops, and a single shared share-contract-kernel consumed by both CLI and UI, enforced by policy/invariants/no-inline-js-strings.json. @lionlang/ui exposes a universal GeometryScene collision and clearance verifier backed by kernel-proved nested group header bounds in graph-layout-kernel.lion.json. Lion's spec extractor validates const-reassignment, bare dotted-identifier literals, bare undefined/null strings, and theorem shapes pre-emit, and provides --schema JSON Schema generation and --lift TypeScript-to-Spec lifting. packages/cli/src/index.ts is decomposed below the 1000-LOC universal ceiling (retiring its 2450-LOC legacy exemption), and policy/invariants/cli-docs-parity.json enforces CLI subcommand parity against docs-model/pages/reference/cli.json. Research probe runners default to read-only stdout via research/probes/safe-runner.mjs, policy/invariants/immutable-research-sources.json blocks unguarded source overwrites, and bun run affected --check supports --changed-packages scoping.
+
+**Consequences.** Eliminates five recurring classes of friction across specs, SVG/UI rendering, cross-runtime share links, CLI maintenance, and research evidence hygiene with zero @lionlang/core changes and four new standalone modular policy invariants.
+
+**Alternatives considered.**
+
+- Apply point fixes for each friction instance (one doc table, one page test, one script flag). Leaves the underlying structural problem classes intact so every future spec, SVG widget, CLI subcommand, or research probe repeats the exact same failure modes.
+- Duplicate shared contracts and inline JS across CLI and UI specs while adding lint-ignore comments. Guarantees recurring schema drift and forces double maintenance on every layout or security fix.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `structural-root-causes-architecture`: `five-wave-structural-root-cause-architecture`. "Eliminate all five structural friction classes at the root strictly outside @lionlang/core: zero-inline-JS compiled static viewer sharing one verified share-contract kernel, universal GeometryScene collision/clearance verifier with kernel-proved nested group header bounds, pre-emit Spec IR static analysis plus TS-to-Spec lifting and --schema generation, decomposed CLI command registry retiring the 2450-LOC legacy exemption with automated CLI-to-docs parity, and immutable research source ledgers with read-only-by-default probes and package-scoped affected checks."
+- Holds when Lion is run: `single-source-compiled-static-viewer` is `enforced`. "@lionlang/ui compiles the zero-server viewer from a typed Lion spec importing graph-layout-kernel, graph-layout-ops, and a single shared share-contract-kernel consumed by both CLI and UI, enforced by policy/invariants/no-inline-js-strings.json."
+- Holds when Lion is run: `universal-geometry-scene-verifier` is `enforced`. "@lionlang/ui exposes a universal GeometryScene collision and clearance verifier backed by kernel-proved nested group header bounds in graph-layout-kernel.lion.json."
+- Holds when Lion is run: `spec-ir-static-checker-and-ts-lifter` is `supported`. "Lion's spec extractor validates const-reassignment, bare dotted-identifier literals, bare undefined/null strings, and theorem shapes pre-emit, and provides --schema JSON Schema generation and --lift TypeScript-to-Spec lifting."
+- Holds when Lion is run: `cli-registry-and-docs-parity` is `enforced`. "packages/cli/src/index.ts is decomposed below the 1000-LOC universal ceiling (retiring its 2450-LOC legacy exemption), and policy/invariants/cli-docs-parity.json enforces CLI subcommand parity against docs-model/pages/reference/cli.json."
+- Holds when Lion is run: `immutable-research-probes-and-scoped-affected` is `enforced`. "Research probe runners default to read-only stdout via research/probes/safe-runner.mjs, policy/invariants/immutable-research-sources.json blocks unguarded source overwrites, and bun run affected --check supports --changed-packages scoping."
 
 <a id="nonstop-research-stage2"></a>
 

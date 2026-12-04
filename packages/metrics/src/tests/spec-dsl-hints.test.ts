@@ -454,7 +454,7 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
       ).toBe(true);
       expect(
         schemaErrors.some((e) =>
-          e.includes('missing required theorem key "goal"')
+          e.includes('prove theorem requires a non-empty array "goal"')
         )
       ).toBe(true);
     },

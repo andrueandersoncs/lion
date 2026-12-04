@@ -18,6 +18,7 @@ import {
   type Picked,
   packageFolder,
   pick,
+  planCheckMutations,
   type Reached,
   type ReachMap,
   readWorkingTreeEntry,
@@ -597,10 +598,7 @@ const detectLiveMerge = ():
   const headCheck = spawnSync(
     "git",
     ["rev-parse", "--verify", "-q", "MERGE_HEAD"],
-    {
-      cwd: REPOSITORY,
-      encoding: "utf8",
-    }
+    { cwd: REPOSITORY, encoding: "utf8" }
   );
   if (headCheck.status !== 0) {
     return undefined;
@@ -610,13 +608,8 @@ const detectLiveMerge = ():
     cwd: REPOSITORY,
     encoding: "utf8",
   });
-  if (baseCheck.status !== 0) {
-    return undefined;
-  }
-  const mergeBase = baseCheck.stdout.trim();
-  return mergeHead.length > 0 && mergeBase.length > 0
-    ? { mergeBase, mergeHead }
-    : undefined;
+  const mergeBase = baseCheck.status === 0 ? baseCheck.stdout.trim() : "";
+  return mergeHead && mergeBase ? { mergeBase, mergeHead } : undefined;
 };
 
 /** Builds the 3-way merge changes + `MergeSpec` for an active merge commit. */
@@ -848,6 +841,23 @@ export const validateAffectedArgs = (
   return undefined;
 };
 
+const resolveScopedMutations = (
+  options: AffectedCliOptions
+): readonly Mutation[] => {
+  if (options.check && options.changedPackages) {
+    const baseRef =
+      options.against ?? (git("merge-base", "main", "HEAD")[0] || "HEAD");
+    return planCheckMutations(
+      MUTATIONS,
+      new Map(),
+      expandSpecTargets(changedSince(baseRef))
+    ).active;
+  }
+  return selectCheckMutations(options, MUTATIONS, () =>
+    changedSince(options.against ?? "HEAD")
+  );
+};
+
 /** Executes `bun run affected` with parsed CLI flags. */
 export const runAffectedCli = async (
   options: AffectedCliOptions
@@ -906,9 +916,7 @@ export const runAffectedCli = async (
   }
   const byFunctions = map.tests.some((t) => t.functions !== undefined);
   const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
-  const scopedMutations = selectCheckMutations(options, MUTATIONS, () =>
-    changedSince(options.against ?? "HEAD")
-  );
+  const scopedMutations = resolveScopedMutations(options);
   // Keep filterMutationsForCheckScope directly referenced for static probe traceability.
   const checked = filterMutationsForCheckScope(scopedMutations, undefined).map(
     (mutation) =>

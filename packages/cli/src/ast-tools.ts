@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join as joinPath, resolve as resolvePath } from "node:path";
 import {
@@ -836,12 +842,68 @@ export const lookupDoc = (
   return lines.join("\n").trim();
 };
 
+const SKIPPED_SKILL_DIRS = new Set(["evals", "node_modules"]);
+
+const collectRuntimeSkillFiles = (
+  baseDir: string,
+  relPrefix = ""
+): readonly string[] => {
+  const out: string[] = [];
+  for (const entry of readdirSync(baseDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (SKIPPED_SKILL_DIRS.has(entry.name)) {
+        continue;
+      }
+      const nextPrefix = relPrefix ? `${relPrefix}/${entry.name}` : entry.name;
+      out.push(
+        ...collectRuntimeSkillFiles(joinPath(baseDir, entry.name), nextPrefix)
+      );
+    } else if (entry.isFile()) {
+      out.push(relPrefix ? `${relPrefix}/${entry.name}` : entry.name);
+    }
+  }
+  return out.sort();
+};
+
+const copySkillTree = (
+  srcDir: string,
+  dstDir: string,
+  force: boolean
+): "installed" | "skipped-modified" | "up-to-date" => {
+  const relFiles = collectRuntimeSkillFiles(srcDir);
+  let anyWritten = false;
+  let anySkipped = false;
+  for (const rel of relFiles) {
+    const srcFile = joinPath(srcDir, rel);
+    const dstFile = joinPath(dstDir, rel);
+    const srcBuf = readFileSync(srcFile);
+    if (existsSync(dstFile)) {
+      const curBuf = readFileSync(dstFile);
+      if (curBuf.equals(srcBuf)) {
+        continue;
+      }
+      if (!force) {
+        anySkipped = true;
+        continue;
+      }
+    }
+    mkdirSync(dirname(dstFile), { recursive: true });
+    writeFileSync(dstFile, srcBuf);
+    anyWritten = true;
+  }
+  if (anySkipped && !anyWritten) {
+    return "skipped-modified";
+  }
+  return anyWritten ? "installed" : "up-to-date";
+};
+
 export const installSkills = (options: {
   readonly dir?: string | undefined;
   readonly force?: boolean | undefined;
   readonly repoRoot: string;
 }): readonly {
   readonly destination: string;
+  readonly files: number;
   readonly skill: string;
   readonly status: "installed" | "skipped-modified" | "up-to-date";
 }[] => {
@@ -852,34 +914,29 @@ export const installSkills = (options: {
         joinPath(homedir(), ".claude", "skills"),
         joinPath(homedir(), ".codex", "skills"),
       ].filter((d) => existsSync(dirname(d)));
-  const skills = ["lion-research", "lion-reasoning"];
+  const skills = ["lion-research", "lion-reasoning", "lion-arch"];
   const results: {
     readonly destination: string;
+    readonly files: number;
     readonly skill: string;
     readonly status: "installed" | "skipped-modified" | "up-to-date";
   }[] = [];
   for (const base of targets) {
     for (const skill of skills) {
-      const src = joinPath(options.repoRoot, "skills", skill, "SKILL.md");
-      if (!existsSync(src)) {
+      const srcDir = joinPath(options.repoRoot, "skills", skill);
+      const srcSkill = joinPath(srcDir, "SKILL.md");
+      if (!existsSync(srcSkill)) {
         continue;
       }
-      const srcText = readFileSync(src, "utf8");
-      const dst = joinPath(base, skill, "SKILL.md");
-      if (existsSync(dst)) {
-        const cur = readFileSync(dst, "utf8");
-        if (cur === srcText) {
-          results.push({ destination: dst, skill, status: "up-to-date" });
-          continue;
-        }
-        if (!options.force) {
-          results.push({ destination: dst, skill, status: "skipped-modified" });
-          continue;
-        }
-      }
-      mkdirSync(dirname(dst), { recursive: true });
-      writeFileSync(dst, srcText, "utf8");
-      results.push({ destination: dst, skill, status: "installed" });
+      const dstDir = joinPath(base, skill);
+      const files = collectRuntimeSkillFiles(srcDir).length;
+      const status = copySkillTree(srcDir, dstDir, Boolean(options.force));
+      results.push({
+        destination: joinPath(dstDir, "SKILL.md"),
+        files,
+        skill,
+        status,
+      });
     }
   }
   return results;

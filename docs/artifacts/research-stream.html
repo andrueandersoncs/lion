@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Streaming Fact Ingestion &amp; Margin Bounds (Lion)</title>
   <meta name="description" content="Ingest claims, dependency edges, and financial ranges into one Datalog database with live contradiction alerts, graph/dominators SPOF detection, and proof/bounds margin checks.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>/*
  * Default themeable stylesheet for `@lionlang/ui/dom`.
  *
@@ -1582,6 +1579,98 @@ button.lion-ui-list-row:hover {
   font-size: 0.75rem;
   color: var(--lion-ui-muted);
   border-top: 1px dashed var(--lion-ui-border);
+}
+.lion-ui-graph-group-box {
+  fill: rgba(148, 163, 184, 0.06);
+  stroke: var(--lion-ui-border-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+}
+.lion-ui-graph-group-region.is-depth-1 .lion-ui-graph-group-box {
+  fill: rgba(245, 158, 11, 0.05);
+}
+.lion-ui-graph-group-label {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  fill: var(--lion-ui-muted-strong);
+}
+.lion-ui-graph-scrubber {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.78rem;
+  background: var(--lion-ui-surface);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 8px;
+}
+.lion-ui-graph-scrubber-btn {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  cursor: pointer;
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border-strong);
+  border-radius: 6px;
+}
+.lion-ui-graph-scrubber-btn:hover {
+  border-color: var(--lion-ui-accent);
+}
+.lion-ui-graph-scrubber-range {
+  flex: 1 1 160px;
+  accent-color: var(--lion-ui-accent);
+  cursor: pointer;
+}
+.lion-ui-graph-scrubber-pct {
+  min-width: 2.8rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.74rem;
+  color: var(--lion-ui-muted-strong);
+  text-align: right;
+}
+.lion-ui-graph-diff-counts {
+  padding: 0.15rem 0.5rem;
+  font-family: var(--lion-ui-font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--lion-ui-fg);
+  background: var(--lion-ui-surface-elevated);
+  border: 1px solid var(--lion-ui-border);
+  border-radius: 999px;
+}
+.lion-ui-graph-node.is-diff-add .lion-ui-graph-rect {
+  stroke: var(--lion-ui-ok-border, #10b981);
+  stroke-width: 2.2;
+}
+.lion-ui-graph-node.is-diff-del .lion-ui-graph-rect {
+  stroke: var(--lion-ui-error-border, #f43f5e);
+  stroke-dasharray: 5 3;
+}
+.lion-ui-graph-node.is-diff-mod .lion-ui-graph-rect {
+  stroke: var(--lion-ui-accent, #f59e0b);
+  stroke-width: 2.2;
+}
+.lion-ui-graph-edge.is-diff-add {
+  color: var(--lion-ui-ok-border, #10b981);
+  stroke-width: 2.3;
+}
+.lion-ui-graph-edge.is-diff-del {
+  color: var(--lion-ui-error-border, #f43f5e);
+  stroke-dasharray: 5 3;
+}
+.lion-ui-graph-violation-pill {
+  fill: var(--lion-ui-error-border, #f43f5e);
+}
+.lion-ui-graph-violation-text {
+  font-family: var(--lion-ui-font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: #ffffff;
 }
 
 .lion-ui-table-title {

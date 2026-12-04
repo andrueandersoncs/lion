@@ -1,0 +1,76 @@
+#!/usr/bin/env sh
+# Version-pinned Lion CLI wrapper shim with optional SHA-256 verification and fail-closed offline guard.
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+VERSION_FILE="$REPO_ROOT/skills/lion-arch/lion-version.txt"
+
+if [ -n "${LION_VERSION:-}" ]; then
+  PINNED_VERSION="$LION_VERSION"
+elif [ -f "$VERSION_FILE" ]; then
+  PINNED_VERSION=$(tr -d ' \t\r\n' < "$VERSION_FILE")
+else
+  PINNED_VERSION="0.25.0"
+fi
+
+verify_sha256() {
+  target_file="$1"
+  expected="$2"
+  if [ -z "$expected" ]; then
+    return 0
+  fi
+  if command -v shasum >/dev/null 2>&1; then
+    actual=$(shasum -a 256 "$target_file" | awk '{print $1}')
+  elif command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$target_file" | awk '{print $1}')
+  else
+    echo "lion shim error: LION_SHA256 set, but neither shasum nor sha256sum is installed" >&2
+    exit 2
+  fi
+  if [ "$actual" != "$expected" ]; then
+    echo "lion shim error: SHA-256 mismatch for $target_file (expected $expected, got $actual)" >&2
+    exit 2
+  fi
+}
+
+# 1. Explicit override binary
+if [ -n "${LION_CLI:-}" ]; then
+  verify_sha256 "$LION_CLI" "${LION_SHA256:-}"
+  exec "$LION_CLI" "$@"
+fi
+
+# 2. Local monorepo build when running inside a Lion checkout
+LOCAL_BIN="$REPO_ROOT/packages/cli/dist/bin.mjs"
+if [ -f "$LOCAL_BIN" ]; then
+  verify_sha256 "$LOCAL_BIN" "${LION_SHA256:-}"
+  if command -v bun >/dev/null 2>&1; then
+    exec bun "$LOCAL_BIN" "$@"
+  fi
+  exec node "$LOCAL_BIN" "$@"
+fi
+
+# 3. Cached pinned version binary under XDG_CACHE_HOME
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/lion/$PINNED_VERSION"
+CACHED_BIN="$CACHE_DIR/bin.mjs"
+if [ -f "$CACHED_BIN" ]; then
+  verify_sha256 "$CACHED_BIN" "${LION_SHA256:-}"
+  if command -v bun >/dev/null 2>&1; then
+    exec bun "$CACHED_BIN" "$@"
+  fi
+  exec node "$CACHED_BIN" "$@"
+fi
+
+# 4. Fail-closed offline CI guard
+if [ "${LION_OFFLINE:-0}" = "1" ]; then
+  echo "lion shim error: LION_OFFLINE=1 and no cached @lionlang/cli@$PINNED_VERSION binary exists at $LOCAL_BIN or $CACHED_BIN" >&2
+  exit 2
+fi
+
+# 5. Version-pinned execution via bunx (preferred)
+if command -v bunx >/dev/null 2>&1; then
+  exec bunx "@lionlang/cli@$PINNED_VERSION" "$@"
+fi
+
+echo "lion shim error: bunx is required to fetch @lionlang/cli@$PINNED_VERSION (or set LION_CLI to an installed binary)" >&2
+exit 2

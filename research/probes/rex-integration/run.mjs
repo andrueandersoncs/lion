@@ -9,16 +9,12 @@
 //
 // Usage: node research/probes/rex-integration/run.mjs <source-id>
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
-const sourceId = process.argv[2] ?? "lion-host-rx-2026-12-04";
+const positionalArgs = process.argv.slice(2).filter((a) => !a.startsWith("-"));
+const sourceId = positionalArgs[0] ?? "lion-host-rx-2026-12-04";
 const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
   encoding: "utf8",
 }).trim();
@@ -199,7 +195,5 @@ const lines = [
     : `Live Rex Server audit unavailable: ${rexAudit.error ?? "not found"}.`,
 ];
 
-const outPath = join("research", "sources", `${sourceId}.txt`);
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(`Wrote ${outPath}`);
-console.log(lines.slice(-4).join("\n"));
+const outRel = `research/sources/${sourceId}.txt`;
+emitOrSnapshot(process.cwd(), outRel, `${lines.join("\n")}\n`);

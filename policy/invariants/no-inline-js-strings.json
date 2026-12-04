@@ -1,0 +1,38 @@
+[
+  "begin",
+  [
+    "relation",
+    "spec_inline_js_blob",
+    ["spec_path", "const_name", "lines"],
+    {
+      "certified": true,
+      "description": "Multi-line raw JavaScript code string literal embedded inside a Lion spec JSON constant instead of compiled from a typed spec module",
+      "key": ["spec_path", "const_name"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "inline-js-script-blob",
+      "extract raw inline JavaScript string in {subject} ({detail}) into a typed Lion spec module bundled at build time instead of embedding raw JS strings"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "inline-js-script-blob", "?spec", "?detail"],
+    ["spec_inline_js_blob", "?spec", "?name", "?lines"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "constant ",
+        "?name",
+        " embeds ",
+        ["number/toString", "?lines"],
+        " lines of raw inline JS"
+      ]
+    ]
+  ]
+]

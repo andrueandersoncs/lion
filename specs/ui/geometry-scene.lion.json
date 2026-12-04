@@ -1,0 +1,255 @@
+{
+  "module": "ui-geometry-scene",
+  "target": "packages/ui/src/geometry-scene.ts",
+  "tier": "compiled-module",
+  "description": "Universal geometric scene-graph IR and collision/clearance verifier for SVG and visual UI layouts (nodes, group regions, group headers, edge label pills, violation badges, and viewport bounds).",
+  "imports": [
+    {
+      "from": "./graph-layout-kernel.ts",
+      "fromSpec": "specs/ui/graph-layout-kernel.lion.json",
+      "names": ["GROUP_HEADER_HEIGHT", "boxInsideViewport", "boxesDisjoint"]
+    },
+    {
+      "from": "./graph-layout-ops.ts",
+      "fromSpec": "specs/ui/graph-layout-ops.lion.json",
+      "typeNames": ["DiffGraphEdge", "DiffGraphNode", "GroupRegionBox", "LayoutNodeBox"]
+    }
+  ],
+  "interfaces": {
+    "GeometryBox": "{\n  readonly h: number;\n  readonly id: string;\n  readonly kind: \"node\" | \"group-region\" | \"group-header\" | \"edge-label\" | \"badge\";\n  readonly label?: string | undefined;\n  readonly parent?: string | undefined;\n  readonly w: number;\n  readonly x: number;\n  readonly y: number;\n}",
+    "GeometryScene": "{\n  readonly badges: readonly GeometryBox[];\n  readonly edgeLabels: readonly GeometryBox[];\n  readonly groupHeaders: readonly GeometryBox[];\n  readonly groupRegions: readonly GeometryBox[];\n  readonly nodes: readonly GeometryBox[];\n  readonly viewportHeight: number;\n  readonly viewportWidth: number;\n}",
+    "GeometryViolation": "{\n  readonly a: string;\n  readonly b?: string | undefined;\n  readonly kind: \"node-overlap\" | \"text-overlap\" | \"badge-node-overlap\" | \"group-header-clearance\" | \"viewport-clip\";\n  readonly message: string;\n}",
+    "GeometryVerificationResult": "{\n  readonly ok: boolean;\n  readonly violations: readonly GeometryViolation[];\n}"
+  },
+  "functions": [
+    {
+      "name": "extractGraphGeometryScene",
+      "export": true,
+      "doc": "Extracts a complete labeled GeometryScene (node rects, group regions, group header text boxes, edge pills, violation badges, and viewport) from any laid-out graph.",
+      "params": [
+        ["nodes", "readonly DiffGraphNode[]"],
+        ["edges", "readonly DiffGraphEdge[]"],
+        ["layout", "{ readonly groupRegions?: readonly GroupRegionBox[] | undefined; readonly height: number; readonly positions: ReadonlyMap<string, LayoutNodeBox>; readonly width: number }"]
+      ],
+      "returns": "GeometryScene",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "nodeBoxes", ["as", ["array/make"], "GeometryBox[]"]],
+        [
+          "for-of",
+          "n",
+          "nodes",
+          [
+            "block",
+            ["define", "p", ["map/get", [".", "layout", "positions"], [".", "n", "id"]]],
+            ["if", ["value/undefined?", "p"], ["continue"]],
+            [
+              "array/push!",
+              "nodeBoxes",
+              {
+                "h": [".", "p", "h"],
+                "id": [".", "n", "id"],
+                "kind": ["quote", "node"],
+                "label": [".", "n", "label"],
+                "w": [".", "p", "w"],
+                "x": ["number/subtract", [".", "p", "x"], ["number/divide", [".", "p", "w"], 2]],
+                "y": ["number/subtract", [".", "p", "y"], ["number/divide", [".", "p", "h"], 2]]
+              }
+            ]
+          ]
+        ],
+        ["define", "groupRegions", ["as", ["array/make"], "GeometryBox[]"]],
+        ["define", "groupHeaders", ["as", ["array/make"], "GeometryBox[]"]],
+        [
+          "for-of",
+          "r",
+          ["??", [".", "layout", "groupRegions"], ["array/make"]],
+          [
+            "block",
+            [
+              "array/push!",
+              "groupRegions",
+              {
+                "h": [".", "r", "h"],
+                "id": [".", "r", "id"],
+                "kind": ["quote", "group-region"],
+                "label": [".", "r", "label"],
+                "parent": [".", "r", "parent"],
+                "w": [".", "r", "w"],
+                "x": [".", "r", "x"],
+                "y": [".", "r", "y"]
+              }
+            ],
+            [
+              "array/push!",
+              "groupHeaders",
+              {
+                "h": 16,
+                "id": ["template", ["quote", "header:"], [".", "r", "id"]],
+                "kind": ["quote", "group-header"],
+                "label": [".", "r", "label"],
+                "parent": [".", "r", "parent"],
+                "w": [".call", ["global", "Math"], "ceil", ["number/add", ["number/multiply", [".", [".", "r", "label"], "length"], 6.8], 8]],
+                "x": ["number/add", [".", "r", "x"], 10],
+                "y": ["number/add", [".", "r", "y"], 4]
+              }
+            ]
+          ]
+        ],
+        ["define", "edgeLabels", ["as", ["array/make"], "GeometryBox[]"]],
+        ["define", "badges", ["as", ["array/make"], "GeometryBox[]"]],
+        [
+          "for-of",
+          "e",
+          "edges",
+          [
+            "block",
+            ["define", "p1", ["map/get", [".", "layout", "positions"], [".", "e", "from"]]],
+            ["define", "p2", ["map/get", [".", "layout", "positions"], [".", "e", "to"]]],
+            ["if", ["or", ["value/undefined?", "p1"], ["value/undefined?", "p2"]], ["continue"]],
+            ["define", "isSkip", ["or", ["number/lessThanOrEqualTo", [".", "p2", "rank"], [".", "p1", "rank"]], ["number/greaterThan", [".call", ["global", "Math"], "abs", ["number/subtract", [".", "p2", "rank"], [".", "p1", "rank"]]], 1]]],
+            ["define", "lx", ["number/divide", ["number/add", [".", "p1", "x"], [".", "p2", "x"]], 2]],
+            ["define", "ly", ["cond", ["isSkip", ["number/subtract", [".call", ["global", "Math"], "min", ["number/subtract", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]], ["number/subtract", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]]], 34]], ["else", ["number/subtract", ["number/divide", ["number/add", [".", "p1", "y"], [".", "p2", "y"]], 2], 15]]]],
+            ["define", "eid", ["template", [".", "e", "from"], ["quote", "->"], [".", "e", "to"]]],
+            [
+              "if",
+              ["number/greaterThan", [".", [".", "e", "label"], "length"], 0],
+              [
+                "block",
+                ["define", "pw", [".call", ["global", "Math"], "ceil", ["number/add", ["number/multiply", [".", [".", "e", "label"], "length"], 6.5], 14]]],
+                ["array/push!", "edgeLabels", { "h": 18, "id": ["template", ["quote", "edge:"], "eid"], "kind": ["quote", "edge-label"], "label": [".", "e", "label"], "w": "pw", "x": ["number/subtract", "lx", ["number/divide", "pw", 2]], "y": ["number/subtract", "ly", 9] }]
+              ]
+            ],
+            [
+              "if",
+              ["=", [".", "e", "broken"], true],
+              ["array/push!", "badges", { "h": 16, "id": ["template", ["quote", "badge:"], "eid"], "kind": ["quote", "badge"], "label": ["quote", "! rule"], "w": 48, "x": ["number/subtract", "lx", 24], "y": ["number/add", "ly", 12] }]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "badges": "badges",
+            "edgeLabels": "edgeLabels",
+            "groupHeaders": "groupHeaders",
+            "groupRegions": "groupRegions",
+            "nodes": "nodeBoxes",
+            "viewportHeight": [".", "layout", "height"],
+            "viewportWidth": [".", "layout", "width"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "verifyGeometryScene",
+      "export": true,
+      "doc": "Universally verifies any GeometryScene against node overlaps, text/header/badge collisions, parent-group header clearance, and viewport containment.",
+      "params": [["scene", "GeometryScene"]],
+      "returns": "GeometryVerificationResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "violations", ["as", ["array/make"], "GeometryViolation[]"]],
+        ["define", "nodes", [".", "scene", "nodes"]],
+        ["let", "i", 0],
+        [
+          "while",
+          ["number/lessThan", "i", ["array/length", "nodes"]],
+          [
+            "block",
+            ["define", "a", ["index", "nodes", "i"]],
+            ["let", "j", ["number/add", "i", 1]],
+            [
+              "while",
+              ["number/lessThan", "j", ["array/length", "nodes"]],
+              [
+                "block",
+                ["define", "b", ["index", "nodes", "j"]],
+                ["if", ["and", ["not", ["value/undefined?", "a"]], ["not", ["value/undefined?", "b"]], ["not", ["boxesDisjoint", [".", "a", "x"], [".", "a", "y"], [".", "a", "w"], [".", "a", "h"], [".", "b", "x"], [".", "b", "y"], [".", "b", "w"], [".", "b", "h"]]]], ["array/push!", "violations", { "a": [".", "a", "id"], "b": [".", "b", "id"], "kind": ["quote", "node-overlap"], "message": ["template", ["quote", "Node `"], [".", "a", "id"], ["quote", "` overlaps node `"], [".", "b", "id"], ["quote", "`"]] }]],
+                ["set!", "j", ["number/add", "j", 1]]
+              ]
+            ],
+            ["set!", "i", ["number/add", "i", 1]]
+          ]
+        ],
+        ["define", "textBoxes", ["array/concat", [".", "scene", "groupHeaders"], [".", "scene", "badges"]]],
+        ["let", "ti", 0],
+        [
+          "while",
+          ["number/lessThan", "ti", ["array/length", "textBoxes"]],
+          [
+            "block",
+            ["define", "a", ["index", "textBoxes", "ti"]],
+            ["let", "tj", ["number/add", "ti", 1]],
+            [
+              "while",
+              ["number/lessThan", "tj", ["array/length", "textBoxes"]],
+              [
+                "block",
+                ["define", "b", ["index", "textBoxes", "tj"]],
+                ["if", ["and", ["not", ["value/undefined?", "a"]], ["not", ["value/undefined?", "b"]], ["not", ["boxesDisjoint", [".", "a", "x"], [".", "a", "y"], [".", "a", "w"], [".", "a", "h"], [".", "b", "x"], [".", "b", "y"], [".", "b", "w"], [".", "b", "h"]]]], ["array/push!", "violations", { "a": [".", "a", "id"], "b": [".", "b", "id"], "kind": ["quote", "text-overlap"], "message": ["template", ["quote", "Label/badge `"], [".", "a", "id"], ["quote", "` overlaps `"], [".", "b", "id"], ["quote", "`"]] }]],
+                ["set!", "tj", ["number/add", "tj", 1]]
+              ]
+            ],
+            ["set!", "ti", ["number/add", "ti", 1]]
+          ]
+        ],
+        [
+          "for-of",
+          "badge",
+          [".", "scene", "badges"],
+          [
+            "for-of",
+            "n",
+            "nodes",
+            [
+              "if",
+              ["not", ["boxesDisjoint", [".", "badge", "x"], [".", "badge", "y"], [".", "badge", "w"], [".", "badge", "h"], [".", "n", "x"], [".", "n", "y"], [".", "n", "w"], [".", "n", "h"]]],
+              ["array/push!", "violations", { "a": [".", "badge", "id"], "b": [".", "n", "id"], "kind": ["quote", "badge-node-overlap"], "message": ["template", ["quote", "Badge `"], [".", "badge", "id"], ["quote", "` clips node `"], [".", "n", "id"], ["quote", "`"]] }]
+            ]
+          ]
+        ],
+        ["define", "regMap", ["new", "Map<string, GeometryBox>"]],
+        ["for-of", "r", [".", "scene", "groupRegions"], ["map/set!", "regMap", [".", "r", "id"], "r"]],
+        [
+          "for-of",
+          "child",
+          [".", "scene", "groupRegions"],
+          [
+            "block",
+            ["define", "pid", [".", "child", "parent"]],
+            [
+              "if",
+              ["and", ["not", ["value/undefined?", "pid"]], ["not", ["=", "pid", ["quote", ""]]]],
+              [
+                "block",
+                ["define", "parent", ["map/get", "regMap", "pid"]],
+                [
+                  "if",
+                  ["and", ["not", ["value/undefined?", "parent"]], ["number/greaterThan", ["number/add", [".", "parent", "y"], "GROUP_HEADER_HEIGHT"], [".", "child", "y"]]],
+                  ["array/push!", "violations", { "a": [".", "parent", "id"], "b": [".", "child", "id"], "kind": ["quote", "group-header-clearance"], "message": ["template", ["quote", "Parent group `"], [".", "parent", "id"], ["quote", "` header band collides with child group `"], [".", "child", "id"], ["quote", "`"]] }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "vw", [".", "scene", "viewportWidth"]],
+        ["define", "vh", [".", "scene", "viewportHeight"]],
+        ["define", "bounded", ["array/concat", "nodes", [".", "scene", "groupRegions"], [".", "scene", "badges"]]],
+        [
+          "for-of",
+          "box",
+          "bounded",
+          [
+            "if",
+            ["not", ["boxInsideViewport", [".", "box", "x"], [".", "box", "y"], [".", "box", "w"], [".", "box", "h"], "vw", "vh"]],
+            ["array/push!", "violations", { "a": [".", "box", "id"], "kind": ["quote", "viewport-clip"], "message": ["template", ["quote", "Element `"], [".", "box", "id"], ["quote", "` extends outside viewport "], "vw", ["quote", "x"], "vh"] }]
+          ]
+        ],
+        ["return", { "ok": ["=", ["array/length", "violations"], 0], "violations": "violations" }]
+      ]
+    }
+  ]
+}
