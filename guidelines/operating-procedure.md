@@ -4,7 +4,7 @@
 
 Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
-> **IMPORTANT**: Every engineering session on Lion operates **DB-first** against the namespaced **Unified Lion Project Database** (`policy/project-db.json` + `policy/work-queue.json`), served via `bun run project:prime` and `bun run mcp:repo`. Never guess whether a file is spec-generated, governed by a standing rule, or locked by a peer agent when one Datalog query answers with kernel-checked provenance.
+> **IMPORTANT**: Every engineering session on Lion operates **DB-first** against the namespaced **Unified Lion Project Database** (`policy/project-db.json` + `policy/work-queue.json`), served via `bun run project:prime` and `bun run mcp:repo` (both default to the shared `<git-common-dir>/lion-project.sqlite` WAL across linked worktrees; pass `--ephemeral` for isolated in-memory runs). Never guess whether a file is spec-generated, governed by a standing rule, or locked by a peer agent when one Datalog query answers with kernel-checked provenance.
 
 ## 1. Canonical Namespaces & Judge Isolation
 
@@ -44,10 +44,11 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 ## 4. Parallel Multi-Agent Coordination & Merge Queue
 
 - **CALM partitioning (`policy/work-queue.json` & `bun run queue`)**: Monotonic task discoveries, observations, and friction events compose without coordination; only lease claiming, scope lock acquisition, and landing use `was`-fenced monotonic `epoch` invariants. All linked git worktrees automatically share one durable SQLite WAL at `<git-common-dir>/lion-project.sqlite` (`bun run queue enqueue|claim --next|renew|complete|release|clock|status|enqueue-merge`).
+- **Autonomous worker pool (`bun run worker` & `packages/metrics/src/worker-cli.ts`)**: Spawns `N` (`--concurrency 1..16`) isolated git branch worktrees looping `claimNextClaimableWork` → `project:prime` → headless agent (`--runner agy|claude|cmd`, defaulting to Antigravity CLI `agy` with `gemini-4-neon-medium`) with background `renewWorkLease` heartbeats, `work/friction_event` failure logging, `work/merge_item` enqueuing, and optional `--drain-merge-queue` atomic CAS landing.
 - **Worktree isolation & compute slots**: Parallel workers run in isolated git worktrees (or `forkSubagent` with isolated workspace roots), and heavy test/typecheck runs share host CPU via cross-worktree compute slots (`packages/metrics/src/compute-slots.ts`).
 - **Speculative merge queue (`bun run merge-queue` & `packages/metrics/src/merge-queue.ts`)**: Batches scope-disjoint `work/merge_item`s (or `--branches`) in isolated detached temporary git worktrees with TCP-AIMD adaptive windowing (`+1` green / `÷2` red, window 1 at queue depth 1), single-batch `regen`, binary bisection on batch failure, and atomic compare-and-swap `git update-ref` advancement.
 
 ## 5. Procedure Evals & GEPA Hill-Climbing
 
-- Run `bun run proc-eval [--gepa-step --shared]` (or `--agents --compare-baseline --budget 10` with optional `$LION_HELD_OUT/proc-eval-tasks.json`) to measure pass rate, magnitude-normalized turns/tokens/USD, **Agent Friction Index (AFI)**, **Human Friction Index (HFI)** (automated checklist derived from human-caught lessons in `policy/friction/`), `query_before_act_rate`, `early_assumption_catch_ratio`, and parallel conflict rate.
+- Run `bun run proc-eval [--gepa-step --shared]` (or `--agents --runner agy --model gemini-4-neon-medium --compare-baseline --gepa-step --shared` with optional `$LION_HELD_OUT/proc-eval-tasks.json`) to run headless agents in isolated detached worktrees with deterministic per-task executable graders (`gradeCmd`) and `stream-json` telemetry measuring pass rate, magnitude-normalized turns/tokens/USD, **Agent Friction Index (AFI)**, **Human Friction Index (HFI)** (automated checklist derived from human-caught lessons in `policy/friction/` plus generated-TS hand-edit checks), `query_before_act_rate`, `early_assumption_catch_ratio`, and parallel conflict rate.
 - Statistical comparisons use `harness-stats.ts` (paired sign-flip permutation, hierarchical cluster bootstrap, Holm-Bonferroni, TOST) and `failure-analysis.ts`, with GEPA-style Pareto reflective prompt/procedure evolution (`packages/metrics/src/gepa-procedure.ts`) gated against the pinned judge.

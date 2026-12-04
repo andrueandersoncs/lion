@@ -13,6 +13,7 @@
 - `merge-queue.ts` (`speculative-merge-queue-conductor` added)
 - `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees (`merge-queue-cli` added)
 - `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) (`queue-cli` added)
+- `bun run worker` (`worker-pool-cli` added)
 
 ### Changed
 
@@ -73,6 +74,8 @@
 - We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export. (`jaz-harness-stage1`: `declarative-jaz-stage1-agent-harness` over `core-llm-invoke-special-form`, `inprocess-python-repl-and-nested-prev-history`)
 - Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)` (`live-queue-and-merge-queue-clis`: `spec-extracted-queue-and-merge-queue-clis` over `handwritten-metrics-cli-files`, `library-only-queues`)
 - `resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees (`shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`)
+- author `specs/metrics/agent-runner.lion.json` (`agy` default binary resolution, `stream-json` NDJSON telemetry parser, pluggable `--runner agy|claude|cmd`, proved concurrency/heartbeat clamping) and `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`) (`agy-default-runner-and-parallel-worker-pool`: `spec-extracted-agy-default-runner-and-worker-pool` over `claude-only-runner`, `handwritten-worker-scripts`)
+- default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json` (`shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`)
 
 ### Rules
 
@@ -112,6 +115,10 @@
 - `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap (rule `merge-queue-cli-isolated-worktrees-and-cas-ref`)
 - `bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned (rule `proc-eval-agents-and-gepa-cli`)
 - `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation (rule `queue-cli-shared-wal-and-strict-flags`)
+- update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines (rule `docs-document-worker-and-shared-wal-defaults`)
+- default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out (rule `mcp-repo-and-prime-default-to-shared-wal`)
+- upgrade `bun run proc-eval --agents` to use `agy` as default runner (`--runner agy|claude|cmd`, default model `gemini-4-neon-medium`), parse real `stream-json` tool timelines and token usage, execute deterministic per-task `gradeCmd` + generated-TS hand-edit HFI checks inside each detached worktree (rule `proc-eval-uses-agy-and-executable-graders`)
+- `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`) to run N parallel isolated branch worktrees with background lease heartbeats, `work/friction_event` logging, and optional `--drain-merge-queue` atomic CAS landing (rule `worker-pool-parallel-worktrees-and-heartbeats`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

@@ -721,6 +721,10 @@
       "target": "packages/metrics/src/affected-root-scope.ts"
     },
     {
+      "spec": "specs/metrics/agent-runner.lion.json",
+      "target": "packages/metrics/src/agent-runner.ts"
+    },
+    {
       "spec": "specs/metrics/bayesian-posterior.lion.json",
       "target": "packages/metrics/src/bayesian-posterior.ts"
     },
@@ -937,8 +941,16 @@
       "target": "packages/metrics/src/work-queue.ts"
     },
     {
+      "spec": "specs/metrics/worker-cli.lion.json",
+      "target": "packages/metrics/src/worker-cli.ts"
+    },
+    {
       "spec": "specs/metrics/workloads.lion.json",
       "target": "packages/metrics/src/workloads.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-entry.lion.json",
+      "target": "packages/metrics/worker.ts"
     },
     {
       "spec": "specs/repl/editor-document.lion.json",
@@ -1298,6 +1310,7 @@
     "packages/metrics/release.ts",
     "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-root-scope.ts",
+    "packages/metrics/src/agent-runner.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
@@ -1352,7 +1365,9 @@
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/work-queue.ts",
+    "packages/metrics/src/worker-cli.ts",
     "packages/metrics/src/workloads.ts",
+    "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
     "packages/repl/src/editor/editor.worker.ts",
     "packages/repl/src/editor/environment.ts",

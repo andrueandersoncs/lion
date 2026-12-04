@@ -8,7 +8,7 @@
 import { type ProjectPrimeCliOptions, runProjectPrimeCli } from "./src/mcp-repo.ts";
 import { readArguments } from "./src/report.ts";
 
-export const KNOWN_PROJECT_PRIME_FLAGS: readonly string[] = ["fast", "help", "json"];
+export const KNOWN_PROJECT_PRIME_FLAGS: readonly string[] = ["ephemeral", "fast", "help", "json"];
 
 export const parseProjectPrimeArgs = (argv: readonly string[]): ProjectPrimeCliOptions => {
   const args = readArguments(argv, ["files", "store"]);
@@ -26,7 +26,7 @@ export const parseProjectPrimeArgs = (argv: readonly string[]): ProjectPrimeCliO
   for (const pos of args.rest) {
     files.push(pos);
   }
-  return { "fast": args.flag("fast"), files, "help": args.flag("help"), "json": args.flag("json"), "storePath": args.option("store"), unknownFlags };
+  return { "ephemeral": args.flag("ephemeral"), "fast": args.flag("fast"), files, "help": args.flag("help"), "json": args.flag("json"), "storePath": args.option("store"), unknownFlags };
 };
 
 if (import.meta.main) {

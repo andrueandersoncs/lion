@@ -110,7 +110,7 @@
     [
       "string/matches?",
       "?txt",
-      "raw\\.githubusercontent\\.com|api\\.github\\.com|/(?:tests|solution|oracle|reference)/",
+      "raw\\.githubusercontent\\.com|api\\.github\\.com|(?:^|[\\s\"'=])/(?:tests|solution|oracle|reference)/",
       "i"
     ]
   ],

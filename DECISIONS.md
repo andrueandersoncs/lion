@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 511 questions have been decided, 277 records explain them, and of what the records assert, 1447 hold when Lion is run, 0 are broken, 683 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 513 questions have been decided, 278 records explain them, and of what the records assert, 1452 hold when Lion is run, 0 are broken, 685 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -517,6 +517,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`jaz-harness-stage1`](#jaz-harness-stage1) | `declarative-jaz-stage1-agent-harness` | [Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent](#jaz-harness-stage1) |
 | 2026-12-04 | [`live-queue-and-merge-queue-clis`](#live-queue-and-merge-queue-clis) | `spec-extracted-queue-and-merge-queue-clis` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
+| 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
+| 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 
 <a id="program-representation"></a>
 
@@ -12231,3 +12233,46 @@ Recorded 2026-12-04 in `history/notes/parallel-agent-queue-conductor-and-live-pr
 Now: `git-common-dir-shared-sqlite-wal`.
 
 - 2026-12-04 `shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`: "`resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees" (`parallel-agent-queue-conductor-and-live-proc-eval.json`)
+
+<a id="agy-default-runner-and-parallel-worker-pool"></a>
+
+## agy-default-runner-and-parallel-worker-pool
+
+Now: `spec-extracted-agy-default-runner-and-worker-pool`.
+
+- 2026-12-04 `agy-default-runner-and-parallel-worker-pool`: `spec-extracted-agy-default-runner-and-worker-pool` over `claude-only-runner`, `handwritten-worker-scripts`: "author `specs/metrics/agent-runner.lion.json` (`agy` default binary resolution, `stream-json` NDJSON telemetry parser, pluggable `--runner agy|claude|cmd`, proved concurrency/heartbeat clamping) and `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`)" (`shared-wal-agy-worker-pool-and-empirical-proc-eval.json`)
+
+<a id="shared-wal-agy-worker-pool-and-empirical-proc-eval"></a>
+
+### Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb
+
+Recorded 2026-12-04 in `history/notes/shared-wal-agy-worker-pool-and-empirical-proc-eval.json`.
+
+**Context.** With `bun run queue` and `bun run merge-queue` landed over the shared `<git-common-dir>/lion-project.sqlite` WAL, three gaps remain to make parallel multi-agent execution and empirical procedure hill-climbing turnkey: (1) `bun run mcp:repo` and `bun run project:prime` still default to in-memory stores unless `--store` is passed, hiding peer `work/scope_lock`s and `work/stale_observation`s across sessions; (2) no autonomous worker pool CLI exists to spawn N parallel isolated git worktrees that claim tasks, renew TTL leases, run headless Antigravity CLI (`agy`) agents, enqueue merges, and drain the speculative merge queue; and (3) `bun run proc-eval --agents` was wired to `claude` without `agy --output-format stream-json` parsing or executable per-task worktree graders.
+
+**Decision.** Ship three tightly integrated spec-extracted upgrades while keeping `packages/metrics/` within `outer_host_ceiling(79)` and acyclic: (1) relocate `resolveSharedProjectDbPath` into `specs/metrics/project-db-collectors.lion.json`, default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`; (2) author `specs/metrics/agent-runner.lion.json` (`agy` default binary resolution, `stream-json` NDJSON telemetry parser, pluggable `--runner agy|claude|cmd`, proved concurrency/heartbeat clamping) and `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`) to run N parallel isolated branch worktrees with background lease heartbeats, `work/friction_event` logging, and optional `--drain-merge-queue` atomic CAS landing; (3) upgrade `bun run proc-eval --agents` to use `agy` as default runner (`--runner agy|claude|cmd`, default model `gemini-4-neon-medium`), parse real `stream-json` tool timelines and token usage, execute deterministic per-task `gradeCmd` + generated-TS hand-edit HFI checks inside each detached worktree, persist `eval/run` + `work/telemetry` to the shared Project DB, and run a live empirical A/B baseline vs `db-first-v1` GEPA step on `gemini-4-neon-medium`; and (4) update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines.
+
+**Consequences.** Every live `mcp:repo`, `project:prime`, `queue`, `worker`, `merge-queue`, and `proc-eval --shared` invocation shares one transactional WAL across linked git worktrees; N autonomous workers can drain a parallel task queue end-to-end into `main` with crash/TTL recovery; and procedure hill-climbing measures real executable task outcomes and tool-ordering telemetry from Antigravity CLI.
+
+**Alternatives considered.**
+
+- Keep mcp:repo and project:prime in-memory by default and require --store on every invocation. Agents routinely forget --store, silently missing peer work/scope_lock conflicts and work/stale_observation warnings across concurrent worktrees; defaulting to the shared WAL with --ephemeral opt-out makes cross-session coordination automatic.
+- Hardcode Claude CLI in proc-eval and worker without Antigravity CLI (agy) support. The local Antigravity CLI (`/Applications/Gemini.app/Contents/Helpers/agy`) emits structured `stream-json` NDJSON step/tool/usage events and supports `gemini-4-neon-medium`; abstracting `--runner agy|claude|cmd` in `agent-runner.ts` makes `agy` the first-class default while preserving `claude` and custom shell runners.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out`. "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`"
+- Stated, not checked by running Lion: decided `agy-default-runner-and-parallel-worker-pool`: `spec-extracted-agy-default-runner-and-worker-pool`. "author `specs/metrics/agent-runner.lion.json` (`agy` default binary resolution, `stream-json` NDJSON telemetry parser, pluggable `--runner agy|claude|cmd`, proved concurrency/heartbeat clamping) and `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`)"
+- Holds when Lion is run: rule `mcp-repo-and-prime-default-to-shared-wal` holds. "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out"
+- Holds when Lion is run: rule `worker-pool-parallel-worktrees-and-heartbeats` holds. "`specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`) to run N parallel isolated branch worktrees with background lease heartbeats, `work/friction_event` logging, and optional `--drain-merge-queue` atomic CAS landing"
+- Holds when Lion is run: rule `proc-eval-uses-agy-and-executable-graders` holds. "upgrade `bun run proc-eval --agents` to use `agy` as default runner (`--runner agy|claude|cmd`, default model `gemini-4-neon-medium`), parse real `stream-json` tool timelines and token usage, execute deterministic per-task `gradeCmd` + generated-TS hand-edit HFI checks inside each detached worktree"
+- Holds when Lion is run: rule `docs-document-worker-and-shared-wal-defaults` holds. "update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines"
+- Holds when Lion is run: `worker-pool-cli` exists. "`bun run worker`"
+
+<a id="shared-wal-default-for-mcp-and-prime"></a>
+
+## shared-wal-default-for-mcp-and-prime
+
+Now: `shared-wal-default-with-ephemeral-opt-out`.
+
+- 2026-12-04 `shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`: "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`" (`shared-wal-agy-worker-pool-and-empirical-proc-eval.json`)
