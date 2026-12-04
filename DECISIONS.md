@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 531 questions have been decided, 295 records explain them, and of what the records assert, 1576 hold when Lion is run, 0 are broken, 703 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 532 questions have been decided, 296 records explain them, and of what the records assert, 1581 hold when Lion is run, 0 are broken, 704 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -537,6 +537,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`quality-stage5-zero-cycles-and-tooling-dedup`](#quality-stage5-zero-cycles-and-tooling-dedup) | `zero-cyclic-files-and-tight-ts-dedup` | [Stage 5 quality improvements: 100% acyclic monorepo (3 -> 0 cyclic files) and handwritten TS clone elimination (16 -> <=8)](#quality-stage5-zero-cycles-and-tooling-dedup) |
 | 2026-12-04 | [`quality-stage6-conceptual-unification`](#quality-stage6-conceptual-unification) | `canonical-error-constructors-and-duplicate-export-removal` | [Stage 6 quality improvements: conceptual duplicate spec consolidation and canonical core error-constructor unification](#quality-stage6-conceptual-unification) |
 | 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
+| 2026-12-04 | [`quality-stage7-cohesion-and-metrics-extraction`](#quality-stage7-cohesion-and-metrics-extraction) | `structural-cohesion-and-metrics-spec-wave` | [Stage 7: Structural constant/class assembly edges in functional-module-cohesion, pure @lionlang/metrics spec-extraction wave, and unextracted-surface policy ratchet](#quality-stage7-cohesion-and-metrics-extraction) |
 
 <a id="program-representation"></a>
 
@@ -12923,3 +12924,37 @@ Recorded 2026-12-04 in `history/notes/lion-arch-dogfood.json`.
 - Holds when Lion is run: `cli-arch-model-static-graph-projection` is `supported`. "Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link"
 - Holds when Lion is run: rule `ci-living-arch-self-check-rule` holds. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
 - Holds when Lion is run: `ci-living-arch-self-check` is `enforced`. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
+
+<a id="quality-stage7-cohesion-and-metrics-extraction"></a>
+
+## quality-stage7-cohesion-and-metrics-extraction
+
+Now: `structural-cohesion-and-metrics-spec-wave`.
+
+- 2026-12-04 `quality-stage7-cohesion-and-metrics-extraction`: `structural-cohesion-and-metrics-spec-wave` over `synthetic-cohesion-edges-only`, `unratcheted-metrics-host-surface`: "Execute Option 2 and Option 1 together in one verified wave" (`quality-stage7-cohesion-and-metrics-extraction.json`)
+
+<a id="quality-stage7-cohesion-and-metrics-extraction"></a>
+
+### Stage 7: Structural constant/class assembly edges in functional-module-cohesion, pure @lionlang/metrics spec-extraction wave, and unextracted-surface policy ratchet
+
+Recorded 2026-12-04 in `history/notes/quality-stage7-cohesion-and-metrics-extraction.json`.
+
+**Context.** After landing Stages 1-6 into main (Unified Pareto Health 86.59%, 23/23 zero-solver proof/valid?=true obligations, 0 cyclic imports, 0 cross-spec AST clones), two structural blind spots remained in the 6-cell quality scorecard: (1) functional-module-cohesion (88.30%) ignored constant-initializer references and class-member call hubs in specs/metrics/quality-analysis.lion.json, causing module-assembly specs (mod-number, mod-db, mod-proof, bf-array, eval-sandbox, and all modular policy extensions) to be mis-scored as disconnected components; and (2) @lionlang/metrics still had 79 handwritten host/AST files (27,552 LOC) with package_generated_floor pinned at 25 and no unextracted-surface-rate ceiling in policy/invariants/quality-ratchet.json.
+
+**Decision.** Execute Option 2 and Option 1 together in one verified wave: (1) add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline) with property-based tests in packages/metrics/src/tests/quality.test.ts; (2) extract 10 non-bootstrap @lionlang/metrics modules (timeout, vocabulary, doc-programs, generated-paths, checkout, loop-diff, telemetry, variants, message-rules, grid) into canonical specs/metrics/*.lion.json files; and (3) tighten policy/invariants/outer-host-boundary.json (metrics host ceiling <= 69, generated floor >= 111, host LOC ceiling <= 26800) and add quality_unextracted_surface_bps (ratcheted ceiling <= 3200 bps = 32.00%) to specs/metrics/policy-quality-ratchet.lion.json and policy/invariants/quality-ratchet.json.
+
+**Consequences.** functional-module-cohesion rises cleanly from 88.30% to >93% without gaming unrelated utility specs; @lionlang/metrics drops from 79 to 69 handwritten host files (101 -> 111 generated specs); unextracted-surface-rate drops below 32% and is permanently ratcheted by bun run policy alongside outer-host-boundary ceilings; and all 23/23 formal proof/valid?=true obligations hold.
+
+**Alternatives considered.**
+
+- Add synthetic edges between all exported functions in a spec. Masks genuinely mixed utility bags and defeats functional-module-cohesion; only real structural assembly hubs (constants and classes) belong in the call graph.
+- Extract bootstrap files (code.ts, sources.ts, git-env.ts, lion.ts) without dynamic decoupling. Violates extract-cli-bootstrap-hazard and risks breaking Stage-0 self-hosting recovery.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage7-cohesion-and-metrics-extraction`: `structural-cohesion-and-metrics-spec-wave`. "Execute Option 2 and Option 1 together in one verified wave"
+- Holds when Lion is run: rule `stage7-cohesion-assembly-edges-live` holds. "add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline)"
+- Holds when Lion is run: `stage7-cohesion-assembly-edges` is `enforced`. "add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline)"
+- Holds when Lion is run: `stage7-cohesion-property-tests` is `enforced`. "with property-based tests in packages/metrics/src/tests/quality.test.ts"
+- Holds when Lion is run: `stage7-metrics-extraction-wave` is `enforced`. "extract 10 non-bootstrap @lionlang/metrics modules (timeout, vocabulary, doc-programs, generated-paths, checkout, loop-diff, telemetry, variants, message-rules, grid) into canonical specs/metrics/*.lion.json files"
+- Holds when Lion is run: `stage7-ratchets-tightened` is `enforced`. "tighten policy/invariants/outer-host-boundary.json (metrics host ceiling <= 69, generated floor >= 111, host LOC ceiling <= 26800) and add quality_unextracted_surface_bps (ratcheted ceiling <= 3200 bps = 32.00%) to specs/metrics/policy-quality-ratchet.lion.json and policy/invariants/quality-ratchet.json"

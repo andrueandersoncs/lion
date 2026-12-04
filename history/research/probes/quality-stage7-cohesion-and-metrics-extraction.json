@@ -1,0 +1,95 @@
+[
+  {
+    "area": "metrics",
+    "case": "stage7-cohesion-assembly-edges",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/quality-analysis.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "classUsers"],
+            ["string/includes", "src", "classes"],
+            ["string/includes", "src", "c[\"value\"]"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage7-cohesion-property-tests",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/tests/quality.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "constant-assembly"],
+            ["string/includes", "src", "class-hub"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage7-metrics-extraction-wave",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/metrics"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specs", "specs/metrics/timeout.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/vocabulary.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/doc-programs.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/generated-paths.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/checkout.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/loop-diff.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/telemetry.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/variants.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/message-rules.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/grid.lion.json"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage7-ratchets-tightened",
+    "program": [
+      "begin",
+      ["define", "qr", ["repo/read", "policy/invariants/quality-ratchet.json"]],
+      ["define", "qrSpec", ["repo/read", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "ohb", ["repo/read", "policy/invariants/outer-host-boundary.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "qr", "quality-unextracted-surface-ceiling"],
+            ["string/includes", "qrSpec", "UNEXTRACTED_SURFACE_BPS_CEILING"],
+            ["string/includes", "ohb", "[\"package_host_ceiling\", \"metrics\", 69]"],
+            ["string/includes", "ohb", "[\"package_generated_floor\", \"metrics\", 111]"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

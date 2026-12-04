@@ -1,0 +1,414 @@
+{
+  "description": "Extracts distinct error message literals and language vocabulary counts from @lionlang/core.",
+  "functions": [
+    {
+      "body": [
+        "number/greaterThanOrEqualTo",
+        [
+          ".",
+          [
+            ".call",
+            [
+              ".call",
+              "text",
+              "trim"
+            ],
+            "split",
+            "WHITESPACE"
+          ],
+          "length"
+        ],
+        "MESSAGE_WORDS"
+      ],
+      "export": false,
+      "name": "isMessage",
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "isStringLiteral",
+              "node"
+            ],
+            [
+              "isNoSubstitutionTemplateLiteral",
+              "node"
+            ]
+          ],
+          [
+            "return",
+            [
+              ".",
+              "node",
+              "text"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "isTemplateExpression",
+                "node"
+              ],
+              [
+                ".call",
+                [
+                  "array/make",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "node",
+                      "head"
+                    ],
+                    "text"
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "node",
+                        "templateSpans"
+                      ],
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "span"
+                        ],
+                        [
+                          ".",
+                          [
+                            ".",
+                            "span",
+                            "literal"
+                          ],
+                          "text"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "join",
+                [
+                  "quote",
+                  "…"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "literalText",
+      "params": [
+        [
+          "node",
+          "Node"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "text",
+          [
+            "literalText",
+            "node"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "text",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "isMessage",
+              "text"
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "found",
+              "add",
+              "text"
+            ]
+          ]
+        ],
+        [
+          "stmt",
+          [
+            "forEachChild",
+            "node",
+            [
+              "lambda",
+              [
+                "child"
+              ],
+              [
+                "collect",
+                "child",
+                "found"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "collect",
+      "params": [
+        [
+          "node",
+          "Node"
+        ],
+        [
+          "found",
+          "Set<string>"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "found",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "source",
+          "sources",
+          [
+            "stmt",
+            [
+              "collect",
+              [
+                "createSourceFile",
+                [
+                  ".",
+                  "source",
+                  "path"
+                ],
+                [
+                  ".",
+                  "source",
+                  "text"
+                ],
+                [
+                  ".",
+                  "ScriptTarget",
+                  "Latest"
+                ],
+                true
+              ],
+              "found"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              "array/make",
+              [
+                "spread",
+                "found"
+              ]
+            ],
+            "sort"
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "messagesIn",
+      "params": [
+        [
+          "sources",
+          "readonly Source[]"
+        ]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": {
+        "errors": [
+          ".",
+          [
+            ".",
+            "lion",
+            "errors"
+          ],
+          "length"
+        ],
+        "forms": [
+          "?.",
+          [
+            ".",
+            "lion",
+            "forms"
+          ],
+          "length"
+        ],
+        "functions": [
+          ".",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "values",
+              [
+                ".",
+                "lion",
+                "stdlib"
+              ]
+            ],
+            "filter",
+            [
+              "lambda",
+              [
+                "value"
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                [
+                  "quote",
+                  "function"
+                ]
+              ]
+            ]
+          ],
+          "length"
+        ],
+        "messages": [
+          ".",
+          [
+            "messagesIn",
+            "sources"
+          ],
+          "length"
+        ]
+      },
+      "export": true,
+      "name": "vocabularyOf",
+      "params": [
+        [
+          "lion",
+          "Lion"
+        ],
+        [
+          "sources",
+          "readonly Source[]"
+        ]
+      ],
+      "returns": "Vocabulary",
+      "runtimeOnly": true
+    }
+  ],
+  "module": "metrics-vocabulary",
+  "target": "packages/metrics/src/vocabulary.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "forEachChild",
+        "isNoSubstitutionTemplateLiteral",
+        "isStringLiteral",
+        "isTemplateExpression",
+        "ScriptTarget"
+      ],
+      "typeNames": [
+        "Node"
+      ]
+    },
+    {
+      "from": "./lion.ts",
+      "typeNames": [
+        "Lion"
+      ]
+    },
+    {
+      "from": "./sources.ts",
+      "typeNames": [
+        "Source"
+      ]
+    }
+  ],
+  "interfaces": {
+    "Vocabulary": "{\n  /** Error classes the evaluator exports. */\n  readonly errors: number;\n  /** Special forms; undefined for a version that does not list them. */\n  readonly forms: number | undefined;\n  /** Functions of the standard library. */\n  readonly functions: number;\n  /**\n   * Distinct messages the evaluator can answer a program with instead of a\n   * value. Nearly every one states a rule the program broke, so the count\n   * follows how many rules there are to break.\n   */\n  readonly messages: number;\n}"
+  },
+  "constants": [
+    {
+      "export": false,
+      "name": "MESSAGE_WORDS",
+      "runtimeOnly": true,
+      "value": 4
+    },
+    {
+      "export": false,
+      "name": "WHITESPACE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\s+",
+        ""
+      ]
+    }
+  ]
+}
