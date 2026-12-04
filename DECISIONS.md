@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 494 questions have been decided, 262 records explain them, and of what the records assert, 1353 hold when Lion is run, 0 are broken, 666 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 495 questions have been decided, 263 records explain them, and of what the records assert, 1355 hold when Lion is run, 0 are broken, 667 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -500,6 +500,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`object-key-guard-and-binding-hints-design`](#object-key-guard-and-binding-hints-design) | `unified-string-key-guard-and-named-binding-hints` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
 | 2026-12-03 | [`spec-enum-validation-design`](#spec-enum-validation-design) | `table-driven-spec-enum-validation-and-fail-closed-emitters` | [Fail-closed spec enum validation and string-key guards with binding hints](#spec-enum-and-object-key-guards) |
 | 2026-12-03 | [`root-merge-main-spec-extract-and-reach-extraction`](#root-merge-main-spec-extract-and-reach-extraction) | `merge-main-auto-extract-and-lion-extracted-reach-targeting` | [Automatic pre-commit spec re-extraction in merge-main and Lion spec extraction of reach.ts targeting](#root-merge-main-spec-extract-and-reach-extraction) |
+| 2026-12-03 | [`extract-core-bootstrap-presync-design`](#extract-core-bootstrap-presync-design) | `stage0-core-bootstrap-presync-and-zero-core-policy-guard` | [Stage-0 core bootstrap pre-sync, unified load recovery, and zero-core policy guard](#extract-core-bootstrap-presync) |
 
 <a id="program-representation"></a>
 
@@ -11669,3 +11670,34 @@ Recorded 2026-12-03 in `history/notes/root-merge-main-spec-extract-and-reach-ext
 - Holds when Lion is run: rule `merge-main-spec-extract-and-reach-ceiling-retirement` holds. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `merge-main-auto-extracts-merged-specs-before-build-and-history` is `supported`. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `reach-targeting-extracted-and-ceiling-retired` is `supported`. "add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS"
+
+<a id="extract-core-bootstrap-presync-design"></a>
+
+## extract-core-bootstrap-presync-design
+
+Now: `stage0-core-bootstrap-presync-and-zero-core-policy-guard`.
+
+- 2026-12-03 `extract-core-bootstrap-presync-design`: `stage0-core-bootstrap-presync-and-zero-core-policy-guard` over `metrics-only-bootstrap-presync`, `relative-only-bootstrap-closure-audit`: "classify all specs targeting packages/core/ or packages/metrics/ as bootstrap targets, wrap both Stage-1 module loading and core Lion loading inside the read-only-safe Stage-0 recovery boundary, formalize the decision rules in extract-bootstrap-kernel, and forbid static @lionlang/core imports in policy-extract-bootstrap-safety" (`extract-core-bootstrap-presync.json`)
+
+<a id="extract-core-bootstrap-presync"></a>
+
+### Stage-0 core bootstrap pre-sync, unified load recovery, and zero-core policy guard
+
+Recorded 2026-12-03 in `history/notes/extract-core-bootstrap-presync.json`.
+
+**Context.** Adding a new export (namedBinding) to specs/terms.lion.json and importing it from packages/core/src/errors/evaluation.ts in the same edit crashed bun run extract with SyntaxError: Export named 'namedBinding' not found. Root cause: listExtractorBootstrapSpecs only covered specs/lion-compiler.lion.json and specs/metrics/** (missing packages/core/** specs), preSyncDriftedBootstrapSpecs had a no-op extraSpecs loop, lionMod.load(CORE) ran outside loadStage1WithRecovery, and policy-extract-bootstrap-safety ignored non-relative @lionlang/core workspace specifiers.
+
+**Decision.** We will classify all specs targeting packages/core/ or packages/metrics/ as bootstrap targets, wrap both Stage-1 module loading and core Lion loading inside the read-only-safe Stage-0 recovery boundary, formalize the decision rules in extract-bootstrap-kernel, and forbid static @lionlang/core imports in policy-extract-bootstrap-safety. Stage-0 pre-sync and unified Stage-1/core recovery cover both @lionlang/core and @lionlang/metrics specs while policy-extract-bootstrap-safety enforces zero static @lionlang/core imports in extract.ts.
+
+**Consequences.** Eliminates the self-hosted @lionlang/core bootstrap chicken-and-egg failure class: editing a @lionlang/core spec to add an export and importing it from a host file in the same change heals automatically via Stage-0 pre-sync without mutating files under --check, and policy-extract-bootstrap-safety rejects any static @lionlang/core import in extract.ts.
+
+**Alternatives considered.**
+
+- Keep listExtractorBootstrapSpecs restricted to specs/lion-compiler.lion.json and specs/metrics/** and document manually extracting @lionlang/core specs before referencing new exports from host files. Leaves the entire class of @lionlang/core spec-to-host bootstrap ESM import crashes open to recur on every edit that adds an export to a core spec and imports it from a core host file or spec in the same change.
+- Skip policy enforcement for @lionlang/core workspace specifier imports in extract.ts. Allows a future refactor to accidentally introduce a static @lionlang/core import into extract.ts or its static transitive closure, silently breaking Stage-0 pre-sync recovery.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `extract-core-bootstrap-presync-design`: `stage0-core-bootstrap-presync-and-zero-core-policy-guard`. "classify all specs targeting packages/core/ or packages/metrics/ as bootstrap targets, wrap both Stage-1 module loading and core Lion loading inside the read-only-safe Stage-0 recovery boundary, formalize the decision rules in extract-bootstrap-kernel, and forbid static @lionlang/core imports in policy-extract-bootstrap-safety"
+- Holds when Lion is run: rule `extract-core-bootstrap-presync-invariant` holds. "editing a @lionlang/core spec to add an export and importing it from a host file in the same change heals automatically via Stage-0 pre-sync without mutating files under --check, and policy-extract-bootstrap-safety rejects any static @lionlang/core import in extract.ts"
+- Holds when Lion is run: `stage0-core-bootstrap-presync-and-recovery` is `supported`. "Stage-0 pre-sync and unified Stage-1/core recovery cover both @lionlang/core and @lionlang/metrics specs while policy-extract-bootstrap-safety enforces zero static @lionlang/core imports in extract.ts"

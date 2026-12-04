@@ -14,7 +14,7 @@ import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 export interface ExtractBootstrapHazard {
   readonly fromFile: string;
   readonly importedTarget: string;
-  readonly kind: "spec-target" | "stage1-extractor";
+  readonly kind: "core-package" | "spec-target" | "stage1-extractor";
 }
 
 export const EXTRACT_CLI_ENTRY: string = "packages/metrics/extract.ts";
@@ -80,6 +80,18 @@ export const auditExtractCliBootstrapClosure = (repoRoot: string, specTargets: R
       const specs = extractStaticRuntimeImports(cur, src);
       for (const specifier of specs) {
         {
+          if ((specifier === "@lionlang/core") || specifier.startsWith("@lionlang/core/")) {
+            {
+              const key = `${cur}->${specifier}:core`;
+              if (!(seenHazards.has(key))) {
+                {
+                  seenHazards.add(key);
+                  hazards.push({ "fromFile": cur, "importedTarget": specifier, "kind": "core-package" });
+                }
+              }
+              continue;
+            }
+          }
           const target = resolveRelativeTsPath(repoRoot, cur, specifier);
           if (target === undefined) {
             continue;

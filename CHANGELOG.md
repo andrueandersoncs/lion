@@ -297,6 +297,7 @@
 - non-string keys and shadowed relation/function names passed to object/* or string-taking stdlib functions fail with typed catchable errors and an explicit ["quote", name] fix (`object-string-key-guard-and-binding-hints` is `supported`)
 - invalid enum values in specs/**/*.lion.json fail immediately with actionable hints at extraction and policy check time (`spec-enum-validation-fail-closed` is `supported`)
 - add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS (`merge-main-auto-extracts-merged-specs-before-build-and-history` is `supported`; `reach-targeting-extracted-and-ceiling-retired` is `supported`)
+- Stage-0 pre-sync and unified Stage-1/core recovery cover both @lionlang/core and @lionlang/metrics specs while policy-extract-bootstrap-safety enforces zero static @lionlang/core imports in extract.ts (`stage0-core-bootstrap-presync-and-recovery` is `supported`)
 
 ### Fixed
 
@@ -562,6 +563,7 @@
 - unify bound-name formatting via namedBinding/asNamedString across database notData, wrongArgument (for string arguments), and object/* InvalidKeyError/InvalidPathError guards (`object-key-guard-and-binding-hints-design`: `unified-string-key-guard-and-named-binding-hints` over `uncaught-schema-defect-on-non-string-keys`, `duplicated-kind-formatting-per-module`)
 - Add table-driven enum-value validation (SPEC_SCHEMA_ALLOWED_ENUMS / SPEC_SCHEMA_ENUM_HINTS) to specs/metrics/spec-grammar-rules.lion.json, fail closed in Stage 0 and Stage 1 emitMethodSig, enforce spec-invalid-enum-value in policy/invariants/spec-native-policy.json (`spec-enum-validation-design`: `table-driven-spec-enum-validation-and-fail-closed-emitters` over `silent-method-kind-fallthrough`, `stage0-only-kind-check`)
 - add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS (`root-merge-main-spec-extract-and-reach-extraction`: `merge-main-auto-extract-and-lion-extracted-reach-targeting` over `manual-extract-on-spec-merge-and-reach-legacy-ceiling`)
+- classify all specs targeting packages/core/ or packages/metrics/ as bootstrap targets, wrap both Stage-1 module loading and core Lion loading inside the read-only-safe Stage-0 recovery boundary, formalize the decision rules in extract-bootstrap-kernel, and forbid static @lionlang/core imports in policy-extract-bootstrap-safety (`extract-core-bootstrap-presync-design`: `stage0-core-bootstrap-presync-and-zero-core-policy-guard` over `metrics-only-bootstrap-presync`, `relative-only-bootstrap-closure-audit`)
 
 ### Rules
 
@@ -900,6 +902,7 @@
 - non-string keys and shadowed relation/function names passed to object/* or string-taking stdlib functions fail with typed catchable errors and an explicit ["quote", name] fix instead of uncaught Schema defects or ambiguous messages (rule `object-string-key-guard-invariant`)
 - invalid enum values in specs/**/*.lion.json fail immediately with actionable hints at extraction and policy check time instead of silently miscompiling (rule `spec-enum-validation-invariant`)
 - add automatic pre-commit spec re-extraction (needsExtract) to planPreCommitMergeRegen, formatConflictRecoveryChecklist, and packages/metrics/merge-main.ts before build/reanchor/docs/history, extract reach.ts pure targeting and task-partitioning logic into specs/metrics/reach-targeting.lion.json, and retire packages/metrics/src/reach.ts from LEGACY_TOOLING_FILE_CEILINGS (rule `merge-main-spec-extract-and-reach-ceiling-retirement`)
+- editing a @lionlang/core spec to add an export and importing it from a host file in the same change heals automatically via Stage-0 pre-sync without mutating files under --check, and policy-extract-bootstrap-safety rejects any static @lionlang/core import in extract.ts (rule `extract-core-bootstrap-presync-invariant`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

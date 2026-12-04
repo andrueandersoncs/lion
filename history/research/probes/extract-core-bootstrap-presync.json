@@ -1,0 +1,31 @@
+[
+  {
+    "area": "metrics",
+    "case": "stage0-core-bootstrap-presync-and-recovery",
+    "program": [
+      "begin",
+      ["define", "kernelExports", ["repo/exports", "packages/metrics/src/extract-bootstrap-kernel.ts"]],
+      ["define", "extractExports", ["repo/exports", "packages/metrics/extract.ts"]],
+      ["define", "extractSrc", ["repo/read", "packages/metrics/extract.ts"]],
+      ["define", "policySpec", ["repo/read", "specs/metrics/policy-extract-bootstrap-safety.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "kernelExports", ["quote", "isBootstrapTargetPath"]],
+            ["array/includes?", "kernelExports", ["quote", "canAttemptStage0Recovery"]],
+            ["array/includes?", "extractExports", ["quote", "isBootstrapTargetPath"]],
+            ["string/includes", "extractSrc", ["quote", "loadStage1AndCoreWithRecovery"]],
+            ["string/includes", "policySpec", ["quote", "core-package"]]
+          ],
+          ["quote", "supported"]
+        ],
+        [
+          "else",
+          ["quote", "missing"]
+        ]
+      ]
+    ]
+  }
+]
