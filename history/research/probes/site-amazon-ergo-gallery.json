@@ -1,0 +1,29 @@
+[
+  {
+    "area": "site",
+    "case": "amazon-ergo-ncd-in-site-gallery",
+    "program": [
+      "begin",
+      ["define", "idx", ["repo/read", "docs/index.html"]],
+      ["define", "pg", ["repo/read", "docs/playground.html"]],
+      ["define", "art", ["repo/read", "docs/artifacts/amazon-ergo-ncd.html"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "idx", ["quote", "playground.html#preset=amazon-ergo-ncd"]],
+            ["string/includes", "idx", ["quote", "artifacts/amazon-ergo-ncd.html"]],
+            ["string/includes", "pg", ["quote", "amazon-ergo-ncd"]],
+            ["string/includes", "art", ["quote", "lion-circuit-diagram"]]
+          ],
+          ["quote", "supported"]
+        ],
+        [
+          "else",
+          ["quote", "missing"]
+        ]
+      ]
+    ]
+  }
+]

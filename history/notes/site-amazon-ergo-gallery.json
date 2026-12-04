@@ -1,0 +1,52 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep amazon-ergo-ncd.json only in packages/examples/ and require manual copy-paste into Lion Studio",
+      "rejected": "Hides Lion's interactive Neural Circuit Diagram explorer from the main website homepage, Studio gallery, standalone artifacts directory, and browser-overflow physics oracle gate."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "register amazon-ergo-ncd as a flagship app in specs/site-runtime/site-catalog.lion.json and derive gallery app counts dynamically in docs probes and browser-overflow tests",
+      "says": {
+        "area": "site",
+        "because": "registering amazon-ergo-ncd in site-catalog automatically publishes docs/artifacts/amazon-ergo-ncd.html, links it from docs/index.html and docs/playground.html, and covers it under the mobile/desktop/Studio browser physics oracle without hardcoded count drift",
+        "chose": "catalog-registered-flagship-neural-circuit-app",
+        "decision": "site-amazon-ergo-gallery-design",
+        "over": [
+          "examples-only-neural-circuit-diagram"
+        ]
+      }
+    },
+    {
+      "quote": "Neural Circuit Diagrams (Amazon Ergo) is published on docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html with zero browser overflows",
+      "says": {
+        "area": "site",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "amazon-ergo-ncd-in-site-gallery",
+            "is": "supported"
+          }
+        ],
+        "rule": "site-amazon-ergo-gallery-invariant",
+        "statement": "Neural Circuit Diagrams (Amazon Ergo) is registered in site-catalog and published across docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html"
+      }
+    },
+    {
+      "commits": [
+        "464b1f0"
+      ],
+      "quote": "Neural Circuit Diagrams (Amazon Ergo) is published on docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html",
+      "says": {
+        "area": "site",
+        "behavior": "amazon-ergo-ncd-in-site-gallery",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Neural Circuit Diagrams (Amazon Ergo) is published on docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html with zero browser overflows across desktop, mobile, and Studio 3-pane split.",
+  "context": "packages/examples/amazon-ergo-ncd.json was previously only referenced by path in docs/docs.html and was not browsable directly from the main website homepage or Studio gallery.",
+  "decision": "We will register amazon-ergo-ncd as a flagship app in specs/site-runtime/site-catalog.lion.json and derive gallery app counts dynamically in docs probes and browser-overflow tests.",
+  "title": "Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio"
+}

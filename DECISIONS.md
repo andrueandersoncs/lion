@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 497 questions have been decided, 265 records explain them, and of what the records assert, 1361 hold when Lion is run, 0 are broken, 669 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 498 questions have been decided, 266 records explain them, and of what the records assert, 1363 hold when Lion is run, 0 are broken, 670 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -503,6 +503,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`extract-core-bootstrap-presync-design`](#extract-core-bootstrap-presync-design) | `stage0-core-bootstrap-presync-and-zero-core-policy-guard` | [Stage-0 core bootstrap pre-sync, unified load recovery, and zero-core policy guard](#extract-core-bootstrap-presync) |
 | 2026-12-03 | [`root-ecma-keyword-coverage-and-cli-ast-extraction`](#root-ecma-keyword-coverage-and-cli-ast-extraction) | `complete-ecma-keyword-coverage-and-lion-extracted-cli-ast-transforms` | [Complete ECMAScript reserved keyword coverage in spec validator and Lion spec extraction of CLI ast-tools transforms](#root-ecma-keyword-coverage-and-cli-ast-extraction) |
 | 2026-12-04 | [`root-compiler-closure-and-cli-s3-extraction`](#root-compiler-closure-and-cli-s3-extraction) | `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store` | [Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore](#root-compiler-closure-and-cli-s3-extraction) |
+| 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 
 <a id="program-representation"></a>
 
@@ -11765,3 +11766,33 @@ Recorded 2026-12-04 in `history/notes/root-compiler-closure-and-cli-s3-extractio
 - Holds when Lion is run: rule `transitive-compiler-files-closure-and-cli-storage-ceiling-retirement` holds. "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `compiler-files-covers-live-extract-ts-closure-and-merge-main-parity` is `supported`. "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `cli-storage-s3-extracted-and-ceiling-retired` is `supported`. "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS"
+
+<a id="site-amazon-ergo-gallery-design"></a>
+
+## site-amazon-ergo-gallery-design
+
+Now: `catalog-registered-flagship-neural-circuit-app`.
+
+- 2026-12-04 `site-amazon-ergo-gallery-design`: `catalog-registered-flagship-neural-circuit-app` over `examples-only-neural-circuit-diagram`: "register amazon-ergo-ncd as a flagship app in specs/site-runtime/site-catalog.lion.json and derive gallery app counts dynamically in docs probes and browser-overflow tests" (`site-amazon-ergo-gallery.json`)
+
+<a id="site-amazon-ergo-gallery"></a>
+
+### Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio
+
+Recorded 2026-12-04 in `history/notes/site-amazon-ergo-gallery.json`.
+
+**Context.** packages/examples/amazon-ergo-ncd.json was previously only referenced by path in docs/docs.html and was not browsable directly from the main website homepage or Studio gallery.
+
+**Decision.** We will register amazon-ergo-ncd as a flagship app in specs/site-runtime/site-catalog.lion.json and derive gallery app counts dynamically in docs probes and browser-overflow tests.
+
+**Consequences.** Neural Circuit Diagrams (Amazon Ergo) is published on docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html with zero browser overflows across desktop, mobile, and Studio 3-pane split.
+
+**Alternatives considered.**
+
+- Keep amazon-ergo-ncd.json only in packages/examples/ and require manual copy-paste into Lion Studio. Hides Lion's interactive Neural Circuit Diagram explorer from the main website homepage, Studio gallery, standalone artifacts directory, and browser-overflow physics oracle gate.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `site-amazon-ergo-gallery-design`: `catalog-registered-flagship-neural-circuit-app`. "register amazon-ergo-ncd as a flagship app in specs/site-runtime/site-catalog.lion.json and derive gallery app counts dynamically in docs probes and browser-overflow tests"
+- Holds when Lion is run: rule `site-amazon-ergo-gallery-invariant` holds. "Neural Circuit Diagrams (Amazon Ergo) is published on docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html with zero browser overflows"
+- Holds when Lion is run: `amazon-ergo-ncd-in-site-gallery` is `supported`. "Neural Circuit Diagrams (Amazon Ergo) is published on docs/index.html, docs/playground.html, and docs/artifacts/amazon-ergo-ncd.html"
