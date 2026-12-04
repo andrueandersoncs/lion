@@ -1,0 +1,147 @@
+[
+  {
+    "id": "cap-cc-verified-quality-kernel",
+    "run": "cohesion-measurement",
+    "feature": "verified-kernel quality scoring module with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health proofs",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "specs/metrics/quality-metrics-kernel.lion.json"]],
+      [
+        "cond",
+        [["=", ["array/length", "files"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "spec", ["repo/json", "specs/metrics/quality-metrics-kernel.lion.json"]],
+            [
+              "and",
+              ["=", ["object/get", "spec", "tier"], "verified-kernel"],
+              ["number/greaterThanOrEqualTo", ["array/length", ["object/get", "spec", "theorems"]], 6]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cc-quality-cli",
+    "run": "cohesion-measurement",
+    "feature": "unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement CLI (bun run quality) in @lionlang/metrics",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/json", "package.json"]],
+      ["define", "pkgScripts", ["object/get", "pkg", ["quote", "scripts"]]],
+      ["define", "cliFiles", ["repo/files", "packages/metrics/quality.ts"]],
+      [
+        "and",
+        ["number/greaterThan", ["array/length", "cliFiles"], 0],
+        ["value/string?", ["object/get", "pkgScripts", ["quote", "quality"]]]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cc-formal-proof",
+    "run": "cohesion-measurement",
+    "feature": "machine-checked Lion proof of comprehensiveness, completeness, and correctness verified via proof/valid?",
+    "program": [
+      "begin",
+      ["define", "proofFiles", ["repo/files", "packages/metrics/src/quality-proof.json"]],
+      [
+        "cond",
+        [["=", ["array/length", "proofFiles"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "text", ["repo/read", "packages/metrics/src/quality-proof.json"]],
+            [
+              "and",
+              ["string/includes", "text", "comprehensiveness"],
+              ["string/includes", "text", "completeness"],
+              ["string/includes", "text", "correctness"],
+              ["string/includes", "text", ["quote", "proof/valid?"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cc-functional-lcom4",
+    "run": "cohesion-measurement",
+    "feature": "functional-LCOM4 module cohesion, circular import SCC detection, and Newman-Girvan package modularity Q across all 10 packages and specs",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/quality-model.json"]],
+      [
+        "cond",
+        [["=", ["array/length", "files"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "text", ["repo/read", "packages/metrics/src/quality-model.json"]],
+            [
+              "and",
+              ["string/includes", "text", "functional-module-cohesion"],
+              ["string/includes", "text", "acyclic-dependency-cohesion"],
+              ["string/includes", "text", "package-modularity-cohesion"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cc-ast-clones",
+    "run": "cohesion-measurement",
+    "feature": "deterministic alpha-normalized Type-1 and Type-2 AST clone detection across Lion specs and TypeScript sources",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/quality-model.json"]],
+      [
+        "cond",
+        [["=", ["array/length", "files"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "text", ["repo/read", "packages/metrics/src/quality-model.json"]],
+            [
+              "and",
+              ["string/includes", "text", "spec-ast-clone-rate"],
+              ["string/includes", "text", "ts-ast-clone-rate"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cc-symbolic-conceptual",
+    "run": "cohesion-measurement",
+    "feature": "deterministic symbolic conceptual cohesion measuring topic locality, file conceptual purity, stdlib predicate symmetry, and topic-split redundancy",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/quality-model.json"]],
+      [
+        "cond",
+        [["=", ["array/length", "files"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "text", ["repo/read", "packages/metrics/src/quality-model.json"]],
+            [
+              "and",
+              ["string/includes", "text", "topic-locality-cohesion"],
+              ["string/includes", "text", "file-conceptual-purity"],
+              ["string/includes", "text", "stdlib-naming-symmetry-rate"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  }
+]

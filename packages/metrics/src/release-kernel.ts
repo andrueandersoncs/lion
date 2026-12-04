@@ -7,6 +7,7 @@
  * - [prove] classifyDepSpecDrift detects unresolved protocol specifiers and stale internal workspace versions (proved: true, proof/valid?: true)
  * - [prove] bumpSemver computes exact major, minor, and patch increments (proved: true, proof/valid?: true)
  * - [prove] isRegistryPropagated holds iff live latest matches non-empty target version (proved: true, proof/valid?: true)
+ * - [prove] shouldSkipPublishedVersion holds iff non-empty target version is already in live published versions (proved: true, proof/valid?: true)
  */
 
 /** Returns true iff a packed dependency specifier still starts with workspace: or catalog:. */
@@ -16,6 +17,10 @@ export const isUnresolvedProtocolSpec = (spec: string): boolean =>
 /** Returns true iff the live npm registry dist-tag latest equals targetVersion and targetVersion is non-empty. */
 export const isRegistryPropagated = (liveLatest: string, targetVersion: string): boolean =>
   ((targetVersion).length > 0) && (liveLatest === targetVersion);
+
+/** Returns true iff targetVersion is non-empty and already appears in the live npm registry publishedVersions list (enabling idempotent partial-workspace wave publishing). */
+export const shouldSkipPublishedVersion = (publishedVersions: readonly string[], targetVersion: string): boolean =>
+  ((targetVersion).length > 0) && (publishedVersions).includes(targetVersion);
 
 /** Classifies a single packed dependency specifier against an optional expected internal workspace version (empty string for external deps). */
 export const classifyDepSpecDrift = (depSpec: string, expectedInternalVersion: string): "ok" | "unresolved-protocol" | "stale-internal" => {

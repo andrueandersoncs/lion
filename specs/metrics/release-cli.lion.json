@@ -30,7 +30,7 @@
     },
     {
       "from": "./release-kernel.ts",
-      "names": ["findPackedManifestDrift", "isRegistryPropagated"]
+      "names": ["findPackedManifestDrift", "isRegistryPropagated", "shouldSkipPublishedVersion"]
     },
     {
       "from": "./report.ts",
@@ -45,7 +45,7 @@
     "PublicPackageInfo": "{\n  readonly deps: readonly string[];\n  readonly dir: string;\n  readonly name: string;\n  readonly version: string;\n}",
     "ReleaseCliOptions": "{\n  readonly command: \"status\" | \"verify\" | \"publish\";\n  readonly dryRun: boolean;\n  readonly otp: string | undefined;\n  readonly waitRegistry: boolean;\n  readonly waitTimeoutSeconds: number;\n}",
     "private:PkgJsonShape": "{\n  readonly dependencies?: Readonly<Record<string, string>>;\n  readonly name?: unknown;\n  readonly private?: unknown;\n  readonly version?: unknown;\n}",
-    "private:RegistryPackumentShape": "{\n  readonly \"dist-tags\"?: Readonly<Record<string, string>>;\n}"
+    "private:RegistryPackumentShape": "{\n  readonly \"dist-tags\"?: Readonly<Record<string, string>>;\n  readonly versions?: Readonly<Record<string, unknown>>;\n}"
   },
   "constants": [
     {
@@ -501,6 +501,31 @@
       ]
     },
     {
+      "name": "fetchLivePublishedVersions",
+      "export": true,
+      "async": true,
+      "params": [["pkgName", "string"]],
+      "returns": "Promise<readonly string[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "url", ["template", ["quote", "https://registry.npmjs.org/"], "pkgName"]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "resp", ["ts/await", ["ts/call", ["global", "fetch"], "url"]]],
+            ["if", ["not", [".", "resp", "ok"]], ["return", ["array/make"]]],
+            ["define", "data", ["as", ["ts/await", [".call", "resp", "json"]], "RegistryPackumentShape"]],
+            ["define", "vers", [".", "data", "versions"]],
+            ["return", ["cond", ["vers", [".call", ["global", "Object"], "keys", "vers"]], ["else", ["array/make"]]]]
+          ],
+          "err",
+          ["block", ["return", ["array/make"]]]
+        ]
+      ]
+    },
+    {
       "name": "waitForRegistryPropagation",
       "export": true,
       "async": true,
@@ -698,6 +723,16 @@
               "wave",
               [
                 "block",
+                ["define", "liveVersions", ["ts/await", ["fetchLivePublishedVersions", [".", "pkg", "name"]]]],
+                [
+                  "if",
+                  ["shouldSkipPublishedVersion", "liveVersions", [".", "pkg", "version"]],
+                  [
+                    "block",
+                    [".call", ["global", "console"], "log", ["template", ["quote", "Skipping "], [".", "pkg", "name"], ["quote", "@"], [".", "pkg", "version"], ["quote", " (already published on npm)"]]],
+                    ["continue"]
+                  ]
+                ],
                 ["define", "pubArgs", ["as", ["array/make", ["quote", "publish"], ["quote", "--access"], ["quote", "public"]], "string[]"]],
                 ["if", [".", "options", "dryRun"], [".call", "pubArgs", "push", ["quote", "--dry-run"]]],
                 [

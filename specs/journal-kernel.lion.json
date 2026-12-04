@@ -1,4 +1,5 @@
 {
+  "module": "journal-kernel",
   "target": "packages/core/src/logic/journal-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified write-ahead journal range-filtering, copy-on-write fork partition, checkpoint capping, and optimistic-concurrency conflict kernel.",

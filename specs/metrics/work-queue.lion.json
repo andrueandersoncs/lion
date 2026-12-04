@@ -494,7 +494,7 @@
     },
     {
       "name": "queryRows",
-      "export": false,
+      "export": true,
       "async": true,
       "params": [
         [

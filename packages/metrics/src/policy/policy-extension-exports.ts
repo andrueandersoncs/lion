@@ -6,18 +6,14 @@
  *
  * This module itself is auto-discovered with zero edits to `extensions.ts`.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
+import { hasExportModifier } from "../policy-ast-helpers.ts";
+import { discoverPolicyExtensionFiles } from "./extensions.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 const POLICY_EXT_DIR = "packages/metrics/src/policy";
-const IGNORED_FILES = new Set(["extensions.ts", "types.ts"]);
-
-const hasExportModifier = (node: ts.Node): boolean =>
-  ts.canHaveModifiers(node) &&
-  (ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ??
-    false);
 
 const objectLiteralHasExtensionShape = (expr: ts.Expression): boolean => {
   const inner =
@@ -122,18 +118,7 @@ export const collectPolicyExtensionExportAtoms = (
   repoRoot: string
 ): readonly unknown[] => {
   const dir = join(repoRoot, POLICY_EXT_DIR);
-  if (!existsSync(dir)) {
-    return [];
-  }
-  const files = readdirSync(dir)
-    .filter(
-      (file) =>
-        file.endsWith(".ts") &&
-        !file.endsWith(".test.ts") &&
-        !file.endsWith(".d.ts") &&
-        !IGNORED_FILES.has(file)
-    )
-    .sort();
+  const files = discoverPolicyExtensionFiles(dir);
   return files.map((file) => {
     const rel = `${POLICY_EXT_DIR}/${file}`;
     const source = readFileSync(join(dir, file), "utf8");

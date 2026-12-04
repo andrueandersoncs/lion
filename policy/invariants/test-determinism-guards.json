@@ -1,0 +1,46 @@
+[
+  "begin",
+  [
+    "relation",
+    "invalid_prop_numruns",
+    ["path", "detail"],
+    {
+      "certified": true,
+      "description": "Invalid numRuns property passed to @effect/vitest it.prop/it.effect.prop (silently ignored at runtime; use { arbitrary: { runs: N } })",
+      "key": ["path", "detail"]
+    }
+  ],
+  [
+    "relation",
+    "unbounded_test_sleep",
+    ["path", "detail"],
+    {
+      "certified": true,
+      "description": "Standalone fixed setTimeout sleep (>= 25ms) outside a polling loop in a test file, prone to CPU-load scheduling flakes",
+      "key": ["path", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "invalid-prop-numruns",
+      "replace `{ numRuns: N }` with `{ arbitrary: { runs: N } }` in {subject} ({detail})"
+    ],
+    [
+      "policy_hint",
+      "unbounded-test-sleep",
+      "replace standalone fixed setTimeout sleep with a condition-based polling `while`/`for` waitUntil helper in {subject} ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "invalid-prop-numruns", "?path", "?detail"],
+    ["invalid_prop_numruns", "?path", "?detail"]
+  ],
+  [
+    "rule",
+    ["policy_violation", "unbounded-test-sleep", "?path", "?detail"],
+    ["unbounded_test_sleep", "?path", "?detail"]
+  ]
+]

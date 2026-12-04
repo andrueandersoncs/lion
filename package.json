@@ -16,6 +16,7 @@
     "release": "bun run --cwd packages/metrics release",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
+    "quality": "bun run --cwd packages/metrics quality",
     "bench": "bun run --cwd packages/metrics bench",
     "scale": "bun run --cwd packages/metrics scale",
     "scaling": "bun run --cwd packages/metrics scaling",
@@ -41,6 +42,7 @@
     "worker": "bun run --cwd packages/metrics worker",
     "merge-queue": "bun run --cwd packages/metrics merge-queue",
     "proc-eval": "bun run --cwd packages/metrics proc-eval",
+    "jaz-eval": "bun run --cwd packages/metrics jaz-eval",
     "history": "bun run --cwd packages/history history"
   },
   "devDependencies": {

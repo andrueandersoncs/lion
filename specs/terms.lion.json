@@ -476,6 +476,23 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "NONE",
+      "export": false,
+      "type": "readonly RelationInfo[]",
+      "value": [
+        "array/make"
+      ]
+    },
+    {
+      "name": "HELD",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "weakmap/new",
+        "object, readonly RelationInfo[]"
+      ]
     }
   ],
   "classes": [
@@ -3948,6 +3965,50 @@
       ]
     },
     {
+      "name": "isObjectOrFn",
+      "doc": "Whether a runtime value is a non-null object or function.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "value is object",
+      "body": [
+        "or",
+        [
+          "=",
+          [
+            "typeof",
+            "value"
+          ],
+          "function"
+        ],
+        [
+          "and",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            "object"
+          ],
+          [
+            "not",
+            [
+              "=",
+              "value",
+              [
+                "null"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "ownGet",
       "doc": "Safe own-property lookup with fallback, shared by verified extracted kernels.",
       "runtimeOnly": true,
@@ -5322,6 +5383,101 @@
       ]
     },
     {
+      "name": "unquotedString",
+      "doc": "Extracts the string value from a bare string or `[\"quote\", string]` Lion form, or undefined otherwise.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "form",
+          "unknown"
+        ]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            [
+              "typeof",
+              "form"
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          "form"
+        ],
+        [
+          [
+            "and",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "form"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "form",
+                "length"
+              ],
+              2
+            ],
+            [
+              "=",
+              [
+                "index",
+                "form",
+                0
+              ],
+              [
+                "quote",
+                "quote"
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                [
+                  "index",
+                  "form",
+                  1
+                ]
+              ],
+              [
+                "quote",
+                "string"
+              ]
+            ]
+          ],
+          [
+            "as",
+            [
+              "index",
+              "form",
+              1
+            ],
+            "string"
+          ]
+        ],
+        [
+          "else",
+          [
+            "undefined"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "kindOf",
       "doc": "What a value JSON cannot hold is called where people read it, in angle brackets as a function is: an object by its class, such as `<Map>`, a number by its text, such as `<NaN>`, and anything else by its type, such as `<bigint>` or `<undefined>`.",
       "export": false,
@@ -6250,6 +6406,41 @@
         [
           "quote",
           "undefined"
+        ]
+      ]
+    },
+    {
+      "name": "projectKey",
+      "doc": "Canonical value key for the tuple elements at the given column positions.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "positions",
+          "readonly number[]"
+        ],
+        [
+          "tuple",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "valueKey",
+        [
+          ".call",
+          "positions",
+          "map",
+          [
+            "lambda",
+            [
+              "position"
+            ],
+            [
+              "index",
+              "tuple",
+              "position"
+            ]
+          ]
         ]
       ]
     },
@@ -7714,6 +7905,418 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "schemaParts",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "term"
+            ],
+            "function"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "named",
+              [
+                "schemaOf",
+                "term"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "named",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "??",
+                  [
+                    "?.",
+                    [
+                      "buildOf",
+                      "term"
+                    ],
+                    "args"
+                  ],
+                  "NONE"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "named",
+                      "definition"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  "NONE"
+                ],
+                [
+                  "else",
+                  [
+                    "array/make",
+                    [
+                      ".",
+                      "named",
+                      "definition"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/array?",
+            "term"
+          ],
+          [
+            "return",
+            "term"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "isPlainObject",
+                "term"
+              ],
+              [
+                "object/values",
+                "term"
+              ]
+            ],
+            [
+              "else",
+              "NONE"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mention",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "into",
+          "RelationInfo[]"
+        ],
+        [
+          "open?",
+          "Set<unknown>"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "define",
+          "relation",
+          [
+            "cond",
+            [
+              [
+                "instanceof",
+                "term",
+                "Atom"
+              ],
+              [
+                ".",
+                "term",
+                "relation"
+              ]
+            ],
+            [
+              "else",
+              [
+                "relationOf",
+                "term"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "relation",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "array/push!",
+            "into",
+            "relation"
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "term",
+            "LogicValue"
+          ],
+          [
+            "begin",
+            [
+              "for-of",
+              "part",
+              [
+                ".",
+                "term",
+                "read"
+              ],
+              [
+                "mention",
+                "part",
+                "into",
+                "open"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "isObjectOrFn",
+              "term"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "let",
+          "held",
+          [
+            "map/get",
+            "HELD",
+            "term"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "held",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "isOpen",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "open",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  false
+                ],
+                [
+                  "else",
+                  [
+                    "set/has?",
+                    "open",
+                    "term"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "parts",
+              [
+                "cond",
+                [
+                  "isOpen",
+                  "NONE"
+                ],
+                [
+                  "else",
+                  [
+                    "schemaParts",
+                    "term"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  "array/length",
+                  "parts"
+                ],
+                0
+              ],
+              [
+                "return"
+              ]
+            ],
+            [
+              "define",
+              "found",
+              [
+                "array/make"
+              ],
+              "RelationInfo[]"
+            ],
+            [
+              "define",
+              "inside",
+              [
+                "??",
+                "open",
+                [
+                  "set/new",
+                  "unknown"
+                ]
+              ]
+            ],
+            [
+              "set/add!",
+              "inside",
+              "term"
+            ],
+            [
+              "for-of",
+              "part",
+              "parts",
+              [
+                "mention",
+                "part",
+                "found",
+                "inside"
+              ]
+            ],
+            [
+              "set!",
+              "held",
+              "found"
+            ],
+            [
+              "if",
+              [
+                "=",
+                "open",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "map/set!",
+                "HELD",
+                "term",
+                "held"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "found",
+          "held",
+          [
+            "array/push!",
+            "into",
+            "found"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mentioned",
+      "doc": "The relations a term mentions, however deep.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "term",
+          "unknown"
+        ]
+      ],
+      "returns": "readonly RelationInfo[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "found",
+          [
+            "array/make"
+          ],
+          "RelationInfo[]"
+        ],
+        [
+          "mention",
+          "term",
+          "found"
+        ],
+        [
+          "return",
+          "found"
+        ]
+      ],
+      "export": true
     }
   ],
   "theorems": []

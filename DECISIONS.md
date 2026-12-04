@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 525 questions have been decided, 290 records explain them, and of what the records assert, 1537 hold when Lion is run, 0 are broken, 697 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 532 questions have been decided, 296 records explain them, and of what the records assert, 1584 hold when Lion is run, 0 are broken, 704 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -529,6 +529,13 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`nonstop-research-stage3`](#nonstop-research-stage3) | `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` | [Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding](#nonstop-research-stage3) |
+| 2026-12-04 | [`jaz-harness-stage3`](#jaz-harness-stage3) | `jaz-stage3-hardening-and-live-eval` | [Implement JAZ Stage-3 host LOC reclamation, TUI/CLI ergonomics, test-determinism policy, and live multi-seed evaluation](#jaz-harness-stage3) |
+| 2026-12-04 | [`quality-metrics-verified-kernel`](#quality-metrics-verified-kernel) | `verified-kernel-spec-with-universal-proofs` | [Unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite with formal Lion proof](#cohesion-redundancy-consistency-metrics) |
+| 2026-12-04 | [`quality-policy-ratchet`](#quality-policy-ratchet) | `modular-spec-extracted-quality-ratchet-in-policy` | [Stage 1 & Stage 2 quality improvements: spec module conformance, message-rules sync/topic unification, cross-spec/TS/skill clone elimination, and policy quality ratchet](#quality-stage1-stage2-dedup-and-ratchet) |
+| 2026-12-04 | [`quality-six-cell-lion-proof-model`](#quality-six-cell-lion-proof-model) | `functional-lcom4-symbolic-ontology-and-lion-proofs` | [Unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite with formal Lion proof](#cohesion-redundancy-consistency-metrics) |
+| 2026-12-04 | [`quality-stage4-stage3-dedup-and-acyclic-core`](#quality-stage4-stage3-dedup-and-acyclic-core) | `clean-dedup-and-acyclic-core-with-ratchet` | [Stage 4 & Stage 3 quality improvements: escapeHtmlAttr/formatSnapshot/TS clone elimination and @lionlang/core circular import SCC elimination](#quality-stage4-stage3-dedup-and-acyclic-core) |
+| 2026-12-04 | [`quality-stage5-zero-cycles-and-tooling-dedup`](#quality-stage5-zero-cycles-and-tooling-dedup) | `zero-cyclic-files-and-tight-ts-dedup` | [Stage 5 quality improvements: 100% acyclic monorepo (3 -> 0 cyclic files) and handwritten TS clone elimination (16 -> <=8)](#quality-stage5-zero-cycles-and-tooling-dedup) |
+| 2026-12-04 | [`quality-stage6-conceptual-unification`](#quality-stage6-conceptual-unification) | `canonical-error-constructors-and-duplicate-export-removal` | [Stage 6 quality improvements: conceptual duplicate spec consolidation and canonical core error-constructor unification](#quality-stage6-conceptual-unification) |
 | 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
 | 2026-12-04 | [`agent-friction-class-fixes-design`](#agent-friction-class-fixes-design) | `self-verifying-full-destructuring-spec-lift` | [Eliminate structural agent-friction classes across spec-lift, DOM boundaries, living-arch policy, and live-merge scoping](#agent-friction-class-fixes) |
 
@@ -12649,6 +12656,238 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage3.json`.
 - Holds when Lion is run: `citation-snowballing-and-github-harvester-fix` is `supported`. "@lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching"
 - Holds when Lion is run: rule `research-viewer-lazy-run-sharding-rule` holds. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
 - Holds when Lion is run: `research-viewer-lazy-run-sharding` is `supported`. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
+
+<a id="jaz-harness-stage3"></a>
+
+## jaz-harness-stage3
+
+Now: `jaz-stage3-hardening-and-live-eval`.
+
+- 2026-12-04 `jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval` over `leave-agent-host-near-ceiling`, `no-tui-or-cli-for-stage2`, `leave-test-determinism-unguarded`: "We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json." (`jaz-harness-stage3.json`)
+
+<a id="jaz-harness-stage3"></a>
+
+### Implement JAZ Stage-3 host LOC reclamation, TUI/CLI ergonomics, test-determinism policy, and live multi-seed evaluation
+
+Recorded 2026-12-04 in `history/notes/jaz-harness-stage3.json`.
+
+**Context.** With JAZ Stage 1 and Stage 2 merged into main, @lionlang/agent sits 48 LOC below its 4,300 handwritten host ceiling, Stage-2 capabilities lack TUI/CLI ergonomics, Stage-2 surfaced two recurring test-determinism failure classes (invalid @effect/vitest numRuns and fixed 40ms test sleeps), and JAZ's empirical claims remained unvalidated on a non-OpenAI live model stack.
+
+**Decision.** We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json.
+
+**Consequences.** Reclaims >500 LOC of @lionlang/agent host boundary headroom, exposes Stage-2 commands in agent.json TUI, prevents invalid numRuns and fixed-sleep test flakes via spec-extracted policy, ships bun run jaz-eval, and persists real cross-model live empirical JAZ benchmark results with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Leave @lionlang/agent handwritten host at 4,252/4,300 LOC without spec extraction. Leaves only 48 lines of headroom under outer-host-boundary.json and keeps pure tool-dispatch/status/memory-workspace logic inside runtime.ts.
+- Leave Stage-2 persisted helpers, subagent runs, and ATIF replay inaccessible from agent.json TUI and CLI. Forces manual TypeScript scripts instead of interactive /helpers, /subagents, /replay TUI commands and bun run jaz-eval.
+- Leave @effect/vitest invalid { numRuns } keys and standalone fixed setTimeout test sleeps unguarded. Allows silent 100-run property-test slowdowns and CPU-load scheduling flakes to recur across test suites.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval`. "We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json."
+- Holds when Lion is run: `jaz-stage3-live-empirical-eval-recorded` is `supported`. "run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json"
+- Holds when Lion is run: rule `research-jaz-live-eval-persisted` holds. "run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json"
+- Holds when Lion is run: `jaz-stage3-agent-host-loc-reclaimed` is `supported`. "extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet"
+- Holds when Lion is run: rule `agent-host-loc-reclaimed-via-spec` holds. "extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet"
+- Holds when Lion is run: `jaz-stage3-tui-replay-helpers-commands` is `supported`. "expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json"
+- Holds when Lion is run: rule `agent-tui-exposes-stage2-commands` holds. "expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json"
+- Holds when Lion is run: `jaz-stage3-test-determinism-and-hook-guards` is `supported`. "enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps"
+- Holds when Lion is run: rule `policy-test-determinism-guards-enforced` holds. "enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps"
+- Holds when Lion is run: `jaz-stage3-jaz-eval-cli-and-live-provider` is `supported`. "ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation"
+- Holds when Lion is run: rule `metrics-jaz-eval-cli-spec-generated` holds. "ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation"
+
+<a id="quality-metrics-verified-kernel"></a>
+
+## quality-metrics-verified-kernel
+
+Now: `verified-kernel-spec-with-universal-proofs`.
+
+- 2026-12-04 `quality-metrics-verified-kernel`: `verified-kernel-spec-with-universal-proofs` over `handwritten-ts-scoring-math`: "a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts` with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health theorems verified by `proof/valid?`" (`cohesion-redundancy-consistency-metrics.json`)
+
+<a id="cohesion-redundancy-consistency-metrics"></a>
+
+### Unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite with formal Lion proof
+
+Recorded 2026-12-04 in `history/notes/cohesion-redundancy-consistency-metrics.json`.
+
+**Context.** Existing `@lionlang/metrics` tools measure `@lionlang/core` code complexity, interop grid agreement, message-rule groupings, and repo policy invariants, but do not measure literal or conceptual redundancy (AST clones across specs and TypeScript, duplicate exports, topic splits), literal cohesion (functional-LCOM4 via `graph/components`, circular runtime import SCCs, Newman-Girvan package modularity Q), or conceptual cohesion (topic-to-file scattering, file-to-topic mixing, stdlib predicate symmetry, namespace-to-spec unity) across all 10 workspace packages, nor do they emit a formal Lion proof of comprehensiveness, completeness, and correctness.
+
+**Decision.** Implement a 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite in `@lionlang/metrics` (zero `@lionlang/core` changes) backed by: (1) a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts` with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health theorems verified by `proof/valid?`; (2) a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers and deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness; (3) a thin collector and CLI (`packages/metrics/src/quality.ts`, `packages/metrics/quality.ts`, root script `bun run quality`) with strict flag validation (`assertKnownFlags`) and `--json`/`--proof`/`--top` flags; and (4) property-based tests in `packages/metrics/src/tests/quality.test.ts` verifying monotonicity, clone/cycle/split sensitivity, partition conservation, and proof validity.
+
+**Consequences.** `bun run quality` measures all 6 cells of `{literal, conceptual} x {redundancy, consistency, cohesion}` across the entire Lion monorepo, surfaces concrete literal and conceptual hotspots (clones, circular SCCs, naming asymmetries, topic scattering), and emits a machine-checked Lion proof of comprehensiveness, completeness, and correctness (`proof/valid? = true`) with zero `@lionlang/core` complexity growth.
+
+**Alternatives considered.**
+
+- Gate pure functional Lion specs with naive OOP LCOM4 (internal-call and mutable-field edges only). Empirical audit showed naive OOP LCOM4 falsely flags 94 pure functional `@lionlang/core` specs (scoring `specs/graph-kernel.lion.json` at 0.0) because stateless kernels cohere through shared consumers and theorems rather than mutable class fields.
+- Embed floating-point Latent Semantic Indexing (LSI) / SVD embeddings in `@lionlang/core` for conceptual cohesion. Introduces nondeterministic floating-point ML machinery incompatible with Lion's exact rationals and Goal #2 complexity discipline, whereas deterministic symbolic conceptual cohesion over `message-rules.json`, stdlib namespaces, `specs/`, and `docs-model/` is exact and auditable.
+- Hand-write scoring math in TypeScript instead of extracting a verified-kernel Lion spec. Violates `policy/invariants/outer-host-boundary.json` (`package_pure_ceiling = 0` for `metrics`) and foregoes machine-checked universal monotonicity and boundedness proofs via `proof/valid?`.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-metrics-verified-kernel`: `verified-kernel-spec-with-universal-proofs`. "a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts` with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health theorems verified by `proof/valid?`"
+- Stated, not checked by running Lion: decided `quality-six-cell-lion-proof-model`: `functional-lcom4-symbolic-ontology-and-lion-proofs`. "a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers and deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness"
+- Holds when Lion is run: rule `quality-kernel-formulas-proved-in-lion` holds. "a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts` with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health theorems verified by `proof/valid?`"
+- Holds when Lion is run: rule `quality-model-proves-comprehensiveness-completeness-correctness` holds. "a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers and deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness"
+- Holds when Lion is run: rule `quality-cli-validated-and-property-tested` holds. "a thin collector and CLI (`packages/metrics/src/quality.ts`, `packages/metrics/quality.ts`, root script `bun run quality`) with strict flag validation (`assertKnownFlags`) and `--json`/`--proof`/`--top` flags; and (4) property-based tests in `packages/metrics/src/tests/quality.test.ts`"
+- Holds when Lion is run: `quality-verified-kernel-spec` is `supported`. "a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts`"
+- Holds when Lion is run: `quality-six-cell-datalog-model` is `supported`. "a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers"
+- Holds when Lion is run: `quality-formal-lion-proof` is `supported`. "deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness"
+- Holds when Lion is run: `quality-cli-and-property-tests` is `supported`. "a thin collector and CLI (`packages/metrics/src/quality.ts`, `packages/metrics/quality.ts`, root script `bun run quality`) with strict flag validation (`assertKnownFlags`) and `--json`/`--proof`/`--top` flags; and (4) property-based tests in `packages/metrics/src/tests/quality.test.ts`"
+
+<a id="quality-policy-ratchet"></a>
+
+## quality-policy-ratchet
+
+Now: `modular-spec-extracted-quality-ratchet-in-policy`.
+
+- 2026-12-04 `quality-policy-ratchet`: `modular-spec-extracted-quality-ratchet-in-policy` over `manual-quality-checks-only`: "enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`" (`quality-stage1-stage2-dedup-and-ratchet.json`)
+
+<a id="quality-stage1-stage2-dedup-and-ratchet"></a>
+
+### Stage 1 & Stage 2 quality improvements: spec module conformance, message-rules sync/topic unification, cross-spec/TS/skill clone elimination, and policy quality ratchet
+
+Recorded 2026-12-04 in `history/notes/quality-stage1-stage2-dedup-and-ratchet.json`.
+
+**Context.** Running `bun run quality --proof` established a grounded whole-repository baseline (`Unified Pareto Health: 84.84%`, `3,572 / 3,572` files accounted for, `23 / 23` Lion proof obligations verified) and surfaced actionable literal and conceptual quality debt: 11 core kernel specs omit the `module` field (`spec-schema-conformance-rate: 95.72%`), `message-rules.json` splits `proof`/`proofs` into two topics and carries 6 stale `gone` readings, 17 cross-spec AST clone groups exist across `specs/` (`core`, `ui`, `repl`), 36 handwritten TS clone groups exist across `packages/`, 6 `skills/lion-research/scripts/*.mjs` files duplicate `started`/`isMain`, frozen `skills/*/evals/` graders were mixed into active script clone counts instead of sequestered, and no `bun run policy` ratchet prevented future regressions.
+
+**Decision.** Execute Stage 1 and Stage 2 quality improvements without leaving legacy forwarding wrappers behind and while sequestering frozen `skills/*/evals/` harnesses: (1) add canonical `module` declarations to all 11 kernel specs in `specs/`; (2) merge `proofs` into `proof` and remove the 6 stale readings in `packages/metrics/src/message-rules.json`; (3) eliminate cross-spec AST clones across `@lionlang/core`, `@lionlang/ui`, and `@lionlang/repl` via `fromSpec` / shared helper specs and delete the duplicated definitions; (4) eliminate handwritten TS clones in `packages/metrics/src/policy/` and `packages/repl/` plus the 6x `started`/`isMain` clone across `skills/lion-research/scripts/*.mjs`, sequestering frozen `skills/*/evals/` graders into `eval-harness-audit` in `specs/metrics/quality-inventory.lion.json`; and (5) enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`.
+
+**Consequences.** `spec-schema-conformance-rate`, `message-and-research-sync-rate`, and `topic-split-redundancy-rate` reach ideal bounds (`100%`, `100%`, `0%`), cross-spec, handwritten TS, and skill script clone counts drop sharply with zero legacy code left behind, `@lionlang/core` code complexity decreases, frozen eval harnesses stay cleanly sequestered, and `bun run policy` blocks regressions automatically.
+
+**Alternatives considered.**
+
+- Keep deprecated forwarding wrappers for deduplicated internal helpers. Leaves dead legacy code behind, inflates function counts, and violates the goal of eliminating literal redundancy.
+- Refactor frozen `skills/*/evals/*/grade.mjs` files in place. Frozen eval cases must stay sequestered so longitudinal skill-eval comparisons remain valid.
+
+**What it asserts, checked.**
+
+- Holds when Lion is run: rule `all-specs-declare-module` holds. "add canonical `module` declarations to all 11 kernel specs in `specs/`"
+- Holds when Lion is run: `quality-ts-and-skill-clones-eliminated` is `supported`. "eliminate handwritten TS clones in `packages/metrics/src/policy/` and `packages/repl/` plus the 6x `started`/`isMain` clone across `skills/lion-research/scripts/*.mjs`, sequestering frozen `skills/*/evals/` graders into `eval-harness-audit`"
+- Holds when Lion is run: `quality-policy-ratchet-enforced` is `supported`. "enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`"
+- Holds when Lion is run: rule `message-rules-zero-topic-splits-and-stale-readings` holds. "merge `proofs` into `proof` and remove the 6 stale readings in `packages/metrics/src/message-rules.json`"
+- Holds when Lion is run: rule `cross-spec-clones-consolidated` holds. "eliminate cross-spec AST clones across `@lionlang/core`, `@lionlang/ui`, and `@lionlang/repl` via `fromSpec` / shared helper specs and delete the duplicated definitions"
+- Holds when Lion is run: rule `handwritten-ts-and-skill-script-clones-consolidated` holds. "eliminate handwritten TS clones in `packages/metrics/src/policy/` and `packages/repl/` plus the 6x `started`/`isMain` clone across `skills/lion-research/scripts/*.mjs`, sequestering frozen `skills/*/evals/` graders into `eval-harness-audit`"
+- Stated, not checked by running Lion: decided `quality-policy-ratchet`: `modular-spec-extracted-quality-ratchet-in-policy`. "enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`"
+- Holds when Lion is run: rule `quality-ratchet-enforced-in-policy` holds. "enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`"
+- Holds when Lion is run: `quality-all-specs-have-module` is `supported`. "add canonical `module` declarations to all 11 kernel specs in `specs/`"
+- Holds when Lion is run: `quality-message-rules-unified` is `supported`. "merge `proofs` into `proof` and remove the 6 stale readings in `packages/metrics/src/message-rules.json`"
+- Holds when Lion is run: `quality-cross-spec-clones-eliminated` is `supported`. "eliminate cross-spec AST clones across `@lionlang/core`, `@lionlang/ui`, and `@lionlang/repl` via `fromSpec` / shared helper specs and delete the duplicated definitions"
+
+<a id="quality-six-cell-lion-proof-model"></a>
+
+## quality-six-cell-lion-proof-model
+
+Now: `functional-lcom4-symbolic-ontology-and-lion-proofs`.
+
+- 2026-12-04 `quality-six-cell-lion-proof-model`: `functional-lcom4-symbolic-ontology-and-lion-proofs` over `naive-oop-lcom4-gate`, `core-embedded-lsi-svd`: "a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers and deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness" (`cohesion-redundancy-consistency-metrics.json`)
+
+<a id="quality-stage4-stage3-dedup-and-acyclic-core"></a>
+
+## quality-stage4-stage3-dedup-and-acyclic-core
+
+Now: `clean-dedup-and-acyclic-core-with-ratchet`.
+
+- 2026-12-04 `quality-stage4-stage3-dedup-and-acyclic-core`: `clean-dedup-and-acyclic-core-with-ratchet` over `legacy-wrappers-and-cyclic-core`: "Execute Stage 4 and Stage 3 cleanly with zero legacy forwarding wrappers" (`quality-stage4-stage3-dedup-and-acyclic-core.json`)
+
+<a id="quality-stage4-stage3-dedup-and-acyclic-core"></a>
+
+### Stage 4 & Stage 3 quality improvements: escapeHtmlAttr/formatSnapshot/TS clone elimination and @lionlang/core circular import SCC elimination
+
+Recorded 2026-12-04 in `history/notes/quality-stage4-stage3-dedup-and-acyclic-core.json`.
+
+**Context.** After Stage 1 and Stage 2 raised Unified Pareto Health to 85.46% (`literal/consistency: 100%`, cross-spec clones `17 -> 3`, handwritten TS clones `36 -> 29`), the remaining highest-leverage literal and architectural hotspots are: (1) cross-spec HTML-escape duplication between `specs/site-runtime/research-viewer.lion.json#escapeHtml` and `specs/ui/circuit-element.lion.json#esc` (both duplicating `@lionlang/ui/vdom#escapeHtmlAttr`), (2) byte-identical `formatSnapshot` duplicated across `packages/cli/src/index.ts` and `packages/history/src/model.ts`, plus intra-file and tooling TS clones in `packages/ui/src/compile.ts`, `packages/metrics/src/extract-ts-core.ts`, `packages/cli/src/mcp.ts`, `packages/metrics/{mutate.ts,src/affected-cli.ts}`, and `packages/history/src/plan.ts`, and (3) a 40-file circular runtime import SCC in `@lionlang/core` (`acyclic-dependency-cohesion: 90.54%`) caused by `evaluation/evaluate.ts <-> special-forms/*`, `logic/proof.ts -> modules/value.ts`, `logic/bmc.ts -> logic/proof.ts`, and `evaluation/asking.ts -> logic/database.ts`.
+
+**Decision.** Execute Stage 4 and Stage 3 cleanly with zero legacy forwarding wrappers: (1) unify HTML escaping on `@lionlang/ui/vdom#escapeHtmlAttr` across `specs/ui/circuit-element.lion.json` and `specs/site-runtime/research-viewer.lion.json`; (2) lift `formatSnapshot` into `specs/snapshot.lion.json` (`@lionlang/core/logic/snapshot`) and remove duplicate copies from `packages/cli/src/index.ts` and `packages/history/src/model.ts`; (3) eliminate remaining intra-file and same-package TS clones across `packages/ui/src/compile.ts`, `packages/metrics/src/extract-ts-core.ts`, `packages/cli/src/mcp.ts`, `packages/metrics/src/sources.ts` (`runGit`), and `packages/history/src/plan.ts`; (4) break `@lionlang/core` circular runtime import SCC edges cleanly via leaf dispatch and dependency inversion (removing `proof.ts -> modules/value.ts`, `bmc.ts -> logic/proof.ts`, `evaluate.ts <-> special-forms/*`, `asking.ts -> logic/database.ts`, and cross-layer back-edges); and (5) tighten `policy/invariants/quality-ratchet.json` ceilings (`CROSS_SPEC_CLONE_CEILING <= 2`, `HANDWRITTEN_TS_CLONE_CEILING <= 18`, plus a new `quality-cyclic-import-ceiling`).
+
+**Consequences.** Cross-spec AST clones drop from 3 to 2, handwritten TS clones drop from 29 to <=18, @lionlang/core circular import SCC files drop dramatically (lifting `acyclic-dependency-cohesion`, `literal/cohesion`, and Unified Pareto Health), and `bun run policy` ratchets all three ceilings against regressions.
+
+**Alternatives considered.**
+
+- Merge `specs/fts.lion.json` and `specs/search-index.lion.json` because both export `tokenizeText` and `searchRelation`. Audit proved they implement genuinely distinct search modes (`db/search` 2-arg NFKC exact-integer TF-IDF + `db/describe` vs 3-arg versioned-analyzer BM25/WAND/OSA-fuzzy/RRF) with distinct verified kernels; collapsing them would destroy algorithmic separation.
+- Leave legacy forwarding wrappers for `formatSnapshot` or `esc`. Leaves dead code behind and keeps literal redundancy inflated.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage4-stage3-dedup-and-acyclic-core`: `clean-dedup-and-acyclic-core-with-ratchet`. "Execute Stage 4 and Stage 3 cleanly with zero legacy forwarding wrappers"
+- Holds when Lion is run: rule `escape-html-unified-on-vdom` holds. "unify HTML escaping on `@lionlang/ui/vdom#escapeHtmlAttr` across `specs/ui/circuit-element.lion.json` and `specs/site-runtime/research-viewer.lion.json`"
+- Holds when Lion is run: rule `format-snapshot-canonical-in-core` holds. "lift `formatSnapshot` into `specs/snapshot.lion.json` (`@lionlang/core/logic/snapshot`) and remove duplicate copies from `packages/cli/src/index.ts` and `packages/history/src/model.ts`"
+- Holds when Lion is run: rule `quality-ratchet-tightened-stage4` holds. "tighten `policy/invariants/quality-ratchet.json` ceilings (`CROSS_SPEC_CLONE_CEILING <= 2`, `HANDWRITTEN_TS_CLONE_CEILING <= 18`, plus a new `quality-cyclic-import-ceiling`)"
+- Holds when Lion is run: rule `core-circular-import-scc-broken` holds. "break `@lionlang/core` circular runtime import SCC edges cleanly via leaf dispatch and dependency inversion"
+- Holds when Lion is run: `quality-stage4-escape-html-unified` is `supported`. "unify HTML escaping on `@lionlang/ui/vdom#escapeHtmlAttr` across `specs/ui/circuit-element.lion.json` and `specs/site-runtime/research-viewer.lion.json`"
+- Holds when Lion is run: `quality-stage4-format-snapshot-unified` is `supported`. "lift `formatSnapshot` into `specs/snapshot.lion.json` (`@lionlang/core/logic/snapshot`) and remove duplicate copies from `packages/cli/src/index.ts` and `packages/history/src/model.ts`"
+- Holds when Lion is run: `quality-stage4-ts-clones-reduced` is `supported`. "tighten `policy/invariants/quality-ratchet.json` ceilings (`CROSS_SPEC_CLONE_CEILING <= 2`, `HANDWRITTEN_TS_CLONE_CEILING <= 18`, plus a new `quality-cyclic-import-ceiling`)"
+- Holds when Lion is run: `quality-stage3-core-cycles-broken` is `supported`. "break `@lionlang/core` circular runtime import SCC edges cleanly via leaf dispatch and dependency inversion"
+
+<a id="quality-stage5-zero-cycles-and-tooling-dedup"></a>
+
+## quality-stage5-zero-cycles-and-tooling-dedup
+
+Now: `zero-cyclic-files-and-tight-ts-dedup`.
+
+- 2026-12-04 `quality-stage5-zero-cycles-and-tooling-dedup`: `zero-cyclic-files-and-tight-ts-dedup` over `keep-3-file-logic-cycle`: "Complete the acyclic monorepo and remaining TS deduplication cleanly with zero legacy wrappers" (`quality-stage5-zero-cycles-and-tooling-dedup.json`)
+
+<a id="quality-stage5-zero-cycles-and-tooling-dedup"></a>
+
+### Stage 5 quality improvements: 100% acyclic monorepo (3 -> 0 cyclic files) and handwritten TS clone elimination (16 -> <=8)
+
+Recorded 2026-12-04 in `history/notes/quality-stage5-zero-cycles-and-tooling-dedup.json`.
+
+**Context.** After Stages 1–4 raised Unified Pareto Health to 85.98% (`literal/consistency: 100%`, `literal/cohesion: 83.72%`, `acyclic-dependency-cohesion: 99.29%`, `cross-spec clones: 2`, `handwritten TS clones: 16`), only one 3-file circular import SCC remained across the entire 430-file monorepo (`packages/core/src/logic/{maintain.ts,model.ts,weights.ts}`), and 16 handwritten TS clone groups remained across `metrics`, `history`, `cli`, `site-runtime`, and `agent`.
+
+**Decision.** Complete the acyclic monorepo and remaining TS deduplication cleanly with zero legacy wrappers: (1) move `readingOf` (and its pure rule-reading helpers) from `specs/maintain.lion.json` into `specs/weights.lion.json` and decouple `specs/model.lion.json` from `logic/weights` via `registerRowDeriver`, eliminating the final 3-file SCC (`3 -> 0` cyclic files, `100.00%` acyclic); (2) add canonical `unquotedString` to `specs/terms.lion.json` (paired with `quoted`) and unify `unquoteString`/`unwrapStringLiteral` plus `isPlainObject` across `metrics`, `site-runtime`, `cli`, and `history`; (3) eliminate the remaining intra-file and same-package TS clones across `extract.ts`/`extract-batch.ts`, `bench.ts`/`scale.ts`/`report.ts`, `extract-ts-core.ts`, `mutation.ts`, `agent/src/models.ts`, `cli/src/index.ts`, and `history/src/plan.ts`; and (4) lock `CYCLIC_IMPORT_FILE_CEILING = 0` and `HANDWRITTEN_TS_CLONE_CEILING <= 8` in `specs/metrics/policy-quality-ratchet.lion.json`.
+
+**Consequences.** The entire workspace reaches `100.00%` acyclic runtime imports (`0` cyclic files), handwritten TS clones drop from `16` to `<=8` (`-78%+` cumulative from `36`), `literal/cohesion` and `literal/redundancy` both tighten further, and `bun run policy` enforces zero runtime import cycles permanently.
+
+**Alternatives considered.**
+
+- Leave the 3-file `maintain`/`model`/`weights` cycle intact. Leaves a single unnecessary cycle when `model <- weights <- maintain` is a natural 3-layer DAG with only 2 single-function back-edges (`deriveRows` and `readingOf`).
+- Add a cross-dependency between private `packages/metrics` and `packages/history` to share `isSafeRelativePath`/`isGateVerified`. Introduces new inter-package coupling between private tooling packages; unifying truly general Lion AST helpers (`unquotedString`, `isPlainObject`) in `@lionlang/core/logic/terms` plus same-package clones preserves clean package boundaries.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage5-zero-cycles-and-tooling-dedup`: `zero-cyclic-files-and-tight-ts-dedup`. "Complete the acyclic monorepo and remaining TS deduplication cleanly with zero legacy wrappers"
+- Holds when Lion is run: rule `monorepo-zero-cyclic-imports` holds. "move `readingOf` (and its pure rule-reading helpers) from `specs/maintain.lion.json` into `specs/weights.lion.json` and decouple `specs/model.lion.json` from `logic/weights` via `registerRowDeriver`"
+- Holds when Lion is run: rule `unquoted-string-canonical-in-terms` holds. "add canonical `unquotedString` to `specs/terms.lion.json` (paired with `quoted`) and unify `unquoteString`/`unwrapStringLiteral` plus `isPlainObject` across `metrics`, `site-runtime`, `cli`, and `history`"
+- Holds when Lion is run: rule `quality-ratchet-enforces-zero-cycles` holds. "lock `CYCLIC_IMPORT_FILE_CEILING = 0` and `HANDWRITTEN_TS_CLONE_CEILING <= 8` in `specs/metrics/policy-quality-ratchet.lion.json`"
+- Holds when Lion is run: `quality-stage5-zero-cyclic-files` is `supported`. "move `readingOf` (and its pure rule-reading helpers) from `specs/maintain.lion.json` into `specs/weights.lion.json` and decouple `specs/model.lion.json` from `logic/weights` via `registerRowDeriver`"
+- Holds when Lion is run: `quality-stage5-unquoted-string-unified` is `supported`. "add canonical `unquotedString` to `specs/terms.lion.json` (paired with `quoted`) and unify `unquoteString`/`unwrapStringLiteral` plus `isPlainObject` across `metrics`, `site-runtime`, `cli`, and `history`"
+- Holds when Lion is run: `quality-stage5-ratchet-zero-cycles` is `supported`. "lock `CYCLIC_IMPORT_FILE_CEILING = 0` and `HANDWRITTEN_TS_CLONE_CEILING <= 8` in `specs/metrics/policy-quality-ratchet.lion.json`"
+
+<a id="quality-stage6-conceptual-unification"></a>
+
+## quality-stage6-conceptual-unification
+
+Now: `canonical-error-constructors-and-duplicate-export-removal`.
+
+- 2026-12-04 `quality-stage6-conceptual-unification`: `canonical-error-constructors-and-duplicate-export-removal` over `keep-forwarding-wrappers`, `genericize-diagnostics`: "Execute Stage 6 conceptual unification cleanly with zero legacy wrappers" (`quality-stage6-conceptual-unification.json`)
+
+<a id="quality-stage6-conceptual-unification"></a>
+
+### Stage 6 quality improvements: conceptual duplicate spec consolidation and canonical core error-constructor unification
+
+Recorded 2026-12-04 in `history/notes/quality-stage6-conceptual-unification.json`.
+
+**Context.** After Stage 5 reached 86.02% Unified Pareto Health with 100.00% literal consistency, 100.00% acyclic runtime imports (0 cyclic files), and 0.61% literal redundancy, the biggest remaining drags are conceptual redundancy (32.52%, driven by 538 error message readings for 221 stated rules) and conceptual cohesion (66.67%, driven by ad-hoc error templates scattered across core specs), plus 3 true duplicate/wrapper spec exports (`boxesOverlap` in `circuit-layout-kernel`, `escapeHtml`/`escapeAttribute` forwarding wrappers in `render-ui-html`, and the `searchFulltext`/`searchRelation` alias pair in `fts`).
+
+**Decision.** Execute Stage 6 conceptual unification cleanly with zero legacy wrappers: (1) eliminate the 3 duplicate/wrapper spec exports (`boxesOverlap` removed from `specs/ui/circuit-layout-kernel.lion.json` in favor of the formally verified `oracle-physics-kernel.ts#boxesOverlap`; `escapeHtml` and `escapeAttribute` forwarding wrappers removed from `specs/site-runtime/render-ui-html.lion.json` with callers importing directly from `@lionlang/ui/vdom`; and `specs/fts.lion.json` renamed canonically to `searchFulltext` without a redundant `searchRelation` alias); (2) add canonical `expects`, `expectsField`, and `expectsText` helpers in `packages/core/src/errors/evaluation.ts` alongside `expectsFor`, and unify ad-hoc `expects ... but found` and boolean-option error templates across `specs/mod-db.lion.json`, `specs/mod-proof.lion.json`, `specs/bmc.lion.json`, `specs/calc.lion.json`, `specs/simp.lion.json`, `specs/symbolic-temporal.lion.json`, `specs/temporal.lion.json`, `specs/trace.lion.json`, `specs/proof.lion.json`, `specs/query-options.lion.json`, `specs/sf-logic.lion.json`, `specs/aggregates.lion.json`, and `specs/fit.lion.json`, synchronizing `packages/metrics/src/message-rules.json`; and (3) extend `specs/metrics/policy-quality-ratchet.lion.json` and `policy/invariants/quality-ratchet.json` to lock `DUPLICATE_SPEC_EXPORT_CEILING <= 11` and `MESSAGE_READINGS_CEILING <= 506`.
+
+**Consequences.** Eliminates 3 duplicate/wrapper spec exports (`14 -> 11`), collapses dozens of scattered ad-hoc error templates in `@lionlang/core` onto one canonical constructor family with zero loss of runtime diagnostic precision, reduces `message-wording-excess-rate` and improves `topic-locality-cohesion` and `file-conceptual-purity`, and permanently ratchets both duplicate spec exports and message readings in `bun run policy`.
+
+**Alternatives considered.**
+
+- Keep thin forwarding wrappers (`escapeHtml`, `escapeAttribute`, `searchRelation` in `fts.ts`) for internal callers. Leaves redundant legacy forwarding code behind and inflates duplicate-export counts when all callers are internal workspace packages.
+- Merge distinct diagnostic explanations into generic error strings to minimize message count. Degrades user-facing error specificity (Goodhart's Law); parameterizing the repeated `expects ... but found` and boolean-option templates preserves exact runtime diagnostics while removing conceptual template duplication.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage6-conceptual-unification`: `canonical-error-constructors-and-duplicate-export-removal`. "Execute Stage 6 conceptual unification cleanly with zero legacy wrappers"
+- Holds when Lion is run: rule `conceptual-duplicate-spec-exports-removed` holds. "eliminate the 3 duplicate/wrapper spec exports (`boxesOverlap` removed from `specs/ui/circuit-layout-kernel.lion.json` in favor of the formally verified `oracle-physics-kernel.ts#boxesOverlap`; `escapeHtml` and `escapeAttribute` forwarding wrappers removed from `specs/site-runtime/render-ui-html.lion.json` with callers importing directly from `@lionlang/ui/vdom`; and `specs/fts.lion.json` renamed canonically to `searchFulltext` without a redundant `searchRelation` alias)"
+- Holds when Lion is run: rule `canonical-core-expects-error-constructors` holds. "add canonical `expects`, `expectsField`, and `expectsText` helpers in `packages/core/src/errors/evaluation.ts` alongside `expectsFor`, and unify ad-hoc `expects ... but found` and boolean-option error templates across `specs/mod-db.lion.json`, `specs/mod-proof.lion.json`, `specs/bmc.lion.json`, `specs/calc.lion.json`, `specs/simp.lion.json`, `specs/symbolic-temporal.lion.json`, `specs/temporal.lion.json`, `specs/trace.lion.json`, `specs/proof.lion.json`, `specs/query-options.lion.json`, `specs/sf-logic.lion.json`, `specs/aggregates.lion.json`, and `specs/fit.lion.json`, synchronizing `packages/metrics/src/message-rules.json`"
+- Holds when Lion is run: rule `quality-ratchet-enforces-conceptual-ceilings` holds. "extend `specs/metrics/policy-quality-ratchet.lion.json` and `policy/invariants/quality-ratchet.json` to lock `DUPLICATE_SPEC_EXPORT_CEILING <= 11` and `MESSAGE_READINGS_CEILING <= 506`"
+- Holds when Lion is run: `quality-stage6-duplicate-exports-removed` is `supported`. "eliminate the 3 duplicate/wrapper spec exports (`boxesOverlap` removed from `specs/ui/circuit-layout-kernel.lion.json` in favor of the formally verified `oracle-physics-kernel.ts#boxesOverlap`; `escapeHtml` and `escapeAttribute` forwarding wrappers removed from `specs/site-runtime/render-ui-html.lion.json` with callers importing directly from `@lionlang/ui/vdom`; and `specs/fts.lion.json` renamed canonically to `searchFulltext` without a redundant `searchRelation` alias)"
+- Holds when Lion is run: `quality-stage6-expects-constructors-unified` is `supported`. "add canonical `expects`, `expectsField`, and `expectsText` helpers in `packages/core/src/errors/evaluation.ts` alongside `expectsFor`, and unify ad-hoc `expects ... but found` and boolean-option error templates across `specs/mod-db.lion.json`, `specs/mod-proof.lion.json`, `specs/bmc.lion.json`, `specs/calc.lion.json`, `specs/simp.lion.json`, `specs/symbolic-temporal.lion.json`, `specs/temporal.lion.json`, `specs/trace.lion.json`, `specs/proof.lion.json`, `specs/query-options.lion.json`, `specs/sf-logic.lion.json`, `specs/aggregates.lion.json`, and `specs/fit.lion.json`, synchronizing `packages/metrics/src/message-rules.json`"
+- Holds when Lion is run: `quality-stage6-conceptual-ratchet-locked` is `supported`. "extend `specs/metrics/policy-quality-ratchet.lion.json` and `policy/invariants/quality-ratchet.json` to lock `DUPLICATE_SPEC_EXPORT_CEILING <= 11` and `MESSAGE_READINGS_CEILING <= 506`"
 
 <a id="lion-arch-dogfood-on-lion"></a>
 

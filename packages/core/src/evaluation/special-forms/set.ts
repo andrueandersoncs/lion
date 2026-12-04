@@ -7,9 +7,8 @@
 
 import { Context, Effect, Fiber, Option } from "effect";
 import { LogicError, unboundSet } from "@/errors/evaluation";
-import { andThen, type Compiled, Pending } from "@/evaluation/compiled";
+import { andThen, compile, type Compiled, Pending } from "@/evaluation/compiled";
 import { assign, declares, type Environment, type Scope, scopeOf } from "@/evaluation/environment";
-import { compile } from "@/evaluation/evaluate";
 import type { SetFormSchema } from "@/schemas/evaluation";
 import { LionAskerService } from "@/services/asker";
 

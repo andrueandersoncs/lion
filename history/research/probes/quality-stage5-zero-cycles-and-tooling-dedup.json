@@ -1,0 +1,69 @@
+[
+  {
+    "case": "quality-stage5-zero-cyclic-files",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "modelSpec", ["repo/read", "specs/model.lion.json"]],
+      ["define", "weightsSpec", ["repo/read", "specs/weights.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "modelSpec", "\"name\": \"registerRowDeriver\""],
+            ["boolean/not", ["string/includes", "weightsSpec", "\"from\": \"@/logic/maintain\""]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "quality-stage5-unquoted-string-unified",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "termsSpec", ["repo/read", "specs/terms.lion.json"]],
+      ["define", "affected", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "docProbes", ["repo/read", "packages/site-runtime/src/doc-probes.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "termsSpec", "\"name\": \"unquotedString\""],
+            ["boolean/not", ["string/includes", "affected", "const unquoteString ="]],
+            ["boolean/not", ["string/includes", "docProbes", "const unwrapStringLiteral ="]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "quality-stage5-ratchet-zero-cycles",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "spec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "consts", ["object/get", "spec", ["quote", "constants"]]],
+      ["define", "tsCeil", ["object/get", ["array/at", "consts", 1], ["quote", "value"]]],
+      ["define", "cycCeil", ["object/get", ["array/at", "consts", 2], ["quote", "value"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/lessThanOrEqualTo", "tsCeil", 8],
+            ["=", "cycCeil", 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join as joinPath, relative } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
+import { isPlainObject as isPlainRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 
@@ -293,9 +294,6 @@ export const evaluateIngestionFindings = (
       rows,
     };
   });
-
-const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const parseJsonlRecords = (
   source: IngestionSourceSpec,

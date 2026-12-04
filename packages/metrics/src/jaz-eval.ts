@@ -7,6 +7,7 @@
 
 import { Effect } from "effect";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPool, type BudgetPoolSnapshot, createBudgetPool, renderStructuredInput } from "../../agent/src/governance.ts";
+import { computeBlockedToolsForFork } from "../../agent/src/meta-optimize.ts";
 import { atifToRecordedTurns, type AtifTrajectoryDiff, createReplayModelAdapter, diffAtifTrajectories } from "../../agent/src/replay.ts";
 import { type AgentModelPricing, type AgentTurnResult, createAgentHost, type MetaOptimizeTask, type ModelAdapter, type SubagentInvokeResult, type WorkspaceAdapter } from "../../agent/src/runtime.ts";
 import { type ClusterBootstrapResult, evaluateTostEquivalence, hierarchicalClusterBootstrap, holmBonferroniAdjust, pairedSignFlipPermutation, type PermutationResult, type ResampleOptions, type TaskObservation, type TostEquivalenceResult, type WilcoxonResult, wilcoxonSignedRank } from "./harness-stats.ts";
@@ -61,6 +62,7 @@ export interface AgentEvalSuiteRequest {
   readonly minHeldOutFloor?: number;
   readonly resample?: ResampleOptions;
   readonly roundsPerTask?: number;
+  readonly setupJournal?: (task: MetaOptimizeTask, round: number) => readonly unknown[];
   readonly tasks: readonly MetaOptimizeTask[];
   readonly tostMargin?: number;
 }
@@ -134,7 +136,7 @@ export const selectCostAdjustedParetoFrontier = (candidates: readonly AgentCandi
   return frontier;
 };
 
-const runCandidateAcrossTasks = async (config: AgentEvalCandidateConfig, tasks: readonly MetaOptimizeTask[], roundsPerTask: number, budgetPool: BudgetPool): Promise<CandidateRunOutcome> => {
+const runCandidateAcrossTasks = async (config: AgentEvalCandidateConfig, tasks: readonly MetaOptimizeTask[], roundsPerTask: number, budgetPool: BudgetPool, setupJournal: ((task: MetaOptimizeTask, round: number) => readonly unknown[]) | undefined): Promise<CandidateRunOutcome> => {
   const perTaskRounds = new Map<string, number[]>();
   for (const task of tasks) {
     (perTaskRounds).set(task.id, ([] as number[]));
@@ -148,6 +150,15 @@ const runCandidateAcrossTasks = async (config: AgentEvalCandidateConfig, tasks: 
     let roundPassed = 0;
     for (const task of tasks) {
       const host = await Effect.runPromise(createAgentHost({ budgetPool, ...(config.hooks !== undefined ? { "hooks": config.hooks } : {}), ...(config.maxDepth !== undefined ? { "maxDepth": config.maxDepth } : {}), ...(config.maxToolSteps !== undefined ? { "maxToolSteps": config.maxToolSteps } : {}), "model": config.model, ...(config.pricingPerMillionTokens !== undefined ? { "pricingPerMillionTokens": config.pricingPerMillionTokens } : {}), ...(config.returnSchema !== undefined ? { "returnSchema": config.returnSchema } : {}), ...(config.systemPrompt !== undefined ? { "systemPrompt": config.systemPrompt } : {}), ...(config.workspaceFactory !== undefined ? { "workspace": config.workspaceFactory() } : {}) }));
+      const blockedTools = computeBlockedToolsForFork(config.allowedTools, config.blockedTools);
+      for (const toolName of blockedTools) {
+        host.commitMemory(["fact", ["policy_blocked_tool", ["quote", toolName]]]);
+      }
+      if (setupJournal !== undefined) {
+        for (const seedForm of setupJournal(task, round)) {
+          host.commitMemory(seedForm);
+        }
+      }
       for (const defForm of config.helperDefinitions ?? []) {
         host.commitMemory(defForm);
       }
@@ -189,10 +200,10 @@ export const evaluateAgentCandidates = async (request: AgentEvalSuiteRequest): P
   const roundsPerTask = Math.max(1, Math.floor((request.roundsPerTask ?? 3)));
   const resample = request.resample ?? {  };
   const tostMargin = request.tostMargin ?? 0.05;
-  const baselineRun = await runCandidateAcrossTasks(request.baseline, request.tasks, roundsPerTask, budgetPool);
+  const baselineRun = await runCandidateAcrossTasks(request.baseline, request.tasks, roundsPerTask, budgetPool, request.setupJournal);
   const candidateRuns = [] as CandidateRunOutcome[];
   for (const cand of request.candidates) {
-    (candidateRuns).push((await runCandidateAcrossTasks(cand, request.tasks, roundsPerTask, budgetPool)));
+    (candidateRuns).push((await runCandidateAcrossTasks(cand, request.tasks, roundsPerTask, budgetPool, request.setupJournal)));
   }
   const rawPerms = [] as PermutationResult[];
   const rawBoots = [] as ClusterBootstrapResult[];

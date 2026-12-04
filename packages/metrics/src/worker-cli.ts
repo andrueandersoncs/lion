@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_AGENT_MODEL, DEFAULT_PRINT_TIMEOUT, runAgentPrompt } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
-import { type GitMergeCycleReport, resolveGitSha, runGitSpeculativeMergeCycle } from "./merge-queue-cli.ts";
+import { gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpeculativeMergeCycle } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { claimNextClaimableWork, clampLeaseTtlMs, openSharedQueueSession } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -91,11 +91,6 @@ const LOCAL_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
 
 const sleepMs = (ms: number): Promise<void> =>
   new Promise(((resolve) => setTimeout(resolve, ms)));
-
-const gitInDir = (cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stderr: string; readonly stdout: string } => {
-  const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
-  return { "ok": (res.status === 0), "stderr": ((res.stderr ?? "")).trim(), "stdout": ((res.stdout ?? "")).trim() };
-};
 
 /** Normalizes a task ID into a safe git branch name segment. */
 export const sanitizeBranchSegment = (raw: string): string => {

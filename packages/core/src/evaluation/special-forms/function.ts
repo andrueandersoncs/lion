@@ -9,12 +9,10 @@ import { Effect } from "effect";
 import { InvalidFunctionCallError, logicError, WaitingError } from "@/errors/evaluation";
 import { answer, isWriting } from "@/evaluation/asking";
 import { compileHead } from "@/evaluation/base-forms/primitive";
-import { andThen, type Compiled, Pending, returned, runAll, toEffect } from "@/evaluation/compiled";
+import { andThen, compile, compileAll, type Compiled, Pending, registerApplyIn, returned, runAll, toEffect } from "@/evaluation/compiled";
 import type { Environment, Scope } from "@/evaluation/environment";
-import { compile, compileAll } from "@/evaluation/evaluate.ts";
 import { enter, lambdaOf, suspendArguments } from "@/evaluation/special-forms/lambda";
-import { mentioned } from "@/logic/strata";
-import { DeferredCall, isData, isForm, isLogicFunction, isQuestion, isWaiting, isWaitingForm, lambdaInfo, type LionFunction, LogicValue, relationOf, show, termVariables } from "@/logic/terms";
+import { DeferredCall, isData, isForm, isLogicFunction, isQuestion, isWaiting, isWaitingForm, lambdaInfo, type LionFunction, LogicValue, mentioned, relationOf, show, termVariables } from "@/logic/terms";
 import type { FunctionCallFormSchema } from "@/schemas/evaluation";
 import type { EvaluateResult, EvaluationError } from "@/types/evaluation";
 
@@ -115,3 +113,5 @@ export const compileFunctionCall = (expression: typeof FunctionCallFormSchema.Ty
   return args instanceof Pending ? andThen(args, depth, ((made, now) => callWith(fn, made, environment, now))) : callWith(fn, args, environment, depth);
 };
 };
+
+const _applyInRegistered = registerApplyIn(applyIn);

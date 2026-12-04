@@ -8,17 +8,9 @@
 import { DEFAULT_AGENT_MODEL, DEFAULT_PRINT_TIMEOUT, resolveRunnerKind } from "./src/agent-runner.ts";
 import { runGepaProcedureStep } from "./src/gepa-procedure.ts";
 import { type ProcEvalCliOptions, runProcedureEvalCli } from "./src/proc-eval.ts";
-import { readArguments } from "./src/report.ts";
+import { parseOptionalNum as parseOptNum, readArguments } from "./src/report.ts";
 
 export const KNOWN_PROC_EVAL_FLAGS: readonly string[] = ["agents", "compare-baseline", "gepa-step", "help", "json", "shared"];
-
-const parseOptNum = (raw: string | undefined): number | undefined => {
-  if (raw === undefined) {
-    return undefined;
-  }
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : undefined;
-};
 
 /** Parses CLI flags and options for bun run proc-eval with strict unknown-flag detection. */
 export const parseProcEvalArgs = (argv: readonly string[]): ProcEvalCliOptions => {

@@ -1,0 +1,9 @@
+Title: Using the Conceptual Cohesion of Classes for Fault Prediction in Object-Oriented Systems
+Authors: Andrian Marcus, Denys Poshyvanyk, and Rudolf Ferenc
+Journal: IEEE Transactions on Software Engineering (TSE), Vol. 34, Issue 2, pp. 287-300, March/April 2008
+
+Summary:
+Marcus, Poshyvanyk, and Ferenc introduced Conceptual Cohesion of Classes (C3), demonstrating that structural cohesion metrics alone (such as LCOM) miss semantic scattering and concept mixing.
+Methodology: Unlike traditional cohesion metrics that rely strictly on structural source code interactions, conceptual cohesion analyzes semantic concepts embedded in code (identifiers, topics, and domain responsibilities).
+Key Finding: Conceptual cohesion captures fundamentally different dimensions of module quality than structural cohesion metrics, and combining conceptual cohesion with structural cohesion yields significantly stronger fault-proneness and maintainability models.
+Note on IR/LSI tradeoffs: Unstructured Latent Semantic Indexing (LSI) over free-text identifiers introduces nondeterministic/corpus-sensitive SVD dimensionality choices; where explicit structured semantic ontologies exist (such as Lion's message-rules.json topics, stdlib namespaces, and Diataxis docs-model), exact deterministic topic-to-file locality and file-to-topic purity avoid opaque ML approximations.

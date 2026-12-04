@@ -3,7 +3,6 @@
  * Live git-worktree speculative merge-queue conductor CLI (bun run merge-queue) driving runSpeculativeMergeCycle over detached temp worktrees with atomic git update-ref compare-and-swap.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] clampMergeWindow always bounds speculative batch window inside [1, 16] (proved: true, proof/valid?: true)
  */
 
 import { spawnSync } from "node:child_process";
@@ -17,6 +16,9 @@ import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueue
 import { openSharedQueueSession, queryQueueStatus } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { REPOSITORY } from "./sources.ts";
+import { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
+
+export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 
 export interface GitMergeCycleOptions {
   readonly branches?: readonly string[] | undefined;
@@ -62,18 +64,7 @@ export interface MergeQueueCliOptions {
 
 const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>  Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>       Target branch to advance atomically (default: main)\n  --window <n>            Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>        Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>         Minimum accepted fencing epoch (default: 1)\n  --validate-cmd <cmd>    Shell command executed in detached worktree to validate each batch\n  --regen-cmd <cmd>       Optional single-batch regen command run once on passing batch\n  --store <path>          Override shared SQLite WAL path\n  --status                Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run               Validate speculative batch merge without advancing target branch\n  --json                  Emit structured JSON output\n  --help                  Show this help message\n";
 
-/** Clamps a requested speculative merge-queue window into [1, 16]. */
-export const clampMergeWindow = (windowSize: number): number => {
-  if (windowSize < 1) {
-    return 1;
-  }
-  if (windowSize > 16) {
-    return 16;
-  }
-  return windowSize;
-};
-
-const gitExec = (cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stderr: string; readonly stdout: string } => {
+export const gitExec = (cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stderr: string; readonly stdout: string } => {
   const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
   return { "ok": (res.status === 0), "stderr": ((res.stderr ?? "")).trim(), "stdout": ((res.stdout ?? "")).trim() };
 };

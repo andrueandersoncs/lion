@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { logicError, takes, WaitingError } from "@/errors/evaluation";
+import { expects, logicError, takes, WaitingError } from "@/errors/evaluation";
 import { isWriting } from "@/evaluation/asking";
 import { madeNow } from "@/evaluation/environment";
 import { call } from "@/evaluation/special-forms/function";
@@ -31,7 +31,7 @@ const runInView = (view: LogicDatabase, thunk: unknown) =>
 export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(txCutoff))) {
     {
-      return yield* logicError(`db/as-of expects an integer transaction id, but found ${show(txCutoff)}.`);
+      return yield* expects("db/as-of", "an integer transaction id", txCutoff);
     }
   }
   const db = yield* LionDatabaseService;
@@ -47,7 +47,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
       {
         const resolved = resolveRelationName(relationOrOpts);
         if (resolved === undefined) {
-          return yield* logicError(`db/describe expects a relation name or options record, but found ${show(relationOrOpts)}.`);
+          return yield* expects("db/describe", "a relation name or options record", relationOrOpts);
         }
         relName = resolved;
         rawOpts = maybeOpts;
@@ -79,7 +79,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
       resolved = resolveRelationName(relationName);
       if (resolved === undefined) {
         {
-          return yield* logicError(`db/history expects an optional relation or relation name, but found ${show(relationName)}.`);
+          return yield* expects("db/history", "an optional relation or relation name", relationName);
         }
       }
     }
@@ -90,12 +90,12 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   const resolvedName = resolveRelationName(relationName);
   if (resolvedName === undefined) {
     {
-      return yield* logicError(`db/pull expects a relation or relation name, but found ${show(relationName)}.`);
+      return yield* expects("db/pull", "a relation or relation name", relationName);
     }
   }
   if (!(Array.isArray(pattern))) {
     {
-      return yield* logicError(`db/pull expects a pull pattern list, but found ${show(pattern)}.`);
+      return yield* expects("db/pull", "a pull pattern list", pattern);
     }
   }
   const db = yield* LionDatabaseService;
@@ -103,7 +103,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
 })), "a relation name, a key value, and a pull pattern"), "search": takes([2, 4], ((relationName: unknown, fieldOrQuery: unknown, queryOrOpts?: unknown, fieldOpts?: unknown) => Effect.gen(function* () {
   const resolved = resolveRelationName(relationName);
   if (resolved === undefined) {
-    return yield* logicError(`db/search expects a relation or relation name, but found ${show(relationName)}.`);
+    return yield* expects("db/search", "a relation or relation name", relationName);
   }
   if (yield* isWriting) {
     return yield* new WaitingError({ "value": null });
@@ -112,21 +112,21 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   if ((typeof queryOrOpts) === "string") {
     {
       if ((typeof fieldOrQuery) !== "string") {
-        return yield* logicError(`db/search expects a string field name, but found ${show(fieldOrQuery)}`);
+        return yield* expects("db/search", "a string field name", fieldOrQuery);
       }
       const sOpts = ((typeof fieldOpts) === "object") && (fieldOpts !== null) ? (fieldOpts as SearchOptions) : {  };
       return yield* searchRelation(db, resolved, fieldOrQuery, queryOrOpts, sOpts);
     }
   }
   if ((typeof fieldOrQuery) !== "string") {
-    return yield* logicError(`db/search expects a string query, but found ${show(fieldOrQuery)}.`);
+    return yield* expects("db/search", "a string query", fieldOrQuery);
   }
   const fOpts = ((typeof queryOrOpts) === "object") && (queryOrOpts !== null) ? (queryOrOpts as SearchRelationOptions) : {  };
   return yield* searchFulltext(db, resolved, fieldOrQuery, fOpts);
 })), "a relation name, a search query string, and optional search options"), "since": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(txCutoff))) {
     {
-      return yield* logicError(`db/since expects an integer transaction id, but found ${show(txCutoff)}.`);
+      return yield* expects("db/since", "an integer transaction id", txCutoff);
     }
   }
   const db = yield* LionDatabaseService;
@@ -135,7 +135,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
 })), "a transaction id and a zero-argument lambda"), "symbol": Symbol("db"), "tx-data": takes(1, ((tx: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(tx))) {
     {
-      return yield* logicError(`db/tx-data expects an integer transaction id, but found ${show(tx)}.`);
+      return yield* expects("db/tx-data", "an integer transaction id", tx);
     }
   }
   const db = yield* LionDatabaseService;
@@ -143,12 +143,12 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
 })), "a transaction id"), "tx-log": takes(0, (() => Effect.map(LionDatabaseService, ((db) => [...(db.txLog)]))), "no arguments"), "tx-range": takes([0, 2], ((startTx?: unknown, endTx?: unknown) => Effect.gen(function* () {
   if ((startTx !== undefined) && !(isIntegerNumber(startTx))) {
     {
-      return yield* logicError(`db/tx-range expects an integer start transaction id, but found ${show(startTx)}.`);
+      return yield* expects("db/tx-range", "an integer start transaction id", startTx);
     }
   }
   if ((endTx !== undefined) && !(isIntegerNumber(endTx))) {
     {
-      return yield* logicError(`db/tx-range expects an integer end transaction id, but found ${show(endTx)}.`);
+      return yield* expects("db/tx-range", "an integer end transaction id", endTx);
     }
   }
   const db = yield* LionDatabaseService;

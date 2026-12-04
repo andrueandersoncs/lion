@@ -11,10 +11,10 @@
       ]
     },
     {
-      "from": "./render-ui-html.ts",
+      "from": "@lionlang/ui/vdom",
       "names": [
-        "escapeAttribute",
-        "escapeHtml"
+        "escapeHtml",
+        "escapeHtmlAttr"
       ]
     },
     {
@@ -212,7 +212,7 @@
               "</p>\n            <div class=\"proof-app-actions\">\n              <a class=\"package-link\" href=\"playground.html#preset="
             ],
             [
-              "escapeAttribute",
+              "escapeHtmlAttr",
               [
                 ".",
                 "app",
@@ -224,7 +224,7 @@
               "\">Open in Studio &rarr;</a>\n              <a class=\"proof-app-secondary-link\" href=\"artifacts/"
             ],
             [
-              "escapeAttribute",
+              "escapeHtmlAttr",
               [
                 ".",
                 "app",
@@ -405,7 +405,7 @@
                     "<a class=\"studio-chip\" href=\"playground.html#preset="
                   ],
                   [
-                    "escapeAttribute",
+                    "escapeHtmlAttr",
                     [
                       ".",
                       "app",

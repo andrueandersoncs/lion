@@ -19,7 +19,7 @@ const resolveRepoRoot = (): string => {
   return resolvePath(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 };
 
-const toUserError = (cause: unknown): CliError.UserError => {
+export const toUserError = (cause: unknown): CliError.UserError => {
   return cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause });
 };
 

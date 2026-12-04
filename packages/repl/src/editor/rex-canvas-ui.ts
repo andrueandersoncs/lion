@@ -8,7 +8,8 @@
  * - [prove] rexTierLabel distinguishes offline demo, tier 1, and tier 2 live stream (proved: true, proof/valid?: true)
  */
 
-import type { UiChild, UiNode, UiProps } from "@lionlang/ui/types";
+import type { UiNode } from "@lionlang/ui/types";
+import { ui } from "./ui-helpers.ts";
 
 export interface RexCanvasAttentionBadge {
   readonly block_id: string;
@@ -59,9 +60,6 @@ export const rexTierLabel = (tier: string, connected: boolean): string => {
   }
   return "Tier 1 · Documented API";
 };
-
-const ui = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined | false)[]): UiNode =>
-  ({ "$ui": kind, "children": children.filter(((c): c is UiChild => ((c !== null) && (c !== undefined)) && (c !== false))), props });
 
 /** Parses ?rex=1&rexBridge=...&rexToken=... from a URL search string. */
 export const parseRexCanvasBridgeParams = (search: string): RexCanvasBridgeParams => {

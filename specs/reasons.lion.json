@@ -5,6 +5,12 @@
   "description": "Canonical explanations for why a schema cannot be listed or solved symbolically, shared across listing and the solver.",
   "imports": [
     {
+      "from": "@/errors/evaluation",
+      "names": [
+        "expectsSuffix"
+      ]
+    },
+    {
       "from": "@/logic/terms",
       "names": [
         "show"
@@ -128,12 +134,9 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        "expects a record or a list of schemas, or a schema that names one, but found ",
-        [
-          "show",
-          "found"
-        ]
+        "expectsSuffix",
+        "a record or a list of schemas, or a schema that names one",
+        "found"
       ]
     },
     {

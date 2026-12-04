@@ -8,23 +8,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
+import { unwrapExpr as unwrapExpression } from "../policy-ast-helpers.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 const REPO_SRC_PATH = "packages/history/src/repo.ts";
 const CACHE_SRC_PATH = "packages/history/src/cache.ts";
 const AT_RISK_SRC_PATH = "packages/metrics/src/at-risk.ts";
 const DOC_PROBES_SRC_PATH = "packages/site-runtime/src/doc-probes.ts";
-
-const unwrapExpression = (expr: ts.Expression): ts.Expression => {
-  if (
-    ts.isAsExpression(expr) ||
-    ts.isSatisfiesExpression(expr) ||
-    ts.isParenthesizedExpression(expr)
-  ) {
-    return unwrapExpression(expr.expression);
-  }
-  return expr;
-};
 
 const findConstInitializer = (
   sf: ts.SourceFile,

@@ -7,13 +7,7 @@
 
 import { lowerUiToVNode } from "@lionlang/ui/lower-ui";
 import { isUiNode, type UiChild, type UiNode, type UiProps } from "@lionlang/ui/types";
-import { escapeHtml as escapeVdomHtml, escapeHtmlAttr, vnodeToHtml } from "@lionlang/ui/vdom";
-
-export const escapeHtml = (text: string): string =>
-  escapeVdomHtml(text);
-
-export const escapeAttribute = (text: string): string =>
-  escapeHtmlAttr(text);
+import { vnodeToHtml } from "@lionlang/ui/vdom";
 
 const asText = (value: unknown): string => {
   if ((typeof value) === "string") {

@@ -7,7 +7,9 @@
     {
       "from": "./harness-stats-kernel.ts",
       "fromSpec": "specs/metrics/harness-stats-kernel.lion.json",
-      "names": ["isTostEquivalent"]
+      "names": [
+        "isTostEquivalent"
+      ]
     }
   ],
   "interfaces": {
@@ -55,7 +57,12 @@
     {
       "name": "createPrng",
       "export": false,
-      "params": [["seed", "number"]],
+      "params": [
+        [
+          "seed",
+          "number"
+        ]
+      ],
       "returns": "() => number",
       "runtimeOnly": true,
       "body": [
@@ -67,17 +74,40 @@
             "number/remainder",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "abs",
-              [".call", ["global", "Math"], "floor", "seed"]
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "floor",
+                "seed"
+              ]
             ],
-            ["number/subtract", "PRNG_MOD", 1]
+            [
+              "number/subtract",
+              "PRNG_MOD",
+              1
+            ]
           ]
         ],
         [
           "if",
-          ["number/lessThanOrEqualTo", "state", 0],
-          ["set!", "state", 1]
+          [
+            "number/lessThanOrEqualTo",
+            "state",
+            0
+          ],
+          [
+            "set!",
+            "state",
+            1
+          ]
         ],
         [
           "return",
@@ -91,7 +121,11 @@
                 "state",
                 [
                   "number/remainder",
-                  ["number/multiply", "state", "PRNG_MULT"],
+                  [
+                    "number/multiply",
+                    "state",
+                    "PRNG_MULT"
+                  ],
                   "PRNG_MOD"
                 ]
               ],
@@ -99,8 +133,16 @@
                 "return",
                 [
                   "number/divide",
-                  ["number/subtract", "state", 1],
-                  ["number/subtract", "PRNG_MOD", 1]
+                  [
+                    "number/subtract",
+                    "state",
+                    1
+                  ],
+                  [
+                    "number/subtract",
+                    "PRNG_MOD",
+                    1
+                  ]
                 ]
               ]
             ]
@@ -110,44 +152,141 @@
     },
     {
       "name": "meanOf",
-      "export": false,
-      "params": [["values", "readonly number[]"]],
+      "export": true,
+      "params": [
+        [
+          "values",
+          "readonly number[]"
+        ]
+      ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["=", [".", "values", "length"], 0], ["return", 0]],
-        ["let", "sum", 0],
-        ["for-of", "v", "values", ["assign", "sum", "+=", "v"]],
-        ["return", ["number/divide", "sum", [".", "values", "length"]]]
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "values",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "let",
+          "sum",
+          0
+        ],
+        [
+          "for-of",
+          "v",
+          "values",
+          [
+            "assign",
+            "sum",
+            "+=",
+            "v"
+          ]
+        ],
+        [
+          "return",
+          [
+            "number/divide",
+            "sum",
+            [
+              ".",
+              "values",
+              "length"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "percentile",
       "export": false,
       "params": [
-        ["sorted", "readonly number[]"],
-        ["p", "number"]
+        [
+          "sorted",
+          "readonly number[]"
+        ],
+        [
+          "p",
+          "number"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["if", ["=", [".", "sorted", "length"], 0], ["return", 0]],
         [
           "if",
-          ["=", [".", "sorted", "length"], 1],
-          ["return", ["??", ["index", "sorted", 0], 0]]
+          [
+            "=",
+            [
+              ".",
+              "sorted",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "sorted",
+              "length"
+            ],
+            1
+          ],
+          [
+            "return",
+            [
+              "??",
+              [
+                "index",
+                "sorted",
+                0
+              ],
+              0
+            ]
+          ]
         ],
         [
           "define",
           "clamped",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "min",
             1,
-            [".call", ["global", "Math"], "max", 0, "p"]
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "max",
+              0,
+              "p"
+            ]
           ]
         ],
         [
@@ -156,14 +295,81 @@
           [
             "number/multiply",
             "clamped",
-            ["number/subtract", [".", "sorted", "length"], 1]
+            [
+              "number/subtract",
+              [
+                ".",
+                "sorted",
+                "length"
+              ],
+              1
+            ]
           ]
         ],
-        ["define", "lo", [".call", ["global", "Math"], "floor", "idx"]],
-        ["define", "hi", [".call", ["global", "Math"], "ceil", "idx"]],
-        ["define", "loVal", ["??", ["index", "sorted", "lo"], 0]],
-        ["define", "hiVal", ["??", ["index", "sorted", "hi"], "loVal"]],
-        ["if", ["=", "lo", "hi"], ["return", "loVal"]],
+        [
+          "define",
+          "lo",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "floor",
+            "idx"
+          ]
+        ],
+        [
+          "define",
+          "hi",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "ceil",
+            "idx"
+          ]
+        ],
+        [
+          "define",
+          "loVal",
+          [
+            "??",
+            [
+              "index",
+              "sorted",
+              "lo"
+            ],
+            0
+          ]
+        ],
+        [
+          "define",
+          "hiVal",
+          [
+            "??",
+            [
+              "index",
+              "sorted",
+              "hi"
+            ],
+            "loVal"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "lo",
+            "hi"
+          ],
+          [
+            "return",
+            "loVal"
+          ]
+        ],
         [
           "return",
           [
@@ -171,8 +377,16 @@
             "loVal",
             [
               "number/multiply",
-              ["number/subtract", "hiVal", "loVal"],
-              ["number/subtract", "idx", "lo"]
+              [
+                "number/subtract",
+                "hiVal",
+                "loVal"
+              ],
+              [
+                "number/subtract",
+                "idx",
+                "lo"
+              ]
             ]
           ]
         ]
@@ -181,7 +395,12 @@
     {
       "name": "erfApprox",
       "export": false,
-      "params": [["x", "number"]],
+      "params": [
+        [
+          "x",
+          "number"
+        ]
+      ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
@@ -189,16 +408,50 @@
         [
           "define",
           "sign",
-          ["cond", [["number/lessThan", "x", 0], -1], ["else", 1]]
+          [
+            "cond",
+            [
+              [
+                "number/lessThan",
+                "x",
+                0
+              ],
+              -1
+            ],
+            [
+              "else",
+              1
+            ]
+          ]
         ],
-        ["define", "ax", [".call", ["global", "Math"], "abs", "x"]],
+        [
+          "define",
+          "ax",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "abs",
+            "x"
+          ]
+        ],
         [
           "define",
           "t",
           [
             "number/divide",
             1,
-            ["number/add", 1, ["number/multiply", 0.3275911, "ax"]]
+            [
+              "number/add",
+              1,
+              [
+                "number/multiply",
+                0.3275911,
+                "ax"
+              ]
+            ]
           ]
         ],
         [
@@ -218,7 +471,11 @@
                       "number/multiply",
                       [
                         "number/subtract",
-                        ["number/multiply", 1.061405429, "t"],
+                        [
+                          "number/multiply",
+                          1.061405429,
+                          "t"
+                        ],
                         1.453152027
                       ],
                       "t"
@@ -242,23 +499,50 @@
             1,
             [
               "number/multiply",
-              ["number/multiply", "poly", "t"],
+              [
+                "number/multiply",
+                "poly",
+                "t"
+              ],
               [
                 ".call",
-                ["global", "Math"],
+                [
+                  "global",
+                  "Math"
+                ],
                 "exp",
-                ["number/subtract", 0, ["number/multiply", "ax", "ax"]]
+                [
+                  "number/subtract",
+                  0,
+                  [
+                    "number/multiply",
+                    "ax",
+                    "ax"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["number/multiply", "sign", "y"]]
+        [
+          "return",
+          [
+            "number/multiply",
+            "sign",
+            "y"
+          ]
+        ]
       ]
     },
     {
       "name": "standardNormalCdf",
       "export": false,
-      "params": [["z", "number"]],
+      "params": [
+        [
+          "z",
+          "number"
+        ]
+      ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
@@ -269,7 +553,18 @@
           1,
           [
             "erfApprox",
-            ["number/divide", "z", [".", ["global", "Math"], "SQRT2"]]
+            [
+              "number/divide",
+              "z",
+              [
+                ".",
+                [
+                  "global",
+                  "Math"
+                ],
+                "SQRT2"
+              ]
+            ]
           ]
         ]
       ]
@@ -278,53 +573,171 @@
       "name": "summarizePairedTasks",
       "doc": "Computes task-level paired means, paired differences d_i, grand mean Delta, and mean ratio R.",
       "export": true,
-      "params": [["tasks", "readonly TaskObservation[]"]],
+      "params": [
+        [
+          "tasks",
+          "readonly TaskObservation[]"
+        ]
+      ],
       "returns": "PairedTaskSummary",
       "runtimeOnly": true,
       "body": [
         "begin",
         [
           "if",
-          ["=", [".", "tasks", "length"], 0],
+          [
+            "=",
+            [
+              ".",
+              "tasks",
+              "length"
+            ],
+            0
+          ],
           [
             "return",
             {
               "baselineMean": 0,
               "delta": 0,
-              "diffs": ["array/make"],
-              "ratio": ["null"],
+              "diffs": [
+                "array/make"
+              ],
+              "ratio": [
+                "null"
+              ],
               "treatmentMean": 0
             }
           ]
         ],
-        ["define", "treatmentMeans", ["array/make"], "number[]"],
-        ["define", "baselineMeans", ["array/make"], "number[]"],
-        ["define", "diffs", ["array/make"], "number[]"],
+        [
+          "define",
+          "treatmentMeans",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "baselineMeans",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "diffs",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "for-of",
           "task",
           "tasks",
-          ["define", "tMean", ["meanOf", [".", "task", "treatmentRounds"]]],
-          ["define", "bMean", ["meanOf", [".", "task", "baselineRounds"]]],
-          ["stmt", [".call", "treatmentMeans", "push", "tMean"]],
-          ["stmt", [".call", "baselineMeans", "push", "bMean"]],
+          [
+            "define",
+            "tMean",
+            [
+              "meanOf",
+              [
+                ".",
+                "task",
+                "treatmentRounds"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "bMean",
+            [
+              "meanOf",
+              [
+                ".",
+                "task",
+                "baselineRounds"
+              ]
+            ]
+          ],
           [
             "stmt",
-            [".call", "diffs", "push", ["number/subtract", "tMean", "bMean"]]
+            [
+              ".call",
+              "treatmentMeans",
+              "push",
+              "tMean"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "baselineMeans",
+              "push",
+              "bMean"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "diffs",
+              "push",
+              [
+                "number/subtract",
+                "tMean",
+                "bMean"
+              ]
+            ]
           ]
         ],
-        ["define", "treatmentMean", ["meanOf", "treatmentMeans"]],
-        ["define", "baselineMean", ["meanOf", "baselineMeans"]],
+        [
+          "define",
+          "treatmentMean",
+          [
+            "meanOf",
+            "treatmentMeans"
+          ]
+        ],
+        [
+          "define",
+          "baselineMean",
+          [
+            "meanOf",
+            "baselineMeans"
+          ]
+        ],
         [
           "return",
           {
             "baselineMean": "baselineMean",
-            "delta": ["meanOf", "diffs"],
+            "delta": [
+              "meanOf",
+              "diffs"
+            ],
             "diffs": "diffs",
             "ratio": [
               "cond",
-              [["=", "baselineMean", 0], ["null"]],
-              ["else", ["number/divide", "treatmentMean", "baselineMean"]]
+              [
+                [
+                  "=",
+                  "baselineMean",
+                  0
+                ],
+                [
+                  "null"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "number/divide",
+                  "treatmentMean",
+                  "baselineMean"
+                ]
+              ]
             ],
             "treatmentMean": "treatmentMean"
           }
@@ -336,8 +749,15 @@
       "doc": "Two-sided task-level paired sign-flip permutation test on d_i = y_F - y_B.",
       "export": true,
       "params": [
-        ["tasks", "readonly TaskObservation[]"],
-        ["options", "ResampleOptions", {}]
+        [
+          "tasks",
+          "readonly TaskObservation[]"
+        ],
+        [
+          "options",
+          "ResampleOptions",
+          {}
+        ]
       ],
       "returns": "PermutationResult",
       "runtimeOnly": true,
@@ -348,21 +768,54 @@
           "replicates",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
             1,
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "floor",
-              ["??", [".", "options", "replicates"], "DEFAULT_PERMUTATION_REPS"]
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "replicates"
+                ],
+                "DEFAULT_PERMUTATION_REPS"
+              ]
             ]
           ]
         ],
-        ["define", "summary", ["summarizePairedTasks", "tasks"]],
+        [
+          "define",
+          "summary",
+          [
+            "summarizePairedTasks",
+            "tasks"
+          ]
+        ],
         [
           "if",
-          ["=", [".", [".", "summary", "diffs"], "length"], 0],
+          [
+            "=",
+            [
+              ".",
+              [
+                ".",
+                "summary",
+                "diffs"
+              ],
+              "length"
+            ],
+            0
+          ],
           [
             "return",
             {
@@ -376,21 +829,64 @@
         [
           "define",
           "absObs",
-          [".call", ["global", "Math"], "abs", [".", "summary", "delta"]]
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "abs",
+            [
+              ".",
+              "summary",
+              "delta"
+            ]
+          ]
         ],
         [
           "define",
           "rand",
-          ["createPrng", ["??", [".", "options", "seed"], "DEFAULT_SEED"]]
+          [
+            "createPrng",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "seed"
+              ],
+              "DEFAULT_SEED"
+            ]
+          ]
         ],
-        ["let", "hits", 0],
-        ["define", "n", [".", [".", "summary", "diffs"], "length"]],
+        [
+          "let",
+          "hits",
+          0
+        ],
+        [
+          "define",
+          "n",
+          [
+            ".",
+            [
+              ".",
+              "summary",
+              "diffs"
+            ],
+            "length"
+          ]
+        ],
         [
           "for-range",
           "b",
           0,
           "replicates",
-          ["let", "sum", 0],
+          [
+            "let",
+            "sum",
+            0
+          ],
           [
             "for-range",
             "i",
@@ -399,7 +895,19 @@
             [
               "define",
               "d",
-              ["??", ["index", [".", "summary", "diffs"], "i"], 0]
+              [
+                "??",
+                [
+                  "index",
+                  [
+                    ".",
+                    "summary",
+                    "diffs"
+                  ],
+                  "i"
+                ],
+                0
+              ]
             ],
             [
               "assign",
@@ -407,8 +915,25 @@
               "+=",
               [
                 "cond",
-                [["number/lessThan", ["ts/call", "rand"], 0.5], "d"],
-                ["else", ["number/subtract", 0, "d"]]
+                [
+                  [
+                    "number/lessThan",
+                    [
+                      "ts/call",
+                      "rand"
+                    ],
+                    0.5
+                  ],
+                  "d"
+                ],
+                [
+                  "else",
+                  [
+                    "number/subtract",
+                    0,
+                    "d"
+                  ]
+                ]
               ]
             ]
           ],
@@ -420,25 +945,49 @@
                 "number/add",
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "abs",
-                  ["number/divide", "sum", "n"]
+                  [
+                    "number/divide",
+                    "sum",
+                    "n"
+                  ]
                 ],
                 1e-12
               ],
               "absObs"
             ],
-            ["assign", "hits", "+=", 1]
+            [
+              "assign",
+              "hits",
+              "+=",
+              1
+            ]
           ]
         ],
         [
           "return",
           {
-            "delta": [".", "summary", "delta"],
+            "delta": [
+              ".",
+              "summary",
+              "delta"
+            ],
             "pValue": [
               "number/divide",
-              ["number/add", 1, "hits"],
-              ["number/add", "replicates", 1]
+              [
+                "number/add",
+                1,
+                "hits"
+              ],
+              [
+                "number/add",
+                "replicates",
+                1
+              ]
             ],
             "replicates": "replicates",
             "taskCount": "n"
@@ -450,17 +999,65 @@
       "name": "resampleMean",
       "export": false,
       "params": [
-        ["rounds", "readonly number[]"],
-        ["rand", "() => number"]
+        [
+          "rounds",
+          "readonly number[]"
+        ],
+        [
+          "rand",
+          "() => number"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "k", [".", "rounds", "length"]],
-        ["if", ["=", "k", 0], ["return", 0]],
-        ["if", ["=", "k", 1], ["return", ["??", ["index", "rounds", 0], 0]]],
-        ["let", "sum", 0],
+        [
+          "define",
+          "k",
+          [
+            ".",
+            "rounds",
+            "length"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "k",
+            0
+          ],
+          [
+            "return",
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "k",
+            1
+          ],
+          [
+            "return",
+            [
+              "??",
+              [
+                "index",
+                "rounds",
+                0
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "let",
+          "sum",
+          0
+        ],
         [
           "for-range",
           "i",
@@ -471,14 +1068,44 @@
             "pick",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "floor",
-              ["number/multiply", ["ts/call", "rand"], "k"]
+              [
+                "number/multiply",
+                [
+                  "ts/call",
+                  "rand"
+                ],
+                "k"
+              ]
             ]
           ],
-          ["assign", "sum", "+=", ["??", ["index", "rounds", "pick"], 0]]
+          [
+            "assign",
+            "sum",
+            "+=",
+            [
+              "??",
+              [
+                "index",
+                "rounds",
+                "pick"
+              ],
+              0
+            ]
+          ]
         ],
-        ["return", ["number/divide", "sum", "k"]]
+        [
+          "return",
+          [
+            "number/divide",
+            "sum",
+            "k"
+          ]
+        ]
       ]
     },
     {
@@ -486,8 +1113,15 @@
       "doc": "Two-level paired cluster bootstrap resampling N tasks with replacement and within-task rounds independently.",
       "export": true,
       "params": [
-        ["tasks", "readonly TaskObservation[]"],
-        ["options", "ResampleOptions", {}]
+        [
+          "tasks",
+          "readonly TaskObservation[]"
+        ],
+        [
+          "options",
+          "ResampleOptions",
+          {}
+        ]
       ],
       "returns": "ClusterBootstrapResult",
       "runtimeOnly": true,
@@ -498,29 +1132,68 @@
           "replicates",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
             10,
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "floor",
-              ["??", [".", "options", "replicates"], "DEFAULT_BOOTSTRAP_REPS"]
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "replicates"
+                ],
+                "DEFAULT_BOOTSTRAP_REPS"
+              ]
             ]
           ]
         ],
-        ["define", "summary", ["summarizePairedTasks", "tasks"]],
+        [
+          "define",
+          "summary",
+          [
+            "summarizePairedTasks",
+            "tasks"
+          ]
+        ],
         [
           "if",
-          ["=", [".", "tasks", "length"], 0],
+          [
+            "=",
+            [
+              ".",
+              "tasks",
+              "length"
+            ],
+            0
+          ],
           [
             "return",
             {
-              "ci90": { "high": 0, "low": 0 },
-              "ci95": { "high": 0, "low": 0 },
+              "ci90": {
+                "high": 0,
+                "low": 0
+              },
+              "ci95": {
+                "high": 0,
+                "low": 0
+              },
               "delta": 0,
-              "ratio": ["null"],
-              "ratioCi95": ["null"],
+              "ratio": [
+                "null"
+              ],
+              "ratioCi95": [
+                "null"
+              ],
               "replicates": "replicates"
             }
           ]
@@ -528,18 +1201,59 @@
         [
           "define",
           "rand",
-          ["createPrng", ["??", [".", "options", "seed"], "DEFAULT_SEED"]]
+          [
+            "createPrng",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "seed"
+              ],
+              "DEFAULT_SEED"
+            ]
+          ]
         ],
-        ["define", "n", [".", "tasks", "length"]],
-        ["define", "deltas", ["array/make"], "number[]"],
-        ["define", "ratios", ["array/make"], "number[]"],
+        [
+          "define",
+          "n",
+          [
+            ".",
+            "tasks",
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "deltas",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "ratios",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "for-range",
           "b",
           0,
           "replicates",
-          ["let", "tSum", 0],
-          ["let", "bSum", 0],
+          [
+            "let",
+            "tSum",
+            0
+          ],
+          [
+            "let",
+            "bSum",
+            0
+          ],
           [
             "for-range",
             "i",
@@ -553,33 +1267,118 @@
                 "tasks",
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "floor",
-                  ["number/multiply", ["ts/call", "rand"], "n"]
+                  [
+                    "number/multiply",
+                    [
+                      "ts/call",
+                      "rand"
+                    ],
+                    "n"
+                  ]
                 ]
               ]
             ],
-            ["if", ["=", "task", ["undefined"]], ["continue"]],
+            [
+              "if",
+              [
+                "=",
+                "task",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
             [
               "assign",
               "tSum",
               "+=",
-              ["resampleMean", [".", "task", "treatmentRounds"], "rand"]
+              [
+                "resampleMean",
+                [
+                  ".",
+                  "task",
+                  "treatmentRounds"
+                ],
+                "rand"
+              ]
             ],
             [
               "assign",
               "bSum",
               "+=",
-              ["resampleMean", [".", "task", "baselineRounds"], "rand"]
+              [
+                "resampleMean",
+                [
+                  ".",
+                  "task",
+                  "baselineRounds"
+                ],
+                "rand"
+              ]
             ]
           ],
-          ["define", "tMean", ["number/divide", "tSum", "n"]],
-          ["define", "bMean", ["number/divide", "bSum", "n"]],
-          ["stmt", [".call", "deltas", "push", ["number/subtract", "tMean", "bMean"]]],
+          [
+            "define",
+            "tMean",
+            [
+              "number/divide",
+              "tSum",
+              "n"
+            ]
+          ],
+          [
+            "define",
+            "bMean",
+            [
+              "number/divide",
+              "bSum",
+              "n"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "deltas",
+              "push",
+              [
+                "number/subtract",
+                "tMean",
+                "bMean"
+              ]
+            ]
+          ],
           [
             "if",
-            ["not", ["=", "bMean", 0]],
-            ["stmt", [".call", "ratios", "push", ["number/divide", "tMean", "bMean"]]]
+            [
+              "not",
+              [
+                "=",
+                "bMean",
+                0
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "ratios",
+                "push",
+                [
+                  "number/divide",
+                  "tMean",
+                  "bMean"
+                ]
+              ]
+            ]
           ]
         ],
         [
@@ -588,7 +1387,24 @@
             ".call",
             "deltas",
             "sort",
-            ["lambda", [["a", "number"], ["b", "number"]], ["number/subtract", "a", "b"]]
+            [
+              "lambda",
+              [
+                [
+                  "a",
+                  "number"
+                ],
+                [
+                  "b",
+                  "number"
+                ]
+              ],
+              [
+                "number/subtract",
+                "a",
+                "b"
+              ]
+            ]
           ]
         ],
         [
@@ -597,32 +1413,94 @@
             ".call",
             "ratios",
             "sort",
-            ["lambda", [["a", "number"], ["b", "number"]], ["number/subtract", "a", "b"]]
+            [
+              "lambda",
+              [
+                [
+                  "a",
+                  "number"
+                ],
+                [
+                  "b",
+                  "number"
+                ]
+              ],
+              [
+                "number/subtract",
+                "a",
+                "b"
+              ]
+            ]
           ]
         ],
         [
           "return",
           {
             "ci90": {
-              "high": ["percentile", "deltas", 0.95],
-              "low": ["percentile", "deltas", 0.05]
+              "high": [
+                "percentile",
+                "deltas",
+                0.95
+              ],
+              "low": [
+                "percentile",
+                "deltas",
+                0.05
+              ]
             },
             "ci95": {
-              "high": ["percentile", "deltas", 0.975],
-              "low": ["percentile", "deltas", 0.025]
+              "high": [
+                "percentile",
+                "deltas",
+                0.975
+              ],
+              "low": [
+                "percentile",
+                "deltas",
+                0.025
+              ]
             },
-            "delta": [".", "summary", "delta"],
-            "ratio": [".", "summary", "ratio"],
+            "delta": [
+              ".",
+              "summary",
+              "delta"
+            ],
+            "ratio": [
+              ".",
+              "summary",
+              "ratio"
+            ],
             "ratioCi95": [
               "cond",
               [
-                ["number/greaterThan", [".", "ratios", "length"], 0],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "ratios",
+                    "length"
+                  ],
+                  0
+                ],
                 {
-                  "high": ["percentile", "ratios", 0.975],
-                  "low": ["percentile", "ratios", 0.025]
+                  "high": [
+                    "percentile",
+                    "ratios",
+                    0.975
+                  ],
+                  "low": [
+                    "percentile",
+                    "ratios",
+                    0.025
+                  ]
                 }
               ],
-              ["else", ["null"]]
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
             ],
             "replicates": "replicates"
           }
@@ -642,71 +1520,209 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "n", [".", "ranked", "length"]],
+        [
+          "define",
+          "n",
+          [
+            ".",
+            "ranked",
+            "length"
+          ]
+        ],
         [
           "define",
           "ranks",
-          [".call", ["new", "Array<number>", "n"], "fill", 0]
+          [
+            ".call",
+            [
+              "new",
+              "Array<number>",
+              "n"
+            ],
+            "fill",
+            0
+          ]
         ],
-        ["define", "tieSizes", ["array/make"], "number[]"],
-        ["let", "i", 0],
+        [
+          "define",
+          "tieSizes",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "let",
+          "i",
+          0
+        ],
         [
           "while",
-          ["number/lessThan", "i", "n"],
-          ["let", "j", ["number/add", "i", 1]],
+          [
+            "number/lessThan",
+            "i",
+            "n"
+          ],
+          [
+            "let",
+            "j",
+            [
+              "number/add",
+              "i",
+              1
+            ]
+          ],
           [
             "while",
             [
               "and",
-              ["number/lessThan", "j", "n"],
+              [
+                "number/lessThan",
+                "j",
+                "n"
+              ],
               [
                 "number/lessThanOrEqualTo",
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "abs",
                   [
                     "number/subtract",
-                    ["??", ["?.", ["index", "ranked", "j"], "abs"], 0],
-                    ["??", ["?.", ["index", "ranked", "i"], "abs"], 0]
+                    [
+                      "??",
+                      [
+                        "?.",
+                        [
+                          "index",
+                          "ranked",
+                          "j"
+                        ],
+                        "abs"
+                      ],
+                      0
+                    ],
+                    [
+                      "??",
+                      [
+                        "?.",
+                        [
+                          "index",
+                          "ranked",
+                          "i"
+                        ],
+                        "abs"
+                      ],
+                      0
+                    ]
                   ]
                 ],
                 1e-12
               ]
             ],
-            ["assign", "j", "+=", 1]
+            [
+              "assign",
+              "j",
+              "+=",
+              1
+            ]
           ],
           [
             "define",
             "avgRank",
-            ["number/divide", ["number/add", ["number/add", "i", 1], "j"], 2]
+            [
+              "number/divide",
+              [
+                "number/add",
+                [
+                  "number/add",
+                  "i",
+                  1
+                ],
+                "j"
+              ],
+              2
+            ]
           ],
           [
             "for-range",
             "k",
             "i",
             "j",
-            ["set-index!", "ranks", "k", "avgRank"]
+            [
+              "set-index!",
+              "ranks",
+              "k",
+              "avgRank"
+            ]
           ],
           [
             "if",
-            ["number/greaterThan", ["number/subtract", "j", "i"], 1],
-            ["stmt", [".call", "tieSizes", "push", ["number/subtract", "j", "i"]]]
+            [
+              "number/greaterThan",
+              [
+                "number/subtract",
+                "j",
+                "i"
+              ],
+              1
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "tieSizes",
+                "push",
+                [
+                  "number/subtract",
+                  "j",
+                  "i"
+                ]
+              ]
+            ]
           ],
-          ["set!", "i", "j"]
+          [
+            "set!",
+            "i",
+            "j"
+          ]
         ],
-        ["return", { "ranks": "ranks", "tieSizes": "tieSizes" }]
+        [
+          "return",
+          {
+            "ranks": "ranks",
+            "tieSizes": "tieSizes"
+          }
+        ]
       ]
     },
     {
       "name": "countWilcoxonExtreme",
       "export": false,
       "params": [
-        ["ranks", "readonly number[]"],
-        ["wMin", "number"],
-        ["idx", "number"],
-        ["sPos", "number"],
-        ["sNeg", "number"]
+        [
+          "ranks",
+          "readonly number[]"
+        ],
+        [
+          "wMin",
+          "number"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "sPos",
+          "number"
+        ],
+        [
+          "sNeg",
+          "number"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
@@ -714,7 +1730,15 @@
         "begin",
         [
           "if",
-          ["=", "idx", [".", "ranks", "length"]],
+          [
+            "=",
+            "idx",
+            [
+              ".",
+              "ranks",
+              "length"
+            ]
+          ],
           [
             "return",
             [
@@ -722,16 +1746,44 @@
               [
                 [
                   "number/lessThanOrEqualTo",
-                  [".call", ["global", "Math"], "min", "sPos", "sNeg"],
-                  ["number/add", "wMin", 1e-12]
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "min",
+                    "sPos",
+                    "sNeg"
+                  ],
+                  [
+                    "number/add",
+                    "wMin",
+                    1e-12
+                  ]
                 ],
                 1
               ],
-              ["else", 0]
+              [
+                "else",
+                0
+              ]
             ]
           ]
         ],
-        ["define", "r", ["??", ["index", "ranks", "idx"], 0]],
+        [
+          "define",
+          "r",
+          [
+            "??",
+            [
+              "index",
+              "ranks",
+              "idx"
+            ],
+            0
+          ]
+        ],
         [
           "return",
           [
@@ -740,17 +1792,33 @@
               "countWilcoxonExtreme",
               "ranks",
               "wMin",
-              ["number/add", "idx", 1],
-              ["number/add", "sPos", "r"],
+              [
+                "number/add",
+                "idx",
+                1
+              ],
+              [
+                "number/add",
+                "sPos",
+                "r"
+              ],
               "sNeg"
             ],
             [
               "countWilcoxonExtreme",
               "ranks",
               "wMin",
-              ["number/add", "idx", 1],
+              [
+                "number/add",
+                "idx",
+                1
+              ],
               "sPos",
-              ["number/add", "sNeg", "r"]
+              [
+                "number/add",
+                "sNeg",
+                "r"
+              ]
             ]
           ]
         ]
@@ -760,19 +1828,70 @@
       "name": "exactWilcoxonPValue",
       "export": false,
       "params": [
-        ["ranks", "readonly number[]"],
-        ["wMin", "number"]
+        [
+          "ranks",
+          "readonly number[]"
+        ],
+        [
+          "wMin",
+          "number"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "n", [".", "ranks", "length"]],
-        ["define", "total", [".call", ["global", "Math"], "pow", 2, "n"]],
-        ["define", "extreme", ["countWilcoxonExtreme", "ranks", "wMin", 0, 0, 0]],
+        [
+          "define",
+          "n",
+          [
+            ".",
+            "ranks",
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "total",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "pow",
+            2,
+            "n"
+          ]
+        ],
+        [
+          "define",
+          "extreme",
+          [
+            "countWilcoxonExtreme",
+            "ranks",
+            "wMin",
+            0,
+            0,
+            0
+          ]
+        ],
         [
           "return",
-          [".call", ["global", "Math"], "min", 1, ["number/divide", "extreme", "total"]]
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "min",
+            1,
+            [
+              "number/divide",
+              "extreme",
+              "total"
+            ]
+          ]
         ]
       ]
     },
@@ -780,9 +1899,18 @@
       "name": "normalApproxWilcoxonPValue",
       "export": false,
       "params": [
-        ["n", "number"],
-        ["wMin", "number"],
-        ["tieSizes", "readonly number[]"]
+        [
+          "n",
+          "number"
+        ],
+        [
+          "wMin",
+          "number"
+        ],
+        [
+          "tieSizes",
+          "readonly number[]"
+        ]
       ],
       "returns": "number",
       "runtimeOnly": true,
@@ -791,9 +1919,25 @@
         [
           "define",
           "meanW",
-          ["number/divide", ["number/multiply", "n", ["number/add", "n", 1]], 4]
+          [
+            "number/divide",
+            [
+              "number/multiply",
+              "n",
+              [
+                "number/add",
+                "n",
+                1
+              ]
+            ],
+            4
+          ]
         ],
-        ["let", "tieCorrection", 0],
+        [
+          "let",
+          "tieCorrection",
+          0
+        ],
         [
           "for-of",
           "t",
@@ -804,7 +1948,15 @@
             "+=",
             [
               "number/subtract",
-              ["number/multiply", ["number/multiply", "t", "t"], "t"],
+              [
+                "number/multiply",
+                [
+                  "number/multiply",
+                  "t",
+                  "t"
+                ],
+                "t"
+              ],
               "t"
             ]
           ]
@@ -818,15 +1970,46 @@
               "number/subtract",
               [
                 "number/multiply",
-                ["number/multiply", "n", ["number/add", "n", 1]],
-                ["number/add", ["number/multiply", 2, "n"], 1]
+                [
+                  "number/multiply",
+                  "n",
+                  [
+                    "number/add",
+                    "n",
+                    1
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "number/multiply",
+                    2,
+                    "n"
+                  ],
+                  1
+                ]
               ],
-              ["number/divide", "tieCorrection", 2]
+              [
+                "number/divide",
+                "tieCorrection",
+                2
+              ]
             ],
             24
           ]
         ],
-        ["if", ["number/lessThanOrEqualTo", "variance", 0], ["return", 1]],
+        [
+          "if",
+          [
+            "number/lessThanOrEqualTo",
+            "variance",
+            0
+          ],
+          [
+            "return",
+            1
+          ]
+        ],
         [
           "define",
           "z",
@@ -836,25 +2019,46 @@
               "number/subtract",
               [
                 ".call",
-                ["global", "Math"],
+                [
+                  "global",
+                  "Math"
+                ],
                 "abs",
-                ["number/subtract", "wMin", "meanW"]
+                [
+                  "number/subtract",
+                  "wMin",
+                  "meanW"
+                ]
               ],
               0.5
             ],
-            [".call", ["global", "Math"], "sqrt", "variance"]
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "sqrt",
+              "variance"
+            ]
           ]
         ],
         [
           "return",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "min",
             1,
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "max",
               0,
               [
@@ -865,7 +2069,16 @@
                   1,
                   [
                     "standardNormalCdf",
-                    [".call", ["global", "Math"], "max", 0, "z"]
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "max",
+                      0,
+                      "z"
+                    ]
                   ]
                 ]
               ]
@@ -878,35 +2091,83 @@
       "name": "wilcoxonSignedRank",
       "doc": "Two-sided Wilcoxon signed-rank test on task-level paired differences d_i.",
       "export": true,
-      "params": [["tasks", "readonly TaskObservation[]"]],
+      "params": [
+        [
+          "tasks",
+          "readonly TaskObservation[]"
+        ]
+      ],
       "returns": "WilcoxonResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "summary", ["summarizePairedTasks", "tasks"]],
+        [
+          "define",
+          "summary",
+          [
+            "summarizePairedTasks",
+            "tasks"
+          ]
+        ],
         [
           "define",
           "nonZero",
           [
             ".call",
-            [".", "summary", "diffs"],
+            [
+              ".",
+              "summary",
+              "diffs"
+            ],
             "filter",
             [
               "lambda",
-              [["d", "number"]],
+              [
+                [
+                  "d",
+                  "number"
+                ]
+              ],
               [
                 "number/greaterThan",
-                [".call", ["global", "Math"], "abs", "d"],
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "abs",
+                  "d"
+                ],
                 1e-12
               ]
             ]
           ]
         ],
-        ["define", "n", [".", "nonZero", "length"]],
+        [
+          "define",
+          "n",
+          [
+            ".",
+            "nonZero",
+            "length"
+          ]
+        ],
         [
           "if",
-          ["=", "n", 0],
-          ["return", { "nonZeroCount": 0, "pValue": 1, "statistic": 0 }]
+          [
+            "=",
+            "n",
+            0
+          ],
+          [
+            "return",
+            {
+              "nonZeroCount": 0,
+              "pValue": 1,
+              "statistic": 0
+            }
+          ]
         ],
         [
           "define",
@@ -919,10 +2180,37 @@
               "map",
               [
                 "lambda",
-                [["d", "number"]],
+                [
+                  [
+                    "d",
+                    "number"
+                  ]
+                ],
                 {
-                  "abs": [".call", ["global", "Math"], "abs", "d"],
-                  "sign": ["cond", [["number/greaterThan", "d", 0], 1], ["else", -1]]
+                  "abs": [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "abs",
+                    "d"
+                  ],
+                  "sign": [
+                    "cond",
+                    [
+                      [
+                        "number/greaterThan",
+                        "d",
+                        0
+                      ],
+                      1
+                    ],
+                    [
+                      "else",
+                      -1
+                    ]
+                  ]
                 }
               ]
             ],
@@ -930,42 +2218,138 @@
             [
               "lambda",
               [
-                ["a", "{ readonly abs: number; readonly sign: number }"],
-                ["b", "{ readonly abs: number; readonly sign: number }"]
+                [
+                  "a",
+                  "{ readonly abs: number; readonly sign: number }"
+                ],
+                [
+                  "b",
+                  "{ readonly abs: number; readonly sign: number }"
+                ]
               ],
-              ["number/subtract", [".", "a", "abs"], [".", "b", "abs"]]
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "a",
+                  "abs"
+                ],
+                [
+                  ".",
+                  "b",
+                  "abs"
+                ]
+              ]
             ]
           ]
         ],
-        ["define", "rankInfo", ["assignAverageRanks", "ranked"]],
-        ["let", "wPos", 0],
-        ["let", "wNeg", 0],
+        [
+          "define",
+          "rankInfo",
+          [
+            "assignAverageRanks",
+            "ranked"
+          ]
+        ],
+        [
+          "let",
+          "wPos",
+          0
+        ],
+        [
+          "let",
+          "wNeg",
+          0
+        ],
         [
           "for-range",
           "k",
           0,
           "n",
-          ["define", "r", ["??", ["index", [".", "rankInfo", "ranks"], "k"], 0]],
+          [
+            "define",
+            "r",
+            [
+              "??",
+              [
+                "index",
+                [
+                  ".",
+                  "rankInfo",
+                  "ranks"
+                ],
+                "k"
+              ],
+              0
+            ]
+          ],
           [
             "if",
             [
               "number/greaterThan",
-              ["??", ["?.", ["index", "ranked", "k"], "sign"], 1],
+              [
+                "??",
+                [
+                  "?.",
+                  [
+                    "index",
+                    "ranked",
+                    "k"
+                  ],
+                  "sign"
+                ],
+                1
+              ],
               0
             ],
-            ["assign", "wPos", "+=", "r"],
-            ["assign", "wNeg", "+=", "r"]
+            [
+              "assign",
+              "wPos",
+              "+=",
+              "r"
+            ],
+            [
+              "assign",
+              "wNeg",
+              "+=",
+              "r"
+            ]
           ]
         ],
-        ["define", "wMin", [".call", ["global", "Math"], "min", "wPos", "wNeg"]],
+        [
+          "define",
+          "wMin",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "min",
+            "wPos",
+            "wNeg"
+          ]
+        ],
         [
           "define",
           "pValue",
           [
             "cond",
             [
-              ["number/lessThanOrEqualTo", "n", 14],
-              ["exactWilcoxonPValue", [".", "rankInfo", "ranks"], "wMin"]
+              [
+                "number/lessThanOrEqualTo",
+                "n",
+                14
+              ],
+              [
+                "exactWilcoxonPValue",
+                [
+                  ".",
+                  "rankInfo",
+                  "ranks"
+                ],
+                "wMin"
+              ]
             ],
             [
               "else",
@@ -973,25 +2357,62 @@
                 "normalApproxWilcoxonPValue",
                 "n",
                 "wMin",
-                [".", "rankInfo", "tieSizes"]
+                [
+                  ".",
+                  "rankInfo",
+                  "tieSizes"
+                ]
               ]
             ]
           ]
         ],
-        ["return", { "nonZeroCount": "n", "pValue": "pValue", "statistic": "wMin" }]
+        [
+          "return",
+          {
+            "nonZeroCount": "n",
+            "pValue": "pValue",
+            "statistic": "wMin"
+          }
+        ]
       ]
     },
     {
       "name": "holmBonferroniAdjust",
       "doc": "Holm-Bonferroni step-down FWER adjustment preserving original index order.",
       "export": true,
-      "params": [["pValues", "readonly number[]"]],
+      "params": [
+        [
+          "pValues",
+          "readonly number[]"
+        ]
+      ],
       "returns": "readonly number[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "m", [".", "pValues", "length"]],
-        ["if", ["=", "m", 0], ["return", ["array/make"]]],
+        [
+          "define",
+          "m",
+          [
+            ".",
+            "pValues",
+            "length"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "m",
+            0
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
         [
           "define",
           "order",
@@ -1004,17 +2425,35 @@
               [
                 "lambda",
                 [
-                  ["p", "number"],
-                  ["index", "number"]
+                  [
+                    "p",
+                    "number"
+                  ],
+                  [
+                    "index",
+                    "number"
+                  ]
                 ],
                 {
                   "index": "index",
                   "p": [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "min",
                     1,
-                    [".call", ["global", "Math"], "max", 0, "p"]
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "max",
+                      0,
+                      "p"
+                    ]
                   ]
                 }
               ]
@@ -1023,49 +2462,132 @@
             [
               "lambda",
               [
-                ["a", "{ readonly index: number; readonly p: number }"],
-                ["b", "{ readonly index: number; readonly p: number }"]
+                [
+                  "a",
+                  "{ readonly index: number; readonly p: number }"
+                ],
+                [
+                  "b",
+                  "{ readonly index: number; readonly p: number }"
+                ]
               ],
-              ["number/subtract", [".", "a", "p"], [".", "b", "p"]]
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "a",
+                  "p"
+                ],
+                [
+                  ".",
+                  "b",
+                  "p"
+                ]
+              ]
             ]
           ]
         ],
         [
           "define",
           "adjusted",
-          [".call", ["new", "Array<number>", "m"], "fill", 1]
+          [
+            ".call",
+            [
+              "new",
+              "Array<number>",
+              "m"
+            ],
+            "fill",
+            1
+          ]
         ],
-        ["let", "runningMax", 0],
+        [
+          "let",
+          "runningMax",
+          0
+        ],
         [
           "for-range",
           "rank",
           0,
           "m",
-          ["define", "item", ["index", "order", "rank"]],
-          ["if", ["=", "item", ["undefined"]], ["continue"]],
+          [
+            "define",
+            "item",
+            [
+              "index",
+              "order",
+              "rank"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "item",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "continue"
+            ]
+          ],
           [
             "define",
             "candidate",
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "min",
               1,
               [
                 "number/multiply",
-                [".", "item", "p"],
-                ["number/subtract", "m", "rank"]
+                [
+                  ".",
+                  "item",
+                  "p"
+                ],
+                [
+                  "number/subtract",
+                  "m",
+                  "rank"
+                ]
               ]
             ]
           ],
           [
             "set!",
             "runningMax",
-            [".call", ["global", "Math"], "max", "runningMax", "candidate"]
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "max",
+              "runningMax",
+              "candidate"
+            ]
           ],
-          ["set-index!", "adjusted", [".", "item", "index"], "runningMax"]
+          [
+            "set-index!",
+            "adjusted",
+            [
+              ".",
+              "item",
+              "index"
+            ],
+            "runningMax"
+          ]
         ],
-        ["return", "adjusted"]
+        [
+          "return",
+          "adjusted"
+        ]
       ]
     },
     {
@@ -1073,25 +2595,79 @@
       "doc": "TOST equivalence check at alpha = 0.05 certifying equivalence within +-margin when the 90% hierarchical cluster bootstrap CI lies inside [-margin, +margin].",
       "export": true,
       "params": [
-        ["tasks", "readonly TaskObservation[]"],
-        ["margin", "number"],
-        ["options", "ResampleOptions", {}]
+        [
+          "tasks",
+          "readonly TaskObservation[]"
+        ],
+        [
+          "margin",
+          "number"
+        ],
+        [
+          "options",
+          "ResampleOptions",
+          {}
+        ]
       ],
       "returns": "TostEquivalenceResult",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "safeMargin", [".call", ["global", "Math"], "abs", "margin"]],
-        ["define", "boot", ["hierarchicalClusterBootstrap", "tasks", "options"]],
+        [
+          "define",
+          "safeMargin",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "abs",
+            "margin"
+          ]
+        ],
+        [
+          "define",
+          "boot",
+          [
+            "hierarchicalClusterBootstrap",
+            "tasks",
+            "options"
+          ]
+        ],
         [
           "return",
           {
-            "ci90": [".", "boot", "ci90"],
-            "delta": [".", "boot", "delta"],
+            "ci90": [
+              ".",
+              "boot",
+              "ci90"
+            ],
+            "delta": [
+              ".",
+              "boot",
+              "delta"
+            ],
             "equivalent": [
               "isTostEquivalent",
-              [".", [".", "boot", "ci90"], "low"],
-              [".", [".", "boot", "ci90"], "high"],
+              [
+                ".",
+                [
+                  ".",
+                  "boot",
+                  "ci90"
+                ],
+                "low"
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "boot",
+                  "ci90"
+                ],
+                "high"
+              ],
               "safeMargin"
             ],
             "margin": "safeMargin"
@@ -1116,29 +2692,88 @@
         [
           "define",
           "lowerById",
-          ["new", "Map<string, TaskObservation>"]
+          [
+            "new",
+            "Map<string, TaskObservation>"
+          ]
         ],
         [
           "for-of",
           "t",
-          [".", "options", "lowerTasks"],
-          ["stmt", [".call", "lowerById", "set", [".", "t", "taskId"], "t"]]
+          [
+            ".",
+            "options",
+            "lowerTasks"
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "lowerById",
+              "set",
+              [
+                ".",
+                "t",
+                "taskId"
+              ],
+              "t"
+            ]
+          ]
         ],
         [
           "define",
           "matched",
-          ["array/make"],
+          [
+            "array/make"
+          ],
           "{ readonly frontier: TaskObservation; readonly lower: TaskObservation }[]"
         ],
         [
           "for-of",
           "frontier",
-          [".", "options", "frontierTasks"],
-          ["define", "lower", [".call", "lowerById", "get", [".", "frontier", "taskId"]]],
+          [
+            ".",
+            "options",
+            "frontierTasks"
+          ],
+          [
+            "define",
+            "lower",
+            [
+              ".call",
+              "lowerById",
+              "get",
+              [
+                ".",
+                "frontier",
+                "taskId"
+              ]
+            ]
+          ],
           [
             "if",
-            ["not", ["=", "lower", ["undefined"]]],
-            ["stmt", [".call", "matched", "push", { "frontier": "frontier", "lower": "lower" }]]
+            [
+              "not",
+              [
+                "=",
+                "lower",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "matched",
+                "push",
+                {
+                  "frontier": "frontier",
+                  "lower": "lower"
+                }
+              ]
+            ]
           ]
         ],
         [
@@ -1146,24 +2781,49 @@
           "replicates",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
             10,
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "floor",
-              ["??", [".", "options", "replicates"], "DEFAULT_BOOTSTRAP_REPS"]
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "replicates"
+                ],
+                "DEFAULT_BOOTSTRAP_REPS"
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["=", [".", "matched", "length"], 0],
+          [
+            "=",
+            [
+              ".",
+              "matched",
+              "length"
+            ],
+            0
+          ],
           [
             "return",
             {
-              "ci95": { "high": 0, "low": 0 },
+              "ci95": {
+                "high": 0,
+                "low": 0
+              },
               "did": 0,
               "frontierDelta": 0,
               "lowerDelta": 0,
@@ -1193,17 +2853,69 @@
                   "array/make",
                   [
                     "number/subtract",
-                    ["meanOf", [".", [".", "pair", "lower"], "treatmentRounds"]],
-                    ["meanOf", [".", [".", "pair", "lower"], "baselineRounds"]]
+                    [
+                      "meanOf",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "pair",
+                          "lower"
+                        ],
+                        "treatmentRounds"
+                      ]
+                    ],
+                    [
+                      "meanOf",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "pair",
+                          "lower"
+                        ],
+                        "baselineRounds"
+                      ]
+                    ]
                   ]
                 ],
-                "taskId": [".", [".", "pair", "frontier"], "taskId"],
+                "taskId": [
+                  ".",
+                  [
+                    ".",
+                    "pair",
+                    "frontier"
+                  ],
+                  "taskId"
+                ],
                 "treatmentRounds": [
                   "array/make",
                   [
                     "number/subtract",
-                    ["meanOf", [".", [".", "pair", "frontier"], "treatmentRounds"]],
-                    ["meanOf", [".", [".", "pair", "frontier"], "baselineRounds"]]
+                    [
+                      "meanOf",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "pair",
+                          "frontier"
+                        ],
+                        "treatmentRounds"
+                      ]
+                    ],
+                    [
+                      "meanOf",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "pair",
+                          "frontier"
+                        ],
+                        "baselineRounds"
+                      ]
+                    ]
                   ]
                 ]
               }
@@ -1228,7 +2940,11 @@
                     "{ readonly frontier: TaskObservation; readonly lower: TaskObservation }"
                   ]
                 ],
-                [".", "m", "frontier"]
+                [
+                  ".",
+                  "m",
+                  "frontier"
+                ]
               ]
             ]
           ]
@@ -1250,7 +2966,11 @@
                     "{ readonly frontier: TaskObservation; readonly lower: TaskObservation }"
                   ]
                 ],
-                [".", "m", "lower"]
+                [
+                  ".",
+                  "m",
+                  "lower"
+                ]
               ]
             ]
           ]
@@ -1260,8 +2980,16 @@
           "did",
           [
             "number/subtract",
-            [".", "frontierSummary", "delta"],
-            [".", "lowerSummary", "delta"]
+            [
+              ".",
+              "frontierSummary",
+              "delta"
+            ],
+            [
+              ".",
+              "lowerSummary",
+              "delta"
+            ]
           ]
         ],
         [
@@ -1270,34 +2998,99 @@
           [
             "cond",
             [
-              ["=", [".", "options", "seed"], ["undefined"]],
-              { "replicates": "replicates" }
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "seed"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              {
+                "replicates": "replicates"
+              }
             ],
             [
               "else",
-              { "replicates": "replicates", "seed": [".", "options", "seed"] }
+              {
+                "replicates": "replicates",
+                "seed": [
+                  ".",
+                  "options",
+                  "seed"
+                ]
+              }
             ]
           ],
           "ResampleOptions"
         ],
-        ["define", "perm", ["pairedSignFlipPermutation", "syntheticDidTasks", "permOpts"]],
-        ["define", "wilc", ["wilcoxonSignedRank", "syntheticDidTasks"]],
+        [
+          "define",
+          "perm",
+          [
+            "pairedSignFlipPermutation",
+            "syntheticDidTasks",
+            "permOpts"
+          ]
+        ],
+        [
+          "define",
+          "wilc",
+          [
+            "wilcoxonSignedRank",
+            "syntheticDidTasks"
+          ]
+        ],
         [
           "define",
           "rand",
           [
             "createPrng",
-            ["number/add", ["??", [".", "options", "seed"], "DEFAULT_SEED"], 17]
+            [
+              "number/add",
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "seed"
+                ],
+                "DEFAULT_SEED"
+              ],
+              17
+            ]
           ]
         ],
-        ["define", "n", [".", "matched", "length"]],
-        ["define", "bootDids", ["array/make"], "number[]"],
+        [
+          "define",
+          "n",
+          [
+            ".",
+            "matched",
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "bootDids",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "for-range",
           "b",
           0,
           "replicates",
-          ["let", "sum", 0],
+          [
+            "let",
+            "sum",
+            0
+          ],
           [
             "for-range",
             "i",
@@ -1311,20 +3104,66 @@
                 "matched",
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "floor",
-                  ["number/multiply", ["ts/call", "rand"], "n"]
+                  [
+                    "number/multiply",
+                    [
+                      "ts/call",
+                      "rand"
+                    ],
+                    "n"
+                  ]
                 ]
               ]
             ],
-            ["if", ["=", "pair", ["undefined"]], ["continue"]],
+            [
+              "if",
+              [
+                "=",
+                "pair",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
             [
               "define",
               "fDiff",
               [
                 "number/subtract",
-                ["resampleMean", [".", [".", "pair", "frontier"], "treatmentRounds"], "rand"],
-                ["resampleMean", [".", [".", "pair", "frontier"], "baselineRounds"], "rand"]
+                [
+                  "resampleMean",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "pair",
+                      "frontier"
+                    ],
+                    "treatmentRounds"
+                  ],
+                  "rand"
+                ],
+                [
+                  "resampleMean",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "pair",
+                      "frontier"
+                    ],
+                    "baselineRounds"
+                  ],
+                  "rand"
+                ]
               ]
             ],
             [
@@ -1332,13 +3171,58 @@
               "lDiff",
               [
                 "number/subtract",
-                ["resampleMean", [".", [".", "pair", "lower"], "treatmentRounds"], "rand"],
-                ["resampleMean", [".", [".", "pair", "lower"], "baselineRounds"], "rand"]
+                [
+                  "resampleMean",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "pair",
+                      "lower"
+                    ],
+                    "treatmentRounds"
+                  ],
+                  "rand"
+                ],
+                [
+                  "resampleMean",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "pair",
+                      "lower"
+                    ],
+                    "baselineRounds"
+                  ],
+                  "rand"
+                ]
               ]
             ],
-            ["assign", "sum", "+=", ["number/subtract", "fDiff", "lDiff"]]
+            [
+              "assign",
+              "sum",
+              "+=",
+              [
+                "number/subtract",
+                "fDiff",
+                "lDiff"
+              ]
+            ]
           ],
-          ["stmt", [".call", "bootDids", "push", ["number/divide", "sum", "n"]]]
+          [
+            "stmt",
+            [
+              ".call",
+              "bootDids",
+              "push",
+              [
+                "number/divide",
+                "sum",
+                "n"
+              ]
+            ]
+          ]
         ],
         [
           "stmt",
@@ -1346,22 +3230,63 @@
             ".call",
             "bootDids",
             "sort",
-            ["lambda", [["a", "number"], ["b", "number"]], ["number/subtract", "a", "b"]]
+            [
+              "lambda",
+              [
+                [
+                  "a",
+                  "number"
+                ],
+                [
+                  "b",
+                  "number"
+                ]
+              ],
+              [
+                "number/subtract",
+                "a",
+                "b"
+              ]
+            ]
           ]
         ],
         [
           "return",
           {
             "ci95": {
-              "high": ["percentile", "bootDids", 0.975],
-              "low": ["percentile", "bootDids", 0.025]
+              "high": [
+                "percentile",
+                "bootDids",
+                0.975
+              ],
+              "low": [
+                "percentile",
+                "bootDids",
+                0.025
+              ]
             },
             "did": "did",
-            "frontierDelta": [".", "frontierSummary", "delta"],
-            "lowerDelta": [".", "lowerSummary", "delta"],
+            "frontierDelta": [
+              ".",
+              "frontierSummary",
+              "delta"
+            ],
+            "lowerDelta": [
+              ".",
+              "lowerSummary",
+              "delta"
+            ],
             "matchedTasks": "n",
-            "pPerm": [".", "perm", "pValue"],
-            "pWilcoxon": [".", "wilc", "pValue"]
+            "pPerm": [
+              ".",
+              "perm",
+              "pValue"
+            ],
+            "pWilcoxon": [
+              ".",
+              "wilc",
+              "pValue"
+            ]
           }
         ]
       ]
@@ -1370,44 +3295,110 @@
       "name": "runStratifiedPermutations",
       "export": false,
       "params": [
-        ["summaries", "readonly StratifiedSummary[]"],
-        ["totalTasks", "number"],
-        ["absMacro", "number"],
-        ["absMicro", "number"],
-        ["replicates", "number"],
-        ["seed", "number"]
+        [
+          "summaries",
+          "readonly StratifiedSummary[]"
+        ],
+        [
+          "totalTasks",
+          "number"
+        ],
+        [
+          "absMacro",
+          "number"
+        ],
+        [
+          "absMicro",
+          "number"
+        ],
+        [
+          "replicates",
+          "number"
+        ],
+        [
+          "seed",
+          "number"
+        ]
       ],
       "returns": "{ readonly macroPValue: number; readonly microPValue: number }",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "permRand", ["createPrng", "seed"]],
-        ["let", "macroHits", 0],
-        ["let", "microHits", 0],
+        [
+          "define",
+          "permRand",
+          [
+            "createPrng",
+            "seed"
+          ]
+        ],
+        [
+          "let",
+          "macroHits",
+          0
+        ],
+        [
+          "let",
+          "microHits",
+          0
+        ],
         [
           "for-range",
           "b",
           0,
           "replicates",
-          ["let", "macroSum", 0],
-          ["let", "microSum", 0],
+          [
+            "let",
+            "macroSum",
+            0
+          ],
+          [
+            "let",
+            "microSum",
+            0
+          ],
           [
             "for-of",
             "s",
             "summaries",
-            ["let", "sSum", 0],
+            [
+              "let",
+              "sSum",
+              0
+            ],
             [
               "for-of",
               "d",
-              [".", "s", "diffs"],
+              [
+                ".",
+                "s",
+                "diffs"
+              ],
               [
                 "assign",
                 "sSum",
                 "+=",
                 [
                   "cond",
-                  [["number/lessThan", ["ts/call", "permRand"], 0.5], "d"],
-                  ["else", ["number/subtract", 0, "d"]]
+                  [
+                    [
+                      "number/lessThan",
+                      [
+                        "ts/call",
+                        "permRand"
+                      ],
+                      0.5
+                    ],
+                    "d"
+                  ],
+                  [
+                    "else",
+                    [
+                      "number/subtract",
+                      0,
+                      "d"
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -1415,9 +3406,26 @@
               "assign",
               "macroSum",
               "+=",
-              ["number/divide", "sSum", [".", [".", "s", "diffs"], "length"]]
+              [
+                "number/divide",
+                "sSum",
+                [
+                  ".",
+                  [
+                    ".",
+                    "s",
+                    "diffs"
+                  ],
+                  "length"
+                ]
+              ]
             ],
-            ["assign", "microSum", "+=", "sSum"]
+            [
+              "assign",
+              "microSum",
+              "+=",
+              "sSum"
+            ]
           ],
           [
             "if",
@@ -1427,15 +3435,31 @@
                 "number/add",
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "abs",
-                  ["number/divide", "macroSum", [".", "summaries", "length"]]
+                  [
+                    "number/divide",
+                    "macroSum",
+                    [
+                      ".",
+                      "summaries",
+                      "length"
+                    ]
+                  ]
                 ],
                 1e-12
               ],
               "absMacro"
             ],
-            ["assign", "macroHits", "+=", 1]
+            [
+              "assign",
+              "macroHits",
+              "+=",
+              1
+            ]
           ],
           [
             "if",
@@ -1445,15 +3469,27 @@
                 "number/add",
                 [
                   ".call",
-                  ["global", "Math"],
+                  [
+                    "global",
+                    "Math"
+                  ],
                   "abs",
-                  ["number/divide", "microSum", "totalTasks"]
+                  [
+                    "number/divide",
+                    "microSum",
+                    "totalTasks"
+                  ]
                 ],
                 1e-12
               ],
               "absMicro"
             ],
-            ["assign", "microHits", "+=", 1]
+            [
+              "assign",
+              "microHits",
+              "+=",
+              1
+            ]
           ]
         ],
         [
@@ -1461,13 +3497,29 @@
           {
             "macroPValue": [
               "number/divide",
-              ["number/add", 1, "macroHits"],
-              ["number/add", "replicates", 1]
+              [
+                "number/add",
+                1,
+                "macroHits"
+              ],
+              [
+                "number/add",
+                "replicates",
+                1
+              ]
             ],
             "microPValue": [
               "number/divide",
-              ["number/add", 1, "microHits"],
-              ["number/add", "replicates", 1]
+              [
+                "number/add",
+                1,
+                "microHits"
+              ],
+              [
+                "number/add",
+                "replicates",
+                1
+              ]
             ]
           }
         ]
@@ -1477,31 +3529,88 @@
       "name": "runStratifiedBootstrap",
       "export": false,
       "params": [
-        ["summaries", "readonly StratifiedSummary[]"],
-        ["totalTasks", "number"],
-        ["replicates", "number"],
-        ["seed", "number"]
+        [
+          "summaries",
+          "readonly StratifiedSummary[]"
+        ],
+        [
+          "totalTasks",
+          "number"
+        ],
+        [
+          "replicates",
+          "number"
+        ],
+        [
+          "seed",
+          "number"
+        ]
       ],
       "returns": "{ readonly macroCi95: ConfidenceInterval; readonly microCi95: ConfidenceInterval }",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "bootRand", ["createPrng", "seed"]],
-        ["define", "macroBoots", ["array/make"], "number[]"],
-        ["define", "microBoots", ["array/make"], "number[]"],
+        [
+          "define",
+          "bootRand",
+          [
+            "createPrng",
+            "seed"
+          ]
+        ],
+        [
+          "define",
+          "macroBoots",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
+        [
+          "define",
+          "microBoots",
+          [
+            "array/make"
+          ],
+          "number[]"
+        ],
         [
           "for-range",
           "b",
           0,
           "replicates",
-          ["let", "macroSum", 0],
-          ["let", "microSum", 0],
+          [
+            "let",
+            "macroSum",
+            0
+          ],
+          [
+            "let",
+            "microSum",
+            0
+          ],
           [
             "for-of",
             "s",
             "summaries",
-            ["define", "n", [".", [".", "s", "tasks"], "length"]],
-            ["let", "sSum", 0],
+            [
+              "define",
+              "n",
+              [
+                ".",
+                [
+                  ".",
+                  "s",
+                  "tasks"
+                ],
+                "length"
+              ]
+            ],
+            [
+              "let",
+              "sSum",
+              0
+            ],
             [
               "for-range",
               "i",
@@ -1512,29 +3621,85 @@
                 "task",
                 [
                   "index",
-                  [".", "s", "tasks"],
+                  [
+                    ".",
+                    "s",
+                    "tasks"
+                  ],
                   [
                     ".call",
-                    ["global", "Math"],
+                    [
+                      "global",
+                      "Math"
+                    ],
                     "floor",
-                    ["number/multiply", ["ts/call", "bootRand"], "n"]
+                    [
+                      "number/multiply",
+                      [
+                        "ts/call",
+                        "bootRand"
+                      ],
+                      "n"
+                    ]
                   ]
                 ]
               ],
-              ["if", ["=", "task", ["undefined"]], ["continue"]],
+              [
+                "if",
+                [
+                  "=",
+                  "task",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ],
               [
                 "assign",
                 "sSum",
                 "+=",
                 [
                   "number/subtract",
-                  ["resampleMean", [".", "task", "treatmentRounds"], "bootRand"],
-                  ["resampleMean", [".", "task", "baselineRounds"], "bootRand"]
+                  [
+                    "resampleMean",
+                    [
+                      ".",
+                      "task",
+                      "treatmentRounds"
+                    ],
+                    "bootRand"
+                  ],
+                  [
+                    "resampleMean",
+                    [
+                      ".",
+                      "task",
+                      "baselineRounds"
+                    ],
+                    "bootRand"
+                  ]
                 ]
               ]
             ],
-            ["assign", "macroSum", "+=", ["number/divide", "sSum", "n"]],
-            ["assign", "microSum", "+=", "sSum"]
+            [
+              "assign",
+              "macroSum",
+              "+=",
+              [
+                "number/divide",
+                "sSum",
+                "n"
+              ]
+            ],
+            [
+              "assign",
+              "microSum",
+              "+=",
+              "sSum"
+            ]
           ],
           [
             "stmt",
@@ -1542,7 +3707,15 @@
               ".call",
               "macroBoots",
               "push",
-              ["number/divide", "macroSum", [".", "summaries", "length"]]
+              [
+                "number/divide",
+                "macroSum",
+                [
+                  ".",
+                  "summaries",
+                  "length"
+                ]
+              ]
             ]
           ],
           [
@@ -1551,7 +3724,11 @@
               ".call",
               "microBoots",
               "push",
-              ["number/divide", "microSum", "totalTasks"]
+              [
+                "number/divide",
+                "microSum",
+                "totalTasks"
+              ]
             ]
           ]
         ],
@@ -1561,7 +3738,24 @@
             ".call",
             "macroBoots",
             "sort",
-            ["lambda", [["a", "number"], ["b", "number"]], ["number/subtract", "a", "b"]]
+            [
+              "lambda",
+              [
+                [
+                  "a",
+                  "number"
+                ],
+                [
+                  "b",
+                  "number"
+                ]
+              ],
+              [
+                "number/subtract",
+                "a",
+                "b"
+              ]
+            ]
           ]
         ],
         [
@@ -1570,19 +3764,52 @@
             ".call",
             "microBoots",
             "sort",
-            ["lambda", [["a", "number"], ["b", "number"]], ["number/subtract", "a", "b"]]
+            [
+              "lambda",
+              [
+                [
+                  "a",
+                  "number"
+                ],
+                [
+                  "b",
+                  "number"
+                ]
+              ],
+              [
+                "number/subtract",
+                "a",
+                "b"
+              ]
+            ]
           ]
         ],
         [
           "return",
           {
             "macroCi95": {
-              "high": ["percentile", "macroBoots", 0.975],
-              "low": ["percentile", "macroBoots", 0.025]
+              "high": [
+                "percentile",
+                "macroBoots",
+                0.975
+              ],
+              "low": [
+                "percentile",
+                "macroBoots",
+                0.025
+              ]
             },
             "microCi95": {
-              "high": ["percentile", "microBoots", 0.975],
-              "low": ["percentile", "microBoots", 0.025]
+              "high": [
+                "percentile",
+                "microBoots",
+                0.975
+              ],
+              "low": [
+                "percentile",
+                "microBoots",
+                0.025
+              ]
             }
           }
         ]
@@ -1593,8 +3820,15 @@
       "doc": "Stratified cross-benchmark aggregation computing macro and micro deltas, 95% cluster bootstrap CIs, and stratified sign-flip permutation p-values.",
       "export": true,
       "params": [
-        ["settings", "readonly StratifiedSetting[]"],
-        ["options", "ResampleOptions", {}]
+        [
+          "settings",
+          "readonly StratifiedSetting[]"
+        ],
+        [
+          "options",
+          "ResampleOptions",
+          {}
+        ]
       ],
       "returns": "StratifiedComparisonResult",
       "runtimeOnly": true,
@@ -1609,8 +3843,25 @@
             "filter",
             [
               "lambda",
-              [["s", "StratifiedSetting"]],
-              ["number/greaterThan", [".", [".", "s", "tasks"], "length"], 0]
+              [
+                [
+                  "s",
+                  "StratifiedSetting"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  [
+                    ".",
+                    "s",
+                    "tasks"
+                  ],
+                  "length"
+                ],
+                0
+              ]
             ]
           ]
         ],
@@ -1619,27 +3870,55 @@
           "replicates",
           [
             ".call",
-            ["global", "Math"],
+            [
+              "global",
+              "Math"
+            ],
             "max",
             10,
             [
               ".call",
-              ["global", "Math"],
+              [
+                "global",
+                "Math"
+              ],
               "floor",
-              ["??", [".", "options", "replicates"], "DEFAULT_BOOTSTRAP_REPS"]
+              [
+                "??",
+                [
+                  ".",
+                  "options",
+                  "replicates"
+                ],
+                "DEFAULT_BOOTSTRAP_REPS"
+              ]
             ]
           ]
         ],
         [
           "if",
-          ["=", [".", "nonEmpty", "length"], 0],
+          [
+            "=",
+            [
+              ".",
+              "nonEmpty",
+              "length"
+            ],
+            0
+          ],
           [
             "return",
             {
-              "macroCi95": { "high": 0, "low": 0 },
+              "macroCi95": {
+                "high": 0,
+                "low": 0
+              },
               "macroDelta": 0,
               "macroPValue": 1,
-              "microCi95": { "high": 0, "low": 0 },
+              "microCi95": {
+                "high": 0,
+                "low": 0
+              },
               "microDelta": 0,
               "microPValue": 1,
               "settingCount": 0,
@@ -1656,10 +3935,30 @@
             "map",
             [
               "lambda",
-              [["s", "StratifiedSetting"]],
+              [
+                [
+                  "s",
+                  "StratifiedSetting"
+                ]
+              ],
               {
-                "diffs": [".", ["summarizePairedTasks", [".", "s", "tasks"]], "diffs"],
-                "tasks": [".", "s", "tasks"]
+                "diffs": [
+                  ".",
+                  [
+                    "summarizePairedTasks",
+                    [
+                      ".",
+                      "s",
+                      "tasks"
+                    ]
+                  ],
+                  "diffs"
+                ],
+                "tasks": [
+                  ".",
+                  "s",
+                  "tasks"
+                ]
               }
             ]
           ],
@@ -1675,10 +3974,28 @@
             [
               "lambda",
               [
-                ["acc", "number"],
-                ["s", "StratifiedSummary"]
+                [
+                  "acc",
+                  "number"
+                ],
+                [
+                  "s",
+                  "StratifiedSummary"
+                ]
               ],
-              ["number/add", "acc", [".", [".", "s", "tasks"], "length"]]
+              [
+                "number/add",
+                "acc",
+                [
+                  ".",
+                  [
+                    ".",
+                    "s",
+                    "tasks"
+                  ],
+                  "length"
+                ]
+              ]
             ],
             0
           ]
@@ -1694,8 +4011,20 @@
               "map",
               [
                 "lambda",
-                [["s", "StratifiedSummary"]],
-                ["meanOf", [".", "s", "diffs"]]
+                [
+                  [
+                    "s",
+                    "StratifiedSummary"
+                  ]
+                ],
+                [
+                  "meanOf",
+                  [
+                    ".",
+                    "s",
+                    "diffs"
+                  ]
+                ]
               ]
             ]
           ]
@@ -1712,23 +4041,43 @@
               [
                 "lambda",
                 [
-                  ["acc", "number"],
-                  ["s", "StratifiedSummary"]
+                  [
+                    "acc",
+                    "number"
+                  ],
+                  [
+                    "s",
+                    "StratifiedSummary"
+                  ]
                 ],
                 [
                   "number/add",
                   "acc",
                   [
                     ".call",
-                    [".", "s", "diffs"],
+                    [
+                      ".",
+                      "s",
+                      "diffs"
+                    ],
                     "reduce",
                     [
                       "lambda",
                       [
-                        ["a", "number"],
-                        ["b", "number"]
+                        [
+                          "a",
+                          "number"
+                        ],
+                        [
+                          "b",
+                          "number"
+                        ]
                       ],
-                      ["number/add", "a", "b"]
+                      [
+                        "number/add",
+                        "a",
+                        "b"
+                      ]
                     ],
                     0
                   ]
@@ -1739,7 +4088,19 @@
             "totalTasks"
           ]
         ],
-        ["define", "seed", ["??", [".", "options", "seed"], "DEFAULT_SEED"]],
+        [
+          "define",
+          "seed",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "seed"
+            ],
+            "DEFAULT_SEED"
+          ]
+        ],
         [
           "define",
           "perms",
@@ -1747,8 +4108,24 @@
             "runStratifiedPermutations",
             "summaries",
             "totalTasks",
-            [".call", ["global", "Math"], "abs", "macroDelta"],
-            [".call", ["global", "Math"], "abs", "microDelta"],
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              "macroDelta"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "abs",
+              "microDelta"
+            ],
             "replicates",
             "seed"
           ]
@@ -1761,19 +4138,43 @@
             "summaries",
             "totalTasks",
             "replicates",
-            ["number/add", "seed", 31]
+            [
+              "number/add",
+              "seed",
+              31
+            ]
           ]
         ],
         [
           "return",
           {
-            "macroCi95": [".", "boots", "macroCi95"],
+            "macroCi95": [
+              ".",
+              "boots",
+              "macroCi95"
+            ],
             "macroDelta": "macroDelta",
-            "macroPValue": [".", "perms", "macroPValue"],
-            "microCi95": [".", "boots", "microCi95"],
+            "macroPValue": [
+              ".",
+              "perms",
+              "macroPValue"
+            ],
+            "microCi95": [
+              ".",
+              "boots",
+              "microCi95"
+            ],
             "microDelta": "microDelta",
-            "microPValue": [".", "perms", "microPValue"],
-            "settingCount": [".", "summaries", "length"],
+            "microPValue": [
+              ".",
+              "perms",
+              "microPValue"
+            ],
+            "settingCount": [
+              ".",
+              "summaries",
+              "length"
+            ],
             "totalTasks": "totalTasks"
           }
         ]

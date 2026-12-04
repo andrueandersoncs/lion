@@ -7,7 +7,9 @@
  */
 
 import { columnOf, type CompiledRule, headsOf, type Literal, originOf, valueOrigins } from "@/logic/compile";
-import { Atom, buildOf, isArgumentsOnly, isForm, isPlainObject, lambdaInfo, LogicValue, memoWeak, pushMap, type RelationInfo, relationOf, schemaOf } from "@/logic/terms";
+import { Atom, buildOf, isArgumentsOnly, isForm, isObjectOrFn, isPlainObject, lambdaInfo, LogicValue, memoWeak, mentioned, pushMap, type RelationInfo, relationOf, schemaOf, schemaParts } from "@/logic/terms";
+
+export { mentioned } from "@/logic/terms";
 
 export interface Flow {
   readonly arg: unknown;
@@ -32,72 +34,14 @@ export interface Stratum {
   readonly wellFounded: boolean;
 }
 
-const NONE: readonly RelationInfo[] = [];
-
-const HELD = new WeakMap<object, readonly RelationInfo[]>();
-
 const OPAQUE = new WeakMap<object, boolean>();
 
 /** Computes the updated Tarjan lowlink value as the minimum of current lowlink and candidate index. */
 const minTarjanLow = (current: number, candidate: number): number =>
   Math.min(current, candidate);
 
-const schemaParts = (term: unknown): readonly unknown[] => {
-  if ((typeof term) === "function") {
-    const named = schemaOf(term);
-    if (named === undefined) {
-      return (buildOf(term))?.args ?? NONE;
-    }
-    return named.definition === undefined ? NONE : [named.definition];
-  }
-  if (Array.isArray(term)) {
-    return term;
-  }
-  return isPlainObject(term) ? Object.values(term) : NONE;
-};
-
-const isObjectOrFn = (term: unknown): term is object =>
-  ((typeof term) === "function") || (((typeof term) === "object") && (term !== null));
-
 const isInspectableData = (term: object): boolean =>
   (term instanceof LogicValue) || ((typeof term) === "function") || Array.isArray(term) || isPlainObject(term);
-
-const mention = (term: unknown, into: RelationInfo[], open?: Set<unknown>): void => {
-  const relation = term instanceof Atom ? term.relation : relationOf(term);
-  if (relation !== undefined) {
-    (into).push(relation);
-  }
-  if (term instanceof LogicValue) {
-    for (const part of term.read) {
-      mention(part, into, open);
-    }
-    return;
-  }
-  if (!(isObjectOrFn(term))) {
-    return;
-  }
-  let held = (HELD).get(term);
-  if (held === undefined) {
-    const isOpen = !(open === undefined) && (open).has(term);
-    const parts = isOpen ? NONE : schemaParts(term);
-    if ((parts).length === 0) {
-      return;
-    }
-    const found: RelationInfo[] = [];
-    const inside = open ?? new Set<unknown>();
-    (inside).add(term);
-    for (const part of parts) {
-      mention(part, found, inside);
-    }
-    held = found;
-    if (open === undefined) {
-      (HELD).set(term, held);
-    }
-  }
-  for (const found of held) {
-    (into).push(found);
-  }
-};
 
 const isSeen = (fn: object): boolean => {
   const lambda = lambdaInfo(fn);
@@ -129,13 +73,6 @@ const holdsOpaque = (term: unknown, open: Set<unknown>): boolean => {
 /** True when a term holds something whose reads Lion cannot see. */
 export const isOpaque = (term: unknown): boolean =>
   holdsOpaque(term, new Set());
-
-/** The relations a term mentions, however deep. */
-export const mentioned = (term: unknown): readonly RelationInfo[] => {
-  const found: RelationInfo[] = [];
-  mention(term, found);
-  return found;
-};
 
 /** The relations a body reads: the ones its relation goals match, and the ones it asks about. */
 export const reads = (body: readonly Literal[], values: readonly unknown[] = []): RelationInfo[] =>

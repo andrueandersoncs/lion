@@ -15,7 +15,8 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "asLogicFailure"
+        "asLogicFailure",
+        "expectsSuffix"
       ]
     },
     {
@@ -472,12 +473,9 @@
             [
               "else",
               [
-                "template",
-                "expects numbers, but found ",
-                [
-                  "show",
-                  "bad"
-                ]
+                "expectsSuffix",
+                "numbers",
+                "bad"
               ]
             ]
           ]
@@ -669,12 +667,9 @@
             [
               "else",
               [
-                "template",
-                "expects lists or strings, but found ",
-                [
-                  "show",
-                  "bad"
-                ]
+                "expectsSuffix",
+                "lists or strings",
+                "bad"
               ]
             ]
           ]
@@ -734,12 +729,9 @@
             [
               "else",
               [
-                "template",
-                "expects lists, but found ",
-                [
-                  "show",
-                  "bad"
-                ]
+                "expectsSuffix",
+                "lists",
+                "bad"
               ]
             ]
           ]
@@ -807,12 +799,9 @@
           [
             "return",
             [
-              "template",
-              "expects [key, value] pairs, but found ",
-              [
-                "show",
-                "bad"
-              ]
+              "expectsSuffix",
+              "[key, value] pairs",
+              "bad"
             ]
           ]
         ],

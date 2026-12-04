@@ -34,6 +34,7 @@ import { classifyMergeFiles, type MergeFileSets } from "./merge-file-sets.ts";
 import {
   hydrateBarrelSpec,
   listSpecFilesRecursive,
+  loadSpecEntries,
   syncSpecTargetManifest,
 } from "./spec-manifest.ts";
 
@@ -132,25 +133,11 @@ const detectLiveMergeSets = (repoRoot: string): MergeFileSets | undefined => {
   });
 };
 
-const loadAllSpecs = (
-  repoRoot: string,
-  allSpecs: readonly string[]
-): readonly {
-  readonly absPath: string;
-  readonly relPath: string;
-  readonly spec: LionModuleSpec;
-}[] =>
-  allSpecs.map((absPath) => ({
-    absPath,
-    relPath: relative(repoRoot, absPath).replaceAll("\\", "/"),
-    spec: JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec,
-  }));
-
 const indexSpecGraph = (repoRoot: string, allSpecs: readonly string[]) => {
   const targetToSpec = new Map<string, string>();
   const moduleToSpec = new Map<string, string>();
   const dependents = new Map<string, string[]>();
-  const loaded = loadAllSpecs(repoRoot, allSpecs);
+  const loaded = loadSpecEntries(repoRoot, allSpecs);
   for (const { relPath, spec } of loaded) {
     targetToSpec.set(spec.target, relPath);
     moduleToSpec.set(spec.module, relPath);
@@ -351,7 +338,7 @@ export const runAllExtractions = (
     const pendingWrites: { readonly code: string; readonly target: string }[] =
       [];
     const allDiscovered = listSpecFiles(repoRoot);
-    const allLoaded = loadAllSpecs(repoRoot, allDiscovered);
+    const allLoaded = loadSpecEntries(repoRoot, allDiscovered);
     const files = specFiles ?? allDiscovered;
 
     for (const absPath of files) {
@@ -451,7 +438,7 @@ export const verifyBootstrapFixedPoint = (
     let stage1Bytes = 0;
     let stage2Bytes = 0;
     const files = listSpecFiles(repoRoot);
-    const allLoaded = loadAllSpecs(repoRoot, files);
+    const allLoaded = loadSpecEntries(repoRoot, files);
 
     for (const { relPath, spec: rawSpec } of allLoaded) {
       const spec = hydrateBarrelSpec(rawSpec, relPath, allLoaded);

@@ -1,0 +1,108 @@
+{
+  "title": "Stage 1 & Stage 2 quality improvements: spec module conformance, message-rules sync/topic unification, cross-spec/TS/skill clone elimination, and policy quality ratchet",
+  "context": "Running `bun run quality --proof` established a grounded whole-repository baseline (`Unified Pareto Health: 84.84%`, `3,572 / 3,572` files accounted for, `23 / 23` Lion proof obligations verified) and surfaced actionable literal and conceptual quality debt: 11 core kernel specs omit the `module` field (`spec-schema-conformance-rate: 95.72%`), `message-rules.json` splits `proof`/`proofs` into two topics and carries 6 stale `gone` readings, 17 cross-spec AST clone groups exist across `specs/` (`core`, `ui`, `repl`), 36 handwritten TS clone groups exist across `packages/`, 6 `skills/lion-research/scripts/*.mjs` files duplicate `started`/`isMain`, frozen `skills/*/evals/` graders were mixed into active script clone counts instead of sequestered, and no `bun run policy` ratchet prevented future regressions.",
+  "decision": "Execute Stage 1 and Stage 2 quality improvements without leaving legacy forwarding wrappers behind and while sequestering frozen `skills/*/evals/` harnesses: (1) add canonical `module` declarations to all 11 kernel specs in `specs/`; (2) merge `proofs` into `proof` and remove the 6 stale readings in `packages/metrics/src/message-rules.json`; (3) eliminate cross-spec AST clones across `@lionlang/core`, `@lionlang/ui`, and `@lionlang/repl` via `fromSpec` / shared helper specs and delete the duplicated definitions; (4) eliminate handwritten TS clones in `packages/metrics/src/policy/` and `packages/repl/` plus the 6x `started`/`isMain` clone across `skills/lion-research/scripts/*.mjs`, sequestering frozen `skills/*/evals/` graders into `eval-harness-audit` in `specs/metrics/quality-inventory.lion.json`; and (5) enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`.",
+  "consequences": "`spec-schema-conformance-rate`, `message-and-research-sync-rate`, and `topic-split-redundancy-rate` reach ideal bounds (`100%`, `100%`, `0%`), cross-spec, handwritten TS, and skill script clone counts drop sharply with zero legacy code left behind, `@lionlang/core` code complexity decreases, frozen eval harnesses stay cleanly sequestered, and `bun run policy` blocks regressions automatically.",
+  "alternatives": [
+    {
+      "option": "Keep deprecated forwarding wrappers for deduplicated internal helpers",
+      "rejected": "Leaves dead legacy code behind, inflates function counts, and violates the goal of eliminating literal redundancy."
+    },
+    {
+      "option": "Refactor frozen `skills/*/evals/*/grade.mjs` files in place",
+      "rejected": "Frozen eval cases must stay sequestered so longitudinal skill-eval comparisons remain valid."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "add canonical `module` declarations to all 11 kernel specs in `specs/`",
+      "says": {
+        "rule": "all-specs-declare-module",
+        "holds": true,
+        "statement": "Every Lion spec in specs/**/*.lion.json declares a kebab-case module name",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-all-specs-have-module", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "merge `proofs` into `proof` and remove the 6 stale readings in `packages/metrics/src/message-rules.json`",
+      "says": {
+        "rule": "message-rules-zero-topic-splits-and-stale-readings",
+        "holds": true,
+        "statement": "packages/metrics/src/message-rules.json has zero singular/plural topic splits (no separate proofs topic) and zero stale readings",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-message-rules-unified", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "eliminate cross-spec AST clones across `@lionlang/core`, `@lionlang/ui`, and `@lionlang/repl` via `fromSpec` / shared helper specs and delete the duplicated definitions",
+      "says": {
+        "rule": "cross-spec-clones-consolidated",
+        "holds": true,
+        "statement": "Duplicate helpers across core, ui, and repl specs are consolidated into single canonical specs with old duplicates deleted",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-cross-spec-clones-eliminated", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "eliminate handwritten TS clones in `packages/metrics/src/policy/` and `packages/repl/` plus the 6x `started`/`isMain` clone across `skills/lion-research/scripts/*.mjs`, sequestering frozen `skills/*/evals/` graders into `eval-harness-audit`",
+      "says": {
+        "rule": "handwritten-ts-and-skill-script-clones-consolidated",
+        "holds": true,
+        "statement": "Duplicate policy/repl TS helpers and skills/lion-research/scripts isMain clones are consolidated with zero legacy wrappers, and frozen evals are sequestered in eval-harness-audit",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-ts-and-skill-clones-eliminated", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`",
+      "says": {
+        "decision": "quality-policy-ratchet",
+        "chose": "modular-spec-extracted-quality-ratchet-in-policy",
+        "over": ["manual-quality-checks-only"],
+        "area": "metrics",
+        "because": "enforcing spec-module conformance, zero topic splits, and clone ceilings in bun run policy prevents literal and conceptual redundancy from creeping back in"
+      }
+    },
+    {
+      "quote": "enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`",
+      "says": {
+        "rule": "quality-ratchet-enforced-in-policy",
+        "holds": true,
+        "statement": "bun run policy enforces quality-ratchet invariants (spec-missing-module, message-topic-split, and clone ceilings)",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-policy-ratchet-enforced", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "add canonical `module` declarations to all 11 kernel specs in `specs/`",
+      "says": { "behavior": "quality-all-specs-have-module", "is": "supported", "area": "metrics" }
+    },
+    {
+      "quote": "merge `proofs` into `proof` and remove the 6 stale readings in `packages/metrics/src/message-rules.json`",
+      "says": { "behavior": "quality-message-rules-unified", "is": "supported", "area": "metrics" }
+    },
+    {
+      "quote": "eliminate cross-spec AST clones across `@lionlang/core`, `@lionlang/ui`, and `@lionlang/repl` via `fromSpec` / shared helper specs and delete the duplicated definitions",
+      "says": { "behavior": "quality-cross-spec-clones-eliminated", "is": "supported", "area": "metrics" }
+    },
+    {
+      "quote": "eliminate handwritten TS clones in `packages/metrics/src/policy/` and `packages/repl/` plus the 6x `started`/`isMain` clone across `skills/lion-research/scripts/*.mjs`, sequestering frozen `skills/*/evals/` graders into `eval-harness-audit`",
+      "says": { "behavior": "quality-ts-and-skill-clones-eliminated", "is": "supported", "area": "metrics" }
+    },
+    {
+      "quote": "enforce post-cleanup ceilings in `bun run policy` via modular `policy/invariants/quality-ratchet.json` and `specs/metrics/policy-quality-ratchet.lion.json`",
+      "says": { "behavior": "quality-policy-ratchet-enforced", "is": "supported", "area": "metrics" }
+    }
+  ]
+}
