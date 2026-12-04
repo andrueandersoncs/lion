@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 521 questions have been decided, 286 records explain them, and of what the records assert, 1509 hold when Lion is run, 0 are broken, 693 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 523 questions have been decided, 288 records explain them, and of what the records assert, 1516 hold when Lion is run, 0 are broken, 695 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -527,6 +527,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`nonstop-research-stage3`](#nonstop-research-stage3) | `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` | [Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding](#nonstop-research-stage3) |
+| 2026-12-04 | [`moldable-contextual-inspector-views-design`](#moldable-contextual-inspector-views-design) | `declarative-moldable-contextual-inspector-views` | [Moldable contextual inspector views in @lionlang/repl](#moldable-contextual-inspector-views) |
+| 2026-12-04 | [`research-to-queue-bridge`](#research-to-queue-bridge) | `human-gated-research-roadmap-and-promote-bridge` | [Bridge approved research adoption candidates into Lion's shared CALM work queue](#research-to-queue-bridge) |
 
 <a id="program-representation"></a>
 
@@ -12575,3 +12577,68 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage3.json`.
 - Holds when Lion is run: `citation-snowballing-and-github-harvester-fix` is `supported`. "@lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching"
 - Holds when Lion is run: rule `research-viewer-lazy-run-sharding-rule` holds. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
 - Holds when Lion is run: `research-viewer-lazy-run-sharding` is `supported`. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
+
+<a id="moldable-contextual-inspector-views-design"></a>
+
+## moldable-contextual-inspector-views-design
+
+Now: `declarative-moldable-contextual-inspector-views`.
+
+- 2026-12-04 `moldable-contextual-inspector-views-design`: `declarative-moldable-contextual-inspector-views` over `core-embedded-view-hooks`, `raw-json-only-repl-output`: "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result." (`moldable-contextual-inspector-views.json`)
+
+<a id="moldable-contextual-inspector-views"></a>
+
+### Moldable contextual inspector views in @lionlang/repl
+
+Recorded 2026-12-04 in `history/notes/moldable-contextual-inspector-views.json`.
+
+**Context.** Our moldable-ux research run identified Glamorous Toolkit's inversion-of-control contextual inspector views as a high-leverage Stage-1 UX adoption for @lionlang/repl, gated on declarative relation/schema predicate activation outside @lionlang/core so views never proliferate uncontrollably or bloat core semantics.
+
+**Decision.** Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result.
+
+**Consequences.** Promotes moldable-ux research candidate moldable-contextual-inspector-views to built status (flipping live capability probe cap-mux-moldable-inspector-views automatically) with zero @lionlang/core changes, formally verified @lionlang/ui lowering, interactive view switching in @lionlang/repl, and property-based test coverage.
+
+**Alternatives considered.**
+
+- Embed custom view-dispatch hooks inside @lionlang/core evaluation primitives. Violates Lion's core minimality invariant and couples pure Lisp/logic semantics to UI rendering; our moldable-ux research explicitly gated views strictly outside @lionlang/core.
+- Render every non-proof, non-Jev REPL evaluation result only as raw monospace JSON. Leaves structured Datalog query results, dependency edges, timelines, metrics, and caveat audits trapped in opaque JSON blobs instead of activating contextual @lionlang/ui views.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `moldable-contextual-inspector-views-design`: `declarative-moldable-contextual-inspector-views`. "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result."
+- Holds when Lion is run: rule `moldable-contextual-inspector-views-invariant` holds. "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result."
+- Holds when Lion is run: `moldable-views-kernel-inversion` is `supported`. "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result."
+- Holds when Lion is run: `moldable-inspector-repl-wiring` is `supported`. "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result."
+
+<a id="research-to-queue-bridge"></a>
+
+## research-to-queue-bridge
+
+Now: `human-gated-research-roadmap-and-promote-bridge`.
+
+- 2026-12-04 `research-to-queue-bridge`: `human-gated-research-roadmap-and-promote-bridge` over `unreviewed-auto-enqueue-into-worker`, `manual-copy-paste-into-work-queue`: "implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes" (`research-to-queue-bridge.json`)
+
+<a id="research-to-queue-bridge"></a>
+
+### Bridge approved research adoption candidates into Lion's shared CALM work queue
+
+Recorded 2026-12-04 in `history/notes/research-to-queue-bridge.json`.
+
+**Context.** After merging Stages 1-3 of the nonstop research pipeline and staging the first L5 ux_pattern pilot (moldable-ux), we need a structured, human-gated way to turn approved research adoption items into executable work-queue tasks whose completion automatically flips live capability probes to Lion does this already.
+
+**Decision.** We will implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes: @lionlang/metrics provides spec-extracted research roadmap and promotion modules (research-promote-kernel.ts and research-promote.ts) querying Lion's live research model for to_build candidates, builds_on dependencies, caveats, mitigations, and live capability probes; and bun run research-runner exposes roadmap and promote subcommands that promote human-selected research candidates into Lion's shared SQLite WAL work queue (enqueueWorkTask) with automatic blockedBy wiring, idempotent deduplication, and fail-closed unexamined-adoption refusal.
+
+**Consequences.** Closes the operational loop between automated nonstop research and Lion's autonomous parallel worker pool (bun run queue -> bun run worker -> bun run merge-queue) while keeping explicit human approval and zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Automatically enqueue every newly discovered research candidate into bun run worker without human review. Violates Lion's improvement-loop-on-branches HITL governance and OWASP LLM06 excessive-agency safeguards; human selection at the roadmap -> queue boundary ensures only approved, caveat-examined candidates enter the coding worker pool.
+- Require manual copy-pasting of research reports into bun run queue enqueue commands. Loses structured builds_on dependency edges, typed caveats/mitigations, target packages, and live capability probe IDs that Lion's research ontology already maintains.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-to-queue-bridge`: `human-gated-research-roadmap-and-promote-bridge`. "implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes"
+- Holds when Lion is run: rule `research-roadmap-query-rule` holds. "@lionlang/metrics provides spec-extracted research roadmap and promotion modules (research-promote-kernel.ts and research-promote.ts) querying Lion's live research model for to_build candidates, builds_on dependencies, caveats, mitigations, and live capability probes"
+- Holds when Lion is run: `research-roadmap-query` is `supported`. "@lionlang/metrics provides spec-extracted research roadmap and promotion modules (research-promote-kernel.ts and research-promote.ts) querying Lion's live research model for to_build candidates, builds_on dependencies, caveats, mitigations, and live capability probes"
+- Holds when Lion is run: rule `research-promote-to-calm-queue-rule` holds. "bun run research-runner exposes roadmap and promote subcommands that promote human-selected research candidates into Lion's shared SQLite WAL work queue (enqueueWorkTask) with automatic blockedBy wiring, idempotent deduplication, and fail-closed unexamined-adoption refusal"
+- Holds when Lion is run: `research-promote-to-calm-queue` is `supported`. "bun run research-runner exposes roadmap and promote subcommands that promote human-selected research candidates into Lion's shared SQLite WAL work queue (enqueueWorkTask) with automatic blockedBy wiring, idempotent deduplication, and fail-closed unexamined-adoption refusal"

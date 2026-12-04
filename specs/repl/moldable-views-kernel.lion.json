@@ -1,0 +1,342 @@
+{
+  "module": "repl-moldable-views-kernel",
+  "target": "packages/repl/src/editor/moldable-views-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified inversion-of-control contextual inspector predicate matching, priority ranking, and verdict tone classification kernel for @lionlang/repl.",
+  "types": {
+    "MoldableViewKind": "\"custom_declared\" | \"caveat_audit\" | \"graph_edges\" | \"timeline\" | \"metric_bars\" | \"relational_table\" | \"key_value_card\"",
+    "MoldableTone": "\"ok\" | \"warn\" | \"error\" | \"accent\" | \"muted\""
+  },
+  "functions": [
+    {
+      "name": "matchesMoldableRule",
+      "doc": "Evaluates a declarative contextual-view schema rule: checks minimum row count, required relation keys, optional any-of trigger keys, and numeric-column requirement.",
+      "params": [
+        ["presentKeys", "readonly string[]"],
+        ["numericKeys", "readonly string[]"],
+        ["rowCount", "number"],
+        ["requiredKeys", "readonly string[]"],
+        ["anyKeys", "readonly string[]"],
+        ["minRows", "number"],
+        ["requireNumeric", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "missingRequired",
+          [
+            "array/length",
+            [
+              "array/filter",
+              "requiredKeys",
+              [
+                "lambda",
+                ["rk"],
+                ["not", ["array/includes?", "presentKeys", "rk"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "matchedAny",
+          [
+            "array/length",
+            [
+              "array/filter",
+              "anyKeys",
+              [
+                "lambda",
+                ["ak"],
+                ["array/includes?", "presentKeys", "ak"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "anyOk",
+          [
+            "or",
+            ["=", ["array/length", "anyKeys"], 0],
+            ["number/greaterThan", "matchedAny", 0]
+          ]
+        ],
+        [
+          "define",
+          "numOk",
+          [
+            "or",
+            ["not", "requireNumeric"],
+            ["number/greaterThan", ["array/length", "numericKeys"], 0]
+          ]
+        ],
+        [
+          "and",
+          ["number/greaterThanOrEqualTo", "rowCount", "minRows"],
+          ["=", "missingRequired", 0],
+          "anyOk",
+          "numOk"
+        ]
+      ]
+    },
+    {
+      "name": "computeViewMatchScore",
+      "doc": "Computes deterministic inversion-of-control match score combining declarative rule priority, schema specificity, and bounded row bonus.",
+      "params": [
+        ["priority", "number"],
+        ["requiredCount", "number"],
+        ["matchedAnyCount", "number"],
+        ["rowCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "rowBonus",
+          [
+            "cond",
+            [["number/greaterThan", "rowCount", 10], 10],
+            [["number/lessThan", "rowCount", 0], 0],
+            ["else", "rowCount"]
+          ]
+        ],
+        [
+          "number/add",
+          ["number/multiply", "priority", 100],
+          [
+            "number/add",
+            ["number/multiply", "requiredCount", 10],
+            [
+              "number/add",
+              ["number/multiply", "matchedAnyCount", 5],
+              "rowBonus"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectPrimaryMoldableKind",
+      "doc": "Selects the highest-specificity matching contextual inspector view kind, or raw when no contextual predicate holds.",
+      "params": [
+        ["hasCustom", "boolean"],
+        ["hasCaveatAudit", "boolean"],
+        ["hasGraphEdges", "boolean"],
+        ["hasTimeline", "boolean"],
+        ["hasMetricBars", "boolean"],
+        ["hasRelationalTable", "boolean"],
+        ["hasKeyValue", "boolean"]
+      ],
+      "returns": "MoldableViewKind | \"raw\"",
+      "body": [
+        "cond",
+        ["hasCustom", ["quote", "custom_declared"]],
+        ["hasCaveatAudit", ["quote", "caveat_audit"]],
+        ["hasGraphEdges", ["quote", "graph_edges"]],
+        ["hasTimeline", ["quote", "timeline"]],
+        ["hasMetricBars", ["quote", "metric_bars"]],
+        ["hasRelationalTable", ["quote", "relational_table"]],
+        ["hasKeyValue", ["quote", "key_value_card"]],
+        ["else", ["quote", "raw"]]
+      ]
+    },
+    {
+      "name": "classifyVerdictTone",
+      "doc": "Maps Lion research, decision, proof, and work-queue verdict strings deterministically to @lionlang/ui semantic tones.",
+      "params": [["verdictText", "string"]],
+      "returns": "MoldableTone",
+      "body": [
+        "begin",
+        ["define", "norm", ["string/toLowerCase", ["string/trim", "verdictText"]]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["=", "norm", ["quote", "worth adopting"]],
+              ["=", "norm", ["quote", "lion does this already"]],
+              ["=", "norm", ["quote", "proved"]],
+              ["=", "norm", ["quote", "supported"]],
+              ["=", "norm", ["quote", "pass"]],
+              ["=", "norm", ["quote", "ok"]],
+              ["=", "norm", ["quote", "done"]],
+              ["=", "norm", ["quote", "built"]]
+            ],
+            ["quote", "ok"]
+          ],
+          [
+            [
+              "or",
+              ["=", "norm", ["quote", "worth adopting in part"]],
+              ["=", "norm", ["quote", "deferred"]],
+              ["=", "norm", ["quote", "warn"]],
+              ["=", "norm", ["quote", "partial"]],
+              ["=", "norm", ["quote", "pending"]],
+              ["=", "norm", ["quote", "needs_gate"]]
+            ],
+            ["quote", "warn"]
+          ],
+          [
+            [
+              "or",
+              ["=", "norm", ["quote", "rejected"]],
+              ["=", "norm", ["quote", "failed"]],
+              ["=", "norm", ["quote", "error"]],
+              ["=", "norm", ["quote", "violated"]],
+              ["=", "norm", ["quote", "contradiction"]],
+              ["=", "norm", ["quote", "blocked"]]
+            ],
+            ["quote", "error"]
+          ],
+          [
+            [
+              "or",
+              ["=", "norm", ["quote", "open"]],
+              ["=", "norm", ["quote", "active"]],
+              ["=", "norm", ["quote", "in_progress"]],
+              ["=", "norm", ["quote", "enqueued"]],
+              ["=", "norm", ["quote", "claimed"]]
+            ],
+            ["quote", "accent"]
+          ],
+          ["else", ["quote", "muted"]]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "matchesMoldableRule requires row count, required keys, optional any-of keys, and numeric columns when demanded",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "matchesMoldableRule",
+            ["array/make", "from", "to", "label"],
+            ["array/make"],
+            2,
+            ["array/make", "from", "to"],
+            ["array/make"],
+            1,
+            false
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "matchesMoldableRule",
+            ["array/make", "from"],
+            ["array/make"],
+            2,
+            ["array/make", "from", "to"],
+            ["array/make"],
+            1,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "matchesMoldableRule",
+            ["array/make", "label", "ms"],
+            ["array/make", "ms"],
+            3,
+            ["array/make"],
+            ["array/make", "label", "name"],
+            1,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "matchesMoldableRule",
+            ["array/make", "label", "ms"],
+            ["array/make"],
+            3,
+            ["array/make"],
+            ["array/make", "label", "name"],
+            1,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "matchesMoldableRule",
+            ["array/make", "from", "to"],
+            ["array/make"],
+            0,
+            ["array/make", "from", "to"],
+            ["array/make"],
+            1,
+            false
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "computeViewMatchScore is always non-negative for non-negative inputs and respects priority dominance",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p", "?r", "?a", "?n"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?n", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?p", 0],
+            ["number/greaterThanOrEqualTo", "?r", 0],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/greaterThanOrEqualTo", "?n", 0],
+            [
+              "number/lessThan",
+              ["computeViewMatchScore", "?p", "?r", "?a", "?n"],
+              ["number/multiply", "?p", 100]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectPrimaryMoldableKind enforces strict specificity ordering down to raw fallback",
+      "goal": [
+        "and",
+        ["=", ["selectPrimaryMoldableKind", true, true, true, true, true, true, true], ["quote", "custom_declared"]],
+        ["=", ["selectPrimaryMoldableKind", false, true, true, true, true, true, true], ["quote", "caveat_audit"]],
+        ["=", ["selectPrimaryMoldableKind", false, false, true, true, true, true, true], ["quote", "graph_edges"]],
+        ["=", ["selectPrimaryMoldableKind", false, false, false, true, true, true, true], ["quote", "timeline"]],
+        ["=", ["selectPrimaryMoldableKind", false, false, false, false, true, true, true], ["quote", "metric_bars"]],
+        ["=", ["selectPrimaryMoldableKind", false, false, false, false, false, true, true], ["quote", "relational_table"]],
+        ["=", ["selectPrimaryMoldableKind", false, false, false, false, false, false, true], ["quote", "key_value_card"]],
+        ["=", ["selectPrimaryMoldableKind", false, false, false, false, false, false, false], ["quote", "raw"]]
+      ]
+    },
+    {
+      "name": "classifyVerdictTone maps research and operational verdicts consistently",
+      "goal": [
+        "and",
+        ["=", ["classifyVerdictTone", ["quote", "worth adopting"]], ["quote", "ok"]],
+        ["=", ["classifyVerdictTone", ["quote", "Lion does this already"]], ["quote", "ok"]],
+        ["=", ["classifyVerdictTone", ["quote", "worth adopting in part"]], ["quote", "warn"]],
+        ["=", ["classifyVerdictTone", ["quote", "deferred"]], ["quote", "warn"]],
+        ["=", ["classifyVerdictTone", ["quote", "rejected"]], ["quote", "error"]],
+        ["=", ["classifyVerdictTone", ["quote", "open"]], ["quote", "accent"]],
+        ["=", ["classifyVerdictTone", ["quote", "unrecognized-custom"]], ["quote", "muted"]]
+      ]
+    }
+  ]
+}

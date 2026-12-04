@@ -4,6 +4,7 @@ import { createBrowserHostBridge } from "@lionlang/ui/browser-runtime";
 import { renderUi } from "@lionlang/ui/dom";
 import { valueAtPath } from "./document";
 import type { LiveServerPanelUiState } from "./live-server-panel";
+import { MOLDABLE_DEMO_PRESETS } from "./moldable-inspector";
 import { searchProjection } from "./parse";
 import { PROOF_DEMO_PRESETS } from "./proof-inspector";
 import {
@@ -60,6 +61,7 @@ interface ActionPayload {
   readonly source?: string;
   readonly step?: number;
   readonly type: string;
+  readonly viewId?: string;
 }
 
 const isActionPayload = (value: unknown): value is ActionPayload =>
@@ -93,6 +95,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       : window.matchMedia("(max-width: 899px)");
 
   let evalExpanded = true;
+  let moldableViewId: string | undefined;
   let proofTraceStep = 0;
   let searchQuery = "";
   let searchActiveIndex = -1;
@@ -192,6 +195,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   };
 
   const runCurrentRevision = async () => {
+    moldableViewId = undefined;
     proofTraceStep = 0;
     evalExpanded = true;
     try {
@@ -207,6 +211,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   };
 
   const runNodeExpression = async (node: IndexedSemanticNode) => {
+    moldableViewId = undefined;
     proofTraceStep = 0;
     evalExpanded = true;
     try {
@@ -825,6 +830,10 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     "palette-select": (_, value) => {
       executePaletteCommand(String(value));
     },
+    "moldable-view-select": (action) => {
+      moldableViewId = action.viewId;
+      render();
+    },
     "proof-trace-step": (action) => {
       proofTraceStep = action.step ?? 0;
       render();
@@ -914,14 +923,14 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     popovertarget: "repl-proofs-menu",
     type: "button",
   });
-  proofsTrigger.textContent = "Proofs";
+  proofsTrigger.textContent = "Inspectors";
   const proofsMenu = createEl("div", "lion-ui-menu repl-proofs-menu", {
-    "aria-label": "Proof and SMT Inspector Demos",
+    "aria-label": "Proof and Moldable Inspector Demos",
     id: "repl-proofs-menu",
     popover: "auto",
     role: "menu",
   });
-  for (const preset of PROOF_DEMO_PRESETS) {
+  for (const preset of [...PROOF_DEMO_PRESETS, ...MOLDABLE_DEMO_PRESETS]) {
     const item = createEl("button", "lion-ui-menu-item repl-proof-menu-item", {
       role: "menuitem",
       type: "button",
@@ -1352,10 +1361,14 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     section.append(header);
 
     if (evalExpanded) {
-      renderUi(buildEvaluationBodyUi(ed, proofTraceStep), evalBodyHost, {
-        onAction: handleUiAction,
-        theme: "light",
-      });
+      renderUi(
+        buildEvaluationBodyUi(ed, proofTraceStep, moldableViewId),
+        evalBodyHost,
+        {
+          onAction: handleUiAction,
+          theme: "light",
+        }
+      );
       section.append(evalBodyHost);
     }
     evalDockHost.replaceChildren(section);

@@ -993,6 +993,14 @@
       "target": "packages/metrics/src/research-ledger.ts"
     },
     {
+      "spec": "specs/metrics/research-promote-kernel.lion.json",
+      "target": "packages/metrics/src/research-promote-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-promote.lion.json",
+      "target": "packages/metrics/src/research-promote.ts"
+    },
+    {
       "spec": "specs/metrics/research-pull-kernel.lion.json",
       "target": "packages/metrics/src/research-pull-kernel.ts"
     },
@@ -1107,6 +1115,14 @@
     {
       "spec": "specs/repl/live-server-panel.lion.json",
       "target": "packages/repl/src/editor/live-server-panel.ts"
+    },
+    {
+      "spec": "specs/repl/moldable-inspector.lion.json",
+      "target": "packages/repl/src/editor/moldable-inspector.ts"
+    },
+    {
+      "spec": "specs/repl/moldable-views-kernel.lion.json",
+      "target": "packages/repl/src/editor/moldable-views-kernel.ts"
     },
     {
       "spec": "specs/repl/ontology-tab.lion.json",
@@ -1530,6 +1546,8 @@
     "packages/metrics/src/research-frontier-kernel.ts",
     "packages/metrics/src/research-ledger-kernel.ts",
     "packages/metrics/src/research-ledger.ts",
+    "packages/metrics/src/research-promote-kernel.ts",
+    "packages/metrics/src/research-promote.ts",
     "packages/metrics/src/research-pull-kernel.ts",
     "packages/metrics/src/research-pull.ts",
     "packages/metrics/src/research-runner-kernel.ts",
@@ -1559,6 +1577,8 @@
     "packages/repl/src/editor/graph-model.ts",
     "packages/repl/src/editor/graph-portals.ts",
     "packages/repl/src/editor/live-server-panel.ts",
+    "packages/repl/src/editor/moldable-inspector.ts",
+    "packages/repl/src/editor/moldable-views-kernel.ts",
     "packages/repl/src/editor/ontology-tab.ts",
     "packages/repl/src/editor/parse-kernel.ts",
     "packages/repl/src/editor/proof-inspector.ts",

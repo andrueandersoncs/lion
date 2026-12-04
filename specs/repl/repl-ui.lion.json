@@ -22,6 +22,13 @@
       ]
     },
     {
+      "from": "./moldable-inspector",
+      "names": [
+        "buildMoldableResultUi",
+        "extractMoldableInspection"
+      ]
+    },
+    {
       "from": "./proof-inspector",
       "names": [
         "buildProofResultUi",
@@ -1407,6 +1414,10 @@
           "proofTraceStep",
           "",
           0
+        ],
+        [
+          "moldableViewId",
+          "string | undefined = undefined"
         ]
       ],
       "returns": "UiNode",
@@ -1448,6 +1459,34 @@
               "else",
               [
                 "extractProofInspection",
+                [
+                  ".",
+                  "evaluation",
+                  "result"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "moldableInspection",
+          [
+            "cond",
+            [
+              [
+                "or",
+                "jevResult",
+                "proofInspection"
+              ],
+              [
+                "null"
+              ]
+            ],
+            [
+              "else",
+              [
+                "extractMoldableInspection",
                 [
                   ".",
                   "evaluation",
@@ -1825,23 +1864,52 @@
             [
               "cond",
               [
+                "moldableInspection",
+                [
+                  "buildMoldableResultUi",
+                  "moldableInspection",
+                  [
+                    ".",
+                    "evaluation",
+                    "rendered"
+                  ],
+                  "moldableViewId"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
                 [
                   "and",
                   [
                     "and",
                     [
-                      ".",
-                      "evaluation",
-                      "rendered"
+                      "and",
+                      [
+                        ".",
+                        "evaluation",
+                        "rendered"
+                      ],
+                      [
+                        "not",
+                        "jevResult"
+                      ]
                     ],
                     [
                       "not",
-                      "jevResult"
+                      "proofInspection"
                     ]
                   ],
                   [
                     "not",
-                    "proofInspection"
+                    "moldableInspection"
                   ]
                 ],
                 [
