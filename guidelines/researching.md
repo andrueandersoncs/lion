@@ -8,6 +8,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 Research here means **any** investigation done on Lion's behalf — whether the user explicitly asks for a "research run" or asks an open question like "what can we learn from this article/paper/system to apply to Lion?": a literature review, an external post or paper analysis, a comparison with other languages, or a check of what Lion does. Run it using the [lion-research skill](../skills/lion-research/SKILL.md). The skill says how to run one. These rules say how runs build on each other in this repository. `research/README.md` describes the folder.
 
+- **Verify report prose against facts.** Run `node skills/lion-research/scripts/check-report.mjs --report <path> --facts <path>` (or `checkReportProse` / `renderFallbackSummary`) so rendered numbers preserve sign, `%`, and direction, uncalibrated judging words are caught without flagging hyphenated compounds, and entity partitions are exact.
 - **Start from the model.**
   - Before searching, rebuild it with the replay, and ask it what earlier runs found on the topic:
     - the candidates and their verdicts;

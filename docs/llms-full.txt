@@ -10934,7 +10934,7 @@ Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled L
 lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>]
 ```
 
-Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`.
+Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`. Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to `lion_eval`, `lion_search`, and `lion_describe` payloads.
 
 ### `lion diff `
 

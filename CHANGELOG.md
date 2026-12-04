@@ -303,6 +303,12 @@
 - packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir (`history-shared-worktree-cache` is `supported`)
 - research/steps/01-frame.src.json enforces inverted_concern_claim so concern_meta caveats cannot invert covers polarity to true (`research-concern-meta-polarity-invariant` is `enforced`)
 - build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html (`research-page-bare-binding-check` is `enforced`)
+- @lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent (`agent-declarative-hitl-and-signed-steering` is `supported`)
+- @lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths (`agent-redacted-diagnostic-bundle` is `supported`)
+- packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses (`mcp-strict-args-compact-wire-framing` is `supported`)
+- @lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs (`metrics-eval-key-invariance-and-based-on` is `supported`)
+- skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback (`research-report-prose-verifier` is `supported`)
+- @lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests (`scenario-qa-and-deterministic-llm-double` is `supported`)
 
 ### Fixed
 
@@ -576,6 +582,7 @@
 - register amazon-ergo-ncd as a flagship app in specs/site-runtime/site-catalog.lion.json and derive gallery app counts dynamically in docs probes and browser-overflow tests (`site-amazon-ergo-gallery-design`: `catalog-registered-flagship-neural-circuit-app` over `examples-only-neural-circuit-diagram`)
 - expand {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} directly from ARTIFACT_SPECS and countUiPrimitives in specs/site-runtime/site-catalog.lion.json, enforce catalog-to-site parity via policy/invariants/site-catalog-sync.json, and ban positive hardcoded catalog count needles in policy/invariants/probe-brittle-patterns.json (`site-catalog-sync-and-dynamic-docs-design`: `single-source-catalog-expansion-and-datalog-sync-policy` over `hand-maintained-docs-artifact-lists`, `hardcoded-probe-catalog-counts`)
 - enforce inverted_concern_claim invariant in 01-frame.src.json, check bare relation/schema bindings statically in build-explorer.mjs, and share content-addressed history caches across git worktrees via --git-common-dir (`research-friction-structural-fixes`: `structural-research-and-history-cache-gates` over `downstream-error-discovery`, `worktree-local-only-history-cache`)
+- implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat (`autofit-stage1-adoptions`: `six-outer-package-autofit-adoptions` over `cloudpickle-and-ambient-bash`, `core-package-expansion`)
 
 ### Rules
 
@@ -922,6 +929,12 @@
 - packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir (rule `history-shared-worktree-cache-rule`)
 - research/steps/01-frame.src.json enforces inverted_concern_claim so concern_meta caveats cannot invert covers polarity to true (rule `research-concern-meta-polarity-rule`)
 - build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html (rule `research-page-bare-binding-rule`)
+- @lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent (rule `agent-declarative-hitl-rule`)
+- @lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths (rule `agent-redacted-diagnostic-bundle-rule`)
+- packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses (rule `mcp-strict-args-compact-wire-rule`)
+- @lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs (rule `metrics-eval-key-invariance-rule`)
+- skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback (rule `research-report-prose-verifier-rule`)
+- @lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests (rule `scenario-qa-and-llm-double-rule`)
 
 ## 2026-11-29 — @lionlang/core 0.25.0, @lionlang/cli 0.24.0, @lionlang/ui 0.2.0
 

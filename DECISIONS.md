@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 500 questions have been decided, 268 records explain them, and of what the records assert, 1371 hold when Lion is run, 0 are broken, 672 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1383 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -506,6 +506,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`research-friction-structural-fixes`](#research-friction-structural-fixes) | `structural-research-and-history-cache-gates` | [Structural fixes for research caveat polarity, page.json bare bindings, and worktree history cache](#research-friction-structural-fixes) |
+| 2026-12-04 | [`autofit-stage1-adoptions`](#autofit-stage1-adoptions) | `six-outer-package-autofit-adoptions` | [Implement six Stage-1 PriorLabs/autofit outer-package adoptions](#autofit-stage1-adoptions) |
 
 <a id="program-representation"></a>
 
@@ -11864,3 +11865,44 @@ Recorded 2026-12-04 in `history/notes/research-friction-structural-fixes.json`.
 - Holds when Lion is run: `research-page-bare-binding-check` is `enforced`. "build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html"
 - Holds when Lion is run: rule `history-shared-worktree-cache-rule` holds. "packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir"
 - Holds when Lion is run: `history-shared-worktree-cache` is `supported`. "packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir"
+
+<a id="autofit-stage1-adoptions"></a>
+
+## autofit-stage1-adoptions
+
+Now: `six-outer-package-autofit-adoptions`.
+
+- 2026-12-04 `autofit-stage1-adoptions`: `six-outer-package-autofit-adoptions` over `cloudpickle-and-ambient-bash`, `core-package-expansion`: "implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat" (`autofit-stage1-adoptions.json`)
+
+<a id="autofit-stage1-adoptions"></a>
+
+### Implement six Stage-1 PriorLabs/autofit outer-package adoptions
+
+Recorded 2026-12-04 in `history/notes/autofit-stage1-adoptions.json`.
+
+**Context.** The PriorLabs/autofit research run (research/runs/autofit/report.md) identified six high-leverage, zero-core-bloat Stage-1 adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research, including two live defects in Lion's MCP server (silent wrong-branch commits on argument typos and 42.22% pretty-print JSON overhead).
+
+**Decision.** We will implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat: packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses; @lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent; @lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths; skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback; @lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs; and @lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests.
+
+**Consequences.** Flips all six Stage-1 PriorLabs/autofit research candidates to Lion does this already via live HEAD capability probes with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Adopt Autofit's cloudpickle serialization, ambient-env dontAsk bash, or TabPFN API in @lionlang/core. Breaks Lion's JSON-program, sandboxed policy invariant, and in-memory evaluation guarantees; mechanically deferred/rejected in research/runs/autofit.
+- Implement HITL gates with 500ms file polling instead of declarative JournaledDatabase relations + watchQuery. Lion's JournaledDatabase already supports declarative Datalog gates and push-based listen()/watchStatus() notifications with zero polling latency.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autofit-stage1-adoptions`: `six-outer-package-autofit-adoptions`. "implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat"
+- Holds when Lion is run: rule `metrics-eval-key-invariance-rule` holds. "@lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs"
+- Holds when Lion is run: `metrics-eval-key-invariance-and-based-on` is `supported`. "@lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs"
+- Holds when Lion is run: rule `scenario-qa-and-llm-double-rule` holds. "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests"
+- Holds when Lion is run: `scenario-qa-and-deterministic-llm-double` is `supported`. "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests"
+- Holds when Lion is run: rule `mcp-strict-args-compact-wire-rule` holds. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
+- Holds when Lion is run: `mcp-strict-args-compact-wire-framing` is `supported`. "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses"
+- Holds when Lion is run: rule `agent-declarative-hitl-rule` holds. "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent"
+- Holds when Lion is run: `agent-declarative-hitl-and-signed-steering` is `supported`. "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent"
+- Holds when Lion is run: rule `agent-redacted-diagnostic-bundle-rule` holds. "@lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths"
+- Holds when Lion is run: `agent-redacted-diagnostic-bundle` is `supported`. "@lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths"
+- Holds when Lion is run: rule `research-report-prose-verifier-rule` holds. "skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback"
+- Holds when Lion is run: `research-report-prose-verifier` is `supported`. "skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback"

@@ -1,0 +1,169 @@
+{
+  "alternatives": [
+    {
+      "option": "Adopt Autofit's cloudpickle serialization, ambient-env dontAsk bash, or TabPFN API in @lionlang/core",
+      "rejected": "Breaks Lion's JSON-program, sandboxed policy invariant, and in-memory evaluation guarantees; mechanically deferred/rejected in research/runs/autofit."
+    },
+    {
+      "option": "Implement HITL gates with 500ms file polling instead of declarative JournaledDatabase relations + watchQuery",
+      "rejected": "Lion's JournaledDatabase already supports declarative Datalog gates and push-based listen()/watchStatus() notifications with zero polling latency."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat",
+      "says": {
+        "area": "cli",
+        "because": "the autofit research run proved six outer-package mechanisms yield high reliability, token-efficiency, and safety gains without touching @lionlang/core",
+        "chose": "six-outer-package-autofit-adoptions",
+        "decision": "autofit-stage1-adoptions",
+        "over": [
+          "cloudpickle-and-ambient-bash",
+          "core-package-expansion"
+        ]
+      }
+    },
+    {
+      "quote": "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses",
+      "says": {
+        "area": "cli",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "mcp-strict-args-compact-wire-framing",
+            "is": "supported"
+          }
+        ],
+        "rule": "mcp-strict-args-compact-wire-rule",
+        "statement": "Lion MCP tools reject unknown arguments, emit compact JSON without indentation bloat, and mark stored-text outputs with data_not_instructions framing"
+      }
+    },
+    {
+      "quote": "packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses",
+      "says": {
+        "area": "cli",
+        "behavior": "mcp-strict-args-compact-wire-framing",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agent-declarative-hitl-and-signed-steering",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-declarative-hitl-rule",
+        "statement": "Declarative HITL pause and approval gates in harness.json plus cryptographic steeringNonce and event-driven waitForAgentEvent preserve ready<->busy refinement"
+      }
+    },
+    {
+      "quote": "@lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent",
+      "says": {
+        "area": "host",
+        "behavior": "agent-declarative-hitl-and-signed-steering",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agent-redacted-diagnostic-bundle",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-redacted-diagnostic-bundle-rule",
+        "statement": "Diagnostic bundle export stays local-only (0600) and scrubs secret env values, JSON-escaped forms, credential regex shapes, steering nonces, and home paths"
+      }
+    },
+    {
+      "quote": "@lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths",
+      "says": {
+        "area": "host",
+        "behavior": "agent-redacted-diagnostic-bundle",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback",
+      "says": {
+        "area": "skills",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "research-report-prose-verifier",
+            "is": "supported"
+          }
+        ],
+        "rule": "research-report-prose-verifier-rule",
+        "statement": "check-report.mjs deterministically checks report prose numbers, signs, judging words, and entity partitions against model facts with template fallback"
+      }
+    },
+    {
+      "quote": "skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback",
+      "says": {
+        "area": "skills",
+        "behavior": "research-report-prose-verifier",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "metrics-eval-key-invariance-and-based-on",
+            "is": "supported"
+          }
+        ],
+        "rule": "metrics-eval-key-invariance-rule",
+        "statement": "packages/metrics exposes content-addressed evalKey, preflight checkEvaluatorSanity, and basedOn parent-lineage diff resolution"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs",
+      "says": {
+        "area": "metrics",
+        "behavior": "metrics-eval-key-invariance-and-based-on",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests",
+      "says": {
+        "area": "tests",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "scenario-qa-and-deterministic-llm-double",
+            "is": "supported"
+          }
+        ],
+        "rule": "scenario-qa-and-llm-double-rule",
+        "statement": "scenario-qa.ts enforces stable Expect/Record IDs and setup-diff comparisons while fake-llm-double.ts provides deterministic streaming CI testing for @lionlang/agent"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests",
+      "says": {
+        "area": "tests",
+        "behavior": "scenario-qa-and-deterministic-llm-double",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Flips all six Stage-1 PriorLabs/autofit research candidates to Lion does this already via live HEAD capability probes with zero @lionlang/core changes.",
+  "context": "The PriorLabs/autofit research run (research/runs/autofit/report.md) identified six high-leverage, zero-core-bloat Stage-1 adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research, including two live defects in Lion's MCP server (silent wrong-branch commits on argument typos and 42.22% pretty-print JSON overhead).",
+  "decision": "We will implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat: packages/cli/src/mcp.ts enforces additionalProperties: false and unknown-argument rejection on all 12 MCP tools, serializes compact JSON, and attaches data_not_instructions framing to stored-text responses; @lionlang/agent supports declarative HITL pause/approval/edit/skip gates with held-turn accounting, per-session cryptographic steeringNonce verification, and event-driven waitForAgentEvent; @lionlang/agent exports local-only secret-redacted diagnostic bundles via exportDiagnosticBundle scrubbing env secrets (raw and JSON-escaped), credential shapes, steering nonces, and home paths; skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback; @lionlang/metrics provides content-addressed evalKey comparability hashing, preflight checkEvaluatorSanity with whole-vs-halves row-independence checks, and basedOn parent-lineage diffs; and @lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests.",
+  "title": "Implement six Stage-1 PriorLabs/autofit outer-package adoptions"
+}

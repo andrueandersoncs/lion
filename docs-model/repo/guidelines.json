@@ -650,6 +650,7 @@
           "- **Spend money only where agents can teach.** `--agents` has agents write a program for each corpus task and grades them, which costs money: at most `--budget` US dollars an experiment, 25 unless the user says otherwise (decision `experiment-budget`). Use it for an experiment that should change how well agents write Lion, such as a change to the docs, the messages, or `lion check`, and say in the belief what it should move.",
           "- **Spend checks where they can teach.** The record measures the loop by the predictions it resolves per hour of checks. An observation that predicts nothing, or a belief recorded where no run can judge it, costs time and resolves nothing. Skip the tools a change cannot reach, use `--fail-fast` once a requirement may break, and repeat a randomized check only as often as its answer needs.",
           "- **Let the record steer.** A direction that keeps missing is set aside after its patience. A direction that paid off is tried first next time. When you go against what the record advises, say why in the experiment's notes.",
+          "- **Guard comparability, evaluator sanity, and scenario QA.** Use `evalKey`, `checkEvaluatorSanity`, and `computeBasedOnDiff` (exported from `packages/metrics/src/loop.ts`) to hash evaluation comparability parameters, verify metric direction and capped row-independence invariance before running, and diff experiments against their `basedOn` parent lineage; validate Markdown scenario specs with `packages/metrics/src/scenario-qa.ts` so omitted checks stay `not recorded` (never `pass`).",
           ""
         ]
       ],
@@ -677,6 +678,7 @@
           "",
           "Research here means **any** investigation done on Lion's behalf — whether the user explicitly asks for a \"research run\" or asks an open question like \"what can we learn from this article/paper/system to apply to Lion?\": a literature review, an external post or paper analysis, a comparison with other languages, or a check of what Lion does. Run it using the [lion-research skill](../skills/lion-research/SKILL.md). The skill says how to run one. These rules say how runs build on each other in this repository. `research/README.md` describes the folder.",
           "",
+          "- **Verify report prose against facts.** Run `node skills/lion-research/scripts/check-report.mjs --report <path> --facts <path>` (or `checkReportProse` / `renderFallbackSummary`) so rendered numbers preserve sign, `%`, and direction, uncalibrated judging words are caught without flagging hyphenated compounds, and entity partitions are exact.",
           "- **Start from the model.**",
           "  - Before searching, rebuild it with the replay, and ask it what earlier runs found on the topic:",
           "    - the candidates and their verdicts;",
