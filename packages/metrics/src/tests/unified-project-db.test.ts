@@ -15,6 +15,7 @@ import {
 } from "@lionlang/core/logic/object-store";
 import { Arbitrary, Effect, Exit, Schema } from "effect";
 import {
+  hasMissingSchemaRelations,
   openRepoBrain,
   projectDbPermissionsForRole,
   queryStaleObservations,
@@ -335,5 +336,35 @@ describe("Unified Lion Project Database", () => {
           rmSync(tempRepo, { force: true, recursive: true });
         }
       })
+  );
+
+  it.prop(
+    "hasMissingSchemaRelations returns true iff at least one declared relation in nested schema forms is absent",
+    {
+      dropIdx: intBetween(0, 2),
+      extraCount: intBetween(1, 4),
+    },
+    ({ dropIdx, extraCount }) => {
+      const names = Array.from(
+        { length: extraCount + 3 },
+        (_, i) => `rel/p${i}`
+      );
+      const schemaForms = [
+        [
+          "begin",
+          ...names.map((name) => ["relation", name, ["a", "b"]]),
+          ["fact", ["policy_hint", "k", "msg"]],
+        ],
+      ];
+      expect(hasMissingSchemaRelations(new Set(names), schemaForms)).toBe(
+        false
+      );
+      expect(
+        hasMissingSchemaRelations(
+          new Set(names.filter((_, i) => i !== dropIdx)),
+          schemaForms
+        )
+      ).toBe(true);
+    }
   );
 });

@@ -52,7 +52,7 @@
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 7
+      "value": 6
     },
     {
       "name": "CYCLIC_IMPORT_FILE_CEILING",
@@ -80,7 +80,7 @@
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 3150
+      "value": 2900
     },
     {
       "name": "qualityRatchetExtension",

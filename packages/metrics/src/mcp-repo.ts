@@ -491,6 +491,45 @@ const readStoredSnapshot = (
     };
   });
 
+const collectDeclaredRelationNames = (
+  form: unknown,
+  out: Set<string>
+): void => {
+  if (!Array.isArray(form) || form.length === 0) {
+    return;
+  }
+  if (form[0] === "begin") {
+    for (let i = 1; i < form.length; i += 1) {
+      collectDeclaredRelationNames(form[i], out);
+    }
+    return;
+  }
+  if (form[0] === "relation" && typeof form[1] === "string") {
+    out.add(form[1]);
+  }
+};
+
+/**
+ * Returns true iff `schemaForms` declares at least one relation not yet
+ * present in `existingRelations` (e.g., when a new modular `policy/invariants/*.json`
+ * file lands after a persistent SQLite WAL Project DB was first created).
+ */
+export const hasMissingSchemaRelations = (
+  existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>,
+  schemaForms: readonly unknown[]
+): boolean => {
+  const declared = new Set<string>();
+  for (const form of schemaForms) {
+    collectDeclaredRelationNames(form, declared);
+  }
+  for (const name of declared) {
+    if (!existingRelations.has(name)) {
+      return true;
+    }
+  }
+  return false;
+};
+
 /**
  * Refreshes derived repository facts (`hist/decision`, `res/candidate`, `pol/*`,
  * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key or schema
@@ -514,10 +553,11 @@ export const refreshRepoBrain = (
     if (isFresh) {
       return { refreshed: false, treeKey };
     }
-    const needsSchema = !session.database.relations.has("hist/decision");
-    const forms: unknown[] = needsSchema
-      ? buildSchemaForms(repoRoot, options)
-      : [];
+    const schemaForms = buildSchemaForms(repoRoot, options);
+    const needsSchema =
+      !session.database.relations.has("hist/decision") ||
+      hasMissingSchemaRelations(session.database.relations, schemaForms);
+    const forms: unknown[] = needsSchema ? schemaForms : [];
     const atoms = yield* collectDerivedFactAtoms(repoRoot, options, treeKey);
     if (atoms.length > 0) {
       forms.push(["fact", ...atoms]);

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 535 questions have been decided, 299 records explain them, and of what the records assert, 1596 hold when Lion is run, 0 are broken, 707 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 536 questions have been decided, 300 records explain them, and of what the records assert, 1601 hold when Lion is run, 0 are broken, 708 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -541,6 +541,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`research-to-queue-bridge`](#research-to-queue-bridge) | `human-gated-research-roadmap-and-promote-bridge` | [Bridge approved research adoption candidates into Lion's shared CALM work queue](#research-to-queue-bridge) |
 | 2026-12-04 | [`agent-friction-class-fixes-design`](#agent-friction-class-fixes-design) | `self-verifying-full-destructuring-spec-lift` | [Eliminate structural agent-friction classes across spec-lift, DOM boundaries, living-arch policy, and live-merge scoping](#agent-friction-class-fixes) |
 | 2026-12-04 | [`quality-stage7-cohesion-and-metrics-extraction`](#quality-stage7-cohesion-and-metrics-extraction) | `structural-cohesion-and-metrics-spec-wave` | [Stage 7: Structural constant/class assembly edges in functional-module-cohesion, pure @lionlang/metrics spec-extraction wave, and unextracted-surface policy ratchet](#quality-stage7-cohesion-and-metrics-extraction) |
+| 2026-12-04 | [`quality-stage8-friction-and-sub30-extraction`](#quality-stage8-friction-and-sub30-extraction) | `root-friction-fixes-and-sub30-wave2` | [Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface](#quality-stage8-friction-and-sub30-extraction) |
 
 <a id="program-representation"></a>
 
@@ -13062,3 +13063,37 @@ Recorded 2026-12-04 in `history/notes/quality-stage7-cohesion-and-metrics-extrac
 - Holds when Lion is run: `stage7-cohesion-property-tests` is `enforced`. "with property-based tests in packages/metrics/src/tests/quality.test.ts"
 - Holds when Lion is run: `stage7-metrics-extraction-wave` is `enforced`. "extract 10 non-bootstrap @lionlang/metrics modules (timeout, vocabulary, doc-programs, generated-paths, checkout, loop-diff, telemetry, variants, message-rules, grid) into canonical specs/metrics/*.lion.json files"
 - Holds when Lion is run: `stage7-ratchets-tightened` is `enforced`. "tighten policy/invariants/outer-host-boundary.json (metrics host ceiling <= 69, generated floor >= 111, host LOC ceiling <= 26800) and add quality_unextracted_surface_bps (ratcheted ceiling <= 3200 bps = 32.00%) to specs/metrics/policy-quality-ratchet.lion.json and policy/invariants/quality-ratchet.json"
+
+<a id="quality-stage8-friction-and-sub30-extraction"></a>
+
+## quality-stage8-friction-and-sub30-extraction
+
+Now: `root-friction-fixes-and-sub30-wave2`.
+
+- 2026-12-04 `quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2` over `delete-project-db-on-schema-growth`, `manual-spec-lift-patching`: "Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics" (`quality-stage8-friction-and-sub30-extraction.json`)
+
+<a id="quality-stage8-friction-and-sub30-extraction"></a>
+
+### Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface
+
+Recorded 2026-12-04 in `history/notes/quality-stage8-friction-and-sub30-extraction.json`.
+
+**Context.** Stage 7 landed at 86.99% Unified Pareto Health and 31.25% unextracted-surface-rate, exposing two structural friction classes: (1) refreshRepoBrain in packages/metrics/src/mcp-repo.ts skipped buildSchemaForms whenever hist/decision already existed, crashing bun run project:prime whenever any new policy/invariants/*.json relation (such as bundled_asset_url or quality_unextracted_surface_bps) was added; and (2) specs/metrics/spec-lift.lion.json emitted raw nodes for import.meta and yield*, lowered Effect.gen(function* () {...}) as a non-generator lambda, dropped generic typeParams, and omitted afterFunctions on constants referencing local functions.
+
+**Decision.** Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics: (1) self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime; (2) upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests; (3) extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json; and (4) tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800).
+
+**Consequences.** bun run project:prime self-heals on stale WAL project DBs whenever new policy/invariants/*.json relations land; spec-lift lifts Effect.gen, yield*, import.meta, typeParams, and afterFunctions without raw fallbacks; @lionlang/metrics drops to 57 handwritten host files (127 generated specs, 23,384 host LOC); handwritten TS AST clones drop from 7 to 6; and repo-wide unextracted-surface-rate drops to 28.57% and is permanently ratcheted <= 29.00%.
+
+**Alternatives considered.**
+
+- Delete and recreate .lion/project-db.sqlite whenever a new policy invariant relation is added. Destroys live agent session_* and work/* commits; refreshRepoBrain should self-heal missing schema relations additively instead.
+- Manually patch raw/import.meta/Effect.gen/typeParams/afterFunctions on every lifted spec. Repeats the same boilerplate friction on every extraction wave instead of fixing spec-lift.lion.json at the root.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2`. "Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics"
+- Holds when Lion is run: rule `stage8-mcp-repo-schema-self-heal-live` holds. "self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime"
+- Holds when Lion is run: `stage8-mcp-repo-schema-self-heal` is `enforced`. "self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime"
+- Holds when Lion is run: `stage8-spec-lift-upgrades` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests"
+- Holds when Lion is run: `stage8-metrics-wave2-extracted` is `enforced`. "extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json"
+- Holds when Lion is run: `stage8-sub30-ratchets-locked` is `enforced`. "tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800)"

@@ -1,0 +1,351 @@
+{
+  "description": "CLI entrypoint for evaluating Lion declarative repository policy invariants.",
+  "functions": [],
+  "module": "metrics-policy-entry",
+  "target": "packages/metrics/policy.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "node:path",
+      "names": [
+        "join"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "./src/lion.ts",
+      "names": [
+        "load"
+      ]
+    },
+    {
+      "from": "./src/policy.ts",
+      "names": [
+        "collectRepoFacts",
+        "evaluateRepoPolicy",
+        "formatPolicyHint",
+        "loadPolicyProgram"
+      ]
+    },
+    {
+      "from": "./src/sources.ts",
+      "names": [
+        "CORE",
+        "REPOSITORY"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "export": false,
+      "name": "main",
+      "runtimeOnly": true,
+      "value": [
+        "effect/gen",
+        [
+          "define",
+          "lion",
+          [
+            "yield*",
+            [
+              "load",
+              [
+                "join",
+                "REPOSITORY",
+                "CORE"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "policyProgram",
+          [
+            "loadPolicyProgram",
+            "REPOSITORY"
+          ]
+        ],
+        [
+          "define",
+          "facts",
+          [
+            "collectRepoFacts",
+            "REPOSITORY",
+            "lion"
+          ]
+        ],
+        [
+          "define",
+          "report",
+          [
+            "yield*",
+            [
+              "evaluateRepoPolicy",
+              "lion",
+              "policyProgram",
+              "facts"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "argv"
+            ],
+            "includes",
+            [
+              "quote",
+              "--json"
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                "report",
+                [
+                  "null"
+                ],
+                2
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              ".",
+              "report",
+              "ok"
+            ],
+            [
+              "block",
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "log",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Lion repo policy PASSED ("
+                  ],
+                  [
+                    ".",
+                    "report",
+                    "factCount"
+                  ],
+                  [
+                    "quote",
+                    " facts checked, 0 violations)"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "block",
+              [
+                ".call",
+                [
+                  "global",
+                  "console"
+                ],
+                "error",
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Lion repo policy FAILED ("
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "report",
+                      "violations"
+                    ],
+                    "length"
+                  ],
+                  [
+                    "quote",
+                    " violation(s) across "
+                  ],
+                  [
+                    ".",
+                    "report",
+                    "factCount"
+                  ],
+                  [
+                    "quote",
+                    " facts):"
+                  ]
+                ]
+              ],
+              [
+                "for-of",
+                "v",
+                [
+                  ".",
+                  "report",
+                  "violations"
+                ],
+                [
+                  "block",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "console"
+                    ],
+                    "error",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "  ["
+                      ],
+                      [
+                        ".",
+                        "v",
+                        "kind"
+                      ],
+                      [
+                        "quote",
+                        "] "
+                      ],
+                      [
+                        ".",
+                        "v",
+                        "subject"
+                      ],
+                      [
+                        "quote",
+                        " — "
+                      ],
+                      [
+                        ".",
+                        "v",
+                        "detail"
+                      ],
+                      [
+                        "quote",
+                        " (proof/valid?: "
+                      ],
+                      [
+                        ".",
+                        "v",
+                        "proofValid"
+                      ],
+                      [
+                        "quote",
+                        ")"
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "hint",
+                    [
+                      "formatPolicyHint",
+                      "v"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "hint",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "console"
+                        ],
+                        "error",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "    hint: "
+                          ],
+                          "hint"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "report",
+              "ok"
+            ]
+          ],
+          [
+            "block",
+            [
+              "set-prop!",
+              [
+                "global",
+                "process"
+              ],
+              "exitCode",
+              1
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      ".call",
+      "Effect",
+      "runPromise",
+      "main"
+    ]
+  ]
+}

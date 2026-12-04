@@ -45,6 +45,10 @@
 - with property-based tests in packages/metrics/src/tests/quality.test.ts (`stage7-cohesion-property-tests` is `enforced`)
 - extract 10 non-bootstrap @lionlang/metrics modules (timeout, vocabulary, doc-programs, generated-paths, checkout, loop-diff, telemetry, variants, message-rules, grid) into canonical specs/metrics/*.lion.json files (`stage7-metrics-extraction-wave` is `enforced`)
 - tighten policy/invariants/outer-host-boundary.json (metrics host ceiling <= 69, generated floor >= 111, host LOC ceiling <= 26800) and add quality_unextracted_surface_bps (ratcheted ceiling <= 3200 bps = 32.00%) to specs/metrics/policy-quality-ratchet.lion.json and policy/invariants/quality-ratchet.json (`stage7-ratchets-tightened` is `enforced`)
+- self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime (`stage8-mcp-repo-schema-self-heal` is `enforced`)
+- extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json (`stage8-metrics-wave2-extracted` is `enforced`)
+- upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests (`stage8-spec-lift-upgrades` is `enforced`)
+- tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800) (`stage8-sub30-ratchets-locked` is `enforced`)
 
 ### Decided
 
@@ -60,6 +64,7 @@
 - implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes (`research-to-queue-bridge`: `human-gated-research-roadmap-and-promote-bridge` over `unreviewed-auto-enqueue-into-worker`, `manual-copy-paste-into-work-queue`)
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift` over `manual-post-lift-patching`)
 - Execute Option 2 and Option 1 together in one verified wave (`quality-stage7-cohesion-and-metrics-extraction`: `structural-cohesion-and-metrics-spec-wave` over `synthetic-cohesion-edges-only`, `unratcheted-metrics-host-surface`)
+- Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics (`quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2` over `delete-project-db-on-schema-growth`, `manual-spec-lift-patching`)
 
 ### Rules
 
@@ -98,6 +103,7 @@
 - Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (rule `policy-living-arch-and-hook-hygiene-rule`)
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (rule `spec-lift-self-verified-destructuring-rule`)
 - add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline) (rule `stage7-cohesion-assembly-edges-live`)
+- self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime (rule `stage8-mcp-repo-schema-self-heal-live`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 
