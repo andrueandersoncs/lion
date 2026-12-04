@@ -526,107 +526,181 @@
           }
         ],
         [
-          "define",
-          "sqlite",
+          "let",
+          "lastErr",
           [
-            "ts/await",
+            "undefined"
+          ],
+          "unknown"
+        ],
+        [
+          "for-range",
+          "attempt",
+          0,
+          8,
+          [
+            "define",
+            "sqlite",
             [
-              ".call",
-              "Effect",
-              "runPromise",
+              "ts/await",
               [
                 ".call",
-                "SqliteObjectStore",
-                "open",
-                "storePath"
+                "Effect",
+                "runPromise",
+                [
+                  ".call",
+                  "SqliteObjectStore",
+                  "open",
+                  "storePath"
+                ]
+              ]
+            ]
+          ],
+          [
+            "try",
+            [
+              "begin",
+              [
+                "define",
+                "journal",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "Effect",
+                    "runPromise",
+                    [
+                      "openObjectStoreJournal",
+                      "sqlite",
+                      [
+                        "quote",
+                        "project-db/"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "session",
+                [
+                  "ts/await",
+                  [
+                    ".call",
+                    "Effect",
+                    "runPromise",
+                    [
+                      "openRepoBrain",
+                      {
+                        "fast": true,
+                        "includeDocs": false,
+                        "includeHistory": false,
+                        "includeImprovement": false,
+                        "includeMessageRules": false,
+                        "includePolicyFacts": false,
+                        "includeReach": false,
+                        "includeResearch": false,
+                        "mcpOptions": {
+                          "objectStoreJournal": "journal",
+                          "store": "journal"
+                        },
+                        "repoRoot": "repoRoot"
+                      }
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "close": [
+                    "lambda",
+                    [],
+                    [
+                      ".call",
+                      "sqlite",
+                      "close"
+                    ]
+                  ],
+                  "session": "session",
+                  "storePath": "storePath"
+                }
+              ]
+            ],
+            "err",
+            [
+              "block",
+              [
+                ".call",
+                "sqlite",
+                "close"
+              ],
+              [
+                "set!",
+                "lastErr",
+                "err"
+              ],
+              [
+                "define",
+                "jitter",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "floor",
+                  [
+                    "number/multiply",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "random"
+                    ],
+                    35
+                  ]
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  "new",
+                  "Promise",
+                  [
+                    "lambda",
+                    [
+                      "r"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "setTimeout"
+                      ],
+                      "r",
+                      [
+                        "number/add",
+                        15,
+                        "jitter",
+                        [
+                          "number/multiply",
+                          "attempt",
+                          25
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
         [
-          "try",
-          [
-            "begin",
-            [
-              "define",
-              "journal",
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "Effect",
-                  "runPromise",
-                  [
-                    "openObjectStoreJournal",
-                    "sqlite",
-                    [
-                      "quote",
-                      "project-db/"
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "define",
-              "session",
-              [
-                "ts/await",
-                [
-                  ".call",
-                  "Effect",
-                  "runPromise",
-                  [
-                    "openRepoBrain",
-                    {
-                      "fast": true,
-                      "includeDocs": false,
-                      "includeHistory": false,
-                      "includeImprovement": false,
-                      "includeMessageRules": false,
-                      "includePolicyFacts": false,
-                      "includeReach": false,
-                      "includeResearch": false,
-                      "mcpOptions": {
-                        "objectStoreJournal": "journal",
-                        "store": "journal"
-                      },
-                      "repoRoot": "repoRoot"
-                    }
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              {
-                "close": [
-                  "lambda",
-                  [],
-                  [
-                    ".call",
-                    "sqlite",
-                    "close"
-                  ]
-                ],
-                "session": "session",
-                "storePath": "storePath"
-              }
-            ]
-          ],
-          "err",
-          [
-            "block",
-            [
-              ".call",
-              "sqlite",
-              "close"
-            ],
-            [
-              "throw",
-              "err"
-            ]
-          ]
+          "throw",
+          "lastErr"
         ]
       ]
     },
@@ -1380,7 +1454,7 @@
     },
     {
       "name": "sleepWatchMs",
-      "export": false,
+      "export": true,
       "params": [
         [
           "ms",

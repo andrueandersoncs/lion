@@ -1,0 +1,169 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "unified-project-database-and-parallel-agents",
+      "2026-12-04",
+      "One Unified Datalog Database for Every Coding Agent",
+      "How Lion replaced ad-hoc markdown prompts and manual coordination with a shared SQLite WAL Datalog Project DB, CALM-fenced parallel worker pools, TCP-AIMD speculative merge queues, and GEPA-optimized DB-first procedures — cutting live Gemini 4 Neon Medium turns by 37.6% (Holm p = 0.0100) and tokens by 22.8% at 100% pass rate.",
+      [
+        "quote",
+        ["agents", "datalog", "calm", "merge-queue", "evals", "gepa"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "When multiple coding agents work on a real repository at once, two failure modes dominate: **context amnesia** (agents re-discovering standing design decisions, friction traps, and test commands from scratch every turn) and **coordination collisions** (parallel agents editing the same spec, fighting over stale assumptions, or burning CI minutes on serial merge conflicts).",
+              "Because Lion already stores its history, design decisions, research claims, friction lessons, modular invariants, documentation ontology, and self-hosted compiler specs as Lion facts, we unified them into a single namespaced **Unified Lion Project Database** (`hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) persisted in one shared SQLite WAL at `<git-common-dir>/lion-project.sqlite` across every linked git worktree — while keeping the `improvement/` judge strictly isolated on a pinned published Lion CLI."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Live Turn Reduction",
+                "note": "109 → 75 turns across 12 executable-graded tasks (Holm p = 0.0100, Wilcoxon p = 0.0015)",
+                "value": "-37.6%"
+              },
+              {
+                "label": "Live Token Reduction",
+                "note": "569,307 → 439,758 tokens on Gemini 4 Neon Medium (100% pass rate)",
+                "value": "-22.8%"
+              },
+              {
+                "label": "Query-Before-Act",
+                "note": "0% baseline → 100% DB-first preflight grounding (HFI = 0.000)",
+                "value": "0% → 100%"
+              },
+              {
+                "label": "@lionlang/core Delta",
+                "note": "Zero changes to `@lionlang/core`; 100% composed in specs & `@lionlang/metrics`",
+                "value": "0 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "One query before the first edit"
+          },
+          {
+            "kind": "prose",
+            "text": "Before touching a file, an agent runs `bun run project:prime --fast --files <targets>` (or queries `work/preflight` directly over MCP via `bun run mcp:repo`). In under a second, one declarative Datalog join surfaces every fact that governs those files: whether a `.ts` file is spec-generated, every standing rule and historical friction trap touching it, any active peer `work/scope_lock`, a direct `Quick test cmd` derived from cached `code/reaches`, a compact `Spec DSL tip`, and a line-numbered `Spec outline` (`constants@L`, `insertFnBefore=L`, `theorems@L`, `fns[N]`) so agents jump straight to the edit point without scanning thousands of JSON lines."
+          },
+          {
+            "code": "[\n  \"query\",\n  [\"work/preflight\", [\"quote\", \"packages/metrics/src/worker-cli.ts\"], \"?kind\", \"?ref\", \"?detail\"]\n]",
+            "kind": "code",
+            "label": "Cross-domain Datalog preflight query over the Unified Project DB",
+            "lang": "json"
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"query\", [\"work/claimable\", \"?task_id\", \"?title\", \"?magnitude\"]],\n  [\"query\", [\"work/stale_observation\", \"?agent\", \"?path\", \"?observed_hash\", \"?current_hash\"]]\n]",
+            "kind": "code",
+            "label": "Live swarm claimability and mid-flight stale observation detection",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "CALM-fenced parallel workers and TCP-AIMD speculative merge queue"
+          },
+          {
+            "kind": "prose",
+            "text": "Applying the CALM theorem (Consistency As Logical Monotonicity), monotonic facts — task discoveries, file-hash observations (`work/observation`), friction events (`work/friction_event`), and telemetry (`work/telemetry`) — compose freely without coordination. Only non-monotonic transitions (claiming a task lease, acquiring overlapping `work/scope_lock`s, and advancing `main`) require coordination, enforced by Kleppmann `was`-fenced monotonic epochs in `policy/work-queue.json` and atomic compare-and-swap `git update-ref`."
+          },
+          {
+            "columns": ["Subsystem", "Command / Module", "Guarantee"],
+            "kind": "table",
+            "rows": [
+              [
+                "Unified Project DB",
+                "`bun run project:prime --fast --files ...` / `bun run mcp:repo`",
+                "Lossless git-tree-SHA refreshed index over `hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*` in shared SQLite WAL."
+              ],
+              [
+                "CALM Work Queue",
+                "`bun run queue enqueue|claim --next|renew|complete|status|watch`",
+                "Dependency DAGs (`--blocked-by`), per-task `[scope:write:...,read:...]` conflict checks, TTL lease expiration, and epoch-monotonic reclamation."
+              ],
+              [
+                "Autonomous Worker Pool",
+                "`bun run worker --concurrency N --watch --drain-merge-queue`",
+                "N truly concurrent non-blocking headless agents (`agy` / `claude` / `cmd`) in isolated git branch worktrees with lease heartbeats, `work/stale_observation` checks, and live `work/telemetry`."
+              ],
+              [
+                "Speculative Merge Queue",
+                "`bun run merge-queue` (`specs/metrics/merge-queue-cli.lion.json`)",
+                "TCP-AIMD adaptive batching (`+1` green / `÷2` red), binary bisection on batch failure to isolate bad branches, and atomic CAS `git update-ref`."
+              ],
+              [
+                "Closed-Loop Procedure Eval",
+                "`bun run proc-eval --from-db` / `--agents --gepa-step`",
+                "Scores both live production `work/telemetry` and 12-task executable-graded A/B runs via paired permutation, Wilcoxon, Holm-Bonferroni, TOST, and GEPA Pareto selection."
+              ]
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Empirical GEPA procedure climb on Gemini 4 Neon Medium"
+          },
+          {
+            "kind": "prose",
+            "text": "We evaluated procedure versions live on Antigravity CLI (`agy`, `gemini-4-neon-medium`) across all 12 executable-graded repository tasks spanning `XS`, `S`, `M`, `L`, and `P-N` magnitude tiers, using isolated detached git worktrees with per-worktree SQLite DBs and automated Human Friction Index (HFI) checks that fail any run hand-editing a spec-generated TypeScript file:"
+          },
+          {
+            "columns": ["Procedure Arm", "Pass Rate", "Raw Turns (Norm)", "Total Tokens", "QBA / HFI", "vs Baseline"],
+            "kind": "table",
+            "rows": [
+              [
+                "`baseline` (prose only)",
+                "12/12 (100%)",
+                "109 (`1.1181`)",
+                "569,307",
+                "0% / 0.000",
+                "—"
+              ],
+              [
+                "`db-first-v1` (preflight query)",
+                "12/12 (100%)",
+                "79 (`0.7168`)",
+                "495,340",
+                "100% / 0.000",
+                "-27.5% turns, -13.0% tokens"
+              ],
+              [
+                "`db-first-v2` (+ `Quick test cmd` & `Spec DSL tip`)",
+                "12/12 (100%)",
+                "75 (`0.6974`)",
+                "439,758",
+                "100% / 0.000",
+                "-37.6% norm turns (Holm p = 0.0100, Wilcoxon p = 0.0015), -22.8% tokens"
+              ]
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Live multi-worker swarm execution"
+          },
+          {
+            "kind": "prose",
+            "text": "Running `bun run worker --concurrency 3 --runner agy --model gemini-4-neon-medium --drain-merge-queue` on 3 real Lion spec tasks in parallel completed all 3 tasks in isolated worktrees (7, 9, and 10 turns respectively), validated all 3 branches in a single speculative merge batch (`batchSize = 3`, `bisectionSteps = 0`, AIMD window `4 → 5`), landed all 3 commits atomically onto `main` via compare-and-swap, and leaked zero worktrees or scope locks."
+          },
+          {
+            "kind": "callout",
+            "text": "Upfront caveats and tradeoffs: (1) Cross-process SQLite WAL coordination adds small open/refresh latency (~50-200ms) and retries transiently on concurrent writer-epoch bumps; (2) Speculative merge batching trades extra detached worktree disk/install overhead for amortized validation and bisection safety; (3) `db-first-v3` `Spec outline` assumes standard 2-space pretty-printed Lion specs (`specs/**/*.lion.json`); (4) The `improvement/` scoring judge intentionally stays isolated on a pinned published Lion CLI and is never modified by live agent sessions.",
+            "title": "Tradeoffs & Boundaries",
+            "tone": "note"
+          }
+        ]
+      ]
+    ]
+  ]
+]

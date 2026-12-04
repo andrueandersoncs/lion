@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>One Unified Datalog Database for Every Coding Agent — Lion Blog</title>
+    <meta name="description" content="How Lion replaced ad-hoc markdown prompts and manual coordination with a shared SQLite WAL Datalog Project DB, CALM-fenced parallel worker pools, TCP-AIMD speculative merge queues, and GEPA-optimized DB-first procedures — cutting live Gemini 4 Neon Medium turns by 37.6% (Holm p = 0.0100) and tokens by 22.8% at 100% pass rate.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/unified-project-database-and-parallel-agents.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/unified-project-database-and-parallel-agents.html">
+    <meta property="og:title" content="One Unified Datalog Database for Every Coding Agent">
+    <meta property="og:description" content="How Lion replaced ad-hoc markdown prompts and manual coordination with a shared SQLite WAL Datalog Project DB, CALM-fenced parallel worker pools, TCP-AIMD speculative merge queues, and GEPA-optimized DB-first procedures — cutting live Gemini 4 Neon Medium turns by 37.6% (Holm p = 0.0100) and tokens by 22.8% at 100% pass rate.">
+    <meta property="article:published_time" content="2026-12-04">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="One Unified Datalog Database for Every Coding Agent">
+    <meta name="twitter:description" content="How Lion replaced ad-hoc markdown prompts and manual coordination with a shared SQLite WAL Datalog Project DB, CALM-fenced parallel worker pools, TCP-AIMD speculative merge queues, and GEPA-optimized DB-first procedures — cutting live Gemini 4 Neon Medium turns by 37.6% (Holm p = 0.0100) and tokens by 22.8% at 100% pass rate.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=a040c1fe50">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; white-space: nowrap; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=a040c1fe50"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/unified-project-database-and-parallel-agents.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">One Unified Datalog Database for Every Coding Agent</h1>
+        <p class="blog-lead">How Lion replaced ad-hoc markdown prompts and manual coordination with a shared SQLite WAL Datalog Project DB, CALM-fenced parallel worker pools, TCP-AIMD speculative merge queues, and GEPA-optimized DB-first procedures — cutting live Gemini 4 Neon Medium turns by 37.6% (Holm p = 0.0100) and tokens by 22.8% at 100% pass rate.</p>
+        <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>3 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">datalog</span><span class="blog-tag">calm</span><span class="blog-tag">merge-queue</span><span class="blog-tag">evals</span><span class="blog-tag">gepa</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=One%20Unified%20Datalog%20Database%20for%20Every%20Coding%20Agent&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Funified-project-database-and-parallel-agents.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/unified-project-database-and-parallel-agents.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>When multiple coding agents work on a real repository at once, two failure modes dominate: <strong>context amnesia</strong> (agents re-discovering standing design decisions, friction traps, and test commands from scratch every turn) and <strong>coordination collisions</strong> (parallel agents editing the same spec, fighting over stale assumptions, or burning CI minutes on serial merge conflicts).</p>
+<p>Because Lion already stores its history, design decisions, research claims, friction lessons, modular invariants, documentation ontology, and self-hosted compiler specs as Lion facts, we unified them into a single namespaced <strong>Unified Lion Project Database</strong> (<code>hist/*</code>, <code>res/*</code>, <code>pol/*</code>, <code>doc/*</code>, <code>code/*</code>, <code>imp/*</code>, <code>work/*</code>, <code>eval/*</code>) persisted in one shared SQLite WAL at <code>&lt;git-common-dir&gt;/lion-project.sqlite</code> across every linked git worktree — while keeping the <code>improvement/</code> judge strictly isolated on a pinned published Lion CLI.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">-37.6%</div><div class="blog-metric-label">Live Turn Reduction</div><div class="blog-metric-note">109 → 75 turns across 12 executable-graded tasks (Holm p = 0.0100, Wilcoxon p = 0.0015)</div></div>
+<div class="blog-metric"><div class="blog-metric-value">-22.8%</div><div class="blog-metric-label">Live Token Reduction</div><div class="blog-metric-note">569,307 → 439,758 tokens on Gemini 4 Neon Medium (100% pass rate)</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0% → 100%</div><div class="blog-metric-label">Query-Before-Act</div><div class="blog-metric-note">0% baseline → 100% DB-first preflight grounding (HFI = 0.000)</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">@lionlang/core Delta</div><div class="blog-metric-note">Zero changes to <code>@lionlang/core</code>; 100% composed in specs &amp; <code>@lionlang/metrics</code></div></div>
+</div>
+<h2 id="one-query-before-the-first-edit">One query before the first edit</h2>
+<p>Before touching a file, an agent runs <code>bun run project:prime --fast --files &lt;targets&gt;</code> (or queries <code>work/preflight</code> directly over MCP via <code>bun run mcp:repo</code>). In under a second, one declarative Datalog join surfaces every fact that governs those files: whether a <code>.ts</code> file is spec-generated, every standing rule and historical friction trap touching it, any active peer <code>work/scope_lock</code>, a direct <code>Quick test cmd</code> derived from cached <code>code/reaches</code>, a compact <code>Spec DSL tip</code>, and a line-numbered <code>Spec outline</code> (<code>constants@L</code>, <code>insertFnBefore=L</code>, <code>theorems@L</code>, <code>fns[N]</code>) so agents jump straight to the edit point without scanning thousands of JSON lines.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Cross-domain Datalog preflight query over the Unified Project DB</div><div class="code-block"><pre><code data-highlight="lion">[
+  "query",
+  ["work/preflight", ["quote", "packages/metrics/src/worker-cli.ts"], "?kind", "?ref", "?detail"]
+]</code></pre></div></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Live swarm claimability and mid-flight stale observation detection</div><div class="code-block"><pre><code data-highlight="lion">[
+  "begin",
+  ["query", ["work/claimable", "?task_id", "?title", "?magnitude"]],
+  ["query", ["work/stale_observation", "?agent", "?path", "?observed_hash", "?current_hash"]]
+]</code></pre></div></div>
+<h2 id="calm-fenced-parallel-workers-and-tcp-aimd-speculative-merge-queue">CALM-fenced parallel workers and TCP-AIMD speculative merge queue</h2>
+<p>Applying the CALM theorem (Consistency As Logical Monotonicity), monotonic facts — task discoveries, file-hash observations (<code>work/observation</code>), friction events (<code>work/friction_event</code>), and telemetry (<code>work/telemetry</code>) — compose freely without coordination. Only non-monotonic transitions (claiming a task lease, acquiring overlapping <code>work/scope_lock</code>s, and advancing <code>main</code>) require coordination, enforced by Kleppmann <code>was</code>-fenced monotonic epochs in <code>policy/work-queue.json</code> and atomic compare-and-swap <code>git update-ref</code>.</p>
+<div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Subsystem</th><th>Command / Module</th><th>Guarantee</th></tr></thead><tbody>
+<tr><td>Unified Project DB</td><td><code>bun run project:prime --fast --files ...</code> / <code>bun run mcp:repo</code></td><td>Lossless git-tree-SHA refreshed index over <code>hist/*</code>, <code>res/*</code>, <code>pol/*</code>, <code>doc/*</code>, <code>code/*</code>, <code>imp/*</code>, <code>work/*</code>, <code>eval/*</code> in shared SQLite WAL.</td></tr>
+<tr><td>CALM Work Queue</td><td><code>bun run queue enqueue|claim --next|renew|complete|status|watch</code></td><td>Dependency DAGs (<code>--blocked-by</code>), per-task <code>[scope:write:...,read:...]</code> conflict checks, TTL lease expiration, and epoch-monotonic reclamation.</td></tr>
+<tr><td>Autonomous Worker Pool</td><td><code>bun run worker --concurrency N --watch --drain-merge-queue</code></td><td>N truly concurrent non-blocking headless agents (<code>agy</code> / <code>claude</code> / <code>cmd</code>) in isolated git branch worktrees with lease heartbeats, <code>work/stale_observation</code> checks, and live <code>work/telemetry</code>.</td></tr>
+<tr><td>Speculative Merge Queue</td><td><code>bun run merge-queue</code> (<code>specs/metrics/merge-queue-cli.lion.json</code>)</td><td>TCP-AIMD adaptive batching (<code>+1</code> green / <code>÷2</code> red), binary bisection on batch failure to isolate bad branches, and atomic CAS <code>git update-ref</code>.</td></tr>
+<tr><td>Closed-Loop Procedure Eval</td><td><code>bun run proc-eval --from-db</code> / <code>--agents --gepa-step</code></td><td>Scores both live production <code>work/telemetry</code> and 12-task executable-graded A/B runs via paired permutation, Wilcoxon, Holm-Bonferroni, TOST, and GEPA Pareto selection.</td></tr>
+</tbody></table></div>
+<h2 id="empirical-gepa-procedure-climb-on-gemini-4-neon-medium">Empirical GEPA procedure climb on Gemini 4 Neon Medium</h2>
+<p>We evaluated procedure versions live on Antigravity CLI (<code>agy</code>, <code>gemini-4-neon-medium</code>) across all 12 executable-graded repository tasks spanning <code>XS</code>, <code>S</code>, <code>M</code>, <code>L</code>, and <code>P-N</code> magnitude tiers, using isolated detached git worktrees with per-worktree SQLite DBs and automated Human Friction Index (HFI) checks that fail any run hand-editing a spec-generated TypeScript file:</p>
+<div class="blog-table-wrap"><table class="blog-table"><thead><tr><th>Procedure Arm</th><th>Pass Rate</th><th>Raw Turns (Norm)</th><th>Total Tokens</th><th>QBA / HFI</th><th>vs Baseline</th></tr></thead><tbody>
+<tr><td><code>baseline</code> (prose only)</td><td>12/12 (100%)</td><td>109 (<code>1.1181</code>)</td><td>569,307</td><td>0% / 0.000</td><td>—</td></tr>
+<tr><td><code>db-first-v1</code> (preflight query)</td><td>12/12 (100%)</td><td>79 (<code>0.7168</code>)</td><td>495,340</td><td>100% / 0.000</td><td>-27.5% turns, -13.0% tokens</td></tr>
+<tr><td><code>db-first-v2</code> (+ <code>Quick test cmd</code> &amp; <code>Spec DSL tip</code>)</td><td>12/12 (100%)</td><td>75 (<code>0.6974</code>)</td><td>439,758</td><td>100% / 0.000</td><td>-37.6% norm turns (Holm p = 0.0100, Wilcoxon p = 0.0015), -22.8% tokens</td></tr>
+</tbody></table></div>
+<h2 id="live-multi-worker-swarm-execution">Live multi-worker swarm execution</h2>
+<p>Running <code>bun run worker --concurrency 3 --runner agy --model gemini-4-neon-medium --drain-merge-queue</code> on 3 real Lion spec tasks in parallel completed all 3 tasks in isolated worktrees (7, 9, and 10 turns respectively), validated all 3 branches in a single speculative merge batch (<code>batchSize = 3</code>, <code>bisectionSteps = 0</code>, AIMD window <code>4 → 5</code>), landed all 3 commits atomically onto <code>main</code> via compare-and-swap, and leaked zero worktrees or scope locks.</p>
+<aside class="blog-callout"><div class="blog-callout-title">Tradeoffs &amp; Boundaries</div><p>Upfront caveats and tradeoffs: (1) Cross-process SQLite WAL coordination adds small open/refresh latency (~50-200ms) and retries transiently on concurrent writer-epoch bumps; (2) Speculative merge batching trades extra detached worktree disk/install overhead for amortized validation and bisection safety; (3) <code>db-first-v3</code> <code>Spec outline</code> assumes standard 2-space pretty-printed Lion specs (<code>specs/**/*.lion.json</code>); (4) The <code>improvement/</code> scoring judge intentionally stays isolated on a pinned published Lion CLI and is never modified by live agent sessions.</p></aside>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=One%20Unified%20Datalog%20Database%20for%20Every%20Coding%20Agent&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Funified-project-database-and-parallel-agents.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -17,7 +17,12 @@ import {
 import { cleanGitEnv } from "../git-env.ts";
 import { openSharedQueueSession, queryQueueStatus } from "../queue-cli.ts";
 import { claimWorkTask, enqueueWorkTask } from "../work-queue.ts";
-import { runWorkerPool, sanitizeBranchSegment } from "../worker-cli.ts";
+import {
+  clampWorkerPollMs,
+  runWorkerPool,
+  sanitizeBranchSegment,
+  withSharedQueueRetry,
+} from "../worker-cli.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -45,13 +50,28 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
     {
       concurrency: intBetween(-10, 64),
       editFirst: Arbitrary.schema(Schema.Boolean),
+      pollMs: intBetween(-500, 120_000),
       seg: segArb,
       ttlMs: intBetween(1000, 200_000),
     },
-    ({ concurrency, editFirst, seg, ttlMs }) => {
+    ({ concurrency, editFirst, pollMs, seg, ttlMs }) => {
       const c = clampWorkerConcurrency(concurrency);
       expect(c).toBeGreaterThanOrEqual(1);
       expect(c).toBeLessThanOrEqual(16);
+      const clampedPoll = clampWorkerPollMs(pollMs);
+      expect(clampedPoll).toBeGreaterThanOrEqual(100);
+      expect(clampedPoll).toBeLessThanOrEqual(60_000);
+      const parsedWatch = parseWorkerArgs([
+        "--watch",
+        "--poll",
+        String(pollMs),
+        "--max-idle",
+        "2",
+      ]);
+      expect(parsedWatch.watch).toBe(true);
+      expect(parsedWatch.pollMs).toBe(pollMs);
+      expect(parsedWatch.maxIdlePolls).toBe(2);
+      expect(parsedWatch.unknownFlags).toEqual([]);
 
       const hb = clampHeartbeatMs(ttlMs);
       expect(hb).toBeGreaterThanOrEqual(500);
@@ -371,5 +391,138 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
         }
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.effect.prop(
+    "records live work/telemetry, flags stale work/observation via work/friction_event, and drains arriving waves in --watch daemon mode",
+    {
+      seed: segArb,
+    },
+    ({ seed }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), "lion-worker-watch-"));
+        const repoRoot = join(tmp, "repo");
+        const storePath = join(tmp, "shared.sqlite");
+        try {
+          git(tmp, ["init", "-b", "main", repoRoot]);
+          git(repoRoot, ["config", "user.email", "worker@lion.dev"]);
+          git(repoRoot, ["config", "user.name", "Lion Worker"]);
+          writeFileSync(join(repoRoot, "watched.txt"), "v1\n", "utf8");
+          git(repoRoot, ["add", "watched.txt"]);
+          git(repoRoot, ["commit", "-m", "init"]);
+
+          const setup = await openSharedQueueSession(repoRoot, storePath);
+          try {
+            await enqueueWorkTask(setup.session, {
+              createdAtMs: 1000,
+              id: `wave1-${seed}`,
+              magnitude: "S",
+              title: "Wave 1 task [scope:write:watched.txt]",
+            });
+          } finally {
+            setup.close();
+          }
+
+          let wave2Enqueued = false;
+          const report = await runWorkerPool({
+            clockNowMs: 2000,
+            concurrency: 2,
+            drainMergeQueue: false,
+            executeTask: async ({ taskId, worktreeDir }) => {
+              if (taskId === `wave1-${seed}` && !wave2Enqueued) {
+                wave2Enqueued = true;
+                // Mutate watched.txt in repoRoot mid-flight to trigger work/stale_observation!
+                writeFileSync(join(repoRoot, "watched.txt"), "v2\n", "utf8");
+                // Dynamically enqueue a Wave 2 task so --watch must drain a second wave before hitting maxIdlePolls!
+                await withSharedQueueRetry(repoRoot, storePath, async (s) => {
+                  await enqueueWorkTask(s, {
+                    createdAtMs: 2100,
+                    id: `wave2-${seed}`,
+                    magnitude: "XS",
+                    title: "Wave 2 task [scope:write:wave2.txt]",
+                  });
+                });
+              }
+              writeFileSync(
+                join(worktreeDir, `${taskId}.out`),
+                `${taskId}\n`,
+                "utf8"
+              );
+              return { ok: true, turns: 3 };
+            },
+            maxIdlePolls: 2,
+            pollMs: 100,
+            repoRoot,
+            storePath,
+            targetBranch: "main",
+            ttlMs: 30_000,
+            watch: true,
+            workerPrefix: `daemon-${seed}`,
+          });
+
+          expect(report.completed).toBe(2);
+          expect(report.failed).toBe(0);
+          expect(report.watchWaves ?? 0).toBeGreaterThanOrEqual(2);
+          expect(report.staleCount ?? 0).toBeGreaterThanOrEqual(1);
+          const wave1Outcome = report.outcomes.find(
+            (o) => o.taskId === `wave1-${seed}`
+          );
+          expect(wave1Outcome?.stalePaths).toContain("watched.txt");
+
+          // Verify live work/telemetry & stale-observation work/friction_event were committed to shared WAL
+          const verify = await openSharedQueueSession(repoRoot, storePath);
+          try {
+            const telemetryRows = (
+              await Effect.runPromise(
+                verify.session.evalReadOnly([
+                  "query",
+                  [
+                    "work/telemetry",
+                    "?run_id",
+                    "?agent_id",
+                    "?mag",
+                    "?turns",
+                    "?tokens",
+                    "?cost",
+                    "?afi",
+                    "?hfi",
+                    "?passed",
+                  ],
+                ])
+              )
+            ).value as readonly Record<string, unknown>[];
+            expect(telemetryRows.length).toBeGreaterThanOrEqual(2);
+
+            const frictionRows = (
+              await Effect.runPromise(
+                verify.session.evalReadOnly([
+                  "query",
+                  [
+                    "work/friction_event",
+                    "?id",
+                    "?agent_id",
+                    "?source",
+                    "?category",
+                    "?summary",
+                    "?turn",
+                  ],
+                ])
+              )
+            ).value as readonly Record<string, unknown>[];
+            expect(
+              frictionRows.some(
+                (r) =>
+                  String(r.id ?? "").includes(`wave1-${seed}`) &&
+                  r.category === "stale-observation"
+              )
+            ).toBe(true);
+          } finally {
+            verify.close();
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 });

@@ -31,6 +31,12 @@
       ]
     },
     {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
       "from": "./agent-runner.ts",
       "names": [
         "clampHeartbeatMs",
@@ -50,6 +56,13 @@
       ]
     },
     {
+      "from": "./mcp-repo.ts",
+      "names": [
+        "queryStaleObservations",
+        "recordFileObservation"
+      ]
+    },
+    {
       "from": "./merge-queue-cli.ts",
       "names": [
         "resolveGitSha",
@@ -63,6 +76,7 @@
     {
       "from": "./project-db-collectors.ts",
       "names": [
+        "hashRepoFile",
         "resolveSharedProjectDbPath"
       ]
     },
@@ -71,9 +85,12 @@
       "names": [
         "claimNextClaimableWork",
         "clampLeaseTtlMs",
+        "clampWatchIntervalMs",
+        "extractTaskScopeSpecs",
         "lookupWorkTaskTitle",
         "openSharedQueueSession",
-        "parseScopeSpecs"
+        "parseScopeSpecs",
+        "sleepWatchMs"
       ]
     },
     {
@@ -90,6 +107,7 @@
         "DEFAULT_LEASE_TTL_MS",
         "enqueueMergeItem",
         "recordWorkFriction",
+        "recordWorkTelemetry",
         "releaseWorkLease",
         "renewWorkLease"
       ],
@@ -102,10 +120,10 @@
     "WorkerTaskExecutor": "(ctx: { readonly agentId: string; readonly branch: string; readonly epoch: number; readonly storePath: string; readonly taskId: string; readonly worktreeDir: string }) => Promise<{ readonly error?: string | undefined; readonly ok: boolean; readonly turns?: number | undefined }>"
   },
   "interfaces": {
-    "WorkerTaskOutcome": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly ok: boolean;\n  readonly taskId: string;\n  readonly turns: number;\n}",
-    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly once?: boolean | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
-    "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly storePath: string;\n  readonly targetBranch: string;\n}",
-    "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model: string;\n  readonly once: boolean;\n  readonly printTimeout: string;\n  readonly repoRoot?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly workerPrefix?: string | undefined;\n}"
+    "WorkerTaskOutcome": "{\n  readonly afi?: number | undefined;\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly ok: boolean;\n  readonly stalePaths?: readonly string[] | undefined;\n  readonly taskId: string;\n  readonly tokens?: number | undefined;\n  readonly turns: number;\n}",
+    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
+    "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly staleCount?: number | undefined;\n  readonly storePath: string;\n  readonly targetBranch: string;\n  readonly totalTokens?: number | undefined;\n  readonly watchWaves?: number | undefined;\n}",
+    "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model: string;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly repoRoot?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -114,12 +132,13 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 180s)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --max-tasks <n>         Maximum tasks processed per worker slot\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --drain-merge-queue     Run speculative merge-queue cycle after workers finish\n  --once                  Each worker executes at most one claimed task\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
+        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 180s)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
       ]
     },
     {
       "name": "LOCAL_STORE_CHAINS",
       "export": false,
+      "runtimeOnly": true,
       "type": "Map<string, Promise<unknown>>",
       "value": [
         "new",
@@ -129,34 +148,20 @@
   ],
   "functions": [
     {
-      "name": "sleepMs",
-      "export": false,
+      "name": "clampWorkerPollMs",
+      "doc": "Clamps continuous worker daemon poll interval into [100, 60_000] ms via the SMT-proved clampWatchIntervalMs helper.",
+      "export": true,
       "params": [
         [
-          "ms",
+          "pollMs",
           "number"
         ]
       ],
-      "returns": "Promise<void>",
+      "returns": "number",
       "runtimeOnly": true,
       "body": [
-        "new",
-        "Promise",
-        [
-          "lambda",
-          [
-            "resolve"
-          ],
-          [
-            "ts/call",
-            [
-              "global",
-              "setTimeout"
-            ],
-            "resolve",
-            "ms"
-          ]
-        ]
+        "clampWatchIntervalMs",
+        "pollMs"
       ]
     },
     {
@@ -325,7 +330,7 @@
     },
     {
       "name": "withSharedQueueRetry",
-      "export": false,
+      "export": true,
       "async": true,
       "typeParams": "T",
       "params": [
@@ -536,7 +541,7 @@
                   [
                     "ts/await",
                     [
-                      "sleepMs",
+                      "sleepWatchMs",
                       [
                         "number/add",
                         20,
@@ -636,7 +641,7 @@
         ],
         [
           "quote",
-          "\nDB-first v2 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, and Spec DSL tip outputs. Never hand-edit generated TS files; verify your changes (`bun run extract --changed && bun run extract --check && bun run policy && bun run check`) and leave your verified changes in the working tree without running `git commit` (the worker orchestrator validates and commits your branch to the speculative merge queue).\n"
+          "\nDB-first v3 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L line numbers instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files; verify your changes (`bun run extract --changed && bun run extract --check && bun run policy && bun run check`) and leave your verified changes in the working tree without running `git commit` (the worker orchestrator validates and commits your branch to the speculative merge queue).\n"
         ]
       ]
     },
@@ -1002,6 +1007,24 @@
         ],
         [
           "let",
+          "tokens",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "costUsd",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "afi",
+          0,
+          "number"
+        ],
+        [
+          "let",
           "errMsg",
           [
             "undefined"
@@ -1334,6 +1357,106 @@
                       "parsed"
                     ],
                     "turns"
+                  ]
+                ],
+                [
+                  "set!",
+                  "tokens",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "runRes",
+                      "parsed"
+                    ],
+                    "totalTokens"
+                  ]
+                ],
+                [
+                  "set!",
+                  "costUsd",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "runRes",
+                      "parsed"
+                    ],
+                    "costUsd"
+                  ]
+                ],
+                [
+                  "define",
+                  "p",
+                  [
+                    ".",
+                    "runRes",
+                    "parsed"
+                  ]
+                ],
+                [
+                  "set!",
+                  "afi",
+                  [
+                    "number/divide",
+                    [
+                      "number/add",
+                      [
+                        "number/multiply",
+                        2,
+                        [
+                          ".",
+                          "p",
+                          "retries"
+                        ]
+                      ],
+                      [
+                        "number/multiply",
+                        3,
+                        [
+                          ".",
+                          "p",
+                          "lintBounces"
+                        ]
+                      ],
+                      [
+                        "number/multiply",
+                        4,
+                        [
+                          ".",
+                          "p",
+                          "policyBounces"
+                        ]
+                      ],
+                      [
+                        "number/multiply",
+                        4,
+                        [
+                          ".",
+                          "p",
+                          "extractBounces"
+                        ]
+                      ]
+                    ],
+                    [
+                      "number/multiply",
+                      2,
+                      [
+                        "cond",
+                        [
+                          [
+                            "number/greaterThan",
+                            "turns",
+                            1
+                          ],
+                          "turns"
+                        ],
+                        [
+                          "else",
+                          1
+                        ]
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -1740,40 +1863,231 @@
               ]
             ],
             [
-              "ts/await",
+              "define",
+              "stalePaths",
               [
-                "withSharedQueueRetry",
-                "repoRoot",
-                "storePath",
+                "ts/await",
                 [
-                  "ts/async-lambda",
+                  "withSharedQueueRetry",
+                  "repoRoot",
+                  "storePath",
                   [
-                    "s"
-                  ],
-                  [
-                    "begin",
+                    "ts/async-lambda",
                     [
-                      "if",
-                      "hasCommits",
+                      "s"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "staleAll",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "Effect",
+                            "runPromise",
+                            [
+                              "queryStaleObservations",
+                              "s",
+                              "repoRoot"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "staleMine",
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            "staleAll",
+                            "filter",
+                            [
+                              "lambda",
+                              [
+                                "st"
+                              ],
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "st",
+                                  "agentId"
+                                ],
+                                "agentId"
+                              ]
+                            ]
+                          ],
+                          "map",
+                          [
+                            "lambda",
+                            [
+                              "st"
+                            ],
+                            [
+                              ".",
+                              "st",
+                              "path"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "staleMine",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "recordWorkFriction",
+                            "s",
+                            {
+                              "agentId": "agentId",
+                              "category": [
+                                "quote",
+                                "stale-observation"
+                              ],
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "stale-"
+                                ],
+                                [
+                                  ".",
+                                  "receipt",
+                                  "taskId"
+                                ],
+                                [
+                                  "quote",
+                                  "-e"
+                                ],
+                                [
+                                  ".",
+                                  "receipt",
+                                  "epoch"
+                                ]
+                              ],
+                              "source": [
+                                "quote",
+                                "agent"
+                              ],
+                              "summary": [
+                                "template",
+                                [
+                                  "quote",
+                                  "Observed file(s) changed mid-flight: "
+                                ],
+                                [
+                                  ".call",
+                                  "staleMine",
+                                  "join",
+                                  [
+                                    "quote",
+                                    ", "
+                                  ]
+                                ]
+                              ],
+                              "turn": "turns"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        "hasCommits",
+                        [
+                          "ts/await",
+                          [
+                            "enqueueMergeItem",
+                            "s",
+                            {
+                              "baseSha": "baseSha",
+                              "branch": "branch",
+                              "epoch": [
+                                ".",
+                                "receipt",
+                                "epoch"
+                              ],
+                              "headSha": "headSha",
+                              "id": [
+                                "template",
+                                [
+                                  "quote",
+                                  "mq-"
+                                ],
+                                [
+                                  ".",
+                                  "receipt",
+                                  "taskId"
+                                ],
+                                [
+                                  "quote",
+                                  "-e"
+                                ],
+                                [
+                                  ".",
+                                  "receipt",
+                                  "epoch"
+                                ]
+                              ],
+                              "status": [
+                                "quote",
+                                "queued"
+                              ]
+                            }
+                          ]
+                        ]
+                      ],
                       [
                         "ts/await",
                         [
-                          "enqueueMergeItem",
+                          "completeWorkTask",
                           "s",
                           {
-                            "baseSha": "baseSha",
-                            "branch": "branch",
+                            "agentId": "agentId",
                             "epoch": [
                               ".",
                               "receipt",
                               "epoch"
                             ],
-                            "headSha": "headSha",
-                            "id": [
+                            "taskId": [
+                              ".",
+                              "receipt",
+                              "taskId"
+                            ]
+                          }
+                        ]
+                      ],
+                      [
+                        "ts/await",
+                        [
+                          "recordWorkTelemetry",
+                          "s",
+                          {
+                            "afi": "afi",
+                            "agentId": "agentId",
+                            "costUsd": "costUsd",
+                            "hfi": 0,
+                            "magnitude": [
+                              "quote",
+                              "S"
+                            ],
+                            "passed": true,
+                            "runId": [
                               "template",
                               [
                                 "quote",
-                                "mq-"
+                                "worker:"
                               ],
                               [
                                 ".",
@@ -1782,7 +2096,7 @@
                               ],
                               [
                                 "quote",
-                                "-e"
+                                ":e"
                               ],
                               [
                                 ".",
@@ -1790,32 +2104,14 @@
                                 "epoch"
                               ]
                             ],
-                            "status": [
-                              "quote",
-                              "queued"
-                            ]
+                            "tokens": "tokens",
+                            "turns": "turns"
                           }
                         ]
-                      ]
-                    ],
-                    [
-                      "ts/await",
+                      ],
                       [
-                        "completeWorkTask",
-                        "s",
-                        {
-                          "agentId": "agentId",
-                          "epoch": [
-                            ".",
-                            "receipt",
-                            "epoch"
-                          ],
-                          "taskId": [
-                            ".",
-                            "receipt",
-                            "taskId"
-                          ]
-                        }
+                        "return",
+                        "staleMine"
                       ]
                     ]
                   ]
@@ -1825,6 +2121,7 @@
             [
               "return",
               {
+                "afi": "afi",
                 "agentId": "agentId",
                 "branch": "branch",
                 "epoch": [
@@ -1835,11 +2132,13 @@
                 "headSha": "headSha",
                 "mergedQueued": "hasCommits",
                 "ok": true,
+                "stalePaths": "stalePaths",
                 "taskId": [
                   ".",
                   "receipt",
                   "taskId"
                 ],
+                "tokens": "tokens",
                 "turns": "turns"
               }
             ]
@@ -1925,6 +2224,47 @@
                       "turn": "turns"
                     }
                   ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkTelemetry",
+                    "s",
+                    {
+                      "afi": "afi",
+                      "agentId": "agentId",
+                      "costUsd": "costUsd",
+                      "hfi": 0,
+                      "magnitude": [
+                        "quote",
+                        "S"
+                      ],
+                      "passed": false,
+                      "runId": [
+                        "template",
+                        [
+                          "quote",
+                          "worker:"
+                        ],
+                        [
+                          ".",
+                          "receipt",
+                          "taskId"
+                        ],
+                        [
+                          "quote",
+                          ":e"
+                        ],
+                        [
+                          ".",
+                          "receipt",
+                          "epoch"
+                        ]
+                      ],
+                      "tokens": "tokens",
+                      "turns": "turns"
+                    }
+                  ]
                 ]
               ]
             ]
@@ -1933,6 +2273,7 @@
         [
           "return",
           {
+            "afi": "afi",
             "agentId": "agentId",
             "branch": "branch",
             "epoch": [
@@ -1948,6 +2289,7 @@
               "receipt",
               "taskId"
             ],
+            "tokens": "tokens",
             "turns": "turns"
           }
         ]
@@ -2193,189 +2535,78 @@
           ]
         ],
         [
-          "ts/await",
+          "define",
+          "watchMode",
           [
-            ".call",
+            "=",
             [
-              "global",
-              "Promise"
+              ".",
+              "options",
+              "watch"
             ],
-            "all",
+            true
+          ]
+        ],
+        [
+          "define",
+          "pollMs",
+          [
+            "clampWorkerPollMs",
             [
-              ".call",
-              "slotIndices",
-              "map",
+              "??",
               [
-                "ts/async-lambda",
+                ".",
+                "options",
+                "pollMs"
+              ],
+              2000
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maxIdle",
+          [
+            "cond",
+            [
+              [
+                "and",
                 [
-                  "slot"
-                ],
-                [
-                  "begin",
+                  "not",
                   [
-                    "define",
-                    "agentId",
+                    "=",
                     [
-                      "template",
-                      "prefix",
-                      [
-                        "quote",
-                        "-"
-                      ],
-                      "slot"
-                    ]
-                  ],
-                  [
-                    "for-range",
-                    "handled",
-                    0,
-                    "limitPerWorker",
-                    [
-                      "define",
-                      "nowMs",
-                      [
-                        "??",
-                        [
-                          ".",
-                          "options",
-                          "clockNowMs"
-                        ],
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Date"
-                          ],
-                          "now"
-                        ]
-                      ]
+                      ".",
+                      "options",
+                      "maxIdlePolls"
                     ],
                     [
-                      "define",
-                      "claimed",
-                      [
-                        "ts/await",
-                        [
-                          "withSharedQueueRetry",
-                          "repoRoot",
-                          "storePath",
-                          [
-                            "ts/async-lambda",
-                            [
-                              "s"
-                            ],
-                            [
-                              "begin",
-                              [
-                                "define",
-                                "rec",
-                                [
-                                  "ts/await",
-                                  [
-                                    "claimNextClaimableWork",
-                                    "s",
-                                    {
-                                      "agentId": "agentId",
-                                      "maxRetries": 8,
-                                      "nowMs": "nowMs",
-                                      "scopeLocks": "cliScopeLocks",
-                                      "ttlMs": "ttlMs"
-                                    }
-                                  ]
-                                ]
-                              ],
-                              [
-                                "if",
-                                [
-                                  "=",
-                                  "rec",
-                                  [
-                                    "undefined"
-                                  ]
-                                ],
-                                [
-                                  "return",
-                                  [
-                                    "undefined"
-                                  ]
-                                ]
-                              ],
-                              [
-                                "define",
-                                "title",
-                                [
-                                  "ts/await",
-                                  [
-                                    "lookupWorkTaskTitle",
-                                    "s",
-                                    [
-                                      ".",
-                                      "rec",
-                                      "taskId"
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                "return",
-                                {
-                                  "receipt": "rec",
-                                  "title": "title"
-                                }
-                              ]
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "=",
-                        "claimed",
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      [
-                        "break"
-                      ]
-                    ],
-                    [
-                      "define",
-                      "outcome",
-                      [
-                        "ts/await",
-                        [
-                          "executeSingleClaimedTask",
-                          "repoRoot",
-                          "storePath",
-                          "targetBranch",
-                          "agentId",
-                          [
-                            ".",
-                            "claimed",
-                            "receipt"
-                          ],
-                          [
-                            ".",
-                            "claimed",
-                            "title"
-                          ],
-                          "ttlMs",
-                          "options"
-                        ]
-                      ]
-                    ],
-                    [
-                      ".call",
-                      "outcomes",
-                      "push",
-                      "outcome"
+                      "undefined"
                     ]
                   ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "options",
+                    "maxIdlePolls"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "number/floor",
+                [
+                  ".",
+                  "options",
+                  "maxIdlePolls"
                 ]
               ]
+            ],
+            [
+              "else",
+              0
             ]
           ]
         ],
@@ -2388,35 +2619,416 @@
           "GitMergeCycleReport | undefined"
         ],
         [
-          "if",
+          "let",
+          "idlePolls",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "watchWaves",
+          0,
+          "number"
+        ],
+        [
+          "while",
+          true,
           [
-            "=",
-            [
-              ".",
-              "options",
-              "drainMergeQueue"
-            ],
-            true
+            "assign",
+            "watchWaves",
+            "+=",
+            1
           ],
           [
-            "set!",
-            "mergeReport",
+            "define",
+            "beforeWave",
             [
-              "ts/await",
+              ".",
+              "outcomes",
+              "length"
+            ]
+          ],
+          [
+            "ts/await",
+            [
+              ".call",
               [
-                "runGitSpeculativeMergeCycle",
-                {
-                  "dryRun": false,
-                  "repoRoot": "repoRoot",
-                  "storePath": "storePath",
-                  "targetBranch": "targetBranch",
-                  "validateCmd": [
-                    ".",
-                    "options",
-                    "validateCmd"
+                "global",
+                "Promise"
+              ],
+              "all",
+              [
+                ".call",
+                "slotIndices",
+                "map",
+                [
+                  "ts/async-lambda",
+                  [
+                    "slot"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "agentId",
+                      [
+                        "template",
+                        "prefix",
+                        [
+                          "quote",
+                          "-"
+                        ],
+                        "slot"
+                      ]
+                    ],
+                    [
+                      "for-range",
+                      "handled",
+                      0,
+                      "limitPerWorker",
+                      [
+                        "define",
+                        "nowMs",
+                        [
+                          "??",
+                          [
+                            ".",
+                            "options",
+                            "clockNowMs"
+                          ],
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Date"
+                            ],
+                            "now"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "claimed",
+                        [
+                          "ts/await",
+                          [
+                            "withSharedQueueRetry",
+                            "repoRoot",
+                            "storePath",
+                            [
+                              "ts/async-lambda",
+                              [
+                                "s"
+                              ],
+                              [
+                                "begin",
+                                [
+                                  "define",
+                                  "rec",
+                                  [
+                                    "ts/await",
+                                    [
+                                      "claimNextClaimableWork",
+                                      "s",
+                                      {
+                                        "agentId": "agentId",
+                                        "maxRetries": 8,
+                                        "nowMs": "nowMs",
+                                        "scopeLocks": "cliScopeLocks",
+                                        "ttlMs": "ttlMs"
+                                      }
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "if",
+                                  [
+                                    "=",
+                                    "rec",
+                                    [
+                                      "undefined"
+                                    ]
+                                  ],
+                                  [
+                                    "return",
+                                    [
+                                      "undefined"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "title",
+                                  [
+                                    "ts/await",
+                                    [
+                                      "lookupWorkTaskTitle",
+                                      "s",
+                                      [
+                                        ".",
+                                        "rec",
+                                        "taskId"
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "obsLocks",
+                                  [
+                                    "array/make",
+                                    [
+                                      "spread",
+                                      "cliScopeLocks"
+                                    ],
+                                    [
+                                      "spread",
+                                      [
+                                        "parseScopeSpecs",
+                                        [
+                                          "extractTaskScopeSpecs",
+                                          [
+                                            "??",
+                                            "title",
+                                            [
+                                              "quote",
+                                              ""
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "for-of",
+                                  "ol",
+                                  "obsLocks",
+                                  [
+                                    "if",
+                                    [
+                                      "number/greaterThan",
+                                      [
+                                        ".",
+                                        [
+                                          "hashRepoFile",
+                                          "repoRoot",
+                                          [
+                                            ".",
+                                            "ol",
+                                            "pathPrefix"
+                                          ]
+                                        ],
+                                        "length"
+                                      ],
+                                      0
+                                    ],
+                                    [
+                                      "ts/await",
+                                      [
+                                        ".call",
+                                        "Effect",
+                                        "runPromise",
+                                        [
+                                          "recordFileObservation",
+                                          "s",
+                                          "agentId",
+                                          [
+                                            ".",
+                                            "ol",
+                                            "pathPrefix"
+                                          ],
+                                          "repoRoot",
+                                          [
+                                            ".",
+                                            "rec",
+                                            "epoch"
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "return",
+                                  {
+                                    "receipt": "rec",
+                                    "title": "title"
+                                  }
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "=",
+                          "claimed",
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "break"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "outcome",
+                        [
+                          "ts/await",
+                          [
+                            "executeSingleClaimedTask",
+                            "repoRoot",
+                            "storePath",
+                            "targetBranch",
+                            "agentId",
+                            [
+                              ".",
+                              "claimed",
+                              "receipt"
+                            ],
+                            [
+                              ".",
+                              "claimed",
+                              "title"
+                            ],
+                            "ttlMs",
+                            "options"
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        "outcomes",
+                        "push",
+                        "outcome"
+                      ]
+                    ]
                   ]
-                }
+                ]
               ]
+            ]
+          ],
+          [
+            "define",
+            "waveAdded",
+            [
+              "number/subtract",
+              [
+                ".",
+                "outcomes",
+                "length"
+              ],
+              "beforeWave"
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "drainMergeQueue"
+                ],
+                true
+              ],
+              [
+                "or",
+                [
+                  "number/greaterThan",
+                  "waveAdded",
+                  0
+                ],
+                [
+                  "not",
+                  "watchMode"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "mergeReport",
+              [
+                "ts/await",
+                [
+                  "runGitSpeculativeMergeCycle",
+                  {
+                    "dryRun": false,
+                    "repoRoot": "repoRoot",
+                    "storePath": "storePath",
+                    "targetBranch": "targetBranch",
+                    "validateCmd": [
+                      ".",
+                      "options",
+                      "validateCmd"
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              "watchMode"
+            ],
+            [
+              "break"
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "waveAdded",
+              0
+            ],
+            [
+              "block",
+              [
+                "assign",
+                "idlePolls",
+                "+=",
+                1
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    "maxIdle",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "idlePolls",
+                    "maxIdle"
+                  ]
+                ],
+                [
+                  "break"
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  "sleepWatchMs",
+                  "pollMs"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "idlePolls",
+              0
             ]
           ]
         ],
@@ -2445,6 +3057,57 @@
           ]
         ],
         [
+          "let",
+          "totalTokens",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "staleCount",
+          0,
+          "number"
+        ],
+        [
+          "for-of",
+          "o",
+          "outcomes",
+          [
+            "assign",
+            "totalTokens",
+            "+=",
+            [
+              "??",
+              [
+                ".",
+                "o",
+                "tokens"
+              ],
+              0
+            ]
+          ],
+          [
+            "assign",
+            "staleCount",
+            "+=",
+            [
+              ".",
+              [
+                "??",
+                [
+                  ".",
+                  "o",
+                  "stalePaths"
+                ],
+                [
+                  "array/make"
+                ]
+              ],
+              "length"
+            ]
+          ]
+        ],
+        [
           "return",
           {
             "completed": "completed",
@@ -2460,8 +3123,11 @@
             ],
             "mergeReport": "mergeReport",
             "outcomes": "outcomes",
+            "staleCount": "staleCount",
             "storePath": "storePath",
-            "targetBranch": "targetBranch"
+            "targetBranch": "targetBranch",
+            "totalTokens": "totalTokens",
+            "watchWaves": "watchWaves"
           }
         ]
       ]
@@ -2599,6 +3265,11 @@
                   "args",
                   "drainMergeQueue"
                 ],
+                "maxIdlePolls": [
+                  ".",
+                  "args",
+                  "maxIdlePolls"
+                ],
                 "maxTasks": [
                   ".",
                   "args",
@@ -2618,6 +3289,11 @@
                   ".",
                   "args",
                   "once"
+                ],
+                "pollMs": [
+                  ".",
+                  "args",
+                  "pollMs"
                 ],
                 "printTimeout": [
                   ".",
@@ -2663,6 +3339,11 @@
                   ".",
                   "args",
                   "validateCmd"
+                ],
+                "watch": [
+                  ".",
+                  "args",
+                  "watch"
                 ],
                 "workerPrefix": [
                   ".",

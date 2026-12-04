@@ -22,8 +22,13 @@ import {
   recordFileObservation,
   refreshRepoBrain,
 } from "../mcp-repo.ts";
+import {
+  collectSpecOutlinesForPaths,
+  formatProjectPrimeHuman,
+} from "../project-db-collectors.ts";
 import { REPOSITORY } from "../sources.ts";
 
+const SEED_RE = /^[a-z]{3,7}$/;
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
@@ -344,5 +349,94 @@ describe("Unified Lion Project Database", () => {
           rmSync(tempRepo, { force: true, recursive: true });
         }
       })
+  );
+
+  it.prop(
+    "collectSpecOutlinesForPaths and formatProjectPrimeHuman emit exact constants, insertFnBefore, theorems, and function line anchors",
+    {
+      fnCount: intBetween(1, 8),
+      seed: Arbitrary.schema(Schema.String.check(Schema.isPattern(SEED_RE))),
+    },
+    ({ fnCount, seed }) => {
+      const tempRepo = mkdtempSync(join(tmpdir(), "lion-spec-outline-"));
+      try {
+        mkdirSync(join(tempRepo, "specs"), { recursive: true });
+        const functions = Array.from({ length: fnCount }, (_, idx) => ({
+          body: 1,
+          export: true,
+          name: `fn_${seed}_${idx}`,
+          params: [],
+          returns: "number",
+        }));
+        const specPath = `specs/${seed}.lion.json`;
+        writeFileSync(
+          join(tempRepo, specPath),
+          JSON.stringify(
+            {
+              constants: [{ name: `C_${seed}`, type: "number", value: 1 }],
+              functions,
+              module: seed,
+              target: `src/${seed}.ts`,
+              theorems: [{ goal: true, name: `thm_${seed}` }],
+              tier: "compiled-module",
+            },
+            null,
+            2
+          ),
+          "utf8"
+        );
+
+        const outlines = collectSpecOutlinesForPaths(tempRepo, [specPath]);
+        expect(outlines.length).toBe(1);
+        const ol = outlines[0];
+        expect(ol).toBeDefined();
+        expect(ol?.specPath).toBe(specPath);
+        expect(ol?.constantsLine).toBeGreaterThan(0);
+        expect(ol?.insertFnLine).toBeGreaterThan(ol?.constantsLine ?? 0);
+        expect(ol?.theoremsLine).toBeGreaterThan(ol?.insertFnLine ?? 0);
+        expect(ol?.functions.length).toBe(fnCount);
+        expect(ol?.functions[0]).toContain(`fn_${seed}_0@L`);
+
+        const human = formatProjectPrimeHuman(
+          {
+            counts: {
+              docGuidelines: 1,
+              docPages: 1,
+              histDecisions: 1,
+              histNotes: 1,
+              histRules: 1,
+              impNotes: 1,
+              polFriction: 1,
+              polInvariants: 1,
+              resCandidates: 1,
+              resSources: 1,
+              specTargets: 1,
+            },
+            fast: true,
+            preflight: [
+              {
+                detail: "Edit the Lion spec",
+                kind: "spec_generated",
+                path: `src/${seed}.ts`,
+                ref: specPath,
+              },
+            ],
+            revision: 1,
+            staleObservations: [],
+            storePath: ":memory:",
+            targetFiles: [`src/${seed}.ts`],
+          },
+          tempRepo
+        );
+        expect(human).toContain(`Spec outline: ${specPath} (`);
+        expect(human).toContain(`constants@L${ol?.constantsLine}`);
+        expect(human).toContain(`insertFnBefore=L${ol?.insertFnLine}`);
+        expect(human).toContain(`theorems@L${ol?.theoremsLine}`);
+        expect(human).toContain(`fns[${fnCount}]:`);
+      } finally {
+        rmSync(tempRepo, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 10 } }
   );
 });

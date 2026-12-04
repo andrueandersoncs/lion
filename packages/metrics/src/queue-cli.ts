@@ -140,17 +140,23 @@ export const parseScopeSpecs = (rawSpecs: readonly string[]): readonly WorkScope
 export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<{ readonly close: () => void; readonly session: LionRuntimeSession; readonly storePath: string }> => {
   const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
   mkdirSync(dirname(storePath), { "recursive": true });
-  const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
-  try {
-    const journal = await Effect.runPromise(openObjectStoreJournal(sqlite, "project-db/"));
-    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "objectStoreJournal": journal, "store": journal }, repoRoot }));
-    return { "close": (() => sqlite.close()), session, storePath };
-  } catch (err) {
-    {
-      sqlite.close();
-      throw err;
+  let lastErr: unknown = undefined;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
+    try {
+      const journal = await Effect.runPromise(openObjectStoreJournal(sqlite, "project-db/"));
+      const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "objectStoreJournal": journal, "store": journal }, repoRoot }));
+      return { "close": (() => sqlite.close()), session, storePath };
+    } catch (err) {
+      {
+        sqlite.close();
+        lastErr = err;
+        const jitter = Math.floor((Math.random() * 35));
+        await new Promise(((r) => setTimeout(r, (15 + jitter + (attempt * 25)))));
+      }
     }
   }
+  throw lastErr;
 };
 
 /** Claims the next unblocked claimable task with OCC retry and automatic fallback to subsequent claimable tasks on contention. */
@@ -199,7 +205,7 @@ export const formatQueueWatchFrame = (snap: QueueStatusSnapshot, tick: number): 
   return lines.join("\n");
 };
 
-const sleepWatchMs = (ms: number): Promise<void> =>
+export const sleepWatchMs = (ms: number): Promise<void> =>
   new Promise(((resolve) => setTimeout(resolve, ms)));
 
 /** Returns a full live snapshot of tasks, claimable queue, leases, scope locks, and merge-queue items. */

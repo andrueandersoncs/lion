@@ -578,8 +578,66 @@ const stripPathSuffix = (filePath: string, isTest: boolean): string => {
   return dotIdx > 0 ? base.slice(0, dotIdx) : base;
 };
 
-/** Formats the concise human-readable bun run project:prime preflight summary including prioritized findings, direct Quick test cmd, and Spec DSL tip. */
-export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly docGuidelines: number; readonly docPages: number; readonly histDecisions: number; readonly histNotes: number; readonly histRules: number; readonly impNotes: number; readonly polFriction: number; readonly polInvariants: number; readonly resCandidates: number; readonly resSources: number; readonly specTargets: number }; readonly fast: boolean; readonly preflight: readonly { readonly detail: string; readonly kind: string; readonly path: string; readonly ref: string }[]; readonly revision: number; readonly staleObservations: readonly { readonly agentId: string; readonly currentHash: string; readonly observedHash: string; readonly path: string }[]; readonly storePath: string; readonly targetFiles: readonly string[] }): string => {
+/** Scans Lion spec JSON files in <1ms to emit line-numbered constants, functions, insertFnBefore, and theorems anchors for project:prime --fast (db-first-v3). */
+export const collectSpecOutlinesForPaths = (repoRoot: string, specPaths: readonly string[]): readonly { readonly constantsLine: number; readonly functions: readonly string[]; readonly insertFnLine: number; readonly specPath: string; readonly theoremsLine: number }[] => {
+  const out: { readonly constantsLine: number; readonly functions: readonly string[]; readonly insertFnLine: number; readonly specPath: string; readonly theoremsLine: number }[] = [];
+  for (const specPath of specPaths) {
+    const full = join(repoRoot, specPath);
+    if (!(existsSync(full))) {
+      continue;
+    }
+    const lines = (readFileSync(full, "utf8")).split("\n");
+    let section: string = "";
+    let constantsLine: number = 0;
+    let insertFnLine: number = 0;
+    let theoremsLine: number = 0;
+    const functions: string[] = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i] ?? "";
+      if (line.startsWith("  \"constants\":")) {
+        {
+          section = "constants";
+          constantsLine = i + 1;
+          continue;
+        }
+      }
+      if (line.startsWith("  \"functions\":")) {
+        {
+          section = "functions";
+          continue;
+        }
+      }
+      if (line.startsWith("  \"theorems\":")) {
+        {
+          section = "theorems";
+          theoremsLine = i + 1;
+          continue;
+        }
+      }
+      if ((section === "functions") && ((line === "  ],") || (line === "  ]"))) {
+        {
+          insertFnLine = i + 1;
+          section = "";
+          continue;
+        }
+      }
+      if ((section === "functions") && line.startsWith("      \"name\": \"")) {
+        {
+          const rest = line.slice(15);
+          const qEnd = rest.indexOf("\"");
+          if (qEnd > 0) {
+            functions.push(`${rest.slice(0, qEnd)}@L${i + 1}`);
+          }
+        }
+      }
+    }
+    out.push({ constantsLine, functions, insertFnLine, specPath, theoremsLine });
+  }
+  return out;
+};
+
+/** Formats the concise human-readable bun run project:prime preflight summary including prioritized findings, direct Quick test cmd, Spec DSL tip, and line-numbered Spec outline. */
+export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly docGuidelines: number; readonly docPages: number; readonly histDecisions: number; readonly histNotes: number; readonly histRules: number; readonly impNotes: number; readonly polFriction: number; readonly polInvariants: number; readonly resCandidates: number; readonly resSources: number; readonly specTargets: number }; readonly fast: boolean; readonly preflight: readonly { readonly detail: string; readonly kind: string; readonly path: string; readonly ref: string }[]; readonly revision: number; readonly staleObservations: readonly { readonly agentId: string; readonly currentHash: string; readonly observedHash: string; readonly path: string }[]; readonly storePath: string; readonly targetFiles: readonly string[] }, repoRoot: string = REPOSITORY): string => {
   const c = summary.counts;
   const lines: string[] = [`Lion Unified Project Database primed (rev ${summary.revision}, fast=${summary.fast}, store=${summary.storePath})`, `  hist: ${c.histNotes} notes, ${c.histDecisions} decisions, ${c.histRules} rules`, `  res:  ${c.resSources} sources, ${c.resCandidates} candidates`, `  pol:  ${c.polFriction} friction lessons, ${c.polInvariants} modular invariants`, `  doc:  ${c.docGuidelines} guidelines, ${c.docPages} Diátaxis pages`, `  code: ${c.specTargets} spec targets | imp: ${c.impNotes} notes (judge isolated)`];
   if (summary.targetFiles.length > 0) {
@@ -606,7 +664,20 @@ export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly d
         lines.push(`\nQuick test cmd: bunx vitest run ${(reachedTests.slice(0, 4)).join(" ")}`);
       }
       if (sortedCore.some(((f) => f.kind === "spec_generated"))) {
-        lines.push("Spec DSL tip: edit specs/*.lion.json (use \"for-range\", [\"object/spread\", [\"...\", x]], [\"cond\", ...]); verify with `bun run extract --changed && bun run extract --check && bun run policy && bun run check`.");
+        {
+          lines.push("Spec DSL tip: edit specs/*.lion.json (use \"for-range\", [\"object/spread\", [\"...\", x]], [\"cond\", ...]); verify with `bun run extract --changed && bun run extract --check && bun run policy && bun run check`.");
+          const specSet = new Set<string>();
+          for (const f of sortedCore) {
+            if (f.kind === "spec_generated") {
+              specSet.add(f.ref);
+            }
+          }
+          const outlines = collectSpecOutlinesForPaths(repoRoot, (Array.from(specSet)).slice(0, 4));
+          for (const ol of outlines) {
+            const fnPreview = ol.functions.length <= 8 ? ol.functions.join(", ") : `${(ol.functions.slice(0, 5)).join(", ")}, ..., ${(ol.functions.slice(-2)).join(", ")}`;
+            lines.push(`Spec outline: ${ol.specPath} (constants@L${ol.constantsLine} | insertFnBefore=L${ol.insertFnLine} | theorems@L${ol.theoremsLine} | fns[${ol.functions.length}]: ${fnPreview})`);
+          }
+        }
       }
     }
   }

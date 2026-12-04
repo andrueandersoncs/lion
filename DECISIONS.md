@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 540 questions have been decided, 302 records explain them, and of what the records assert, 1608 hold when Lion is run, 0 are broken, 712 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 543 questions have been decided, 303 records explain them, and of what the records assert, 1612 hold when Lion is run, 0 are broken, 715 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -546,6 +546,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`turbo-test-deps-policy-design`](#turbo-test-deps-policy-design) | `spec-extracted-turbo-test-deps-policy-invariant` | [Wave 4: spec-extracted turbo-test-deps policy invariant and interactive VT100/ANSI xterm.js tiles in <lion-rex-canvas>](#rex-wave4-vt-island-and-turbo-policy) |
 | 2026-12-04 | [`quality-stage7-cohesion-and-metrics-extraction`](#quality-stage7-cohesion-and-metrics-extraction) | `structural-cohesion-and-metrics-spec-wave` | [Stage 7: Structural constant/class assembly edges in functional-module-cohesion, pure @lionlang/metrics spec-extraction wave, and unextracted-surface policy ratchet](#quality-stage7-cohesion-and-metrics-extraction) |
 | 2026-12-04 | [`live-site-blog-publishing-design`](#live-site-blog-publishing-design) | `lion-docs-model-live-site-blog-publishing` | [Publish feature announcements as live website blog posts on lionlang.dev](#live-site-blog-publishing) |
+| 2026-12-04 | [`db-first-v3-spec-outline-in-project-prime`](#db-first-v3-spec-outline-in-project-prime) | `spec-outline-in-project-prime-fast-and-db-first-v3` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
+| 2026-12-04 | [`proc-eval-from-db-live-telemetry-and-gepa`](#proc-eval-from-db-live-telemetry-and-gepa) | `proc-eval-from-db-shared-wal-ingestion` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
+| 2026-12-04 | [`worker-live-telemetry-observations-and-watch-daemon`](#worker-live-telemetry-observations-and-watch-daemon) | `closed-loop-worker-telemetry-staleness-and-watch-daemon` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
 
 <a id="program-representation"></a>
 
@@ -13184,3 +13187,54 @@ Recorded 2026-12-04 in `history/notes/live-site-blog-publishing.json`.
 - Holds when Lion is run: `agents-md-live-blog-workflow` is `supported`. "AGENTS.md, CLAUDE.md, and guidelines/documentation.md instruct agents to publish feature announcements under docs-model/blog/<slug>.json via bun run docs and share the live https://lionlang.dev/blog/<slug>.html URL instead of pasting marketing copy in chat while keeping AGENTS.md and CLAUDE.md under 200 lines"
 - Holds when Lion is run: `jaz-session-blog-post-published` is `supported`. "the JAZ harness-as-a-language session announcement is published at docs/blog/harness-as-a-language-without-fighting-python.html and indexed on docs/blog.html with verified Claude Haiku and Sonnet numbers and Twitter/X link-card metadata"
 - Holds when Lion is run: rule `live-site-blog-publishing-invariant` holds. "publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat"
+
+<a id="db-first-v3-spec-outline-in-project-prime"></a>
+
+## db-first-v3-spec-outline-in-project-prime
+
+Now: `spec-outline-in-project-prime-fast-and-db-first-v3`.
+
+- 2026-12-04 `db-first-v3-spec-outline-in-project-prime`: `spec-outline-in-project-prime-fast-and-db-first-v3` over `grep-paging-spec-json-every-task`: "add a pure line-numbered `collectSpecOutlinesForPaths` helper in `specs/metrics/project-db-collectors.lion.json` rendered by `formatProjectPrimeHuman` as a compact `Spec outline:` in `project:prime --fast` and wire `db-first-v3` mode in `proc-eval`" (`continuous-swarm-telemetry-db-first-v3-and-blog.json`)
+
+<a id="continuous-swarm-telemetry-db-first-v3-and-blog"></a>
+
+### Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post
+
+Recorded 2026-12-04 in `history/notes/continuous-swarm-telemetry-db-first-v3-and-blog.json`.
+
+**Context.** With the shared SQLite WAL, 12-task parallel GEPA harness, and live 3-worker agy swarm proven on main (d471d2ae), three concrete gaps remain to complete the autonomous self-improving multi-agent engineering loop: (1) `bun run worker` only logs `work/friction_event` on failure, never records live `work/telemetry` or `work/observation` / `work/stale_observation` guards before enqueuing `work/merge_item`, exits as soon as the queue empties instead of supporting continuous `--watch` polling, and `bun run proc-eval` cannot yet ingest live production `work/telemetry` + `work/friction_event` directly from the shared WAL (`--from-db`); (2) `L`-tier spec-edit tasks in our 12-task `gemini-4-neon-medium` run still spent 4–5 turns locating `constants`/`functions`/`theorems` inside multi-thousand-line `.lion.json` specs because `project:prime --fast` surfaced spec paths without a line-numbered Spec Outline; and (3) per `AGENTS.md`, the Unified Project Database, CALM fenced work queue, speculative AIMD merge queue, and live GEPA + swarm measurements need a runnable technical announcement under `docs-model/blog/`.
+
+**Decision.** Implement all three milestones in spec-extracted `@lionlang/metrics` modules (zero handwritten host LOC growth) and `docs-model/`: (1) upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode with periodic speculative merge-queue draining, plus add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals; (2) add a pure line-numbered `collectSpecOutlinesForPaths` helper in `specs/metrics/project-db-collectors.lion.json` rendered by `formatProjectPrimeHuman` as a compact `Spec outline:` in `project:prime --fast` and wire `db-first-v3` mode in `proc-eval`, validated with a multi-wave DAG + overlapping-scope + AIMD-bisection live `agy` swarm proof and a multi-round `gemini-4-neon-medium` GEPA climb; and (3) publish `docs-model/blog/unified-project-database-and-parallel-agents.json` via `bun run docs` generating `docs/blog/unified-project-database-and-parallel-agents.html` and update `docs-model/repo/`.
+
+**Consequences.** Every live production swarm worker feeds turns, tokens, AFI, and staleness signals back into the shared SQLite Project DB for continuous GEPA hill-climbing; workers run continuously as an elastic daemon draining `queue enqueue` and `research-promote` tasks; `project:prime --fast` hands agents exact `.lion.json` line anchors (`Spec outline:`) in <1s; and the live Lion blog publishes runnable Datalog examples alongside our empirical GEPA and swarm measurements.
+
+**Alternatives considered.**
+
+- Keep telemetry restricted to offline proc-eval benchmarks and require agents to grep multi-thousand-line spec JSON files. Leaves production swarm friction invisible to GEPA proposals and forces every spec-edit task to burn discovery turns locating section line boundaries.
+- Hand-write the Spec Outline scanner and watch loop inside handwritten packages/metrics/src/mcp-repo.ts. Violates the metrics outer-host LOC ceiling (26,500 LOC); placing both inside existing spec-extracted modules (`project-db-collectors.lion.json`, `worker-cli.lion.json`, `proc-eval-engine.lion.json`) keeps handwritten host LOC flat and formally checks clamping theorems.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-live-telemetry-observations-and-watch-daemon`: `closed-loop-worker-telemetry-staleness-and-watch-daemon`. "upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode"
+- Stated, not checked by running Lion: decided `proc-eval-from-db-live-telemetry-and-gepa`: `proc-eval-from-db-shared-wal-ingestion`. "add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals"
+- Stated, not checked by running Lion: decided `db-first-v3-spec-outline-in-project-prime`: `spec-outline-in-project-prime-fast-and-db-first-v3`. "add a pure line-numbered `collectSpecOutlinesForPaths` helper in `specs/metrics/project-db-collectors.lion.json` rendered by `formatProjectPrimeHuman` as a compact `Spec outline:` in `project:prime --fast` and wire `db-first-v3` mode in `proc-eval`"
+- Holds when Lion is run: rule `worker-records-telemetry-staleness-and-supports-watch-daemon` holds. "upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode"
+- Holds when Lion is run: rule `proc-eval-ingests-live-db-telemetry-for-gepa` holds. "add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals"
+- Holds when Lion is run: rule `project-prime-fast-surfaces-spec-outline-for-db-first-v3` holds. "add a pure line-numbered `collectSpecOutlinesForPaths` helper in `specs/metrics/project-db-collectors.lion.json` rendered by `formatProjectPrimeHuman` as a compact `Spec outline:` in `project:prime --fast` and wire `db-first-v3` mode in `proc-eval`"
+- Holds when Lion is run: rule `unified-project-db-blog-post-in-docs-model` holds. "publish `docs-model/blog/unified-project-database-and-parallel-agents.json` via `bun run docs` generating `docs/blog/unified-project-database-and-parallel-agents.html`"
+
+<a id="proc-eval-from-db-live-telemetry-and-gepa"></a>
+
+## proc-eval-from-db-live-telemetry-and-gepa
+
+Now: `proc-eval-from-db-shared-wal-ingestion`.
+
+- 2026-12-04 `proc-eval-from-db-live-telemetry-and-gepa`: `proc-eval-from-db-shared-wal-ingestion` over `synthetic-eval-only-gepa`: "add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals" (`continuous-swarm-telemetry-db-first-v3-and-blog.json`)
+
+<a id="worker-live-telemetry-observations-and-watch-daemon"></a>
+
+## worker-live-telemetry-observations-and-watch-daemon
+
+Now: `closed-loop-worker-telemetry-staleness-and-watch-daemon`.
+
+- 2026-12-04 `worker-live-telemetry-observations-and-watch-daemon`: `closed-loop-worker-telemetry-staleness-and-watch-daemon` over `one-shot-worker-without-telemetry`, `manual-polling-wrapper-scripts`: "upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode" (`continuous-swarm-telemetry-db-first-v3-and-blog.json`)

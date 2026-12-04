@@ -30,6 +30,7 @@ import {
   evaluateWorktreeGrader,
   loadHeldOutProcedureTasks,
   loadHumanFrictionChecklist,
+  loadTelemetryTracesFromDb,
   magnitudeBaselineTurns,
   type ProcedureTrace,
   runLiveAgentProcedureSuite,
@@ -40,6 +41,7 @@ import {
 } from "../proc-eval.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
+import { recordWorkFriction, recordWorkTelemetry } from "../work-queue.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -593,6 +595,9 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
           expect(v2Prompt).toContain("project:prime --fast");
           expect(v2Prompt).toContain("Quick test cmd");
           expect(v2Prompt).toContain("Spec DSL tip");
+          const v3Prompt = buildAgentTaskPrompt(task, "db-first-v3");
+          expect(v3Prompt).toContain("Spec outline");
+          expect(v3Prompt).toContain("insertFnBefore=L");
 
           const parsedPar = parseProcEvalArgs([
             "--concurrency",
@@ -605,6 +610,17 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
           expect(parsedPar.rounds).toBe(2);
           expect(parsedPar.compareV1).toBe(true);
           expect(parsedPar.procedureVersion).toBe("db-first-v2");
+
+          const parsedFromDb = parseProcEvalArgs([
+            "--from-db",
+            "--compare-v2",
+            "--version",
+            "db-first-v3",
+          ]);
+          expect(parsedFromDb.fromDb).toBe(true);
+          expect(parsedFromDb.compareV2).toBe(true);
+          expect(parsedFromDb.procedureVersion).toBe("db-first-v3");
+          expect(parsedFromDb.unknownFlags).toEqual([]);
 
           const task2 = {
             ...task,
@@ -643,6 +659,77 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
         }
       }),
     { arbitrary: { runs: 4 } }
+  );
+
+  it.effect.prop(
+    "loadTelemetryTracesFromDb and --from-db --gepa-step score live work/telemetry without duplicating rows",
+    {
+      seed: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(EXTRA_ID_RE))
+      ),
+      turns: intBetween(2, 12),
+    },
+    ({ seed, turns }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), "lion-proceval-fromdb-"));
+        const dbPath = join(tmp, "live.sqlite");
+        try {
+          const handle = await openSharedQueueSession(REPOSITORY, dbPath);
+          try {
+            await recordWorkTelemetry(handle.session, {
+              afi: 0.1,
+              agentId: `worker-${seed}`,
+              costUsd: 0.02,
+              hfi: 0,
+              magnitude: "M",
+              passed: true,
+              runId: `run-${seed}-1`,
+              tokens: 12_345,
+              turns,
+            });
+            await recordWorkFriction(handle.session, {
+              agentId: `worker-${seed}`,
+              category: "stale-observation",
+              id: `fr-${seed}-1`,
+              source: "agent",
+              summary: "observed file changed",
+              turn: turns,
+            });
+          } finally {
+            handle.close();
+          }
+
+          const loaded = await loadTelemetryTracesFromDb(
+            REPOSITORY,
+            dbPath,
+            20
+          );
+          expect(loaded.storePath).toBe(dbPath);
+          expect(loaded.traces.length).toBe(1);
+          expect(loaded.traces[0]?.taskId).toBe(`run-${seed}-1`);
+          expect(loaded.traces[0]?.turns).toBe(turns);
+          expect(loaded.traces[0]?.tokens).toBe(12_345);
+          expect(loaded.traces[0]?.passed).toBe(true);
+          expect(loaded.frictionEvents.length).toBe(1);
+
+          await runProcedureEvalCli({
+            ...parseProcEvalArgs([
+              "--from-db",
+              "--gepa-step",
+              "--record-db",
+              dbPath,
+              "--json",
+            ]),
+          });
+
+          // Running --from-db --record-db must NOT duplicate work/telemetry rows!
+          const after = await loadTelemetryTracesFromDb(REPOSITORY, dbPath, 20);
+          expect(after.traces.length).toBe(1);
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });
 

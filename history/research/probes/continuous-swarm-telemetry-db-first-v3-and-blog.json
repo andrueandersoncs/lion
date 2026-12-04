@@ -1,0 +1,90 @@
+[
+  {
+    "area": "metrics",
+    "case": "worker-live-telemetry-observations-and-watch-daemon",
+    "program": [
+      "begin",
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "we", ["repo/read", "packages/metrics/worker.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "wc", "recordWorkTelemetry"],
+            ["string/includes", "wc", "recordFileObservation"],
+            ["string/includes", "wc", "queryStaleObservations"],
+            ["string/includes", "wc", "clampWorkerPollMs"],
+            ["string/includes", "we", "watch"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "proc-eval-from-db-live-telemetry-and-gepa",
+    "program": [
+      "begin",
+      ["define", "pe", ["repo/read", "packages/metrics/proc-eval.ts"]],
+      ["define", "pee", ["repo/read", "packages/metrics/src/proc-eval.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "pe", "from-db"],
+            ["string/includes", "pee", "loadTelemetryTracesFromDb"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "process",
+    "case": "db-first-v3-spec-outline-in-project-prime",
+    "program": [
+      "begin",
+      ["define", "col", ["repo/read", "packages/metrics/src/project-db-collectors.ts"]],
+      ["define", "pee", ["repo/read", "packages/metrics/src/proc-eval.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "col", "collectSpecOutlinesForPaths"],
+            ["string/includes", "col", "Spec outline:"],
+            ["string/includes", "pee", "db-first-v3"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "docs",
+    "case": "unified-project-db-blog-post-published",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "docs-model/blog"]],
+      ["define", "htmlFiles", ["repo/files", "docs/blog"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "files", "docs-model/blog/unified-project-database-and-parallel-agents.json"],
+            ["array/includes?", "htmlFiles", "docs/blog/unified-project-database-and-parallel-agents.html"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
