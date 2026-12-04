@@ -2468,7 +2468,7 @@ Schemas say what a value must be, and one rule says what fits: whatever checks a
 ### Rules
 
 - Add a new kind of expression, or a new place one can stand, to the interop grid in `packages/metrics/src/grid-cases.ts` (rule `add-to-interop-grid`)
-- Be ambitious: prefer one rule that removes special cases to another special case, and do the deeper work that takes. (rule `be-ambitious`)
+- A larger change that removes exceptions is better than a smaller one that adds them. (rule `be-ambitious`)
 - Benchmark times move by a few percent between runs, so `bun run bench` is run twice (rule `bench-twice`)
 - Before you write that a change fixes, breaks, or keeps something, in a changelog or a report, put the program in a file and run `bun run compare`. (rule `compare-before-claiming`)
 - Cover every case of a new feature: each form it adds, each place the form can stand, and each existing feature it meets. (rule `cover-every-case`)
