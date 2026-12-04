@@ -3395,11 +3395,11 @@
           ],
           "find": [
             "quote",
-            "  return found.length === 0 ? [LION] : [...new Set(found)].sort();"
+            "  return found.length === 0 ? [LION] : ([...(new Set(found))]).sort();"
           ],
           "replace": [
             "quote",
-            "  return [...new Set(found)].sort();"
+            "  return ([...(new Set(found))]).sort();"
           ],
           "package": [
             "quote",
@@ -4348,7 +4348,7 @@
           ],
           "find": [
             "quote",
-            "return bare.slice(bare.lastIndexOf(\".\") + 1);"
+            "return bare.slice((bare.lastIndexOf(\".\") + 1));"
           ],
           "replace": [
             "quote",
@@ -4580,11 +4580,11 @@
           ],
           "find": [
             "quote",
-            "named.end - named.start < best.end - best.start"
+            "(named.end - named.start) < (best.end - best.start)"
           ],
           "replace": [
             "quote",
-            "named.end - named.start > best.end - best.start"
+            "(named.end - named.start) > (best.end - best.start)"
           ],
           "package": [
             "quote",
@@ -4609,11 +4609,11 @@
           ],
           "find": [
             "quote",
-            "if (COMMENT.test(lines[at - 1] ?? \"\")) {"
+            "if (COMMENT.test((lines[(at - 1)] ?? \"\"))) {"
           ],
           "replace": [
             "quote",
-            "if (COMMENT.test(lines[at - 1] ?? \"\") && false) {"
+            "if (COMMENT.test((lines[(at - 1)] ?? \"\")) && false) {"
           ],
           "package": [
             "quote",
@@ -4638,11 +4638,11 @@
           ],
           "find": [
             "quote",
-            "if (!ts.isVariableStatement(statement) || isExported(statement)) {"
+            "if (!(isVariableStatement(statement)) || isExported(statement)) {"
           ],
           "replace": [
             "quote",
-            "if (!ts.isVariableStatement(statement)) {"
+            "if (!(isVariableStatement(statement))) {"
           ],
           "package": [
             "quote",
@@ -4841,7 +4841,7 @@
           ],
           "find": [
             "quote",
-            "...(typeof error === \"string\" ? { error } : {}),"
+            "...(((typeof error) === \"string\" ? { error } : {  })), "
           ],
           "replace": [
             "quote",
