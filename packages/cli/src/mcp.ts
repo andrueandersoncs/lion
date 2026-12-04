@@ -43,7 +43,6 @@ import {
 import {
   type Branch,
   type JournaledDatabase,
-  type JournalStore,
   MemoryJournalStore,
   openJournal,
   openReadReplica,
@@ -83,7 +82,6 @@ import {
   ObjectStoreQuorumStateStore,
   type QuorumCompactResult,
   QuorumNode,
-  type QuorumStateStore,
   type QuorumTransport,
   type VoteRequest,
   type VoteResponse,
@@ -101,6 +99,27 @@ import {
   REX_MCP_TOOLS,
 } from "@lionlang/rex";
 import { Cause, Effect, Exit } from "effect";
+import cliPackageJson from "../package.json" with { type: "json" };
+import {
+  computeFactsSinceWritten,
+  FACTS_SINCE_WRITTEN_TOOL,
+  type FactsSinceWrittenResult,
+  type ParsedFactsSinceWrittenArgs,
+  parseFactsSinceWrittenArgs,
+} from "./citation-ingest.ts";
+import {
+  buildWriterConsistencyMeta,
+  hasConsistencyOptions,
+  type JsonRpcRequest,
+  type JsonRpcResponse,
+  type LionMcpOptions,
+  optionalString,
+  PROTOCOL_VERSION,
+  type ProllyDiffItem,
+  prollyEntryKind,
+  type QuorumPeerConfig,
+  TRAILING_SLASHES,
+} from "./mcp-protocol.ts";
 import rawToolDefinitions from "./mcp-tools.json" with { type: "json" };
 import {
   exportOssieBundle,
@@ -108,91 +127,24 @@ import {
   type OssieBundle,
 } from "./ossie";
 
-export interface JsonRpcRequest {
-  readonly id?: number | string | null;
-  readonly jsonrpc: "2.0";
-  readonly method: string;
-  readonly params?: Readonly<Record<string, unknown>>;
-}
+export type {
+  JsonRpcRequest,
+  JsonRpcResponse,
+  LionMcpOptions,
+  QuorumPeerConfig,
+} from "./mcp-protocol.ts";
 
-export interface JsonRpcResponse {
-  readonly error?: {
-    readonly code: number;
-    readonly data?: unknown;
-    readonly message: string;
-  };
-  readonly id: number | string | null;
-  readonly jsonrpc: "2.0";
-  readonly result?: unknown;
-}
-
-export interface QuorumPeerConfig {
-  readonly fetchFn?: typeof fetch;
-  readonly nodeId: string;
-  readonly peers: Readonly<Record<string, string>>;
-  readonly stateStore?: QuorumStateStore;
-}
-
-export interface LionMcpOptions {
-  /** Optional bearer token forwarded when syncing with authenticated peers. */
-  readonly authToken?: string;
-  /** Auto-compact the journal after every N committed revisions (0 disables). */
-  readonly compactEvery?: number;
-  readonly environment?: Record<string, unknown>;
-  /** Coalesce concurrent main-branch commits within this window (ms) into one batched WAL write. */
-  readonly groupCommitMs?: number;
-  readonly limits?: ExecutionLimits;
-  /** Optional object-store journal handle enabling GC and zero-copy cloning. */
-  readonly objectStoreJournal?: ObjectStoreJournalStore;
-  readonly permissions?: DatabasePermissions;
-  /** Optional Raft-style quorum WAL consensus cluster configuration. */
-  readonly quorum?: QuorumPeerConfig;
-  /** When true, opens an SWMR read-only `ReadReplica` instead of a writer. */
-  readonly replica?: boolean;
-  /** Automatically spill any base relation with at least this many facts into an out-of-core `LsmSpine` (0 disables). */
-  readonly spillThreshold?: number;
-  readonly store?: JournalStore;
-}
-
-const hasConsistencyOptions = (options?: {
-  readonly allowFallback?: boolean;
-  readonly consistency?: ReadConsistency;
-  readonly maxStalenessMs?: number;
-  readonly minRevision?: number;
-}): boolean =>
-  options !== undefined &&
-  (options.consistency !== undefined ||
-    options.maxStalenessMs !== undefined ||
-    options.minRevision !== undefined ||
-    options.allowFallback !== undefined);
-
-const buildWriterConsistencyMeta = (
-  revision: number,
-  options?: {
-    readonly consistency?: ReadConsistency;
-    readonly minRevision?: number;
-  }
-): Record<string, unknown> =>
-  options === undefined
-    ? {}
-    : {
-        consistency: options.consistency ?? "strong",
-        consistencyFallback:
-          options.minRevision !== undefined && revision < options.minRevision,
-        stalenessMs: 0,
-      };
-const PROTOCOL_VERSION = "2024-11-05";
-const TRAILING_SLASHES = /\/+$/;
-
-const TOOL_DEFINITIONS = [...rawToolDefinitions, ...REX_MCP_TOOLS].map(
-  (tool) => ({
-    ...tool,
-    inputSchema: {
-      ...tool.inputSchema,
-      additionalProperties: false,
-    },
-  })
-);
+const TOOL_DEFINITIONS = [
+  ...rawToolDefinitions,
+  FACTS_SINCE_WRITTEN_TOOL,
+  ...REX_MCP_TOOLS,
+].map((tool) => ({
+  ...tool,
+  inputSchema: {
+    ...tool.inputSchema,
+    additionalProperties: false,
+  },
+}));
 
 export const extractErrorInfo = (
   cause: Cause.Cause<unknown>
@@ -266,42 +218,6 @@ const createHttpQuorumTransport = (
     requestVote: (peerId, request) =>
       postJson<VoteResponse>(peerId, "/v1/quorum/vote", request),
   };
-};
-
-interface ProllyDiffItem {
-  readonly beforeForm?: unknown;
-  readonly confluent?: boolean;
-  readonly form: unknown;
-  readonly key: string;
-  readonly kind:
-    | "define"
-    | "fact"
-    | "invariant"
-    | "relation"
-    | "rule"
-    | "schema";
-  readonly relation?: string;
-}
-
-const prollyEntryKind = (
-  key: string
-): "define" | "fact" | "invariant" | "relation" | "rule" | "schema" => {
-  if (key.startsWith("4:fact:")) {
-    return "fact";
-  }
-  if (key.startsWith("0:rel:")) {
-    return "relation";
-  }
-  if (key.startsWith("1:schema:")) {
-    return "schema";
-  }
-  if (key.startsWith("2:def:")) {
-    return "define";
-  }
-  if (key.startsWith("3:rule:")) {
-    return "rule";
-  }
-  return "invariant";
 };
 
 const parseDiffValue = (raw: string): Effect.Effect<unknown, unknown> =>
@@ -1291,6 +1207,23 @@ export class LionRuntimeSession {
     });
   }
 
+  factsSinceWritten(
+    args: ParsedFactsSinceWrittenArgs
+  ): Effect.Effect<FactsSinceWrittenResult, Error> {
+    const target = this.resolveReadable(args.branch);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${args.branch}".`));
+    }
+    return Effect.succeed(
+      computeFactsSinceWritten(
+        target.database,
+        args.sinceRevision,
+        args.citedFactIds,
+        args
+      )
+    );
+  }
+
   merkle(branchName?: string) {
     const target = this.resolveReadable(branchName);
     if (target === undefined) {
@@ -1869,9 +1802,6 @@ export class LionRuntimeSession {
   }
 }
 
-const optionalString = (value: unknown): string | undefined =>
-  typeof value === "string" ? value : undefined;
-
 const dispatchSyncTool = (
   session: LionRuntimeSession,
   args: Record<string, unknown>
@@ -2096,6 +2026,8 @@ const dispatchTool = (
       return dispatchSyncTool(session, args);
     case "lion_compact":
       return dispatchCompactTool(session, args);
+    case "lion_facts_since_written":
+      return session.factsSinceWritten(parseFactsSinceWrittenArgs(args));
     default:
       return typeof name === "string" && isRexMcpToolName(name)
         ? Effect.tryPromise(() =>
@@ -2224,7 +2156,7 @@ export const handleMcpRequest = (
         result: {
           capabilities: { tools: {} },
           protocolVersion: PROTOCOL_VERSION,
-          serverInfo: { name: "lion-mcp", version: "0.26.0" },
+          serverInfo: { name: "lion-mcp", version: cliPackageJson.version },
         },
       });
     case "ping":

@@ -9,17 +9,27 @@
 
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
+import { ObjectStoreJournalStore, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
-import { openRepoBrain } from "./mcp-repo.ts";
+import { isTransientWalFenceError, openRepoBrain } from "./mcp-repo.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
+
+export interface SharedQueueSessionOptions {
+  readonly readOnly?: boolean;
+}
+
+export interface SharedQueueSessionHandle {
+  readonly close: () => void;
+  readonly session: LionRuntimeSession;
+  readonly storePath: string;
+}
 
 export interface QueueStatusSnapshot {
   readonly claimable: readonly WorkClaimableTask[];
@@ -136,24 +146,43 @@ export const parseScopeSpecs = (rawSpecs: readonly string[]): readonly WorkScope
   return out;
 };
 
-/** Opens the lightweight shared SQLite WAL session hosting policy/project-db.json and policy/work-queue.json. */
-export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<{ readonly close: () => void; readonly session: LionRuntimeSession; readonly storePath: string }> => {
+/** Opens the lightweight shared SQLite WAL session hosting policy/project-db.json and policy/work-queue.json. Pass `{ readOnly: true }` for status/watch commands so they read via replica mode without claiming a writer epoch or writing WAL entries. */
+export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined, options: SharedQueueSessionOptions = {  }): Promise<SharedQueueSessionHandle> => {
   const storePath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
+  const readOnly = options.readOnly === true;
   mkdirSync(dirname(storePath), { "recursive": true });
+  const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
+  try {
+    const journal = readOnly ? new ObjectStoreJournalStore(sqlite, "project-db/") : (await Effect.runPromise(openObjectStoreJournal(sqlite, "project-db/")));
+    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "objectStoreJournal": journal, "replica": readOnly, "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
+    return { "close": (() => sqlite.close()), session, storePath };
+  } catch (err) {
+    {
+      sqlite.close();
+      throw err;
+    }
+  }
+};
+
+/** Executes a writable shared-SQLite queue action with bounded retry on transient multi-process writer-epoch fencing or CAS contention. */
+export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePath: string | undefined, fn: (handle: SharedQueueSessionHandle) => Promise<T>, maxAttempts = 6): Promise<T> => {
   let lastErr: unknown = undefined;
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    let handle: SharedQueueSessionHandle | undefined = undefined;
     try {
-      const journal = await Effect.runPromise(openObjectStoreJournal(sqlite, "project-db/"));
-      const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "objectStoreJournal": journal, "store": journal }, repoRoot }));
-      return { "close": (() => sqlite.close()), session, storePath };
+      handle = await openSharedQueueSession(repoRoot, overrideStorePath);
+      const out = await fn(handle);
+      handle.close();
+      return out;
     } catch (err) {
-      {
-        sqlite.close();
-        lastErr = err;
-        const jitter = Math.floor((Math.random() * 35));
-        await new Promise(((r) => setTimeout(r, (15 + jitter + (attempt * 25)))));
+      if (handle !== undefined) {
+        handle.close();
       }
+      lastErr = err;
+      if (!(isTransientWalFenceError(err)) || ((attempt + 1) >= maxAttempts)) {
+        throw err;
+      }
+      await sleepWatchMs((25 * (attempt + 1)));
     }
   }
   throw lastErr;
@@ -345,7 +374,7 @@ export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
       let tick: number = 0;
       while (true) {
         tick += 1;
-        const tickHandle = await openSharedQueueSession(repoRoot, args.storePath);
+        const tickHandle = await openSharedQueueSession(repoRoot, args.storePath, { "readOnly": true });
         let snap: QueueStatusSnapshot | undefined = undefined;
         try {
           {
@@ -378,16 +407,17 @@ export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
       return watchOut;
     }
   }
-  const handle = await openSharedQueueSession(repoRoot, args.storePath);
   const nowMs = args.nowMs ?? Date.now();
-  try {
-    const out = await dispatchQueueCommand(handle, args, nowMs);
-    handle.close();
-    return out;
-  } catch (err) {
-    {
-      handle.close();
+  if (args.command === "status") {
+    const roHandle = await openSharedQueueSession(repoRoot, args.storePath, { "readOnly": true });
+    try {
+      const out = await dispatchQueueCommand(roHandle, args, nowMs);
+      roHandle.close();
+      return out;
+    } catch (err) {
+      roHandle.close();
       throw err;
     }
   }
+  return await withSharedQueueRetry(repoRoot, args.storePath, (async (handle) => await dispatchQueueCommand(handle, args, nowMs)));
 };

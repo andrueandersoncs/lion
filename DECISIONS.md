@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 543 questions have been decided, 303 records explain them, and of what the records assert, 1612 hold when Lion is run, 0 are broken, 715 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 555 questions have been decided, 313 records explain them, and of what the records assert, 1660 hold when Lion is run, 0 are broken, 727 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -512,22 +512,27 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`autofit-stage1-5-wiring-and-dx`](#autofit-stage1-5-wiring-and-dx) | `end-to-end-stage1-wiring-and-dx-fixes` | [Wire Stage-1 Autofit primitives end-to-end and close DX friction items](#autofit-stage1-5-wiring-and-dx) |
 | 2026-12-04 | [`anti-workaround-language-fix-guideline-design`](#anti-workaround-language-fix-guideline-design) | `codify-root-language-fix-guideline-and-policy-load-error-guard` | [Codify fix-language-gaps-in-Lion rule and policy-load-error assertion](#anti-workaround-language-fix-guideline) |
 | 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
+| 2026-12-04 | [`object-store-hardening-design`](#object-store-hardening-design) | `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache` | [ObjectStore WAL write-ID retry disambiguation, S3 CAS startup probe, byte-range reads, and single-flight disk caching](#object-store-hardening) |
 | 2026-12-04 | [`agents-md-single-source-replication`](#agents-md-single-source-replication) | `single-source-auto-replicated-under-200-lines` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
 | 2026-12-04 | [`unified-project-database-architecture`](#unified-project-database-architecture) | `namespaced-unified-project-db-with-pinned-judge` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
 | 2026-12-04 | [`retire-affected-cli-ceiling-and-schema-literals-doc`](#retire-affected-cli-ceiling-and-schema-literals-doc) | `spec-extract-affected-cli-and-document-schema-literals` | [Retire affected-cli legacy line ceiling via Lion specs and document Effect v4 Schema.Literals testing guidance](#retire-affected-cli-ceiling-and-schema-literals-doc) |
 | 2026-12-04 | [`wiremap-stage1-architecture-workflow`](#wiremap-stage1-architecture-workflow) | `outer-package-wiremap-stage1-adoptions` | [Wiremap Stage-1 architecture-as-code, PR diffs, skill packaging, and UI graph upgrades](#wiremap-stage1) |
 | 2026-12-04 | [`rex-integration-architecture`](#rex-integration-architecture) | `outer-rex-package-and-journaled-canvas` | [Integrate Lion with Rex across OSC 7501/7577, @lionlang/rex, RexShellAdapter, and unified infinite-canvas REPL](#rex-integration) |
 | 2026-12-04 | [`jaz-harness-stage1`](#jaz-harness-stage1) | `declarative-jaz-stage1-agent-harness` | [Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent](#jaz-harness-stage1) |
+| 2026-12-04 | [`citation-grounding-ingest-design`](#citation-grounding-ingest-design) | `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit` | [Code-attached prose citation ingest, multi-witness withdrawal, retract undo, sentence grounding audit, and MCP facts_since_written delta](#citation-grounding-ingest) |
 | 2026-12-04 | [`unify-spec-compiler-and-probe-closures`](#unify-spec-compiler-and-probe-closures) | `unify-spec-compiler-and-probe-closures` | [Unify Lion spec compiler forms (set!, expression if, object/spread, try/finally) and add module-closure history probes](#unify-spec-compiler-and-probe-closures) |
 | 2026-12-04 | [`live-queue-and-merge-queue-clis`](#live-queue-and-merge-queue-clis) | `spec-extracted-queue-and-merge-queue-clis` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`root-friction-and-marketing-workflow-design`](#root-friction-and-marketing-workflow-design) | `whole-class-root-hardening-and-marketing-workflow` | [Eliminate Rex-integration friction classes at the root and add AGENTS.md marketing materials workflow](#root-friction-and-marketing-workflow) |
 | 2026-12-04 | [`nonstop-research-stage1`](#nonstop-research-stage1) | `five-stage1-outer-package-nonstop-research-foundations` | [Implement Stage-1 nonstop autonomous research foundations across outer packages](#nonstop-research-stage1) |
+| 2026-12-04 | [`unify-statement-position-begin-and-eliminate-loop-iifes`](#unify-statement-position-begin-and-eliminate-loop-iifes) | `compile-statement-begin-as-statements-in-stage0-and-stage1` | [Eliminate four structural agent-friction classes: unified statement-position begin + whole-class spec grammar diagnostics, strict history probe validation + area hints, outer-host pure-core spec extraction + policy budget telemetry, and verified float-safe portYPosition](#structural-agent-friction-elimination) |
 | 2026-12-04 | [`structural-root-causes-architecture`](#structural-root-causes-architecture) | `five-wave-structural-root-cause-architecture` | [Eliminate five structural root-cause friction classes across specs, UI geometry, CLI registry, and research evidence](#structural-root-causes) |
 | 2026-12-04 | [`nonstop-research-stage2`](#nonstop-research-stage2) | `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` | [Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner](#nonstop-research-stage2) |
 | 2026-12-04 | [`jaz-harness-stage2`](#jaz-harness-stage2) | `declarative-jaz-stage2-eval-replay-and-guards` | [Implement JAZ Stage-2 statistical eval, ATIF replay round-trip, least-privilege parallel subagents, and spec-compiler DX guards](#jaz-harness-stage2) |
+| 2026-12-04 | [`wave3-endgame-outer-package-adoptions`](#wave3-endgame-outer-package-adoptions) | `verified-spec-kernels-in-typesafe-ai-agent-and-metrics` | [Wave 3 Endgame adoptions: Understudy shadow-graduation proxy in @lionlang/typesafe-ai, per-workload daily USD caps and human-gated proposal queue in @lionlang/agent, and SalesWorlds contradiction benchmark in @lionlang/metrics](#endgame-wave3-shadow-governance-eval) |
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
+| 2026-12-04 | [`wave4-object-store-ann-vector-adapter`](#wave4-object-store-ann-vector-adapter) | `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25` | [Wave 4 Endgame adoption: Object-store-native SPANN/IVF+RaBitQ ANN vector cluster directory, paged slab directory, and persistent hybrid BM25 RRF search adapter in @lionlang/cli](#endgame-wave4-object-store-ann) |
 | 2026-12-04 | [`nonstop-research-stage3`](#nonstop-research-stage3) | `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` | [Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding](#nonstop-research-stage3) |
 | 2026-12-04 | [`jaz-harness-stage3`](#jaz-harness-stage3) | `jaz-stage3-hardening-and-live-eval` | [Implement JAZ Stage-3 host LOC reclamation, TUI/CLI ergonomics, test-determinism policy, and live multi-seed evaluation](#jaz-harness-stage3) |
 | 2026-12-04 | [`quality-metrics-verified-kernel`](#quality-metrics-verified-kernel) | `verified-kernel-spec-with-universal-proofs` | [Unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite with formal Lion proof](#cohesion-redundancy-consistency-metrics) |
@@ -546,6 +551,13 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`turbo-test-deps-policy-design`](#turbo-test-deps-policy-design) | `spec-extracted-turbo-test-deps-policy-invariant` | [Wave 4: spec-extracted turbo-test-deps policy invariant and interactive VT100/ANSI xterm.js tiles in <lion-rex-canvas>](#rex-wave4-vt-island-and-turbo-policy) |
 | 2026-12-04 | [`quality-stage7-cohesion-and-metrics-extraction`](#quality-stage7-cohesion-and-metrics-extraction) | `structural-cohesion-and-metrics-spec-wave` | [Stage 7: Structural constant/class assembly edges in functional-module-cohesion, pure @lionlang/metrics spec-extraction wave, and unextracted-surface policy ratchet](#quality-stage7-cohesion-and-metrics-extraction) |
 | 2026-12-04 | [`live-site-blog-publishing-design`](#live-site-blog-publishing-design) | `lion-docs-model-live-site-blog-publishing` | [Publish feature announcements as live website blog posts on lionlang.dev](#live-site-blog-publishing) |
+| 2026-12-04 | [`agent-friction-root-classes-v2-design`](#agent-friction-root-classes-v2-design) | `four-pillar-root-friction-elimination` | [Eliminate four root agent-friction classes: WAL schema evolution, generated-artifact single source, amend-aware hooks, and content-addressed dist freshness](#agent-friction-root-classes-v2) |
+| 2026-12-04 | [`quality-stage8-friction-and-sub30-extraction`](#quality-stage8-friction-and-sub30-extraction) | `root-friction-fixes-and-sub30-wave2` | [Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface](#quality-stage8-friction-and-sub30-extraction) |
+| 2026-12-04 | [`shared-wal-fencing-blog-code-and-keyword-flakes`](#shared-wal-fencing-blog-code-and-keyword-flakes) | `structural-wal-blog-and-arbitrary-guards` | [Eliminate shared-WAL read-only epoch fencing, blog code-snippet drift, and reserved-keyword property-test flakes](#shared-wal-fencing-blog-code-and-keyword-flakes) |
+| 2026-12-04 | [`closed-loop-external-cli-rpc-contracts`](#closed-loop-external-cli-rpc-contracts) | `verified-contract-registry-plus-ast-policy-plus-live-verifier` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
+| 2026-12-04 | [`eliminate-cli-version-duplication-and-release-tag-split-brain`](#eliminate-cli-version-duplication-and-release-tag-split-brain) | `single-source-cli-version-and-npm-gated-release-tag-machine` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
+| 2026-12-04 | [`unify-spec-dsl-fn-block-body-compiler`](#unify-spec-dsl-fn-block-body-compiler) | `unified-fn-block-body-emission-across-stage0-and-stage1` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
+| 2026-12-04 | [`worker-full-lion-procedure-design`](#worker-full-lion-procedure-design) | `full-lion-procedure-worker-harness` | [Full Lion Procedure, live blog publishing, and telemetry in bun run worker](#worker-full-lion-procedure) |
 | 2026-12-04 | [`db-first-v3-spec-outline-in-project-prime`](#db-first-v3-spec-outline-in-project-prime) | `spec-outline-in-project-prime-fast-and-db-first-v3` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
 | 2026-12-04 | [`proc-eval-from-db-live-telemetry-and-gepa`](#proc-eval-from-db-live-telemetry-and-gepa) | `proc-eval-from-db-shared-wal-ingestion` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
 | 2026-12-04 | [`worker-live-telemetry-observations-and-watch-daemon`](#worker-live-telemetry-observations-and-watch-daemon) | `closed-loop-worker-telemetry-staleness-and-watch-daemon` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
@@ -12120,6 +12132,42 @@ Recorded 2026-12-04 in `history/notes/tooling-papercuts-and-affected-check.json`
 - Holds when Lion is run: rule `affected-check-changed-scoping-rule` holds. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
 - Holds when Lion is run: `affected-check-changed-scoping` is `supported`. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
 
+<a id="object-store-hardening-design"></a>
+
+## object-store-hardening-design
+
+Now: `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache`.
+
+- 2026-12-04 `object-store-hardening-design`: `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache` over `unconditional-wal-412-fence`, `unprobed-s3-cas-assumption`, `full-object-only-reads-without-single-flight`: "ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing, S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas), ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat), and DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching." (`object-store-hardening.json`)
+
+<a id="object-store-hardening"></a>
+
+### ObjectStore WAL write-ID retry disambiguation, S3 CAS startup probe, byte-range reads, and single-flight disk caching
+
+Recorded 2026-12-04 in `history/notes/object-store-hardening.json`.
+
+**Context.** The endgame-knowledge-stack research run (probes/endgame/run.mjs at commit dac52884) proved that ObjectStoreJournalStore.append() spuriously fenced healthy writers on ambiguous WAL 412 retries, S3ObjectStore lacked a startup If-None-Match: * capability probe and HTTP Range/HEAD support, and DiskCachedObjectStore lacked single-flight miss coalescing.
+
+**Decision.** ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing, S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas), ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat), and DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching.
+
+**Consequences.** Eliminates spurious writer fencing on ambiguous WAL retries (and rolls back dirty JournaledDatabase in-memory state when store.append/appendBatch fails), catches S3 gateways that ignore If-None-Match: * before corrupting manifests, enables suffix/slice byte-range reads across Memory/FS/SQL/S3/DiskCached object stores, adds HTTP HEAD stat on S3ObjectStore, eliminates duplicate backing GETs on concurrent DiskCachedObjectStore misses, and extracts SqlObjectStore and DiskCacheIndex into verified Lion specs so packages/cli/src/storage.ts stays under the 1000-line ceiling.
+
+**Alternatives considered.**
+
+- Leave ObjectStoreJournalStore.appendBatch fencing unconditionally on any WAL ConflictError. Spuriously fences healthy writers after transient network timeouts where the WAL PUT actually succeeded before the ACK was dropped.
+- Assume every S3-compatible endpoint honors If-None-Match: * without probing. Allows silent split-brain manifest and WAL clobbering against non-conforming S3 gateways.
+- Download entire objects for footer/header lookups and allow concurrent disk-cache miss stampedes. Wastes S3 bandwidth and triggers duplicate cold GETs under concurrent reader load.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `object-store-hardening-design`: `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache`. "ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing, S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas), ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat), and DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching."
+- Holds when Lion is run: rule `wal-write-id-retry-disambiguation` holds. "ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing"
+- Holds when Lion is run: `wal-retry-disambiguation` is `supported`. "ObjectStoreJournalStore stamps a writer-instance-scoped content writeId on WAL records to disambiguate ambiguous 412 retries from true rival-writer fencing"
+- Holds when Lion is run: rule `s3-cas-startup-probe-rule` holds. "S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas)"
+- Holds when Lion is run: `s3-cas-startup-probe` is `supported`. "S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas)"
+- Holds when Lion is run: `object-store-byte-range` is `supported`. "ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat)"
+- Holds when Lion is run: `disk-cache-single-flight` is `supported`. "DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching."
+
 <a id="agents-md-single-source-replication"></a>
 
 ## agents-md-single-source-replication
@@ -12327,6 +12375,44 @@ Recorded 2026-12-04 in `history/notes/jaz-harness-stage1.json`.
 - Holds when Lion is run: `jaz-guarded-inloop-self-improvement` is `supported`. "guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping"
 - Holds when Lion is run: rule `agent-guarded-meta-optimize-heldout-gate` holds. "guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping"
 
+<a id="citation-grounding-ingest-design"></a>
+
+## citation-grounding-ingest-design
+
+Now: `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit`.
+
+- 2026-12-04 `citation-grounding-ingest-design`: `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit` over `model-copied-quotes-and-untyped-slotless-core-facts`, `averaged-fact-quality-scoring`, `silent-unscored-grounding-pass`: "Unstructured prose citation extraction lives in outer packages (@lionlang/cli and @lionlang/agent) with zero @lionlang/core additions: ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors with optional situateChunk contextualization and zero-text fetchText hash hydration, commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo, mcp.ts exposes lion_facts_since_written delta and invalidation reporting, and @lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks." (`citation-grounding-ingest.json`)
+
+<a id="citation-grounding-ingest"></a>
+
+### Code-attached prose citation ingest, multi-witness withdrawal, retract undo, sentence grounding audit, and MCP facts_since_written delta
+
+Recorded 2026-12-04 in `history/notes/citation-grounding-ingest.json`.
+
+**Context.** The endgame-knowledge-stack research run ranked code-attached-citation-extraction (tied global rank 1) and grounded-claim-entailment-and-invalidation (rank 12) as Stage-1 outer-package adoptions with strict zero-core-bloat and typed-Datalog composability gates.
+
+**Decision.** Unstructured prose citation extraction lives in outer packages (@lionlang/cli and @lionlang/agent) with zero @lionlang/core additions: ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors with optional situateChunk contextualization and zero-text fetchText hash hydration, commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo, mcp.ts exposes lion_facts_since_written delta and invalidation reporting, and @lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks.
+
+**Consequences.** Delivers lossless-backed prose citation extraction, contextual chunk situating, hash-verified zero-text hydration, multi-witness document withdrawal, order-independent transactional retract undo, MCP facts_since_written invalidation deltas, and opt-in agent sentence grounding audits across verified specs and outer packages with zero @lionlang/core complexity growth.
+
+**Alternatives considered.**
+
+- Allow LLMs to emit raw quote text and untyped slotless prose facts directly into @lionlang/core. Breaks quote verifiability, bloats @lionlang/core with probabilistic extraction concerns, and breaks Datalog joins, schemas, and formal proofs.
+- Average System-One quality scores across axes instead of conjunctive DecisionFloors. Allows ungrounded or poorly attributed claims to slip past the threshold whenever other axes score high.
+- Silently pass sentences as grounded when no entailment model is configured or when spend caps are reached. Hides unverified claims from readers instead of emitting explicit [^unsupported] and [^unscored-*] provenance tags.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `citation-grounding-ingest-design`: `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit`. "Unstructured prose citation extraction lives in outer packages (@lionlang/cli and @lionlang/agent) with zero @lionlang/core additions: ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors with optional situateChunk contextualization and zero-text fetchText hash hydration, commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo, mcp.ts exposes lion_facts_since_written delta and invalidation reporting, and @lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks."
+- Holds when Lion is run: rule `code-attached-citation-and-non-averaged-floors` holds. "ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors"
+- Holds when Lion is run: `code-attached-prose-citation-extract` is `supported`. "ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors"
+- Holds when Lion is run: `situated-hash-hydration` is `supported`. "with optional situateChunk contextualization and zero-text fetchText hash hydration"
+- Holds when Lion is run: rule `multi-witness-liveness-and-order-independent-retract-undo` holds. "commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo"
+- Holds when Lion is run: `multi-witness-atomic-ingest-and-undo` is `supported`. "commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo"
+- Holds when Lion is run: `mcp-facts-since-written-delta` is `supported`. "mcp.ts exposes lion_facts_since_written delta and invalidation reporting"
+- Holds when Lion is run: rule `zero-cost-proof-first-sentence-grounding-audit` holds. "@lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks."
+- Holds when Lion is run: `agent-sentence-entailment-grounding` is `supported`. "@lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks."
+
 <a id="unify-spec-compiler-and-probe-closures"></a>
 
 ## unify-spec-compiler-and-probe-closures
@@ -12477,6 +12563,35 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage1.json`.
 - Holds when Lion is run: rule `ssrf-safe-fetcher-and-quarantined-reader-rule` holds. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
 - Holds when Lion is run: `ssrf-safe-fetcher-and-quarantined-reader` is `supported`. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
 
+<a id="unify-statement-position-begin-and-eliminate-loop-iifes"></a>
+
+## unify-statement-position-begin-and-eliminate-loop-iifes
+
+Now: `compile-statement-begin-as-statements-in-stage0-and-stage1`.
+
+- 2026-12-04 `unify-statement-position-begin-and-eliminate-loop-iifes`: `compile-statement-begin-as-statements-in-stage0-and-stage1` over `ban-nested-begin-while-emitting-per-iteration-loop-iifes`: "unify statement-position ["begin", ...] across both Stage-0 (extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) so loops and blocks compile begin directly as statements with zero per-iteration IIFEs (while keeping expression-position begin IIFE control-flow rejection)" (`structural-agent-friction-elimination.json`)
+
+<a id="structural-agent-friction-elimination"></a>
+
+### Eliminate four structural agent-friction classes: unified statement-position begin + whole-class spec grammar diagnostics, strict history probe validation + area hints, outer-host pure-core spec extraction + policy budget telemetry, and verified float-safe portYPosition
+
+Recorded 2026-12-04 in `history/notes/structural-agent-friction-elimination.json`.
+
+**Context.** Wave 1 and Wave 2 exposed four recurring structural friction classes that slowed agent and human workflows across the monorepo: (1) Stage-0 (packages/metrics/src/extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) omitted "begin" from emitStmt, silently compiling statement-position ["begin", ...] inside loops as per-iteration IIFE closures (emitting 13+ wasted closures inside packages/core/src/logic/fts.ts hot loops alone) while spec-grammar-rules lacked whole-class guards for global/* prefixes, unknown hyphenated call heads (impossible as JS identifiers), and unquoted string-array constant literals, and extract.ts lacked a live --forms grammar command; (2) packages/history/src/probes.ts silently discarded non-array probe JSON files instead of throwing an actionable schema error, and packages/history/src/plan.ts gave no workspace-package alias hints (such as agent -> ai) on invalid Area names; (3) packages/cli/src/mcp.ts (99.5% of legacy ceiling), packages/agent/src/runtime.ts (99.6% of package host LOC ceiling), and packages/metrics/src/extract-ts-core.ts (99.6% of legacy ceiling) scraped ceilings because large pure zero-I/O functional cores remained inline and bun run policy offered no --budget headroom view; (4) portYPosition in specs/ui/circuit-layout-kernel.lion.json lacked pad clamping, exact endpoint handling, and a kernel theorem, causing 103 float64 out-of-bounds failures (overshooting y + h by 1-2 ULPs on pad=0, total=8) that caused intermittent pre-commit flakes in packages/ui/src/tests/circuit-diagram.test.ts.
+
+**Decision.** Solve all four friction classes structurally rather than with point fixes: (1) unify statement-position ["begin", ...] across both Stage-0 (extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) so loops and blocks compile begin directly as statements with zero per-iteration IIFEs (while keeping expression-position begin IIFE control-flow rejection), extend specs/metrics/spec-grammar-rules.lion.json with dynamic global/*, hyphenated non-identifier head, ts/* alias, and unquoted constant-array diagnostics, and add --forms and --scaffold-module to packages/metrics/extract.ts; (2) make packages/history/src/probes.ts validate every probe file's top-level array shape and entry fields loudly and add canonical package-to-Area alias hints in packages/history/src/plan.ts; (3) extract the pure functional cores from packages/cli/src/mcp.ts (into specs/cli/mcp-protocol.lion.json) and packages/agent/src/runtime.ts (into specs/agent/runtime-helpers.lion.json), free headroom in packages/metrics/src/extract-ts-core.ts, and add validated --budget headroom reporting to packages/metrics/policy.ts; (4) fix and formally prove portYPosition bounds inside specs/ui/circuit-layout-kernel.lion.json with exact endpoint and pad clamping plus regression property tests.
+
+**Consequences.** Loop bodies in @lionlang/core and outer specs emit zero wasted IIFEs and allow return/break/continue uniformly in statement-position begin; whole classes of spec authoring mistakes fail fast with exact canonical fixes and --forms provides single-source-of-truth grammar lookup; malformed history probe files never silently vanish; @lionlang/agent and @lionlang/cli gain >1,000 lines of verified spec extraction and durable host LOC headroom monitored by bun run policy --budget; and portYPosition is mathematically guaranteed inside [y, y + h] with a kernel proof and zero IEEE-754 flakes.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-statement-position-begin-and-eliminate-loop-iifes`: `compile-statement-begin-as-statements-in-stage0-and-stage1`. "unify statement-position ["begin", ...] across both Stage-0 (extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) so loops and blocks compile begin directly as statements with zero per-iteration IIFEs (while keeping expression-position begin IIFE control-flow rejection)"
+- Holds when Lion is run: rule `spec-begin-stmt-unification` holds. "unify statement-position ["begin", ...] across both Stage-0 (extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) so loops and blocks compile begin directly as statements with zero per-iteration IIFEs (while keeping expression-position begin IIFE control-flow rejection)"
+- Holds when Lion is run: rule `spec-whole-class-grammar-and-forms-cli` holds. "extend specs/metrics/spec-grammar-rules.lion.json with dynamic global/*, hyphenated non-identifier head, ts/* alias, and unquoted constant-array diagnostics, and add --forms and --scaffold-module to packages/metrics/extract.ts"
+- Holds when Lion is run: rule `history-strict-probe-validation-and-area-hints` holds. "make packages/history/src/probes.ts validate every probe file's top-level array shape and entry fields loudly and add canonical package-to-Area alias hints in packages/history/src/plan.ts"
+- Holds when Lion is run: rule `outer-host-pure-extraction-and-policy-budget` holds. "extract the pure functional cores from packages/cli/src/mcp.ts (into specs/cli/mcp-protocol.lion.json) and packages/agent/src/runtime.ts (into specs/agent/runtime-helpers.lion.json), free headroom in packages/metrics/src/extract-ts-core.ts, and add validated --budget headroom reporting to packages/metrics/policy.ts"
+- Holds when Lion is run: rule `circuit-port-y-verified-float-bounds` holds. "fix and formally prove portYPosition bounds inside specs/ui/circuit-layout-kernel.lion.json with exact endpoint and pad clamping plus regression property tests"
+
 <a id="structural-root-causes-architecture"></a>
 
 ## structural-root-causes-architecture
@@ -12590,6 +12705,34 @@ Recorded 2026-12-04 in `history/notes/jaz-harness-stage2.json`.
 - Holds when Lion is run: `jaz-stage2-meta-optimize-hardening` is `supported`. "hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance"
 - Holds when Lion is run: rule `agent-meta-optimize-static-and-multiround-guards` holds. "hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance"
 
+<a id="wave3-endgame-outer-package-adoptions"></a>
+
+## wave3-endgame-outer-package-adoptions
+
+Now: `verified-spec-kernels-in-typesafe-ai-agent-and-metrics`.
+
+- 2026-12-04 `wave3-endgame-outer-package-adoptions`: `verified-spec-kernels-in-typesafe-ai-agent-and-metrics` over `core-language-bloat-or-handwritten-outer-pure-code`: "Implement all three Wave 3 pillars with zero @lionlang/core changes using verified Lion kernels and spec-extracted modules" (`endgame-wave3-shadow-governance-eval.json`)
+
+<a id="endgame-wave3-shadow-governance-eval"></a>
+
+### Wave 3 Endgame adoptions: Understudy shadow-graduation proxy in @lionlang/typesafe-ai, per-workload daily USD caps and human-gated proposal queue in @lionlang/agent, and SalesWorlds contradiction benchmark in @lionlang/metrics
+
+Recorded 2026-12-04 in `history/notes/endgame-wave3-shadow-governance-eval.json`.
+
+**Context.** From the endgame-knowledge-stack research run, three outer-package Stage-1 adoptions remain after Wave 1 (object-store hardening) and Wave 2 (code-attached citation ingest, MCP facts_since_written, and sentence grounding audit): (1) Understudy-style System-One shadow distillation proxy in @lionlang/typesafe-ai (global_rank 1) with Wilson lower-bound graduation, calibrated abstention, 20-audit drift demotion (default 25% audit rate bounding exposure to [10, 40] per eg-ob-understudy-audit-exposure), and crash-safe outage snapshot fallback; (2) per-workload daily USD spend caps across extraction, compilation, and evaluation plus a human-gated curation proposal queue (defaulting authority to false and never re-proposing rejected items until newer evidence arrives) in @lionlang/agent (global_rank 10); and (3) a deterministic SalesWorlds-style contradictory-CRM and trap-claim citation benchmark harness in @lionlang/metrics (global_rank 21). All three belong strictly outside @lionlang/core and should be spec-extracted with verified kernels.
+
+**Decision.** Implement all three Wave 3 pillars with zero @lionlang/core changes using verified Lion kernels and spec-extracted modules: (1) author specs/typesafe-ai/shadow-kernel.lion.json and specs/typesafe-ai/shadow-proxy.lion.json wired into packages/typesafe-ai/src/index.ts with wilson, graduate, abstain, driftAudit, and snapshotFallback; (2) author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue; (3) author specs/metrics/salesworlds-kernel.lion.json and specs/metrics/salesworlds.lion.json generating packages/metrics/src/salesworlds.ts to benchmark revised-corpus contradiction resolution and trap-claim resistance with kernel-verified why proofs.
+
+**Consequences.** All three outer-package Wave 3 capabilities flip to "Lion does this already" in the live endgame-knowledge-stack research model (leaving only the object-store ANN vector adapter as the final Stage-1 candidate), @lionlang/core remains untouched, every pure decision boundary is backed by kernel-checked proof/valid? theorems, and property-based tests plus mutations verify shadow graduation, budget caps, proposal rejection preservation, and contradiction benchmark scoring.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wave3-endgame-outer-package-adoptions`: `verified-spec-kernels-in-typesafe-ai-agent-and-metrics`. "Implement all three Wave 3 pillars with zero @lionlang/core changes using verified Lion kernels and spec-extracted modules"
+- Holds when Lion is run: rule `typesafe-ai-understudy-shadow-proxy` holds. "author specs/typesafe-ai/shadow-kernel.lion.json and specs/typesafe-ai/shadow-proxy.lion.json wired into packages/typesafe-ai/src/index.ts with wilson, graduate, abstain, driftAudit, and snapshotFallback"
+- Holds when Lion is run: rule `agent-per-workload-usd-caps` holds. "author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue"
+- Holds when Lion is run: rule `agent-human-gated-proposal-queue` holds. "author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue"
+- Holds when Lion is run: rule `metrics-salesworlds-contradiction-harness` holds. "author specs/metrics/salesworlds-kernel.lion.json and specs/metrics/salesworlds.lion.json generating packages/metrics/src/salesworlds.ts to benchmark revised-corpus contradiction resolution and trap-claim resistance with kernel-verified why proofs"
+
 <a id="agy-default-runner-and-parallel-worker-pool"></a>
 
 ## agy-default-runner-and-parallel-worker-pool
@@ -12632,6 +12775,34 @@ Recorded 2026-12-04 in `history/notes/shared-wal-agy-worker-pool-and-empirical-p
 Now: `shared-wal-default-with-ephemeral-opt-out`.
 
 - 2026-12-04 `shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`: "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`" (`shared-wal-agy-worker-pool-and-empirical-proc-eval.json`)
+
+<a id="wave4-object-store-ann-vector-adapter"></a>
+
+## wave4-object-store-ann-vector-adapter
+
+Now: `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25`.
+
+- 2026-12-04 `wave4-object-store-ann-vector-adapter`: `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25` over `embedding-approximate-ann-inside-lionlang-core`: "Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs" (`endgame-wave4-object-store-ann.json`)
+
+<a id="endgame-wave4-object-store-ann"></a>
+
+### Wave 4 Endgame adoption: Object-store-native SPANN/IVF+RaBitQ ANN vector cluster directory, paged slab directory, and persistent hybrid BM25 RRF search adapter in @lionlang/cli
+
+Recorded 2026-12-04 in `history/notes/endgame-wave4-object-store-ann.json`.
+
+**Context.** From the endgame-knowledge-stack research run, one final Stage-1 gated adoption remains after Waves 1-3: object-store-ann-vector-index (global_rank 5). Lion's SearchIndex in @lionlang/core already ships BM25 + block-max WAND + fuzzy + fuseRrfLists, but reconstructs in memory on every searchRelation call and has zero vector embeddings or ANN search. Our research mitigation (eg-ann-approximate-non-exact-and-core-bloat) requires keeping approximate floating-point ANN vector indexing and RaBitQ clustering strictly outside @lionlang/core, fusing candidates only via opt-in RRF outside proof/prove and proof/valid?, and honoring db/filter and excise() tombstones on every read.
+
+**Decision.** Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs: (1) specs/cli/vector-ann-kernel.lion.json (verified-kernel with 6 universal proof/valid? theorems governing nprobe clamping, top-k clamping, rerank budget bounds, error-bounded pruning, paged slab directory gating, and the <= 4 cold-wave budget); (2) specs/cli/vector-ann-codec.lion.json and specs/cli/vector-ann.lion.json (compiled-modules implementing deterministic FWHT orthogonal rotation + RaBitQ 1-bit binary quantization with error-bounded reranking, IVF/SPANN spatial clustering into contiguous binary slabs read via ObjectStore.getRange, two-level paged slab directory guaranteeing <= 4 cold object-store waves, persistent BM25 lexical segments fused via opt-in fuseRrfLists, and strict db/filter + excise() tombstone enforcement on every read and recluster compaction); (3) export ./vector-ann and ./vector-ann-kernel from @lionlang/cli and update the two endgame-knowledge-stack live capability probes to reflect the outside-core placement gate.
+
+**Consequences.** The final Stage-1 candidate (object-store-ann-vector-index) flips to "Lion does this already" in the live endgame-knowledge-stack research model (reducing Stage-1 gated adoptions to 0 / 0), @lionlang/core remains untouched with zero complexity or proof-kernel impact, cold ANN queries execute within the proved <= 4 object-store wave budget via byte-range reads, persistent BM25+vector hybrid RRF avoids per-query SearchIndex rebuilds, and excised/tombstoned documents are never surfaced.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wave4-object-store-ann-vector-adapter`: `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25`. "Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs"
+- Holds when Lion is run: rule `cli-vector-ann-verified-kernel` holds. "specs/cli/vector-ann-kernel.lion.json (verified-kernel with 6 universal proof/valid? theorems governing nprobe clamping, top-k clamping, rerank budget bounds, error-bounded pruning, paged slab directory gating, and the <= 4 cold-wave budget)"
+- Holds when Lion is run: rule `cli-object-store-spann-rabitq-paged-slabs` holds. "deterministic FWHT orthogonal rotation + RaBitQ 1-bit binary quantization with error-bounded reranking, IVF/SPANN spatial clustering into contiguous binary slabs read via ObjectStore.getRange, two-level paged slab directory guaranteeing <= 4 cold object-store waves"
+- Holds when Lion is run: rule `cli-persistent-hybrid-rrf-and-tombstones` holds. "persistent BM25 lexical segments fused via opt-in fuseRrfLists, and strict db/filter + excise() tombstone enforcement on every read and recluster compaction"
+- Holds when Lion is run: rule `cli-vector-ann-public-exports` holds. "export ./vector-ann and ./vector-ann-kernel from @lionlang/cli and update the two endgame-knowledge-stack live capability probes to reflect the outside-core placement gate"
 
 <a id="nonstop-research-stage3"></a>
 
@@ -13187,6 +13358,188 @@ Recorded 2026-12-04 in `history/notes/live-site-blog-publishing.json`.
 - Holds when Lion is run: `agents-md-live-blog-workflow` is `supported`. "AGENTS.md, CLAUDE.md, and guidelines/documentation.md instruct agents to publish feature announcements under docs-model/blog/<slug>.json via bun run docs and share the live https://lionlang.dev/blog/<slug>.html URL instead of pasting marketing copy in chat while keeping AGENTS.md and CLAUDE.md under 200 lines"
 - Holds when Lion is run: `jaz-session-blog-post-published` is `supported`. "the JAZ harness-as-a-language session announcement is published at docs/blog/harness-as-a-language-without-fighting-python.html and indexed on docs/blog.html with verified Claude Haiku and Sonnet numbers and Twitter/X link-card metadata"
 - Holds when Lion is run: rule `live-site-blog-publishing-invariant` holds. "publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat"
+
+<a id="agent-friction-root-classes-v2-design"></a>
+
+## agent-friction-root-classes-v2-design
+
+Now: `four-pillar-root-friction-elimination`.
+
+- 2026-12-04 `agent-friction-root-classes-v2-design`: `four-pillar-root-friction-elimination` over `manual-per-symptom-workarounds`: "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification" (`agent-friction-root-classes-v2.json`)
+
+<a id="agent-friction-root-classes-v2"></a>
+
+### Eliminate four root agent-friction classes: WAL schema evolution, generated-artifact single source, amend-aware hooks, and content-addressed dist freshness
+
+Recorded 2026-12-04 in `history/notes/agent-friction-root-classes-v2.json`.
+
+**Context.** Four recurring structural friction classes surfaced across concurrent worktrees: (1) adding a new modular policy invariant bricked existing shared SQLite WAL Project DBs during bun run project:prime because refreshRepoBrain skipped buildSchemaForms once hist/decision existed; (2) adding any new generated docs/ page required manual edits across five files (policy/generated-artifacts.json, generated-paths, biome.jsonc, .gitattributes, .husky/pre-commit); (3) .husky/commit-msg diffed only index vs HEAD and broke on git commit --amend for feat commits; and (4) Turbo cache restoration after git rebase preserved old archive mtimes on dist/ causing infinite false Built dist/ is stale failures across packages like @lionlang/agent.
+
+**Decision.** We will eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification.
+
+**Consequences.** refreshRepoBrain detects schema digest changes and undeclared atom relations on persisted SQLite WAL Project DBs and idempotently re-applies buildSchemaForms while preserving live work/* and session_* commits. policy/generated-artifacts.json is the single source of truth that drives specs/metrics/generated-paths.lion.json, syncGeneratedArtifactsManifest (.gitattributes, biome.jsonc, .husky/pre-commit), bun run regen, and the standalone modular policy/invariants/generated-artifacts-sync.json invariant. specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits. dist-freshness computes SHA-256 content hashes over non-test src/ and package.json into dist/.lion-src-hash across all dist-built packages so Turbo cache hits and git rebases with preserved archive mtimes never falsely fail Built dist/ is stale while real byte edits are caught even when mtimes are forged.
+
+**Alternatives considered.**
+
+- Delete stale local SQLite WAL databases manually, hand-edit 5 generated-artifact configs per new doc page, avoid git commit --amend on feat commits, and pass --force to turbo build after rebases. Point workarounds guarantee every agent and worktree repeatedly hits the same four structural failure classes whenever new modular policy invariants, generated docs, amended feat commits, or Turbo-cached rebases occur.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-friction-root-classes-v2-design`: `four-pillar-root-friction-elimination`. "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification"
+- Holds when Lion is run: `project-db-live-schema-evolution` is `supported`. "refreshRepoBrain detects schema digest changes and undeclared atom relations on persisted SQLite WAL Project DBs and idempotently re-applies buildSchemaForms while preserving live work/* and session_* commits"
+- Holds when Lion is run: `generated-artifacts-single-source-sync` is `supported`. "policy/generated-artifacts.json is the single source of truth that drives specs/metrics/generated-paths.lion.json, syncGeneratedArtifactsManifest (.gitattributes, biome.jsonc, .husky/pre-commit), bun run regen, and the standalone modular policy/invariants/generated-artifacts-sync.json invariant"
+- Holds when Lion is run: `git-hooks-amend-aware-changeset` is `supported`. "specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits"
+- Holds when Lion is run: `dist-freshness-content-hash-turbo-safe` is `supported`. "dist-freshness computes SHA-256 content hashes over non-test src/ and package.json into dist/.lion-src-hash across all dist-built packages so Turbo cache hits and git rebases with preserved archive mtimes never falsely fail Built dist/ is stale while real byte edits are caught even when mtimes are forged"
+- Holds when Lion is run: rule `agent-friction-root-classes-v2-invariant` holds. "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification"
+
+<a id="quality-stage8-friction-and-sub30-extraction"></a>
+
+## quality-stage8-friction-and-sub30-extraction
+
+Now: `root-friction-fixes-and-sub30-wave2`.
+
+- 2026-12-04 `quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2` over `delete-project-db-on-schema-growth`, `manual-spec-lift-patching`: "Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics" (`quality-stage8-friction-and-sub30-extraction.json`)
+
+<a id="quality-stage8-friction-and-sub30-extraction"></a>
+
+### Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface
+
+Recorded 2026-12-04 in `history/notes/quality-stage8-friction-and-sub30-extraction.json`.
+
+**Context.** Stage 7 landed at 86.99% Unified Pareto Health and 31.25% unextracted-surface-rate, exposing two structural friction classes: (1) refreshRepoBrain in packages/metrics/src/mcp-repo.ts skipped buildSchemaForms whenever hist/decision already existed, crashing bun run project:prime whenever any new policy/invariants/*.json relation (such as bundled_asset_url or quality_unextracted_surface_bps) was added; and (2) specs/metrics/spec-lift.lion.json emitted raw nodes for import.meta and yield*, lowered Effect.gen(function* () {...}) as a non-generator lambda, dropped generic typeParams, and omitted afterFunctions on constants referencing local functions.
+
+**Decision.** Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics: (1) self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime; (2) upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests; (3) extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json; and (4) tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800).
+
+**Consequences.** bun run project:prime self-heals on stale WAL project DBs whenever new policy/invariants/*.json relations land; spec-lift lifts Effect.gen, yield*, import.meta, typeParams, and afterFunctions without raw fallbacks; @lionlang/metrics drops to 57 handwritten host files (127 generated specs, 23,384 host LOC); handwritten TS AST clones drop from 7 to 6; and repo-wide unextracted-surface-rate drops to 28.57% and is permanently ratcheted <= 29.00%.
+
+**Alternatives considered.**
+
+- Delete and recreate .lion/project-db.sqlite whenever a new policy invariant relation is added. Destroys live agent session_* and work/* commits; refreshRepoBrain should self-heal missing schema relations additively instead.
+- Manually patch raw/import.meta/Effect.gen/typeParams/afterFunctions on every lifted spec. Repeats the same boilerplate friction on every extraction wave instead of fixing spec-lift.lion.json at the root.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2`. "Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics"
+- Holds when Lion is run: rule `stage8-mcp-repo-schema-self-heal-live` holds. "self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime"
+- Holds when Lion is run: `stage8-mcp-repo-schema-self-heal` is `enforced`. "self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime"
+- Holds when Lion is run: `stage8-spec-lift-upgrades` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests"
+- Holds when Lion is run: `stage8-metrics-wave2-extracted` is `enforced`. "extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json"
+- Holds when Lion is run: `stage8-sub30-ratchets-locked` is `enforced`. "tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800)"
+
+<a id="shared-wal-fencing-blog-code-and-keyword-flakes"></a>
+
+## shared-wal-fencing-blog-code-and-keyword-flakes
+
+Now: `structural-wal-blog-and-arbitrary-guards`.
+
+- 2026-12-04 `shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards` over `disable-core-writer-fencing`, `manual-blog-snippet-review`: "Eliminate all three failure classes structurally" (`shared-wal-fencing-blog-code-and-keyword-flakes.json`)
+
+<a id="shared-wal-fencing-blog-code-and-keyword-flakes"></a>
+
+### Eliminate shared-WAL read-only epoch fencing, blog code-snippet drift, and reserved-keyword property-test flakes
+
+Recorded 2026-12-04 in `history/notes/shared-wal-fencing-blog-code-and-keyword-flakes.json`.
+
+**Context.** Three recurring failure classes surfaced during live multi-worktree work and publication: (1) read-only shared SQLite WAL commands (`bun run queue status`, `queue watch`, `merge-queue --status`) unconditionally called `openObjectStoreJournal` (claiming a new `writerEpoch` and fencing active peer worktrees) and triggered `refreshRepoBrain` `code/snapshot` commits on every git-tree change, while concurrent writable callers lacked bounded retry-on-fence recovery around open+commit; (2) blog posts under `docs-model/blog/*.json` were rendered and checked for HTML/ARIA validity without evaluating Lion JSON examples or typechecking `@lionlang/*` TypeScript snippets against live workspace exports; and (3) unguarded lowercase identifier arbitraries in property-based tests (`object-errors.test.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, `policy-test-helpers.ts`) occasionally generated JavaScript or Lion reserved words (`or`, `do`, `for`), causing intermittent random-seed flakes on `main`.
+
+**Decision.** Eliminate all three failure classes structurally: (1) add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing; (2) add a live blog code-block verification suite in `packages/site-runtime/src/tests/docs-model.test.ts` that evaluates every runnable Lion JSON code block in `@lionlang/core` and runs TypeScript `getPreEmitDiagnostics` over every `@lionlang/*` TypeScript snippet in `docs-model/blog/*.json`; and (3) filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts`.
+
+**Consequences.** Read-only queue and status commands become strictly zero-write and never fence concurrent worktrees; concurrent shared-SQLite writes survive epoch handoffs without spurious crashes; every blog post snippet is mechanically verified against live Lion evaluation and TypeScript types before commit; and random-seed reserved-keyword property flakes disappear across core and metrics test suites.
+
+**Alternatives considered.**
+
+- Disable single-writer `writerEpoch` fencing inside `@lionlang/core` `ObjectStoreJournalStore`. Weakens SlateDB-style split-brain protection in core storage instead of fixing read-only replica usage and multi-process retry at the shared-SQLite coordination layer.
+- Keep checking blog snippets manually before publishing. Leaves stale API signatures and broken runnable examples to human catch instead of enforcing them automatically across every `docs-model/blog/*.json` post.
+
+**What it asserts, checked.**
+
+- Holds when Lion is run: rule `blog-code-snippets-verified` holds. "add a live blog code-block verification suite in `packages/site-runtime/src/tests/docs-model.test.ts` that evaluates every runnable Lion JSON code block in `@lionlang/core` and runs TypeScript `getPreEmitDiagnostics` over every `@lionlang/*` TypeScript snippet in `docs-model/blog/*.json`"
+- Holds when Lion is run: rule `reserved-keyword-property-arbitraries-filtered` holds. "filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts`"
+- Stated, not checked by running Lion: decided `shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards`. "Eliminate all three failure classes structurally"
+- Holds when Lion is run: rule `shared-wal-readonly-and-fence-retry` holds. "add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing"
+
+<a id="closed-loop-external-cli-rpc-contracts"></a>
+
+## closed-loop-external-cli-rpc-contracts
+
+Now: `verified-contract-registry-plus-ast-policy-plus-live-verifier`.
+
+- 2026-12-04 `closed-loop-external-cli-rpc-contracts`: `verified-contract-registry-plus-ast-policy-plus-live-verifier` over `mocked-unit-tests-only`, `manual-smoke-checks`: "establish a three-layer closed-loop external CLI/RPC contract system with a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity" (`agent-friction-class-elimination.json`)
+
+<a id="agent-friction-class-elimination"></a>
+
+### Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution
+
+Recorded 2026-12-04 in `history/notes/agent-friction-class-elimination.json`.
+
+**Context.** Live Wave 1-4 development and multi-package release execution surfaced four recurring structural problem classes rather than isolated bugs: (1) Spec DSL statement-vs-expression asymmetry where `walkLambdaForm` allowed statement/block bodies in `lambda`/`ts/async-lambda`/`ts/fn`/`ts/gen` while `emitFnLikeBody` in `specs/lion-compiler.lion.json` and `extract-ts-core.ts` failed to compile `block`, empty `begin`/`block`, binding forms, and statement bodies in `ts/fn`/`ts/gen`; (2) external binary/CLI/RPC contract drift where mocked unit tests passed while 5 real Rex 1.0.1 CLI/RPC/Lua contract mismatches failed against the live binary; (3) release split-brain where `@lionlang/cli` duplicated hardcoded version literals across `package.json`, `index.ts`, and `mcp.ts` and manual git tagging was disconnected from live npm confirmation and `history/releases/*.json` commit identity; and (4) shared SQLite Project DB schema drift where `refreshRepoBrain` only checked `hist/decision` existence, causing `bun run project:prime` to crash with `InvalidFunctionCallError` whenever a new modular invariant in `policy/invariants/*.json` introduced a new relation.
+
+**Decision.** Eliminate all four problem classes permanently at the architectural root without touching `@lionlang/core`: (1) unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`; (2) establish a three-layer closed-loop external CLI/RPC contract system with a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity; (3) eliminate duplicated CLI version literals by deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit; and (4) upgrade `refreshRepoBrain` in `packages/metrics/src/mcp-repo.ts` to reconcile any missing declared policy/project-db relations (`collectDeclaredPolicyRelations`) into existing shared SQLite WAL stores without disturbing live `work/*` or `session_*` rows.
+
+**Consequences.** Every Spec DSL function form compiles any statement or block body cleanly and matches `validateSpecExpressions` 1:1; unverified external CLI flags or RPC method calls are mechanically blocked at `bun run policy` and verified live against the host binary; CLI version drift is structurally impossible and release tags can never drift ahead of npm publication or `history/releases/*.json` commits; and adding new modular policy invariants never breaks `bun run project:prime` on existing shared SQLite WAL databases.
+
+**Alternatives considered.**
+
+- Fix only the individual Wave 4 lambda-block bug, update hardcoded CLI version strings manually, and rely on manual Rex testing. Leaves all four structural problem classes open for future agents and contributors to hit repeatedly.
+- Implement the external CLI contract policy collector as a new handwritten TypeScript host file in packages/metrics. Violates packages/metrics `package_host_ceiling`; authoring the collector as `specs/metrics/policy-external-cli-contracts.lion.json` keeps handwritten host count unchanged.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-spec-dsl-fn-block-body-compiler`: `unified-fn-block-body-emission-across-stage0-and-stage1`. "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`"
+- Holds when Lion is run: rule `spec-dsl-all-fn-forms-compile-block-and-statement-bodies` holds. "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies"
+- Stated, not checked by running Lion: decided `closed-loop-external-cli-rpc-contracts`: `verified-contract-registry-plus-ast-policy-plus-live-verifier`. "establish a three-layer closed-loop external CLI/RPC contract system with a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity"
+- Holds when Lion is run: rule `external-cli-and-rpc-calls-require-verified-contracts` holds. "a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity"
+- Stated, not checked by running Lion: decided `eliminate-cli-version-duplication-and-release-tag-split-brain`: `single-source-cli-version-and-npm-gated-release-tag-machine`. "eliminate duplicated CLI version literals by deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit"
+- Holds when Lion is run: rule `cli-version-single-source-and-npm-gated-release-tags` holds. "deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit"
+- Holds when Lion is run: rule `project-db-reconciles-new-policy-relations-on-refresh` holds. "upgrade `refreshRepoBrain` in `packages/metrics/src/mcp-repo.ts` to reconcile any missing declared policy/project-db relations (`collectDeclaredPolicyRelations`) into existing shared SQLite WAL stores without disturbing live `work/*` or `session_*` rows"
+
+<a id="eliminate-cli-version-duplication-and-release-tag-split-brain"></a>
+
+## eliminate-cli-version-duplication-and-release-tag-split-brain
+
+Now: `single-source-cli-version-and-npm-gated-release-tag-machine`.
+
+- 2026-12-04 `eliminate-cli-version-duplication-and-release-tag-split-brain`: `single-source-cli-version-and-npm-gated-release-tag-machine` over `manual-three-file-version-bumps`, `manual-git-tag-before-npm-propagation`: "eliminate duplicated CLI version literals by deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit" (`agent-friction-class-elimination.json`)
+
+<a id="unify-spec-dsl-fn-block-body-compiler"></a>
+
+## unify-spec-dsl-fn-block-body-compiler
+
+Now: `unified-fn-block-body-emission-across-stage0-and-stage1`.
+
+- 2026-12-04 `unify-spec-dsl-fn-block-body-compiler`: `unified-fn-block-body-emission-across-stage0-and-stage1` over `reject-block-inside-lambda`, `patch-only-async-lambda-block`: "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`" (`agent-friction-class-elimination.json`)
+
+<a id="worker-full-lion-procedure-design"></a>
+
+## worker-full-lion-procedure-design
+
+Now: `full-lion-procedure-worker-harness`.
+
+- 2026-12-04 `worker-full-lion-procedure-design`: `full-lion-procedure-worker-harness` over `minimal-prompt-without-telemetry`: "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post." (`worker-full-lion-procedure.json`)
+
+<a id="worker-full-lion-procedure"></a>
+
+### Full Lion Procedure, live blog publishing, and telemetry in bun run worker
+
+Recorded 2026-12-04 in `history/notes/worker-full-lion-procedure.json`.
+
+**Context.** After live site blog publishing (docs-model/blog/*.json -> docs/blog/<slug>.html) and worktree auto-commit landed on main, bun run worker still omitted reified plans, blog publishing, friction reflections, and research-probe replay from its prompt, dropped agent finalText and bounce telemetry on successful runs, and had no deliverable verifier before --no-verify auto-commit.
+
+**Decision.** Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post.
+
+**Consequences.** Every bun run worker invocation now executes Lion's complete operating procedure (reified plans, specs, property tests, docs-model/blog posts, friction lessons, and research probe verification), persists AFI/telemetry/friction into the shared Project DB on every run, saves structured run reports under .cache/worker-runs/, and surfaces published live blog URLs.
+
+**Alternatives considered.**
+
+- Leave bun run worker with a minimal 3-line prompt, no telemetry persistence on success, and discarded finalText. Workers skip Lion Procedure deliverables (reified plans, docs-model/blog posts, friction lessons, research probe replays), drop bounce telemetry/AFI on successful runs, and lose generated blog URLs and final reflections.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-full-lion-procedure-design`: `full-lion-procedure-worker-harness`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+- Holds when Lion is run: rule `worker-full-lion-procedure-invariant` holds. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+- Holds when Lion is run: `worker-procedure-kernel-verified` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+- Holds when Lion is run: `worker-cli-full-procedure-telemetry` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+- Holds when Lion is run: `nonstop-research-moldable-blog-published` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
 
 <a id="db-first-v3-spec-outline-in-project-prime"></a>
 

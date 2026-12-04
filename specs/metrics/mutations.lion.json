@@ -3395,11 +3395,11 @@
           ],
           "find": [
             "quote",
-            "  return found.length === 0 ? [LION] : [...new Set(found)].sort();"
+            "  return found.length === 0 ? [LION] : ([...(new Set(found))]).sort();"
           ],
           "replace": [
             "quote",
-            "  return [...new Set(found)].sort();"
+            "  return ([...(new Set(found))]).sort();"
           ],
           "package": [
             "quote",
@@ -4052,7 +4052,7 @@
           ],
           "find": [
             "quote",
-            "[\n      \"number/greaterThan\",\n      [\n        \"array/length\",\n        \"?ts\"\n      ],\n      1\n    ]"
+            "[\"number/greaterThan\", [\"array/length\", \"?ts\"], 1]"
           ],
           "replace": [
             "quote",
@@ -4081,7 +4081,7 @@
           ],
           "find": [
             "quote",
-            "[\n      \"several\",\n      \"?r\",\n      \"?k\",\n      \"?s\",\n      \"?ts\"\n    ],\n    [\n      \"not\",\n      [\n        \"kept\",\n        \"?r\",\n        \"?_\"\n      ]\n    ]"
+            "[\"several\", \"?r\", \"?k\", \"?s\", \"?ts\"],\n    [\"not\", [\"kept\", \"?r\", \"?_\"]]"
           ],
           "replace": [
             "quote",
@@ -4348,7 +4348,7 @@
           ],
           "find": [
             "quote",
-            "return bare.slice(bare.lastIndexOf(\".\") + 1);"
+            "return bare.slice((bare.lastIndexOf(\".\") + 1));"
           ],
           "replace": [
             "quote",
@@ -4580,11 +4580,11 @@
           ],
           "find": [
             "quote",
-            "named.end - named.start < best.end - best.start"
+            "(named.end - named.start) < (best.end - best.start)"
           ],
           "replace": [
             "quote",
-            "named.end - named.start > best.end - best.start"
+            "(named.end - named.start) > (best.end - best.start)"
           ],
           "package": [
             "quote",
@@ -4609,11 +4609,11 @@
           ],
           "find": [
             "quote",
-            "if (COMMENT.test(lines[at - 1] ?? \"\")) {"
+            "if (COMMENT.test((lines[(at - 1)] ?? \"\"))) {"
           ],
           "replace": [
             "quote",
-            "if (COMMENT.test(lines[at - 1] ?? \"\") && false) {"
+            "if (COMMENT.test((lines[(at - 1)] ?? \"\")) && false) {"
           ],
           "package": [
             "quote",
@@ -4638,11 +4638,11 @@
           ],
           "find": [
             "quote",
-            "if (!ts.isVariableStatement(statement) || isExported(statement)) {"
+            "if (!(isVariableStatement(statement)) || isExported(statement)) {"
           ],
           "replace": [
             "quote",
-            "if (!ts.isVariableStatement(statement)) {"
+            "if (!(isVariableStatement(statement))) {"
           ],
           "package": [
             "quote",
@@ -4841,7 +4841,7 @@
           ],
           "find": [
             "quote",
-            "...(typeof error === \"string\" ? { error } : {}),"
+            "...(((typeof error) === \"string\" ? { error } : {  })), "
           ],
           "replace": [
             "quote",
@@ -21461,6 +21461,581 @@
             [
               "quote",
               "src/logic/tests/not-equal.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "object-store: WAL 412 retry ignores writeId match and spuriously fences live writer"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/object-store.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "      const ownRetry = (existing !== undefined) && (existing.writerEpoch === this._writerEpoch) && (existing.writeId === writeId);"
+          ],
+          "replace": [
+            "quote",
+            "      const ownRetry = false;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/durability-failpoints.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "object-store: WAL 412 retry accepts conflicting payload or split-brain writer without fencing"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/object-store.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "      const ownRetry = (existing !== undefined) && (existing.writerEpoch === this._writerEpoch) && (existing.writeId === writeId);"
+          ],
+          "replace": [
+            "quote",
+            "      const ownRetry = true;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/durability-failpoints.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "object-store: sliceByteRange drops suffix offset for negative start"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/object-store.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "    const from = Math.max(0, (data.byteLength + Math.trunc(start)));"
+          ],
+          "replace": [
+            "quote",
+            "    const from = 0;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/object-store.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "object-store: probeObjectStoreConditionalWrites reports supported when duplicate putIfNotExists succeeds"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/object-store.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "  return { \"mode\": \"single_writer\", \"supported\": false } as ConditionalWriteProbeResult;"
+          ],
+          "replace": [
+            "quote",
+            "  return { \"mode\": \"multi_writer\", \"supported\": true } as ConditionalWriteProbeResult;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/object-store.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "journal: persistEntries skips rolling back dirty database after failed store.append"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "logic/journal.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "    const rb = yield* Effect.exit(this.replayWithPending([]));"
+          ],
+          "replace": [
+            "quote",
+            "    const rb = Exit.void;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/durability-failpoints.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "citation-ingest: passesDecisionFloors ignores useful floor (averaging/relaxing conjunctive gate)"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/citation-ingest-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  (grounded >= minGrounded) && (attribution >= minAttribution) && (selfContained >= minSelfContained) && (atomic >= minAtomic) && (useful >= minUseful) && (distinct >= minDistinct);"
+          ],
+          "replace": [
+            "quote",
+            "  (grounded >= minGrounded) && (attribution >= minAttribution) && (selfContained >= minSelfContained) && (atomic >= minAtomic) && (distinct >= minDistinct);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/citation-ingest.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "citation-ingest: factStands ignores explicit retraction when witnesses exist"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/citation-ingest-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  !(retracted) && (witnessCount > 0);"
+          ],
+          "replace": [
+            "quote",
+            "  (witnessCount > 0);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/citation-ingest.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "citation-ingest: needsFactRefresh forces invalidated citations to wait out cooldown"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/citation-ingest-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  !(isManual) && (hasInvalidatedCitation || (hasNewEvidence && (cooldownElapsedMs >= cooldownMs)));"
+          ],
+          "replace": [
+            "quote",
+            "  !(isManual) && (hasNewEvidence && (cooldownElapsedMs >= cooldownMs));"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/citation-ingest.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-grounding: classifySentenceTag silently marks offline sentences grounded instead of unscored-no-model"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/grounding.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "    return \"unscored-no-model\";"
+          ],
+          "replace": [
+            "quote",
+            "    return \"grounded\";"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/grounding-audit.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-grounding: annotateGroundedMarkdown loses idempotence and double-tags sentences"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/grounding.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "    if (rec.sentence.includes(marker) || output.includes(annotated)) {"
+          ],
+          "replace": [
+            "quote",
+            "    if (rec.sentence.includes(marker)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/grounding-audit.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "typesafe-shadow-kernel: meetsGraduationGate ignores minSamples floor"
+          ],
+          "file": [
+            "quote",
+            "packages/typesafe-ai/src/shadow-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "typesafe-ai"
+          ],
+          "find": [
+            "quote",
+            "  (samples >= minSamples) && (wilsonPermille >= thresholdPermille);"
+          ],
+          "replace": [
+            "quote",
+            "  (samples >= minSamples) || (wilsonPermille >= thresholdPermille);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/shadow-proxy.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "typesafe-shadow-kernel: shouldDemoteOnDrift ignores audit window size"
+          ],
+          "file": [
+            "quote",
+            "packages/typesafe-ai/src/shadow-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "typesafe-ai"
+          ],
+          "find": [
+            "quote",
+            "  (auditCount >= minAudits) && (disagreements > maxDisagreements);"
+          ],
+          "replace": [
+            "quote",
+            "  disagreements > maxDisagreements;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/shadow-proxy.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-governance-kernel: workloadWithinDailyCap allows exceeding dailyCapMicroUsd"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/governance-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  (dailyCapMicroUsd > 0) && (spentMicroUsd >= 0) && (requestedMicroUsd >= 0) && ((spentMicroUsd + requestedMicroUsd) <= dailyCapMicroUsd);"
+          ],
+          "replace": [
+            "quote",
+            "  (dailyCapMicroUsd > 0) && (spentMicroUsd >= 0) && (requestedMicroUsd >= 0);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/governance.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-governance-kernel: proposalCanRequeueAfterRejection allows equal-tx stale evidence"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/governance-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  newEvidenceTx > rejectedAtTx;"
+          ],
+          "replace": [
+            "quote",
+            "  newEvidenceTx >= rejectedAtTx;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/governance.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-salesworlds-kernel: salesWorldsCasePasses ignores accepted trap claims"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/salesworlds-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "find": [
+            "quote",
+            "  (totalContradictions >= 1) && (resolvedCorrect >= totalContradictions) && (trapClaimsAccepted === 0) && (unsupportedCitations === 0);"
+          ],
+          "replace": [
+            "quote",
+            "  (totalContradictions >= 1) && (resolvedCorrect >= totalContradictions) && (unsupportedCitations === 0);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/salesworlds.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-salesworlds-kernel: salesWorldsPenaltyPermille drops trap-claim penalty weight"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/salesworlds-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "find": [
+            "quote",
+            "  return clampPermille(((traps * 250) + (unsup * 100)));"
+          ],
+          "replace": [
+            "quote",
+            "  return clampPermille((unsup * 100));"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/salesworlds.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-vector-ann-kernel: waveBudgetWithinLimit allows exceeding maxWaves"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/vector-ann-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  (waves >= 0) && (maxWaves >= 1) && (waves <= maxWaves);"
+          ],
+          "replace": [
+            "quote",
+            "  (waves >= 0) && (maxWaves >= 1);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/vector-ann.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-vector-ann-kernel: rabitqCandidateSurvivesPruning drops exact boundary tie"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/vector-ann-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  estLowerBoundMilli <= kthUpperBoundMilli;"
+          ],
+          "replace": [
+            "quote",
+            "  estLowerBoundMilli < kthUpperBoundMilli;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/vector-ann.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-vector-ann: scanProbedClusterCodes ignores live LogicDatabase excise() exclusion"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/vector-ann.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "          if (tombstones.has(docId) || ((liveDbIds !== undefined) && !(liveDbIds.has(docId)))) {"
+          ],
+          "replace": [
+            "quote",
+            "          if (tombstones.has(docId)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/vector-ann.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-vector-ann-codec: isDocExcluded ignores persisted tombstones"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/vector-ann-codec.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  if (tombstones.has(id)) {"
+          ],
+          "replace": [
+            "quote",
+            "  if (false && tombstones.has(id)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/vector-ann.test.ts"
             ]
           ]
         }

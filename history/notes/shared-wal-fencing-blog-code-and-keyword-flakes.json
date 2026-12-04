@@ -1,0 +1,80 @@
+{
+  "title": "Eliminate shared-WAL read-only epoch fencing, blog code-snippet drift, and reserved-keyword property-test flakes",
+  "context": "Three recurring failure classes surfaced during live multi-worktree work and publication: (1) read-only shared SQLite WAL commands (`bun run queue status`, `queue watch`, `merge-queue --status`) unconditionally called `openObjectStoreJournal` (claiming a new `writerEpoch` and fencing active peer worktrees) and triggered `refreshRepoBrain` `code/snapshot` commits on every git-tree change, while concurrent writable callers lacked bounded retry-on-fence recovery around open+commit; (2) blog posts under `docs-model/blog/*.json` were rendered and checked for HTML/ARIA validity without evaluating Lion JSON examples or typechecking `@lionlang/*` TypeScript snippets against live workspace exports; and (3) unguarded lowercase identifier arbitraries in property-based tests (`object-errors.test.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, `policy-test-helpers.ts`) occasionally generated JavaScript or Lion reserved words (`or`, `do`, `for`), causing intermittent random-seed flakes on `main`.",
+  "decision": "Eliminate all three failure classes structurally: (1) add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing; (2) add a live blog code-block verification suite in `packages/site-runtime/src/tests/docs-model.test.ts` that evaluates every runnable Lion JSON code block in `@lionlang/core` and runs TypeScript `getPreEmitDiagnostics` over every `@lionlang/*` TypeScript snippet in `docs-model/blog/*.json`; and (3) filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts`.",
+  "consequences": "Read-only queue and status commands become strictly zero-write and never fence concurrent worktrees; concurrent shared-SQLite writes survive epoch handoffs without spurious crashes; every blog post snippet is mechanically verified against live Lion evaluation and TypeScript types before commit; and random-seed reserved-keyword property flakes disappear across core and metrics test suites.",
+  "alternatives": [
+    {
+      "option": "Disable single-writer `writerEpoch` fencing inside `@lionlang/core` `ObjectStoreJournalStore`",
+      "rejected": "Weakens SlateDB-style split-brain protection in core storage instead of fixing read-only replica usage and multi-process retry at the shared-SQLite coordination layer."
+    },
+    {
+      "option": "Keep checking blog snippets manually before publishing",
+      "rejected": "Leaves stale API signatures and broken runnable examples to human catch instead of enforcing them automatically across every `docs-model/blog/*.json` post."
+    }
+  ],
+  "claims": [
+    {
+      "id": "shared-wal-fencing-blog-code-and-keyword-flakes-decision",
+      "quote": "Eliminate all three failure classes structurally",
+      "says": {
+        "area": "metrics",
+        "because": "Read-only replica mode plus bounded fence retry preserves strict core single-writer epoch fencing while eliminating cross-worktree status crashes, and automated blog-snippet + reserved-keyword checks prevent recurrence.",
+        "chose": "structural-wal-blog-and-arbitrary-guards",
+        "decision": "shared-wal-fencing-blog-code-and-keyword-flakes",
+        "over": [
+          "disable-core-writer-fencing",
+          "manual-blog-snippet-review"
+        ]
+      }
+    },
+    {
+      "id": "shared-wal-readonly-and-fence-retry",
+      "quote": "add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "shared-wal-readonly-and-fence-retry-verified",
+            "is": "works"
+          }
+        ],
+        "rule": "shared-wal-readonly-and-fence-retry",
+        "statement": "Read-only shared Project DB commands never claim a writer epoch or emit WAL writes, and writable shared-SQLite operations recover cleanly from transient writer-epoch fencing."
+      }
+    },
+    {
+      "id": "blog-code-snippets-verified",
+      "quote": "add a live blog code-block verification suite in `packages/site-runtime/src/tests/docs-model.test.ts` that evaluates every runnable Lion JSON code block in `@lionlang/core` and runs TypeScript `getPreEmitDiagnostics` over every `@lionlang/*` TypeScript snippet in `docs-model/blog/*.json`",
+      "says": {
+        "area": "docs",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "blog-code-snippets-verified",
+            "is": "works"
+          }
+        ],
+        "rule": "blog-code-snippets-verified",
+        "statement": "Every runnable Lion JSON and `@lionlang/*` TypeScript code snippet in `docs-model/blog/*.json` is evaluated or typechecked automatically in `docs-model.test.ts`."
+      }
+    },
+    {
+      "id": "reserved-keyword-property-arbitraries-filtered",
+      "quote": "filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts`",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "reserved-keyword-property-arbitraries-filtered",
+            "is": "works"
+          }
+        ],
+        "rule": "reserved-keyword-property-arbitraries-filtered",
+        "statement": "Property-test identifier arbitraries filter JS and Lion reserved keywords so random seeds cannot fail on `or`, `do`, or `for`."
+      }
+    }
+  ]
+}

@@ -1,0 +1,1322 @@
+{
+  "description": "Discovers generated artifact paths from policy/generated-artifacts.json and regenerates repository outputs in canonical order.",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "parsed",
+              [
+                "as",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  "raw"
+                ],
+                "{ readonly target?: unknown }"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "parsed",
+                      "target"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "string"
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "parsed",
+                      "target"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  [
+                    ".",
+                    "parsed",
+                    "target"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "_err",
+          [
+            "block",
+            [
+              "define",
+              "match",
+              [
+                ".call",
+                "SPEC_TARGET_RE",
+                "exec",
+                "raw"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "match",
+                    [
+                      "null"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "index",
+                      "match",
+                      1
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      "index",
+                      "match",
+                      1
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  [
+                    "index",
+                    "match",
+                    1
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "extractSpecTarget",
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            "new",
+            "Set<string>",
+            "STATIC_GENERATED_FILES"
+          ]
+        ],
+        [
+          ".call",
+          "out",
+          "add",
+          "SPEC_TARGETS_MANIFEST_FILE"
+        ],
+        [
+          "for-of",
+          "absPath",
+          [
+            "listSpecFilesRecursive",
+            "root"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "target",
+              [
+                "extractSpecTarget",
+                [
+                  "readFileSync",
+                  "absPath",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "target",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "out",
+                  "add",
+                  "target"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
+      ],
+      "export": true,
+      "name": "generatedPathsOf",
+      "params": [
+        [
+          "root",
+          "string"
+        ]
+      ],
+      "returns": "ReadonlySet<string>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "or",
+        [
+          ".call",
+          "generatedTargets",
+          "has",
+          "path"
+        ],
+        [
+          ".call",
+          "GENERATED_PREFIXES",
+          "some",
+          [
+            "lambda",
+            [
+              "prefix"
+            ],
+            [
+              ".call",
+              "path",
+              "startsWith",
+              "prefix"
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "isGeneratedPath",
+      "params": [
+        [
+          "path",
+          "string"
+        ],
+        [
+          "generatedTargets",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "generated",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "handwritten",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "for-of",
+          "file",
+          "conflictedFiles",
+          [
+            "block",
+            [
+              "if",
+              [
+                "isGeneratedPath",
+                "file",
+                "generatedTargets"
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "generated",
+                  "push",
+                  "file"
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "handwritten",
+                  "push",
+                  "file"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "generated": "generated",
+            "handwritten": "handwritten"
+          }
+        ]
+      ],
+      "export": true,
+      "name": "classifyConflicts",
+      "params": [
+        [
+          "conflictedFiles",
+          "readonly string[]"
+        ],
+        [
+          "generatedTargets",
+          "ReadonlySet<string>"
+        ]
+      ],
+      "returns": "{\n  readonly generated: readonly string[];\n  readonly handwritten: readonly string[];\n}",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "hashes",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "block",
+            [
+              "define",
+              "full",
+              [
+                "join",
+                "root",
+                "file"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "existsSync",
+                  "full"
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "hashes",
+                  "set",
+                  "file",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "digest",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "createHash",
+                    [
+                      "quote",
+                      "sha256"
+                    ]
+                  ],
+                  "update",
+                  [
+                    "readFileSync",
+                    "full"
+                  ]
+                ],
+                "digest",
+                [
+                  "quote",
+                  "hex"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "hashes",
+              "set",
+              "file",
+              "digest"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "hashes"
+        ]
+      ],
+      "export": true,
+      "name": "snapshotFileHashes",
+      "params": [
+        [
+          "root",
+          "string"
+        ],
+        [
+          "files",
+          "readonly string[]",
+          "HISTORY_OUTPUT_FILES"
+        ]
+      ],
+      "returns": "ReadonlyMap<string, string>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "exitCode",
+            0
+          ],
+          [
+            "block",
+            [
+              "return",
+              false
+            ]
+          ]
+        ],
+        [
+          "define",
+          "keys",
+          [
+            "new",
+            "Set",
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".call",
+                  "beforeHashes",
+                  "keys"
+                ]
+              ],
+              [
+                "spread",
+                [
+                  ".call",
+                  "afterHashes",
+                  "keys"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "key",
+          "keys",
+          [
+            "block",
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".call",
+                    "beforeHashes",
+                    "get",
+                    "key"
+                  ],
+                  [
+                    ".call",
+                    "afterHashes",
+                    "get",
+                    "key"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  true
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          false
+        ]
+      ],
+      "export": true,
+      "name": "shouldRetryHistoryWrite",
+      "params": [
+        [
+          "beforeHashes",
+          "ReadonlyMap<string, string>"
+        ],
+        [
+          "afterHashes",
+          "ReadonlyMap<string, string>"
+        ],
+        [
+          "exitCode",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "show"
+              ],
+              "spec"
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "cond",
+                [
+                  [
+                    "=",
+                    "env",
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "gitEnvForCwd",
+                    "repoRoot"
+                  ]
+                ],
+                [
+                  "else",
+                  "env"
+                ]
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "res",
+                  "status"
+                ],
+                0
+              ],
+              [
+                ".",
+                "res",
+                "stdout"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "readGitStage",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "spec",
+          "string"
+        ],
+        [
+          "env?",
+          "NodeJS.ProcessEnv"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "effectiveEnv",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "env",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "gitEnvForCwd",
+                "repoRoot"
+              ]
+            ],
+            [
+              "else",
+              "env"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "base",
+          [
+            "readGitStage",
+            "repoRoot",
+            [
+              "template",
+              [
+                "quote",
+                ":1:"
+              ],
+              "filePath"
+            ],
+            "effectiveEnv"
+          ]
+        ],
+        [
+          "define",
+          "ours",
+          [
+            "readGitStage",
+            "repoRoot",
+            [
+              "template",
+              [
+                "quote",
+                ":2:"
+              ],
+              "filePath"
+            ],
+            "effectiveEnv"
+          ]
+        ],
+        [
+          "define",
+          "theirs",
+          [
+            "readGitStage",
+            "repoRoot",
+            [
+              "template",
+              [
+                "quote",
+                ":3:"
+              ],
+              "filePath"
+            ],
+            "effectiveEnv"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "ours",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              "theirs",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "error": [
+                  "template",
+                  [
+                    "quote",
+                    "Missing :2: or :3: git stage for "
+                  ],
+                  "filePath",
+                  [
+                    "quote",
+                    "."
+                  ]
+                ],
+                "resolved": false
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "result",
+          [
+            "mergeFn",
+            "base",
+            "ours",
+            "theirs"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "result",
+              "ok"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "error": [
+                  ".",
+                  "result",
+                  "reason"
+                ],
+                "resolved": false
+              }
+            ]
+          ]
+        ],
+        [
+          "writeFileSync",
+          [
+            "join",
+            "repoRoot",
+            "filePath"
+          ],
+          [
+            ".",
+            "result",
+            "merged"
+          ],
+          [
+            "quote",
+            "utf8"
+          ]
+        ],
+        [
+          "define",
+          "staged",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "add"
+              ],
+              "filePath"
+            ],
+            {
+              "cwd": "repoRoot",
+              "env": "effectiveEnv",
+              "stdio": [
+                "quote",
+                "inherit"
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "staged",
+                  "status"
+                ],
+                0
+              ],
+              {
+                "resolved": true
+              }
+            ],
+            [
+              "else",
+              {
+                "error": [
+                  "template",
+                  [
+                    "quote",
+                    "git add "
+                  ],
+                  "filePath",
+                  [
+                    "quote",
+                    " failed."
+                  ]
+                ],
+                "resolved": false
+              }
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "resolveSemanticStageConflictInRepo",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "filePath",
+          "string"
+        ],
+        [
+          "mergeFn",
+          "(\n    baseText: string | undefined,\n    oursText: string,\n    theirsText: string\n  ) => SemanticMergeResult"
+        ],
+        [
+          "env?",
+          "NodeJS.ProcessEnv"
+        ]
+      ],
+      "returns": "{ readonly error?: string; readonly resolved: boolean }",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "resolveSemanticStageConflictInRepo",
+        "repoRoot",
+        "ledgerPath",
+        "mergeFn",
+        "env"
+      ],
+      "export": true,
+      "name": "resolveFrictionConflictInRepo",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "mergeFn",
+          "typeof mergeFrictionJson",
+          "mergeFrictionJson"
+        ],
+        [
+          "env?",
+          "NodeJS.ProcessEnv"
+        ],
+        [
+          "ledgerPath",
+          "string",
+          "FRICTION_LEDGER_PATH"
+        ]
+      ],
+      "returns": "{ readonly error?: string; readonly resolved: boolean }",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "resolveSemanticStageConflictInRepo",
+        "repoRoot",
+        "rulesPath",
+        "mergeFn",
+        "env"
+      ],
+      "export": true,
+      "name": "resolveMessageRulesConflictInRepo",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "mergeFn",
+          "typeof mergeMessageRulesJson",
+          "mergeMessageRulesJson"
+        ],
+        [
+          "env?",
+          "NodeJS.ProcessEnv"
+        ],
+        [
+          "rulesPath",
+          "string",
+          "MESSAGE_RULES_PATH"
+        ]
+      ],
+      "returns": "{ readonly error?: string; readonly resolved: boolean }",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "resolveSemanticStageConflictInRepo",
+        "repoRoot",
+        "invariantsPath",
+        "mergeFn",
+        "env"
+      ],
+      "export": true,
+      "name": "resolvePolicyInvariantsConflictInRepo",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "mergeFn",
+          "typeof mergePolicyInvariantsJson",
+          "mergePolicyInvariantsJson"
+        ],
+        [
+          "env?",
+          "NodeJS.ProcessEnv"
+        ],
+        [
+          "invariantsPath",
+          "string",
+          "POLICY_INVARIANTS_PATH"
+        ]
+      ],
+      "returns": "{ readonly error?: string; readonly resolved: boolean }",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "resolved",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "failed",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "{ readonly error: string; readonly path: string }[]"
+          ]
+        ],
+        [
+          "define",
+          "resolvedSet",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "for-of",
+          "file",
+          "conflicted",
+          [
+            "block",
+            [
+              "define",
+              "rule",
+              [
+                "findSemanticMergeRule",
+                "file"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "rule",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "effectiveMerge",
+              [
+                "cond",
+                [
+                  [
+                    "isFrictionLedgerPath",
+                    "file"
+                  ],
+                  "mergeFn"
+                ],
+                [
+                  "else",
+                  [
+                    ".",
+                    "rule",
+                    "merge"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "outcome",
+              [
+                "resolveSemanticStageConflictInRepo",
+                "repoRoot",
+                "file",
+                "effectiveMerge",
+                "env"
+              ]
+            ],
+            [
+              "if",
+              [
+                ".",
+                "outcome",
+                "resolved"
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "resolved",
+                  "push",
+                  "file"
+                ],
+                [
+                  ".call",
+                  "resolvedSet",
+                  "add",
+                  "file"
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "failed",
+                  "push",
+                  {
+                    "error": [
+                      "??",
+                      [
+                        ".",
+                        "outcome",
+                        "error"
+                      ],
+                      [
+                        "quote",
+                        "unknown error"
+                      ]
+                    ],
+                    "path": "file"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "failed": "failed",
+            "remaining": [
+              ".call",
+              "conflicted",
+              "filter",
+              [
+                "lambda",
+                [
+                  "file"
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "resolvedSet",
+                    "has",
+                    "file"
+                  ]
+                ]
+              ]
+            ],
+            "resolved": "resolved"
+          }
+        ]
+      ],
+      "export": true,
+      "name": "resolveFrictionConflictsInRepo",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "conflicted",
+          "readonly string[]"
+        ],
+        [
+          "mergeFn",
+          "typeof mergeFrictionJson",
+          "mergeFrictionJson"
+        ],
+        [
+          "env?",
+          "NodeJS.ProcessEnv"
+        ]
+      ],
+      "returns": "{\n  readonly failed: readonly { readonly error: string; readonly path: string }[];\n  readonly remaining: readonly string[];\n  readonly resolved: readonly string[];\n}",
+      "runtimeOnly": true
+    }
+  ],
+  "module": "metrics-regen",
+  "target": "packages/metrics/src/regen.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": [
+        "spawnSync"
+      ]
+    },
+    {
+      "from": "node:crypto",
+      "names": [
+        "createHash"
+      ]
+    },
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync",
+        "readFileSync",
+        "writeFileSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "join"
+      ]
+    },
+    {
+      "from": "./generated-paths.ts",
+      "names": [
+        "GENERATED_PREFIXES",
+        "HISTORY_OUTPUT_FILES",
+        "STATIC_GENERATED_FILES"
+      ]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": [
+        "gitEnvForCwd"
+      ]
+    },
+    {
+      "from": "./merge-driver.ts",
+      "names": [
+        "FRICTION_LEDGER_PATH",
+        "findSemanticMergeRule",
+        "isFrictionLedgerPath",
+        "MESSAGE_RULES_PATH",
+        "mergeFrictionJson",
+        "mergeMessageRulesJson",
+        "mergePolicyInvariantsJson",
+        "POLICY_INVARIANTS_PATH"
+      ],
+      "typeNames": [
+        "SemanticMergeResult"
+      ]
+    },
+    {
+      "from": "./spec-manifest.ts",
+      "names": [
+        "listSpecFilesRecursive",
+        "SPEC_TARGETS_MANIFEST_FILE"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "export": false,
+      "name": "SPEC_TARGET_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\"target\"\\s*:\\s*\"([^\"]+)\"",
+        ""
+      ]
+    },
+    {
+      "export": true,
+      "name": "resolveSemanticUnionConflictInRepo",
+      "runtimeOnly": true,
+      "value": "resolveSemanticStageConflictInRepo",
+      "afterFunctions": true
+    }
+  ]
+}

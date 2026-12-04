@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { Arbitrary, Schema } from "effect";
 import { measureSource } from "../code.ts";
 import {
   bootstrapPassed,
@@ -30,10 +30,19 @@ import {
   generatedPathsOf,
   shouldRetryHistoryWrite,
 } from "../regen.ts";
+import { JS_AND_LION_RESERVED_WORDS } from "./policy-test-helpers.ts";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../..");
 const REC_FN_NAME_RE = /^[a-z][a-zA-Z]{2,8}$/;
 const REC_PKG_NAME_RE = /^[a-z]{2,8}$/;
+const recFnNameArb = Arbitrary.filter(
+  Arbitrary.schema(Schema.String.check(Schema.isPattern(REC_FN_NAME_RE))),
+  (name) => !JS_AND_LION_RESERVED_WORDS.has(name)
+);
+const recPkgNameArb = Arbitrary.filter(
+  Arbitrary.schema(Schema.String.check(Schema.isPattern(REC_PKG_NAME_RE))),
+  (name) => !JS_AND_LION_RESERVED_WORDS.has(name)
+);
 const INVALID_METHOD_KIND_RE = /Invalid classMethod\.kind/;
 
 const invalidOpArb = Schema.Literals(["!==", "==", "===", "&&", "||", "!"]);
@@ -566,7 +575,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
   );
 
   it.prop(
-    "validateSpecExpressions rejects array/spread and nested begin containing return/break/continue inside loops while allowing block",
+    "validateSpecExpressions rejects array/spread and expression-position begin containing return/break/continue while allowing statement-position begin and block",
     {
       flow: Schema.Literals(["return", "break", "continue"]),
       fnName: identArb,
@@ -574,7 +583,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
     },
     ({ flow, fnName, loopKind }) => {
       const makeSpec = (body: unknown): LionModuleSpec => ({
-        description: "array/spread and nested begin guard test",
+        description: "array/spread and begin control-flow guard test",
         functions: [
           {
             body,
@@ -598,22 +607,31 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
       ).toEqual([]);
 
       const flowStmt = flow === "return" ? ["return", "x"] : [flow];
-      const badLoop =
-        loopKind === "for-of"
-          ? ["for-of", "x", "xs", ["begin", ["define", "y", "x"], flowStmt]]
-          : ["while", true, ["begin", ["define", "x", 1], flowStmt]];
-      const badErrs = validateSpecExpressions(makeSpec(["begin", badLoop]));
+      const badExprBegin = [
+        "begin",
+        ["define", "res", ["begin", ["define", "x", 1], flowStmt]],
+        ["return", "res"],
+      ];
+      const badErrs = validateSpecExpressions(makeSpec(badExprBegin));
       expect(badErrs.length).toBeGreaterThan(0);
       expect(badErrs[0]).toContain("compiles as an IIFE");
       expect(badErrs[0]).toContain(flow);
 
-      const goodLoop =
+      const goodBeginLoop =
+        loopKind === "for-of"
+          ? ["for-of", "x", "xs", ["begin", ["define", "y", "x"], flowStmt]]
+          : ["while", true, ["begin", ["define", "x", 1], flowStmt]];
+      expect(
+        validateSpecExpressions(makeSpec(["begin", goodBeginLoop]))
+      ).toEqual([]);
+
+      const goodBlockLoop =
         loopKind === "for-of"
           ? ["for-of", "x", "xs", ["block", ["define", "y", "x"], flowStmt]]
           : ["while", true, ["block", ["define", "x", 1], flowStmt]];
-      expect(validateSpecExpressions(makeSpec(["begin", goodLoop]))).toEqual(
-        []
-      );
+      expect(
+        validateSpecExpressions(makeSpec(["begin", goodBlockLoop]))
+      ).toEqual([]);
     },
     { arbitrary: { runs: 25 } }
   );
@@ -621,8 +639,8 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
   it.prop(
     "Stage-0 and Stage-1 escape */ globs in JSDoc comments and pre-bind self-recursive define lambdas identically",
     {
-      fnName: Schema.String.check(Schema.isPattern(REC_FN_NAME_RE)),
-      pkg: Schema.String.check(Schema.isPattern(REC_PKG_NAME_RE)),
+      fnName: recFnNameArb,
+      pkg: recPkgNameArb,
     },
     ({ fnName, pkg }) => {
       const glob = `packages/${pkg}/**/*.ts`;

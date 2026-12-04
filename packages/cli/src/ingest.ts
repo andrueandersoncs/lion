@@ -1,11 +1,69 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join as joinPath, relative } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
+import { sha256Hex } from "@lionlang/core/logic/envelope";
+import type { JournaledDatabase } from "@lionlang/core/logic/journal";
 import { isPlainObject as isPlainRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-
+import {
+  type AttachedQuote,
+  attachCodeQuotes as attachCodeQuotesImpl,
+  buildAtomicIngestCommitProgram,
+  buildDocumentRecord,
+  buildStagedFactRecord,
+  buildWithdrawDocumentCommitProgram,
+  type CitedFactRecord,
+  chunkPassages as chunkPassagesImpl,
+  collectReconciledFactUpdates,
+  DEFAULT_DECISION_FLOORS as DEFAULT_DECISION_FLOORS_IMPL,
+  type DecisionFloorEvaluation,
+  type DecisionFloors,
+  type DecisionScores,
+  type ExtractedCandidate,
+  type ExtractFactsResult,
+  evaluateDecisionFloors as evaluateDecisionFloorsImpl,
+  formatNumberedPassages as formatNumberedPassagesImpl,
+  type HydratedQuoteResult,
+  type HydrateTextResult,
+  type IngestDocumentRecord,
+  makeHydratedQuote,
+  makeMismatchHydratedQuotes,
+  type PassageChunk,
+  type ProseDocumentInput,
+  type RejectedCandidate,
+  type RetractUndoResult,
+  type SupersedeEdgeInput,
+  segmentPassages as segmentPassagesImpl,
+  type WithdrawDocumentResult,
+} from "./citation-ingest.ts";
 import ingestRulesProgram from "./ingest-rules.json" with { type: "json" };
+
+export type {
+  AttachedQuote,
+  CitedFactRecord,
+  DecisionFloors,
+  DecisionScores,
+  ExtractedCandidate,
+  ExtractFactsResult,
+  HydratedQuoteResult,
+  HydrateTextResult,
+  IngestDocumentRecord,
+  Passage,
+  PassageChunk,
+  ProseDocumentInput,
+  RejectedCandidate,
+  RetractUndoResult,
+  WithdrawDocumentResult,
+} from "./citation-ingest.ts";
+
+export const DEFAULT_DECISION_FLOORS: DecisionFloors =
+  DEFAULT_DECISION_FLOORS_IMPL;
+export const attachCodeQuotes = attachCodeQuotesImpl;
+export const chunkPassages = chunkPassagesImpl;
+export const evaluateDecisionFloors = evaluateDecisionFloorsImpl;
+export const formatNumberedPassages = formatNumberedPassagesImpl;
+export const segmentPassages = segmentPassagesImpl;
 
 export const LOSS_KINDS = [
   "missing",
@@ -594,4 +652,319 @@ export const ingestFromDirectory = (
       delete files[excluded.replaceAll("\\", "/")];
     }
     return yield* ingestInMemory(manifest, files);
+  });
+
+export interface ExtractFactsOptions {
+  readonly chunkOverlap?: number | string;
+  readonly chunkSize?: number;
+  readonly evaluator?: (
+    candidate: ExtractedCandidate,
+    quotes: readonly AttachedQuote[],
+    evidenceContext: string
+  ) =>
+    | Effect.Effect<DecisionScores, unknown>
+    | Promise<DecisionScores>
+    | DecisionScores;
+  readonly extractor: (
+    chunk: PassageChunk,
+    numberedPrompt: string
+  ) =>
+    | Effect.Effect<readonly ExtractedCandidate[], unknown>
+    | Promise<readonly ExtractedCandidate[]>
+    | readonly ExtractedCandidate[];
+  readonly floors?: Partial<DecisionFloors>;
+  readonly journal?: JournaledDatabase;
+  readonly keepDocumentText?: boolean;
+  readonly maxPassageChars?: number;
+  readonly repairer?: (
+    candidate: ExtractedCandidate,
+    failedAxes: readonly string[],
+    quotes: readonly AttachedQuote[]
+  ) =>
+    | Effect.Effect<ExtractedCandidate, unknown>
+    | Promise<ExtractedCandidate>
+    | ExtractedCandidate;
+  readonly sentencePassages?: boolean;
+  readonly situator?: (
+    documentText: string,
+    chunk: PassageChunk
+  ) => Effect.Effect<string, unknown> | Promise<string> | string;
+  readonly supersedes?: readonly SupersedeEdgeInput[];
+}
+
+type MaybeEffect<T> = Effect.Effect<T, unknown> | Promise<T> | T;
+
+const toEffect = <T>(value: MaybeEffect<T>): Effect.Effect<T, unknown> => {
+  if (Effect.isEffect(value)) {
+    return value;
+  }
+  return value instanceof Promise
+    ? Effect.tryPromise(() => value)
+    : Effect.succeed(value);
+};
+
+/** Contextual retrieval chunk situator: attaches a 1-2 sentence situation prefix without mutating lossless passages. */
+export const situateChunk = (
+  documentText: string,
+  chunk: PassageChunk,
+  situator?: ExtractFactsOptions["situator"]
+): Effect.Effect<PassageChunk, unknown> =>
+  situator === undefined
+    ? Effect.succeed(chunk)
+    : Effect.map(toEffect(situator(documentText, chunk)), (situation) => ({
+        ...chunk,
+        situation: situation.trim(),
+      }));
+
+const evaluateOrRepairCandidate = (
+  candidate: ExtractedCandidate,
+  quotes: readonly AttachedQuote[],
+  evidenceContext: string,
+  options: ExtractFactsOptions
+): Effect.Effect<
+  {
+    readonly candidate: ExtractedCandidate;
+    readonly evaluation: DecisionFloorEvaluation;
+    readonly scores?: DecisionScores;
+  },
+  unknown
+> =>
+  Effect.gen(function* () {
+    if (options.evaluator === undefined) {
+      return {
+        candidate,
+        evaluation: { failedAxes: [], passed: true, repairable: false },
+      };
+    }
+    let current = candidate;
+    let scores = yield* toEffect(
+      options.evaluator(current, quotes, evidenceContext)
+    );
+    let evaluation = evaluateDecisionFloors(scores, options.floors);
+    if (
+      !evaluation.passed &&
+      evaluation.repairable &&
+      options.repairer !== undefined
+    ) {
+      current = yield* toEffect(
+        options.repairer(current, evaluation.failedAxes, quotes)
+      );
+      scores = yield* toEffect(
+        options.evaluator(current, quotes, evidenceContext)
+      );
+      evaluation = evaluateDecisionFloors(scores, options.floors);
+    }
+    return { candidate: current, evaluation, scores };
+  });
+
+const processExtractedCandidate = (
+  cand: ExtractedCandidate,
+  chunk: PassageChunk,
+  input: ProseDocumentInput,
+  passageHashes: ReadonlyMap<number, string>,
+  keepDocumentText: boolean,
+  options: ExtractFactsOptions
+): Effect.Effect<
+  { readonly fact?: CitedFactRecord; readonly rejected?: RejectedCandidate },
+  unknown
+> =>
+  Effect.gen(function* () {
+    const quotes = attachCodeQuotes(
+      cand,
+      chunk,
+      input.documentId,
+      input.uri,
+      passageHashes,
+      keepDocumentText
+    );
+    if (quotes === undefined) {
+      return {
+        rejected: { candidate: cand, reason: "invalid_passage_citation" },
+      };
+    }
+    const firstStart = quotes[0]?.startOffset ?? 0;
+    const judged = yield* evaluateOrRepairCandidate(
+      cand,
+      quotes,
+      input.text.slice(Math.max(0, firstStart - 1200), firstStart),
+      options
+    );
+    if (!judged.evaluation.passed) {
+      return {
+        rejected: {
+          candidate: judged.candidate,
+          failedAxes: judged.evaluation.failedAxes,
+          reason: "decision_floors",
+        },
+      };
+    }
+    const normKey = JSON.stringify([
+      judged.candidate.entity ?? "",
+      judged.candidate.slot ?? "",
+      judged.candidate.claim.trim(),
+    ]);
+    const factId = `fact_${(yield* sha256Hex(normKey)).slice(0, 16)}`;
+    return {
+      fact: buildStagedFactRecord(
+        judged.candidate,
+        factId,
+        input.documentId,
+        quotes,
+        judged.scores
+      ),
+    };
+  });
+
+/**
+ * Lossless-backed prose citation extraction with code-attached verbatim quotes,
+ * optional contextual chunk situating, non-averaged conjunctive DecisionFloors,
+ * and atomic pending-to-current journal commit.
+ */
+export const extractFacts = (
+  input: ProseDocumentInput,
+  options: ExtractFactsOptions
+): Effect.Effect<ExtractFactsResult, unknown> =>
+  Effect.gen(function* () {
+    const keepDocumentText = options.keepDocumentText !== false;
+    const passages = segmentPassages(
+      input.text,
+      options.maxPassageChars ?? 1200,
+      options.sentencePassages === true
+    );
+    const contentHash = yield* sha256Hex(input.text);
+    const passageHashes = new Map<number, string>();
+    for (const p of passages) {
+      passageHashes.set(p.index, yield* sha256Hex(p.text));
+    }
+    const rawChunks = chunkPassages(
+      passages,
+      options.chunkSize ?? 4000,
+      options.chunkOverlap ?? 400
+    );
+    const chunks: PassageChunk[] = [];
+    const stagedFacts: CitedFactRecord[] = [];
+    const rejected: RejectedCandidate[] = [];
+    for (const rawChunk of rawChunks) {
+      const chunk = yield* situateChunk(input.text, rawChunk, options.situator);
+      chunks.push(chunk);
+      const candidates = yield* toEffect(
+        options.extractor(
+          chunk,
+          formatNumberedPassages(chunk, input.sourceDatetime)
+        )
+      );
+      for (const cand of candidates) {
+        const outcome = yield* processExtractedCandidate(
+          cand,
+          chunk,
+          input,
+          passageHashes,
+          keepDocumentText,
+          options
+        );
+        if (outcome.rejected !== undefined) {
+          rejected.push(outcome.rejected);
+        } else if (outcome.fact !== undefined) {
+          stagedFacts.push(outcome.fact);
+        }
+      }
+    }
+    const docRecord = buildDocumentRecord(
+      input,
+      contentHash,
+      passages,
+      passageHashes,
+      keepDocumentText
+    );
+    if (options.journal === undefined) {
+      return {
+        chunks,
+        committed: false,
+        document: docRecord,
+        facts: stagedFacts,
+        rejected,
+      };
+    }
+    const commitProgram = buildAtomicIngestCommitProgram(
+      options.journal.database,
+      docRecord,
+      chunks,
+      stagedFacts,
+      options.supersedes
+    );
+    const res = yield* options.journal.commit(commitProgram);
+    return {
+      chunks,
+      committed: true,
+      document: docRecord,
+      facts: stagedFacts.map((f) => ({ ...f, status: "current" as const })),
+      rejected,
+      revision: res.revision,
+    };
+  });
+
+/** Zero-text hash-verified quote hydration via `loader(doc.uri)`. */
+export const fetchText = (
+  doc: Pick<IngestDocumentRecord, "contentHash" | "uri">,
+  quotes: readonly AttachedQuote[],
+  loader: (uri: string) => MaybeEffect<string | null | undefined>
+): Effect.Effect<HydrateTextResult, unknown> =>
+  Effect.gen(function* () {
+    const raw = yield* toEffect(loader(doc.uri));
+    if (
+      typeof raw !== "string" ||
+      (yield* sha256Hex(raw)) !== doc.contentHash
+    ) {
+      return {
+        docHashValid: false,
+        quotes: makeMismatchHydratedQuotes(quotes),
+      };
+    }
+    const hydrated: HydratedQuoteResult[] = [];
+    for (const q of quotes) {
+      const cut = raw.slice(q.startOffset, q.endOffset);
+      const ok = (yield* sha256Hex(cut)) === q.textHash;
+      hydrated.push(makeHydratedQuote(q, ok ? cut : null));
+    }
+    return { docHashValid: true, quotes: hydrated };
+  });
+
+/** Multi-witness document withdrawal with ownership transfer and supersession restoration. */
+export const withdrawDocument = (
+  journal: JournaledDatabase,
+  documentId: string,
+  _reason = "withdrawn"
+): Effect.Effect<WithdrawDocumentResult, unknown> =>
+  Effect.gen(function* () {
+    const plan = buildWithdrawDocumentCommitProgram(
+      journal.database,
+      documentId
+    );
+    const res = yield* journal.commit(plan.forms);
+    return {
+      replacedFacts: plan.replacedFacts,
+      restoredFacts: plan.restoredFacts,
+      revision: res.revision,
+      transferredOwners: plan.transferredOwners,
+    };
+  });
+
+/** Transactional retract + order-independent cascade undo across supersession chains. */
+export const retractUndo = (
+  journal: JournaledDatabase,
+  factId: string,
+  reason = "retracted"
+): Effect.Effect<RetractUndoResult, unknown> =>
+  Effect.gen(function* () {
+    const rec = collectReconciledFactUpdates(
+      journal.database,
+      undefined,
+      factId
+    );
+    const res = yield* journal.commit([
+      "begin",
+      ["fact", ["fact_retracted", factId, reason]],
+      ...rec.forms,
+    ]);
+    return { restoredFacts: rec.restoredFacts, revision: res.revision };
   });

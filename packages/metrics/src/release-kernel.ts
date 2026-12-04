@@ -8,6 +8,7 @@
  * - [prove] bumpSemver computes exact major, minor, and patch increments (proved: true, proof/valid?: true)
  * - [prove] isRegistryPropagated holds iff live latest matches non-empty target version (proved: true, proof/valid?: true)
  * - [prove] shouldSkipPublishedVersion holds iff non-empty target version is already in live published versions (proved: true, proof/valid?: true)
+ * - [prove] classifyReleaseTagAction enforces npm-gated tagging, release-commit binding, idempotency, and drift detection (proved: true, proof/valid?: true)
  */
 
 /** Returns true iff a packed dependency specifier still starts with workspace: or catalog:. */
@@ -64,4 +65,25 @@ export const findPackedManifestDrift = (pkgName: string, expectedVersion: string
   return [];
 }));
   return [...(verErrors), ...(depErrors)];
+};
+
+/** Formats the canonical git release tag name `<pkgName>@<version>`. */
+export const formatReleaseTagName = (pkgName: string, version: string): string =>
+  `${pkgName}${"@"}${version}`;
+
+/** Pure npm-gated release tagging state machine: refuses to tag unpublished versions or releases without a recorded history/releases commit, skips already-correct tags idempotently, and flags drifted tags pointing at the wrong commit. */
+export const classifyReleaseTagAction = (pkgName: string, version: string, livePublishedVersions: readonly string[], existingTagCommit: string, releaseCommit: string): "blocked-unpublished" | "blocked-no-release-note" | "already-tagged" | "create-tag" | "repoint-drifted-tag" => {
+  if (((pkgName).length === 0) || !(shouldSkipPublishedVersion(livePublishedVersions, version))) {
+    return "blocked-unpublished";
+  }
+  if ((releaseCommit).length === 0) {
+    return "blocked-no-release-note";
+  }
+  if (existingTagCommit === releaseCommit) {
+    return "already-tagged";
+  }
+  if ((existingTagCommit).length === 0) {
+    return "create-tag";
+  }
+  return "repoint-drifted-tag";
 };

@@ -11,8 +11,11 @@
  */
 import { spawnSync } from "node:child_process";
 import {
+  buildFilteredTurboDirArgs,
   findStaleBuiltPackages,
+  findStaleDistBuiltPackageNames,
   refreshStaleBuiltPackages,
+  stampAllBuiltPackageDistHashes,
 } from "./src/dist-freshness.ts";
 import { gitEnvForCwd } from "./src/git-env.ts";
 import {
@@ -72,17 +75,33 @@ const syncStaleBuiltDist = (root: string): void => {
     return;
   }
   const stale = findStaleBuiltPackages(root);
-  if (stale.length === 0) {
+  const staleDirs = new Set(findStaleDistBuiltPackageNames(root));
+  for (const pkg of stale) {
+    staleDirs.delete(pkg.dir.replace("packages/", ""));
+  }
+  if (stale.length === 0 && staleDirs.size === 0) {
     return;
   }
-  console.log(
-    `[lion-generated] Rebuilding ${stale.length} stale dist package(s): ${stale.map((p) => p.name).join(", ")}...`
-  );
-  const res = refreshStaleBuiltPackages(root, stale);
-  if (!res.ok) {
-    console.error(
-      "[lion-generated] Warning: filtered build failed; run `bun run build` manually."
+  if (stale.length > 0) {
+    console.log(
+      `[lion-generated] Rebuilding ${stale.length} stale dist package(s): ${stale.map((p) => p.name).join(", ")}...`
     );
+    const res = refreshStaleBuiltPackages(root, stale);
+    if (!res.ok) {
+      console.error(
+        "[lion-generated] Warning: filtered build failed; run `bun run build` manually."
+      );
+    }
+  }
+  if (staleDirs.size > 0) {
+    const extras = [...staleDirs].sort();
+    console.log(
+      `[lion-generated] Rebuilding ${extras.length} additional stale dist package(s): ${extras.join(", ")}...`
+    );
+    const code = runChecked("bun", buildFilteredTurboDirArgs(extras));
+    if (code === 0) {
+      stampAllBuiltPackageDistHashes(root);
+    }
   }
 };
 

@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { discoverDistBuiltPackageNames, findStaleDistBuiltPackageNames, scanDistTree } from "../../metrics/src/dist-freshness.ts";
+import { isPackageDistContentFresh } from "../../metrics/src/dist-hash.ts";
 
 export interface DistTarget {
   readonly distDir: string;
@@ -153,7 +154,18 @@ export const checkBuiltDistFreshness = (repoRoot: string, targets?: readonly Dis
       }
     }
   }
-  return { "distMtimeMs": (dist.count > 0 ? dist.maxMtimeMs : undefined), "name": target.name, newestSrcFile, srcMtimeMs };
+  const pkgRoot = join(repoRoot, dirname(target.srcDir));
+  const contentFresh = isPackageDistContentFresh(pkgRoot);
+  let distMtimeMs = dist.count > 0 ? dist.maxMtimeMs : undefined;
+  if ((distMtimeMs !== undefined) && (srcMtimeMs !== undefined)) {
+    if (contentFresh === true) {
+      distMtimeMs = Math.max(distMtimeMs, srcMtimeMs);
+    }
+    if (contentFresh === false) {
+      distMtimeMs = Math.min(distMtimeMs, (srcMtimeMs - 1));
+    }
+  }
+  return { distMtimeMs, "name": target.name, newestSrcFile, srcMtimeMs };
 }));
   return evaluateDistFreshness(samples);
 };

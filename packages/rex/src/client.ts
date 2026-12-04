@@ -3,13 +3,21 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import {
+  auditLiveHelpAllMethods,
+  auditLiveSubcommandHelpFlags,
+  REX_CLI_SUBCOMMAND_CONTRACTS,
+  type RexLiveMethodSchema,
+} from "./cli-contract-kernel.ts";
 import {
   hasLionRexBlock,
   patchRexInitLua,
@@ -552,4 +560,120 @@ export const openInRexBrowser = (
     return { command: `${rexBin} open`, launched: true };
   }
   return { command: "", launched: false };
+};
+
+export interface RexLiveContractReport {
+  readonly apiErrors: readonly string[];
+  readonly apiRevision: number | null;
+  readonly binary: string | null;
+  readonly cliErrors: readonly string[];
+  readonly luaErrors: readonly string[];
+  readonly ok: boolean;
+  readonly versionBanner: string;
+}
+
+/**
+ * Verifies all declared Rex API method schemas, CLI subcommand flags, and
+ * generated Lua config syntax directly against the live `rex` binary.
+ */
+export const verifyRexLiveContracts = async (
+  client: RexClient = createRexClient()
+): Promise<RexLiveContractReport> => {
+  if (!client.binary) {
+    return {
+      apiErrors: ["rex binary not found on host"],
+      apiRevision: null,
+      binary: null,
+      cliErrors: [],
+      luaErrors: [],
+      ok: false,
+      versionBanner: "",
+    };
+  }
+  const ver = await client.version();
+  const apiErrors: string[] = [];
+  try {
+    const catalog = await client.helpAll();
+    const liveMap: Record<string, RexLiveMethodSchema> = {};
+    for (const [name, entry] of catalog.methods.entries()) {
+      const schema = entry.input_schema as
+        | {
+            readonly properties?: Readonly<Record<string, unknown>>;
+            readonly required?: readonly string[];
+          }
+        | undefined;
+      liveMap[name] = {
+        properties: Object.keys(schema?.properties ?? {}),
+        required: schema?.required ?? [],
+      };
+    }
+    apiErrors.push(...auditLiveHelpAllMethods(liveMap));
+  } catch (err) {
+    apiErrors.push(err instanceof Error ? err.message : String(err));
+  }
+
+  const cliErrors: string[] = [];
+  for (const subcmd of Object.keys(REX_CLI_SUBCOMMAND_CONTRACTS).sort()) {
+    const helpRes = await client.runCommand([...subcmd.split(" "), "--help"]);
+    if (helpRes.exitCode !== 0) {
+      cliErrors.push(`rex ${subcmd} --help exited with ${helpRes.exitCode}`);
+      continue;
+    }
+    cliErrors.push(
+      ...auditLiveSubcommandHelpFlags(
+        subcmd,
+        `${helpRes.stdout}\n${helpRes.stderr}`
+      )
+    );
+  }
+
+  const luaErrors: string[] = [];
+  const tmpDir = mkdtempSync(join(tmpdir(), "lion-rex-contract-"));
+  try {
+    const pluginPath = join(tmpDir, "lion.lua");
+    const initPath = join(tmpDir, "init.lua");
+    writeFileSync(
+      pluginPath,
+      renderLionRexLuaPlugin("lion", "http://127.0.0.1:3000/?rex=1"),
+      "utf8"
+    );
+    writeFileSync(
+      initPath,
+      patchRexInitLua(
+        "",
+        pluginPath,
+        "ctrl+shift+l",
+        "ctrl+shift+k",
+        "ctrl+shift+j",
+        "ctrl+shift+g"
+      ),
+      "utf8"
+    );
+    const checkRes = await client.runCommand([
+      "config",
+      "check",
+      initPath,
+      "--json",
+    ]);
+    if (checkRes.exitCode !== 0) {
+      luaErrors.push(
+        `rex config check failed (exit ${checkRes.exitCode}): ${(checkRes.stderr || checkRes.stdout).trim()}`
+      );
+    }
+  } finally {
+    rmSync(tmpDir, { force: true, recursive: true });
+  }
+
+  return {
+    apiErrors,
+    apiRevision: ver.apiRevision,
+    binary: client.binary,
+    cliErrors,
+    luaErrors,
+    ok:
+      apiErrors.length === 0 &&
+      cliErrors.length === 0 &&
+      luaErrors.length === 0,
+    versionBanner: ver.banner,
+  };
 };

@@ -22,9 +22,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { run } from "@lionlang/core/evaluation/evaluate";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
 import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import {
   handleMcpRequest,
   type JsonRpcRequest,
@@ -46,6 +47,7 @@ import {
   loadPolicyProgram,
 } from "./policy.ts";
 import {
+  collectMissingAtomRelations,
   collectReachedTestsForPaths,
   collectUnifiedCodeAtoms,
   collectUnifiedDocsAtoms,
@@ -53,6 +55,7 @@ import {
   collectUnifiedImprovementAtoms,
   collectUnifiedPolicyAtoms,
   collectUnifiedResearchAtoms,
+  computeProjectSchemaDigest,
   computeProjectTreeKey,
   formatProjectPrimeHuman,
   hashRepoFile,
@@ -339,8 +342,17 @@ export interface RepoBrainOptions {
   readonly includeReach?: boolean;
   readonly includeResearch?: boolean;
   readonly mcpOptions?: LionMcpOptions;
+  readonly readOnly?: boolean;
   readonly repoRoot?: string;
+  readonly skipRefreshIfInitialized?: boolean;
 }
+
+const TRANSIENT_WAL_FENCE_RE =
+  /Writer epoch \d+ is fenced|ConflictError|Manifest CAS update failed|SQLITE_BUSY|database is locked/i;
+
+/** Returns true when an error reflects a transient multi-process shared-WAL epoch fence or CAS contention. */
+export const isTransientWalFenceError = (err: unknown): boolean =>
+  TRANSIENT_WAL_FENCE_RE.test(err instanceof Error ? err.message : String(err));
 
 export interface PreflightFinding {
   readonly detail: string;
@@ -410,9 +422,11 @@ const buildSchemaForms = (
   repoRoot: string,
   options: RepoBrainOptions
 ): unknown[] => {
-  const policyRoot = existsSync(join(repoRoot, "policy/rules.json"))
-    ? repoRoot
-    : REPOSITORY;
+  const policyRoot =
+    existsSync(join(repoRoot, "policy/repo-invariants.json")) ||
+    existsSync(join(repoRoot, "policy/rules.json"))
+      ? repoRoot
+      : REPOSITORY;
   const forms: unknown[] = [
     loadPolicyProgram(policyRoot),
     SESSION_MEMORY_PROGRAM,
@@ -445,6 +459,25 @@ const buildSchemaForms = (
   return forms;
 };
 
+export const collectDeclaredPolicyRelations = (
+  node: unknown,
+  out: Set<string> = new Set()
+): readonly string[] => {
+  if (!Array.isArray(node) || node.length === 0) {
+    return [...out];
+  }
+  if (node[0] === "relation" && typeof node[1] === "string") {
+    out.add(node[1]);
+    return [...out];
+  }
+  if (node[0] === "begin") {
+    for (let i = 1; i < node.length; i += 1) {
+      collectDeclaredPolicyRelations(node[i], out);
+    }
+  }
+  return [...out];
+};
+
 const checkSeedResponse = (
   res: JsonRpcResponse | undefined
 ): Effect.Effect<void, Error> => {
@@ -469,7 +502,12 @@ const checkSeedResponse = (
 const readStoredSnapshot = (
   session: LionRuntimeSession
 ): Effect.Effect<
-  { readonly schemaVersion: number; readonly treeSha: string } | undefined,
+  | {
+      readonly schemaDigest: string;
+      readonly schemaVersion: number;
+      readonly treeSha: string;
+    }
+  | undefined,
   never
 > =>
   Effect.gen(function* () {
@@ -487,16 +525,67 @@ const readStoredSnapshot = (
     if (row === undefined) {
       return undefined;
     }
+    const digestRes = yield* session
+      .evalReadOnly([
+        "query",
+        ["code/snapshot", q("schema_digest"), "?digest", "?_", "?_"],
+      ])
+      .pipe(Effect.orElseSucceed(() => undefined));
+    const digestRows = (digestRes?.value ?? []) as readonly Record<
+      string,
+      unknown
+    >[];
     return {
+      schemaDigest: String(digestRows[0]?.digest ?? ""),
       schemaVersion: Number(row.schema_version ?? 0),
       treeSha: String(row.tree_sha ?? ""),
     };
   });
 
+const collectDeclaredRelationNames = (
+  form: unknown,
+  out: Set<string>
+): void => {
+  if (!Array.isArray(form) || form.length === 0) {
+    return;
+  }
+  if (form[0] === "begin") {
+    for (let i = 1; i < form.length; i += 1) {
+      collectDeclaredRelationNames(form[i], out);
+    }
+    return;
+  }
+  if (form[0] === "relation" && typeof form[1] === "string") {
+    out.add(form[1]);
+  }
+};
+
+/**
+ * Returns true iff `schemaForms` declares at least one relation not yet
+ * present in `existingRelations` (e.g., when a new modular `policy/invariants/*.json`
+ * file lands after a persistent SQLite WAL Project DB was first created).
+ */
+export const hasMissingSchemaRelations = (
+  existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>,
+  schemaForms: readonly unknown[]
+): boolean => {
+  const declared = new Set<string>();
+  for (const form of schemaForms) {
+    collectDeclaredRelationNames(form, declared);
+  }
+  for (const name of declared) {
+    if (!existingRelations.has(name)) {
+      return true;
+    }
+  }
+  return false;
+};
+
 /**
  * Refreshes derived repository facts (`hist/decision`, `res/candidate`, `pol/*`,
- * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key or schema
- * version changed, while preserving live agent `session_*` and `work/*` commits.
+ * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key, schema
+ * version, or modular ontology digest changed, while preserving live agent
+ * `session_*` and `work/*` commits.
  */
 export const refreshRepoBrain = (
   session: LionRuntimeSession,
@@ -508,19 +597,46 @@ export const refreshRepoBrain = (
 > =>
   Effect.gen(function* () {
     const treeKey = computeProjectTreeKey(repoRoot);
+    const schemaDigest = computeProjectSchemaDigest(repoRoot);
     const stored = yield* readStoredSnapshot(session);
+    const schemaForms = buildSchemaForms(repoRoot, options);
+    const missingSchema = hasMissingSchemaRelations(
+      session.database.relations,
+      schemaForms
+    );
     const isFresh =
+      !missingSchema &&
       stored !== undefined &&
       stored.treeSha === treeKey &&
-      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION;
+      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION &&
+      stored.schemaDigest === schemaDigest;
     if (isFresh) {
       return { refreshed: false, treeKey };
     }
-    const needsSchema = !session.database.relations.has("hist/decision");
-    const forms: unknown[] = needsSchema
-      ? buildSchemaForms(repoRoot, options)
-      : [];
-    const atoms = yield* collectDerivedFactAtoms(repoRoot, options, treeKey);
+    const atoms = [
+      ...(yield* collectDerivedFactAtoms(repoRoot, options, treeKey)),
+      [
+        "code/snapshot",
+        q("schema_digest"),
+        q(schemaDigest),
+        PROJECT_DB_SCHEMA_VERSION,
+        Date.now(),
+      ],
+    ];
+    const declaredRelations = new Set<string>(
+      session.database.relations.keys()
+    );
+    const missingRelations = collectMissingAtomRelations(
+      atoms,
+      declaredRelations
+    );
+    const needsSchema =
+      missingSchema ||
+      !session.database.relations.has("hist/decision") ||
+      stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION ||
+      stored?.schemaDigest !== schemaDigest ||
+      missingRelations.length > 0;
+    const forms: unknown[] = needsSchema ? schemaForms : [];
     if (atoms.length > 0) {
       forms.push(["fact", ...atoms]);
     }
@@ -538,19 +654,81 @@ export const refreshRepoBrain = (
     return { refreshed: true, treeKey };
   });
 
+const hasInitializedProjectSchema = (session: LionRuntimeSession): boolean =>
+  session.database.relations.has("hist/decision") &&
+  session.database.relations.has("work/task");
+
+const openReadOnlyRepoBrain = (
+  repoRoot: string,
+  options: RepoBrainOptions
+): Effect.Effect<LionRuntimeSession, unknown> =>
+  Effect.gen(function* () {
+    const session = yield* LionRuntimeSession.create({
+      ...(options.mcpOptions ?? {}),
+      replica: true,
+    });
+    if (!hasInitializedProjectSchema(session)) {
+      const schemaProgram = ["begin", ...buildSchemaForms(repoRoot, options)];
+      yield* run(schemaProgram, session.environment, {
+        database: session.database,
+      });
+    }
+    return session;
+  });
+
 /**
  * Opens the Unified Lion Project Database, seeding an empty store or refreshing
  * derived repository facts whenever the git-tree key or schema version changed.
+ *
+ * When `options.readOnly` is true, opens in replica mode without claiming a
+ * writer epoch or writing WAL entries (loading schema strictly in memory if
+ * the store is empty). Writable sessions recover automatically from transient
+ * multi-process `writerEpoch` fencing during refresh.
  */
 export const openRepoBrain = (
   options: RepoBrainOptions = {}
-): Effect.Effect<LionRuntimeSession, unknown> =>
-  Effect.gen(function* () {
-    const repoRoot = options.repoRoot ?? REPOSITORY;
-    const session = yield* LionRuntimeSession.create(options.mcpOptions ?? {});
-    yield* refreshRepoBrain(session, repoRoot, options);
-    return session;
+): Effect.Effect<LionRuntimeSession, unknown> => {
+  const repoRoot = options.repoRoot ?? REPOSITORY;
+  if (options.readOnly === true) {
+    return openReadOnlyRepoBrain(repoRoot, options);
+  }
+  return Effect.gen(function* () {
+    const maxAttempts = 6;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const session = yield* LionRuntimeSession.create(
+        options.mcpOptions ?? {}
+      );
+      if (
+        options.skipRefreshIfInitialized === true &&
+        hasInitializedProjectSchema(session)
+      ) {
+        return session;
+      }
+      const outcome = yield* Effect.result(
+        refreshRepoBrain(session, repoRoot, options)
+      );
+      if (Result.isSuccess(outcome)) {
+        return session;
+      }
+      const journal = options.mcpOptions?.objectStoreJournal;
+      if (
+        attempt + 1 < maxAttempts &&
+        journal !== undefined &&
+        isTransientWalFenceError(outcome.failure)
+      ) {
+        yield* Effect.promise(
+          () => new Promise((r) => setTimeout(r, 25 * (attempt + 1)))
+        );
+        yield* journal.claimWriter();
+        continue;
+      }
+      return yield* Effect.fail(outcome.failure);
+    }
+    return yield* Effect.fail(
+      new Error("Exceeded shared-WAL retry attempts while opening repo brain")
+    );
   });
+};
 
 /** Queries `work/preflight` across spec targets, standing rules, friction traps, active locks, and reached tests. */
 export const queryWorkPreflight = (

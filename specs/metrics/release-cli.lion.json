@@ -21,6 +21,10 @@
       "names": ["join"]
     },
     {
+      "from": "./git-env.ts",
+      "names": ["cleanGitEnv"]
+    },
+    {
       "from": "./policy/lockfile-workspace-version-sync.ts",
       "names": [
         "auditLockfileWorkspaceVersions",
@@ -30,7 +34,13 @@
     },
     {
       "from": "./release-kernel.ts",
-      "names": ["findPackedManifestDrift", "isRegistryPropagated", "shouldSkipPublishedVersion"]
+      "names": [
+        "classifyReleaseTagAction",
+        "findPackedManifestDrift",
+        "formatReleaseTagName",
+        "isRegistryPropagated",
+        "shouldSkipPublishedVersion"
+      ]
     },
     {
       "from": "./report.ts",
@@ -43,7 +53,9 @@
   ],
   "interfaces": {
     "PublicPackageInfo": "{\n  readonly deps: readonly string[];\n  readonly dir: string;\n  readonly name: string;\n  readonly version: string;\n}",
-    "ReleaseCliOptions": "{\n  readonly command: \"status\" | \"verify\" | \"publish\";\n  readonly dryRun: boolean;\n  readonly otp: string | undefined;\n  readonly waitRegistry: boolean;\n  readonly waitTimeoutSeconds: number;\n}",
+    "ReleaseCliOptions": "{\n  readonly command: \"status\" | \"verify\" | \"publish\" | \"tag\";\n  readonly dryRun: boolean;\n  readonly fixDrift: boolean;\n  readonly otp: string | undefined;\n  readonly tag: boolean;\n  readonly waitRegistry: boolean;\n  readonly waitTimeoutSeconds: number;\n}",
+    "private:ReleaseFileShip": "{\n  readonly name?: unknown;\n  readonly version?: unknown;\n}",
+    "private:ReleaseFileShape": "{\n  readonly ships?: readonly ReleaseFileShip[];\n}",
     "private:PkgJsonShape": "{\n  readonly dependencies?: Readonly<Record<string, string>>;\n  readonly name?: unknown;\n  readonly private?: unknown;\n  readonly version?: unknown;\n}",
     "private:RegistryPackumentShape": "{\n  readonly \"dist-tags\"?: Readonly<Record<string, string>>;\n  readonly versions?: Readonly<Record<string, unknown>>;\n}"
   },
@@ -54,6 +66,8 @@
       "value": [
         "array/make",
         ["quote", "dry-run"],
+        ["quote", "fix-drift"],
+        ["quote", "tag"],
         ["quote", "wait-registry"]
       ]
     },
@@ -85,7 +99,8 @@
             "and",
             ["not", ["value/equals?", "rawCmd", ["quote", "status"]]],
             ["not", ["value/equals?", "rawCmd", ["quote", "verify"]]],
-            ["not", ["value/equals?", "rawCmd", ["quote", "publish"]]]
+            ["not", ["value/equals?", "rawCmd", ["quote", "publish"]]],
+            ["not", ["value/equals?", "rawCmd", ["quote", "tag"]]]
           ],
           [
             "throw",
@@ -96,7 +111,7 @@
                 "template",
                 ["quote", "Unknown release subcommand \""],
                 "rawCmd",
-                ["quote", "\". Expected one of: status, verify, publish"]
+                ["quote", "\". Expected one of: status, verify, publish, tag"]
               ]
             ]
           ]
@@ -131,9 +146,11 @@
         [
           "return",
           {
-            "command": ["as", "rawCmd", "\"status\" | \"verify\" | \"publish\""],
+            "command": ["as", "rawCmd", "\"status\" | \"verify\" | \"publish\" | \"tag\""],
             "dryRun": [".call", "args", "flag", ["quote", "dry-run"]],
+            "fixDrift": [".call", "args", "flag", ["quote", "fix-drift"]],
             "otp": [".call", "args", "option", ["quote", "otp"]],
+            "tag": [".call", "args", "flag", ["quote", "tag"]],
             "waitRegistry": [".call", "args", "flag", ["quote", "wait-registry"]],
             "waitTimeoutSeconds": "waitTimeoutSeconds"
           }
@@ -584,6 +601,216 @@
       ]
     },
     {
+      "name": "findReleaseCommitForPackage",
+      "export": true,
+      "doc": "Finds the git commit that introduced the history/releases/*.json file shipping (pkgName, version), or empty string if none exists.",
+      "params": [
+        ["repoRoot", "string"],
+        ["pkgName", "string"],
+        ["version", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "relDir", ["join", "repoRoot", ["quote", "history/releases"]]],
+        ["if", ["not", ["existsSync", "relDir"]], ["return", ["quote", ""]]],
+        ["define", "files", [".call", [".call", [".call", ["readdirSync", "relDir"], "filter", ["lambda", ["f"], [".call", "f", "endsWith", ["quote", ".json"]]]], "sort"], "reverse"]],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "block",
+            ["let", "parsed", ["as", ["undefined"], "ReleaseFileShape | undefined"]],
+            [
+              "try",
+              ["set!", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "relDir", "file"], ["quote", "utf8"]]], "ReleaseFileShape"]],
+              "err",
+              ["continue"]
+            ],
+            ["define", "ships", ["??", [".", "parsed", "ships"], ["array/make"]]],
+            [
+              "define",
+              "matches",
+              [
+                ".call",
+                "ships",
+                "some",
+                ["lambda", ["item"], ["and", ["value/equals?", [".", "item", "name"], "pkgName"], ["value/equals?", [".", "item", "version"], "version"]]]
+              ]
+            ],
+            ["if", ["not", "matches"], ["continue"]],
+            ["define", "relPath", ["template", ["quote", "history/releases/"], "file"]],
+            [
+              "define",
+              "res",
+              [
+                "spawnSync",
+                ["quote", "git"],
+                ["array/make", ["quote", "log"], ["quote", "-1"], ["quote", "--diff-filter=A"], ["quote", "--format=%H"], ["quote", "--"], "relPath"],
+                { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+              ]
+            ],
+            ["define", "sha", [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"]],
+            ["if", ["and", ["value/equals?", [".", "res", "status"], 0], ["number/greaterThan", [".", "sha", "length"], 0]], ["return", "sha"]],
+            [
+              "define",
+              "fallback",
+              [
+                "spawnSync",
+                ["quote", "git"],
+                ["array/make", ["quote", "log"], ["quote", "-1"], ["quote", "--format=%H"], ["quote", "--"], "relPath"],
+                { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+              ]
+            ],
+            ["define", "fbSha", [".call", ["??", [".", "fallback", "stdout"], ["quote", ""]], "trim"]],
+            ["if", ["and", ["value/equals?", [".", "fallback", "status"], 0], ["number/greaterThan", [".", "fbSha", "length"], 0]], ["return", "fbSha"]]
+          ]
+        ],
+        ["return", ["quote", ""]]
+      ]
+    },
+    {
+      "name": "getExistingTagCommit",
+      "export": true,
+      "doc": "Returns the commit SHA pointed to by git tag `tagName`, or empty string when the tag does not exist.",
+      "params": [
+        ["repoRoot", "string"],
+        ["tagName", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "spawnSync",
+            ["quote", "git"],
+            ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["template", ["quote", "refs/tags/"], "tagName", ["quote", "^{commit}"]]],
+            { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+          ]
+        ],
+        ["if", ["not", ["value/equals?", [".", "res", "status"], 0]], ["return", ["quote", ""]]],
+        ["return", [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"]]
+      ]
+    },
+    {
+      "name": "runReleaseTagging",
+      "export": true,
+      "async": true,
+      "doc": "Audits and applies npm-gated annotated release tags bound strictly to each package's history/releases/*.json commit.",
+      "params": [
+        ["repoRoot", "string"],
+        ["packages", "readonly PublicPackageInfo[]"],
+        ["dryRun", "boolean"],
+        ["fixDrift", "boolean"]
+      ],
+      "returns": "Promise<boolean>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "rows", ["as", ["array/make", ["array/make", ["quote", "tag"], ["quote", "npm live"], ["quote", "release commit"], ["quote", "existing tag"], ["quote", "action"]]], "string[][]"]],
+        ["let", "ok", true],
+        [
+          "for-of",
+          "pkg",
+          "packages",
+          [
+            "block",
+            ["define", "tagName", ["formatReleaseTagName", [".", "pkg", "name"], [".", "pkg", "version"]]],
+            ["define", "liveVersions", ["ts/await", ["fetchLivePublishedVersions", [".", "pkg", "name"]]]],
+            ["define", "isLive", ["shouldSkipPublishedVersion", "liveVersions", [".", "pkg", "version"]]],
+            ["define", "relCommit", ["findReleaseCommitForPackage", "repoRoot", [".", "pkg", "name"], [".", "pkg", "version"]]],
+            ["define", "existingCommit", ["getExistingTagCommit", "repoRoot", "tagName"]],
+            ["define", "action", ["classifyReleaseTagAction", [".", "pkg", "name"], [".", "pkg", "version"], "liveVersions", "existingCommit", "relCommit"]],
+            [
+              ".call",
+              "rows",
+              "push",
+              [
+                "array/make",
+                "tagName",
+                ["cond", ["isLive", ["quote", "yes"]], ["else", ["quote", "no"]]],
+                ["cond", [["number/greaterThan", [".", "relCommit", "length"], 0], [".call", "relCommit", "slice", 0, 8]], ["else", ["quote", "(none)"]]],
+                ["cond", [["number/greaterThan", [".", "existingCommit", "length"], 0], [".call", "existingCommit", "slice", 0, 8]], ["else", ["quote", "(none)"]]],
+                "action"
+              ]
+            ],
+            [
+              "if",
+              ["and", ["value/equals?", "action", ["quote", "create-tag"]], ["not", "dryRun"]],
+              [
+                "block",
+                [
+                  "define",
+                  "tagRes",
+                  [
+                    "spawnSync",
+                    ["quote", "git"],
+                    ["array/make", ["quote", "tag"], ["quote", "-a"], "tagName", ["quote", "-m"], ["template", ["quote", "Release "], "tagName"], "relCommit"],
+                    { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", ["value/equals?", [".", "tagRes", "status"], 0]],
+                  [
+                    "block",
+                    [".call", ["global", "console"], "error", ["template", ["quote", "Failed to create tag "], "tagName", ["quote", ": "], [".", "tagRes", "stderr"]]],
+                    ["set!", "ok", false]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "action", ["quote", "repoint-drifted-tag"]],
+              [
+                "if",
+                ["and", "fixDrift", ["not", "dryRun"]],
+                [
+                  "block",
+                  [
+                    "define",
+                    "fixRes",
+                    [
+                      "spawnSync",
+                      ["quote", "git"],
+                      ["array/make", ["quote", "tag"], ["quote", "-f"], ["quote", "-a"], "tagName", ["quote", "-m"], ["template", ["quote", "Release "], "tagName"], "relCommit"],
+                      { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["not", ["value/equals?", [".", "fixRes", "status"], 0]],
+                    [
+                      "block",
+                      [".call", ["global", "console"], "error", ["template", ["quote", "Failed to repoint drifted tag "], "tagName", ["quote", ": "], [".", "fixRes", "stderr"]]],
+                      ["set!", "ok", false]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", "dryRun"],
+                  [
+                    "block",
+                    [".call", ["global", "console"], "error", ["template", ["quote", "Drifted tag "], "tagName", ["quote", " points at "], [".call", "existingCommit", "slice", 0, 8], ["quote", " instead of release commit "], [".call", "relCommit", "slice", 0, 8], ["quote", " (re-run with --fix-drift to repair)."]]],
+                    ["set!", "ok", false]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [".call", ["global", "console"], "log", ["table", "rows"]],
+        ["return", "ok"]
+      ]
+    },
+    {
       "name": "runReleaseCli",
       "export": true,
       "async": true,
@@ -657,6 +884,16 @@
                 ["else", ["quote", "npm auth: NOT authenticated (run `npm login` before publishing)"]]
               ]
             ],
+            ["return", ["undefined"]]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", [".", "options", "command"], ["quote", "tag"]],
+          [
+            "block",
+            ["define", "tagOk", ["ts/await", ["runReleaseTagging", "repoRoot", "packages", [".", "options", "dryRun"], [".", "options", "fixDrift"]]]],
+            ["if", ["not", "tagOk"], ["set-prop!", ["global", "process"], "exitCode", 1]],
             ["return", ["undefined"]]
           ]
         ],
@@ -786,7 +1023,17 @@
                 ["return", ["undefined"]]
               ]
             ],
-            [".call", ["global", "console"], "log", ["quote", "All published packages verified live on npm registry."]]
+            [".call", ["global", "console"], "log", ["quote", "All published packages verified live on npm registry."]],
+            [
+              "if",
+              [".", "options", "tag"],
+              [
+                "block",
+                [".call", ["global", "console"], "log", ["quote", "\nTagging confirmed npm releases at their history/releases commits..."]],
+                ["define", "tagOk", ["ts/await", ["runReleaseTagging", "repoRoot", "packages", false, [".", "options", "fixDrift"]]]],
+                ["if", ["not", "tagOk"], ["set-prop!", ["global", "process"], "exitCode", 1]]
+              ]
+            ]
           ]
         ]
       ]

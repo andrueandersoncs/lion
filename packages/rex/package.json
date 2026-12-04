@@ -19,6 +19,7 @@
     "./bridge": "./dist/bridge.mjs",
     "./canvas-controller": "./dist/canvas-controller.mjs",
     "./canvas-element": "./dist/canvas-element.mjs",
+    "./cli-contract-kernel": "./dist/cli-contract-kernel.mjs",
     "./client": "./dist/client.mjs",
     "./conductor": "./dist/conductor.mjs",
     "./events": "./dist/events.mjs",

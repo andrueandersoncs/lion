@@ -8,7 +8,7 @@
       "reference",
       10,
       "Release examples by version",
-      "Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.26.0, statically verified by the docs build."
+      "Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.27.0, statically verified by the docs build."
     ]
   ],
   [
@@ -21,7 +21,7 @@
       [
         "quote",
         {
-          "html": "<p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>\n\n<h2 id=\"release-rex-0-1\" data-cli-release=\"0.26.0\">@lionlang/rex 0.1.0, @lionlang/cli 0.26.0 &amp; @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace &amp; Verified Dark Theme</h2>\n<p>Ships <code>@lionlang/rex</code> 0.1.0 for Superlogical Rex (verified OSC 7501/7577 reporters, stateless Lua palette actions with <code>rex config check</code> rollback, live Rex 1.0.1 API revision 31 client, debounced event ingestion, Datalog <code>unsafe_rex_write</code> conductor with <code>why</code> provenance, <code>RexShellAdapter</code>, and <code>&lt;lion-rex-canvas&gt;</code>); upgrades <code>@lionlang/cli</code> 0.26.0 with <code>lion rex</code>, <code>lion repl --rex [--open]</code>, <code>POST /rex/callback</code>, three Rex MCP tools, <code>lion anchor</code>, <code>lion fmt</code>, and markdown/zero-server <code>lion diff</code>/<code>lion artifact</code>; and upgrades <code>@lionlang/ui</code> 0.4.0 with symmetric dark/light theme tokens, universal <code>[hidden]</code> guards, and formal <code>verifyUiStylesheet</code> Datalog proofs.</p>"
+          "html": "<p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>\n\n<h2 id=\"release-0-27\" data-release=\"0.27.0\" data-cli-release=\"0.27.0\">@lionlang/core 0.27.0, @lionlang/cli 0.27.0 &amp; @lionlang/typesafe-ai 0.2.0 — Object-Store Byte-Range &amp; CAS Hardening, SPANN/IVF+RaBitQ Vector ANN, Code-Attached Grounding &amp; Shadow Proxy</h2>\n<p>Hardens <code>@lionlang/core</code> 0.27.0 object-store journals with <code>getRange</code> / <code>readObjectRange</code> (including negative suffix footer reads), <code>probeObjectStoreConditionalWrites</code> (<code>If-None-Match: *</code> startup probe), and idempotent WAL <code>writeId</code> retry deduplication while eliminating circular runtime imports; upgrades <code>@lionlang/cli</code> 0.27.0 with object-store-native SPANN/IVF + 1-bit RaBitQ ANN search and persistent BM25 hybrid RRF (<code>@lionlang/cli/vector-ann</code>, <code>&lt;= 4</code>-wave cold search, <code>db/filter</code> + <code>excise()</code> tombstone enforcement), code-attached verbatim citation ingest, MCP <code>lion_facts_since_written</code> cursors, single-flight <code>DiskCachedObjectStore</code>, and workspace <code>lion-arch</code> Reflexion; and ships <code>@lionlang/typesafe-ai</code> 0.2.0 with the verified Understudy shadow proxy (<code>./shadow-kernel</code>, <code>./shadow-proxy</code>).</p>"
         }
       ]
     ]
@@ -32,6 +32,122 @@
       "doc_block",
       "releases",
       2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Release 0.27.0: code-attached standing facts, explicit retraction, and why provenance",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "cited_fact",
+              [
+                "id",
+                "doc",
+                "quote_hash"
+              ]
+            ],
+            [
+              "relation",
+              "retracted",
+              [
+                "id"
+              ]
+            ],
+            [
+              "relation",
+              "standing_fact",
+              [
+                "id",
+                "doc"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "standing_fact",
+                "?id",
+                "?doc"
+              ],
+              [
+                "cited_fact",
+                "?id",
+                "?doc",
+                "?_"
+              ],
+              [
+                "not",
+                [
+                  "retracted",
+                  "?id"
+                ]
+              ]
+            ],
+            [
+              "fact",
+              [
+                "cited_fact",
+                "fact:cas-probe",
+                "doc:storage",
+                "sha256:cas01"
+              ],
+              [
+                "cited_fact",
+                "fact:legacy-scan",
+                "doc:storage",
+                "sha256:old02"
+              ],
+              [
+                "retracted",
+                "fact:legacy-scan"
+              ]
+            ],
+            {
+              "standing": [
+                "query",
+                [
+                  "standing_fact",
+                  "?id",
+                  "?doc"
+                ]
+              ],
+              "provenance": [
+                "why",
+                [
+                  "standing_fact",
+                  "fact:cas-probe",
+                  "doc:storage"
+                ]
+              ]
+            }
+          ],
+          "source": "[\n  \"begin\",\n  [\n    \"relation\",\n    \"cited_fact\",\n    [\n      \"id\",\n      \"doc\",\n      \"quote_hash\"\n    ]\n  ],\n  [\n    \"relation\",\n    \"retracted\",\n    [\n      \"id\"\n    ]\n  ],\n  [\n    \"relation\",\n    \"standing_fact\",\n    [\n      \"id\",\n      \"doc\"\n    ]\n  ],\n  [\n    \"rule\",\n    [\n      \"standing_fact\",\n      \"?id\",\n      \"?doc\"\n    ],\n    [\n      \"cited_fact\",\n      \"?id\",\n      \"?doc\",\n      \"?_\"\n    ],\n    [\n      \"not\",\n      [\n        \"retracted\",\n        \"?id\"\n      ]\n    ]\n  ],\n  [\n    \"fact\",\n    [\n      \"cited_fact\",\n      \"fact:cas-probe\",\n      \"doc:storage\",\n      \"sha256:cas01\"\n    ],\n    [\n      \"cited_fact\",\n      \"fact:legacy-scan\",\n      \"doc:storage\",\n      \"sha256:old02\"\n    ],\n    [\n      \"retracted\",\n      \"fact:legacy-scan\"\n    ]\n  ],\n  {\n    \"standing\": [\n      \"query\",\n      [\n        \"standing_fact\",\n        \"?id\",\n        \"?doc\"\n      ]\n    ],\n    \"provenance\": [\n      \"why\",\n      [\n        \"standing_fact\",\n        \"fact:cas-probe\",\n        \"doc:storage\"\n      ]\n    ]\n  }\n]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"release-rex-0-1\" data-cli-release=\"0.26.0\">@lionlang/rex 0.1.0, @lionlang/cli 0.26.0 &amp; @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace &amp; Verified Dark Theme</h2>\n<p>Ships <code>@lionlang/rex</code> 0.1.0 for Superlogical Rex (verified OSC 7501/7577 reporters, stateless Lua palette actions with <code>rex config check</code> rollback, live Rex 1.0.1 API revision 31 client, debounced event ingestion, Datalog <code>unsafe_rex_write</code> conductor with <code>why</code> provenance, <code>RexShellAdapter</code>, and <code>&lt;lion-rex-canvas&gt;</code>); upgrades <code>@lionlang/cli</code> 0.26.0 with <code>lion rex</code>, <code>lion repl --rex [--open]</code>, <code>POST /rex/callback</code>, three Rex MCP tools, <code>lion anchor</code>, <code>lion fmt</code>, and markdown/zero-server <code>lion diff</code>/<code>lion artifact</code>; and upgrades <code>@lionlang/ui</code> 0.4.0 with symmetric dark/light theme tokens, universal <code>[hidden]</code> guards, and formal <code>verifyUiStylesheet</code> Datalog proofs.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      4,
       "example",
       [
         "quote",
@@ -151,7 +267,7 @@
     [
       "doc_block",
       "releases",
-      3,
+      5,
       "html",
       [
         "quote",
@@ -166,7 +282,7 @@
     [
       "doc_block",
       "releases",
-      4,
+      6,
       "example",
       [
         "quote",
@@ -409,7 +525,7 @@
     [
       "doc_block",
       "releases",
-      5,
+      7,
       "html",
       [
         "quote",
@@ -424,7 +540,7 @@
     [
       "doc_block",
       "releases",
-      6,
+      8,
       "example",
       [
         "quote",
@@ -695,7 +811,7 @@
     [
       "doc_block",
       "releases",
-      7,
+      9,
       "html",
       [
         "quote",
@@ -710,7 +826,7 @@
     [
       "doc_block",
       "releases",
-      8,
+      10,
       "example",
       [
         "quote",
@@ -918,7 +1034,7 @@
     [
       "doc_block",
       "releases",
-      9,
+      11,
       "html",
       [
         "quote",
@@ -933,7 +1049,7 @@
     [
       "doc_block",
       "releases",
-      10,
+      12,
       "example",
       [
         "quote",
@@ -1104,7 +1220,7 @@
     [
       "doc_block",
       "releases",
-      11,
+      13,
       "html",
       [
         "quote",
@@ -1119,7 +1235,7 @@
     [
       "doc_block",
       "releases",
-      12,
+      14,
       "example",
       [
         "quote",
@@ -1247,7 +1363,7 @@
     [
       "doc_block",
       "releases",
-      13,
+      15,
       "html",
       [
         "quote",
@@ -1262,7 +1378,7 @@
     [
       "doc_block",
       "releases",
-      14,
+      16,
       "example",
       [
         "quote",
@@ -1323,7 +1439,7 @@
     [
       "doc_block",
       "releases",
-      15,
+      17,
       "html",
       [
         "quote",
@@ -1338,7 +1454,7 @@
     [
       "doc_block",
       "releases",
-      16,
+      18,
       "example",
       [
         "quote",
@@ -1402,7 +1518,7 @@
     [
       "doc_block",
       "releases",
-      17,
+      19,
       "html",
       [
         "quote",
@@ -1417,7 +1533,7 @@
     [
       "doc_block",
       "releases",
-      18,
+      20,
       "example",
       [
         "quote",
@@ -1486,7 +1602,7 @@
     [
       "doc_block",
       "releases",
-      19,
+      21,
       "html",
       [
         "quote",
@@ -1501,7 +1617,7 @@
     [
       "doc_block",
       "releases",
-      20,
+      22,
       "example",
       [
         "quote",
@@ -1608,7 +1724,7 @@
     [
       "doc_block",
       "releases",
-      21,
+      23,
       "html",
       [
         "quote",
@@ -1623,7 +1739,7 @@
     [
       "doc_block",
       "releases",
-      22,
+      24,
       "example",
       [
         "quote",

@@ -2,7 +2,7 @@
   "module": "agent-governance",
   "target": "packages/agent/src/governance.ts",
   "tier": "compiled-module",
-  "description": "Governance, tree-wide BudgetPool, order-independent AgentHook/HookEffect lifecycle spans, secret-redacting renderStructuredInput, and lossless ATIF-v1.6 trajectory export for @lionlang/agent.",
+  "description": "Governance, tree-wide BudgetPool, order-independent AgentHook/HookEffect lifecycle spans, secret-redacting renderStructuredInput, and lossless ATIF-v1.6 trajectory export for @lionlang/agent. Also includes per-workload daily USD spend caps and human-gated curation proposal queues.",
   "imports": [
     {
       "from": "@lionlang/core/errors/evaluation",
@@ -35,16 +35,26 @@
     },
     {
       "from": "./runtime-kernel.ts",
-      "fromSpec": "specs/agent/runtime-kernel.lion.json",
       "names": [
         "hookEffectPrecedenceRank",
         "isBudgetPoolExceeded"
+      ]
+    },
+    {
+      "from": "./governance-kernel.ts",
+      "names": [
+        "dailyRemainingMicroUsd",
+        "proposalCanAutoApply",
+        "proposalCanRequeueAfterRejection",
+        "workloadWithinDailyCap"
       ]
     }
   ],
   "types": {
     "HookStage": "\"LLMQueryEnter\" | \"LLMQuerySend\" | \"LLMQueryComplete\" | \"LLMQueryExit\" | \"ToolExecEnter\" | \"ToolExecSend\" | \"ToolExecComplete\" | \"ToolExecExit\" | \"SubagentInvokeEnter\" | \"SubagentInvokeSend\" | \"SubagentInvokeComplete\" | \"SubagentInvokeExit\"",
-    "HookEffect": "| { readonly content: string; readonly kind: \"add-tail-message\" }\n  | { readonly kind: \"supply-llm-response\"; readonly response: AgentModelResponse }\n  | { readonly kind: \"modify-llm-response\"; readonly patch: Partial<AgentModelResponse> }\n  | { readonly kind: \"supply-tool-result\"; readonly result: unknown }\n  | { readonly kind: \"modify-tool-result\"; readonly result: unknown }\n  | { readonly kind: \"supply-subagent-result\"; readonly result: SubagentInvokeResult }\n  | { readonly kind: \"modify-subagent-result\"; readonly patch: Partial<SubagentInvokeResult> }\n  | { readonly key: string; readonly kind: \"blackboard-write\"; readonly value: unknown }\n  | { readonly fatal?: boolean; readonly kind: \"abort\"; readonly reason: string }\n  | { readonly error: Error; readonly kind: \"raise\" }"
+    "HookEffect": "| { readonly content: string; readonly kind: \"add-tail-message\" }\n  | { readonly kind: \"supply-llm-response\"; readonly response: AgentModelResponse }\n  | { readonly kind: \"modify-llm-response\"; readonly patch: Partial<AgentModelResponse> }\n  | { readonly kind: \"supply-tool-result\"; readonly result: unknown }\n  | { readonly kind: \"modify-tool-result\"; readonly result: unknown }\n  | { readonly kind: \"supply-subagent-result\"; readonly result: SubagentInvokeResult }\n  | { readonly kind: \"modify-subagent-result\"; readonly patch: Partial<SubagentInvokeResult> }\n  | { readonly key: string; readonly kind: \"blackboard-write\"; readonly value: unknown }\n  | { readonly fatal?: boolean; readonly kind: \"abort\"; readonly reason: string }\n  | { readonly error: Error; readonly kind: \"raise\" }",
+    "WorkloadKind": "\"compilation\" | \"evaluation\" | \"extraction\"",
+    "ProposalStatus": "\"approved\" | \"pending\" | \"rejected\""
   },
   "interfaces": {
     "BudgetPoolOptions": "{\n  readonly maxCalls?: number;\n  readonly maxCostUsd?: number;\n  readonly warnCallsRemaining?: number;\n  readonly warnCostRemainingUsd?: number;\n  readonly warningText?: string;\n}",
@@ -56,7 +66,11 @@
     "private:PartitionedHookEffects": "{\n  readonly aborts: { readonly fatal: boolean; readonly reason: string }[];\n  readonly bbWrites: { readonly key: string; readonly value: unknown }[];\n  readonly llmPatches: Partial<AgentModelResponse>[];\n  readonly llmSupplies: AgentModelResponse[];\n  readonly raises: Error[];\n  readonly subPatches: Partial<SubagentInvokeResult>[];\n  readonly subSupplies: SubagentInvokeResult[];\n  readonly tailSet: Set<string>;\n  readonly toolMods: unknown[];\n  readonly toolSupplies: unknown[];\n}",
     "RenderStructuredInputOptions": "{\n  readonly maxChars?: number;\n  readonly maxDepth?: number;\n  readonly maxItems?: number;\n  readonly redactSecrets?: boolean;\n}",
     "AtifTrajectoryStep": "{\n  readonly content: string;\n  readonly role: string;\n  readonly seq: number;\n  readonly tokens: number;\n  readonly toolCalls?: readonly {\n    readonly args: Readonly<Record<string, unknown>>;\n    readonly id: string;\n    readonly tool: string;\n  }[];\n  readonly toolResult?: {\n    readonly callId: string;\n    readonly status: string;\n    readonly tool: string;\n  };\n}",
-    "AtifTrajectoryExport": "{\n  readonly schemaVersion: \"ATIF-v1.6\";\n  readonly steps: readonly AtifTrajectoryStep[];\n  readonly subagentRuns: readonly {\n    readonly depth: number;\n    readonly id: string;\n    readonly model: string;\n    readonly parentSeq: number;\n    readonly status: string;\n    readonly summary: string;\n  }[];\n  readonly systemPrompts: readonly {\n    readonly content: string;\n    readonly epoch: number;\n  }[];\n  readonly usage: readonly {\n    readonly actId: string;\n    readonly cachedTokens: number;\n    readonly completionTokens: number;\n    readonly model: string;\n    readonly promptTokens: number;\n    readonly reasoningTokens: number;\n  }[];\n}"
+    "AtifTrajectoryExport": "{\n  readonly schemaVersion: \"ATIF-v1.6\";\n  readonly steps: readonly AtifTrajectoryStep[];\n  readonly subagentRuns: readonly {\n    readonly depth: number;\n    readonly id: string;\n    readonly model: string;\n    readonly parentSeq: number;\n    readonly status: string;\n    readonly summary: string;\n  }[];\n  readonly systemPrompts: readonly {\n    readonly content: string;\n    readonly epoch: number;\n  }[];\n  readonly usage: readonly {\n    readonly actId: string;\n    readonly cachedTokens: number;\n    readonly completionTokens: number;\n    readonly model: string;\n    readonly promptTokens: number;\n    readonly reasoningTokens: number;\n  }[];\n}",
+    "WorkloadDailyCapsUsd": "{\n  readonly compilation?: number;\n  readonly evaluation?: number;\n  readonly extraction?: number;\n}",
+    "WorkloadBudgetStatus": "{\n  readonly allowed: boolean;\n  readonly dailyUsdCap: number;\n  readonly dayKey: string;\n  readonly remainingUsd: number;\n  readonly requestedUsd: number;\n  readonly spentUsd: number;\n  readonly workload: WorkloadKind;\n}",
+    "CurationProposal": "{\n  readonly allowAutoApply: boolean;\n  readonly decidedAtTx?: number;\n  readonly decisionNote?: string;\n  readonly evidenceTx: number;\n  readonly id: string;\n  readonly kind: string;\n  readonly payload: Readonly<Record<string, unknown>>;\n  readonly proposalKey: string;\n  readonly status: ProposalStatus;\n}",
+    "ProposalEnqueueDecision": "{\n  readonly allowed: boolean;\n  readonly autoApply: boolean;\n  readonly reason?: string;\n  readonly status: ProposalStatus | \"blocked\";\n}"
   },
   "constants": [
     {
@@ -349,6 +363,107 @@
           ]
         ]
       }
+    },
+    {
+      "name": "DEFAULT_WORKLOAD_DAILY_CAPS_USD",
+      "export": true,
+      "type": "Readonly<Record<WorkloadKind, number>>",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        {
+          "compilation": 2,
+          "evaluation": 3,
+          "extraction": 5
+        }
+      ]
+    },
+    {
+      "name": "WORKLOAD_KINDS",
+      "export": true,
+      "type": "readonly WorkloadKind[]",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        [
+          "extraction",
+          "compilation",
+          "evaluation"
+        ]
+      ]
+    },
+    {
+      "name": "GOVERNANCE_RELATIONS_PROGRAM",
+      "export": true,
+      "type": "readonly unknown[]",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        [
+          "begin",
+          [
+            "relation",
+            "workload_budget_cap",
+            [
+              "workload",
+              "daily_cap_micro_usd"
+            ],
+            {
+              "key": [
+                "workload"
+              ]
+            }
+          ],
+          [
+            "relation",
+            "workload_spend",
+            [
+              "id",
+              "workload",
+              "day_key",
+              "cost_micro_usd",
+              "note"
+            ],
+            {
+              "key": [
+                "id"
+              ]
+            }
+          ],
+          [
+            "relation",
+            "curation_proposal",
+            [
+              "id",
+              "proposal_key",
+              "kind",
+              "payload",
+              "evidence_tx",
+              "status",
+              "allow_auto_apply"
+            ],
+            {
+              "key": [
+                "id"
+              ]
+            }
+          ],
+          [
+            "relation",
+            "proposal_rejection",
+            [
+              "proposal_key",
+              "rejected_at_tx",
+              "reason"
+            ],
+            {
+              "key": [
+                "proposal_key"
+              ]
+            }
+          ]
+        ]
+      ]
     }
   ],
   "classes": [
@@ -5985,25 +6100,125 @@
             ]
           ]
         ],
-        ["define", "steps", ["as", ["array/make"], "AtifTrajectoryStep[]"]],
-        ["define", "emittedTurns", ["set/new", "number"]],
+        [
+          "define",
+          "steps",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AtifTrajectoryStep[]"
+          ]
+        ],
+        [
+          "define",
+          "emittedTurns",
+          [
+            "set/new",
+            "number"
+          ]
+        ],
         [
           "for-range",
           "i",
           0,
-          [".", "messages", "length"],
-          ["define", "m", ["index", "messages", "i"]],
-          ["if", ["value/equals?", "m", ["undefined"]], ["continue"]],
+          [
+            ".",
+            "messages",
+            "length"
+          ],
+          [
+            "define",
+            "m",
+            [
+              "index",
+              "messages",
+              "i"
+            ]
+          ],
+          [
+            "if",
+            [
+              "value/equals?",
+              "m",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "continue"
+            ]
+          ],
           [
             "define",
             "prev",
-            ["cond", [["number/greaterThan", "i", 0], ["index", "messages", ["number/subtract", "i", 1]]], ["else", ["undefined"]]]
+            [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  "i",
+                  0
+                ],
+                [
+                  "index",
+                  "messages",
+                  [
+                    "number/subtract",
+                    "i",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
-          ["define", "next", ["index", "messages", ["number/add", "i", 1]]],
-          ["define", "res", ["map/get", "resultBySeq", [".", "m", "seq"]]],
+          [
+            "define",
+            "next",
+            [
+              "index",
+              "messages",
+              [
+                "number/add",
+                "i",
+                1
+              ]
+            ]
+          ],
+          [
+            "define",
+            "res",
+            [
+              "map/get",
+              "resultBySeq",
+              [
+                ".",
+                "m",
+                "seq"
+              ]
+            ]
+          ],
           [
             "if",
-            ["value/equals?", [".", "m", "role"], ["quote", "assistant"]],
+            [
+              "value/equals?",
+              [
+                ".",
+                "m",
+                "role"
+              ],
+              [
+                "quote",
+                "assistant"
+              ]
+            ],
             [
               "begin",
               [
@@ -6012,27 +6227,141 @@
                 [
                   "cond",
                   [
-                    ["and", ["not", ["value/equals?", "prev", ["undefined"]]], ["not", [".call", "emittedTurns", "has", [".", "prev", "seq"]]]],
-                    ["map/get", "reqsByTurn", [".", "prev", "seq"]]
+                    [
+                      "and",
+                      [
+                        "not",
+                        [
+                          "value/equals?",
+                          "prev",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "emittedTurns",
+                          "has",
+                          [
+                            ".",
+                            "prev",
+                            "seq"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "map/get",
+                      "reqsByTurn",
+                      [
+                        ".",
+                        "prev",
+                        "seq"
+                      ]
+                    ]
                   ],
-                  ["else", ["undefined"]]
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
                 ]
               ],
               [
                 "if",
-                ["and", ["not", ["value/equals?", "attachedReqs", ["undefined"]]], ["not", ["value/equals?", "prev", ["undefined"]]]],
-                ["set/add!", "emittedTurns", [".", "prev", "seq"]]
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      "attachedReqs",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      "prev",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set/add!",
+                  "emittedTurns",
+                  [
+                    ".",
+                    "prev",
+                    "seq"
+                  ]
+                ]
               ],
               [
                 "array/push!",
                 "steps",
                 [
                   "object/spread",
-                  ["prop", "content", [".", "m", "content"]],
-                  ["prop", "role", [".", "m", "role"]],
-                  ["prop", "seq", [".", "m", "seq"]],
-                  ["prop", "tokens", [".", "m", "tokens"]],
-                  ["when", ["not", ["value/equals?", "attachedReqs", ["undefined"]]], "toolCalls", "attachedReqs"]
+                  [
+                    "prop",
+                    "content",
+                    [
+                      ".",
+                      "m",
+                      "content"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "role",
+                    [
+                      ".",
+                      "m",
+                      "role"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "seq",
+                    [
+                      ".",
+                      "m",
+                      "seq"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "tokens",
+                    [
+                      ".",
+                      "m",
+                      "tokens"
+                    ]
+                  ],
+                  [
+                    "when",
+                    [
+                      "not",
+                      [
+                        "value/equals?",
+                        "attachedReqs",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    "toolCalls",
+                    "attachedReqs"
+                  ]
                 ]
               ]
             ],
@@ -6043,41 +6372,159 @@
                 "steps",
                 [
                   "object/spread",
-                  ["prop", "content", [".", "m", "content"]],
-                  ["prop", "role", [".", "m", "role"]],
-                  ["prop", "seq", [".", "m", "seq"]],
-                  ["prop", "tokens", [".", "m", "tokens"]],
+                  [
+                    "prop",
+                    "content",
+                    [
+                      ".",
+                      "m",
+                      "content"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "role",
+                    [
+                      ".",
+                      "m",
+                      "role"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "seq",
+                    [
+                      ".",
+                      "m",
+                      "seq"
+                    ]
+                  ],
+                  [
+                    "prop",
+                    "tokens",
+                    [
+                      ".",
+                      "m",
+                      "tokens"
+                    ]
+                  ],
                   [
                     "when",
-                    ["not", ["value/equals?", "res", ["undefined"]]],
+                    [
+                      "not",
+                      [
+                        "value/equals?",
+                        "res",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
                     "toolResult",
                     {
-                      "callId": [".", "res", "call_id"],
-                      "status": [".", "res", "status"],
-                      "tool": [".", "res", "tool"]
+                      "callId": [
+                        ".",
+                        "res",
+                        "call_id"
+                      ],
+                      "status": [
+                        ".",
+                        "res",
+                        "status"
+                      ],
+                      "tool": [
+                        ".",
+                        "res",
+                        "tool"
+                      ]
                     }
                   ]
                 ]
               ],
-              ["define", "ownReqs", ["map/get", "reqsByTurn", [".", "m", "seq"]]],
+              [
+                "define",
+                "ownReqs",
+                [
+                  "map/get",
+                  "reqsByTurn",
+                  [
+                    ".",
+                    "m",
+                    "seq"
+                  ]
+                ]
+              ],
               [
                 "if",
                 [
                   "and",
-                  ["not", ["value/equals?", "ownReqs", ["undefined"]]],
-                  ["not", [".call", "emittedTurns", "has", [".", "m", "seq"]]],
-                  ["not", ["value/equals?", ["?.", "next", "role"], ["quote", "assistant"]]]
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      "ownReqs",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      "emittedTurns",
+                      "has",
+                      [
+                        ".",
+                        "m",
+                        "seq"
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      [
+                        "?.",
+                        "next",
+                        "role"
+                      ],
+                      [
+                        "quote",
+                        "assistant"
+                      ]
+                    ]
+                  ]
                 ],
                 [
                   "begin",
-                  ["set/add!", "emittedTurns", [".", "m", "seq"]],
+                  [
+                    "set/add!",
+                    "emittedTurns",
+                    [
+                      ".",
+                      "m",
+                      "seq"
+                    ]
+                  ],
                   [
                     "array/push!",
                     "steps",
                     {
-                      "content": ["quote", ""],
-                      "role": ["quote", "assistant"],
-                      "seq": [".", "m", "seq"],
+                      "content": [
+                        "quote",
+                        ""
+                      ],
+                      "role": [
+                        "quote",
+                        "assistant"
+                      ],
+                      "seq": [
+                        ".",
+                        "m",
+                        "seq"
+                      ],
                       "tokens": 0,
                       "toolCalls": "ownReqs"
                     }
@@ -6207,6 +6654,801 @@
           }
         ]
       ]
+    },
+    {
+      "name": "usdToMicroUsd",
+      "export": true,
+      "doc": "Converts a USD amount to exact integer micro-USD (1 USD = 1_000_000 micro-USD).",
+      "params": [
+        [
+          "usd",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "not",
+            [
+              ".call",
+              [
+                "global",
+                "Number"
+              ],
+              "isFinite",
+              "usd"
+            ]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "round",
+            [
+              "number/multiply",
+              "usd",
+              1000000
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "microUsdToUsd",
+      "export": true,
+      "doc": "Converts integer micro-USD back to USD.",
+      "params": [
+        [
+          "microUsd",
+          "number"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "number/divide",
+        "microUsd",
+        1000000
+      ]
+    },
+    {
+      "name": "resolveWorkloadDailyCapUsd",
+      "export": true,
+      "doc": "Resolves the configured daily USD spend cap for a workload, defaulting to DEFAULT_WORKLOAD_DAILY_CAPS_USD.",
+      "params": [
+        [
+          "workload",
+          "WorkloadKind"
+        ],
+        [
+          "caps?",
+          "WorkloadDailyCapsUsd"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "configured",
+          [
+            "cond",
+            [
+              [
+                "value/equals?",
+                "caps",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "index",
+                "caps",
+                "workload"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/number?",
+            "configured"
+          ],
+          [
+            "return",
+            "configured"
+          ]
+        ],
+        [
+          "return",
+          [
+            "index",
+            "DEFAULT_WORKLOAD_DAILY_CAPS_USD",
+            "workload"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateWorkloadBudget",
+      "export": true,
+      "doc": "Evaluates whether a requested USD spend fits within a workload's verified daily micro-USD cap.",
+      "params": [
+        [
+          "workload",
+          "WorkloadKind"
+        ],
+        [
+          "dayKey",
+          "string"
+        ],
+        [
+          "spentMicroUsd",
+          "number"
+        ],
+        [
+          "requestedUsd",
+          "number"
+        ],
+        [
+          "caps?",
+          "WorkloadDailyCapsUsd"
+        ]
+      ],
+      "returns": "WorkloadBudgetStatus",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "capUsd",
+          [
+            "resolveWorkloadDailyCapUsd",
+            "workload",
+            "caps"
+          ]
+        ],
+        [
+          "define",
+          "capMicro",
+          [
+            "usdToMicroUsd",
+            "capUsd"
+          ]
+        ],
+        [
+          "define",
+          "reqMicro",
+          [
+            "usdToMicroUsd",
+            "requestedUsd"
+          ]
+        ],
+        [
+          "define",
+          "allowed",
+          [
+            "workloadWithinDailyCap",
+            "spentMicroUsd",
+            "reqMicro",
+            "capMicro"
+          ]
+        ],
+        [
+          "define",
+          "remMicro",
+          [
+            "dailyRemainingMicroUsd",
+            "spentMicroUsd",
+            "capMicro"
+          ]
+        ],
+        [
+          "return",
+          {
+            "allowed": "allowed",
+            "dailyUsdCap": "capUsd",
+            "dayKey": "dayKey",
+            "remainingUsd": [
+              "microUsdToUsd",
+              "remMicro"
+            ],
+            "requestedUsd": "requestedUsd",
+            "spentUsd": [
+              "microUsdToUsd",
+              "spentMicroUsd"
+            ],
+            "workload": "workload"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "evaluateProposalEnqueue",
+      "export": true,
+      "doc": "Evaluates whether a candidate curation proposal may be enqueued or auto-applied, enforcing default authority=false and blocking re-proposal after human rejection until newer evidence arrives.",
+      "params": [
+        [
+          "rejectedAtTx",
+          "number | undefined"
+        ],
+        [
+          "evidenceTx",
+          "number"
+        ],
+        [
+          "allowAutoApply",
+          "boolean",
+          false
+        ]
+      ],
+      "returns": "ProposalEnqueueDecision",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "value/equals?",
+                "rejectedAtTx",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "proposalCanRequeueAfterRejection",
+                "rejectedAtTx",
+                "evidenceTx"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "allowed": false,
+              "autoApply": false,
+              "reason": [
+                "quote",
+                "rejected_awaiting_new_evidence"
+              ],
+              "status": [
+                "quote",
+                "blocked"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "autoApply",
+          [
+            "proposalCanAutoApply",
+            "allowAutoApply",
+            false
+          ]
+        ],
+        [
+          "return",
+          {
+            "allowed": true,
+            "autoApply": "autoApply",
+            "status": [
+              "cond",
+              [
+                "autoApply",
+                [
+                  "quote",
+                  "approved"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  "pending"
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildRecordWorkloadSpendProgram",
+      "export": true,
+      "doc": "Builds a Lion journal commit program recording a workload spend fact in exact micro-USD.",
+      "params": [
+        [
+          "id",
+          "string"
+        ],
+        [
+          "workload",
+          "WorkloadKind"
+        ],
+        [
+          "dayKey",
+          "string"
+        ],
+        [
+          "costMicroUsd",
+          "number"
+        ],
+        [
+          "note",
+          "string"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "array/make",
+        [
+          "quote",
+          "fact"
+        ],
+        [
+          "array/make",
+          [
+            "quote",
+            "workload_spend"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "id"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "workload"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "dayKey"
+          ],
+          "costMicroUsd",
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            "note"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildEnqueueProposalProgram",
+      "export": true,
+      "doc": "Builds a Lion journal commit program persisting a curation proposal row.",
+      "params": [
+        [
+          "proposal",
+          "CurationProposal"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "array/make",
+        [
+          "quote",
+          "fact"
+        ],
+        [
+          "array/make",
+          [
+            "quote",
+            "curation_proposal"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            [
+              ".",
+              "proposal",
+              "id"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            [
+              ".",
+              "proposal",
+              "proposalKey"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            [
+              ".",
+              "proposal",
+              "kind"
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            [
+              ".",
+              "proposal",
+              "payload"
+            ]
+          ],
+          [
+            ".",
+            "proposal",
+            "evidenceTx"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "quote"
+            ],
+            [
+              ".",
+              "proposal",
+              "status"
+            ]
+          ],
+          [
+            ".",
+            "proposal",
+            "allowAutoApply"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildDecideProposalProgram",
+      "export": true,
+      "doc": "Builds a Lion journal commit program recording a human approval or rejection (persisting proposal_rejection when rejected).",
+      "params": [
+        [
+          "proposal",
+          "CurationProposal"
+        ],
+        [
+          "decision",
+          "\"approved\" | \"rejected\""
+        ],
+        [
+          "decidedAtTx",
+          "number"
+        ],
+        [
+          "reason",
+          "string"
+        ]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "updated",
+          [
+            "array/make",
+            [
+              "quote",
+              "fact"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "curation_proposal"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "quote"
+                ],
+                [
+                  ".",
+                  "proposal",
+                  "id"
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "quote"
+                ],
+                [
+                  ".",
+                  "proposal",
+                  "proposalKey"
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "quote"
+                ],
+                [
+                  ".",
+                  "proposal",
+                  "kind"
+                ]
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "quote"
+                ],
+                [
+                  ".",
+                  "proposal",
+                  "payload"
+                ]
+              ],
+              [
+                ".",
+                "proposal",
+                "evidenceTx"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "quote"
+                ],
+                "decision"
+              ],
+              [
+                ".",
+                "proposal",
+                "allowAutoApply"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "value/equals?",
+            "decision",
+            [
+              "quote",
+              "approved"
+            ]
+          ],
+          [
+            "return",
+            "updated"
+          ]
+        ],
+        [
+          "return",
+          [
+            "array/make",
+            [
+              "quote",
+              "begin"
+            ],
+            "updated",
+            [
+              "array/make",
+              [
+                "quote",
+                "fact"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "proposal_rejection"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "proposal",
+                    "proposalKey"
+                  ]
+                ],
+                "decidedAtTx",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  "reason"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "createWorkloadGovernanceFacade",
+      "export": true,
+      "doc": "Creates journal-backed per-workload daily USD spend cap controller and human-gated curation proposal queue.",
+      "params": [
+        ["journal", "JournaledDatabase"],
+        ["nowMs", "() => number"],
+        ["dailyUsdCap", "WorkloadDailyCapsUsd | undefined"]
+      ],
+      "returns": "{ readonly proposalQueue: { readonly approve: (id: string, reason?: string) => Promise<{ readonly ok: boolean; readonly proposal?: CurationProposal; readonly revision: number }>; readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }>; readonly list: (status?: ProposalStatus) => readonly CurationProposal[]; readonly reject: (id: string, reason?: string) => Promise<{ readonly ok: boolean; readonly proposal?: CurationProposal; readonly revision: number }> }; readonly workloadBudget: { readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus; readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus>; readonly status: (workload: WorkloadKind, dayKey?: string) => WorkloadBudgetStatus } }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "ensureGovernanceRelations", ["lambda", [], [
+          "effect/gen",
+          ["if", ["not", [".call", [".", [".", "journal", "database"], "relations"], "has", ["quote", "workload_spend"]]], [
+            "yield*", [".call", "journal", "commit", "GOVERNANCE_RELATIONS_PROGRAM"]
+          ]]
+        ]]],
+        ["define", "currentDayKey", ["lambda", [], [".call", [".call", ["new", "Date", ["nowMs"]], "toISOString"], "slice", 0, 10], "string"]],
+        ["define", "spentMicroUsdForDay", ["lambda", [["workload", "WorkloadKind"], ["dayKey", "string"]], [
+          "begin",
+          ["let", "total", 0],
+          ["define", "rel", [".call", [".", [".", "journal", "database"], "facts"], "get", ["quote", "workload_spend"]]],
+          ["if", ["not", ["value/equals?", "rel", ["undefined"]]], [
+            "for-of", "row", [".call", "rel", "values"], [
+              "if", ["and", ["value/equals?", ["index", "row", 1], "workload"], ["value/equals?", ["index", "row", 2], "dayKey"], ["value/equals?", ["typeof", ["index", "row", 3]], ["quote", "number"]]], [
+                "set!", "total", ["number/add", "total", ["as", ["index", "row", 3], "number"]]
+              ]
+            ]
+          ]],
+          ["return", "total"]
+        ], "number"]],
+        ["define", "capsUsd", ["??", "dailyUsdCap", "DEFAULT_WORKLOAD_DAILY_CAPS_USD"]],
+        ["define", "workloadBudget", {
+          "check": ["lambda", [["workload", "WorkloadKind"], ["requestedUsd", "number"], ["dayKey", "string", "currentDayKey()"]], [
+            "evaluateWorkloadBudget", "workload", "dayKey", ["spentMicroUsdForDay", "workload", "dayKey"], "requestedUsd", "capsUsd"
+          ], "WorkloadBudgetStatus"],
+          "recordSpend": ["lambda", [["workload", "WorkloadKind"], ["costUsd", "number"], ["note", "string", ["quote", ""]], ["dayKey", "string", "currentDayKey()"]], [
+            ".call", "Effect", "runPromise", [
+              "effect/gen",
+              ["yield*", ["ensureGovernanceRelations"]],
+              ["define", "before", ["evaluateWorkloadBudget", "workload", "dayKey", ["spentMicroUsdForDay", "workload", "dayKey"], "costUsd", "capsUsd"]],
+              ["if", ["not", [".", "before", "allowed"]], ["return", "before"]],
+              ["define", "spendId", ["template", "workload", ["quote", ":"], "dayKey", ["quote", ":"], ["number/add", [".", "journal", "revision"], 1]]],
+              ["yield*", [".call", "journal", "commit", ["buildRecordWorkloadSpendProgram", "spendId", "workload", "dayKey", ["usdToMicroUsd", "costUsd"], "note"]]],
+              ["return", ["evaluateWorkloadBudget", "workload", "dayKey", ["spentMicroUsdForDay", "workload", "dayKey"], 0, "capsUsd"]]
+            ]
+          ], "Promise<WorkloadBudgetStatus>"],
+          "status": ["lambda", [["workload", "WorkloadKind"], ["dayKey", "string", "currentDayKey()"]], [
+            "evaluateWorkloadBudget", "workload", "dayKey", ["spentMicroUsdForDay", "workload", "dayKey"], 0, "capsUsd"
+          ], "WorkloadBudgetStatus"]
+        }],
+        ["define", "listProposals", ["lambda", [["status", "ProposalStatus | undefined"]], [
+          "begin",
+          ["define", "out", ["as", ["array/make"], "CurationProposal[]"]],
+          ["define", "rel", [".call", [".", [".", "journal", "database"], "facts"], "get", ["quote", "curation_proposal"]]],
+          ["if", ["not", ["value/equals?", "rel", ["undefined"]]], [
+            "for-of", "row", [".call", "rel", "values"], [
+              "begin",
+              ["define", "pStatus", ["as", ["ts/call", ["global", "String"], ["index", "row", 5]], "ProposalStatus"]],
+              ["if", ["and", ["not", ["value/equals?", "status", ["undefined"]]], ["not", ["value/equals?", "pStatus", "status"]]], ["continue"]],
+              [".call", "out", "push", {
+                "allowAutoApply": ["ts/call", ["global", "Boolean"], ["index", "row", 6]],
+                "evidenceTx": ["ts/call", ["global", "Number"], ["??", ["index", "row", 4], 0]],
+                "id": ["ts/call", ["global", "String"], ["index", "row", 0]],
+                "kind": ["ts/call", ["global", "String"], ["index", "row", 2]],
+                "payload": ["cond", [["and", ["value/equals?", ["typeof", ["index", "row", 3]], ["quote", "object"]], ["not", ["value/equals?", ["index", "row", 3], null]]], ["as", ["index", "row", 3], "Readonly<Record<string, unknown>>"]], ["else", {}]],
+                "proposalKey": ["ts/call", ["global", "String"], ["index", "row", 1]],
+                "status": "pStatus"
+              }]
+            ]
+          ]],
+          ["return", "out"]
+        ], "readonly CurationProposal[]"]],
+        ["define", "findRejectedTx", ["lambda", [["proposalKey", "string"]], [
+          "begin",
+          ["define", "rel", [".call", [".", [".", "journal", "database"], "facts"], "get", ["quote", "proposal_rejection"]]],
+          ["if", ["not", ["value/equals?", "rel", ["undefined"]]], [
+            "for-of", "row", [".call", "rel", "values"], [
+              "if", ["and", ["value/equals?", ["index", "row", 0], "proposalKey"], ["value/equals?", ["typeof", ["index", "row", 1]], ["quote", "number"]]], [
+                "return", ["as", ["index", "row", 1], "number"]
+              ]
+            ]
+          ]],
+          ["return", ["undefined"]]
+        ], "number | undefined"]],
+        ["define", "decideProposal", ["lambda", [["id", "string"], ["decision", "\"approved\" | \"rejected\""], ["reason", "string", ["quote", ""]]], [
+          ".call", "Effect", "runPromise", [
+            "effect/gen",
+            ["yield*", ["ensureGovernanceRelations"]],
+            ["define", "existing", [".call", ["listProposals", ["undefined"]], "find", ["lambda", [["p", "CurationProposal"]], ["value/equals?", [".", "p", "id"], "id"]]]],
+            ["if", ["value/equals?", "existing", ["undefined"]], ["return", { "ok": false, "revision": [".", "journal", "revision"] }]],
+            ["define", "tx", ["number/add", [".", "journal", "revision"], 1]],
+            ["yield*", [".call", "journal", "commit", ["buildDecideProposalProgram", "existing", "decision", "tx", "reason"]]],
+            ["return", { "ok": true, "proposal": ["object/spread", ["...", "existing"], ["kv", "decidedAtTx", "tx"], ["kv", "status", "decision"]], "revision": [".", "journal", "revision"] }]
+          ]
+        ]]],
+        ["define", "proposalQueue", {
+          "approve": ["lambda", [["id", "string"], ["reason", "string", ["quote", ""]]], ["decideProposal", "id", ["quote", "approved"], "reason"]],
+          "enqueue": ["lambda", [["request", "{ readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }"]], [
+            ".call", "Effect", "runPromise", [
+              "effect/gen",
+              ["yield*", ["ensureGovernanceRelations"]],
+              ["define", "evidenceTx", ["??", [".", "request", "evidenceTx"], [".", "journal", "revision"]]],
+              ["define", "decision", ["evaluateProposalEnqueue", ["findRejectedTx", [".", "request", "proposalKey"]], "evidenceTx", ["value/equals?", [".", "request", "allowAutoApply"], true]]],
+              ["if", ["not", [".", "decision", "allowed"]], ["return", { "decision": "decision", "revision": [".", "journal", "revision"] }]],
+              ["define", "proposal", ["as", {
+                "allowAutoApply": [".", "decision", "autoApply"],
+                "evidenceTx": "evidenceTx",
+                "id": [".", "request", "id"],
+                "kind": [".", "request", "kind"],
+                "payload": [".", "request", "payload"],
+                "proposalKey": [".", "request", "proposalKey"],
+                "status": ["cond", [["value/equals?", [".", "decision", "status"], ["quote", "approved"]], ["quote", "approved"]], ["else", ["quote", "pending"]]]
+              }, "CurationProposal"]],
+              ["yield*", [".call", "journal", "commit", ["buildEnqueueProposalProgram", "proposal"]]],
+              ["return", { "decision": "decision", "proposal": "proposal", "revision": [".", "journal", "revision"] }]
+            ]
+          ]],
+          "list": ["lambda", [["status", "ProposalStatus | undefined"]], ["listProposals", "status"]],
+          "reject": ["lambda", [["id", "string"], ["reason", "string", ["quote", ""]]], ["decideProposal", "id", ["quote", "rejected"], "reason"]]
+        }],
+        ["return", { "proposalQueue": "proposalQueue", "workloadBudget": "workloadBudget" }]
+      ]
     }
-  ]
+  ],
+  "theorems": []
 }

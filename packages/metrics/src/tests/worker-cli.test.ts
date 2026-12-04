@@ -15,13 +15,16 @@ import {
   runAgentPromptAsync,
 } from "../agent-runner.ts";
 import { cleanGitEnv } from "../git-env.ts";
-import { openSharedQueueSession, queryQueueStatus } from "../queue-cli.ts";
+import {
+  openSharedQueueSession,
+  queryQueueStatus,
+  withSharedQueueRetry,
+} from "../queue-cli.ts";
 import { claimWorkTask, enqueueWorkTask } from "../work-queue.ts";
 import {
   clampWorkerPollMs,
   runWorkerPool,
   sanitizeBranchSegment,
-  withSharedQueueRetry,
 } from "../worker-cli.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
@@ -434,14 +437,18 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
                 // Mutate watched.txt in repoRoot mid-flight to trigger work/stale_observation!
                 writeFileSync(join(repoRoot, "watched.txt"), "v2\n", "utf8");
                 // Dynamically enqueue a Wave 2 task so --watch must drain a second wave before hitting maxIdlePolls!
-                await withSharedQueueRetry(repoRoot, storePath, async (s) => {
-                  await enqueueWorkTask(s, {
-                    createdAtMs: 2100,
-                    id: `wave2-${seed}`,
-                    magnitude: "XS",
-                    title: "Wave 2 task [scope:write:wave2.txt]",
-                  });
-                });
+                await withSharedQueueRetry(
+                  repoRoot,
+                  storePath,
+                  async ({ session }) => {
+                    await enqueueWorkTask(session, {
+                      createdAtMs: 2100,
+                      id: `wave2-${seed}`,
+                      magnitude: "XS",
+                      title: "Wave 2 task [scope:write:wave2.txt]",
+                    });
+                  }
+                );
               }
               writeFileSync(
                 join(worktreeDir, `${taskId}.out`),

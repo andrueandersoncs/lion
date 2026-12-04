@@ -16,13 +16,12 @@ import {
   validateSpecSchema,
 } from "../spec-grammar-rules.ts";
 import { liftTypeScriptToSpec } from "../spec-lift.ts";
+import { safeIdentArb } from "./policy-test-helpers.ts";
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
-const identArb = Arbitrary.schema(
-  Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,8}$/))
-);
+const identArb = safeIdentArb;
 
 const OPTIONS = { arbitrary: { runs: 40 } };
 
@@ -437,6 +436,58 @@ export function ${fnName}(
         tier: "compiled-module",
       } as unknown as LionModuleSpec;
       expect(validateSpecAst(okSpec, new Map())).toEqual([]);
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "liftTypeScriptToSpec lifts import.meta, Effect.gen + yield*, generic typeParams, and chained afterFunctions constants with zero raw fallbacks",
+    {
+      fnName: identArb,
+      modSlug: identArb,
+      seed: int(1, 50),
+    },
+    ({ fnName, modSlug, seed }) => {
+      const tsSource = `
+import { Effect } from "effect";
+
+export const HERE: string = import.meta.dirname;
+export const SEEDED: number = ${fnName}(${seed});
+export const CHAINED: number = SEEDED + 1;
+
+export const ${fnName} = <T>(value: T): number => (value === undefined ? 0 : ${seed});
+
+export const runEffect = <A>(value: A): Effect.Effect<A> =>
+  Effect.gen(function* () {
+    const out = yield* Effect.succeed(value);
+    return out;
+  });
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
+        description: "Stage 8 lifter upgrades property test",
+        moduleName: `upgrade-${modSlug}`,
+        targetPath: `packages/metrics/src/upgrade-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/upgrade-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      const code = verified.emitted ?? "";
+      expect(code).toContain("import.meta.dirname");
+      expect(code).toContain(`export const ${fnName} = <T>(`);
+      expect(code).toContain("export const runEffect = <A>(");
+      expect(code).toContain("Effect.gen(function* ()");
+      expect(code).toContain("yield* Effect.succeed(value)");
+      // SEEDED and CHAINED must be emitted AFTER fnName
+      expect(code.indexOf(`export const ${fnName} =`)).toBeLessThan(
+        code.indexOf("export const SEEDED")
+      );
+      expect(code.indexOf("export const SEEDED")).toBeLessThan(
+        code.indexOf("export const CHAINED")
+      );
     },
     OPTIONS
   );

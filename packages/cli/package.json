@@ -1,6 +1,6 @@
 {
   "name": "@lionlang/cli",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "type": "module",
   "description": "Command-line interface for evaluating Lion programs and serving the graph editor.",
   "license": "MIT",
@@ -19,6 +19,8 @@
   },
   "exports": {
     "./client": "./dist/client.mjs",
+    "./vector-ann": "./dist/vector-ann.mjs",
+    "./vector-ann-kernel": "./dist/vector-ann-kernel.mjs",
     "./package.json": "./package.json"
   },
   "files": [

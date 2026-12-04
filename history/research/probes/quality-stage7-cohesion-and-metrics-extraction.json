@@ -74,17 +74,22 @@
     "program": [
       "begin",
       ["define", "qr", ["repo/read", "policy/invariants/quality-ratchet.json"]],
-      ["define", "qrSpec", ["repo/read", "specs/metrics/policy-quality-ratchet.lion.json"]],
-      ["define", "ohb", ["repo/read", "policy/invariants/outer-host-boundary.json"]],
+      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "ohb", ["repo/json", "policy/invariants/outer-host-boundary.json"]],
+      ["define", "facts", ["array/flat-map", "ohb", ["lambda", ["f"], ["cond", [["and", ["value/array?", "f"], ["value/equals?", ["array/at", "f", 0], "fact"]], ["array/slice", "f", 1]], ["else", ["array/make"]]]]]],
+      ["define", "hostOk", ["array/some?", "facts", ["lambda", ["a"], ["and", ["value/equals?", ["array/at", "a", 0], "package_host_ceiling"], ["value/equals?", ["array/at", "a", 1], "metrics"], ["number/lessThanOrEqualTo", ["array/at", "a", 2], 69]]]]],
+      ["define", "genOk", ["array/some?", "facts", ["lambda", ["a"], ["and", ["value/equals?", ["array/at", "a", 0], "package_generated_floor"], ["value/equals?", ["array/at", "a", 1], "metrics"], ["number/greaterThanOrEqualTo", ["array/at", "a", 2], 111]]]]],
+      ["define", "consts", ["object/get", "qrSpec", "constants"]],
+      ["define", "bpsOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "UNEXTRACTED_SURFACE_BPS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 3200]]]]],
       [
         "cond",
         [
           [
             "and",
             ["string/includes", "qr", "quality-unextracted-surface-ceiling"],
-            ["string/includes", "qrSpec", "UNEXTRACTED_SURFACE_BPS_CEILING"],
-            ["string/includes", "ohb", "[\"package_host_ceiling\", \"metrics\", 69]"],
-            ["string/includes", "ohb", "[\"package_generated_floor\", \"metrics\", 111]"]
+            "bpsOk",
+            "hostOk",
+            "genOk"
           ],
           ["quote", "enforced"]
         ],

@@ -1,6 +1,6 @@
 {
   "name": "@lionlang/typesafe-ai",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "TypeSafe AI and Jev bindings for Lion expressions.",
   "license": "MIT",
@@ -17,6 +17,8 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./binding-kernel": "./dist/binding-kernel.mjs",
+    "./shadow-kernel": "./dist/shadow-kernel.mjs",
+    "./shadow-proxy": "./dist/shadow-proxy.mjs",
     "./package.json": "./package.json"
   },
   "files": [

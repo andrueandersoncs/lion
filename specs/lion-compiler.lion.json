@@ -4260,48 +4260,29 @@
             ],
             [
               "define",
+              "stmtTs",
+              [
+                "emitStmtOrBlockBody",
+                "body",
+                "bodyEnv",
+                "  "
+              ]
+            ],
+            [
+              "define",
               "blockTs",
               [
                 "cond",
                 [
                   [
-                    "and",
-                    [
-                      "value/array?",
-                      "body"
-                    ],
+                    "not",
                     [
                       "value/equals?",
-                      [
-                        "array/at",
-                        "body",
-                        0
-                      ],
-                      [
-                        "quote",
-                        "begin"
-                      ]
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        "array/length",
-                        "body"
-                      ],
-                      2
+                      "stmtTs",
+                      null
                     ]
                   ],
-                  [
-                    "emitBlockBody",
-                    [
-                      "array/slice",
-                      "body",
-                      1
-                    ],
-                    "bodyEnv",
-                    "  ",
-                    null
-                  ]
+                  "stmtTs"
                 ],
                 [
                   "else",
@@ -4355,33 +4336,24 @@
               ]
             ],
             [
+              "define",
+              "stmtTs",
+              [
+                "emitStmtOrBlockBody",
+                "body",
+                "bodyEnv",
+                "  "
+              ]
+            ],
+            [
               "cond",
               [
                 [
-                  "and",
-                  [
-                    "value/array?",
-                    "body"
-                  ],
+                  "not",
                   [
                     "value/equals?",
-                    [
-                      "array/at",
-                      "body",
-                      0
-                    ],
-                    [
-                      "quote",
-                      "begin"
-                    ]
-                  ],
-                  [
-                    "number/greaterThanOrEqualTo",
-                    [
-                      "array/length",
-                      "body"
-                    ],
-                    2
+                    "stmtTs",
+                    null
                   ]
                 ],
                 [
@@ -4394,45 +4366,7 @@
                   ")",
                   "retAnn",
                   " => {\n",
-                  [
-                    "emitBlockBody",
-                    [
-                      "array/slice",
-                      "body",
-                      1
-                    ],
-                    "bodyEnv",
-                    "  ",
-                    null
-                  ],
-                  "\n})"
-                ]
-              ],
-              [
-                [
-                  "isStatementForm",
-                  "body"
-                ],
-                [
-                  "string/concat",
-                  "(",
-                  "asyncPre",
-                  "tpStr",
-                  "(",
-                  "paramList",
-                  ")",
-                  "retAnn",
-                  " => {\n",
-                  [
-                    "emitBlockBody",
-                    [
-                      "array/make",
-                      "body"
-                    ],
-                    "bodyEnv",
-                    "  ",
-                    null
-                  ],
+                  "stmtTs",
                   "\n})"
                 ]
               ],
@@ -4557,7 +4491,8 @@
             ]
           ]
         ]
-      ]
+      ],
+      "nullAsUndefined": true
     },
     {
       "name": "compileFnLike",
@@ -14350,6 +14285,33 @@
       ]
     },
     {
+      "name": "isFnStmtBody",
+      "doc": "True when a function/lambda/method body is any statement, block, or binding form that must compile inside braces.",
+      "export": false,
+      "params": [
+        [
+          "form",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "isStatementForm",
+          "form"
+        ],
+        [
+          "isExplicitStmtForm",
+          "form"
+        ],
+        [
+          "isBindingForm",
+          "form"
+        ]
+      ]
+    },
+    {
       "name": "emitDestrBindingStep",
       "doc": "Emits a destructuring `const`/`let` binding line and updates block locals.",
       "export": false,
@@ -17978,11 +17940,22 @@
               ],
               [
                 [
-                  "value/equals?",
-                  "head",
+                  "or",
                   [
-                    "quote",
-                    "block"
+                    "value/equals?",
+                    "head",
+                    [
+                      "quote",
+                      "block"
+                    ]
+                  ],
+                  [
+                    "value/equals?",
+                    "head",
+                    [
+                      "quote",
+                      "begin"
+                    ]
                   ]
                 ],
                 [
@@ -18341,6 +18314,148 @@
             ]
           ],
           "\n"
+        ]
+      ]
+    },
+    {
+      "name": "emitStmtOrBlockBody",
+      "doc": "Emits the inner lines for any begin, block, statement, or binding function body, or returns undefined for plain expressions.",
+      "export": false,
+      "nullAsUndefined": true,
+      "params": [
+        [
+          "body",
+          "unknown"
+        ],
+        [
+          "env",
+          "unknown"
+        ],
+        [
+          "indent",
+          "unknown"
+        ]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "value/array?",
+              "body"
+            ],
+            [
+              "value/equals?",
+              [
+                "array/at",
+                "body",
+                0
+              ],
+              [
+                "quote",
+                "begin"
+              ]
+            ]
+          ],
+          [
+            "cond",
+            [
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "array/length",
+                  "body"
+                ],
+                2
+              ],
+              [
+                "emitBlockBody",
+                [
+                  "array/slice",
+                  "body",
+                  1
+                ],
+                "env",
+                "indent",
+                null
+              ]
+            ],
+            [
+              "else",
+              ""
+            ]
+          ]
+        ],
+        [
+          [
+            "and",
+            [
+              "value/array?",
+              "body"
+            ],
+            [
+              "value/equals?",
+              [
+                "array/at",
+                "body",
+                0
+              ],
+              [
+                "quote",
+                "block"
+              ]
+            ]
+          ],
+          [
+            "cond",
+            [
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  "array/length",
+                  "body"
+                ],
+                2
+              ],
+              [
+                "emitStmtSequence",
+                [
+                  "array/slice",
+                  "body",
+                  1
+                ],
+                "env",
+                "indent",
+                null
+              ]
+            ],
+            [
+              "else",
+              ""
+            ]
+          ]
+        ],
+        [
+          [
+            "isFnStmtBody",
+            "body"
+          ],
+          [
+            "emitBlockBody",
+            [
+              "array/make",
+              "body"
+            ],
+            "env",
+            "indent",
+            null
+          ]
+        ],
+        [
+          "else",
+          null
         ]
       ]
     },
@@ -20972,48 +21087,29 @@
         ],
         [
           "define",
+          "stmtTs",
+          [
+            "emitStmtOrBlockBody",
+            "fnBody",
+            "env",
+            "  "
+          ]
+        ],
+        [
+          "define",
           "bodyTs",
           [
             "cond",
             [
               [
-                "and",
-                [
-                  "value/array?",
-                  "fnBody"
-                ],
+                "not",
                 [
                   "value/equals?",
-                  [
-                    "array/at",
-                    "fnBody",
-                    0
-                  ],
-                  [
-                    "quote",
-                    "begin"
-                  ]
-                ],
-                [
-                  "number/greaterThanOrEqualTo",
-                  [
-                    "array/length",
-                    "fnBody"
-                  ],
-                  2
+                  "stmtTs",
+                  null
                 ]
               ],
-              [
-                "emitBlockBody",
-                [
-                  "array/slice",
-                  "fnBody",
-                  1
-                ],
-                "env",
-                "  ",
-                null
-              ]
+              "stmtTs"
             ],
             [
               "else",
@@ -21432,124 +21528,92 @@
                         ]
                       ],
                       [
-                        [
-                          "and",
-                          [
-                            "value/array?",
-                            "fnBody"
-                          ],
-                          [
-                            "value/equals?",
-                            [
-                              "array/at",
-                              "fnBody",
-                              0
-                            ],
-                            [
-                              "quote",
-                              "begin"
-                            ]
-                          ],
-                          [
-                            "number/greaterThanOrEqualTo",
-                            [
-                              "array/length",
-                              "fnBody"
-                            ],
-                            2
-                          ]
-                        ],
-                        [
-                          "string/concat",
-                          "header",
-                          " {\n",
-                          [
-                            "emitBlockBody",
-                            [
-                              "array/slice",
-                              "fnBody",
-                              1
-                            ],
-                            "env",
-                            "  ",
-                            null
-                          ],
-                          "\n};"
-                        ]
-                      ],
-                      [
-                        [
-                          "isStatementForm",
-                          "fnBody"
-                        ],
-                        [
-                          "string/concat",
-                          "header",
-                          " {\n",
-                          [
-                            "emitBlockBody",
-                            [
-                              "array/make",
-                              "fnBody"
-                            ],
-                            "env",
-                            "  ",
-                            null
-                          ],
-                          "\n};"
-                        ]
-                      ],
-                      [
                         "else",
                         [
                           "begin",
                           [
                             "define",
-                            "exprTs",
+                            "stmtTs",
                             [
-                              "coerceReturnExpr",
+                              "emitStmtOrBlockBody",
                               "fnBody",
-                              [
-                                "stripOuterParens",
-                                [
-                                  "compileExpr",
-                                  "fnBody",
-                                  "env"
-                                ]
-                              ],
-                              "env"
+                              "env",
+                              "  "
                             ]
                           ],
                           [
-                            "define",
-                            "safeExpr",
+                            "cond",
                             [
-                              "cond",
                               [
+                                "not",
                                 [
-                                  "string/startsWith",
+                                  "value/equals?",
+                                  "stmtTs",
+                                  null
+                                ]
+                              ],
+                              [
+                                "string/concat",
+                                "header",
+                                " {\n",
+                                "stmtTs",
+                                "\n};"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "begin",
+                                [
+                                  "define",
                                   "exprTs",
-                                  "{"
+                                  [
+                                    "coerceReturnExpr",
+                                    "fnBody",
+                                    [
+                                      "stripOuterParens",
+                                      [
+                                        "compileExpr",
+                                        "fnBody",
+                                        "env"
+                                      ]
+                                    ],
+                                    "env"
+                                  ]
+                                ],
+                                [
+                                  "define",
+                                  "safeExpr",
+                                  [
+                                    "cond",
+                                    [
+                                      [
+                                        "string/startsWith",
+                                        "exprTs",
+                                        "{"
+                                      ],
+                                      [
+                                        "string/concat",
+                                        "(",
+                                        "exprTs",
+                                        ")"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      "exprTs"
+                                    ]
+                                  ]
                                 ],
                                 [
                                   "string/concat",
-                                  "(",
-                                  "exprTs",
-                                  ")"
+                                  "header",
+                                  "\n  ",
+                                  "safeExpr",
+                                  ";"
                                 ]
-                              ],
-                              [
-                                "else",
-                                "exprTs"
                               ]
                             ]
-                          ],
-                          [
-                            "string/concat",
-                            "header",
-                            "\n  ",
-                            "safeExpr",
-                            ";"
                           ]
                         ]
                       ]
@@ -22665,65 +22729,49 @@
       ],
       "returns": "string",
       "body": [
-        "cond",
+        "begin",
         [
+          "define",
+          "stmtTs",
           [
-            "and",
+            "emitStmtOrBlockBody",
+            "mBody",
+            "env",
+            "    "
+          ]
+        ],
+        [
+          "cond",
+          [
             [
-              "value/array?",
-              "mBody"
-            ],
-            [
-              "value/equals?",
+              "not",
               [
-                "array/at",
-                "mBody",
-                0
-              ],
-              [
-                "quote",
-                "begin"
+                "value/equals?",
+                "stmtTs",
+                null
               ]
             ],
+            "stmtTs"
+          ],
+          [
+            "isVoid",
             [
-              "number/greaterThanOrEqualTo",
-              [
-                "array/length",
-                "mBody"
-              ],
-              2
+              "emitStmt",
+              "mBody",
+              "env",
+              "    ",
+              null
             ]
           ],
           [
-            "emitBlockBody",
+            "else",
             [
-              "array/slice",
+              "emitStatementReturn",
               "mBody",
-              1
-            ],
-            "env",
-            "    ",
-            null
-          ]
-        ],
-        [
-          "isVoid",
-          [
-            "emitStmt",
-            "mBody",
-            "env",
-            "    ",
-            null
-          ]
-        ],
-        [
-          "else",
-          [
-            "emitStatementReturn",
-            "mBody",
-            "env",
-            "    ",
-            null
+              "env",
+              "    ",
+              null
+            ]
           ]
         ]
       ]
@@ -25933,6 +25981,127 @@
           "=",
           [
             "isLambdaExpr",
+            [
+              "quote",
+              [
+                "number/add",
+                1,
+                2
+              ]
+            ]
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "isFnStmtBody classifies block, statement, and binding forms uniformly and rejects pure expressions",
+      "goal": [
+        "and",
+        [
+          "=",
+          [
+            "isFnStmtBody",
+            [
+              "quote",
+              [
+                "block",
+                [
+                  "return",
+                  1
+                ]
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFnStmtBody",
+            [
+              "quote",
+              [
+                "stmt",
+                [
+                  "f"
+                ]
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFnStmtBody",
+            [
+              "quote",
+              [
+                "for-of",
+                "x",
+                "xs",
+                [
+                  "return",
+                  "x"
+                ]
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFnStmtBody",
+            [
+              "quote",
+              [
+                "define",
+                "x",
+                1
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFnStmtBody",
+            [
+              "quote",
+              [
+                "let",
+                "x",
+                1
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFnStmtBody",
+            [
+              "quote",
+              [
+                "if",
+                "ok",
+                [
+                  "return",
+                  1
+                ]
+              ]
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isFnStmtBody",
             [
               "quote",
               [
