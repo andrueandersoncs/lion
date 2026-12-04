@@ -22,11 +22,12 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { claimsOf, whereIn } from "./check-quotes.mjs";
+import { checkReportProse, findJudgingWords } from "./check-report.mjs";
 import { lion, lionCommand } from "./lion.mjs";
 
 const USAGE =
-  "Usage: node build-explorer.mjs <model.json> --page page.json [--out explorer.html]";
-const OPTIONS = ["page", "out"];
+  "Usage: node build-explorer.mjs <model.json> --page page.json [--out explorer.html] [--report report.md]";
+const OPTIONS = ["page", "out", "report"];
 const DIGIT = /\d/;
 const SHOWN = 70;
 const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
@@ -539,6 +540,55 @@ const parseArguments = (args) => {
   return { options, paths };
 };
 
+/**
+ * Checks static prose fields in an explorer page plan (title, static summary,
+ * and static block text/notes) for uncalibrated judging words using
+ * `check-report.mjs`, and optionally verifies an accompanying markdown report
+ * against the model database.
+ */
+export const checkExplorerPageProse = (page, database, reportText) => {
+  const staticEntries = [
+    ["title", page?.title],
+    ["summary", page?.summary],
+    ...(page?.views ?? []).flatMap((view, viewAt) =>
+      (view.blocks ?? []).flatMap((block, blockAt) => {
+        const place = `${view.name ?? `view ${viewAt + 1}`} › ${
+          block.question ?? block.title ?? `${block.type} ${blockAt + 1}`
+        }`;
+        return [
+          [`${place} › answer`, block.answer],
+          [`${place} › text`, block.text],
+          [`${place} › note`, block.note],
+        ];
+      })
+    ),
+  ].filter(([, value]) => typeof value === "string" && value.length > 0);
+
+  const findings = [];
+  const allJudging = new Set();
+  for (const [where, text] of staticEntries) {
+    const words = findJudgingWords(text);
+    if (words.length > 0) {
+      findings.push({ where, words });
+      for (const word of words) {
+        allJudging.add(word);
+      }
+    }
+  }
+
+  const reportCheck =
+    typeof reportText === "string"
+      ? checkReportProse(reportText, database ?? [])
+      : undefined;
+
+  return {
+    findings,
+    judgingWords: [...allJudging].sort(),
+    ok: findings.length === 0 && (reportCheck === undefined || reportCheck.ok),
+    ...(reportCheck === undefined ? {} : { reportCheck }),
+  };
+};
+
 const main = (args) => {
   const { options, paths } = parseArguments(args);
   if (paths.length !== 1 || options.page === undefined) {
@@ -604,6 +654,19 @@ const main = (args) => {
   if (typed.length > 0) {
     console.log(
       "The texts above were typed into the plan and hold a digit. A figure should be a Lion expression, so the model works it out. A digit in a name, such as a product's, is fine."
+    );
+  }
+  const reportText =
+    options.report !== undefined && existsSync(options.report)
+      ? readFileSync(options.report, "utf8")
+      : undefined;
+  const prose = checkExplorerPageProse(page, database, reportText);
+  for (const finding of prose.findings) {
+    console.log(`judging in ${finding.where}: ${finding.words.join(", ")}`);
+  }
+  if (prose.reportCheck !== undefined && !prose.reportCheck.ok) {
+    fail(
+      `Report prose check failed for ${options.report}:\n  - ${prose.reportCheck.problems.join("\n  - ")}`
     );
   }
 };

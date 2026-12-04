@@ -16,7 +16,7 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 A property-based test states something that holds for every input a generator produces. The runner checks it against many generated inputs (100 by default), and shrinks any failing input to a small counterexample.
 
-- Use `it.prop` for synchronous properties and `it.effect.prop` for Effect properties, both from `@effect/vitest`. Pass the inputs as Schemas, or as generators from `effect/Arbitrary` (`Arbitrary.schema`, `array`, `all`, `map`, `flatMap`, `filter`).
+- Use `it.prop` for synchronous properties and `it.effect.prop` for Effect properties, both from `@effect/vitest`. In Effect v4, import `Arbitrary` and `Schema` from `"effect"` (never `FastCheck` from `"effect"`), pass inputs as Schemas or `Arbitrary.schema(...)` generators, and set run counts with `{ arbitrary: { runs: N } }` (not `{ numRuns: N }`).
 - In `@lionlang/repl` (which runs Vitest directly without `@effect/vitest`), write property tests with `vitest` `it` + `Arbitrary.checkEffect(...)` and assert `expect(Arbitrary.formatCheckFailure(result)).toBeUndefined()`.
 - In `@lionlang/metrics` policy tests, construct `RepoFacts` via `emptyFacts(overrides?)` from `packages/metrics/src/tests/policy-test-helpers.ts` instead of duplicating inline `RepoFacts` literals (enforced by `policy/invariants/policy-test-fixtures.json`).
 - Check behavior against something independent of the code under test:

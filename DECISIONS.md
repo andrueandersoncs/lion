@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 503 questions have been decided, 271 records explain them, and of what the records assert, 1393 hold when Lion is run, 0 are broken, 675 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 504 questions have been decided, 272 records explain them, and of what the records assert, 1401 hold when Lion is run, 0 are broken, 676 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -509,6 +509,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
 | 2026-12-04 | [`autofit-stage1-adoptions`](#autofit-stage1-adoptions) | `six-outer-package-autofit-adoptions` | [Implement six Stage-1 PriorLabs/autofit outer-package adoptions](#autofit-stage1-adoptions) |
 | 2026-12-04 | [`not-equal-special-form-design`](#not-equal-special-form-design) | `first-class-not-equal-special-form` | [First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler](#not-equal-special-form) |
+| 2026-12-04 | [`autofit-stage1-5-wiring-and-dx`](#autofit-stage1-5-wiring-and-dx) | `end-to-end-stage1-wiring-and-dx-fixes` | [Wire Stage-1 Autofit primitives end-to-end and close DX friction items](#autofit-stage1-5-wiring-and-dx) |
 
 <a id="program-representation"></a>
 
@@ -11976,3 +11977,40 @@ Recorded 2026-12-04 in `history/notes/not-equal-special-form.json`.
 - Holds when Lion is run: `not-equal-plain-and-logic` is `unified`. "In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`."
 - Holds when Lion is run: `not-equal-in-spec-compiler-and-policy` is `supported`. "Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS["!="] = "!=="` and `SUPPORTED_SPEC_OPERATORS`), and use `["!=", "?pkg_ver", "?lock_ver"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`."
 - Holds when Lion is run: `not-equal-documented` is `documented`. "Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`)."
+
+<a id="autofit-stage1-5-wiring-and-dx"></a>
+
+## autofit-stage1-5-wiring-and-dx
+
+Now: `end-to-end-stage1-wiring-and-dx-fixes`.
+
+- 2026-12-04 `autofit-stage1-5-wiring-and-dx`: `end-to-end-stage1-wiring-and-dx-fixes` over `library-only-stage1-exports`, `undocumented-spec-and-testing-pitfalls`: "wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items" (`autofit-stage1-5-wiring-and-dx.json`)
+
+<a id="autofit-stage1-5-wiring-and-dx"></a>
+
+### Wire Stage-1 Autofit primitives end-to-end and close DX friction items
+
+Recorded 2026-12-04 in `history/notes/autofit-stage1-5-wiring-and-dx.json`.
+
+**Context.** After landing all six Stage-1 Autofit outer-package primitives onto main, wiring them into the user-facing CLI, TUI, and research scripts—and encoding the three DX friction lessons from implementation into spec-grammar-rules and docs-model/repo/guidelines.json—closes the loop end to end.
+
+**Decision.** We will wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items: skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds; packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md; packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval; and specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax.
+
+**Consequences.** Every Stage-1 Autofit capability is directly reachable from Lion's research builder, improvement loop CLI, QA scenario harness, and interactive agent TUI, while spec-DSL and testing friction lessons are encoded structurally in compiler hints and generated guidelines.
+
+**Alternatives considered.**
+
+- Leave Stage-1 Autofit primitives as unreferenced library exports without CLI/TUI/research-builder wiring. Primitives only eliminate real-world defects when invoked automatically during explorer builds, improvement-loop runs, QA checks, and interactive agent TUI sessions.
+- Keep spec-DSL spread syntax, all-package outer-host-boundary ceilings, and Effect v4 it.prop options undocumented. Every future agent would rediscover the same extraction and test-API errors manually.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autofit-stage1-5-wiring-and-dx`: `end-to-end-stage1-wiring-and-dx-fixes`. "wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items"
+- Holds when Lion is run: rule `research-explorer-prose-gate-rule` holds. "skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds"
+- Holds when Lion is run: `research-explorer-prose-gate` is `supported`. "skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds"
+- Holds when Lion is run: rule `loop-cli-eval-gates-and-scenario-qa-rule` holds. "packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md"
+- Holds when Lion is run: `loop-cli-eval-gates-and-scenario-qa` is `supported`. "packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md"
+- Holds when Lion is run: rule `agent-tui-hitl-and-diagnostics-rule` holds. "packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval"
+- Holds when Lion is run: `agent-tui-hitl-and-diagnostics` is `supported`. "packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval"
+- Holds when Lion is run: rule `spec-dsl-spread-hint-and-guidelines-rule` holds. "specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax"
+- Holds when Lion is run: `spec-dsl-spread-hint-and-guidelines` is `supported`. "specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax"

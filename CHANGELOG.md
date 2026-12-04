@@ -23,11 +23,15 @@
 - @lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests (`scenario-qa-and-deterministic-llm-double` is `supported`)
 - Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS["!="] = "!=="` and `SUPPORTED_SPEC_OPERATORS`), and use `["!=", "?pkg_ver", "?lock_ver"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`. (`not-equal-in-spec-compiler-and-policy` is `supported`)
 - In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`. (`not-equal-plain-and-logic` is `unified`)
+- packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval (`agent-tui-hitl-and-diagnostics` is `supported`)
+- packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md (`loop-cli-eval-gates-and-scenario-qa` is `supported`)
+- skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds (`research-explorer-prose-gate` is `supported`)
 
 ### Documentation
 
 - Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`). (`release-guidelines-documented` is `documented`)
 - Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`). (`not-equal-documented` is `documented`)
+- specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax (`spec-dsl-spread-hint-and-guidelines` is `supported`)
 
 ### Decided
 
@@ -35,6 +39,7 @@
 - Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling. (`release-automation-and-lockfile-version-policy-design`: `modular-lockfile-version-policy-and-spec-extracted-release-cli` over `manual-release-checklist`, `monolithic-policy-edit`)
 - implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat (`autofit-stage1-adoptions`: `six-outer-package-autofit-adoptions` over `cloudpickle-and-ambient-bash`, `core-package-expansion`)
 - Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot(["not", ["=", left, right]], scope)` and symbolic `SPECIAL_EXPRS["!="]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`. (`not-equal-special-form-design`: `first-class-not-equal-special-form` over `lint-workaround-without-not-equal`, `separate-not-equal-logic-form`)
+- wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items (`autofit-stage1-5-wiring-and-dx`: `end-to-end-stage1-wiring-and-dx-fixes` over `library-only-stage1-exports`, `undocumented-spec-and-testing-pitfalls`)
 
 ### Rules
 
@@ -50,6 +55,10 @@
 - skills/lion-research/scripts/check-report.mjs verifies report prose numbers, signs, directions, judging words, and entity partitions against computed facts with deterministic template fallback (rule `research-report-prose-verifier-rule`)
 - @lionlang/metrics provides stable-ID scenario-spec QA diff reporting (scenario-qa.ts) paired with a deterministic streaming fake-LLM ModelAdapter double in @lionlang/agent CI tests (rule `scenario-qa-and-llm-double-rule`)
 - In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`. (rule `not-equal-matches-negated-equality-everywhere`)
+- packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval (rule `agent-tui-hitl-and-diagnostics-rule`)
+- packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md (rule `loop-cli-eval-gates-and-scenario-qa-rule`)
+- skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds (rule `research-explorer-prose-gate-rule`)
+- specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax (rule `spec-dsl-spread-hint-and-guidelines-rule`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 
