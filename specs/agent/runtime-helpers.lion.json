@@ -1,0 +1,370 @@
+{
+  "module": "agent-runtime-helpers",
+  "target": "packages/agent/src/runtime-helpers.ts",
+  "tier": "compiled-module",
+  "description": "Pure shell environment scrubbing, memory workspace prefix listing, and uniform head+tail middle truncation with lossless spill callback for @lionlang/agent.",
+  "interfaces": {
+    "ShellEnvironmentPolicy": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}",
+    "MiddleTruncateOptions": "{\n  readonly maxChars: number;\n  readonly onSpill?: (spillId: string, fullText: string) => void;\n  readonly spillId?: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "SENSITIVE_ENV_KEY_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)",
+        "i"
+      ]
+    },
+    {
+      "name": "CORE_SHELL_ENV_KEYS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "HOME"],
+          ["quote", "LANG"],
+          ["quote", "LC_ALL"],
+          ["quote", "PATH"],
+          ["quote", "PWD"],
+          ["quote", "SHELL"],
+          ["quote", "TERM"],
+          ["quote", "TMPDIR"],
+          ["quote", "TZ"],
+          ["quote", "USER"]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "normalizeMemoryPrefix",
+      "export": true,
+      "params": [["prefix", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["=", "prefix", ["quote", "."]],
+            ["=", "prefix", ["quote", ""]],
+            ["=", "prefix", ["quote", "/"]]
+          ],
+          ["return", ["quote", ""]]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [[".call", "prefix", "endsWith", ["quote", "/"]], "prefix"],
+            ["else", ["template", "prefix", ["quote", "/"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "listMemoryEntries",
+      "export": true,
+      "params": [
+        ["files", "ReadonlyMap<string, string>"],
+        ["prefix", "string"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "normalized", ["normalizeMemoryPrefix", "prefix"]],
+        ["define", "entries", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "key",
+          [".call", "files", "keys"],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "normalized", ["quote", ""]]],
+              ["not", [".call", "key", "startsWith", "normalized"]]
+            ],
+            ["continue"]
+          ],
+          [
+            "define",
+            "first",
+            [
+              "index",
+              [
+                ".call",
+                [".call", "key", "slice", [".", "normalized", "length"]],
+                "split",
+                ["quote", "/"]
+              ],
+              0
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              ["not", ["=", "first", ["undefined"]]],
+              ["not", ["=", "first", ["quote", ""]]]
+            ],
+            ["stmt", [".call", "entries", "add", "first"]]
+          ]
+        ],
+        [
+          "return",
+          [".call", [".call", ["global", "Array"], "from", "entries"], "sort"]
+        ]
+      ]
+    },
+    {
+      "name": "filterShellEnv",
+      "export": true,
+      "doc": "Filters environment variables for opt-in shell-exec subprocesses, stripping sensitive credential keys by default.",
+      "params": [
+        ["sourceEnv", "Readonly<Record<string, string | undefined>>"],
+        ["policy", "ShellEnvironmentPolicy = {}"]
+      ],
+      "returns": "Record<string, string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "inherit", ["??", [".", "policy", "inherit"], ["quote", "all"]]],
+        ["define", "allow", ["new", "Set", ["??", [".", "policy", "allowEnvKeys"], ["array/make"]]]],
+        ["define", "out", ["as", {}, "Record<string, string>"]],
+        [
+          "if",
+          ["not", ["=", "inherit", ["quote", "none"]]],
+          [
+            "for-of",
+            ["key", "value"],
+            [".call", ["global", "Object"], "entries", "sourceEnv"],
+            ["if", ["=", "value", ["undefined"]], ["continue"]],
+            [
+              "if",
+              [
+                "and",
+                ["=", "inherit", ["quote", "core"]],
+                ["not", [".call", "CORE_SHELL_ENV_KEYS", "has", "key"]],
+                ["not", [".call", "allow", "has", "key"]]
+              ],
+              ["continue"]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [".call", "SENSITIVE_ENV_KEY_RE", "test", "key"],
+                ["not", [".call", "allow", "has", "key"]]
+              ],
+              ["continue"]
+            ],
+            ["assign", ["index", "out", "key"], "=", "value"]
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", [".", "policy", "extraEnv"], ["undefined"]]],
+          [
+            "for-of",
+            ["key", "value"],
+            [".call", ["global", "Object"], "entries", [".", "policy", "extraEnv"]],
+            ["assign", ["index", "out", "key"], "=", "value"]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "buildMiddleTextPreview",
+      "export": false,
+      "params": [
+        ["serialized", "string"],
+        ["maxChars", "number"],
+        ["spillRef", "string"],
+        ["keepBudget", "number"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "budget", [".call", ["global", "Math"], "max", 0, "keepBudget"]],
+        ["define", "headLen", [".call", ["global", "Math"], "ceil", ["number/divide", "budget", 2]]],
+        ["define", "tailLen", [".call", ["global", "Math"], "floor", ["number/divide", "budget", 2]]],
+        [
+          "define",
+          "removed",
+          [
+            ".call",
+            ["global", "Math"],
+            "max",
+            0,
+            ["number/subtract", ["number/subtract", [".", "serialized", "length"], "headLen"], "tailLen"]
+          ]
+        ],
+        [
+          "define",
+          "marker",
+          [
+            "template",
+            ["quote", "\n…["],
+            "removed",
+            ["quote", " chars truncated"],
+            "spillRef",
+            ["quote", "]…\n"]
+          ]
+        ],
+        [
+          "if",
+          ["=", "budget", 0],
+          ["return", [".call", "marker", "slice", 0, "maxChars"]]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [".call", "serialized", "slice", 0, "headLen"],
+            "marker",
+            [".call", "serialized", "slice", ["number/subtract", [".", "serialized", "length"], "tailLen"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "truncateMiddleWithSpill",
+      "export": true,
+      "doc": "Uniform head+tail middle truncation preserving leading context and trailing diagnostics, with an optional lossless spill callback.",
+      "params": [
+        ["value", "unknown"],
+        ["options", "MiddleTruncateOptions"]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "maxChars",
+          [".call", ["global", "Math"], "max", 16, [".call", ["global", "Math"], "floor", [".", "options", "maxChars"]]]
+        ],
+        [
+          "define",
+          "serialized",
+          [
+            "cond",
+            [["=", ["typeof", "value"], ["quote", "string"]], "value"],
+            ["else", [".call", ["global", "JSON"], "stringify", ["??", "value", ["null"]]]]
+          ]
+        ],
+        [
+          "if",
+          ["number/lessThanOrEqualTo", [".", "serialized", "length"], "maxChars"],
+          ["return", "value"]
+        ],
+        ["define", "spillId", [".", "options", "spillId"]],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "spillId", ["undefined"]]],
+            ["not", ["=", [".", "options", "onSpill"], ["undefined"]]]
+          ],
+          ["stmt", [".call", "options", "onSpill", "spillId", "serialized"]]
+        ],
+        [
+          "define",
+          "spillRef",
+          [
+            "cond",
+            [["=", "spillId", ["undefined"]], ["quote", ""]],
+            ["else", ["template", ["quote", "; full output in tool_output_spill(\""], "spillId", ["quote", "\")"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", ["typeof", "value"], ["quote", "string"]],
+          [
+            "block",
+            ["let", "lo", 0],
+            ["let", "hi", [".call", ["global", "Math"], "max", 0, "maxChars"]],
+            [
+              "while",
+              ["number/lessThan", "lo", "hi"],
+              [
+                "define",
+                "mid",
+                [".call", ["global", "Math"], "ceil", ["number/divide", ["number/add", "lo", "hi"], 2]]
+              ],
+              [
+                "if",
+                [
+                  "number/lessThanOrEqualTo",
+                  [".", ["buildMiddleTextPreview", "serialized", "maxChars", "spillRef", "mid"], "length"],
+                  "maxChars"
+                ],
+                ["set!", "lo", "mid"],
+                ["set!", "hi", ["number/subtract", "mid", 1]]
+              ]
+            ],
+            ["return", ["buildMiddleTextPreview", "serialized", "maxChars", "spillRef", "lo"]]
+          ]
+        ],
+        [
+          "define",
+          "makeEnvelope",
+          [
+            "lambda",
+            [["keepBudget", "number"]],
+            [
+              "object/spread",
+              ["prop", "maxChars", "maxChars"],
+              ["prop", "originalChars", [".", "serialized", "length"]],
+              ["prop", "preview", ["buildMiddleTextPreview", "serialized", "maxChars", "spillRef", "keepBudget"]],
+              [
+                "...",
+                [
+                  "cond",
+                  [["=", "spillId", ["undefined"]], {}],
+                  ["else", { "spillId": "spillId" }]
+                ]
+              ],
+              ["prop", "truncated", true]
+            ]
+          ]
+        ],
+        ["let", "hi", [".call", ["global", "Math"], "max", 0, "maxChars"]],
+        ["let", "lo", 0],
+        [
+          "while",
+          ["number/lessThan", "lo", "hi"],
+          [
+            "define",
+            "mid",
+            [".call", ["global", "Math"], "ceil", ["number/divide", ["number/add", "lo", "hi"], 2]]
+          ],
+          [
+            "if",
+            [
+              "number/lessThanOrEqualTo",
+              [".", [".call", ["global", "JSON"], "stringify", ["makeEnvelope", "mid"]], "length"],
+              "maxChars"
+            ],
+            ["set!", "lo", "mid"],
+            ["set!", "hi", ["number/subtract", "mid", 1]]
+          ]
+        ],
+        ["return", ["makeEnvelope", "lo"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

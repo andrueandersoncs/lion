@@ -32,6 +32,22 @@ const DEFAULT_WAIT_TIMEOUT_MS = 60_000;
 export const computeSlotCapForCpus = (cpuCount: number): number =>
   Math.max(1, Math.min(4, Math.floor((Math.max(1, cpuCount) / 3))));
 
+/** Selects a per-package vitest --maxWorkers budget across package concurrency, host 1m load, and active cross-worktree compute slots. */
+export const selectVitestMaxWorkers = (cpuCount: number, packageConcurrency: number, envValue?: string, load1m?: number, activeComputeSlots?: number): number | undefined => {
+  const parsed = envValue ? Number(envValue) : Number.NaN;
+  if (Number.isFinite(parsed) && (parsed >= 1)) {
+    return Math.floor(parsed);
+  }
+  const safePackages = Math.max(1, Math.floor(packageConcurrency));
+  const safeCpus = Math.max(1, Math.floor(cpuCount));
+  const slots = Math.max(1, Math.floor((activeComputeSlots ?? 1)));
+  const overloaded = (load1m !== undefined) && Number.isFinite(load1m) && (load1m >= safeCpus);
+  if ((safePackages <= 1) && !(overloaded) && (slots <= 1)) {
+    return undefined;
+  }
+  return Math.max(1, Math.floor((safeCpus / Math.max((safePackages * slots), (overloaded ? 2 : 1)))));
+};
+
 /** Resolves the shared compute-slot directory next to a shared reach map or fallback out/ path. */
 export const resolveComputeSlotDir = (sharedMapPath: string | undefined, repoRoot: string): string =>
   join(dirname((sharedMapPath ?? join(repoRoot, "out", "map.json"))), "lion-compute-slots");

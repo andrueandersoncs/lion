@@ -48,7 +48,7 @@
           ["string/includes", ["repo/read", "packages/metrics/src/extract-ts.ts"], "emitStage0Raw"],
           ["string/includes", ["repo/read", "packages/metrics/src/extract-ts.ts"], "Stage-0 parity"],
           ["string/includes", ["repo/read", "packages/metrics/src/extract-ts-core.ts"], "takes exactly 2 arguments"],
-          ["string/includes", ["repo/read", "packages/metrics/src/extract-ts-core.ts"], "not\", [\"=\""]
+          ["string/includes", ["repo/read", "packages/metrics/src/extract-ts-core.ts"], "\"!=\": \"!==\""]
         ],
         ["quote", "supported"]
       ],

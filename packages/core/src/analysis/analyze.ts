@@ -506,7 +506,7 @@ const ROLES: Record<SpecialFormName, Role> = { "eval": roleByIndex(["operator", 
     return "operator";
   }
   return index === (length - 1) ? "expression" : "change";
-}, "exists": roleByIndex(["operator", "variables", "goal"], "goal"), "some": roleByIndex(["operator", "variable", "goal"], "goal"), "why": roleByIndex(["operator", "fact"], "fact"), "was": roleByIndex(["operator", "goal"], "goal"), "not": roleByIndex(["operator", "goal"], "goal"), "and": roleByIndex(["operator"], "goal"), "or": roleByIndex(["operator"], "goal"), "=": roleByIndex(["operator", "left", "right"], "right"), "in": roleByIndex(["operator", "element", "list"], "list"), "snapshot": roleByIndex(["operator"], "argument"), "invariant": roleByIndex(["operator", "goal", "options"], "options") };
+}, "exists": roleByIndex(["operator", "variables", "goal"], "goal"), "some": roleByIndex(["operator", "variable", "goal"], "goal"), "why": roleByIndex(["operator", "fact"], "fact"), "was": roleByIndex(["operator", "goal"], "goal"), "not": roleByIndex(["operator", "goal"], "goal"), "and": roleByIndex(["operator"], "goal"), "or": roleByIndex(["operator"], "goal"), "=": roleByIndex(["operator", "left", "right"], "right"), "!=": roleByIndex(["operator", "left", "right"], "right"), "in": roleByIndex(["operator", "element", "list"], "list"), "snapshot": roleByIndex(["operator"], "argument"), "invariant": roleByIndex(["operator", "goal", "options"], "options") };
 
 const CALL_ROLE = roleByIndex(["callee"], "argument");
 

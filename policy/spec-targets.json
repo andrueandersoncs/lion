@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/diagnostics.lion.json",
+      "target": "packages/agent/src/diagnostics.ts"
+    },
+    {
+      "spec": "specs/agent/runtime-helpers.lion.json",
+      "target": "packages/agent/src/runtime-helpers.ts"
+    },
+    {
       "spec": "specs/agent/runtime-kernel.lion.json",
       "target": "packages/agent/src/runtime-kernel.ts"
     },
@@ -669,6 +677,14 @@
       "target": "packages/metrics/project-prime.ts"
     },
     {
+      "spec": "specs/metrics/release-entry.lion.json",
+      "target": "packages/metrics/release.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-check-scope.lion.json",
+      "target": "packages/metrics/src/affected-check-scope.ts"
+    },
+    {
       "spec": "specs/metrics/affected-root-scope.lion.json",
       "target": "packages/metrics/src/affected-root-scope.ts"
     },
@@ -695,6 +711,10 @@
     {
       "spec": "specs/metrics/docs-model-merge.lion.json",
       "target": "packages/metrics/src/docs-model-merge.ts"
+    },
+    {
+      "spec": "specs/metrics/eval-gates.lion.json",
+      "target": "packages/metrics/src/eval-gates.ts"
     },
     {
       "spec": "specs/metrics/extract-bootstrap-kernel.lion.json",
@@ -755,6 +775,10 @@
     {
       "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-lockfile-workspace-version-sync.lion.json",
+      "target": "packages/metrics/src/policy/lockfile-workspace-version-sync.ts"
     },
     {
       "spec": "specs/metrics/policy-metrics-cli-flag-validation.lion.json",
@@ -829,8 +853,20 @@
       "target": "packages/metrics/src/reach-targeting.ts"
     },
     {
+      "spec": "specs/metrics/release-kernel.lion.json",
+      "target": "packages/metrics/src/release-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/release-cli.lion.json",
+      "target": "packages/metrics/src/release.ts"
+    },
+    {
       "spec": "specs/metrics/report.lion.json",
       "target": "packages/metrics/src/report.ts"
+    },
+    {
+      "spec": "specs/metrics/scenario-qa.lion.json",
+      "target": "packages/metrics/src/scenario-qa.ts"
     },
     {
       "spec": "specs/metrics/semantic-merge-engines.lion.json",
@@ -1042,6 +1078,8 @@
     }
   ],
   "targets": [
+    "packages/agent/src/diagnostics.ts",
+    "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/ast-transform-ops.ts",
@@ -1209,6 +1247,8 @@
     "packages/metrics/affected.ts",
     "packages/metrics/proc-eval.ts",
     "packages/metrics/project-prime.ts",
+    "packages/metrics/release.ts",
+    "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/cli-args-kernel.ts",
@@ -1216,6 +1256,7 @@
     "packages/metrics/src/codelet-credit.ts",
     "packages/metrics/src/compute-slots.ts",
     "packages/metrics/src/docs-model-merge.ts",
+    "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
     "packages/metrics/src/gepa-procedure.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
@@ -1231,6 +1272,7 @@
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
+    "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/probe-brittle-patterns.ts",
@@ -1249,7 +1291,10 @@
     "packages/metrics/src/reach-map-merge-kernel.ts",
     "packages/metrics/src/reach-map-ops.ts",
     "packages/metrics/src/reach-targeting.ts",
+    "packages/metrics/src/release-kernel.ts",
+    "packages/metrics/src/release.ts",
     "packages/metrics/src/report.ts",
+    "packages/metrics/src/scenario-qa.ts",
     "packages/metrics/src/semantic-merge-engines.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",

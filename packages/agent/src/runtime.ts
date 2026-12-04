@@ -13,6 +13,7 @@
  *   refines the external `ready <-> busy` agent contract
  */
 import { spawn } from "node:child_process";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
@@ -26,6 +27,7 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import {
   type LogicDatabase,
+  listenDatabase,
   relationBindings,
 } from "@lionlang/core/logic/database";
 import {
@@ -49,10 +51,41 @@ import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Effect } from "effect";
+import contractRefinementProgram from "./contract-refinement.json" with {
+  type: "json",
+};
+import { buildDiagnosticBundle, type DiagnosticBundle } from "./diagnostics.ts";
 import harnessProgram from "./harness.json" with { type: "json" };
+import {
+  filterShellEnv,
+  listMemoryEntries,
+  type ShellEnvironmentPolicy,
+  truncateMiddleWithSpill,
+} from "./runtime-helpers.ts";
 import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
 
+// biome-ignore lint/performance/noBarrelFile: preserve backward-compatible runtime.ts re-exports for spec-extracted diagnostics
+export {
+  buildDiagnosticBundle,
+  collectRedactionSecrets,
+  DIAGNOSTIC_PRIVACY_WARNING,
+  DIAGNOSTIC_REDACTED,
+  type DiagnosticBundle,
+  type DiagnosticBundleInput,
+  redactDiagnosticText,
+} from "./diagnostics.ts";
+export {
+  filterShellEnv,
+  type MiddleTruncateOptions,
+  type ShellEnvironmentPolicy,
+  truncateMiddleWithSpill,
+} from "./runtime-helpers.ts";
+
+const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
+
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
+export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] =
+  contractRefinementProgram;
 
 const parseJsonIfString = (input: unknown): unknown =>
   typeof input === "string" ? (JSON.parse(input) as unknown) : input;
@@ -198,12 +231,6 @@ export interface AgentResourceMeter {
   readonly turn: number;
 }
 
-export interface ShellEnvironmentPolicy {
-  readonly allowEnvKeys?: readonly string[];
-  readonly extraEnv?: Readonly<Record<string, string>>;
-  readonly inherit?: "all" | "core" | "none";
-}
-
 export interface ShellExecResult {
   readonly durationMs: number;
   readonly exitCode: number;
@@ -333,86 +360,6 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter => ({
       try: () => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8"),
     }),
 });
-
-const normalizeMemoryPrefix = (prefix: string): string => {
-  if (prefix === "." || prefix === "" || prefix === "/") {
-    return "";
-  }
-  return prefix.endsWith("/") ? prefix : `${prefix}/`;
-};
-
-const listMemoryEntries = (
-  files: ReadonlyMap<string, string>,
-  prefix: string
-): readonly string[] => {
-  const normalized = normalizeMemoryPrefix(prefix);
-  const entries = new Set<string>();
-  for (const key of files.keys()) {
-    if (normalized !== "" && !key.startsWith(normalized)) {
-      continue;
-    }
-    const first = key.slice(normalized.length).split("/")[0];
-    if (first !== undefined && first !== "") {
-      entries.add(first);
-    }
-  }
-  return [...entries].sort();
-};
-
-const SENSITIVE_ENV_KEY_RE =
-  /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
-
-const CORE_SHELL_ENV_KEYS = new Set([
-  "HOME",
-  "LANG",
-  "LC_ALL",
-  "PATH",
-  "PWD",
-  "SHELL",
-  "TERM",
-  "TMPDIR",
-  "TZ",
-  "USER",
-]);
-
-/**
- * Filters environment variables for opt-in `shell-exec` subprocesses.
- * By default strips all `*KEY*`, `*SECRET*`, `*TOKEN*`, `*PASSWORD*`,
- * `*CREDENTIAL*`, `*AUTH*`, `*COOKIE*`, and `*PRIVATE*` variables so ambient
- * provider API keys never leak into model-executed shell commands.
- */
-export const filterShellEnv = (
-  sourceEnv: Readonly<Record<string, string | undefined>>,
-  policy: ShellEnvironmentPolicy = {}
-): Record<string, string> => {
-  const inherit = policy.inherit ?? "all";
-  const allow = new Set(policy.allowEnvKeys ?? []);
-  const out: Record<string, string> = {};
-  if (inherit !== "none") {
-    for (const [key, value] of Object.entries(sourceEnv)) {
-      if (value === undefined) {
-        continue;
-      }
-      if (
-        inherit === "core" &&
-        !CORE_SHELL_ENV_KEYS.has(key) &&
-        !allow.has(key)
-      ) {
-        continue;
-      }
-      if (SENSITIVE_ENV_KEY_RE.test(key) && !allow.has(key)) {
-        continue;
-      }
-      out[key] = value;
-    }
-  }
-  if (policy.extraEnv !== undefined) {
-    for (const [key, value] of Object.entries(policy.extraEnv)) {
-      out[key] = value;
-    }
-  }
-  return out;
-};
 
 export interface NodeShellAdapterOptions {
   readonly cwd?: string;
@@ -641,10 +588,37 @@ export interface AgentCheckResult {
   readonly patches: readonly JsonPatchOp[];
 }
 
+export type AgentApprovalMode = "all" | "mutating" | "none";
+
+export type AgentApprovalAction = "approve" | "edit" | "skip";
+
+export interface AgentPendingApproval {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly tool: string;
+  readonly turnSeq: number;
+}
+
+export interface AgentHeldAction {
+  readonly callId: string;
+  readonly reason: string;
+}
+
+export interface ExportDiagnosticBundleOptions {
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly extraSecrets?: readonly string[];
+  readonly homeDir?: string;
+  readonly outputPath?: string;
+}
+
 export interface AgentStatus {
   readonly activeTokens: number;
   readonly compactionCutoff: number;
+  readonly heldActions: readonly AgentHeldAction[];
+  readonly paused: boolean;
+  readonly pauseReasons: readonly string[];
   readonly pendingActs: readonly ProposedAct[];
+  readonly pendingApprovals: readonly AgentPendingApproval[];
   readonly phase: string;
   readonly revision: number;
   readonly unsafeTools: readonly {
@@ -672,6 +646,7 @@ export interface AgentContractVerification {
 }
 
 export interface AgentHostOptions {
+  readonly approvalMode?: AgentApprovalMode;
   readonly autoCompactMode?: AgentAutoCompactMode;
   readonly codelet?: CodeletAdapter;
   readonly compactThreshold?: number;
@@ -722,6 +697,25 @@ export interface AgentHost {
   readonly curateContext: (
     request: ContextCurationRequest
   ) => ContextCurationResult;
+  readonly decideApproval: (
+    callId: string,
+    action: AgentApprovalAction,
+    options?: {
+      readonly editedArgs?: Readonly<Record<string, unknown>>;
+      readonly maxSteps?: number;
+      readonly note?: string;
+      readonly reconcile?: boolean;
+    }
+  ) => Promise<{
+    readonly error?: string;
+    readonly ok: boolean;
+    readonly phase: string;
+    readonly revision: number;
+    readonly steps: number;
+  }>;
+  readonly exportDiagnosticBundle: (
+    options?: ExportDiagnosticBundleOptions
+  ) => DiagnosticBundle;
   readonly forkSubagent: (
     name?: string,
     forkOptions?: ForkSubagentOptions
@@ -751,6 +745,11 @@ export interface AgentHost {
     readonly changed: boolean;
     readonly revision: number;
   }>;
+  readonly pause: (reason?: string) => {
+    readonly ok: boolean;
+    readonly phase: string;
+    readonly revision: number;
+  };
   readonly previewAssuming: (
     changesOrJson: unknown,
     goalOrJson: unknown
@@ -772,201 +771,43 @@ export interface AgentHost {
     readonly revision: number;
     readonly upTo: number;
   };
+  readonly resume: (options?: {
+    readonly maxSteps?: number;
+    readonly reconcile?: boolean;
+  }) => Promise<{
+    readonly ok: boolean;
+    readonly phase: string;
+    readonly revision: number;
+    readonly steps: number;
+  }>;
+  readonly setApprovalMode: (mode: AgentApprovalMode) => {
+    readonly mode: AgentApprovalMode;
+    readonly ok: boolean;
+    readonly revision: number;
+  };
+  readonly signUserSteer: (text: string) => string;
+  readonly steer: (
+    text: string,
+    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
+  ) => Promise<AgentTurnResult>;
   readonly submitUserMessage: (
     text: string,
     options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
   ) => Promise<AgentTurnResult>;
   readonly verifyContract: () => AgentContractVerification;
+  readonly verifySignedSteer: (framedText: string) => {
+    readonly ok: boolean;
+    readonly text?: string;
+  };
+  readonly waitForAgentEvent: (
+    predicate: (status: AgentStatus) => boolean,
+    timeoutMs?: number
+  ) => Promise<AgentStatus>;
   readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {
     readonly status: AgentStatus;
     readonly stop: () => void;
   };
 }
-
-/**
- * Lion `proof/refines` program proving that the concrete 5-phase reactive
- * harness (`idle`, `compacting`, `tooling`, `reflexing`, `inferring`) refines
- * the abstract 2-state external Agent Contract (`ready <-> busy`) under
- * stuttering.
- */
-export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = [
-  "begin",
-  [
-    "define",
-    "harness_step",
-    [
-      "lambda",
-      ["s", "action"],
-      [
-        "cond",
-        [
-          [
-            "boolean/and",
-            ["=", "action", "receive_user_infer"],
-            ["=", "s", "idle"],
-          ],
-          "inferring",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "receive_user_reflex"],
-            ["=", "s", "idle"],
-          ],
-          "reflexing",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "receive_user_compact"],
-            ["=", "s", "idle"],
-          ],
-          "compacting",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "finish_compact"],
-            ["=", "s", "compacting"],
-          ],
-          "inferring",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "finish_compact_reflex"],
-            ["=", "s", "compacting"],
-          ],
-          "reflexing",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "finish_reflex_infer"],
-            ["=", "s", "reflexing"],
-          ],
-          "inferring",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "finish_reflex_compact"],
-            ["=", "s", "reflexing"],
-          ],
-          "compacting",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "transient_retry"],
-            ["=", "s", "inferring"],
-          ],
-          "inferring",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "request_tool"],
-            ["=", "s", "inferring"],
-          ],
-          "tooling",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "finish_tool_infer"],
-            ["=", "s", "tooling"],
-          ],
-          "inferring",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "finish_tool_compact"],
-            ["=", "s", "tooling"],
-          ],
-          "compacting",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "finish_curate"],
-            ["=", "s", "tooling"],
-          ],
-          "inferring",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "overflow_compact"],
-            ["=", "s", "inferring"],
-          ],
-          "compacting",
-        ],
-        [
-          [
-            "boolean/and",
-            ["=", "action", "finish_reply"],
-            ["=", "s", "inferring"],
-          ],
-          "idle",
-        ],
-        ["else", null],
-      ],
-    ],
-  ],
-  [
-    "define",
-    "ref_proof",
-    [
-      "proof/refines",
-      {
-        abstract: {
-          init: ["array/make", "ready"],
-          step: [
-            "lambda",
-            ["a1", "a2"],
-            [
-              "or",
-              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
-              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]],
-            ],
-          ],
-        },
-        concrete: {
-          actions: [
-            "array/make",
-            "receive_user_infer",
-            "receive_user_reflex",
-            "receive_user_compact",
-            "finish_compact",
-            "finish_compact_reflex",
-            "finish_reflex_infer",
-            "finish_reflex_compact",
-            "transient_retry",
-            "request_tool",
-            "finish_tool_infer",
-            "finish_tool_compact",
-            "finish_curate",
-            "overflow_compact",
-            "finish_reply",
-          ],
-          init: ["array/make", "idle"],
-          step: "harness_step",
-        },
-        map: [
-          "lambda",
-          ["s"],
-          ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]],
-        ],
-      },
-    ],
-  ],
-  {
-    refines: ["object/get", "ref_proof", "refines"],
-    valid: ["proof/valid?", "ref_proof"],
-  },
-];
 
 const isJournalStore = (
   value: JournalStore | AgentHostOptions | undefined
@@ -1268,78 +1109,6 @@ const DEFAULT_QUERY_LIMITS: ExecutionLimits = {
   maxSteps: 50_000,
 };
 
-export interface MiddleTruncateOptions {
-  readonly maxChars: number;
-  readonly onSpill?: (spillId: string, fullText: string) => void;
-  readonly spillId?: string;
-}
-
-/**
- * Uniform head+tail middle truncation preserving both leading context and
- * trailing exit codes/diagnostics, with an optional lossless spill callback.
- */
-export const truncateMiddleWithSpill = (
-  value: unknown,
-  options: MiddleTruncateOptions
-): unknown => {
-  const maxChars = Math.max(16, Math.floor(options.maxChars));
-  const serialized =
-    typeof value === "string" ? value : JSON.stringify(value ?? null);
-  if (serialized.length <= maxChars) {
-    return value;
-  }
-  const spillId = options.spillId;
-  if (spillId !== undefined && options.onSpill !== undefined) {
-    options.onSpill(spillId, serialized);
-  }
-  const spillRef =
-    spillId === undefined
-      ? ""
-      : `; full output in tool_output_spill("${spillId}")`;
-  const makeTextPreview = (keepBudget: number): string => {
-    const budget = Math.max(0, keepBudget);
-    const headLen = Math.ceil(budget / 2);
-    const tailLen = Math.floor(budget / 2);
-    const removed = Math.max(0, serialized.length - headLen - tailLen);
-    const marker = `\n…[${removed} chars truncated${spillRef}]…\n`;
-    if (budget === 0) {
-      return marker.slice(0, maxChars);
-    }
-    return `${serialized.slice(0, headLen)}${marker}${serialized.slice(serialized.length - tailLen)}`;
-  };
-  if (typeof value === "string") {
-    let lo = 0;
-    let hi = Math.max(0, maxChars);
-    while (lo < hi) {
-      const mid = Math.ceil((lo + hi) / 2);
-      if (makeTextPreview(mid).length <= maxChars) {
-        lo = mid;
-      } else {
-        hi = mid - 1;
-      }
-    }
-    return makeTextPreview(lo);
-  }
-  const makeEnvelope = (keepBudget: number) => ({
-    maxChars,
-    originalChars: serialized.length,
-    preview: makeTextPreview(keepBudget),
-    ...(spillId === undefined ? {} : { spillId }),
-    truncated: true,
-  });
-  let hi = Math.max(0, maxChars);
-  let lo = 0;
-  while (lo < hi) {
-    const mid = Math.ceil((lo + hi) / 2);
-    if (JSON.stringify(makeEnvelope(mid)).length <= maxChars) {
-      lo = mid;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  return makeEnvelope(lo);
-};
-
 const evaluateCheckpoint = (
   database: LogicDatabase,
   checkpoint: ConsolidationCheckpoint,
@@ -1400,6 +1169,8 @@ const buildAgentHost = (
   }
 ): AgentHost => {
   const startedAtMs = options.nowMs();
+  const steeringNonce = randomBytes(8).toString("hex");
+  const steeringPrefix = `[user-steer:${steeringNonce}] `;
   let spillCounter = 0;
   const spillOrder: { readonly bytes: number; readonly id: string }[] = [];
   let totalSpillBytes = 0;
@@ -1743,11 +1514,45 @@ const buildAgentHost = (
         { order: "id" },
       ])
     ) as readonly { readonly id: string; readonly reason: string }[];
+    const pauseReasons = Effect.runSync(
+      journal.read(["find", "?r", ["control_paused", "?r"]])
+    ) as readonly string[];
+    const rawApprovals = Effect.runSync(
+      journal.read([
+        "query",
+        ["pending_approval", "?id", "?turn_seq", "?tool", "?args"],
+        { order: ["turn_seq", "id"] },
+      ])
+    ) as readonly {
+      readonly args: Readonly<Record<string, unknown>>;
+      readonly id: string;
+      readonly tool: string;
+      readonly turn_seq: number;
+    }[];
+    const rawHeld = Effect.runSync(
+      journal.read([
+        "query",
+        ["held_action", "?call_id", "?reason"],
+        { order: "call_id" },
+      ])
+    ) as readonly { readonly call_id: string; readonly reason: string }[];
     const pendingActs = Effect.runSync(listProposedActs(journal));
     return {
       activeTokens: tokens[0] ?? 0,
       compactionCutoff: cutoffs[0] ?? 0,
+      heldActions: rawHeld.map((row) => ({
+        callId: row.call_id,
+        reason: row.reason,
+      })),
+      paused: pauseReasons.length > 0,
+      pauseReasons,
       pendingActs,
+      pendingApprovals: rawApprovals.map((row) => ({
+        args: row.args,
+        id: row.id,
+        tool: row.tool,
+        turnSeq: row.turn_seq,
+      })),
       phase: phases[0] ?? "idle",
       revision: journal.revision,
       unsafeTools,
@@ -2838,11 +2643,308 @@ const buildAgentHost = (
     };
   };
 
+  const signUserSteer = (text: string): string => `${steeringPrefix}${text}`;
+
+  const verifySignedSteer = (
+    framedText: string
+  ): { readonly ok: boolean; readonly text?: string } => {
+    const match = SIGNED_STEER_RE.exec(framedText);
+    if (match === null) {
+      return { ok: false };
+    }
+    const candidateHex = match[1] ?? "";
+    const body = match[2] ?? "";
+    const expectedBuf = Buffer.from(steeringNonce, "utf8");
+    const candidateBuf = Buffer.from(candidateHex, "utf8");
+    if (
+      expectedBuf.length !== candidateBuf.length ||
+      !timingSafeEqual(expectedBuf, candidateBuf)
+    ) {
+      return { ok: false };
+    }
+    return { ok: true, text: body };
+  };
+
+  const pause = (reason = "user_paused") => {
+    const res = commitMemory(["fact", ["control_paused", quoteData(reason)]]);
+    return {
+      ok: res.ok,
+      phase: getStatus().phase,
+      revision: res.revision,
+    };
+  };
+
+  const resume = async (
+    resumeOptions: {
+      readonly maxSteps?: number;
+      readonly reconcile?: boolean;
+    } = {}
+  ) => {
+    const res = commitMemory([
+      "retract",
+      ["control_paused", "?r"],
+      { where: ["control_paused", "?r"] },
+    ]);
+    let steps = 0;
+    if (res.ok && resumeOptions.reconcile !== false) {
+      const runResult = await Effect.runPromise(
+        reconcileUntilIdle(journal, handlers, {
+          maxSteps: resumeOptions.maxSteps ?? 16,
+          protocol,
+        })
+      );
+      steps = runResult.steps;
+    }
+    const status = getStatus();
+    return {
+      ok: res.ok,
+      phase: status.phase,
+      revision: status.revision,
+      steps,
+    };
+  };
+
+  const setApprovalMode = (mode: AgentApprovalMode) => {
+    const forms: unknown[] = [
+      ["retract", ["approval_mode", "?m"], { where: ["approval_mode", "?m"] }],
+    ];
+    if (mode !== "none") {
+      forms.push(["fact", ["approval_mode", quoteData(mode)]]);
+    }
+    const res = commitMemory(["begin", ...forms]);
+    return {
+      mode,
+      ok: res.ok,
+      revision: res.revision,
+    };
+  };
+
+  const buildHeldApprovalForms = (
+    callId: string,
+    tool: string,
+    action: "edit" | "skip",
+    note: string
+  ): readonly unknown[] => {
+    const seq = nextMessageSeq();
+    const content = JSON.stringify({
+      action,
+      callId,
+      held: true,
+      note,
+      tool,
+    });
+    const statusLabel = action === "skip" ? "skipped" : "edited";
+    return [
+      ["fact", ["approval_decision", callId, action, quoteData(note)]],
+      ["fact", ["held_action", callId, quoteData(note || statusLabel)]],
+      [
+        "fact",
+        ["message", seq, "tool", quoteData(content), estimateTokens(content)],
+      ],
+      [
+        "fact",
+        [
+          "tool_result",
+          callId,
+          seq,
+          quoteData(tool),
+          statusLabel,
+          quoteData(content),
+        ],
+      ],
+      ["fact", ["act_done", callId, quoteData({ action, held: true, note })]],
+    ];
+  };
+
+  const decideApproval = async (
+    callId: string,
+    action: AgentApprovalAction,
+    decideOptions: {
+      readonly editedArgs?: Readonly<Record<string, unknown>>;
+      readonly maxSteps?: number;
+      readonly note?: string;
+      readonly reconcile?: boolean;
+    } = {}
+  ) => {
+    const pending = getStatus().pendingApprovals.find((p) => p.id === callId);
+    if (pending === undefined) {
+      const current = getStatus();
+      return {
+        error: `No pending approval found for call "${callId}".`,
+        ok: false,
+        phase: current.phase,
+        revision: current.revision,
+        steps: 0,
+      };
+    }
+    const note = decideOptions.note ?? "";
+    let forms: readonly unknown[];
+    if (action === "approve") {
+      forms = [
+        ["fact", ["approval_decision", callId, "approve", quoteData(note)]],
+      ];
+    } else if (action === "edit" && decideOptions.editedArgs !== undefined) {
+      forms = [
+        [
+          "fact",
+          [
+            "tool_request",
+            callId,
+            pending.turnSeq,
+            quoteData(pending.tool),
+            quoteData(decideOptions.editedArgs),
+          ],
+        ],
+        ["fact", ["approval_decision", callId, "approve", quoteData(note)]],
+        ["fact", ["held_action", callId, quoteData(note || "edited_args")]],
+      ];
+    } else {
+      forms = buildHeldApprovalForms(callId, pending.tool, action, note);
+    }
+    const committed = commitMemory(["begin", ...forms]);
+    let steps = 0;
+    if (committed.ok && decideOptions.reconcile !== false) {
+      const runResult = await Effect.runPromise(
+        reconcileUntilIdle(journal, handlers, {
+          maxSteps: decideOptions.maxSteps ?? 16,
+          protocol,
+        })
+      );
+      steps = runResult.steps;
+    }
+    const after = getStatus();
+    return {
+      ...(committed.error === undefined ? {} : { error: committed.error }),
+      ok: committed.ok,
+      phase: after.phase,
+      revision: after.revision,
+      steps,
+    };
+  };
+
+  const steer = (
+    text: string,
+    steerOptions: {
+      readonly idempotencyKey?: string;
+      readonly maxSteps?: number;
+    } = {}
+  ): Promise<AgentTurnResult> => {
+    const signed = signUserSteer(text);
+    const verified = verifySignedSteer(signed);
+    const payload = verified.ok ? (verified.text ?? text) : text;
+    return submitUserMessage(`[verified-user-steer] ${payload}`, steerOptions);
+  };
+
+  const waitForAgentEvent = (
+    predicate: (status: AgentStatus) => boolean,
+    timeoutMs = 5000
+  ): Promise<AgentStatus> => {
+    const current = getStatus();
+    if (predicate(current)) {
+      return Promise.resolve(current);
+    }
+    const boundedTimeoutMs = Math.max(1, Math.floor(timeoutMs));
+    return new Promise<AgentStatus>((resolvePromise, rejectPromise) => {
+      let settled = false;
+      let unlisten: (() => void) | undefined;
+      const cleanup = () => {
+        clearTimeout(timer);
+        if (unlisten !== undefined) {
+          unlisten();
+          unlisten = undefined;
+        }
+      };
+      const timer = setTimeout(() => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        rejectPromise(
+          new Error(
+            `waitForAgentEvent timed out after ${boundedTimeoutMs}ms (phase=${getStatus().phase}, revision=${journal.revision}).`
+          )
+        );
+      }, boundedTimeoutMs);
+      unlisten = listenDatabase(journal.database, () => {
+        if (settled) {
+          return;
+        }
+        const nextStatus = getStatus();
+        if (predicate(nextStatus)) {
+          settled = true;
+          cleanup();
+          resolvePromise(nextStatus);
+        }
+      });
+    });
+  };
+
+  const exportDiagnosticBundle = (
+    exportOptions: ExportDiagnosticBundleOptions = {}
+  ): DiagnosticBundle => {
+    const status = getStatus();
+    const messages = Effect.runSync(
+      journal.read([
+        "query",
+        ["message", "?seq", "?role", "?content", "?tokens"],
+        { order: "seq" },
+      ])
+    ) as readonly AgentContextMessage[];
+    const toolRequests = Effect.runSync(
+      journal.read([
+        "query",
+        ["tool_request", "?id", "?turn_seq", "?tool", "?args"],
+        { order: ["turn_seq", "id"] },
+      ])
+    );
+    const toolResults = Effect.runSync(
+      journal.read([
+        "query",
+        ["tool_result", "?call_id", "?seq", "?tool", "?status", "?content"],
+        { order: "seq" },
+      ])
+    );
+    return buildDiagnosticBundle({
+      ...(exportOptions.env === undefined ? {} : { env: exportOptions.env }),
+      extraSecrets: [steeringNonce, ...(exportOptions.extraSecrets ?? [])],
+      ...(exportOptions.homeDir === undefined
+        ? {}
+        : { homeDir: exportOptions.homeDir }),
+      metadata: {
+        activeTokens: status.activeTokens,
+        compactionCutoff: status.compactionCutoff,
+        heldActions: status.heldActions,
+        paused: status.paused,
+        pauseReasons: status.pauseReasons,
+        pendingApprovals: status.pendingApprovals.map((p) => ({
+          id: p.id,
+          tool: p.tool,
+          turnSeq: p.turnSeq,
+        })),
+        phase: status.phase,
+        revision: status.revision,
+        unsafeTools: status.unsafeTools,
+        usage: getUsageSummary(),
+      },
+      ...(exportOptions.outputPath === undefined
+        ? {}
+        : { outputPath: exportOptions.outputPath }),
+      transcript: {
+        messages,
+        toolRequests,
+        toolResults,
+      },
+    });
+  };
+
   return {
     checkLion,
     commitMemory,
     consolidateMemory,
     curateContext,
+    decideApproval,
+    exportDiagnosticBundle,
     forkSubagent,
     getContext,
     getL0Context,
@@ -2851,12 +2953,19 @@ const buildAgentHost = (
     getUsageSummary,
     journal,
     mergeSubagent,
+    pause,
     previewAssuming,
     previewNextActs,
     queryMemory,
     requestOverflowCompaction,
+    resume,
+    setApprovalMode,
+    signUserSteer,
+    steer,
     submitUserMessage,
     verifyContract,
+    verifySignedSteer,
+    waitForAgentEvent,
     watchStatus,
   };
 };
@@ -2890,6 +2999,9 @@ const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] => {
   }
   if (opts.autoCompactMode !== undefined) {
     facts.push(["config", "auto_compact_mode", opts.autoCompactMode]);
+  }
+  if (opts.approvalMode !== undefined && opts.approvalMode !== "none") {
+    facts.push(["approval_mode", opts.approvalMode]);
   }
   return facts;
 };

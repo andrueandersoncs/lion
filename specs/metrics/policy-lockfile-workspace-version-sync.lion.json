@@ -1,0 +1,265 @@
+{
+  "module": "metrics-policy-lockfile-workspace-version-sync",
+  "target": "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension ensuring every versioned workspace package in packages/*/package.json matches its recorded workspace version in bun.lock so bun pm pack / bun publish never resolve workspace:* to a stale version.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "../affected-root-scope.ts",
+      "names": ["parseJsonWithTrailingCommas"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "LockfileWorkspaceVersionRecord": "{\n  readonly lockfileVersion: string;\n  readonly pkg: string;\n  readonly pkgVersion: string;\n}",
+    "private:LockfileWorkspaceEntry": "{\n  readonly name?: unknown;\n  readonly version?: unknown;\n}",
+    "private:LockfileShape": "{\n  readonly workspaces?: Readonly<Record<string, LockfileWorkspaceEntry>>;\n}",
+    "private:PkgManifestShape": "{\n  readonly name?: unknown;\n  readonly version?: unknown;\n}"
+  },
+  "constants": [
+    {
+      "name": "lockfileWorkspaceVersionSyncExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectLockfileWorkspaceVersionAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatLockfileWorkspaceVersionHint",
+        "name": ["quote", "lockfile-workspace-version-sync"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseLockfileWorkspaceVersions",
+      "export": true,
+      "params": [["lockfileText", "string"]],
+      "returns": "Readonly<Record<string, string>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "parsed", ["as", ["undefined"], "LockfileShape | undefined"]],
+        [
+          "try",
+          [
+            "set!",
+            "parsed",
+            ["as", ["parseJsonWithTrailingCommas", "lockfileText"], "LockfileShape"]
+          ],
+          "err",
+          ["block", ["return", {}]]
+        ],
+        [
+          "if",
+          ["or", ["not", "parsed"], ["not", [".", "parsed", "workspaces"]]],
+          ["return", {}]
+        ],
+        ["define", "workspaces", [".", "parsed", "workspaces"]],
+        ["define", "out", ["as", {}, "Record<string, string>"]],
+        [
+          "for-of",
+          "key",
+          [".call", [".call", ["global", "Object"], "keys", "workspaces"], "sort"],
+          [
+            "block",
+            ["if", ["value/equals?", "key", ["quote", ""]], ["continue"]],
+            ["define", "entry", ["index", "workspaces", "key"]],
+            ["if", ["not", "entry"], ["continue"]],
+            [
+              "if",
+              [
+                "and",
+                ["value/equals?", ["typeof", [".", "entry", "name"]], ["quote", "string"]],
+                ["number/greaterThan", [".", ["as", [".", "entry", "name"], "string"], "length"], 0],
+                ["value/equals?", ["typeof", [".", "entry", "version"]], ["quote", "string"]]
+              ],
+              [
+                "set-index!",
+                "out",
+                ["as", [".", "entry", "name"], "string"],
+                ["as", [".", "entry", "version"], "string"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "auditLockfileWorkspaceVersions",
+      "export": true,
+      "params": [
+        ["declaredVersions", "Readonly<Record<string, string>>"],
+        ["lockVersions", "Readonly<Record<string, string>>"]
+      ],
+      "returns": "readonly LockfileWorkspaceVersionRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "LockfileWorkspaceVersionRecord[]"]],
+        [
+          "for-of",
+          "pkg",
+          [".call", [".call", ["global", "Object"], "keys", "declaredVersions"], "sort"],
+          [
+            "block",
+            ["define", "pkgVersion", ["index", "declaredVersions", "pkg"]],
+            ["if", ["not", "pkgVersion"], ["continue"]],
+            [
+              "define",
+              "lockfileVersion",
+              ["??", ["index", "lockVersions", "pkg"], ["quote", "(missing)"]]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "lockfileVersion": "lockfileVersion",
+                "pkg": "pkg",
+                "pkgVersion": "pkgVersion"
+              }
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "collectDeclaredWorkspaceVersions",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "Readonly<Record<string, string>>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "packagesDir", ["join", "repoRoot", ["quote", "packages"]]],
+        ["if", ["not", ["existsSync", "packagesDir"]], ["return", {}]],
+        ["define", "declared", ["as", {}, "Record<string, string>"]],
+        [
+          "for-of",
+          "entry",
+          ["readdirSync", "packagesDir", { "withFileTypes": true }],
+          [
+            "block",
+            ["if", ["not", [".call", "entry", "isDirectory"]], ["continue"]],
+            ["define", "pkgPath", ["join", "packagesDir", [".", "entry", "name"], ["quote", "package.json"]]],
+            ["if", ["not", ["existsSync", "pkgPath"]], ["continue"]],
+            ["let", "manifest", ["as", ["undefined"], "PkgManifestShape | undefined"]],
+            [
+              "try",
+              [
+                "set!",
+                "manifest",
+                [
+                  "as",
+                  [".call", ["global", "JSON"], "parse", ["readFileSync", "pkgPath", ["quote", "utf8"]]],
+                  "PkgManifestShape"
+                ]
+              ],
+              "err",
+              ["block", ["continue"]]
+            ],
+            [
+              "if",
+              [
+                "and",
+                "manifest",
+                ["value/equals?", ["typeof", [".", "manifest", "name"]], ["quote", "string"]],
+                ["value/equals?", ["typeof", [".", "manifest", "version"]], ["quote", "string"]],
+                ["number/greaterThan", [".", ["as", [".", "manifest", "version"], "string"], "length"], 0]
+              ],
+              [
+                "set-index!",
+                "declared",
+                ["as", [".", "manifest", "name"], "string"],
+                ["as", [".", "manifest", "version"], "string"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "declared"]
+      ]
+    },
+    {
+      "name": "collectLockfileWorkspaceVersionAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lockPath", ["join", "repoRoot", ["quote", "bun.lock"]]],
+        ["if", ["not", ["existsSync", "lockPath"]], ["return", ["array/make"]]],
+        ["define", "declared", ["collectDeclaredWorkspaceVersions", "repoRoot"]],
+        [
+          "define",
+          "lockVersions",
+          ["parseLockfileWorkspaceVersions", ["readFileSync", "lockPath", ["quote", "utf8"]]]
+        ],
+        ["define", "records", ["auditLockfileWorkspaceVersions", "declared", "lockVersions"]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "rec",
+          "records",
+          [
+            "block",
+            [
+              ".call",
+              "atoms",
+              "push",
+              [
+                "array/make",
+                ["quote", "lockfile_workspace_version"],
+                ["array/make", ["quote", "quote"], [".", "rec", "pkg"]],
+                ["array/make", ["quote", "quote"], [".", "rec", "pkgVersion"]],
+                ["array/make", ["quote", "quote"], [".", "rec", "lockfileVersion"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatLockfileWorkspaceVersionHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "lockfile-workspace-version-drift"]],
+          [
+            "template",
+            ["quote", "run `bun install --lockfile-only` so `bun.lock` matches `packages/*/package.json` for `"],
+            [".", "violation", "subject"],
+            ["quote", "` ("],
+            [".", "violation", "detail"],
+            ["quote", ") before packing or publishing"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

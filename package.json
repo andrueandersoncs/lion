@@ -13,6 +13,7 @@
     "docs": "turbo run docs --filter=@lionlang/site-runtime --",
     "regen": "bun run packages/metrics/regen.ts",
     "merge-main": "bun run --cwd packages/metrics merge-main",
+    "release": "bun run --cwd packages/metrics release",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
     "bench": "bun run --cwd packages/metrics bench",

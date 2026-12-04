@@ -1,0 +1,761 @@
+{
+  "module": "metrics-release-cli",
+  "target": "packages/metrics/src/release.ts",
+  "tier": "compiled-module",
+  "description": "Automated multi-package release CLI helper providing lockfile sync checks, tarball manifest verification, npm auth preflight, topological wave publishing, and async registry propagation polling.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawnSync"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdtempSync", "readdirSync", "readFileSync", "rmSync"]
+    },
+    {
+      "from": "node:os",
+      "names": ["tmpdir"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./policy/lockfile-workspace-version-sync.ts",
+      "names": [
+        "auditLockfileWorkspaceVersions",
+        "collectDeclaredWorkspaceVersions",
+        "parseLockfileWorkspaceVersions"
+      ]
+    },
+    {
+      "from": "./release-kernel.ts",
+      "names": ["findPackedManifestDrift", "isRegistryPropagated"]
+    },
+    {
+      "from": "./report.ts",
+      "names": ["assertKnownFlags", "readArguments", "table"]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "interfaces": {
+    "PublicPackageInfo": "{\n  readonly deps: readonly string[];\n  readonly dir: string;\n  readonly name: string;\n  readonly version: string;\n}",
+    "ReleaseCliOptions": "{\n  readonly command: \"status\" | \"verify\" | \"publish\";\n  readonly dryRun: boolean;\n  readonly otp: string | undefined;\n  readonly waitRegistry: boolean;\n  readonly waitTimeoutSeconds: number;\n}",
+    "private:PkgJsonShape": "{\n  readonly dependencies?: Readonly<Record<string, string>>;\n  readonly name?: unknown;\n  readonly private?: unknown;\n  readonly version?: unknown;\n}",
+    "private:RegistryPackumentShape": "{\n  readonly \"dist-tags\"?: Readonly<Record<string, string>>;\n}"
+  },
+  "constants": [
+    {
+      "name": "KNOWN_RELEASE_FLAGS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "dry-run"],
+        ["quote", "wait-registry"]
+      ]
+    },
+    {
+      "name": "KNOWN_RELEASE_OPTIONS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "otp"],
+        ["quote", "wait-timeout"]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseReleaseArgs",
+      "export": true,
+      "params": [["argv", "readonly string[]"]],
+      "returns": "ReleaseCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", "KNOWN_RELEASE_OPTIONS"]],
+        ["assertKnownFlags", ["quote", "release"], "args", "KNOWN_RELEASE_FLAGS"],
+        ["define", "rawCmd", ["??", ["index", [".", "args", "rest"], 0], ["quote", "status"]]],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["value/equals?", "rawCmd", ["quote", "status"]]],
+            ["not", ["value/equals?", "rawCmd", ["quote", "verify"]]],
+            ["not", ["value/equals?", "rawCmd", ["quote", "publish"]]]
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "template",
+                ["quote", "Unknown release subcommand \""],
+                "rawCmd",
+                ["quote", "\". Expected one of: status, verify, publish"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "rawTimeout", [".call", "args", "option", ["quote", "wait-timeout"]]],
+        ["let", "waitTimeoutSeconds", 300],
+        [
+          "if",
+          ["not", ["value/equals?", "rawTimeout", ["undefined"]]],
+          [
+            "block",
+            ["define", "parsed", [".call", ["global", "Number"], "parseInt", "rawTimeout", 10]],
+            [
+              "if",
+              [
+                "or",
+                [".call", ["global", "Number"], "isNaN", "parsed"],
+                ["number/lessThan", "parsed", 1]
+              ],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  ["template", ["quote", "Invalid --wait-timeout value: "], "rawTimeout"]
+                ]
+              ]
+            ],
+            ["set!", "waitTimeoutSeconds", "parsed"]
+          ]
+        ],
+        [
+          "return",
+          {
+            "command": ["as", "rawCmd", "\"status\" | \"verify\" | \"publish\""],
+            "dryRun": [".call", "args", "flag", ["quote", "dry-run"]],
+            "otp": [".call", "args", "option", ["quote", "otp"]],
+            "waitRegistry": [".call", "args", "flag", ["quote", "wait-registry"]],
+            "waitTimeoutSeconds": "waitTimeoutSeconds"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "computePublishWaves",
+      "export": true,
+      "params": [["packages", "readonly PublicPackageInfo[]"]],
+      "returns": "readonly (readonly PublicPackageInfo[])[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "byName", ["as", ["new", "Map"], "Map<string, PublicPackageInfo>"]],
+        [
+          "for-of",
+          "pkg",
+          "packages",
+          [".call", "byName", "set", [".", "pkg", "name"], "pkg"]
+        ],
+        ["define", "published", ["as", ["new", "Set"], "Set<string>"]],
+        ["let", "remaining", [".call", "packages", "slice"]],
+        ["define", "waves", ["as", ["array/make"], "PublicPackageInfo[][]"]],
+        [
+          "while",
+          ["number/greaterThan", [".", "remaining", "length"], 0],
+          [
+            "block",
+            ["define", "ready", ["as", ["array/make"], "PublicPackageInfo[]"]],
+            ["define", "nextRemaining", ["as", ["array/make"], "PublicPackageInfo[]"]],
+            [
+              "for-of",
+              "pkg",
+              "remaining",
+              [
+                "block",
+                ["let", "blocked", false],
+                [
+                  "for-of",
+                  "dep",
+                  [".", "pkg", "deps"],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [".call", "byName", "has", "dep"],
+                      ["not", [".call", "published", "has", "dep"]]
+                    ],
+                    ["set!", "blocked", true]
+                  ]
+                ],
+                [
+                  "if",
+                  "blocked",
+                  [".call", "nextRemaining", "push", "pkg"],
+                  [".call", "ready", "push", "pkg"]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", [".", "ready", "length"], 0],
+              [
+                "throw",
+                [
+                  "new",
+                  "Error",
+                  ["quote", "Circular runtime dependency among public workspace packages"]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "ready",
+              "sort",
+              ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+            ],
+            [
+              "for-of",
+              "pkg",
+              "ready",
+              [".call", "published", "add", [".", "pkg", "name"]]
+            ],
+            [".call", "waves", "push", "ready"],
+            ["set!", "remaining", "nextRemaining"]
+          ]
+        ],
+        ["return", "waves"]
+      ]
+    },
+    {
+      "name": "discoverPublicPackages",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly PublicPackageInfo[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "packagesDir", ["join", "repoRoot", ["quote", "packages"]]],
+        ["if", ["not", ["existsSync", "packagesDir"]], ["return", ["array/make"]]],
+        ["define", "out", ["as", ["array/make"], "PublicPackageInfo[]"]],
+        [
+          "for-of",
+          "entry",
+          ["readdirSync", "packagesDir", { "withFileTypes": true }],
+          [
+            "block",
+            ["if", ["not", [".call", "entry", "isDirectory"]], ["continue"]],
+            ["define", "pkgPath", ["join", "packagesDir", [".", "entry", "name"], ["quote", "package.json"]]],
+            ["if", ["not", ["existsSync", "pkgPath"]], ["continue"]],
+            [
+              "define",
+              "pkg",
+              [
+                "as",
+                [".call", ["global", "JSON"], "parse", ["readFileSync", "pkgPath", ["quote", "utf8"]]],
+                "PkgJsonShape"
+              ]
+            ],
+            ["if", ["value/equals?", [".", "pkg", "private"], true], ["continue"]],
+            [
+              "if",
+              [
+                "or",
+                ["not", ["value/equals?", ["typeof", [".", "pkg", "name"]], ["quote", "string"]]],
+                ["not", ["value/equals?", ["typeof", [".", "pkg", "version"]], ["quote", "string"]]]
+              ],
+              ["continue"]
+            ],
+            [
+              "define",
+              "deps",
+              [
+                "cond",
+                [
+                  [".", "pkg", "dependencies"],
+                  [".call", [".call", ["global", "Object"], "keys", [".", "pkg", "dependencies"]], "sort"]
+                ],
+                ["else", ["array/make"]]
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "deps": "deps",
+                "dir": ["join", ["quote", "packages"], [".", "entry", "name"]],
+                "name": ["as", [".", "pkg", "name"], "string"],
+                "version": ["as", [".", "pkg", "version"], "string"]
+              }
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "out",
+          "sort",
+          ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "findLockfileDrift",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lockPath", ["join", "repoRoot", ["quote", "bun.lock"]]],
+        ["if", ["not", ["existsSync", "lockPath"]], ["return", ["array/make", ["quote", "bun.lock not found"]]]],
+        ["define", "declared", ["collectDeclaredWorkspaceVersions", "repoRoot"]],
+        ["define", "lockVersions", ["parseLockfileWorkspaceVersions", ["readFileSync", "lockPath", ["quote", "utf8"]]]],
+        ["define", "records", ["auditLockfileWorkspaceVersions", "declared", "lockVersions"]],
+        ["define", "errors", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "rec",
+          "records",
+          [
+            "if",
+            ["not", ["value/equals?", [".", "rec", "pkgVersion"], [".", "rec", "lockfileVersion"]]],
+            [
+              ".call",
+              "errors",
+              "push",
+              [
+                "template",
+                [".", "rec", "pkg"],
+                ["quote", ": package.json="],
+                [".", "rec", "pkgVersion"],
+                ["quote", " vs bun.lock="],
+                [".", "rec", "lockfileVersion"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "errors"]
+      ]
+    },
+    {
+      "name": "verifyPackedTarballs",
+      "export": true,
+      "params": [
+        ["repoRoot", "string"],
+        ["packages", "readonly PublicPackageInfo[]"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "wsVersions", ["collectDeclaredWorkspaceVersions", "repoRoot"]],
+        ["define", "tmpDir", ["mkdtempSync", ["join", ["tmpdir"], ["quote", "lion-release-verify-"]]]],
+        ["define", "errors", ["as", ["array/make"], "string[]"]],
+        [
+          "try",
+          [
+            "for-of",
+            "pkg",
+            "packages",
+            [
+              "block",
+              [
+                "define",
+                "packRes",
+                [
+                  "spawnSync",
+                  ["quote", "bun"],
+                  ["array/make", ["quote", "pm"], ["quote", "pack"], ["quote", "--destination"], "tmpDir", ["quote", "--quiet"]],
+                  { "cwd": ["join", "repoRoot", [".", "pkg", "dir"]], "encoding": ["quote", "utf8"] }
+                ]
+              ],
+              [
+                "if",
+                ["not", ["value/equals?", [".", "packRes", "status"], 0]],
+                [
+                  "block",
+                  [".call", "errors", "push", ["template", [".", "pkg", "name"], ["quote", ": bun pm pack failed: "], [".call", ["??", [".", "packRes", "stderr"], ["quote", ""]], "trim"]]],
+                  ["continue"]
+                ]
+              ],
+              ["define", "tgzPath", [".call", ["??", [".", "packRes", "stdout"], ["quote", ""]], "trim"]],
+              [
+                "define",
+                "tarRes",
+                [
+                  "spawnSync",
+                  ["quote", "tar"],
+                  ["array/make", ["quote", "-xOf"], "tgzPath", ["quote", "package/package.json"]],
+                  { "encoding": ["quote", "utf8"] }
+                ]
+              ],
+              [
+                "if",
+                ["not", ["value/equals?", [".", "tarRes", "status"], 0]],
+                [
+                  "block",
+                  [".call", "errors", "push", ["template", [".", "pkg", "name"], ["quote", ": failed reading packed package.json"]]],
+                  ["continue"]
+                ]
+              ],
+              [
+                "define",
+                "packed",
+                [
+                  "as",
+                  [".call", ["global", "JSON"], "parse", [".", "tarRes", "stdout"]],
+                  "PkgJsonShape"
+                ]
+              ],
+              [
+                "define",
+                "packedVer",
+                [
+                  "cond",
+                  [["value/equals?", ["typeof", [".", "packed", "version"]], ["quote", "string"]], ["as", [".", "packed", "version"], "string"]],
+                  ["else", ["quote", "(missing)"]]
+                ]
+              ],
+              ["define", "packedDeps", ["??", [".", "packed", "dependencies"], {}]],
+              [
+                "define",
+                "drift",
+                ["findPackedManifestDrift", [".", "pkg", "name"], [".", "pkg", "version"], "packedVer", "packedDeps", "wsVersions"]
+              ],
+              [
+                "for-of",
+                "msg",
+                "drift",
+                [".call", "errors", "push", "msg"]
+              ]
+            ]
+          ],
+          "err",
+          [
+            "block",
+            ["rmSync", "tmpDir", { "force": true, "recursive": true }],
+            ["throw", "err"]
+          ]
+        ],
+        ["rmSync", "tmpDir", { "force": true, "recursive": true }],
+        ["return", "errors"]
+      ]
+    },
+    {
+      "name": "checkNpmAuth",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "spawnSync",
+            ["quote", "bun"],
+            ["array/make", ["quote", "pm"], ["quote", "whoami"]],
+            { "cwd": "repoRoot", "encoding": ["quote", "utf8"] }
+          ]
+        ],
+        [
+          "if",
+          ["not", ["value/equals?", [".", "res", "status"], 0]],
+          ["return", ["undefined"]]
+        ],
+        ["define", "user", [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"]],
+        [
+          "return",
+          [
+            "cond",
+            [["number/greaterThan", [".", "user", "length"], 0], "user"],
+            ["else", ["undefined"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "fetchLiveLatestVersion",
+      "export": true,
+      "async": true,
+      "params": [["pkgName", "string"]],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "url", ["template", ["quote", "https://registry.npmjs.org/"], "pkgName"]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "resp", ["ts/await", ["ts/call", ["global", "fetch"], "url"]]],
+            ["if", ["not", [".", "resp", "ok"]], ["return", ["quote", ""]]],
+            ["define", "data", ["as", ["ts/await", [".call", "resp", "json"]], "RegistryPackumentShape"]],
+            ["define", "tags", ["index", "data", ["quote", "dist-tags"]]],
+            ["return", ["cond", [["and", "tags", ["value/equals?", ["typeof", ["index", "tags", ["quote", "latest"]]], ["quote", "string"]]], ["as", ["index", "tags", ["quote", "latest"]], "string"]], ["else", ["quote", ""]]]]
+          ],
+          "err",
+          ["block", ["return", ["quote", ""]]]
+        ]
+      ]
+    },
+    {
+      "name": "waitForRegistryPropagation",
+      "export": true,
+      "async": true,
+      "params": [
+        ["packages", "readonly PublicPackageInfo[]"],
+        ["timeoutSeconds", "number"]
+      ],
+      "returns": "Promise<readonly string[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "deadline", ["number/add", [".call", ["global", "Date"], "now"], ["number/multiply", "timeoutSeconds", 1000]]],
+        ["let", "pending", [".call", "packages", "slice"]],
+        [
+          "while",
+          ["and", ["number/greaterThan", [".", "pending", "length"], 0], ["number/lessThan", [".call", ["global", "Date"], "now"], "deadline"]],
+          [
+            "block",
+            ["define", "stillPending", ["as", ["array/make"], "PublicPackageInfo[]"]],
+            [
+              "for-of",
+              "pkg",
+              "pending",
+              [
+                "block",
+                ["define", "live", ["ts/await", ["fetchLiveLatestVersion", [".", "pkg", "name"]]]],
+                [
+                  "if",
+                  ["not", ["isRegistryPropagated", "live", [".", "pkg", "version"]]],
+                  [".call", "stillPending", "push", "pkg"]
+                ]
+              ]
+            ],
+            ["set!", "pending", "stillPending"],
+            [
+              "if",
+              ["number/greaterThan", [".", "pending", "length"], 0],
+              [
+                "stmt",
+                [
+                  "ts/await",
+                  [
+                    "new",
+                    "Promise",
+                    ["lambda", ["resolve"], ["ts/call", ["global", "setTimeout"], "resolve", 5000]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [".call", "pending", "map", ["lambda", ["p"], ["template", [".", "p", "name"], ["quote", "@"], [".", "p", "version"]]]]
+        ]
+      ]
+    },
+    {
+      "name": "runReleaseCli",
+      "export": true,
+      "async": true,
+      "params": [
+        ["options", "ReleaseCliOptions"],
+        ["repoRoot", "string", "REPOSITORY"]
+      ],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "packages", ["discoverPublicPackages", "repoRoot"]],
+        ["define", "waves", ["computePublishWaves", "packages"]],
+        ["define", "lockDrift", ["findLockfileDrift", "repoRoot"]],
+        [
+          "if",
+          ["value/equals?", [".", "options", "command"], ["quote", "status"]],
+          [
+            "block",
+            ["define", "rows", ["as", ["array/make", ["array/make", ["quote", "package"], ["quote", "version"], ["quote", "dir"], ["quote", "publish wave"]]], "string[][]"]],
+            [
+              "for-of",
+              "pkg",
+              "packages",
+              [
+                "block",
+                ["let", "waveIdx", 0],
+                [
+                  "for-of",
+                  "w",
+                  "waves",
+                  [
+                    "block",
+                    [
+                      "if",
+                      [".call", "w", "some", ["lambda", ["item"], ["value/equals?", [".", "item", "name"], [".", "pkg", "name"]]]],
+                      ["break"]
+                    ],
+                    ["set!", "waveIdx", ["number/add", "waveIdx", 1]]
+                  ]
+                ],
+                [
+                  ".call",
+                  "rows",
+                  "push",
+                  [
+                    "array/make",
+                    [".", "pkg", "name"],
+                    [".", "pkg", "version"],
+                    [".", "pkg", "dir"],
+                    ["template", ["quote", "wave "], ["number/toString", "waveIdx"]]
+                  ]
+                ]
+              ]
+            ],
+            [".call", ["global", "console"], "log", ["table", "rows"]],
+            [
+              "if",
+              ["number/greaterThan", [".", "lockDrift", "length"], 0],
+              [".call", ["global", "console"], "log", ["template", ["quote", "\nbun.lock drift:\n  "], [".call", "lockDrift", "join", ["quote", "\n  "]]]],
+              [".call", ["global", "console"], "log", ["quote", "\nbun.lock workspace versions: in sync"]]
+            ],
+            ["define", "user", ["checkNpmAuth", "repoRoot"]],
+            [
+              ".call",
+              ["global", "console"],
+              "log",
+              [
+                "cond",
+                ["user", ["template", ["quote", "npm auth: logged in as "], "user"]],
+                ["else", ["quote", "npm auth: NOT authenticated (run `npm login` before publishing)"]]
+              ]
+            ],
+            ["return", ["undefined"]]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "lockDrift", "length"], 0],
+          [
+            "block",
+            [".call", ["global", "console"], "error", ["template", ["quote", "bun.lock workspace version drift detected (run `bun install --lockfile-only`):\n  "], [".call", "lockDrift", "join", ["quote", "\n  "]]]],
+            ["set-prop!", ["global", "process"], "exitCode", 1],
+            ["return", ["undefined"]]
+          ]
+        ],
+        ["define", "tarballErrors", ["verifyPackedTarballs", "repoRoot", "packages"]],
+        [
+          "if",
+          ["number/greaterThan", [".", "tarballErrors", "length"], 0],
+          [
+            "block",
+            [".call", ["global", "console"], "error", ["template", ["quote", "Packed tarball manifest errors:\n  "], [".call", "tarballErrors", "join", ["quote", "\n  "]]]],
+            ["set-prop!", ["global", "process"], "exitCode", 1],
+            ["return", ["undefined"]]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", [".", "options", "command"], ["quote", "verify"]],
+          [
+            "block",
+            [".call", ["global", "console"], "log", ["template", ["quote", "Release verify PASSED ("], ["number/toString", [".", "packages", "length"]], ["quote", " public packages packed and verified cleanly, bun.lock in sync)."]]],
+            ["return", ["undefined"]]
+          ]
+        ],
+        [
+          "if",
+          ["not", [".", "options", "dryRun"]],
+          [
+            "block",
+            ["define", "user", ["checkNpmAuth", "repoRoot"]],
+            [
+              "if",
+              ["not", "user"],
+              [
+                "block",
+                [".call", ["global", "console"], "error", ["quote", "npm auth check failed (`bun pm whoami` returned unauthorized). Run `npm login` first."]],
+                ["set-prop!", ["global", "process"], "exitCode", 1],
+                ["return", ["undefined"]]
+              ]
+            ],
+            [".call", ["global", "console"], "log", ["template", ["quote", "Authenticated to npm as "], "user"]]
+          ]
+        ],
+        ["let", "waveIndex", 0],
+        [
+          "for-of",
+          "wave",
+          "waves",
+          [
+            "block",
+            [".call", ["global", "console"], "log", ["template", ["quote", "\nPublishing wave "], ["number/toString", "waveIndex"], ["quote", ": "], [".call", [".call", "wave", "map", ["lambda", ["p"], ["template", [".", "p", "name"], ["quote", "@"], [".", "p", "version"]]]], "join", ["quote", ", "]]]],
+            [
+              "for-of",
+              "pkg",
+              "wave",
+              [
+                "block",
+                ["define", "pubArgs", ["as", ["array/make", ["quote", "publish"], ["quote", "--access"], ["quote", "public"]], "string[]"]],
+                ["if", [".", "options", "dryRun"], [".call", "pubArgs", "push", ["quote", "--dry-run"]]],
+                [
+                  "if",
+                  [".", "options", "otp"],
+                  [
+                    "block",
+                    [".call", "pubArgs", "push", ["quote", "--otp"]],
+                    [".call", "pubArgs", "push", [".", "options", "otp"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "pubRes",
+                  [
+                    "spawnSync",
+                    ["quote", "bun"],
+                    "pubArgs",
+                    { "cwd": ["join", "repoRoot", [".", "pkg", "dir"]], "stdio": ["quote", "inherit"] }
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", ["value/equals?", [".", "pubRes", "status"], 0]],
+                  [
+                    "block",
+                    [".call", ["global", "console"], "error", ["template", ["quote", "bun publish failed for "], [".", "pkg", "name"], ["quote", "@"], [".", "pkg", "version"]]],
+                    ["set-prop!", ["global", "process"], "exitCode", 1],
+                    ["return", ["undefined"]]
+                  ]
+                ]
+              ]
+            ],
+            ["set!", "waveIndex", ["number/add", "waveIndex", 1]]
+          ]
+        ],
+        [
+          "if",
+          ["and", [".", "options", "waitRegistry"], ["not", [".", "options", "dryRun"]]],
+          [
+            "block",
+            [".call", ["global", "console"], "log", ["quote", "\nWaiting for npm registry propagation..."]],
+            ["define", "unpropagated", ["ts/await", ["waitForRegistryPropagation", "packages", [".", "options", "waitTimeoutSeconds"]]]],
+            [
+              "if",
+              ["number/greaterThan", [".", "unpropagated", "length"], 0],
+              [
+                "block",
+                [".call", ["global", "console"], "error", ["template", ["quote", "Timed out waiting for npm propagation: "], [".call", "unpropagated", "join", ["quote", ", "]]]],
+                ["set-prop!", ["global", "process"], "exitCode", 1],
+                ["return", ["undefined"]]
+              ]
+            ],
+            [".call", ["global", "console"], "log", ["quote", "All published packages verified live on npm registry."]]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

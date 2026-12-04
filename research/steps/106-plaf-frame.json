@@ -1,0 +1,452 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "isolated-judge-and-scrubbed-exec",
+      "Frozen-version external experiment judge (improvement/) and env-scrubbed stdin-closed bounded shell execution (@lionlang/agent)"
+    ],
+    [
+      "candidate",
+      "strict-mcp-args-compact-wire-and-framing",
+      "Strict unknown-argument rejection (additionalProperties: false + runtime guard), compact JSON serialization, and untrusted-data framing on Lion MCP servers"
+    ],
+    [
+      "candidate",
+      "declarative-hitl-gate-and-signed-steering",
+      "Declarative HITL pause, approval/edit/skip gate, held-turn accounting, per-run cryptographic steering nonce, and event-driven wait in @lionlang/agent"
+    ],
+    [
+      "candidate",
+      "fact-grounded-prose-verifier-and-fallback",
+      "Post-generation deterministic verifier checking LLM report prose numbers, signs, directions, judging words, and entity partitions against Lion model facts with deterministic template fallback"
+    ],
+    [
+      "candidate",
+      "content-addressed-eval-comparability-and-invariance",
+      "Content-addressed eval comparability fingerprint (cv_key), preflight evaluator sanity and whole-vs-halves row-independence invariance probes, and parent-lineage (based_on) diffs in @lionlang/metrics"
+    ],
+    [
+      "candidate",
+      "secret-redacted-diagnostic-bundle-export",
+      "Local-only 0600 diagnostic bundle exporter scrubbing secret-named env vars (raw and JSON-escaped), credential regex shapes, and user home paths"
+    ],
+    [
+      "candidate",
+      "scenario-spec-qa-and-deterministic-llm-doubles",
+      "Stable-ID Markdown scenario-spec QA with automatic cross-run setup-diff reports plus deterministic streaming fake-LLM harness doubles in CI"
+    ],
+    [
+      "candidate",
+      "cloudpickle-code-carrying-artifacts",
+      "Save fitted pipelines and custom metric transforms via cloudpickle executing arbitrary Python code on load"
+    ],
+    [
+      "candidate",
+      "ambient-env-unsandboxed-agent-loop",
+      "Spawn headless agent subprocess in dontAsk mode forwarding parent shell environment variables and running arbitrary Python/bash on untrusted data"
+    ],
+    [
+      "candidate",
+      "external-tabpfn-api-in-core",
+      "Embed TabPFN cloud HTTP API calls and pandas/sklearn tabular pipeline orchestration inside @lionlang/core"
+    ],
+
+    ["weighed_in", "isolated-judge-and-scrubbed-exec", "autofit"],
+    ["weighed_in", "strict-mcp-args-compact-wire-and-framing", "autofit"],
+    ["weighed_in", "declarative-hitl-gate-and-signed-steering", "autofit"],
+    ["weighed_in", "fact-grounded-prose-verifier-and-fallback", "autofit"],
+    ["weighed_in", "content-addressed-eval-comparability-and-invariance", "autofit"],
+    ["weighed_in", "secret-redacted-diagnostic-bundle-export", "autofit"],
+    ["weighed_in", "scenario-spec-qa-and-deterministic-llm-doubles", "autofit"],
+    ["weighed_in", "cloudpickle-code-carrying-artifacts", "autofit"],
+    ["weighed_in", "ambient-env-unsandboxed-agent-loop", "autofit"],
+    ["weighed_in", "external-tabpfn-api-in-core", "autofit"],
+
+    [
+      "uses",
+      "isolated-judge-and-scrubbed-exec",
+      "frozen published CLI experiment judge with env-scrubbed stdin-closed process-group shell execution"
+    ],
+    [
+      "uses",
+      "strict-mcp-args-compact-wire-and-framing",
+      "strict MCP extra-argument prohibition with compact JSON output and agent_text data framing"
+    ],
+    [
+      "uses",
+      "declarative-hitl-gate-and-signed-steering",
+      "declarative HITL approval-pause gate with per-run cryptographic steering nonce and event-driven wait"
+    ],
+    [
+      "uses",
+      "fact-grounded-prose-verifier-and-fallback",
+      "deterministic post-generation numeric-sign-direction and judging-word report verifier with template fallback"
+    ],
+    [
+      "uses",
+      "content-addressed-eval-comparability-and-invariance",
+      "content-addressed cv_key comparability hash with preflight metric sanity, whole-vs-halves invariance check, and based_on diff lineage"
+    ],
+    [
+      "uses",
+      "secret-redacted-diagnostic-bundle-export",
+      "local-only feedback bundle exporter with multi-pass env-secret, JSON-escaped, regex-shape, and home-path scrubbing"
+    ],
+    [
+      "uses",
+      "scenario-spec-qa-and-deterministic-llm-doubles",
+      "stable-ID scenario-spec QA diff reporter with deterministic streaming fake-LLM test doubles"
+    ],
+    [
+      "uses",
+      "cloudpickle-code-carrying-artifacts",
+      "cloudpickle code-carrying pipeline serialization executing arbitrary Python on load"
+    ],
+    [
+      "uses",
+      "ambient-env-unsandboxed-agent-loop",
+      "ambient-environment dontAsk agent subprocess without env scrubbing or sandbox"
+    ],
+    [
+      "uses",
+      "external-tabpfn-api-in-core",
+      "TabPFN HTTP API and pandas/sklearn pipeline runtime inside @lionlang/core"
+    ],
+
+    [
+      "offers",
+      "isolated-judge-and-scrubbed-exec",
+      "frozen-version external experiment judge and env-scrubbed stdin-closed shell execution"
+    ],
+    [
+      "offers",
+      "strict-mcp-args-compact-wire-and-framing",
+      "strict unknown-argument rejection on MCP tools forbidding silent fallback to default branches"
+    ],
+    [
+      "offers",
+      "strict-mcp-args-compact-wire-and-framing",
+      "compact JSON MCP tool serialization eliminating pretty-print whitespace overhead"
+    ],
+    [
+      "offers",
+      "strict-mcp-args-compact-wire-and-framing",
+      "explicit data-not-instructions prompt-injection framing on stored-text MCP responses"
+    ],
+    [
+      "offers",
+      "declarative-hitl-gate-and-signed-steering",
+      "declarative HITL pause, approval-edit-skip gate, and held-turn accounting in @lionlang/agent"
+    ],
+    [
+      "offers",
+      "declarative-hitl-gate-and-signed-steering",
+      "per-run cryptographic steering nonce separating authentic user steering from untrusted tool output"
+    ],
+    [
+      "offers",
+      "declarative-hitl-gate-and-signed-steering",
+      "event-driven wait-for-change session control replacing polling loops"
+    ],
+    [
+      "offers",
+      "fact-grounded-prose-verifier-and-fallback",
+      "post-generation number, sign, and direction grounding verifier for LLM reports against model facts"
+    ],
+    [
+      "offers",
+      "fact-grounded-prose-verifier-and-fallback",
+      "subjective judging-word screen and exact entity-partition check with deterministic template fallback"
+    ],
+    [
+      "offers",
+      "content-addressed-eval-comparability-and-invariance",
+      "content-addressed eval comparability fingerprint (cv_key) locking data, evaluator SHA-256, and splits"
+    ],
+    [
+      "offers",
+      "content-addressed-eval-comparability-and-invariance",
+      "preflight evaluator sanity and whole-vs-halves row-independence invariance checks before spending budget"
+    ],
+    [
+      "offers",
+      "content-addressed-eval-comparability-and-invariance",
+      "explicit parent-lineage experiment diffs (based_on) rather than chronological diffs"
+    ],
+    [
+      "offers",
+      "secret-redacted-diagnostic-bundle-export",
+      "local-only diagnostic bundle export with multi-pass secret-env, JSON-escaped, regex-shape, and home-path redaction"
+    ],
+    [
+      "offers",
+      "scenario-spec-qa-and-deterministic-llm-doubles",
+      "stable-ID scenario-spec QA runner with automatic cross-run setup-diff comparison and not-recorded enforcement"
+    ],
+    [
+      "offers",
+      "scenario-spec-qa-and-deterministic-llm-doubles",
+      "deterministic streaming fake-LLM harness double covering hooks, hangs, interrupts, and rate-limit pauses in CI"
+    ],
+    [
+      "offers",
+      "cloudpickle-code-carrying-artifacts",
+      "code-carrying cloudpickle pipeline serialization executing Python code on load"
+    ],
+    [
+      "offers",
+      "ambient-env-unsandboxed-agent-loop",
+      "ambient-environment unsandboxed agent subprocess running dontAsk bash with parent shell secrets"
+    ],
+    [
+      "offers",
+      "external-tabpfn-api-in-core",
+      "TabPFN cloud API and pandas/sklearn tabular pipeline runtime embedded inside @lionlang/core"
+    ],
+
+    ["concern", "plaf-c-mcp-strict-client-compat"],
+    ["concern", "plaf-c-data-framing-advisory"],
+    ["concern", "plaf-c-nonce-context-leakage"],
+    ["concern", "plaf-c-approval-gate-deadlock"],
+    ["concern", "plaf-c-prose-verifier-false-positives"],
+    ["concern", "plaf-c-prose-verifier-surface-only"],
+    ["concern", "plaf-c-eval-key-format-churn"],
+    ["concern", "plaf-c-invariance-probe-latency"],
+    ["concern", "plaf-c-redaction-incomplete-pii"],
+    ["concern", "plaf-c-live-qa-cost-and-flakiness"],
+    ["concern", "plaf-c-fake-double-protocol-drift"],
+    ["concern", "plaf-c-cloudpickle-rce-breaks-json-safety"],
+    ["concern", "plaf-c-ambient-env-breaks-sandbox-policy"],
+
+    ["concern_meta", "plaf-c-mcp-strict-client-compat", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "plaf-c-data-framing-advisory", "inherent_limit", "always_on"],
+    ["concern_meta", "plaf-c-nonce-context-leakage", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "plaf-c-approval-gate-deadlock", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "plaf-c-prose-verifier-false-positives", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "plaf-c-prose-verifier-surface-only", "inherent_limit", "always_on"],
+    ["concern_meta", "plaf-c-eval-key-format-churn", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "plaf-c-invariance-probe-latency", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "plaf-c-redaction-incomplete-pii", "inherent_limit", "always_on"],
+    ["concern_meta", "plaf-c-live-qa-cost-and-flakiness", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "plaf-c-fake-double-protocol-drift", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "plaf-c-cloudpickle-rce-breaks-json-safety", "composability_break", "always_on"],
+    ["concern_meta", "plaf-c-ambient-env-breaks-sandbox-policy", "composability_break", "always_on"],
+
+    [
+      "mitigation",
+      "plaf-c-mcp-strict-client-compat",
+      "Return actionable JSON-RPC error messages naming unexpected keys and valid parameter names, and validate all Lion CLI/metrics MCP tests against additionalProperties: false"
+    ],
+    [
+      "mitigation",
+      "plaf-c-nonce-context-leakage",
+      "Generate a fresh cryptographic nonce per session/turn strictly at the host boundary, never pass it to tools or tool_output_spill, and scrub it in diagnostic bundle export"
+    ],
+    [
+      "mitigation",
+      "plaf-c-approval-gate-deadlock",
+      "Require explicit owner heartbeat or bounded approval timeout, keep approval opt-in, and verify ready<->busy refinement via proof/refines (proof/valid? = true)"
+    ],
+    [
+      "mitigation",
+      "plaf-c-prose-verifier-false-positives",
+      "Tokenize hyphenated compounds as single words, allowlist declared version/date/identifier metadata, and fall back deterministically to Lion-rendered template prose on retry exhaustion"
+    ],
+    [
+      "mitigation",
+      "plaf-c-eval-key-format-churn",
+      "Hash canonicalized JSON ASTs or versioned metric definitions rather than raw whitespace, and report explicit setup-diff reasons whenever eval keys diverge"
+    ],
+    [
+      "mitigation",
+      "plaf-c-invariance-probe-latency",
+      "Cap preflight invariance sample size (e.g. <= 2,000 rows) and run whole-vs-halves checks only for custom evaluators or stateful batch transforms"
+    ],
+    [
+      "mitigation",
+      "plaf-c-live-qa-cost-and-flakiness",
+      "Keep live LLM interactive QA strictly opt-in outside CI with explicit pre-run cost confirmation, while running deterministic fake-LLM doubles on every CI commit"
+    ],
+    [
+      "mitigation",
+      "plaf-c-fake-double-protocol-drift",
+      "Validate fake-LLM double event streams against recorded live provider wire fixtures in CI contract tests"
+    ],
+
+    [
+      "alternative_in_lion",
+      "cloudpickle-code-carrying-artifacts",
+      "Pure JSON Lion programs and content-addressed encodeWire / Prolly snapshots evaluated strictly under safeStdlib and ExecutionLimits"
+    ],
+    [
+      "alternative_in_lion",
+      "ambient-env-unsandboxed-agent-loop",
+      "@lionlang/agent env-scrubbed opt-in ShellAdapter, safeStdlib lion-eval, and declarative policy_blocked_command / unsafe_tool_request invariants"
+    ],
+    [
+      "alternative_in_lion",
+      "external-tabpfn-api-in-core",
+      "Keep @lionlang/core 100% pure in-memory; integrate external ML or tabular foundation models strictly via outer host adapters, MCP tools, or @lionlang/typesafe-ai"
+    ],
+
+    [
+      "assumption",
+      "plaf-a-lion-mcp-rejects-unknown-args",
+      "Lion's MCP server rejects unknown tool arguments such as branch_name instead of silently falling back to main"
+    ],
+    [
+      "assumption",
+      "plaf-a-lion-mcp-compact-json",
+      "Lion's MCP server serializes tool responses as compact JSON without pretty-print indentation overhead"
+    ],
+    [
+      "assumption",
+      "plaf-a-autofit-sandboxes-agent-env",
+      "PriorLabs/autofit isolates its agent subprocess from parent shell environment variables and secrets"
+    ],
+    [
+      "assumption",
+      "plaf-a-hitl-preserves-refinement",
+      "Adding declarative HITL pause and approval states to @lionlang/agent preserves the ready<->busy refinement contract verified by proof/valid?"
+    ],
+
+    [
+      "expects",
+      "plaf-a-lion-mcp-rejects-unknown-args",
+      { "counted": "plaf lion mcp typo commit rows leaked onto main" },
+      0
+    ],
+    [
+      "expects",
+      "plaf-a-lion-mcp-compact-json",
+      { "lion has": "compact JSON MCP tool serialization eliminating pretty-print whitespace overhead" },
+      true
+    ],
+    [
+      "expects",
+      "plaf-a-autofit-sandboxes-agent-env",
+      { "covers": "ambient-environment unsandboxed agent subprocess running dontAsk bash with parent shell secrets", "by": "ambient-environment dontAsk agent subprocess without env scrubbing or sandbox" },
+      false
+    ],
+    [
+      "expects",
+      "plaf-a-hitl-preserves-refinement",
+      { "counted": "plaf hitl valid proofs count" },
+      4
+    ],
+
+    [
+      "obligation",
+      "plaf-ob-mcp-strictness-and-overhead",
+      "Prove whether Lion MCP silently accepts unknown arguments onto main and bound exact byte overhead of pretty-printed MCP JSON over 20-100 inspect-scale calls via proof/bounds"
+    ],
+    [
+      "obligation",
+      "plaf-ob-hitl-safety-and-refinement",
+      "Prove via proof/prove and proof/refines (proof/valid? = true) that declarative HITL pause, approval-edit-skip, and per-run steering nonce rules prevent unauthorized execution and preserve ready<->busy refinement"
+    ],
+    [
+      "obligation",
+      "plaf-ob-report-grounding-and-cv-key",
+      "Prove in executable Lion that native string/numbers and Datalog rules catch ungrounded prose numbers, sign flips, subjective judging words, and mismatched cv_key session comparisons"
+    ],
+    [
+      "obligation",
+      "plaf-ob-outer-package-boundary",
+      "Verify that all recommended PriorLabs/autofit adoptions stay strictly outside @lionlang/core while cloudpickle, ambient-env bash, and external APIs in core are mechanically deferred or rejected"
+    ],
+
+    ["lead", "plaf-lead-autofit-repo", "Deep-dive PriorLabs/autofit v0.1.1 architecture, security boundaries, steering, evaluation locks, reports, and QA harness", 4],
+    ["lead", "plaf-lead-corroboration", "Corroborate key findings independently against MCP Spec, Microsoft Spotlighting, scikit-learn pitfalls, and Python pickle docs", 4],
+    ["lead", "plaf-lead-lion-audit", "Audit Lion MCP, @lionlang/agent, and @lionlang/metrics with live probes and kernel-checked formal proofs", 4],
+
+    ["pursues", "plaf-lead-autofit-repo", { "covers": "strict unknown-argument rejection on MCP tools forbidding silent fallback to default branches", "by": "strict MCP extra-argument prohibition with compact JSON output and agent_text data framing" }],
+    ["pursues", "plaf-lead-corroboration", { "covers": "per-run cryptographic steering nonce separating authentic user steering from untrusted tool output", "by": "declarative HITL approval-pause gate with per-run cryptographic steering nonce and event-driven wait" }],
+    ["pursues", "plaf-lead-lion-audit", { "counted": "plaf lion mcp typo commit rows leaked onto main" }]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", "autofit"],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "plaf-ob-mcp-strictness-and-overhead", "proved", "?detail"],
+    ["stated", { "counted": "plaf lion mcp typo commit rows leaked onto main" }, "?leaked"],
+    ["stated", { "counted": "plaf lion mcp inspect saved bytes per call" }, "?saved"],
+    ["stated", { "counted": "plaf lion mcp waste min bytes 20 calls" }, "?minB"],
+    ["stated", { "counted": "plaf lion mcp waste max bytes 100 calls" }, "?maxB"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Live MCP probe + proof/bounds (proof/valid? = true): lion_commit with typo arg branch_name silently leaked ",
+        ["number/toString", "?leaked"],
+        " row onto main (0/12 tools enforce additionalProperties: false), and JSON.stringify(encoded, null, 2) wastes ",
+        ["number/toString", "?saved"],
+        " bytes per lion_inspect call (42.22% of payload, +73.08% over compact), bounding 20-100 calls to [",
+        ["number/toString", "?minB"],
+        ", ",
+        ["number/toString", "?maxB"],
+        "] wasted bytes"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "plaf-ob-hitl-safety-and-refinement", "proved", "?detail"],
+    ["stated", { "counted": "plaf hitl valid proofs count" }, "?vCount"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/valid? = true on all ",
+        ["number/toString", "?vCount"],
+        " HITL kernel proofs (pause safety, approval safety, steering-nonce safety, and ready<->busy refinement under stuttering): declarative HITL gate blocks paused and unapproved execution, rejects non-matching steering nonces, and preserves ready<->busy refinement"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "plaf-ob-report-grounding-and-cv-key", "proved", "?detail"],
+    ["stated", { "counted": "plaf ungrounded prose numbers caught" }, "?uNums"],
+    ["stated", { "counted": "plaf judging words caught" }, "?jWords"],
+    ["stated", { "counted": "plaf incomparable cv_key pairs caught" }, "?incomp"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Executable Lion probe proves native string/numbers + Datalog rules catch ",
+        ["number/toString", "?uNums"],
+        " ungrounded/sign-flipped prose numbers (12.5 hallucinated and +1.3 vs -1.3), ",
+        ["number/toString", "?jWords"],
+        " disallowed judging word (significant), and ",
+        ["number/toString", "?incomp"],
+        " mismatched cv_key session pairs while allowing matching cv_key comparisons"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "plaf-ob-outer-package-boundary", "proved", "?detail"],
+    ["verdict", "cloudpickle-code-carrying-artifacts", "defer (breaks composability)"],
+    ["verdict", "ambient-env-unsandboxed-agent-loop", "defer (breaks composability)"],
+    ["verdict", "external-tabpfn-api-in-core", "conflicts with what Lion guarantees"],
+    ["verdict", "isolated-judge-and-scrubbed-exec", "Lion does this already"],
+    [
+      "=",
+      "?detail",
+      "All 6 Stage-1 adoptions target outer packages (@lionlang/cli, @lionlang/agent, @lionlang/metrics, skills/lion-research) with 0 @lionlang/core changes; cloudpickle and ambient-env bash are mechanically deferred for breaks_composability, TabPFN-in-core is rejected for conflicting with evaluates entirely in memory, and unexamined_adoption = 0"
+    ]
+  ],
+  "plaf-framed"
+]

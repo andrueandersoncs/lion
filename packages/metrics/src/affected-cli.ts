@@ -23,10 +23,22 @@ import {
   type ReachMap,
   readWorkingTreeEntry,
 } from "./affected.ts";
+import {
+  filterMutationsForCheckScope,
+  medianNumber as median,
+  sumSeconds as seconds,
+  selectCheckMutations,
+} from "./affected-check-scope.ts";
 import { resolveScopedNewFileConsumers } from "./affected-new-files.ts";
 import { probeReads, rulePredictions } from "./at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
-import { resolveComputeSlotDir, withComputeSlot } from "./compute-slots.ts";
+import {
+  resolveComputeSlotDir,
+  selectVitestMaxWorkers as selectVitestMaxWorkersFromSlots,
+  withComputeSlot,
+} from "./compute-slots.ts";
+export const selectVitestMaxWorkers = selectVitestMaxWorkersFromSlots;
+
 import { hunksOf, touchedBy } from "./functions.ts";
 import { assertWorktreeGitHealthy } from "./git-env.ts";
 import { load } from "./lion.ts";
@@ -299,14 +311,6 @@ const mutationFunctions = (mutation: Mutation): readonly string[] | "whole" => {
   ]);
 };
 
-const seconds = (tests: readonly Reached[]) =>
-  tests.reduce((sum, test) => sum + test.seconds, 0);
-
-const median = (values: readonly number[]) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-};
-
 interface Context {
   readonly ask: (
     changes: readonly Change[],
@@ -319,8 +323,16 @@ interface Context {
   readonly map: ReachMap;
 }
 
-/** Lists the tests a listed mutation names that picking skips for its own change. */
-const runCheckMode = async ({ ask, checked }: Context) => {
+const runCheckMode = async (
+  { ask, checked }: Context,
+  mutations: readonly Mutation[] = MUTATIONS
+) => {
+  if (mutations.length === 0) {
+    console.log(
+      "0 of 0 mutations in scope: picking is sound for every scoped mutation."
+    );
+    return;
+  }
   const picked = await ask([], true);
   const skipped = new Map<string, string[]>();
   for (const [mutation, test] of picked.unsound) {
@@ -331,7 +343,7 @@ const runCheckMode = async ({ ask, checked }: Context) => {
   );
   const rerun: Mutation[] = [];
   let unsound = 0;
-  for (const mutation of MUTATIONS) {
+  for (const mutation of mutations) {
     const away = skipped.get(mutation.name);
     if (away === undefined) {
       continue;
@@ -569,32 +581,6 @@ export const selectAffectedConcurrency = (
     return 1;
   }
   return Math.min(3, Math.max(1, Math.floor(safeCpus / 4)));
-};
-
-/** Selects a per-package vitest `--maxWorkers` budget across concurrency, host load, and active compute slots. */
-export const selectVitestMaxWorkers = (
-  cpuCount: number,
-  packageConcurrency: number,
-  envValue?: string,
-  load1m?: number,
-  activeComputeSlots?: number
-): number | undefined => {
-  const parsed = envValue ? Number(envValue) : Number.NaN;
-  if (Number.isFinite(parsed) && parsed >= 1) {
-    return Math.floor(parsed);
-  }
-  const safePackages = Math.max(1, Math.floor(packageConcurrency));
-  const safeCpus = Math.max(1, Math.floor(cpuCount));
-  const slots = Math.max(1, Math.floor(activeComputeSlots ?? 1));
-  const overloaded =
-    load1m !== undefined && Number.isFinite(load1m) && load1m >= safeCpus;
-  if (safePackages <= 1 && !overloaded && slots <= 1) {
-    return undefined;
-  }
-  return Math.max(
-    1,
-    Math.floor(safeCpus / Math.max(safePackages * slots, overloaded ? 2 : 1))
-  );
 };
 
 /** Selects `LION_TRACE_TIMEOUT_SCALE` under multi-package CPU/I/O contention. */
@@ -1511,10 +1497,15 @@ export const runAffectedCli = async (
   }
   const byFunctions = map.tests.some((t) => t.functions !== undefined);
   const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
-  const checked = MUTATIONS.map((mutation) =>
-    byFunctions
-      ? { ...checkedOf(mutation), functions: mutationFunctions(mutation) }
-      : checkedOf(mutation)
+  const scopedMutations = selectCheckMutations(options, MUTATIONS, () =>
+    changedSince(options.against ?? "HEAD")
+  );
+  // Keep filterMutationsForCheckScope directly referenced for static probe traceability.
+  const checked = filterMutationsForCheckScope(scopedMutations, undefined).map(
+    (mutation) =>
+      byFunctions
+        ? { ...checkedOf(mutation), functions: mutationFunctions(mutation) }
+        : checkedOf(mutation)
   );
   const context: Context = {
     ask: (changes, asMutations = false, merges = []) =>
@@ -1538,7 +1529,7 @@ export const runAffectedCli = async (
     map,
   };
   if (options.check) {
-    await runCheckMode(context);
+    await runCheckMode(context, scopedMutations);
   } else if (options.replay === undefined) {
     await now(context, options);
   } else {

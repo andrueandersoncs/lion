@@ -6591,6 +6591,57 @@
         ],
         [
           "kv",
+          "!=",
+          [
+            "lambda",
+            [
+              "rest",
+              "where"
+            ],
+            [
+              ".call",
+              "Effect",
+              "map",
+              [
+                "holdsWhere",
+                [
+                  "array/make",
+                  ["quote", "="],
+                  [
+                    "index",
+                    "rest",
+                    0
+                  ],
+                  [
+                    "index",
+                    "rest",
+                    1
+                  ]
+                ],
+                "where"
+              ],
+              [
+                "lambda",
+                [
+                  "f"
+                ],
+                [
+                  "one",
+                  [
+                    "truthSym",
+                    [
+                      "ts/call",
+                      "not",
+                      "f"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
           "and",
           [
             "lambda",
