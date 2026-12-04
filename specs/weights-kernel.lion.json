@@ -1,4 +1,5 @@
 {
+  "module": "weights-kernel",
   "target": "packages/core/src/logic/weights-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified stage/level arithmetic, half-open answer-interval intersection, and internal-relation classification kernel for incremental Datalog maintenance.",

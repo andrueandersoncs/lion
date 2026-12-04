@@ -116,6 +116,7 @@
     "./logic/smt-theories": "./dist/logic/smt-theories.mjs",
     "./logic/smt-theory-kernel": "./dist/logic/smt-theory-kernel.mjs",
     "./logic/snapshot": "./dist/logic/snapshot.mjs",
+    "./logic/snapshot-write": "./dist/logic/snapshot-write.mjs",
     "./logic/solver": "./dist/logic/solver.mjs",
     "./logic/sos-kernel": "./dist/logic/sos-kernel.mjs",
     "./logic/spine": "./dist/logic/spine.mjs",

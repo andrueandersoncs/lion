@@ -429,6 +429,10 @@
       "target": "packages/core/src/logic/smt.ts"
     },
     {
+      "spec": "specs/snapshot-write.lion.json",
+      "target": "packages/core/src/logic/snapshot-write.ts"
+    },
+    {
       "spec": "specs/snapshot.lion.json",
       "target": "packages/core/src/logic/snapshot.ts"
     },
@@ -661,6 +665,10 @@
       "target": "packages/metrics/affected.ts"
     },
     {
+      "spec": "specs/metrics/quality-entry.lion.json",
+      "target": "packages/metrics/quality.ts"
+    },
+    {
       "spec": "specs/metrics/affected-root-scope.lion.json",
       "target": "packages/metrics/src/affected-root-scope.ts"
     },
@@ -729,6 +737,10 @@
       "target": "packages/metrics/src/outer-boundary-kernel.ts"
     },
     {
+      "spec": "specs/metrics/policy-ast-helpers.lion.json",
+      "target": "packages/metrics/src/policy-ast-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/policy-docs-model-merge-safety.lion.json",
       "target": "packages/metrics/src/policy/docs-model-merge-safety.ts"
     },
@@ -747,6 +759,10 @@
     {
       "spec": "specs/metrics/policy-probe-brittle-patterns.lion.json",
       "target": "packages/metrics/src/policy/probe-brittle-patterns.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-quality-ratchet.lion.json",
+      "target": "packages/metrics/src/policy/quality-ratchet.ts"
     },
     {
       "spec": "specs/metrics/policy-research-live-probes.lion.json",
@@ -779,6 +795,22 @@
     {
       "spec": "specs/metrics/probe-ast.lion.json",
       "target": "packages/metrics/src/probe-ast.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-analysis.lion.json",
+      "target": "packages/metrics/src/quality-analysis.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-inventory.lion.json",
+      "target": "packages/metrics/src/quality-inventory.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-metrics-kernel.lion.json",
+      "target": "packages/metrics/src/quality-metrics-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/quality.lion.json",
+      "target": "packages/metrics/src/quality.ts"
     },
     {
       "spec": "specs/metrics/reach-health-kernel.lion.json",
@@ -883,6 +915,10 @@
     {
       "spec": "specs/repl/editor-types.lion.json",
       "target": "packages/repl/src/editor/types.ts"
+    },
+    {
+      "spec": "specs/repl/ui-helpers.lion.json",
+      "target": "packages/repl/src/editor/ui-helpers.ts"
     },
     {
       "spec": "specs/repl/editor-worker-client.lion.json",
@@ -1117,6 +1153,7 @@
     "packages/core/src/logic/smt-theories.ts",
     "packages/core/src/logic/smt-theory-kernel.ts",
     "packages/core/src/logic/smt.ts",
+    "packages/core/src/logic/snapshot-write.ts",
     "packages/core/src/logic/snapshot.ts",
     "packages/core/src/logic/solver.ts",
     "packages/core/src/logic/sos-kernel.ts",
@@ -1175,6 +1212,7 @@
     "packages/history/src/plan-kernel.ts",
     "packages/history/src/probe-hints.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/quality.ts",
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/cli-args-kernel.ts",
@@ -1192,11 +1230,13 @@
     "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
+    "packages/metrics/src/policy-ast-helpers.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/probe-brittle-patterns.ts",
+    "packages/metrics/src/policy/quality-ratchet.ts",
     "packages/metrics/src/policy/research-live-probes.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
@@ -1205,6 +1245,10 @@
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/probe-ast.ts",
+    "packages/metrics/src/quality-analysis.ts",
+    "packages/metrics/src/quality-inventory.ts",
+    "packages/metrics/src/quality-metrics-kernel.ts",
+    "packages/metrics/src/quality.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
     "packages/metrics/src/reach-map-merge-kernel.ts",
@@ -1231,6 +1275,7 @@
     "packages/repl/src/editor/proof-inspector.ts",
     "packages/repl/src/editor/repl-ui.ts",
     "packages/repl/src/editor/types.ts",
+    "packages/repl/src/editor/ui-helpers.ts",
     "packages/repl/src/editor/worker-client.ts",
     "packages/site-runtime/src/barrel.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",

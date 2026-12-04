@@ -71,75 +71,218 @@
     {
       "name": "isUiKind",
       "doc": "Returns true iff kind is one of the registered UI_KINDS.",
-      "params": [["kind", "string"]],
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
       "returns": "boolean",
-      "body": ["array/includes?", "UI_KINDS", "kind"]
+      "body": [
+        "array/includes?",
+        "UI_KINDS",
+        "kind"
+      ]
     },
     {
       "name": "isUiNode",
       "doc": "Returns true when a value is a well-formed Lion UI node.",
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is UiNode",
       "body": [
         "and",
-        ["value/object?", "value"],
-        ["value/string?", ["object/get", "value", "$ui", null]],
-        ["isUiKind", ["object/get", "value", "$ui", ""]],
-        ["value/object?", ["object/get", "value", "props", null]],
-        ["value/array?", ["object/get", "value", "children", null]]
+        [
+          "value/object?",
+          "value"
+        ],
+        [
+          "value/string?",
+          [
+            "object/get",
+            "value",
+            "$ui",
+            null
+          ]
+        ],
+        [
+          "isUiKind",
+          [
+            "object/get",
+            "value",
+            "$ui",
+            ""
+          ]
+        ],
+        [
+          "value/object?",
+          [
+            "object/get",
+            "value",
+            "props",
+            null
+          ]
+        ],
+        [
+          "value/array?",
+          [
+            "object/get",
+            "value",
+            "children",
+            null
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isRecord",
+      "doc": "Returns true when a value is a non-null, non-array object record.",
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "value is Record<string, unknown>",
+      "body": [
+        "value/object?",
+        "value"
       ]
     },
     {
       "name": "isPropsRecord",
       "doc": "Returns true when an argument is a plain props record (not a UI node).",
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is UiProps",
       "body": [
         "and",
-        ["value/object?", "value"],
-        ["not", ["object/has?", "value", "$ui"]]
+        [
+          "value/object?",
+          "value"
+        ],
+        [
+          "not",
+          [
+            "object/has?",
+            "value",
+            "$ui"
+          ]
+        ]
       ]
     },
     {
       "name": "normalizeChildItem",
       "doc": "Normalizes a single child item into a flat UiChild array.",
       "export": false,
-      "params": [["item", "unknown"]],
+      "params": [
+        [
+          "item",
+          "unknown"
+        ]
+      ],
       "returns": "readonly UiChild[]",
       "body": [
         "cond",
         [
           [
             "or",
-            ["value/null?", "item"],
-            ["value/undefined?", "item"],
-            ["=", "item", false]
+            [
+              "value/null?",
+              "item"
+            ],
+            [
+              "value/undefined?",
+              "item"
+            ],
+            [
+              "=",
+              "item",
+              false
+            ]
           ],
-          ["array/make"]
+          [
+            "array/make"
+          ]
         ],
-        [["value/array?", "item"], ["normalizeChildren", "item"]],
+        [
+          [
+            "value/array?",
+            "item"
+          ],
+          [
+            "normalizeChildren",
+            "item"
+          ]
+        ],
         [
           [
             "or",
-            ["isUiNode", "item"],
-            ["value/string?", "item"],
-            ["value/number?", "item"],
-            ["value/boolean?", "item"]
+            [
+              "isUiNode",
+              "item"
+            ],
+            [
+              "value/string?",
+              "item"
+            ],
+            [
+              "value/number?",
+              "item"
+            ],
+            [
+              "value/boolean?",
+              "item"
+            ]
           ],
-          ["array/make", "item"]
+          [
+            "array/make",
+            "item"
+          ]
         ],
-        ["else", ["array/make", ["object/json-stringify", "item"]]]
+        [
+          "else",
+          [
+            "array/make",
+            [
+              "object/json-stringify",
+              "item"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "normalizeChildren",
       "doc": "Flattens nested child arrays and skips null, undefined, and false.",
-      "params": [["items", "readonly unknown[]"]],
+      "params": [
+        [
+          "items",
+          "readonly unknown[]"
+        ]
+      ],
       "returns": "readonly UiChild[]",
       "body": [
         "array/flat-map",
         "items",
-        ["lambda", ["item"], ["normalizeChildItem", "item"]]
+        [
+          "lambda",
+          [
+            "item"
+          ],
+          [
+            "normalizeChildItem",
+            "item"
+          ]
+        ]
       ]
     }
   ],
@@ -148,35 +291,193 @@
       "name": "isUiKind accepts core UI kinds and rejects unknown tag names",
       "goal": [
         "and",
-        ["=", ["isUiKind", "stack"], true],
-        ["=", ["isUiKind", "dialog"], true],
-        ["=", ["isUiKind", "popover"], true],
-        ["=", ["isUiKind", "menu"], true],
-        ["=", ["isUiKind", "tooltip"], true],
-        ["=", ["isUiKind", "palette"], true],
-        ["=", ["isUiKind", "toast"], true],
-        ["=", ["isUiKind", "island"], true],
-        ["=", ["isUiKind", "proof"], true],
-        ["=", ["isUiKind", "unknown-widget"], false]
+        [
+          "=",
+          [
+            "isUiKind",
+            "stack"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "dialog"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "popover"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "menu"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "tooltip"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "palette"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "toast"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "island"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "proof"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiKind",
+            "unknown-widget"
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "isUiNode and isPropsRecord partition UI nodes from plain props records cleanly",
       "goal": [
         "and",
-        ["=", ["isUiNode", ["quote", { "$ui": "text", "props": {}, "children": ["hi"] }]], true],
-        ["=", ["isUiNode", ["quote", { "$ui": "bogus", "props": {}, "children": [] }]], false],
-        ["=", ["isPropsRecord", ["quote", { "tone": "info" }]], true],
-        ["=", ["isPropsRecord", ["quote", { "$ui": "text", "props": {}, "children": [] }]], false],
-        ["=", ["isPropsRecord", null], false]
+        [
+          "=",
+          [
+            "isUiNode",
+            [
+              "quote",
+              {
+                "$ui": "text",
+                "props": {},
+                "children": [
+                  "hi"
+                ]
+              }
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isUiNode",
+            [
+              "quote",
+              {
+                "$ui": "bogus",
+                "props": {},
+                "children": []
+              }
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isPropsRecord",
+            [
+              "quote",
+              {
+                "tone": "info"
+              }
+            ]
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isPropsRecord",
+            [
+              "quote",
+              {
+                "$ui": "text",
+                "props": {},
+                "children": []
+              }
+            ]
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isPropsRecord",
+            null
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "normalizeChildren flattens nested arrays and filters out null and false",
       "goal": [
         "=",
-        ["normalizeChildren", ["quote", ["a", null, false, ["b", 2, [true]]]]],
-        ["quote", ["a", "b", 2, true]]
+        [
+          "normalizeChildren",
+          [
+            "quote",
+            [
+              "a",
+              null,
+              false,
+              [
+                "b",
+                2,
+                [
+                  true
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "quote",
+          [
+            "a",
+            "b",
+            2,
+            true
+          ]
+        ]
       ]
     }
   ]

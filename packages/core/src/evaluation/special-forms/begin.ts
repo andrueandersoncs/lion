@@ -6,9 +6,8 @@
  */
 
 import { resolveLogic } from "@/evaluation/asking";
-import { andThen, type Compiled, Pending, runAll, toEffect } from "@/evaluation/compiled";
+import { andThen, compile, type Compiled, Pending, runAll, toEffect } from "@/evaluation/compiled";
 import { declares, type Environment, type Scope } from "@/evaluation/environment";
-import { compile } from "@/evaluation/evaluate";
 import { suspend } from "@/evaluation/special-forms/lambda";
 import { LogicValue } from "@/logic/terms";
 import type { BeginFormSchema } from "@/schemas/evaluation";

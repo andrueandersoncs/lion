@@ -16,7 +16,6 @@ import { rewriteQueries } from "@/logic/magic";
 import { factsName, originalName } from "@/logic/magic-kernel";
 import { maintain, type Pass, type Rows } from "@/logic/maintain";
 import { addNet, aggregateKind, answer, answerKey, type Change, changedAnswers, each, EMPTY, forgetBehind, found, isHomeQuestion, keyColumns, type LogicEffect, Model, type NetCounts, readable, type Sink, splitNet, term, type Tuple, tupleOf, TupleSet, UNDIRECTED, undo, type Vars } from "@/logic/model";
-import { boundsGoal, proveGoal, sensitivityGoal } from "@/logic/proof";
 import { applyQueryOptions, type Assertion, assertionProblem, exampleOf, parseQueryOptions, validateRelationParts } from "@/logic/query-options";
 import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
 import { asked, components, dependencyEdges, equalityHome, type Flow, flowsOf, forbiddenQuestions, isOpaque, mentioned, reachableFrom, stronglyConnected } from "@/logic/strata";
@@ -164,6 +163,12 @@ interface Footprint {
   readonly others: ReadonlySet<string>;
 }
 
+export interface ModelProvers {
+  readonly bounds: (model: Model, target: unknown, goal: unknown, vars?: Vars) => LogicEffect<unknown>;
+  readonly prove: (model: Model, goal: unknown, vars?: Vars, options?: unknown) => LogicEffect<unknown>;
+  readonly sensitivity: (database: LogicDatabase, model: Model, goal: unknown, vars?: Vars) => LogicEffect<unknown>;
+}
+
 type Merge = readonly (readonly [number, MergeKind])[];
 
 type Undo = (() => void) | undefined;
@@ -171,6 +176,8 @@ type Undo = (() => void) | undefined;
 type Net = ReturnType<FactChange["net"]>;
 
 type Components = readonly Set<string>[];
+
+let registeredModelProvers: ModelProvers | undefined;
 
 export class LogicDatabase {
   readonly relations = new Map<string, RelationInfo>();
@@ -228,7 +235,21 @@ export class LogicDatabase {
   constructor(options: LogicDatabaseOptions = {  }) {
     this.goalDirected = options.goalDirected ?? true;
   }
+
+  /** Answers a logic question against this database (used by evaluation/asking without circular import). */
+  ask(question: LogicValue): LogicEffect<unknown> {
+    return askDatabase(this, question);
+  }
 }
+
+/** Registers proof/bounds/sensitivity evaluators for Models created by LogicDatabase (avoids circular runtime import with logic/proof). */
+export const registerModelProvers = (provers: ModelProvers): void => {
+  registeredModelProvers = provers;
+};
+
+/** Invokes the registered proof evaluator on `model` and `goal` (works on any Model instance without circular import of logic/proof). */
+export const proveWithRegisteredProver = (model: Model, goal: unknown, vars?: Vars, options?: unknown): LogicEffect<unknown> =>
+  registeredModelProvers !== undefined ? registeredModelProvers.prove(model, goal, vars, options) : Effect.succeed({ "counterexample": undefined, "proof": undefined, "proved": false });
 
 /** Hydrates any unhydrated spilled relations from their attached `RelationSpine` into `database.facts`. Zero-cost fast path when no spines are attached. */
 export const ensureSpinesHydrated = (database: LogicDatabase): Effect.Effect<void, LogicError> =>
@@ -356,7 +377,7 @@ const evolveRelation = (database: LogicDatabase, existing: RelationInfo, relatio
   }
   database.relations.set(existing.name, relation);
   database.facts.set(existing.name, migrated);
-  touch(database);
+  invalidateDatabaseModel(database);
   database.revision += 1;
   return Effect.succeed(relation);
 };
@@ -392,7 +413,7 @@ export const declareRelation = (database: LogicDatabase, name: string, columns: 
   database.facts.set(name, new TupleSet());
   if (relation.merge !== undefined) {
     database.rules = [...(database.rules), factsRule(relation)];
-    touch(database);
+    invalidateDatabaseModel(database);
   }
   database.revision += 1;
   return Effect.succeed(relation);
@@ -509,7 +530,7 @@ const notData = (arg: unknown) =>
   asNamedString(arg) ?? `${show(arg)}, which ${(termVariables(arg)).length > 0 ? "waits for a logic variable" : "is not data"}.`;
 
 /** Forgets what was derived. */
-const touch = (database: LogicDatabase) => {
+export const invalidateDatabaseModel = (database: LogicDatabase) => {
   database.model = undefined;
   database.goals.clear();
 };
@@ -603,7 +624,7 @@ const isModelRunning = (model: Model | undefined): boolean =>
 
 const maintainOrTouch = <A>(database: LogicDatabase, effect: Effect.Effect<A, unknown, LionEnvironmentService>, fallback: A): Effect.Effect<A, never, LionEnvironmentService> =>
   effect.pipe(Effect.catch((() => Effect.sync((() => {
-  touch(database);
+  invalidateDatabaseModel(database);
   return fallback;
 })))));
 
@@ -611,7 +632,7 @@ const follow = (database: LogicDatabase, net: Net, touched: ReadonlySet<string>)
   Effect.suspend((() => {
   const { goals, model } = database;
   if ((model === undefined) || isModelRunning(model)) {
-    touch(database);
+    invalidateDatabaseModel(database);
     return Effect.succeed(undefined);
   }
   if (goals.size > MOST_GOALS) {
@@ -639,7 +660,7 @@ const followBack = (database: LogicDatabase, aside: Aside, net: Net) =>
   const { goals, model } = aside;
   database.goals.clear();
   if (database.model !== model) {
-    touch(database);
+    invalidateDatabaseModel(database);
     return Effect.void;
   }
   for (const [key, goal] of goals) {
@@ -694,7 +715,7 @@ const carry = (before: Model, next: Model) => {
 const renew = (database: LogicDatabase, before: Model | undefined) =>
   Effect.suspend((() => {
   const running = isModelRunning(before);
-  touch(database);
+  invalidateDatabaseModel(database);
   if ((before === undefined) || running) {
     return Effect.void;
   }
@@ -839,7 +860,7 @@ export const exciseDatabase = (database: LogicDatabase, predicate: (datom: { rea
     nextLog.push({ ...(rec), "txData": kept });
   }
   database.txLog = nextLog;
-  touch(database);
+  invalidateDatabaseModel(database);
   database.revision += 1;
   database.lastTouched = touchedSet;
   const record: ExcisionRecord = { excisedCount, "id": database.excisions.length + 1, ...(reason === undefined ? {} : { reason }), "relations": ([...(touchedSet)]).sort(), "timestampMs": Date.now() };
@@ -906,7 +927,7 @@ const changeDatabase = (database: LogicDatabase, describe: string, write: (
   let aside: Aside | undefined;
   const upkeep = program === undefined ? { "after": Effect.map(Effect.suspend((() => follow(database, facts.net(), touched))), ((kept) => {
   aside = kept;
-})), "undone": Effect.suspend((() => aside === undefined ? Effect.asVoid(follow(database, back(), touched)) : followBack(database, aside, back()))) } : { "after": Effect.suspend((() => touched.size > 0 ? Effect.sync((() => touch(database))) : renew(database, before))), "undone": Effect.sync((() => touch(database))) };
+})), "undone": Effect.suspend((() => aside === undefined ? Effect.asVoid(follow(database, back(), touched)) : followBack(database, aside, back()))) } : { "after": Effect.suspend((() => touched.size > 0 ? Effect.sync((() => invalidateDatabaseModel(database))) : renew(database, before))), "undone": Effect.sync((() => invalidateDatabaseModel(database))) };
   const needsBefore = ((program?.invariants ?? invariants)).some(((inv) => usesWas(inv.goal)));
   return (ensureSpinesHydrated(database)).pipe(Effect.andThen(commit(database, describe, change, upkeep, (program === undefined ? facts : undefined), checkLimit, (needsBefore ? (() => snapshotBeforeModel(database, rules)) : undefined))));
 };
@@ -1322,9 +1343,14 @@ const modelOf = (database: LogicDatabase) => {
   const model = new Model(database.facts, database.rules);
   model.assume = assumeIn(database);
   model.explain = explainIn(database, model);
-  model.prove = (goal, vars, options) => proveGoal(model, goal, vars, options);
-  model.bounds = (target, goal, vars) => boundsGoal(model, target, goal, vars);
-  model.sensitivity = (goal, vars) => sensitivityGoal(database, model, goal, vars);
+  if (registeredModelProvers !== undefined) {
+    {
+      const provers = registeredModelProvers;
+      model.prove = (goal, vars, options) => provers.prove(model, goal, vars, options);
+      model.bounds = (target, goal, vars) => provers.bounds(model, target, goal, vars);
+      model.sensitivity = (goal, vars) => provers.sensitivity(database, model, goal, vars);
+    }
+  }
   model.query = (goal, options, vars) => queryIn(database, goal, options, vars);
   return model;
 };

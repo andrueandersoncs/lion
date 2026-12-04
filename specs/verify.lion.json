@@ -6,36 +6,57 @@
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect"]
+      "names": [
+        "Effect"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["logicError"]
+      "names": [
+        "logicError"
+      ]
     },
     {
       "from": "@/evaluation/special-forms/function",
-      "names": ["call"]
+      "names": [
+        "call"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/model",
-      "names": ["Model"]
+      "names": [
+        "Model"
+      ]
     },
     {
       "from": "@/logic/proof",
-      "names": ["proveGoal", "verifyProof"]
+      "names": [
+        "proveGoal",
+        "verifyProof"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["DeferredCall", "LogicForm", "LogicVariable"]
+      "names": [
+        "DeferredCall",
+        "isPlainObject",
+        "LogicForm",
+        "LogicVariable"
+      ]
     },
     {
       "from": "@/logic/verify-kernel",
       "fromSpec": "specs/verify-kernel.lion.json",
-      "names": ["classifyVerdictCode", "meetsRequireProven"]
+      "names": [
+        "classifyVerdictCode",
+        "meetsRequireProven"
+      ]
     }
   ],
   "constants": [
@@ -44,75 +65,280 @@
       "export": false,
       "runtimeOnly": true,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "failed"], ["quote", "incomplete"], ["quote", "assumed"], ["quote", "fuzzed"], ["quote", "proven"]]
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "failed"
+        ],
+        [
+          "quote",
+          "incomplete"
+        ],
+        [
+          "quote",
+          "assumed"
+        ],
+        [
+          "quote",
+          "fuzzed"
+        ],
+        [
+          "quote",
+          "proven"
+        ]
+      ]
     },
     {
       "name": "SAMPLE_INTS",
       "export": false,
       "runtimeOnly": true,
       "type": "readonly number[]",
-      "value": ["array/make", 0, 1, -1, 2, -2, 3, -3, 4, 5, -5, 7, 10, -10, 12, 16, 20, -20, 42, 100, -100]
+      "value": [
+        "array/make",
+        0,
+        1,
+        -1,
+        2,
+        -2,
+        3,
+        -3,
+        4,
+        5,
+        -5,
+        7,
+        10,
+        -10,
+        12,
+        16,
+        20,
+        -20,
+        42,
+        100,
+        -100
+      ]
     },
     {
       "name": "SAMPLE_STRINGS",
       "export": false,
       "runtimeOnly": true,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", ""], ["quote", "a"], ["quote", "ab"], ["quote", "test"], ["quote", "0"]]
+      "value": [
+        "array/make",
+        [
+          "quote",
+          ""
+        ],
+        [
+          "quote",
+          "a"
+        ],
+        [
+          "quote",
+          "ab"
+        ],
+        [
+          "quote",
+          "test"
+        ],
+        [
+          "quote",
+          "0"
+        ]
+      ]
     }
   ],
   "functions": [
     {
-      "name": "isRec",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [["v", "unknown"]],
-      "returns": "v is Record<string, unknown>",
-      "body": [
-        "and",
-        ["not", ["=", "v", null]],
-        ["=", ["typeof", "v"], "object"],
-        ["not", [".call", ["global", "Array"], "isArray", "v"]]
-      ]
-    },
-    {
       "name": "fnvHash",
       "doc": "Deterministic pure 64-bit modular hex digest for interface-split proof cache keys and release certificates.",
       "runtimeOnly": true,
-      "params": [["text", "string"]],
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
       "returns": "string",
       "body": [
         "begin",
-        ["let", "h1", 2166136261],
-        ["let", "h2", 3735928559],
+        [
+          "let",
+          "h1",
+          2166136261
+        ],
+        [
+          "let",
+          "h2",
+          3735928559
+        ],
         [
           "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", [".", "text", "length"]],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "text",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             "begin",
-            ["define", "ch", [".call", "text", "charCodeAt", "i"]],
-            ["assign", "h1", "=", ["number/remainder", ["number/add", ["number/multiply", "h1", 131], "ch"], 4294967291]],
-            ["assign", "h2", "=", ["number/remainder", ["number/add", ["number/multiply", "h2", 137], ["number/add", "ch", "i"]], 4294967279]]
+            [
+              "define",
+              "ch",
+              [
+                ".call",
+                "text",
+                "charCodeAt",
+                "i"
+              ]
+            ],
+            [
+              "assign",
+              "h1",
+              "=",
+              [
+                "number/remainder",
+                [
+                  "number/add",
+                  [
+                    "number/multiply",
+                    "h1",
+                    131
+                  ],
+                  "ch"
+                ],
+                4294967291
+              ]
+            ],
+            [
+              "assign",
+              "h2",
+              "=",
+              [
+                "number/remainder",
+                [
+                  "number/add",
+                  [
+                    "number/multiply",
+                    "h2",
+                    137
+                  ],
+                  [
+                    "number/add",
+                    "ch",
+                    "i"
+                  ]
+                ],
+                4294967279
+              ]
+            ]
           ]
         ],
-        ["define", "p1", [".call", [".call", "h1", "toString", 16], "padStart", 8, ["quote", "0"]]],
-        ["define", "p2", [".call", [".call", "h2", "toString", 16], "padStart", 8, ["quote", "0"]]],
-        ["return", ["template", "p1", "p2"]]
+        [
+          "define",
+          "p1",
+          [
+            ".call",
+            [
+              ".call",
+              "h1",
+              "toString",
+              16
+            ],
+            "padStart",
+            8,
+            [
+              "quote",
+              "0"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "p2",
+          [
+            ".call",
+            [
+              ".call",
+              "h2",
+              "toString",
+              16
+            ],
+            "padStart",
+            8,
+            [
+              "quote",
+              "0"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            "p1",
+            "p2"
+          ]
+        ]
       ]
     },
     {
       "name": "samplesForDomain",
       "export": false,
       "runtimeOnly": true,
-      "params": [["domainName", "unknown"]],
+      "params": [
+        [
+          "domainName",
+          "unknown"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "body": [
         "cond",
-        [["=", "domainName", ["quote", "value/boolean?"]], ["array/make", false, true]],
-        [["=", "domainName", ["quote", "value/string?"]], "SAMPLE_STRINGS"],
-        ["else", "SAMPLE_INTS"]
+        [
+          [
+            "=",
+            "domainName",
+            [
+              "quote",
+              "value/boolean?"
+            ]
+          ],
+          [
+            "array/make",
+            false,
+            true
+          ]
+        ],
+        [
+          [
+            "=",
+            "domainName",
+            [
+              "quote",
+              "value/string?"
+            ]
+          ],
+          "SAMPLE_STRINGS"
+        ],
+        [
+          "else",
+          "SAMPLE_INTS"
+        ]
       ]
     },
     {
@@ -120,42 +346,234 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["domains", "readonly unknown[]"],
-        ["limit", "number"]
+        [
+          "domains",
+          "readonly unknown[]"
+        ],
+        [
+          "limit",
+          "number"
+        ]
       ],
       "returns": "readonly (readonly unknown[])[]",
       "body": [
         "begin",
-        ["define", "arity", ["cond", [["number/greaterThan", [".", "domains", "length"], 0], [".", "domains", "length"]], ["else", 1]]],
-        ["define", "pools", [".call", ["global", "Array"], "from", ["object/spread", ["kv", "length", "arity"]], ["lambda", ["_", "idx"], ["samplesForDomain", ["index", "domains", "idx"]]]]],
-        ["define", "out", ["as", ["array/make"], "Array<readonly unknown[]>"]],
-        ["define", "cap", ["cond", [["number/greaterThan", "limit", 0], "limit"], ["else", 20]]],
         [
-          "for",
-          ["let", "i", 0],
-          ["number/lessThan", "i", "cap"],
-          ["assign", "i", "+=", 1],
+          "define",
+          "arity",
           [
-            "begin",
-            ["define", "tuple", ["as", ["array/make"], "unknown[]"]],
-            ["let", "rem", "i"],
+            "cond",
             [
-              "for",
-              ["let", "d", 0],
-              ["number/lessThan", "d", "arity"],
-              ["assign", "d", "+=", 1],
               [
-                "begin",
-                ["define", "pool", ["??", ["index", "pools", "d"], "SAMPLE_INTS"]],
-                ["define", "len", [".", "pool", "length"]],
-                [".call", "tuple", "push", ["index", "pool", ["number/remainder", "rem", "len"]]],
-                ["assign", "rem", "=", [".call", ["global", "Math"], "floor", ["number/divide", "rem", "len"]]]
+                "number/greaterThan",
+                [
+                  ".",
+                  "domains",
+                  "length"
+                ],
+                0
+              ],
+              [
+                ".",
+                "domains",
+                "length"
               ]
             ],
-            [".call", "out", "push", "tuple"]
+            [
+              "else",
+              1
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "define",
+          "pools",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "from",
+            [
+              "object/spread",
+              [
+                "kv",
+                "length",
+                "arity"
+              ]
+            ],
+            [
+              "lambda",
+              [
+                "_",
+                "idx"
+              ],
+              [
+                "samplesForDomain",
+                [
+                  "index",
+                  "domains",
+                  "idx"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "Array<readonly unknown[]>"
+          ]
+        ],
+        [
+          "define",
+          "cap",
+          [
+            "cond",
+            [
+              [
+                "number/greaterThan",
+                "limit",
+                0
+              ],
+              "limit"
+            ],
+            [
+              "else",
+              20
+            ]
+          ]
+        ],
+        [
+          "for",
+          [
+            "let",
+            "i",
+            0
+          ],
+          [
+            "number/lessThan",
+            "i",
+            "cap"
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "tuple",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "unknown[]"
+              ]
+            ],
+            [
+              "let",
+              "rem",
+              "i"
+            ],
+            [
+              "for",
+              [
+                "let",
+                "d",
+                0
+              ],
+              [
+                "number/lessThan",
+                "d",
+                "arity"
+              ],
+              [
+                "assign",
+                "d",
+                "+=",
+                1
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "pool",
+                  [
+                    "??",
+                    [
+                      "index",
+                      "pools",
+                      "d"
+                    ],
+                    "SAMPLE_INTS"
+                  ]
+                ],
+                [
+                  "define",
+                  "len",
+                  [
+                    ".",
+                    "pool",
+                    "length"
+                  ]
+                ],
+                [
+                  ".call",
+                  "tuple",
+                  "push",
+                  [
+                    "index",
+                    "pool",
+                    [
+                      "number/remainder",
+                      "rem",
+                      "len"
+                    ]
+                  ]
+                ],
+                [
+                  "assign",
+                  "rem",
+                  "=",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Math"
+                    ],
+                    "floor",
+                    [
+                      "number/divide",
+                      "rem",
+                      "len"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              "tuple"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
       ]
     },
     {
@@ -163,46 +581,458 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["law", "string"],
-        ["op", "unknown"],
-        ["domain", "unknown"]
+        [
+          "law",
+          "string"
+        ],
+        [
+          "op",
+          "unknown"
+        ],
+        [
+          "domain",
+          "unknown"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "a", ["new", "LogicVariable", ["quote", "?a"]]],
-        ["define", "b", ["new", "LogicVariable", ["quote", "?b"]]],
-        ["define", "c", ["new", "LogicVariable", ["quote", "?c"]]],
-        ["define", "fitA", ["new", "LogicForm", ["quote", "schema/fits?"], ["array/make", "a", "domain"]]],
-        ["define", "fitB", ["new", "LogicForm", ["quote", "schema/fits?"], ["array/make", "b", "domain"]]],
-        ["define", "fitC", ["new", "LogicForm", ["quote", "schema/fits?"], ["array/make", "c", "domain"]]],
         [
-          "if",
-          ["=", "law", ["quote", "commutative"]],
+          "define",
+          "a",
           [
-            "begin",
-            ["define", "ab", ["new", "DeferredCall", "op", "op", ["array/make", "a", "b"]]],
-            ["define", "ba", ["new", "DeferredCall", "op", "op", ["array/make", "b", "a"]]],
-            ["define", "neq", ["new", "LogicForm", ["quote", "not"], ["array/make", ["new", "LogicForm", ["quote", "="], ["array/make", "ab", "ba"]]]]],
-            ["return", ["new", "LogicForm", ["quote", "not"], ["array/make", ["new", "LogicForm", ["quote", "exists"], ["array/make", ["array/make", "a", "b"], ["new", "LogicForm", ["quote", "and"], ["array/make", "fitA", "fitB", "neq"]]]]]]]
+            "new",
+            "LogicVariable",
+            [
+              "quote",
+              "?a"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "b",
+          [
+            "new",
+            "LogicVariable",
+            [
+              "quote",
+              "?b"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "c",
+          [
+            "new",
+            "LogicVariable",
+            [
+              "quote",
+              "?c"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fitA",
+          [
+            "new",
+            "LogicForm",
+            [
+              "quote",
+              "schema/fits?"
+            ],
+            [
+              "array/make",
+              "a",
+              "domain"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fitB",
+          [
+            "new",
+            "LogicForm",
+            [
+              "quote",
+              "schema/fits?"
+            ],
+            [
+              "array/make",
+              "b",
+              "domain"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fitC",
+          [
+            "new",
+            "LogicForm",
+            [
+              "quote",
+              "schema/fits?"
+            ],
+            [
+              "array/make",
+              "c",
+              "domain"
+            ]
           ]
         ],
         [
           "if",
-          ["=", "law", ["quote", "idempotent"]],
+          [
+            "=",
+            "law",
+            [
+              "quote",
+              "commutative"
+            ]
+          ],
           [
             "begin",
-            ["define", "aa", ["new", "DeferredCall", "op", "op", ["array/make", "a", "a"]]],
-            ["define", "neq", ["new", "LogicForm", ["quote", "not"], ["array/make", ["new", "LogicForm", ["quote", "="], ["array/make", "aa", "a"]]]]],
-            ["return", ["new", "LogicForm", ["quote", "not"], ["array/make", ["new", "LogicForm", ["quote", "exists"], ["array/make", ["array/make", "a"], ["new", "LogicForm", ["quote", "and"], ["array/make", "fitA", "neq"]]]]]]]
+            [
+              "define",
+              "ab",
+              [
+                "new",
+                "DeferredCall",
+                "op",
+                "op",
+                [
+                  "array/make",
+                  "a",
+                  "b"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "ba",
+              [
+                "new",
+                "DeferredCall",
+                "op",
+                "op",
+                [
+                  "array/make",
+                  "b",
+                  "a"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "neq",
+              [
+                "new",
+                "LogicForm",
+                [
+                  "quote",
+                  "not"
+                ],
+                [
+                  "array/make",
+                  [
+                    "new",
+                    "LogicForm",
+                    [
+                      "quote",
+                      "="
+                    ],
+                    [
+                      "array/make",
+                      "ab",
+                      "ba"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "new",
+                "LogicForm",
+                [
+                  "quote",
+                  "not"
+                ],
+                [
+                  "array/make",
+                  [
+                    "new",
+                    "LogicForm",
+                    [
+                      "quote",
+                      "exists"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "array/make",
+                        "a",
+                        "b"
+                      ],
+                      [
+                        "new",
+                        "LogicForm",
+                        [
+                          "quote",
+                          "and"
+                        ],
+                        [
+                          "array/make",
+                          "fitA",
+                          "fitB",
+                          "neq"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
-        ["define", "ab", ["new", "DeferredCall", "op", "op", ["array/make", "a", "b"]]],
-        ["define", "bc", ["new", "DeferredCall", "op", "op", ["array/make", "b", "c"]]],
-        ["define", "lhs", ["new", "DeferredCall", "op", "op", ["array/make", "ab", "c"]]],
-        ["define", "rhs", ["new", "DeferredCall", "op", "op", ["array/make", "a", "bc"]]],
-        ["define", "neq", ["new", "LogicForm", ["quote", "not"], ["array/make", ["new", "LogicForm", ["quote", "="], ["array/make", "lhs", "rhs"]]]]],
-        ["return", ["new", "LogicForm", ["quote", "not"], ["array/make", ["new", "LogicForm", ["quote", "exists"], ["array/make", ["array/make", "a", "b", "c"], ["new", "LogicForm", ["quote", "and"], ["array/make", "fitA", "fitB", "fitC", "neq"]]]]]]]
+        [
+          "if",
+          [
+            "=",
+            "law",
+            [
+              "quote",
+              "idempotent"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "aa",
+              [
+                "new",
+                "DeferredCall",
+                "op",
+                "op",
+                [
+                  "array/make",
+                  "a",
+                  "a"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "neq",
+              [
+                "new",
+                "LogicForm",
+                [
+                  "quote",
+                  "not"
+                ],
+                [
+                  "array/make",
+                  [
+                    "new",
+                    "LogicForm",
+                    [
+                      "quote",
+                      "="
+                    ],
+                    [
+                      "array/make",
+                      "aa",
+                      "a"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "new",
+                "LogicForm",
+                [
+                  "quote",
+                  "not"
+                ],
+                [
+                  "array/make",
+                  [
+                    "new",
+                    "LogicForm",
+                    [
+                      "quote",
+                      "exists"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "array/make",
+                        "a"
+                      ],
+                      [
+                        "new",
+                        "LogicForm",
+                        [
+                          "quote",
+                          "and"
+                        ],
+                        [
+                          "array/make",
+                          "fitA",
+                          "neq"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ab",
+          [
+            "new",
+            "DeferredCall",
+            "op",
+            "op",
+            [
+              "array/make",
+              "a",
+              "b"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bc",
+          [
+            "new",
+            "DeferredCall",
+            "op",
+            "op",
+            [
+              "array/make",
+              "b",
+              "c"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lhs",
+          [
+            "new",
+            "DeferredCall",
+            "op",
+            "op",
+            [
+              "array/make",
+              "ab",
+              "c"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rhs",
+          [
+            "new",
+            "DeferredCall",
+            "op",
+            "op",
+            [
+              "array/make",
+              "a",
+              "bc"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "neq",
+          [
+            "new",
+            "LogicForm",
+            [
+              "quote",
+              "not"
+            ],
+            [
+              "array/make",
+              [
+                "new",
+                "LogicForm",
+                [
+                  "quote",
+                  "="
+                ],
+                [
+                  "array/make",
+                  "lhs",
+                  "rhs"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "new",
+            "LogicForm",
+            [
+              "quote",
+              "not"
+            ],
+            [
+              "array/make",
+              [
+                "new",
+                "LogicForm",
+                [
+                  "quote",
+                  "exists"
+                ],
+                [
+                  "array/make",
+                  [
+                    "array/make",
+                    "a",
+                    "b",
+                    "c"
+                  ],
+                  [
+                    "new",
+                    "LogicForm",
+                    [
+                      "quote",
+                      "and"
+                    ],
+                    [
+                      "array/make",
+                      "fitA",
+                      "fitB",
+                      "fitC",
+                      "neq"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -210,42 +1040,308 @@
       "doc": "Certifies algebraic laws (associative, commutative, idempotent) for a binary Lion operation over a domain, verifying every proof certificate with proof/valid?.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["spec", "unknown"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "spec",
+          "unknown"
+        ]
       ],
       "returns": "",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["isRec", "spec"]],
-          ["return", ["yield*", ["logicError", "proof/laws expects a specification record with op, domain, and optional laws."]]]
+          [
+            "not",
+            [
+              "isPlainObject",
+              "spec"
+            ]
+          ],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "logicError",
+                "proof/laws expects a specification record with op, domain, and optional laws."
+              ]
+            ]
+          ]
         ],
-        ["define", "op", [".", "spec", "op"]],
-        ["define", "domain", [".", "spec", "domain"]],
+        [
+          "define",
+          "op",
+          [
+            ".",
+            "spec",
+            "op"
+          ]
+        ],
+        [
+          "define",
+          "domain",
+          [
+            ".",
+            "spec",
+            "domain"
+          ]
+        ],
         [
           "if",
-          ["or", ["=", "op", ["undefined"]], ["=", "domain", ["undefined"]]],
-          ["return", ["yield*", ["logicError", "proof/laws requires both \"op\" and \"domain\"."]]]
+          [
+            "or",
+            [
+              "=",
+              "op",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              "domain",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "yield*",
+              [
+                "logicError",
+                "proof/laws requires both \"op\" and \"domain\"."
+              ]
+            ]
+          ]
         ],
-        ["define", "lawList", ["cond", [[".call", ["global", "Array"], "isArray", [".", "spec", "laws"]], ["as", [".", "spec", "laws"], "readonly string[]"]], ["else", ["array/make", ["quote", "associative"], ["quote", "commutative"], ["quote", "idempotent"]]]]],
-        ["define", "model", ["new", "Model", [".", "database", "facts"], [".", "database", "rules"]]],
-        ["define", "results", ["as", ["object/spread"], "Record<string, unknown>"]],
-        ["let", "allProved", true],
-        ["let", "allValid", true],
+        [
+          "define",
+          "lawList",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  ".",
+                  "spec",
+                  "laws"
+                ]
+              ],
+              [
+                "as",
+                [
+                  ".",
+                  "spec",
+                  "laws"
+                ],
+                "readonly string[]"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "associative"
+                ],
+                [
+                  "quote",
+                  "commutative"
+                ],
+                [
+                  "quote",
+                  "idempotent"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "model",
+          [
+            "new",
+            "Model",
+            [
+              ".",
+              "database",
+              "facts"
+            ],
+            [
+              ".",
+              "database",
+              "rules"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "results",
+          [
+            "as",
+            [
+              "object/spread"
+            ],
+            "Record<string, unknown>"
+          ]
+        ],
+        [
+          "let",
+          "allProved",
+          true
+        ],
+        [
+          "let",
+          "allValid",
+          true
+        ],
         [
           "for-of",
           "law",
           "lawList",
-          ["define", "goal", ["buildLawGoal", "law", "op", "domain"]],
-          ["define", "res", ["yield*", ["proveGoal", "model", "goal"]]],
-          ["define", "ok", ["=", [".", "res", "proved"], true]],
-          ["define", "val", ["and", "ok", ["verifyProof", "res"]]],
-          ["assign", ["index", "results", "law"], "=", ["object/spread", ["kv", "proved", "ok"], ["kv", "valid", "val"], ["kv", "result", "res"]]],
-          ["if", ["not", "ok"], ["assign", "allProved", "=", false]],
-          ["if", ["not", "val"], ["assign", "allValid", "=", false]]
+          [
+            "define",
+            "goal",
+            [
+              "buildLawGoal",
+              "law",
+              "op",
+              "domain"
+            ]
+          ],
+          [
+            "define",
+            "res",
+            [
+              "yield*",
+              [
+                "proveGoal",
+                "model",
+                "goal"
+              ]
+            ]
+          ],
+          [
+            "define",
+            "ok",
+            [
+              "=",
+              [
+                ".",
+                "res",
+                "proved"
+              ],
+              true
+            ]
+          ],
+          [
+            "define",
+            "val",
+            [
+              "and",
+              "ok",
+              [
+                "verifyProof",
+                "res"
+              ]
+            ]
+          ],
+          [
+            "assign",
+            [
+              "index",
+              "results",
+              "law"
+            ],
+            "=",
+            [
+              "object/spread",
+              [
+                "kv",
+                "proved",
+                "ok"
+              ],
+              [
+                "kv",
+                "valid",
+                "val"
+              ],
+              [
+                "kv",
+                "result",
+                "res"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              "ok"
+            ],
+            [
+              "assign",
+              "allProved",
+              "=",
+              false
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              "val"
+            ],
+            [
+              "assign",
+              "allValid",
+              "=",
+              false
+            ]
+          ]
         ],
-        ["return", ["object/spread", ["kv", "kind", ["quote", "law-bundle"]], ["kv", "proved", "allProved"], ["kv", "valid", "allValid"], ["kv", "laws", "results"]]]
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "kind",
+              [
+                "quote",
+                "law-bundle"
+              ]
+            ],
+            [
+              "kv",
+              "proved",
+              "allProved"
+            ],
+            [
+              "kv",
+              "valid",
+              "allValid"
+            ],
+            [
+              "kv",
+              "laws",
+              "results"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -253,55 +1349,335 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["fn", "unknown"],
-        ["requiresFn", "unknown"],
-        ["ensuresFn", "unknown"],
-        ["samples", "readonly (readonly unknown[])[]"]
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "requiresFn",
+          "unknown"
+        ],
+        [
+          "ensuresFn",
+          "unknown"
+        ],
+        [
+          "samples",
+          "readonly (readonly unknown[])[]"
+        ]
       ],
       "returns": "",
       "body": [
         "effect/gen",
-        ["let", "tested", 0],
-        ["let", "discarded", 0],
+        [
+          "let",
+          "tested",
+          0
+        ],
+        [
+          "let",
+          "discarded",
+          0
+        ],
         [
           "for-of",
           "args",
           "samples",
           [
             "if",
-            ["not", ["=", "requiresFn", ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                "requiresFn",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "block",
-              ["define", "reqRes", ["yield*", [".call", "Effect", "result", ["call", "requiresFn", ["spread", "args"]]]]],
+              [
+                "define",
+                "reqRes",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Effect",
+                    "result",
+                    [
+                      "call",
+                      "requiresFn",
+                      [
+                        "spread",
+                        "args"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
               [
                 "if",
-                ["or", ["=", [".", "reqRes", "_tag"], ["quote", "Failure"]], ["not", [".", "reqRes", "success"]]],
-                ["block", ["assign", "discarded", "+=", 1], ["continue"]]
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "reqRes",
+                      "_tag"
+                    ],
+                    [
+                      "quote",
+                      "Failure"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".",
+                      "reqRes",
+                      "success"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "assign",
+                    "discarded",
+                    "+=",
+                    1
+                  ],
+                  [
+                    "continue"
+                  ]
+                ]
               ]
             ]
           ],
-          ["assign", "tested", "+=", 1],
-          ["define", "outRes", ["yield*", [".call", "Effect", "result", ["call", "fn", ["spread", "args"]]]]],
           [
-            "if",
-            ["=", [".", "outRes", "_tag"], ["quote", "Failure"]],
-            ["return", ["object/spread", ["kv", "failed", true], ["kv", "tested", "tested"], ["kv", "discarded", "discarded"], ["kv", "counterexample", ["object/spread", ["kv", "args", "args"], ["kv", "error", ["ts/call", ["global", "String"], [".", "outRes", "failure"]]]]]]]
+            "assign",
+            "tested",
+            "+=",
+            1
+          ],
+          [
+            "define",
+            "outRes",
+            [
+              "yield*",
+              [
+                ".call",
+                "Effect",
+                "result",
+                [
+                  "call",
+                  "fn",
+                  [
+                    "spread",
+                    "args"
+                  ]
+                ]
+              ]
+            ]
           ],
           [
             "if",
-            ["not", ["=", "ensuresFn", ["undefined"]]],
+            [
+              "=",
+              [
+                ".",
+                "outRes",
+                "_tag"
+              ],
+              [
+                "quote",
+                "Failure"
+              ]
+            ],
+            [
+              "return",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "failed",
+                  true
+                ],
+                [
+                  "kv",
+                  "tested",
+                  "tested"
+                ],
+                [
+                  "kv",
+                  "discarded",
+                  "discarded"
+                ],
+                [
+                  "kv",
+                  "counterexample",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "args",
+                      "args"
+                    ],
+                    [
+                      "kv",
+                      "error",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          ".",
+                          "outRes",
+                          "failure"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "ensuresFn",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "block",
-              ["define", "ensRes", ["yield*", [".call", "Effect", "result", ["call", "ensuresFn", ["spread", "args"], [".", "outRes", "success"]]]]],
+              [
+                "define",
+                "ensRes",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Effect",
+                    "result",
+                    [
+                      "call",
+                      "ensuresFn",
+                      [
+                        "spread",
+                        "args"
+                      ],
+                      [
+                        ".",
+                        "outRes",
+                        "success"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
               [
                 "if",
-                ["or", ["=", [".", "ensRes", "_tag"], ["quote", "Failure"]], ["not", [".", "ensRes", "success"]]],
-                ["return", ["object/spread", ["kv", "failed", true], ["kv", "tested", "tested"], ["kv", "discarded", "discarded"], ["kv", "counterexample", ["object/spread", ["kv", "args", "args"], ["kv", "output", [".", "outRes", "success"]]]]]]
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "ensRes",
+                      "_tag"
+                    ],
+                    [
+                      "quote",
+                      "Failure"
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".",
+                      "ensRes",
+                      "success"
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "failed",
+                      true
+                    ],
+                    [
+                      "kv",
+                      "tested",
+                      "tested"
+                    ],
+                    [
+                      "kv",
+                      "discarded",
+                      "discarded"
+                    ],
+                    [
+                      "kv",
+                      "counterexample",
+                      [
+                        "object/spread",
+                        [
+                          "kv",
+                          "args",
+                          "args"
+                        ],
+                        [
+                          "kv",
+                          "output",
+                          [
+                            ".",
+                            "outRes",
+                            "success"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["object/spread", ["kv", "failed", false], ["kv", "tested", "tested"], ["kv", "discarded", "discarded"]]]
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "failed",
+              false
+            ],
+            [
+              "kv",
+              "tested",
+              "tested"
+            ],
+            [
+              "kv",
+              "discarded",
+              "discarded"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -309,47 +1685,443 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["goal", "unknown"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "goal",
+          "unknown"
+        ]
       ],
       "returns": "",
       "body": [
         "effect/gen",
         [
           "if",
-          ["=", "goal", ["undefined"]],
-          ["return", ["object/spread", ["kv", "proved", false], ["kv", "failed", false], ["kv", "proof", ["undefined"]], ["kv", "counterexample", ["undefined"]], ["kv", "foundBy", ["quote", "none"]]]]
+          [
+            "=",
+            "goal",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "object/spread",
+              [
+                "kv",
+                "proved",
+                false
+              ],
+              [
+                "kv",
+                "failed",
+                false
+              ],
+              [
+                "kv",
+                "proof",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "kv",
+                "counterexample",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "kv",
+                "foundBy",
+                [
+                  "quote",
+                  "none"
+                ]
+              ]
+            ]
+          ]
         ],
-        ["define", "model", ["new", "Model", [".", "database", "facts"], [".", "database", "rules"]]],
-        ["define", "attempt", ["yield*", [".call", "Effect", "result", ["proveGoal", "model", "goal"]]]],
+        [
+          "define",
+          "model",
+          [
+            "new",
+            "Model",
+            [
+              ".",
+              "database",
+              "facts"
+            ],
+            [
+              ".",
+              "database",
+              "rules"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "attempt",
+          [
+            "yield*",
+            [
+              ".call",
+              "Effect",
+              "result",
+              [
+                "proveGoal",
+                "model",
+                "goal"
+              ]
+            ]
+          ]
+        ],
         [
           "if",
-          ["=", [".", "attempt", "_tag"], ["quote", "Failure"]],
-          ["return", ["object/spread", ["kv", "proved", false], ["kv", "failed", false], ["kv", "proof", ["undefined"]], ["kv", "counterexample", ["undefined"]], ["kv", "foundBy", ["quote", "none"]]]]
+          [
+            "=",
+            [
+              ".",
+              "attempt",
+              "_tag"
+            ],
+            [
+              "quote",
+              "Failure"
+            ]
+          ],
+          [
+            "return",
+            [
+              "object/spread",
+              [
+                "kv",
+                "proved",
+                false
+              ],
+              [
+                "kv",
+                "failed",
+                false
+              ],
+              [
+                "kv",
+                "proof",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "kv",
+                "counterexample",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "kv",
+                "foundBy",
+                [
+                  "quote",
+                  "none"
+                ]
+              ]
+            ]
+          ]
         ],
-        ["define", "pr", [".", "attempt", "success"]],
-        ["define", "proved", ["=", [".", "pr", "proved"], true]],
-        ["define", "ce", [".", "pr", "counterexample"]],
-        ["define", "failed", ["not", ["=", "ce", ["undefined"]]]],
-        ["define", "foundBy", ["cond", [["or", "proved", "failed"], ["quote", "solver"]], ["else", ["quote", "none"]]]],
-        ["return", ["object/spread", ["kv", "proved", "proved"], ["kv", "failed", "failed"], ["kv", "proof", "pr"], ["kv", "counterexample", "ce"], ["kv", "foundBy", "foundBy"]]]
+        [
+          "define",
+          "pr",
+          [
+            ".",
+            "attempt",
+            "success"
+          ]
+        ],
+        [
+          "define",
+          "proved",
+          [
+            "=",
+            [
+              ".",
+              "pr",
+              "proved"
+            ],
+            true
+          ]
+        ],
+        [
+          "define",
+          "ce",
+          [
+            ".",
+            "pr",
+            "counterexample"
+          ]
+        ],
+        [
+          "define",
+          "failed",
+          [
+            "not",
+            [
+              "=",
+              "ce",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "foundBy",
+          [
+            "cond",
+            [
+              [
+                "or",
+                "proved",
+                "failed"
+              ],
+              [
+                "quote",
+                "solver"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "none"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "proved",
+              "proved"
+            ],
+            [
+              "kv",
+              "failed",
+              "failed"
+            ],
+            [
+              "kv",
+              "proof",
+              "pr"
+            ],
+            [
+              "kv",
+              "counterexample",
+              "ce"
+            ],
+            [
+              "kv",
+              "foundBy",
+              "foundBy"
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "parseVerifySpec",
       "export": false,
       "runtimeOnly": true,
-      "params": [["spec", "Record<string, unknown>"]],
+      "params": [
+        [
+          "spec",
+          "Record<string, unknown>"
+        ]
+      ],
       "returns": "",
       "body": [
         "object/spread",
-        ["kv", "name", ["cond", [["=", ["typeof", [".", "spec", "name"]], "string"], [".", "spec", "name"]], ["else", "anonymous"]]],
-        ["kv", "hasHole", ["=", [".", "spec", "hasHole"], true]],
-        ["kv", "hasAssumed", ["=", [".", "spec", "assumed"], true]],
-        ["kv", "allowAssumed", ["not", ["=", [".", "spec", "allowAssumed"], false]]],
-        ["kv", "domains", ["cond", [[".call", ["global", "Array"], "isArray", [".", "spec", "domain"]], ["as", [".", "spec", "domain"], "readonly unknown[]"]], ["else", ["array/make", ["quote", "value/integer?"]]]]],
-        ["kv", "fuzzCount", ["cond", [["=", ["typeof", [".", "spec", "fuzzCases"]], "number"], [".", "spec", "fuzzCases"]], ["else", 25]]],
-        ["kv", "crossCount", ["cond", [["=", ["typeof", [".", "spec", "crossCheck"]], "number"], [".", "spec", "crossCheck"]], ["else", 20]]]
+        [
+          "kv",
+          "name",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "spec",
+                    "name"
+                  ]
+                ],
+                "string"
+              ],
+              [
+                ".",
+                "spec",
+                "name"
+              ]
+            ],
+            [
+              "else",
+              "anonymous"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "hasHole",
+          [
+            "=",
+            [
+              ".",
+              "spec",
+              "hasHole"
+            ],
+            true
+          ]
+        ],
+        [
+          "kv",
+          "hasAssumed",
+          [
+            "=",
+            [
+              ".",
+              "spec",
+              "assumed"
+            ],
+            true
+          ]
+        ],
+        [
+          "kv",
+          "allowAssumed",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "spec",
+                "allowAssumed"
+              ],
+              false
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "domains",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  ".",
+                  "spec",
+                  "domain"
+                ]
+              ],
+              [
+                "as",
+                [
+                  ".",
+                  "spec",
+                  "domain"
+                ],
+                "readonly unknown[]"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "value/integer?"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "fuzzCount",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "spec",
+                    "fuzzCases"
+                  ]
+                ],
+                "number"
+              ],
+              [
+                ".",
+                "spec",
+                "fuzzCases"
+              ]
+            ],
+            [
+              "else",
+              25
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "crossCount",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "spec",
+                    "crossCheck"
+                  ]
+                ],
+                "number"
+              ],
+              [
+                ".",
+                "spec",
+                "crossCheck"
+              ]
+            ],
+            [
+              "else",
+              20
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -357,25 +2129,171 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["name", "string"],
-        ["hasFailure", "boolean"],
-        ["hasHole", "boolean"],
-        ["hasAssumed", "boolean"],
-        ["allowAssumed", "boolean"],
-        ["proved", "boolean"],
-        ["foundBy", "string"],
-        ["tested", "number"],
-        ["discarded", "number"],
-        ["counterexample", "unknown"],
-        ["proof", "unknown"]
+        [
+          "name",
+          "string"
+        ],
+        [
+          "hasFailure",
+          "boolean"
+        ],
+        [
+          "hasHole",
+          "boolean"
+        ],
+        [
+          "hasAssumed",
+          "boolean"
+        ],
+        [
+          "allowAssumed",
+          "boolean"
+        ],
+        [
+          "proved",
+          "boolean"
+        ],
+        [
+          "foundBy",
+          "string"
+        ],
+        [
+          "tested",
+          "number"
+        ],
+        [
+          "discarded",
+          "number"
+        ],
+        [
+          "counterexample",
+          "unknown"
+        ],
+        [
+          "proof",
+          "unknown"
+        ]
       ],
       "returns": "",
       "body": [
         "begin",
-        ["define", "code", ["classifyVerdictCode", "hasFailure", "hasHole", "hasAssumed", "proved"]],
-        ["define", "verdict", ["??", ["index", "VERDICT_NAMES", "code"], ["quote", "fuzzed"]]],
-        ["define", "isValid", ["and", "proved", ["not", ["=", "proof", ["undefined"]]], ["verifyProof", "proof"]]],
-        ["return", ["object/spread", ["kv", "name", "name"], ["kv", "verdict", "verdict"], ["kv", "verdictCode", "code"], ["kv", "meetsRequireProven", ["meetsRequireProven", "code", "allowAssumed"]], ["kv", "foundBy", "foundBy"], ["kv", "tested", "tested"], ["kv", "discarded", "discarded"], ["kv", "counterexample", ["??", "counterexample", null]], ["kv", "proof", ["??", "proof", null]], ["kv", "valid", "isValid"]]]
+        [
+          "define",
+          "code",
+          [
+            "classifyVerdictCode",
+            "hasFailure",
+            "hasHole",
+            "hasAssumed",
+            "proved"
+          ]
+        ],
+        [
+          "define",
+          "verdict",
+          [
+            "??",
+            [
+              "index",
+              "VERDICT_NAMES",
+              "code"
+            ],
+            [
+              "quote",
+              "fuzzed"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isValid",
+          [
+            "and",
+            "proved",
+            [
+              "not",
+              [
+                "=",
+                "proof",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "verifyProof",
+              "proof"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "name",
+              "name"
+            ],
+            [
+              "kv",
+              "verdict",
+              "verdict"
+            ],
+            [
+              "kv",
+              "verdictCode",
+              "code"
+            ],
+            [
+              "kv",
+              "meetsRequireProven",
+              [
+                "meetsRequireProven",
+                "code",
+                "allowAssumed"
+              ]
+            ],
+            [
+              "kv",
+              "foundBy",
+              "foundBy"
+            ],
+            [
+              "kv",
+              "tested",
+              "tested"
+            ],
+            [
+              "kv",
+              "discarded",
+              "discarded"
+            ],
+            [
+              "kv",
+              "counterexample",
+              [
+                "??",
+                "counterexample",
+                null
+              ]
+            ],
+            [
+              "kv",
+              "proof",
+              [
+                "??",
+                "proof",
+                null
+              ]
+            ],
+            [
+              "kv",
+              "valid",
+              "isValid"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -383,47 +2301,339 @@
       "doc": "Runs graduated verification (proven / fuzzed / failed / incomplete / assumed) with solver-to-fuzzer fallback, proven cross-checking, and --require proven policy evaluation.",
       "runtimeOnly": true,
       "params": [
-        ["database", "LogicDatabase"],
-        ["spec", "unknown"]
+        [
+          "database",
+          "LogicDatabase"
+        ],
+        [
+          "spec",
+          "unknown"
+        ]
       ],
       "returns": "",
       "body": [
         "effect/gen",
         [
           "if",
-          ["not", ["isRec", "spec"]],
-          ["return", ["yield*", ["logicError", "proof/verify expects a specification record."]]]
-        ],
-        ["define", "cfg", ["parseVerifySpec", "spec"]],
-        ["define", "skipExec", ["or", [".", "cfg", "hasHole"], [".", "cfg", "hasAssumed"]]],
-        ["define", "solved", ["yield*", ["trySolverPhase", "database", ["cond", ["skipExec", ["undefined"]], ["else", [".", "spec", "goal"]]]]]],
-        ["let", "hasFailure", [".", "solved", "failed"]],
-        ["let", "counterexample", [".", "solved", "counterexample"]],
-        ["let", "foundBy", [".", "solved", "foundBy"]],
-        ["let", "tested", 0],
-        ["let", "discarded", 0],
-        ["define", "nRuns", ["cond", [[".", "solved", "proved"], [".", "cfg", "crossCount"]], ["else", [".", "cfg", "fuzzCount"]]]],
-        [
-          "if",
-          ["and", ["not", "skipExec"], ["not", "hasFailure"], ["not", ["=", [".", "spec", "fn"], ["undefined"]]], ["number/greaterThan", "nRuns", 0]],
           [
-            "block",
-            ["define", "fuzz", ["yield*", ["runFuzzCases", [".", "spec", "fn"], [".", "spec", "requires"], [".", "spec", "ensures"], ["generateCandidates", [".", "cfg", "domains"], "nRuns"]]]],
-            ["assign", "tested", "=", [".", "fuzz", "tested"]],
-            ["assign", "discarded", "=", [".", "fuzz", "discarded"]],
+            "not",
             [
-              "if",
-              [".", "fuzz", "failed"],
+              "isPlainObject",
+              "spec"
+            ]
+          ],
+          [
+            "return",
+            [
+              "yield*",
               [
-                "block",
-                ["assign", "hasFailure", "=", true],
-                ["assign", "counterexample", "=", [".", "fuzz", "counterexample"]],
-                ["assign", "foundBy", "=", ["cond", [[".", "solved", "proved"], ["quote", "cross-check-prover-bug"]], ["else", ["quote", "fuzzer"]]]]
+                "logicError",
+                "proof/verify expects a specification record."
               ]
             ]
           ]
         ],
-        ["return", ["buildVerifySummary", [".", "cfg", "name"], "hasFailure", [".", "cfg", "hasHole"], [".", "cfg", "hasAssumed"], [".", "cfg", "allowAssumed"], [".", "solved", "proved"], "foundBy", "tested", "discarded", "counterexample", [".", "solved", "proof"]]]
+        [
+          "define",
+          "cfg",
+          [
+            "parseVerifySpec",
+            "spec"
+          ]
+        ],
+        [
+          "define",
+          "skipExec",
+          [
+            "or",
+            [
+              ".",
+              "cfg",
+              "hasHole"
+            ],
+            [
+              ".",
+              "cfg",
+              "hasAssumed"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "solved",
+          [
+            "yield*",
+            [
+              "trySolverPhase",
+              "database",
+              [
+                "cond",
+                [
+                  "skipExec",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".",
+                    "spec",
+                    "goal"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "hasFailure",
+          [
+            ".",
+            "solved",
+            "failed"
+          ]
+        ],
+        [
+          "let",
+          "counterexample",
+          [
+            ".",
+            "solved",
+            "counterexample"
+          ]
+        ],
+        [
+          "let",
+          "foundBy",
+          [
+            ".",
+            "solved",
+            "foundBy"
+          ]
+        ],
+        [
+          "let",
+          "tested",
+          0
+        ],
+        [
+          "let",
+          "discarded",
+          0
+        ],
+        [
+          "define",
+          "nRuns",
+          [
+            "cond",
+            [
+              [
+                ".",
+                "solved",
+                "proved"
+              ],
+              [
+                ".",
+                "cfg",
+                "crossCount"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".",
+                "cfg",
+                "fuzzCount"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              "skipExec"
+            ],
+            [
+              "not",
+              "hasFailure"
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "spec",
+                  "fn"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThan",
+              "nRuns",
+              0
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "fuzz",
+              [
+                "yield*",
+                [
+                  "runFuzzCases",
+                  [
+                    ".",
+                    "spec",
+                    "fn"
+                  ],
+                  [
+                    ".",
+                    "spec",
+                    "requires"
+                  ],
+                  [
+                    ".",
+                    "spec",
+                    "ensures"
+                  ],
+                  [
+                    "generateCandidates",
+                    [
+                      ".",
+                      "cfg",
+                      "domains"
+                    ],
+                    "nRuns"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "assign",
+              "tested",
+              "=",
+              [
+                ".",
+                "fuzz",
+                "tested"
+              ]
+            ],
+            [
+              "assign",
+              "discarded",
+              "=",
+              [
+                ".",
+                "fuzz",
+                "discarded"
+              ]
+            ],
+            [
+              "if",
+              [
+                ".",
+                "fuzz",
+                "failed"
+              ],
+              [
+                "block",
+                [
+                  "assign",
+                  "hasFailure",
+                  "=",
+                  true
+                ],
+                [
+                  "assign",
+                  "counterexample",
+                  "=",
+                  [
+                    ".",
+                    "fuzz",
+                    "counterexample"
+                  ]
+                ],
+                [
+                  "assign",
+                  "foundBy",
+                  "=",
+                  [
+                    "cond",
+                    [
+                      [
+                        ".",
+                        "solved",
+                        "proved"
+                      ],
+                      [
+                        "quote",
+                        "cross-check-prover-bug"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "fuzzer"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "buildVerifySummary",
+            [
+              ".",
+              "cfg",
+              "name"
+            ],
+            "hasFailure",
+            [
+              ".",
+              "cfg",
+              "hasHole"
+            ],
+            [
+              ".",
+              "cfg",
+              "hasAssumed"
+            ],
+            [
+              ".",
+              "cfg",
+              "allowAssumed"
+            ],
+            [
+              ".",
+              "solved",
+              "proved"
+            ],
+            "foundBy",
+            "tested",
+            "discarded",
+            "counterexample",
+            [
+              ".",
+              "solved",
+              "proof"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -431,14 +2641,55 @@
       "doc": "Packages artifact hash, interface/code hashes, and kernel-replayable proof certificates into a standalone release certificate.",
       "runtimeOnly": true,
       "params": [
-        ["artifactText", "string"],
-        ["entries", "readonly { readonly name: string; readonly codeHash: string; readonly interfaceHash: string; readonly verdict: string; readonly proof?: unknown; readonly unsatCore?: readonly unknown[] }[]"]
+        [
+          "artifactText",
+          "string"
+        ],
+        [
+          "entries",
+          "readonly { readonly name: string; readonly codeHash: string; readonly interfaceHash: string; readonly verdict: string; readonly proof?: unknown; readonly unsatCore?: readonly unknown[] }[]"
+        ]
       ],
       "returns": "Record<string, unknown>",
       "body": [
         "begin",
-        ["define", "artifactHash", ["fnvHash", "artifactText"]],
-        ["return", ["object/spread", ["kv", "kind", ["quote", "lion-release-certificate"]], ["kv", "version", 1], ["kv", "artifactHash", "artifactHash"], ["kv", "entries", "entries"]]]
+        [
+          "define",
+          "artifactHash",
+          [
+            "fnvHash",
+            "artifactText"
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "kind",
+              [
+                "quote",
+                "lion-release-certificate"
+              ]
+            ],
+            [
+              "kv",
+              "version",
+              1
+            ],
+            [
+              "kv",
+              "artifactHash",
+              "artifactHash"
+            ],
+            [
+              "kv",
+              "entries",
+              "entries"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -446,44 +2697,301 @@
       "doc": "Independently replays every kernel proof inside a release certificate and checks artifact hash integrity without trusting the build machine.",
       "runtimeOnly": true,
       "params": [
-        ["certificate", "unknown"],
-        ["artifactText?", "string"]
+        [
+          "certificate",
+          "unknown"
+        ],
+        [
+          "artifactText?",
+          "string"
+        ]
       ],
       "returns": "{ readonly valid: boolean; readonly checked: number; readonly failures: readonly string[] }",
       "body": [
         "begin",
         [
           "if",
-          ["or", ["not", ["isRec", "certificate"]], ["not", ["=", [".", "certificate", "kind"], ["quote", "lion-release-certificate"]]], ["not", [".call", ["global", "Array"], "isArray", [".", "certificate", "entries"]]]],
-          ["return", ["object/spread", ["kv", "valid", false], ["kv", "checked", 0], ["kv", "failures", ["array/make", ["quote", "Malformed release certificate."]]]]]
-        ],
-        ["define", "failures", ["as", ["array/make"], "string[]"]],
-        [
-          "if",
-          ["and", ["not", ["=", "artifactText", ["undefined"]]], ["not", ["=", ["fnvHash", "artifactText"], [".", "certificate", "artifactHash"]]]],
-          [".call", "failures", "push", ["quote", "Artifact hash mismatch."]]
-        ],
-        ["let", "checked", 0],
-        [
-          "for-of",
-          "entry",
-          ["as", [".", "certificate", "entries"], "readonly Record<string, unknown>[]"],
           [
-            "begin",
-            ["assign", "checked", "+=", 1],
-            ["define", "eName", ["cond", [["=", ["typeof", [".", "entry", "name"]], "string"], [".", "entry", "name"]], ["else", "entry"]]],
+            "or",
             [
-              "if",
-              ["and", ["=", [".", "entry", "verdict"], ["quote", "proven"]], ["not", ["=", [".", "entry", "proof"], ["undefined"]]], ["not", ["=", [".", "entry", "proof"], null]]],
+              "not",
               [
-                "if",
-                ["not", ["verifyProof", [".", "entry", "proof"]]],
-                [".call", "failures", "push", ["template", ["quote", "Kernel proof replay failed for "], "eName", ["quote", "."]]]
+                "isPlainObject",
+                "certificate"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "certificate",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "lion-release-certificate"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                [
+                  ".",
+                  "certificate",
+                  "entries"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "object/spread",
+              [
+                "kv",
+                "valid",
+                false
+              ],
+              [
+                "kv",
+                "checked",
+                0
+              ],
+              [
+                "kv",
+                "failures",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "Malformed release certificate."
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["object/spread", ["kv", "valid", ["=", [".", "failures", "length"], 0]], ["kv", "checked", "checked"], ["kv", "failures", "failures"]]]
+        [
+          "define",
+          "failures",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "artifactText",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "fnvHash",
+                  "artifactText"
+                ],
+                [
+                  ".",
+                  "certificate",
+                  "artifactHash"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "failures",
+            "push",
+            [
+              "quote",
+              "Artifact hash mismatch."
+            ]
+          ]
+        ],
+        [
+          "let",
+          "checked",
+          0
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            "as",
+            [
+              ".",
+              "certificate",
+              "entries"
+            ],
+            "readonly Record<string, unknown>[]"
+          ],
+          [
+            "begin",
+            [
+              "assign",
+              "checked",
+              "+=",
+              1
+            ],
+            [
+              "define",
+              "eName",
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ]
+                    ],
+                    "string"
+                  ],
+                  [
+                    ".",
+                    "entry",
+                    "name"
+                  ]
+                ],
+                [
+                  "else",
+                  "entry"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    ".",
+                    "entry",
+                    "verdict"
+                  ],
+                  [
+                    "quote",
+                    "proven"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "entry",
+                      "proof"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "entry",
+                      "proof"
+                    ],
+                    null
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "verifyProof",
+                    [
+                      ".",
+                      "entry",
+                      "proof"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "failures",
+                  "push",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "Kernel proof replay failed for "
+                    ],
+                    "eName",
+                    [
+                      "quote",
+                      "."
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "object/spread",
+            [
+              "kv",
+              "valid",
+              [
+                "=",
+                [
+                  ".",
+                  "failures",
+                  "length"
+                ],
+                0
+              ]
+            ],
+            [
+              "kv",
+              "checked",
+              "checked"
+            ],
+            [
+              "kv",
+              "failures",
+              "failures"
+            ]
+          ]
+        ]
       ]
     }
   ],

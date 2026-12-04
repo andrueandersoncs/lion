@@ -13,6 +13,7 @@
     {
       "from": "@/errors/evaluation",
       "names": [
+        "expects",
         "logicError",
         "takes",
         "WaitingError"
@@ -268,16 +269,10 @@
                     [
                       "yield*",
                       [
-                        "logicError",
-                        [
-                          "template",
-                          "db/as-of expects an integer transaction id, but found ",
-                          [
-                            "show",
-                            "txCutoff"
-                          ],
-                          "."
-                        ]
+                        "expects",
+                        "db/as-of",
+                        "an integer transaction id",
+                        "txCutoff"
                       ]
                     ]
                   ]
@@ -345,7 +340,7 @@
                     [
                       "if",
                       ["=", "resolved", ["undefined"]],
-                      ["return", ["yield*", ["logicError", ["template", "db/describe expects a relation name or options record, but found ", ["show", "relationOrOpts"], "."]]]]
+                      ["return", ["yield*", ["expects", "db/describe", "a relation name or options record", "relationOrOpts"]]]
                     ],
                     ["set!", "relName", "resolved"],
                     ["set!", "rawOpts", "maybeOpts"]
@@ -563,16 +558,10 @@
                         [
                           "yield*",
                           [
-                            "logicError",
-                            [
-                              "template",
-                              "db/history expects an optional relation or relation name, but found ",
-                              [
-                                "show",
-                                "relationName"
-                              ],
-                              "."
-                            ]
+                            "expects",
+                            "db/history",
+                            "an optional relation or relation name",
+                            "relationName"
                           ]
                         ]
                       ]
@@ -645,16 +634,10 @@
                     [
                       "yield*",
                       [
-                        "logicError",
-                        [
-                          "template",
-                          "db/pull expects a relation or relation name, but found ",
-                          [
-                            "show",
-                            "relationName"
-                          ],
-                          "."
-                        ]
+                        "expects",
+                        "db/pull",
+                        "a relation or relation name",
+                        "relationName"
                       ]
                     ]
                   ]
@@ -681,16 +664,10 @@
                     [
                       "yield*",
                       [
-                        "logicError",
-                        [
-                          "template",
-                          "db/pull expects a pull pattern list, but found ",
-                          [
-                            "show",
-                            "pattern"
-                          ],
-                          "."
-                        ]
+                        "expects",
+                        "db/pull",
+                        "a pull pattern list",
+                        "pattern"
                       ]
                     ]
                   ]
@@ -742,7 +719,7 @@
               [
                 "if",
                 ["=", "resolved", ["undefined"]],
-                ["return", ["yield*", ["logicError", ["template", "db/search expects a relation or relation name, but found ", ["show", "relationName"], "."]]]]
+                ["return", ["yield*", ["expects", "db/search", "a relation or relation name", "relationName"]]]
               ],
               ["if", ["yield*", "isWriting"], ["return", ["yield*", ["new", "WaitingError", { "value": null }]]]],
               ["define", "db", ["yield*", "LionDatabaseService"]],
@@ -754,7 +731,7 @@
                   [
                     "if",
                     ["not", ["=", ["typeof", "fieldOrQuery"], "string"]],
-                    ["return", ["yield*", ["logicError", ["template", "db/search expects a string field name, but found ", ["show", "fieldOrQuery"]]]]]
+                    ["return", ["yield*", ["expects", "db/search", "a string field name", "fieldOrQuery"]]]
                   ],
                   ["define", "sOpts", ["cond", [["and", ["=", ["typeof", "fieldOpts"], "object"], ["not", ["=", "fieldOpts", null]]], ["as", "fieldOpts", "SearchOptions"]], ["else", {}]]],
                   ["return", ["yield*", ["searchRelation", "db", "resolved", "fieldOrQuery", "queryOrOpts", "sOpts"]]]
@@ -763,7 +740,7 @@
               [
                 "if",
                 ["not", ["=", ["typeof", "fieldOrQuery"], "string"]],
-                ["return", ["yield*", ["logicError", ["template", "db/search expects a string query, but found ", ["show", "fieldOrQuery"], "."]]]]
+                ["return", ["yield*", ["expects", "db/search", "a string query", "fieldOrQuery"]]]
               ],
               ["define", "fOpts", ["cond", [["and", ["=", ["typeof", "queryOrOpts"], "object"], ["not", ["=", "queryOrOpts", null]]], ["as", "queryOrOpts", "SearchRelationOptions"]], ["else", {}]]],
               ["return", ["yield*", ["searchFulltext", "db", "resolved", "fieldOrQuery", "fOpts"]]]
@@ -804,16 +781,10 @@
                     [
                       "yield*",
                       [
-                        "logicError",
-                        [
-                          "template",
-                          "db/since expects an integer transaction id, but found ",
-                          [
-                            "show",
-                            "txCutoff"
-                          ],
-                          "."
-                        ]
+                        "expects",
+                        "db/since",
+                        "an integer transaction id",
+                        "txCutoff"
                       ]
                     ]
                   ]
@@ -891,16 +862,10 @@
                     [
                       "yield*",
                       [
-                        "logicError",
-                        [
-                          "template",
-                          "db/tx-data expects an integer transaction id, but found ",
-                          [
-                            "show",
-                            "tx"
-                          ],
-                          "."
-                        ]
+                        "expects",
+                        "db/tx-data",
+                        "an integer transaction id",
+                        "tx"
                       ]
                     ]
                   ]
@@ -1008,16 +973,10 @@
                     [
                       "yield*",
                       [
-                        "logicError",
-                        [
-                          "template",
-                          "db/tx-range expects an integer start transaction id, but found ",
-                          [
-                            "show",
-                            "startTx"
-                          ],
-                          "."
-                        ]
+                        "expects",
+                        "db/tx-range",
+                        "an integer start transaction id",
+                        "startTx"
                       ]
                     ]
                   ]
@@ -1052,16 +1011,10 @@
                     [
                       "yield*",
                       [
-                        "logicError",
-                        [
-                          "template",
-                          "db/tx-range expects an integer end transaction id, but found ",
-                          [
-                            "show",
-                            "endTx"
-                          ],
-                          "."
-                        ]
+                        "expects",
+                        "db/tx-range",
+                        "an integer end transaction id",
+                        "endTx"
                       ]
                     ]
                   ]

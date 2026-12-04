@@ -5,11 +5,12 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { UiChild, UiNode, UiProps } from "@lionlang/ui/types";
+import { isRecord, type UiNode } from "@lionlang/ui/types";
 import { buildLiveServerDialogUi, type LiveServerPanelUiState } from "./live-server-panel";
 import { buildProofResultUi, extractProofInspection } from "./proof-inspector";
 import type { EditorStateSnapshot } from "./use-editor";
 import type { LiveServerStateSnapshot } from "./use-live-server";
+import { ui } from "./ui-helpers";
 
 export interface MutationDialogState {
   readonly key: string;
@@ -73,12 +74,6 @@ interface JevResultLike {
 }
 
 export const EXPRESSION_TEMPLATES = [{ "description": "Literal null", "label": "Value", "value": "null" }, { "description": "Named fields", "label": "Record", "value": "{}" }, { "description": "Invoke a binding", "label": "Call", "value": "[\"number/add\", 1, 2]" }, { "description": "Run in order", "label": "Sequence", "value": "[\"begin\", null]" }, { "description": "Parameters and body", "label": "Function", "value": "[\"lambda\", [\"x\"], \"x\"]" }, { "description": "Conditional paths", "label": "Branch", "value": "[\"cond\", [true, null]]" }] as const;
-
-const ui = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined | false)[]): UiNode =>
-  ({ "$ui": kind, "children": children.filter(((c): c is UiChild => ((c !== null) && (c !== undefined)) && (c !== false))), props });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  (((typeof value) === "object") && (value !== null)) && !(Array.isArray(value));
 
 const asJevResult = (value: unknown): JevResultLike | null => {
   if (!(isRecord(value))) {

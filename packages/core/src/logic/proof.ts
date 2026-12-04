@@ -7,17 +7,18 @@
  */
 
 import { Effect, Result } from "effect";
-import { asLogicFailure, errorMessage, LogicError, logicError } from "@/errors/evaluation";
+import { asLogicFailure, errorMessage, expects as expectsError, LogicError, logicError, takes } from "@/errors/evaluation";
 import { checkCalcCertificate } from "@/logic/calc-kernel";
 import { checksProof, contradictionCertificate, type ProofCertificate } from "@/logic/certificate";
 import { type CompiledRule, compiling, type Literal, questionPlans, Solved } from "@/logic/compile";
-import type { Invariant, LogicDatabase } from "@/logic/database";
+import { type Invariant, type LogicDatabase, registerModelProvers } from "@/logic/database";
 import { checkCongruenceCertificate } from "@/logic/euf";
 import { whyGoal } from "@/logic/explain";
 import { fits } from "@/logic/fit";
 import { includes } from "@/logic/inclusion";
 import { verifyBmcCertificate as verifyBmcKernel, verifyInductiveInvariantCertificate as verifyInductiveInvariantKernel, verifyKInductionCertificate as verifyKInductionKernel } from "@/logic/invariant-cert-kernel";
 import { checkLtlCertificate } from "@/logic/ltl";
+import { checkOptionRecord } from "@/logic/query-options";
 import { certificateOf, each, exampleOf, type LogicEffect, Model, NO_VARS, stepFormulas, term as evalTerm, type Vars } from "@/logic/model";
 import { type NumberSym, numberSym, polyIntegral } from "@/logic/polynomial";
 import { isAbsentProofRecord, isExistentialUnknown, isRuleHeader, verifyCasesProof, verifyInductionProof as verifyInductionKernel, verifyLemmaProof, verifyTrivialProof } from "@/logic/proof-kernel";
@@ -32,7 +33,6 @@ import { and, ANY_REST_SCHEMA, atom as atomFormula, type Cases, cleanVar, concre
 import { checkLivenessCertificate, checkRefinementCertificate } from "@/logic/temporal";
 import { Atom, buildOf, compareValues, DeferredCall, forAllGoal, isForm, isListTerm, isPlainObject, LogicForm, LogicValue, LogicVariable, nameFunctions, nameOf, optionalField, pushMap, recordKeys, type RelationInfo, relationOf, replaceTerm, replaceVariables, sameValue, show, Unknown, valueKey } from "@/logic/terms";
 import { checkTraceCertificate } from "@/logic/trace";
-import { module as valueModule } from "@/modules/value";
 import { add, compare, fromRational, isNumber, multiply, negate, ONE, type Rational, toRational, ZERO } from "@/numbers/exact";
 import { verifyTransportCertificate } from "@/logic/transport-kernel";
 
@@ -867,7 +867,7 @@ const checkRuleByInduction = (rule: CompiledRule, targetSchema: unknown, targets
 
 const parseRuleTargets = (database: LogicDatabase, target: unknown, schema?: unknown): Effect.Effect<Map<string, RuleTarget>, LogicError> => {
   const targets = new Map<string, RuleTarget>();
-  const expects = (found: unknown) => logicError(`proof/rules expects a relation and a schema, or a non-empty record of relation names to schemas, but found ${show(found)}.`);
+  const expects = (found: unknown) => expectsError("proof/rules", "a relation and a schema, or a non-empty record of relation names to schemas", found);
   if (schema !== undefined) {
     const rel = relationOf(target);
     if (rel === undefined) {
@@ -1088,7 +1088,7 @@ const unprovedRecord = (counterexample: Record<string, unknown> | undefined, tre
 
 const lemmaNumberSchema = (): unknown => {
   if (cachedLemmaNumberSchema === undefined) {
-    cachedLemmaNumberSchema = valueModule["number?"];
+    cachedLemmaNumberSchema = takes(1, ((a: unknown) => Effect.succeed(isNumber(a))));
     nameFunctions({ "value/number?": cachedLemmaNumberSchema });
   }
   return cachedLemmaNumberSchema;
@@ -1114,17 +1114,9 @@ const existsParts = (form: unknown): | { readonly body: unknown; readonly params
   return params.length > 0 ? { "body": form.parts[1], params } : undefined;
 };
 
-const extractVerifiedLemmas = (options: unknown): Effect.Effect<readonly VerifiedLemma[], LogicError> => {
-  if (!(isPlainObject(options))) {
-    return logicError(`proof/prove options must be a record, such as {"using": [lemma]}, but found ${show(options)}.`);
-  }
-  const allowed = new Set(["using"]);
-  for (const key of Object.keys(options)) {
-    if (!(allowed.has(key))) {
-      return logicError(`Unknown proof/prove option "${key}".`);
-    }
-  }
-  const rawUsing = options.using;
+const extractVerifiedLemmas = (options: unknown): Effect.Effect<readonly VerifiedLemma[], LogicError> =>
+  Effect.flatMap(checkOptionRecord("proof/prove", "proof/prove", "{\"using\": [lemma]}", ["using"], options), ((checked) => {
+  const rawUsing = checked.using;
   if (rawUsing === undefined) {
     return Effect.succeed([]);
   }
@@ -1143,7 +1135,7 @@ const extractVerifiedLemmas = (options: unknown): Effect.Effect<readonly Verifie
     }
   }
   return Effect.succeed(lemmas);
-};
+}));
 
 const collectNonlinearCalls = (term: unknown, out: Map<string, DeferredCall>): void => {
   if (term instanceof DeferredCall) {
@@ -1362,7 +1354,7 @@ const accumulateGroundBounds = (model: Model, target: unknown, body: readonly Li
   for (const ans of foundAnswers) {
     const val = yield* evalTerm(model, target, ans);
     if (!(isNumber(val))) {
-      return yield* logicError(`proof/bounds expects a numeric target, but found ${show(val)}.`);
+      return yield* expectsError("proof/bounds", "a numeric target", val);
     }
     const r = toRational(val);
     const witness = Object.fromEntries(([...(ans.entries())]).map((([k, v]) => [cleanVar(k), v])));
@@ -1695,3 +1687,5 @@ let cachedLemmaNumberSchema: unknown;
 const MAX_SENSITIVITY_PAIRS = 64;
 
 const TYPE_PREDICATES = new Set(["value/number?", "value/integer?", "value/string?", "value/boolean?", "value/array?", "value/object?", "value/null?", "value/function?", "schema/fits?"]);
+
+const _proversRegistered = registerModelProvers({ "bounds": boundsGoal, "prove": proveGoal, "sensitivity": sensitivityGoal });

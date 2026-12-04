@@ -14,6 +14,7 @@
 
 import { lstatSync, readFileSync, readlinkSync } from "node:fs";
 import { join } from "node:path";
+import { unquotedString as unquoteString } from "@lionlang/core/logic/terms";
 import { Effect } from "effect";
 import {
   buildLockReverseGraph as buildLockReverseGraphImpl,
@@ -167,21 +168,6 @@ const RULES = join(import.meta.dirname, "affected.json");
 /** The rules, as the forms of their program. */
 const rules = (): readonly unknown[] =>
   (JSON.parse(readFileSync(RULES, "utf8")) as unknown[]).slice(1);
-
-const unquoteString = (form: unknown): string | undefined => {
-  if (typeof form === "string") {
-    return form;
-  }
-  if (
-    Array.isArray(form) &&
-    form.length === 2 &&
-    form[0] === "quote" &&
-    typeof form[1] === "string"
-  ) {
-    return form[1];
-  }
-  return undefined;
-};
 
 /**
  * Root-level non-runtime metadata/lint/editor files (such as `biome.jsonc`)

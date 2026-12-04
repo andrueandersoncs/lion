@@ -5,8 +5,7 @@
 //   node page-text.mjs <url> > sources/<source id>.txt
 //
 // The text is the page's own, not a summary of it. Runs under node or bun.
-import { realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { isMain } from "./lion.mjs";
 
 const HIDDEN =
   /<(script|style|noscript|template|svg|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
@@ -83,19 +82,6 @@ const main = async (url) => {
   console.log(type.includes("html") ? htmlToText(body) : body.trim());
 };
 
-// True when this file is the program that was started, by whatever path:
-// the skill is often installed as a link.
-const started = () => {
-  try {
-    return (
-      realpathSync(process.argv[1] ?? "") ===
-      realpathSync(fileURLToPath(import.meta.url))
-    );
-  } catch {
-    return false;
-  }
-};
-
-if (started()) {
+if (isMain(import.meta.url)) {
   await main(process.argv[2]);
 }

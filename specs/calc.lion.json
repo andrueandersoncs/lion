@@ -13,6 +13,8 @@
     {
       "from": "@/errors/evaluation",
       "names": [
+        "expects",
+        "expectsField",
         "logicError"
       ]
     },
@@ -150,16 +152,11 @@
           [
             "return",
             [
-              "logicError",
-              [
-                "template",
-                "proof/calc expects \"steps\" to be a non-empty list of step objects, but found ",
-                [
-                  "show",
-                  "raw"
-                ],
-                "."
-              ]
+              "expectsField",
+              "proof/calc",
+              "steps",
+              "a non-empty list of step objects",
+              "raw"
             ]
           ]
         ],
@@ -195,16 +192,11 @@
             [
               "return",
               [
-                "logicError",
-                [
-                  "template",
-                  "proof/calc expects \"steps\" to be a non-empty list of step objects, but found ",
-                  [
-                    "show",
-                    "raw"
-                  ],
-                  "."
-                ]
+                "expectsField",
+                "proof/calc",
+                "steps",
+                "a non-empty list of step objects",
+                "raw"
               ]
             ]
           ],
@@ -699,16 +691,10 @@
             [
               "yield*",
               [
-                "logicError",
-                [
-                  "template",
-                  "proof/calc expects an options object, but found ",
-                  [
-                    "show",
-                    "spec"
-                  ],
-                  "."
-                ]
+                "expects",
+                "proof/calc",
+                "an options object",
+                "spec"
               ]
             ]
           ]

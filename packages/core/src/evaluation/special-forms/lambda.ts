@@ -9,13 +9,11 @@ import { Effect, Option } from "effect";
 import { atLeast, counted, leaving, type UnboundNameError, wrongCount } from "@/errors/evaluation";
 import { nameOrString, readsAsName } from "@/evaluation/base-forms/primitive";
 import { shouldElideSite } from "@/evaluation/contract-elision-kernel";
-import { andThen, type Compiled, DEEPEST, Pending, runAll, toEffect } from "@/evaluation/compiled";
+import { andThen, compile, type Compiled, DEEPEST, dispatchApplyIn as applyIn, Pending, runAll, toEffect } from "@/evaluation/compiled";
 import { asWritten, type Environment, lookup, makingScope, predeclare, type Scope, scopeWith, UNBOUND } from "@/evaluation/environment";
-import { compile } from "@/evaluation/evaluate";
 import { bodyNames } from "@/evaluation/hoisting";
 import type { ExecutionMeter } from "@/evaluation/sandbox";
-import { applyIn } from "@/evaluation/special-forms/function";
-import { addMapSet, buildOf, DeferredCall, getOrSet, isLogicVariableName, isNamespacedName, isPlainObject, type LambdaInfo, lambdaInfo, listMaker, LogicValue, LogicVariable, nameFunctions, nameOf, readsOnlyArguments, recordMaker, registerLambda, sameValue, valueChildren } from "@/logic/terms";
+import { addMapSet, buildOf, DeferredCall, getOrSet, isLogicVariableName, isNamespacedName, isObjectOrFn, isPlainObject, type LambdaInfo, lambdaInfo, listMaker, LogicValue, LogicVariable, nameFunctions, nameOf, readsOnlyArguments, recordMaker, registerLambda, sameValue, valueChildren } from "@/logic/terms";
 import { isSpecialFormName, type LambdaFormSchema, parameterNames, parameterSchemas } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 import { LionEnvironmentService } from "@/services/evaluation";
@@ -331,9 +329,6 @@ export const argumentList = (args: readonly unknown[]): unknown =>
 const holderParts = (value: unknown): readonly unknown[] | undefined =>
   (buildOf(value))?.args ?? valueChildren(value);
 
-const isCompoundValue = (value: unknown): boolean =>
-  ((typeof value) === "function") || (((typeof value) === "object") && (value !== null));
-
 const closeHolder = (value: unknown, closed: Map<unknown, unknown>) => {
   const parts = holderParts(value);
   if (parts === undefined) {
@@ -364,7 +359,7 @@ const directLambdas = (value: unknown, into: Set<unknown>, seen: Set<unknown>) =
     }
     return;
   }
-  if (!(isCompoundValue(value)) || seen.has(value)) {
+  if (!(isObjectOrFn(value)) || seen.has(value)) {
     return;
   }
   seen.add(value);
@@ -378,7 +373,7 @@ const containsAny = (value: unknown, targets: ReadonlySet<unknown>, seen: Set<un
   if (targets.has(value)) {
     return true;
   }
-  if (!(isCompoundValue(value)) || seen.has(value)) {
+  if (!(isObjectOrFn(value)) || seen.has(value)) {
     return false;
   }
   seen.add(value);

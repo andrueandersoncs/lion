@@ -34,12 +34,11 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  realpathSync,
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { hasQuote } from "./check-quotes.mjs";
+import { isMain } from "./lion.mjs";
 
 const SHOWN = 80;
 /** How many sources in a row a lead may read for nothing, unless it says. */
@@ -219,19 +218,6 @@ const main = (path) => {
   );
 };
 
-// True when this file is the program that was started, by whatever path:
-// the skill is often installed as a link.
-const started = () => {
-  try {
-    return (
-      realpathSync(process.argv[1] ?? "") ===
-      realpathSync(fileURLToPath(import.meta.url))
-    );
-  } catch {
-    return false;
-  }
-};
-
-if (started()) {
+if (isMain(import.meta.url)) {
   main(process.argv[2]);
 }

@@ -1,4 +1,5 @@
 {
+  "module": "magic-kernel",
   "target": "packages/core/src/logic/magic-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified magic-sets adornment encoding and mangled-relation name bijection kernel.",

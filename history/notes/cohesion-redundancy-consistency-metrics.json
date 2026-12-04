@@ -1,0 +1,111 @@
+{
+  "title": "Unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite with formal Lion proof",
+  "context": "Existing `@lionlang/metrics` tools measure `@lionlang/core` code complexity, interop grid agreement, message-rule groupings, and repo policy invariants, but do not measure literal or conceptual redundancy (AST clones across specs and TypeScript, duplicate exports, topic splits), literal cohesion (functional-LCOM4 via `graph/components`, circular runtime import SCCs, Newman-Girvan package modularity Q), or conceptual cohesion (topic-to-file scattering, file-to-topic mixing, stdlib predicate symmetry, namespace-to-spec unity) across all 10 workspace packages, nor do they emit a formal Lion proof of comprehensiveness, completeness, and correctness.",
+  "decision": "Implement a 6-cell literal and conceptual redundancy, consistency, and cohesion measurement suite in `@lionlang/metrics` (zero `@lionlang/core` changes) backed by: (1) a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts` with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health theorems verified by `proof/valid?`; (2) a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers and deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness; (3) a thin collector and CLI (`packages/metrics/src/quality.ts`, `packages/metrics/quality.ts`, root script `bun run quality`) with strict flag validation (`assertKnownFlags`) and `--json`/`--proof`/`--top` flags; and (4) property-based tests in `packages/metrics/src/tests/quality.test.ts` verifying monotonicity, clone/cycle/split sensitivity, partition conservation, and proof validity.",
+  "consequences": "`bun run quality` measures all 6 cells of `{literal, conceptual} x {redundancy, consistency, cohesion}` across the entire Lion monorepo, surfaces concrete literal and conceptual hotspots (clones, circular SCCs, naming asymmetries, topic scattering), and emits a machine-checked Lion proof of comprehensiveness, completeness, and correctness (`proof/valid? = true`) with zero `@lionlang/core` complexity growth.",
+  "alternatives": [
+    {
+      "option": "Gate pure functional Lion specs with naive OOP LCOM4 (internal-call and mutable-field edges only)",
+      "rejected": "Empirical audit showed naive OOP LCOM4 falsely flags 94 pure functional `@lionlang/core` specs (scoring `specs/graph-kernel.lion.json` at 0.0) because stateless kernels cohere through shared consumers and theorems rather than mutable class fields."
+    },
+    {
+      "option": "Embed floating-point Latent Semantic Indexing (LSI) / SVD embeddings in `@lionlang/core` for conceptual cohesion",
+      "rejected": "Introduces nondeterministic floating-point ML machinery incompatible with Lion's exact rationals and Goal #2 complexity discipline, whereas deterministic symbolic conceptual cohesion over `message-rules.json`, stdlib namespaces, `specs/`, and `docs-model/` is exact and auditable."
+    },
+    {
+      "option": "Hand-write scoring math in TypeScript instead of extracting a verified-kernel Lion spec",
+      "rejected": "Violates `policy/invariants/outer-host-boundary.json` (`package_pure_ceiling = 0` for `metrics`) and foregoes machine-checked universal monotonicity and boundedness proofs via `proof/valid?`."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts` with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health theorems verified by `proof/valid?`",
+      "says": {
+        "decision": "quality-metrics-verified-kernel",
+        "chose": "verified-kernel-spec-with-universal-proofs",
+        "over": ["handwritten-ts-scoring-math"],
+        "area": "metrics",
+        "because": "extracting quality scoring formulas from a verified-kernel Lion spec guarantees universal boundedness, monotonicity, and Pareto soundness via proof/valid? while honoring metrics pure-file ceiling 0"
+      }
+    },
+    {
+      "quote": "a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers and deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness",
+      "says": {
+        "decision": "quality-six-cell-lion-proof-model",
+        "chose": "functional-lcom4-symbolic-ontology-and-lion-proofs",
+        "over": ["naive-oop-lcom4-gate", "core-embedded-lsi-svd"],
+        "area": "metrics",
+        "because": "functional-LCOM4 via graph/components avoids pure-kernel false positives, symbolic conceptual cohesion stays exact and deterministic, and Lion proof/prove + proof/valid? machine-checks comprehensiveness, completeness, and correctness"
+      }
+    },
+    {
+      "quote": "a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts` with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health theorems verified by `proof/valid?`",
+      "says": {
+        "rule": "quality-kernel-formulas-proved-in-lion",
+        "holds": true,
+        "statement": "specs/metrics/quality-metrics-kernel.lion.json is a verified-kernel spec with universal boundedness, monotonicity, and Pareto health theorems verified via proof/valid?",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-verified-kernel-spec", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers and deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness",
+      "says": {
+        "rule": "quality-model-proves-comprehensiveness-completeness-correctness",
+        "holds": true,
+        "statement": "packages/metrics/src/quality-model.json covers all 6 literal/conceptual redundancy, consistency, and cohesion cells and proves comprehensiveness, completeness, and correctness with proof/valid?",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-six-cell-datalog-model", "is": "supported" },
+          { "behavior": "quality-formal-lion-proof", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "a thin collector and CLI (`packages/metrics/src/quality.ts`, `packages/metrics/quality.ts`, root script `bun run quality`) with strict flag validation (`assertKnownFlags`) and `--json`/`--proof`/`--top` flags; and (4) property-based tests in `packages/metrics/src/tests/quality.test.ts`",
+      "says": {
+        "rule": "quality-cli-validated-and-property-tested",
+        "holds": true,
+        "statement": "bun run quality runs the validated 6-cell quality suite CLI and is guarded by property-based tests in packages/metrics/src/tests/quality.test.ts",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-cli-and-property-tests", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "a `verified-kernel` Lion specification `specs/metrics/quality-metrics-kernel.lion.json` extracted to `packages/metrics/src/quality-metrics-kernel.ts`",
+      "says": {
+        "behavior": "quality-verified-kernel-spec",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "a declarative Lion Datalog + `graph/*` + `proof/*` analysis and proof model `packages/metrics/src/quality-model.json` covering all 6 cells across all 10 packages and 11 artifact layers",
+      "says": {
+        "behavior": "quality-six-cell-datalog-model",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "deriving kernel-verified Lion proofs of comprehensiveness, completeness, and correctness",
+      "says": {
+        "behavior": "quality-formal-lion-proof",
+        "is": "supported",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "a thin collector and CLI (`packages/metrics/src/quality.ts`, `packages/metrics/quality.ts`, root script `bun run quality`) with strict flag validation (`assertKnownFlags`) and `--json`/`--proof`/`--top` flags; and (4) property-based tests in `packages/metrics/src/tests/quality.test.ts`",
+      "says": {
+        "behavior": "quality-cli-and-property-tests",
+        "is": "supported",
+        "area": "metrics"
+      }
+    }
+  ]
+}

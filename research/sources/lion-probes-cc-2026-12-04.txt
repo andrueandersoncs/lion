@@ -1,0 +1,21 @@
+{
+  "bounds_r_proved": true,
+  "bounds_r_valid": true,
+  "bounds_k_proved": true,
+  "bounds_k_valid": true,
+  "bounds_coh_proved": true,
+  "bounds_coh_valid": true,
+  "mono_r_proved": true,
+  "mono_r_valid": true,
+  "clone_add_proved": true,
+  "clone_add_valid": true,
+  "mono_coh_proved": true,
+  "mono_coh_valid": true,
+  "mono_loc_proved": true,
+  "mono_loc_valid": true,
+  "pareto_proved": true,
+  "pareto_valid": true,
+  "graph_kernel_functional_components": 1,
+  "graph_kernel_functional_cohesion": 1,
+  "proved_and_valid_count": 8
+}

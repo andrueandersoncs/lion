@@ -629,6 +629,16 @@ export const computeBackoffMs = (
   return Math.round(exp * (0.5 + 0.5 * clampedRandom));
 };
 
+const toAgentToolCall = (call: {
+  readonly input?: unknown;
+  readonly toolCallId: string;
+  readonly toolName: string;
+}): AgentToolCall => ({
+  args: (call.input ?? {}) as Record<string, unknown>,
+  id: call.toolCallId,
+  tool: call.toolName,
+});
+
 const extractEncryptedReasoning = (
   reasoning: readonly {
     readonly providerMetadata?: Record<string, unknown>;
@@ -886,11 +896,9 @@ export const createSubqModelAdapter = (
       readonly outputTokens?: number;
     };
   }): AgentModelResponse => {
-    const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map((call) => ({
-      args: (call.input ?? {}) as Record<string, unknown>,
-      id: call.toolCallId,
-      tool: call.toolName,
-    }));
+    const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map(
+      toAgentToolCall
+    );
     const reasoningInfo = extractEncryptedReasoning(res.reasoning ?? []);
     const usage = res.usage === undefined ? undefined : extractUsage(res.usage);
 
@@ -1051,11 +1059,7 @@ export const createFireworksModelAdapter = (
             tools: activeTools as typeof AGENT_TOOL_SCHEMAS,
           });
           const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map(
-            (call) => ({
-              args: (call.input ?? {}) as Record<string, unknown>,
-              id: call.toolCallId,
-              tool: call.toolName,
-            })
+            toAgentToolCall
           );
           const usage = extractUsage(res.usage);
           return {

@@ -24,45 +24,11 @@
     {
       "from": "@lionlang/ui/vdom",
       "names": [
-        "escapeHtmlAttr",
-        "escapeHtml as escapeVdomHtml",
         "vnodeToHtml"
       ]
     }
   ],
   "functions": [
-    {
-      "name": "escapeHtml",
-      "export": true,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "escapeVdomHtml",
-        "text"
-      ]
-    },
-    {
-      "name": "escapeAttribute",
-      "export": true,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        "escapeHtmlAttr",
-        "text"
-      ]
-    },
     {
       "name": "asText",
       "export": false,

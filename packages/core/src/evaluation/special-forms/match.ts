@@ -8,9 +8,8 @@
 import { Effect } from "effect";
 import { LogicError, logicError } from "@/errors/evaluation";
 import { answer, resolveLogic } from "@/evaluation/asking";
-import { andThen, type Compiled, Pending, toEffect } from "@/evaluation/compiled";
+import { andThen, compile, type Compiled, Pending, toEffect } from "@/evaluation/compiled";
 import type { Environment, Scope } from "@/evaluation/environment";
-import { compile } from "@/evaluation/evaluate";
 import { applyIn } from "@/evaluation/special-forms/function";
 import { suspend } from "@/evaluation/special-forms/lambda";
 import { fits } from "@/logic/fit";

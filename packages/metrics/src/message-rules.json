@@ -742,15 +742,6 @@
     ],
     [
       "stated",
-      "fact-takes-calls",
-      "unknowns",
-      [
-        "quote",
-        "fact, retract, and why take relation calls"
-      ]
-    ],
-    [
-      "stated",
       "filter-function-boolean",
       "goals",
       [
@@ -819,15 +810,6 @@
       [
         "quote",
         "A goal expands to at most so many alternatives"
-      ]
-    ],
-    [
-      "stated",
-      "goal-or-boolean",
-      "goals",
-      [
-        "quote",
-        "not, and, and or take goals or booleans"
       ]
     ],
     [
@@ -1981,6 +1963,24 @@
         "quote",
         "Induction admits only pure recursive functions that strictly decrease on a recursive sub-part or lower-bounded integer and return a uniform sort"
       ]
+    ],
+    [
+      "stated",
+      "option-boolean",
+      "options",
+      [
+        "quote",
+        "A boolean form option (such as persist or stats) must be true or false"
+      ]
+    ],
+    [
+      "stated",
+      "proof-prove-goal",
+      "proof",
+      [
+        "quote",
+        "proof/prove and proof/sensitivity take a goal or boolean"
+      ]
     ]
   ],
   [
@@ -3029,47 +3029,7 @@
       "reads",
       [
         "quote",
-        "expects a record or a list of schemas, or a schema that names one, but found …"
-      ],
-      "open-takes-shape"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "expects all numbers or all strings, but found … and …"
-      ],
-      "aggregate-value-kind"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects lists or strings, but found …"
-      ],
-      "aggregate-value-kind"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects lists, but found …"
-      ],
-      "aggregate-value-kind"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects [key, value] pairs, but found …"
-      ],
-      "aggregate-value-kind"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects numbers, but found …"
       ],
       "aggregate-value-kind"
     ],
@@ -3509,38 +3469,6 @@
       "reads",
       [
         "quote",
-        "… expects a relation call, or an \"and\" of them, but found …."
-      ],
-      "described-by-calls"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects a … for \"…\", but found …."
-      ],
-      "algorithm-argument-kind"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects goals or booleans, but found …."
-      ],
-      "goal-or-boolean"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects relation calls, but found …."
-      ],
-      "fact-takes-calls"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "… has no JSON text."
       ],
       "json-text"
@@ -3869,14 +3797,6 @@
       "reads",
       [
         "quote",
-        "proof/rules expects a relation and a schema, or a non-empty record of relation names to schemas, but found …."
-      ],
-      "proof-rules-target"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "proof/rules found no declared relation named \"…\"."
       ],
       "proof-rules-target"
@@ -4024,6 +3944,374 @@
         "… recurses on an argument that is not a strictly smaller sub-part of …"
       ],
       "solver-induction-guard"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "\"min\" or \"max\" as direction"
+      ],
+      "proof-bounds-input"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "\"…\" to be …"
+      ],
+      "argument-fits"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The … option \"…\" must be true or false, but found …."
+      ],
+      "option-boolean"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "The … option of \"…\" must be true or false, but found …."
+      ],
+      "relation-metadata"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a bounded model checking"
+      ],
+      "describes-taken"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a function computing the dependent rest schema as its third argument"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a function or a 2/3-column relation"
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a function or list of ranking functions"
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a goal or boolean"
+      ],
+      "proof-prove-goal"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a list of parameter schemas as its first argument"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a non-empty domain name string"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a non-empty field name string as its first argument"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a non-empty list of states"
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a non-empty list of step objects"
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a non-empty record of constructors as its second argument"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a non-empty record of transition predicates"
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a non-empty type name string as its first argument"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a pull pattern list"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a record of constructor handlers"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a record or a list of schemas, or a schema that names one"
+      ],
+      "open-takes-shape"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a refinement mapping function"
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a relation and a schema, or a non-empty record of relation names to schemas"
+      ],
+      "proof-rules-target"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a relation call, or an \"and\" of them"
+      ],
+      "described-by-calls"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a relation name or options record"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a relation or relation name"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a schema/inductive schema as its first argument"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a string field name"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a unit of \"ms\", \"seconds\", \"minutes\", \"hours\", or \"days\""
+      ],
+      "time-unit"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a whole number of UTC milliseconds"
+      ],
+      "time-whole-ms"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a whole number size between 0 and 100000"
+      ],
+      "schema-builder-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "a … for \"…\""
+      ],
+      "algorithm-argument-kind"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "abstract.step to be a predicate/step function or relation"
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an array of [lhs, rhs] pairs"
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an array of initial states or a 1-column relation"
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an array of strings"
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an array of transitions"
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an integer between … and …"
+      ],
+      "proof-symbolic-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an integer end transaction id"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an integer start transaction id"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an integer transaction id"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "an optional relation or relation name"
+      ],
+      "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "expects …, but found …"
+      ],
+      "argument-fits"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "precision \"date\", \"minute\", \"second\", or \"ms\""
+      ],
+      "time-precision"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… must return …, but returned …."
+      ],
+      "argument-fits"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "… step function without \"actions\""
+      ],
+      "proof-temporal-spec"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "…: unknown relation \"…\"."
+      ],
+      "db-api-args"
     ]
   ],
   [
@@ -4424,33 +4712,9 @@
       "reads",
       [
         "quote",
-        "time/format expects precision \"date\", \"minute\", \"second\", or \"ms\", but found …."
-      ],
-      "time-precision"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "time/fromParts: …-…-… …:…:… (offset …) is not a valid calendar date or time."
       ],
       "time-calendar-valid"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects a unit of \"ms\", \"seconds\", \"minutes\", \"hours\", or \"days\", but found …."
-      ],
-      "time-unit"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects a whole number of UTC milliseconds, but found …."
-      ],
-      "time-whole-ms"
     ],
     [
       "reads",
@@ -4518,15 +4782,6 @@
     ],
     [
       "stated",
-      "proof-prove-goal",
-      "proof",
-      [
-        "quote",
-        "proof/prove takes a goal or boolean"
-      ]
-    ],
-    [
-      "stated",
       "proof-bounds-input",
       "proof",
       [
@@ -4574,54 +4829,6 @@
         "Unsafe proof/bounds …: its goal does not bind …."
       ],
       "bound-before-use"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/prove expects a goal or boolean, but found …."
-      ],
-      "proof-prove-goal"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/sensitivity expects a goal or boolean, but found …."
-      ],
-      "proof-prove-goal"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds expects a goal, but found …."
-      ],
-      "proof-bounds-input"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/optimize expects \"min\" or \"max\" as direction, but found …."
-      ],
-      "proof-bounds-input"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/optimize expects a goal, but found …."
-      ],
-      "proof-bounds-input"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds expects a numeric target, but found …."
-      ],
-      "proof-bounds-input"
     ],
     [
       "reads",
@@ -4721,15 +4928,6 @@
       ]
     ],
     [
-      "stated",
-      "define-persist-option",
-      "options",
-      [
-        "quote",
-        "The define persist option must be a boolean"
-      ]
-    ],
-    [
       "reads",
       [
         "quote",
@@ -4744,30 +4942,6 @@
         "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}"
       ],
       "options-record"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The define option \"persist\" must be true or false, but found …."
-      ],
-      "define-persist-option"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "retract \"where\" expects goals or booleans, but found …."
-      ],
-      "goal-or-boolean"
-    ],
-    [
-      "kept",
-      "goal-or-boolean",
-      [
-        "quote",
-        "one is for retract where and one is for not, and, and or"
-      ]
     ],
     [
       "reads",
@@ -4833,14 +5007,6 @@
       [
         "quote",
         "each lint rule warns of a distinct static mistake"
-      ]
-    ],
-    [
-      "kept",
-      "proof-prove-goal",
-      [
-        "quote",
-        "one names proof/prove and one names proof/sensitivity"
       ]
     ],
     [
@@ -5549,22 +5715,6 @@
       "reads",
       [
         "quote",
-        "proof/refines expects \"map\" to be a refinement mapping function, but found …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/refines expects abstract.step to be a predicate/step function or relation, but found …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "… exceeded maxStates (…) during state-space exploration."
       ],
       "proof-temporal-spec"
@@ -5573,47 +5723,7 @@
       "reads",
       [
         "quote",
-        "… expects \"init\" to be an array of initial states or a 1-column relation, but found …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects \"step\" to be a function or a 2/3-column relation, but found …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects \"…\" to be an array of strings, but found …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… predicate must return true or false, but returned …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "… relation \"…\" must have 1 column, but has …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… step function without \"actions\" must return an array of transitions, but returned …."
       ],
       "proof-temporal-spec"
     ],
@@ -5640,62 +5750,6 @@
         "a goal and optional options"
       ],
       "describes-taken"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "a liveness specification object"
-      ],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "a calc proof specification object"
-      ],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "a trace validation specification object"
-      ],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "a refinement specification object"
-      ],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Unknown proof/prove option \"…\"."
-      ],
-      "option-known"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/prove options must be a record, such as {\"using\": [lemma]}, but found …."
-      ],
-      "options-record"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects an options object, but found …."
-      ],
-      "options-record"
     ],
     [
       "reads",
@@ -5735,22 +5789,6 @@
       [
         "quote",
         "The description of \"…\" must be a string, but found …."
-      ],
-      "relation-metadata"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The synonyms of \"…\" must be a list of non-empty strings, but found …."
-      ],
-      "relation-metadata"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The certified option of \"…\" must be true or false, but found …."
       ],
       "relation-metadata"
     ],
@@ -5885,30 +5923,6 @@
       "describes-taken"
     ],
     [
-      "reads",
-      [
-        "quote",
-        "a bounded model checking specification object"
-      ],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "a rewrite specification object"
-      ],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "an inductive invariant specification object"
-      ],
-      "describes-taken"
-    ],
-    [
       "stated",
       "proof-symbolic-spec",
       "proof",
@@ -5916,14 +5930,6 @@
         "quote",
         "Symbolic verification forms (proof/invariant, proof/bmc, proof/simp, proof/sat) require well-typed state specs, rewrite rules, depth/step bounds, and propositional formulas"
       ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects \"…\" to be an integer between … and …, but found …."
-      ],
-      "proof-symbolic-spec"
     ],
     [
       "reads",
@@ -5938,22 +5944,6 @@
       [
         "quote",
         "proof/sat unsupported propositional form …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/simp expects \"maxSteps\" to be an integer between 1 and …, but found …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/simp expects \"rules\" to be an array of [lhs, rhs] pairs, but found …."
       ],
       "proof-symbolic-spec"
     ],
@@ -5977,31 +5967,7 @@
       "reads",
       [
         "quote",
-        "… expects \"…\" to be a function, but found …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "… expects a \"vars\" schema or record of field schemas."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… must return a goal or boolean, but returned …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… must return a boolean, but returned …."
       ],
       "proof-symbolic-spec"
     ],
@@ -6017,23 +5983,7 @@
       "reads",
       [
         "quote",
-        "proof/calc expects \"steps\" to be a non-empty list of step objects, but found …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "proof/calc expects a \"start\" expression."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/calc expects an options object, but found …."
       ],
       "proof-symbolic-spec"
     ],
@@ -6057,47 +6007,7 @@
       "reads",
       [
         "quote",
-        "proof/liveness expects \"variant\" to be a function or list of ranking functions, but found …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "proof/liveness unsupported temporal formula …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/trace expects \"actions\" to be a non-empty record of transition predicates, but found …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/trace expects \"init\" to be a function, but found …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/trace expects \"trace\" to be a non-empty list of states, but found …."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/trace expects an options object, but found …."
       ],
       "proof-symbolic-spec"
     ],
@@ -6170,39 +6080,7 @@
       "reads",
       [
         "quote",
-        "db/as-of expects an integer transaction id, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "db/filter needs its predicate to return true or false, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/history expects an optional relation or relation name, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/pull expects a pull pattern list, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/pull expects a relation or relation name, but found …."
       ],
       "db-api-args"
     ],
@@ -6215,69 +6093,12 @@
       "db-api-args"
     ],
     [
-      "reads",
-      [
-        "quote",
-        "db/since expects an integer transaction id, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/tx-data expects an integer transaction id, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/tx-range expects an integer end transaction id, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/tx-range expects an integer start transaction id, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
       "kept",
       "db-api-args",
       [
         "quote",
         "each names the specific db/* function argument or missing relation requirement"
       ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The history option of \"…\" must be true or false, but found …."
-      ],
-      "relation-metadata"
-    ],
-    [
-      "stated",
-      "query-stats-option",
-      "options",
-      [
-        "quote",
-        "The query option stats must be true or false"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The query option \"stats\" must be true or false, but found …."
-      ],
-      "query-stats-option"
     ],
     [
       "reads",
@@ -6464,38 +6285,6 @@
       "reads",
       [
         "quote",
-        "a relation, a field name, a query string, and optional search options"
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/search expects a relation name or binding, but found …"
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/search expects a string field name, but found …"
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/search expects a string query, but found …"
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "Column \"…\" does not exist on relation \"…\"."
       ],
       "db-api-args"
@@ -6569,38 +6358,6 @@
       "reads",
       [
         "quote",
-        "db/describe expects a relation name or options record, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/describe: unknown relation \"…\"."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/search expects a relation or relation name, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/search expects a string query, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "db/search: relation \"…\" has no column \"…\"."
       ],
       "db-api-args"
@@ -6610,14 +6367,6 @@
       [
         "quote",
         "db/search: relation \"…\" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/search: unknown relation \"…\"."
       ],
       "db-api-args"
     ],
@@ -6697,27 +6446,11 @@
     [
       "stated",
       "verify-and-laws-spec",
-      "proofs",
+      "proof",
       [
         "quote",
         "proof/laws, proof/verify, and release certificate checks validate their spec records and replay kernel proofs"
       ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "a graduated verification specification object"
-      ],
-      "verify-and-laws-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "an algebraic law specification object"
-      ],
-      "verify-and-laws-spec"
     ],
     [
       "reads",
@@ -6821,14 +6554,6 @@
       [
         "quote",
         "a list of parameter schemas and a return schema"
-      ],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "a proof transport specification object"
       ],
       "describes-taken"
     ],
@@ -7047,79 +6772,7 @@
       "reads",
       [
         "quote",
-        "expects a function computing the dependent rest schema as its third argument, but found …"
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects a list of parameter schemas as its first argument, but found …"
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects a non-empty domain name string, but found …"
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects a non-empty field name string as its first argument, but found …"
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects a non-empty record of constructors as its second argument, but found …"
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects a non-empty type name string as its first argument, but found …"
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "expects a whole number size between 0 and 100000, but found …"
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "schema/elim encountered unknown constructor tag \"…\" for \"…\"."
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "schema/elim expects a record of constructor handlers, but found …."
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "schema/elim expects a schema/inductive schema as its first argument, but found …."
       ],
       "schema-builder-spec"
     ],
@@ -7222,78 +6875,131 @@
     ],
     [
       "reads",
-      ["quote", "Unknown wire DAG record kind: …."],
+      [
+        "quote",
+        "Unknown wire DAG record kind: …."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG array record expects a list of references."],
+      [
+        "quote",
+        "Wire DAG array record expects a list of references."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG document must be a JSON object."],
+      [
+        "quote",
+        "Wire DAG document must be a JSON object."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG document requires \"$lion/dag\": 1."],
+      [
+        "quote",
+        "Wire DAG document requires \"$lion/dag\": 1."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG document requires a \"nodes\" array."],
+      [
+        "quote",
+        "Wire DAG document requires a \"nodes\" array."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG expansion exceeded budget of … nodes."],
+      [
+        "quote",
+        "Wire DAG expansion exceeded budget of … nodes."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG nesting exceeded maximum depth of …."],
+      [
+        "quote",
+        "Wire DAG nesting exceeded maximum depth of …."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG object contains duplicate key \"…\"."],
+      [
+        "quote",
+        "Wire DAG object contains duplicate key \"…\"."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG object key reference must point to a string."],
+      [
+        "quote",
+        "Wire DAG object key reference must point to a string."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG object record expects an even list of key/value references."],
+      [
+        "quote",
+        "Wire DAG object record expects an even list of key/value references."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG object references must name earlier records."],
+      [
+        "quote",
+        "Wire DAG object references must name earlier records."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG record must be a [kind, payload] pair."],
+      [
+        "quote",
+        "Wire DAG record must be a [kind, payload] pair."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG reference … must name an earlier record."],
+      [
+        "quote",
+        "Wire DAG reference … must name an earlier record."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG root index is out of bounds."],
+      [
+        "quote",
+        "Wire DAG root index is out of bounds."
+      ],
       "wire-format"
     ],
     [
       "reads",
-      ["quote", "Wire DAG scalar record cannot hold a container."],
+      [
+        "quote",
+        "Wire DAG scalar record cannot hold a container."
+      ],
       "wire-format"
+    ],
+    [
+      "kept",
+      "argument-fits",
+      [
+        "quote",
+        "canonical errors/evaluation.ts constructors: positional takes-argument, expects-suffix, field-shape, and callback return-kind"
+      ]
     ]
   ]
 ]

@@ -16,8 +16,10 @@
       "names": [
         "asLogicFailure",
         "errorMessage",
+        "expects as expectsError",
+        "logicError",
         "LogicError",
-        "logicError"
+        "takes"
       ]
     },
     {
@@ -53,6 +55,9 @@
       "typeNames": [
         "Invariant",
         "LogicDatabase"
+      ],
+      "names": [
+        "registerModelProvers"
       ]
     },
     {
@@ -91,6 +96,12 @@
       "from": "@/logic/ltl",
       "names": [
         "checkLtlCertificate"
+      ]
+    },
+    {
+      "from": "@/logic/query-options",
+      "names": [
+        "checkOptionRecord"
       ]
     },
     {
@@ -274,12 +285,6 @@
       "from": "@/logic/trace",
       "names": [
         "checkTraceCertificate"
-      ]
-    },
-    {
-      "from": "@/modules/value",
-      "names": [
-        "module as valueModule"
       ]
     },
     {
@@ -695,6 +700,33 @@
           "value/null?",
           "value/function?",
           "schema/fits?"
+        ]
+      ]
+    },
+    {
+      "name": "_proversRegistered",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "registerModelProvers",
+        [
+          "object/spread",
+          [
+            "kv",
+            "bounds",
+            "boundsGoal"
+          ],
+          [
+            "kv",
+            "prove",
+            "proveGoal"
+          ],
+          [
+            "kv",
+            "sensitivity",
+            "sensitivityGoal"
+          ]
         ]
       ]
     }
@@ -10478,22 +10510,10 @@
               ]
             ],
             [
-              "logicError",
-              [
-                "template",
-                [
-                  "quote",
-                  "proof/rules expects a relation and a schema, or a non-empty record of relation names to schemas, but found "
-                ],
-                [
-                  "show",
-                  "found"
-                ],
-                [
-                  "quote",
-                  "."
-                ]
-              ]
+              "expectsError",
+              "proof/rules",
+              "a relation and a schema, or a non-empty record of relation names to schemas",
+              "found"
             ]
           ]
         ],
@@ -12527,51 +12547,241 @@
         "begin",
         [
           "if",
-          ["or", ["=", "treeRecord", ["undefined"]], ["=", [".", "treeRecord", "vacuous"], true]],
-          ["return", false]
+          [
+            "or",
+            [
+              "=",
+              "treeRecord",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                "treeRecord",
+                "vacuous"
+              ],
+              true
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
         ],
-        ["define", "absent", [".", "treeRecord", "absent"]],
+        [
+          "define",
+          "absent",
+          [
+            ".",
+            "treeRecord",
+            "absent"
+          ]
+        ],
         [
           "if",
-          ["or", ["not", [".call", ["global", "Array"], "isArray", "absent"]], ["not", ["=", ["index", "absent", 0], ["quote", "exists"]]]],
-          ["return", false]
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "absent"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "index",
+                  "absent",
+                  0
+                ],
+                [
+                  "quote",
+                  "exists"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
         ],
-        ["define", "body", ["index", "absent", 2]],
+        [
+          "define",
+          "body",
+          [
+            "index",
+            "absent",
+            2
+          ]
+        ],
         [
           "if",
-          ["or", ["not", [".call", ["global", "Array"], "isArray", "body"]], ["not", ["=", ["index", "body", 0], ["quote", "and"]]]],
-          ["return", false]
+          [
+            "or",
+            [
+              "not",
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "body"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "index",
+                  "body",
+                  0
+                ],
+                [
+                  "quote",
+                  "and"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
         ],
-        ["let", "hasSchema", false],
-        ["let", "hasNeg", false],
+        [
+          "let",
+          "hasSchema",
+          false
+        ],
+        [
+          "let",
+          "hasNeg",
+          false
+        ],
         [
           "for",
-          ["let", "i", 1],
-          ["number/lessThan", "i", [".", "body", "length"]],
-          ["assign", "i", "+=", 1],
+          [
+            "let",
+            "i",
+            1
+          ],
+          [
+            "number/lessThan",
+            "i",
+            [
+              ".",
+              "body",
+              "length"
+            ]
+          ],
+          [
+            "assign",
+            "i",
+            "+=",
+            1
+          ],
           [
             "block",
-            ["define", "part", ["index", "body", "i"]],
             [
-              "if",
-              ["not", [".call", ["global", "Array"], "isArray", "part"]],
-              ["return", false]
+              "define",
+              "part",
+              [
+                "index",
+                "body",
+                "i"
+              ]
             ],
-            ["define", "hd", ["index", "part", 0]],
             [
               "if",
-              ["=", "hd", ["quote", "schema/fits?"]],
-              ["assign", "hasSchema", "=", true],
+              [
+                "not",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "part"
+                ]
+              ],
+              [
+                "return",
+                false
+              ]
+            ],
+            [
+              "define",
+              "hd",
+              [
+                "index",
+                "part",
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "hd",
+                [
+                  "quote",
+                  "schema/fits?"
+                ]
+              ],
+              [
+                "assign",
+                "hasSchema",
+                "=",
+                true
+              ],
               [
                 "if",
-                ["=", "hd", ["quote", "not"]],
-                ["assign", "hasNeg", "=", true],
-                ["return", false]
+                [
+                  "=",
+                  "hd",
+                  [
+                    "quote",
+                    "not"
+                  ]
+                ],
+                [
+                  "assign",
+                  "hasNeg",
+                  "=",
+                  true
+                ],
+                [
+                  "return",
+                  false
+                ]
               ]
             ]
           ]
         ],
-        ["return", ["and", "hasSchema", "hasNeg"]]
+        [
+          "return",
+          [
+            "and",
+            "hasSchema",
+            "hasNeg"
+          ]
+        ]
       ]
     },
     {
@@ -12655,7 +12865,10 @@
             [
               "cond",
               [
-                ["isTrivialSchemaImplication", "treeRecord"],
+                [
+                  "isTrivialSchemaImplication",
+                  "treeRecord"
+                ],
                 true
               ],
               [
@@ -12885,9 +13098,26 @@
               "set!",
               "cachedLemmaNumberSchema",
               [
-                "index",
-                "valueModule",
-                "number?"
+                "takes",
+                1,
+                [
+                  "lambda",
+                  [
+                    [
+                      "a",
+                      "unknown"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "Effect",
+                    "succeed",
+                    [
+                      "isNumber",
+                      "a"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
@@ -13147,111 +13377,37 @@
       ],
       "returns": "Effect.Effect<readonly VerifiedLemma[], LogicError>",
       "body": [
-        "begin",
+        "effect/flatMap",
         [
-          "if",
+          "checkOptionRecord",
+          "proof/prove",
+          "proof/prove",
+          "{\"using\": [lemma]}",
           [
-            "not",
+            "array/make",
             [
-              "isPlainObject",
-              "options"
+              "quote",
+              "using"
             ]
+          ],
+          "options"
+        ],
+        [
+          "lambda",
+          [
+            "checked"
           ],
           [
             "begin",
             [
-              "return",
+              "define",
+              "rawUsing",
               [
-                "logicError",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "proof/prove options must be a record, such as {\"using\": [lemma]}, but found "
-                  ],
-                  [
-                    "show",
-                    "options"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "allowed",
-          [
-            "new",
-            "Set",
-            [
-              "array/make",
-              [
-                "quote",
+                ".",
+                "checked",
                 "using"
               ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "key",
-          [
-            ".call",
-            [
-              "global",
-              "Object"
             ],
-            "keys",
-            "options"
-          ],
-          [
-            "if",
-            [
-              "not",
-              [
-                ".call",
-                "allowed",
-                "has",
-                "key"
-              ]
-            ],
-            [
-              "begin",
-              [
-                "return",
-                [
-                  "logicError",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "Unknown proof/prove option \""
-                    ],
-                    "key",
-                    [
-                      "quote",
-                      "\"."
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "rawUsing",
-          [
-            ".",
-            "options",
-            "using"
-          ]
-        ],
         [
           "if",
           [
@@ -13515,6 +13671,8 @@
             "Effect",
             "succeed",
             "lemmas"
+          ]
+        ]
           ]
         ]
       ]
@@ -16098,22 +16256,10 @@
                 [
                   "yield*",
                   [
-                    "logicError",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "proof/bounds expects a numeric target, but found "
-                      ],
-                      [
-                        "show",
-                        "val"
-                      ],
-                      [
-                        "quote",
-                        "."
-                      ]
-                    ]
+                    "expectsError",
+                    "proof/bounds",
+                    "a numeric target",
+                    "val"
                   ]
                 ]
               ]
@@ -19506,35 +19652,79 @@
       "name": "verifyLawBundleProof",
       "export": false,
       "params": [
-        ["proof", "Record<string, unknown>"]
+        [
+          "proof",
+          "Record<string, unknown>"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", [".", "proof", "proved"], true]],
-          ["return", false]
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "proof",
+                "proved"
+              ],
+              true
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
         ],
         [
           "define",
           "laws",
-          [".", "proof", "laws"]
+          [
+            ".",
+            "proof",
+            "laws"
+          ]
         ],
         [
           "if",
-          ["not", ["isPlainObject", "laws"]],
-          ["return", false]
+          [
+            "not",
+            [
+              "isPlainObject",
+              "laws"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
         ],
         [
           "define",
           "entries",
-          ["object/values", "laws"]
+          [
+            "object/values",
+            "laws"
+          ]
         ],
         [
           "if",
-          ["=", [".", "entries", "length"], 0],
-          ["return", false]
+          [
+            "=",
+            [
+              ".",
+              "entries",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            false
+          ]
         ],
         [
           "for-of",
@@ -19542,16 +19732,45 @@
           "entries",
           [
             "if",
-            ["not", ["isPlainObject", "entry"]],
-            ["return", false]
+            [
+              "not",
+              [
+                "isPlainObject",
+                "entry"
+              ]
+            ],
+            [
+              "return",
+              false
+            ]
           ],
           [
             "if",
-            ["not", ["verifyProof", [".", ["as", "entry", "Record<string, unknown>"], "result"]]],
-            ["return", false]
+            [
+              "not",
+              [
+                "verifyProof",
+                [
+                  ".",
+                  [
+                    "as",
+                    "entry",
+                    "Record<string, unknown>"
+                  ],
+                  "result"
+                ]
+              ]
+            ],
+            [
+              "return",
+              false
+            ]
           ]
         ],
-        ["return", true]
+        [
+          "return",
+          true
+        ]
       ]
     }
   ],

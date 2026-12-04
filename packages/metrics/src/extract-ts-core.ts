@@ -673,6 +673,41 @@ const UNARY_CALLS: Readonly<
   "value/undefined?": (a) => `((${a}) === undefined)`,
 };
 
+const compileArrayHigherOrder =
+  (method: "every" | "filter" | "flatMap" | "map" | "some") =>
+  (args: readonly unknown[], env: CompileEnv): string =>
+    `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).${method}(${compileExpr(args[1], env)})`;
+
+const compileArraySearch =
+  (method: "includes" | "indexOf") =>
+  (args: readonly unknown[], env: CompileEnv): string => {
+    const needle = compileExpr(args[1], env);
+    return `(${asSearchArray(compileExpr(args[0], env), needle, env)}).${method}(${needle})`;
+  };
+
+const compileStringBinary =
+  (method: "endsWith" | "includes" | "indexOf" | "split" | "startsWith") =>
+  (args: readonly unknown[], env: CompileEnv): string =>
+    `(${asDyn(compileExpr(args[0], env), "string", env)}).${method}(${asDyn(compileExpr(args[1], env), "string", env)})`;
+
+const compileBinaryInfix =
+  (op: "!==" | "**") =>
+  (args: readonly unknown[], env: CompileEnv): string =>
+    `(${compileExpr(args[0], env)} ${op} ${compileExpr(args[1], env)})`;
+
+const compileNumericArg = (a: unknown, env: CompileEnv): string =>
+  inferExprType(a, env) === "number"
+    ? compileExpr(a, env)
+    : asDyn(compileExpr(a, env), "number", env);
+
+const compileRecordKeyCall =
+  (format: (objTs: string, keyTs: string) => string) =>
+  (args: readonly unknown[], env: CompileEnv): string =>
+    format(
+      asDyn(compileExpr(args[0], env), "Record<string, unknown>", env),
+      asDyn(compileExpr(args[1], env), "string", env)
+    );
+
 const SPECIAL_CALLS: Readonly<
   Record<string, (args: readonly unknown[], env: CompileEnv) => string>
 > = {
@@ -690,38 +725,27 @@ const SPECIAL_CALLS: Readonly<
                 ]
           )
           .join(", ")}]`,
-  "array/every?": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).every(${compileExpr(args[1], env)})`,
-  "array/filter": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).filter(${compileExpr(args[1], env)})`,
+  "array/every?": compileArrayHigherOrder("every"),
+  "array/filter": compileArrayHigherOrder("filter"),
   "array/find": (args, env) => {
     const base = `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).find(${compileExpr(args[1], env)})`;
     return args.length >= 3
       ? `(${base} ?? ${compileExpr(args[2], env)})`
       : base;
   },
-  "array/flat-map": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).flatMap(${compileExpr(args[1], env)})`,
-  "array/includes?": (args, env) => {
-    const needle = compileExpr(args[1], env);
-    return `(${asSearchArray(compileExpr(args[0], env), needle, env)}).includes(${needle})`;
-  },
-  "array/indexOf": (args, env) => {
-    const needle = compileExpr(args[1], env);
-    return `(${asSearchArray(compileExpr(args[0], env), needle, env)}).indexOf(${needle})`;
-  },
+  "array/flat-map": compileArrayHigherOrder("flatMap"),
+  "array/includes?": compileArraySearch("includes"),
+  "array/indexOf": compileArraySearch("indexOf"),
   "array/make": (args, env) =>
     `[${args.map((a) => compileExpr(a, env)).join(", ")}]`,
-  "array/map": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).map(${compileExpr(args[1], env)})`,
+  "array/map": compileArrayHigherOrder("map"),
   "array/reduce": (args, env) =>
     `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).reduce${env.dynamicTypes === true ? "<unknown>" : ""}(${compileExpr(args[2], env)}, ${compileExpr(args[1], env)})`,
   "array/slice": (args, env) =>
     args.length >= 3
       ? `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).slice(${asDyn(compileExpr(args[1], env), "number", env)}, ${asDyn(compileExpr(args[2], env), "number", env)})`
       : `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).slice(${asDyn(compileExpr(args[1], env), "number", env)})`,
-  "array/some?": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).some(${compileExpr(args[1], env)})`,
+  "array/some?": compileArrayHigherOrder("some"),
   "array/sort": (args, env) => {
     const list = asDyn(compileExpr(args[0], env), "readonly unknown[]", env);
     if (args.length < 2) {
@@ -734,8 +758,7 @@ const SPECIAL_CALLS: Readonly<
   "boolean/and": (args, env) => compileLogical("&&", args, env),
   "boolean/not": compileNot,
   "boolean/or": (args, env) => compileLogical("||", args, env),
-  "boolean/xor": (args, env) =>
-    `(${compileExpr(args[0], env)} !== ${compileExpr(args[1], env)})`,
+  "boolean/xor": compileBinaryInfix("!=="),
   cond: (args, env) => compileCondExpr(args, env),
   lambda: compileLambda,
   not: compileNot,
@@ -749,23 +772,11 @@ const SPECIAL_CALLS: Readonly<
   "number/max": (args, env) =>
     env.numericMode === "bigint"
       ? compileBigintMinMax(">", args, env)
-      : `Math.max(${args
-          .map((a) =>
-            inferExprType(a, env) === "number"
-              ? compileExpr(a, env)
-              : asDyn(compileExpr(a, env), "number", env)
-          )
-          .join(", ")})`,
+      : `Math.max(${args.map((a) => compileNumericArg(a, env)).join(", ")})`,
   "number/min": (args, env) =>
     env.numericMode === "bigint"
       ? compileBigintMinMax("<", args, env)
-      : `Math.min(${args
-          .map((a) =>
-            inferExprType(a, env) === "number"
-              ? compileExpr(a, env)
-              : asDyn(compileExpr(a, env), "number", env)
-          )
-          .join(", ")})`,
+      : `Math.min(${args.map((a) => compileNumericArg(a, env)).join(", ")})`,
   "number/multiply": (args, env) =>
     compileVariadicArith(
       "*",
@@ -773,15 +784,17 @@ const SPECIAL_CALLS: Readonly<
       args,
       env
     ),
-  "number/power": (args, env) =>
-    `(${compileExpr(args[0], env)} ** ${compileExpr(args[1], env)})`,
+  "number/power": compileBinaryInfix("**"),
   "object/get": compileObjectGet,
-  "object/has?": (args, env) =>
-    `Object.hasOwn(${asDyn(compileExpr(args[0], env), "Record<string, unknown>", env)}, ${asDyn(compileExpr(args[1], env), "string", env)})`,
+  "object/has?": compileRecordKeyCall(
+    (objTs, keyTs) => `Object.hasOwn(${objTs}, ${keyTs})`
+  ),
   "object/merge": (args, env) =>
     `{ ${args.map((a) => `...(${asDyn(compileExpr(a, env), "Record<string, unknown>", env)})`).join(", ")} }`,
-  "object/remove": (args, env) =>
-    `Object.fromEntries(Object.entries(${asDyn(compileExpr(args[0], env), "Record<string, unknown>", env)}).filter(([__k]) => __k !== ${asDyn(compileExpr(args[1], env), "string", env)}))`,
+  "object/remove": compileRecordKeyCall(
+    (objTs, keyTs) =>
+      `Object.fromEntries(Object.entries(${objTs}).filter(([__k]) => __k !== ${keyTs}))`
+  ),
   "object/set": (args, env) => {
     const objTs = asDyn(
       compileExpr(args[0], env),
@@ -802,12 +815,9 @@ const SPECIAL_CALLS: Readonly<
   quote: (args, env) => compileLiteral(args[0], env),
   "string/concat": (args, env) =>
     `\`${args.map((a) => `\${${compileExpr(a, env)}}`).join("")}\``,
-  "string/endsWith": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "string", env)}).endsWith(${asDyn(compileExpr(args[1], env), "string", env)})`,
-  "string/includes": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "string", env)}).includes(${asDyn(compileExpr(args[1], env), "string", env)})`,
-  "string/indexOf": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "string", env)}).indexOf(${asDyn(compileExpr(args[1], env), "string", env)})`,
+  "string/endsWith": compileStringBinary("endsWith"),
+  "string/includes": compileStringBinary("includes"),
+  "string/indexOf": compileStringBinary("indexOf"),
   "string/join": (args, env) =>
     `(${asDyn(compileExpr(args[0], env), "readonly unknown[]", env)}).join(${asDyn(compileExpr(args[1], env), "string", env)})`,
   "string/replaceAll": (args, env) =>
@@ -816,10 +826,8 @@ const SPECIAL_CALLS: Readonly<
     args.length >= 3
       ? `(${asDyn(compileExpr(args[0], env), "string", env)}).slice(${asDyn(compileExpr(args[1], env), "number", env)}, ${asDyn(compileExpr(args[2], env), "number", env)})`
       : `(${asDyn(compileExpr(args[0], env), "string", env)}).slice(${asDyn(compileExpr(args[1], env), "number", env)})`,
-  "string/split": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "string", env)}).split(${asDyn(compileExpr(args[1], env), "string", env)})`,
-  "string/startsWith": (args, env) =>
-    `(${asDyn(compileExpr(args[0], env), "string", env)}).startsWith(${asDyn(compileExpr(args[1], env), "string", env)})`,
+  "string/split": compileStringBinary("split"),
+  "string/startsWith": compileStringBinary("startsWith"),
 };
 
 const compileContainerCall = (

@@ -11,7 +11,7 @@ import { call } from "@/evaluation/special-forms/function";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { proveGoal, verifyProof } from "@/logic/proof";
-import { DeferredCall, LogicForm, LogicVariable } from "@/logic/terms";
+import { DeferredCall, isPlainObject, LogicForm, LogicVariable } from "@/logic/terms";
 import { classifyVerdictCode, meetsRequireProven } from "@/logic/verify-kernel";
 
 const VERDICT_NAMES: readonly string[] = ["failed", "incomplete", "assumed", "fuzzed", "proven"];
@@ -19,9 +19,6 @@ const VERDICT_NAMES: readonly string[] = ["failed", "incomplete", "assumed", "fu
 const SAMPLE_INTS: readonly number[] = [0, 1, -1, 2, -2, 3, -3, 4, 5, -5, 7, 10, -10, 12, 16, 20, -20, 42, 100, -100];
 
 const SAMPLE_STRINGS: readonly string[] = ["", "a", "ab", "test", "0"];
-
-const isRec = (v: unknown): v is Record<string, unknown> =>
-  (v !== null) && ((typeof v) === "object") && !(Array.isArray(v));
 
 /** Deterministic pure 64-bit modular hex digest for interface-split proof cache keys and release certificates. */
 export const fnvHash = (text: string): string => {
@@ -101,7 +98,7 @@ const buildLawGoal = (law: string, op: unknown, domain: unknown): unknown => {
 /** Certifies algebraic laws (associative, commutative, idempotent) for a binary Lion operation over a domain, verifying every proof certificate with proof/valid?. */
 export const proveLaws = (database: LogicDatabase, spec: unknown) =>
   Effect.gen(function* () {
-  if (!(isRec(spec))) {
+  if (!(isPlainObject(spec))) {
     return yield* logicError("proof/laws expects a specification record with op, domain, and optional laws.");
   }
   const op = spec.op;
@@ -194,7 +191,7 @@ const buildVerifySummary = (name: string, hasFailure: boolean, hasHole: boolean,
 /** Runs graduated verification (proven / fuzzed / failed / incomplete / assumed) with solver-to-fuzzer fallback, proven cross-checking, and --require proven policy evaluation. */
 export const verifyFunction = (database: LogicDatabase, spec: unknown) =>
   Effect.gen(function* () {
-  if (!(isRec(spec))) {
+  if (!(isPlainObject(spec))) {
     return yield* logicError("proof/verify expects a specification record.");
   }
   const cfg = parseVerifySpec(spec);
@@ -231,7 +228,7 @@ export const createReleaseCertificate = (artifactText: string, entries: readonly
 
 /** Independently replays every kernel proof inside a release certificate and checks artifact hash integrity without trusting the build machine. */
 export const verifyReleaseCertificate = (certificate: unknown, artifactText?: string): { readonly valid: boolean; readonly checked: number; readonly failures: readonly string[] } => {
-  if (!(isRec(certificate)) || (certificate.kind !== "lion-release-certificate") || !(Array.isArray(certificate.entries))) {
+  if (!(isPlainObject(certificate)) || (certificate.kind !== "lion-release-certificate") || !(Array.isArray(certificate.entries))) {
     return { "valid": false, "checked": 0, "failures": ["Malformed release certificate."] };
   }
   const failures = [] as string[];

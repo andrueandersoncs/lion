@@ -876,18 +876,44 @@
       "export": true,
       "doc": "Fails fast with an actionable error message if any parsed CLI flag is not listed in knownFlags.",
       "params": [
-        ["cliName", "string"],
-        ["args", "Arguments"],
-        ["knownFlags", "readonly string[]"]
+        [
+          "cliName",
+          "string"
+        ],
+        [
+          "args",
+          "Arguments"
+        ],
+        [
+          "knownFlags",
+          "readonly string[]"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "unknown", [".call", "args", "unknownFlags", "knownFlags"]],
+        [
+          "define",
+          "unknown",
+          [
+            ".call",
+            "args",
+            "unknownFlags",
+            "knownFlags"
+          ]
+        ],
         [
           "if",
-          ["number/greaterThan", [".", "unknown", "length"], 0],
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "unknown",
+              "length"
+            ],
+            0
+          ],
           [
             "block",
             [
@@ -899,10 +925,29 @@
                   ".call",
                   "unknown",
                   "map",
-                  ["lambda", [["flag", ""]], ["template", ["quote", "--"], "flag"]]
+                  [
+                    "lambda",
+                    [
+                      [
+                        "flag",
+                        ""
+                      ]
+                    ],
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "--"
+                      ],
+                      "flag"
+                    ]
+                  ]
                 ],
                 "join",
-                ["quote", ", "]
+                [
+                  "quote",
+                  ", "
+                ]
               ]
             ],
             [
@@ -910,7 +955,87 @@
               [
                 "new",
                 "Error",
-                ["template", ["quote", "Unknown flag(s) for "], "cliName", ["quote", ": "], "formatted"]
+                [
+                  "template",
+                  [
+                    "quote",
+                    "Unknown flag(s) for "
+                  ],
+                  "cliName",
+                  [
+                    "quote",
+                    ": "
+                  ],
+                  "formatted"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "selectByNameWords",
+      "doc": "Filters named items by CLI substring words (returning all items when words is empty).",
+      "export": true,
+      "runtimeOnly": true,
+      "typeParams": "T extends { readonly name: string }",
+      "params": [
+        [
+          "items",
+          "readonly T[]"
+        ],
+        [
+          "words",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "readonly T[]",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            [
+              ".",
+              "words",
+              "length"
+            ],
+            0
+          ],
+          "items"
+        ],
+        [
+          "else",
+          [
+            ".call",
+            "items",
+            "filter",
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                ".call",
+                "words",
+                "some",
+                [
+                  "lambda",
+                  [
+                    "word"
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "item",
+                      "name"
+                    ],
+                    "includes",
+                    "word"
+                  ]
+                ]
               ]
             ]
           ]

@@ -7,7 +7,7 @@
  */
 
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
+import { expectsField, logicError } from "@/errors/evaluation";
 import { optionsObjectError, readBoundedInt } from "@/logic/bmc";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { getAtPath, instantiatePattern, isPatternVar, replaceAtPath } from "@/logic/simp-kernel";
@@ -230,7 +230,7 @@ const parseRules = (raw: unknown, rawUsing: unknown): Effect.Effect<readonly Sim
   }
   const parsed = parseRuleList(raw);
   if (parsed === undefined) {
-    return logicError(`proof/simp expects "rules" to be an array of [lhs, rhs] pairs, but found ${show(raw)}.`);
+    return expectsField("proof/simp", "rules", "an array of [lhs, rhs] pairs", raw);
   }
   return Effect.succeed([...(parsed), ...(certified)]);
 };

@@ -23,7 +23,11 @@ import {
   type ProgramSchemaMode,
 } from "@lionlang/core/logic/json-schema";
 import { keyColumns } from "@lionlang/core/logic/model";
-import { loadDatabase, saveDatabase } from "@lionlang/core/logic/snapshot";
+import {
+  formatSnapshot,
+  loadDatabase,
+  saveDatabase,
+} from "@lionlang/core/logic/snapshot";
 import {
   compareValues,
   render,
@@ -268,18 +272,10 @@ const readProgramSources = (
 };
 
 /** One form per line, and one fact per line, so saved databases diff well. */
-export const formatSnapshot = (program: readonly unknown[]) => {
-  const [head, ...forms] = program;
-  const lines = forms.map((form) =>
-    Array.isArray(form) && form[0] === "fact"
-      ? `["fact",\n    ${form
-          .slice(1)
-          .map((fact) => JSON.stringify(fact))
-          .join(",\n    ")}]`
-      : JSON.stringify(form)
-  );
-  return `[${JSON.stringify(head)}${lines.map((line) => `,\n  ${line}`).join("")}]\n`;
-};
+export const withOptionalLabel =
+  (label: string | undefined) =>
+  (cause: Error): Error =>
+    label === undefined ? cause : new Error(`${label}: ${cause.message}`);
 
 const loadExistingDatabase = (path: string) =>
   Effect.tryPromise({
@@ -355,11 +351,7 @@ const evaluateCommand = Command.make(
       let result: unknown;
       for (const [label, text] of sources) {
         const program = yield* readJson(text).pipe(
-          Effect.mapError((cause) =>
-            label === undefined
-              ? cause
-              : new Error(`${label}: ${cause.message}`)
-          )
+          Effect.mapError(withOptionalLabel(label))
         );
         result = yield* run(
           program,
@@ -1047,11 +1039,7 @@ const diffCommand = Command.make(
         const sources = yield* readProgramSources(applyFiles, inline);
         for (const [label, text] of sources) {
           const program = yield* readJson(text).pipe(
-            Effect.mapError((cause) =>
-              label === undefined
-                ? cause
-                : new Error(`${label}: ${cause.message}`)
-            )
+            Effect.mapError(withOptionalLabel(label))
           );
           yield* run(
             program,

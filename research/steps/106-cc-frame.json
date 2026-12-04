@@ -1,0 +1,188 @@
+[
+  "begin",
+  [
+    "fact",
+    ["concern", ["quote", "AST clone hashing threshold sensitivity could flag trivial small getters or miss Type-3 near-miss modified clones"]],
+    ["concern_meta", ["quote", "AST clone hashing threshold sensitivity could flag trivial small getters or miss Type-3 near-miss modified clones"], "gateable_tradeoff", "always_on"],
+    ["mitigation", ["quote", "AST clone hashing threshold sensitivity could flag trivial small getters or miss Type-3 near-miss modified clones"], ["quote", "Enforce minimum AST node thresholds (>= 8 spec nodes, >= 18 TS nodes) and keep detection strictly in @lionlang/metrics with zero @lionlang/core runtime impact"]],
+
+    ["concern", ["quote", "co-consumption edges in functional-LCOM4 could mask a god-module utility file imported wholesale by one large caller"]],
+    ["concern_meta", ["quote", "co-consumption edges in functional-LCOM4 could mask a god-module utility file imported wholesale by one large caller"], "gateable_tradeoff", "always_on"],
+    ["mitigation", ["quote", "co-consumption edges in functional-LCOM4 could mask a god-module utility file imported wholesale by one large caller"], ["quote", "Pair functional-LCOM4 with file-conceptual-purity (inverse topics per file) and Newman-Girvan package modularity so god modules are still flagged"]],
+
+    ["concern", ["quote", "topic-to-file conceptual cohesion depends on maintaining message-rules.json coverage and accurate topic labels"]],
+    ["concern_meta", ["quote", "topic-to-file conceptual cohesion depends on maintaining message-rules.json coverage and accurate topic labels"], "inherent_limit", "always_on"],
+
+    ["concern", ["quote", "running full-repo AST, spec, graph, and proof evaluation adds measurement runtime in @lionlang/metrics CLI"]],
+    ["concern_meta", ["quote", "running full-repo AST, spec, graph, and proof evaluation adds measurement runtime in @lionlang/metrics CLI"], "gateable_tradeoff", "opt_in_mode"],
+    ["mitigation", ["quote", "running full-repo AST, spec, graph, and proof evaluation adds measurement runtime in @lionlang/metrics CLI"], ["quote", "Keep quality measurement as a dedicated fast CLI command (bun run quality) in @lionlang/metrics with zero @lionlang/core runtime overhead"]],
+
+    ["concern", ["quote", "verified-kernel spec extraction requires maintaining grounded universal proofs alongside scoring formulas"]],
+    ["concern_meta", ["quote", "verified-kernel spec extraction requires maintaining grounded universal proofs alongside scoring formulas"], "gateable_tradeoff", "always_on"],
+    ["mitigation", ["quote", "verified-kernel spec extraction requires maintaining grounded universal proofs alongside scoring formulas"], ["quote", "Keep quality-metrics-kernel.lion.json compact and zero-I/O in specs/metrics/ so bun run extract --changed verifies all universal theorems in under a second"]],
+
+    ["concern", ["quote", "embedding floating-point SVD and Latent Semantic Indexing into @lionlang/core adds nondeterministic ML machinery and violates exactness and Goal #2 complexity discipline"]],
+    ["concern_meta", ["quote", "embedding floating-point SVD and Latent Semantic Indexing into @lionlang/core adds nondeterministic ML machinery and violates exactness and Goal #2 complexity discipline"], "complexity_cost", "always_on"],
+
+    ["concern", ["quote", "enforcing naive OOP LCOM4 (internal-call and mutable-field edges only) breaks composability with Lion verified-kernel pure functional specs by falsely scoring cohesive stateless kernels at 0"]],
+    ["concern_meta", ["quote", "enforcing naive OOP LCOM4 (internal-call and mutable-field edges only) breaks composability with Lion verified-kernel pure functional specs by falsely scoring cohesive stateless kernels at 0"], "composability_break", "always_on"],
+
+    [
+      "candidate",
+      "verified-quality-metrics-kernel",
+      ["quote", "Add a verified-kernel Lion specification (specs/metrics/quality-metrics-kernel.lion.json) implementing exact-rational bounded and strictly monotone redundancy, consistency, cohesion, locality, and unified health formulas with universal proof/valid?=true theorems"]
+    ],
+    ["weighed_in", "verified-quality-metrics-kernel", "cohesion-measurement"],
+    ["uses", "verified-quality-metrics-kernel", ["quote", "verified-kernel exact-rational quality scoring formulas with universal boundedness and monotonicity proofs"]],
+    ["offers", "verified-quality-metrics-kernel", ["quote", "verified-kernel quality scoring module with universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health proofs"]],
+
+    [
+      "candidate",
+      "lion-datalog-quality-suite",
+      ["quote", "Build a Lion-native 6-cell quality measurement suite (bun run quality) covering literal and conceptual redundancy, consistency, and cohesion across all 10 packages, specs, stdlib, messages, grid, policy, docs, history, and research with a formal Lion proof of comprehensiveness, completeness, and correctness"]
+    ],
+    ["weighed_in", "lion-datalog-quality-suite", "cohesion-measurement"],
+    ["uses", "lion-datalog-quality-suite", ["quote", "Lion Datalog quality model with graph/components, graph/stronglyConnected, and formal comprehensiveness, completeness, and correctness proofs"]],
+    ["offers", "lion-datalog-quality-suite", ["quote", "unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement CLI (bun run quality) in @lionlang/metrics"]],
+    ["offers", "lion-datalog-quality-suite", ["quote", "machine-checked Lion proof of comprehensiveness, completeness, and correctness verified via proof/valid?"]],
+
+    [
+      "candidate",
+      "functional-cohesion-lcom4",
+      ["quote", "Measure intra-module cohesion with functional-LCOM4 extending internal call and shared-constant edges with co-consumption and co-verification edges via graph/components, paired with Tarjan SCC import-cycle cohesion and Newman-Girvan package modularity Q"]
+    ],
+    ["weighed_in", "functional-cohesion-lcom4", "cohesion-measurement"],
+    ["uses", "functional-cohesion-lcom4", ["quote", "functional-LCOM4 co-consumption and co-verification connected-component cohesion plus Tarjan SCC cycle and Newman-Girvan modularity Q"]],
+    ["offers", "functional-cohesion-lcom4", ["quote", "functional-LCOM4 module cohesion, circular import SCC detection, and Newman-Girvan package modularity Q across all 10 packages and specs"]],
+
+    [
+      "candidate",
+      "ast-alpha-clone-detection",
+      ["quote", "Detect literal Type-1 and Type-2 code redundancy deterministically via alpha-normalized AST hashing across both specs/**/*.lion.json and non-generated TypeScript files"]
+    ],
+    ["weighed_in", "ast-alpha-clone-detection", "cohesion-measurement"],
+    ["uses", "ast-alpha-clone-detection", ["quote", "alpha-normalized Type-1 and Type-2 AST clone detection across Lion specs and TypeScript modules"]],
+    ["offers", "ast-alpha-clone-detection", ["quote", "deterministic alpha-normalized Type-1 and Type-2 AST clone detection across Lion specs and TypeScript sources"]],
+
+    [
+      "candidate",
+      "symbolic-conceptual-cohesion",
+      ["quote", "Measure conceptual redundancy, consistency, and cohesion symbolically from Lion's structured ontologies: message-rules topic scattering and file purity, morphological topic-split detection, stdlib predicate naming symmetry, and namespace-to-spec unity"]
+    ],
+    ["weighed_in", "symbolic-conceptual-cohesion", "cohesion-measurement"],
+    ["uses", "symbolic-conceptual-cohesion", ["quote", "deterministic symbolic conceptual cohesion over structured message topics, stdlib naming symmetry, and namespace-to-spec unity"]],
+    ["offers", "symbolic-conceptual-cohesion", ["quote", "deterministic symbolic conceptual cohesion measuring topic locality, file conceptual purity, stdlib predicate symmetry, and topic-split redundancy"]],
+
+    [
+      "candidate",
+      "unstructured-lsi-embedding-cohesion",
+      ["quote", "Embed floating-point Latent Semantic Indexing (LSI) / SVD embeddings inside @lionlang/core to score conceptual cohesion from unstructured comments and identifier bags"]
+    ],
+    ["weighed_in", "unstructured-lsi-embedding-cohesion", "cohesion-measurement"],
+    ["uses", "unstructured-lsi-embedding-cohesion", ["quote", "core-embedded floating-point SVD and Latent Semantic Indexing conceptual cohesion"]],
+    ["offers", "unstructured-lsi-embedding-cohesion", ["quote", "unstructured LSI SVD conceptual cohesion scoring embedded in @lionlang/core"]],
+    ["alternative_in_lion", "unstructured-lsi-embedding-cohesion", ["quote", "deterministic symbolic conceptual cohesion over structured message-rules.json topics, stdlib namespaces, and docs-model in @lionlang/metrics"]],
+
+    [
+      "candidate",
+      "naive-oop-lcom4-gate",
+      ["quote", "Gate Lion pure-kernel specs on naive OOP LCOM4 (internal-call and mutable-field edges only) without co-consumption or co-verification edges"]
+    ],
+    ["weighed_in", "naive-oop-lcom4-gate", "cohesion-measurement"],
+    ["uses", "naive-oop-lcom4-gate", ["quote", "naive OOP LCOM4 gate restricted to internal calls and mutable instance fields"]],
+    ["offers", "naive-oop-lcom4-gate", ["quote", "raw OOP LCOM4 gate across pure functional Lion specs"]],
+    ["alternative_in_lion", "naive-oop-lcom4-gate", ["quote", "functional-LCOM4 with co-consumption and co-verification edges via graph/components"]],
+
+    ["obligation", "cc-ob-six-cell-gaps", ["quote", "Empirically quantify Lion's current literal and conceptual redundancy, consistency, and cohesion blind spots across all 10 packages and 252 specs"]],
+    ["obligation", "cc-ob-functional-vs-oop-lcom4", ["quote", "Prove why naive OOP LCOM4 misfires on pure functional Lion kernels and verify functional-LCOM4 via graph/components restores graph-kernel to cohesion 1"]],
+    ["obligation", "cc-ob-kernel-soundness", ["quote", "Formally prove boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health improvement for all quality kernel formulas with proof/valid?=true"]],
+    ["obligation", "cc-ob-adoption-safety", ["quote", "Verify zero unexamined adoptions and automatic deferral of complex LSI embeddings and composability-breaking naive OOP LCOM4 gates"]],
+
+    ["assumption", "cc-a-core-import-acyclic", ["quote", "packages/core/src has zero inter-file runtime import cycles"]],
+    ["assumption", "cc-a-specs-zero-clones", ["quote", "specs/**/*.lion.json functions have zero cross-spec alpha-normalized AST clone groups"]],
+    ["assumption", "cc-a-stdlib-predicate-uniform", ["quote", "All @lionlang/core stdlib boolean predicates consistently use the ? suffix"]],
+    ["assumption", "cc-a-kernel-theorems-provable", ["quote", "Lion's exact solver proves universal boundedness, strict monotonicity, clone-addition sensitivity, and Pareto health theorems with proof/valid?=true"]],
+    ["expects", "cc-a-core-import-acyclic", ["quote", {"counted": "cc core runtime import cyclic SCCs"}], 0],
+    ["expects", "cc-a-specs-zero-clones", ["quote", {"counted": "cc cross-spec AST clone groups"}], 0],
+    ["expects", "cc-a-stdlib-predicate-uniform", ["quote", {"counted": "cc stdlib predicate naming inconsistencies"}], 0],
+    ["expects", "cc-a-kernel-theorems-provable", ["quote", {"counted": "cc universal kernel theorems proved and valid"}], 8],
+
+    ["lead", "cc-lead-cohesion-theory", ["quote", "Corroborate structural cohesion axioms (Briand 1998, Hitz & Montazeri 1995) and network modularity Q (Newman & Girvan 2004)"], 3],
+    ["pursues", "cc-lead-cohesion-theory", ["quote", {"covers": "functional-LCOM4 module cohesion, circular import SCC detection, and Newman-Girvan package modularity Q across all 10 packages and specs"}]],
+    ["lead", "cc-lead-conceptual-and-clones", ["quote", "Corroborate conceptual cohesion (Marcus 2008, Parnas 1972) and Type-1/Type-2 AST clone detection (Roy & Cordy 2007)"], 3],
+    ["pursues", "cc-lead-conceptual-and-clones", ["quote", {"covers": "deterministic alpha-normalized Type-1 and Type-2 AST clone detection across Lion specs and TypeScript sources"}]]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "cc-ob-six-cell-gaps", "proved", "?detail"],
+    ["stated", {"counted": "cc cross-spec AST clone groups"}, "?sc"],
+    ["stated", {"counted": "cc handwritten TS AST clone groups"}, "?hc"],
+    ["stated", {"counted": "cc core runtime import cyclic SCCs"}, "?cyc"],
+    ["stated", {"counted": "cc stdlib predicate naming inconsistencies"}, "?std"],
+    ["number/greaterThan", "?sc", 0],
+    ["number/greaterThan", "?hc", 0],
+    ["number/greaterThan", "?cyc", 0],
+    ["number/greaterThan", "?std", 0],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Empirical audit across 10 packages and 252 specs uncovered ",
+        ["number/toString", "?sc"],
+        " cross-spec clone groups, ",
+        ["number/toString", "?hc"],
+        " handwritten TS clone groups, ",
+        ["number/toString", "?cyc"],
+        " core runtime import cycle SCC, and ",
+        ["number/toString", "?std"],
+        " stdlib naming inconsistencies"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "cc-ob-functional-vs-oop-lcom4", "proved", "?detail"],
+    ["stated", {"counted": "cc naive OOP LCOM4 disconnected core specs"}, "?naive"],
+    ["stated", {"counted": "cc graph-kernel functional LCOM4 components"}, 1],
+    ["number/greaterThan", "?naive", 0],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Naive OOP LCOM4 flags ",
+        ["number/toString", "?naive"],
+        " core specs as disconnected (scoring graph-kernel at 0), whereas functional-LCOM4 via graph/components collapses graph-kernel to 1 connected component (cohesion = 1)"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "cc-ob-kernel-soundness", "proved", "?detail"],
+    ["stated", {"counted": "cc universal kernel theorems proved and valid"}, 8],
+    [
+      "=",
+      "?detail",
+      "All 8 universal quality-kernel theorems (3 boundedness, 3 monotonicity, clone-addition sensitivity, and 12-variable Pareto health) proved by Lion and verified with proof/valid?=true"
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "cc-ob-adoption-safety", "proved", "?detail"],
+    ["verdict", "unstructured-lsi-embedding-cohesion", "defer (high complexity)"],
+    ["verdict", "naive-oop-lcom4-gate", "defer (breaks composability)"],
+    ["not", ["and", ["weighed_in", "?c", "cohesion-measurement"], ["unexamined_adoption", "?c"]]],
+    [
+      "=",
+      "?detail",
+      "Zero unexamined adoptions across all 5 Stage-1 candidates; unstructured-lsi-embedding-cohesion deferred for high complexity and naive-oop-lcom4-gate deferred for breaking composability"
+    ]
+  ],
+  [
+    "invariant",
+    ["and", ["weighed_in", "?c", "cohesion-measurement"], ["unexamined_adoption", "?c"]],
+    {"assert": "none"}
+  ],
+  "cc-framed"
+]

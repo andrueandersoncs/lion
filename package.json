@@ -15,6 +15,7 @@
     "merge-main": "bun run --cwd packages/metrics merge-main",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
+    "quality": "bun run --cwd packages/metrics quality",
     "bench": "bun run --cwd packages/metrics bench",
     "scale": "bun run --cwd packages/metrics scale",
     "scaling": "bun run --cwd packages/metrics scaling",

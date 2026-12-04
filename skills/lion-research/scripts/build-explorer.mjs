@@ -18,11 +18,11 @@
 // It also writes page-check.json beside the page: every query the plan asks,
 // as one Lion record, so they can all be run at once with the lion command.
 // Runs under node or bun.
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { claimsOf, whereIn } from "./check-quotes.mjs";
-import { lion, lionCommand } from "./lion.mjs";
+import { isMain, lion, lionCommand } from "./lion.mjs";
 
 const USAGE =
   "Usage: node build-explorer.mjs <model.json> --page page.json [--out explorer.html]";
@@ -396,19 +396,6 @@ const main = (args) => {
   }
 };
 
-// True when this file is the program that was started, by whatever path:
-// the skill is often installed as a link.
-const started = () => {
-  try {
-    return (
-      realpathSync(process.argv[1] ?? "") ===
-      realpathSync(fileURLToPath(import.meta.url))
-    );
-  } catch {
-    return false;
-  }
-};
-
-if (started()) {
+if (isMain(import.meta.url)) {
   main(process.argv.slice(2));
 }

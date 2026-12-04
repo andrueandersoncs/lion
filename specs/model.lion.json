@@ -166,6 +166,7 @@
     {
       "from": "@/logic/terms",
       "names": [
+        "answerKey as termAnswerKey",
         "Atom",
         "callsOf",
         "compareValues",
@@ -184,11 +185,11 @@
         "memoWeak",
         "mergeLabel",
         "patternParts",
+        "projectKey",
         "replaceVariables",
         "rewriteUnknowns",
         "sameValue",
         "show",
-        "answerKey as termAnswerKey",
         "termVariables",
         "Unknown",
         "valueChildren",
@@ -203,9 +204,6 @@
     },
     {
       "from": "@/logic/weights",
-      "names": [
-        "deriveRows"
-      ],
       "typeNames": [
         "Support"
       ]
@@ -254,7 +252,8 @@
     "NetCounts": "Map<string, Map<string, [Tuple, number]>>",
     "Feed": "(sink: Sink) => LogicEffect<void>",
     "Step": "(\n  rule: CompiledRule,\n  feed: Feed,\n  into: Map<string, TupleSet>\n) => LogicEffect<void>",
-    "private:Body": "readonly Literal[]"
+    "private:Body": "readonly Literal[]",
+    "RowDeriverFn": "(model: Model, stratum: Stratum, optimistic?: boolean) => LogicEffect<void>"
   },
   "constants": [
     {
@@ -1175,6 +1174,13 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": 10000
+    },
+    {
+      "name": "registeredRowDeriver",
+      "export": false,
+      "mutable": true,
+      "runtimeOnly": true,
+      "type": "RowDeriverFn | undefined"
     }
   ],
   "classes": [
@@ -2098,7 +2104,7 @@
                   "getOrSet",
                   "buckets",
                   [
-                    "bucketKey",
+                    "projectKey",
                     "positions",
                     "tuple"
                   ],
@@ -2222,7 +2228,7 @@
                 "define",
                 "key",
                 [
-                  "bucketKey",
+                  "projectKey",
                   "positions",
                   "tuple"
                 ]
@@ -2694,7 +2700,7 @@
                   "getOrSet",
                   "buckets",
                   [
-                    "bucketKey",
+                    "projectKey",
                     "positions",
                     "tuple"
                   ],
@@ -3188,18 +3194,81 @@
                   "if",
                   [
                     "and",
-                    ["not", "eager"],
-                    ["not", ["=", ["ts/opt-mcall", [".", "this", "rangeProbes"], "has", [".", "bounds", "position"]], true]]
+                    [
+                      "not",
+                      "eager"
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          "ts/opt-mcall",
+                          [
+                            ".",
+                            "this",
+                            "rangeProbes"
+                          ],
+                          "has",
+                          [
+                            ".",
+                            "bounds",
+                            "position"
+                          ]
+                        ],
+                        true
+                      ]
+                    ]
                   ],
                   [
                     "block",
                     [
                       "if",
-                      ["=", [".", "this", "rangeProbes"], ["undefined"]],
-                      ["set-prop!", "this", "rangeProbes", ["new", "Set<number>"]]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "this",
+                          "rangeProbes"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ],
+                      [
+                        "set-prop!",
+                        "this",
+                        "rangeProbes",
+                        [
+                          "new",
+                          "Set<number>"
+                        ]
+                      ]
                     ],
-                    [".call", ["as", [".", "this", "rangeProbes"], "Set<number>"], "add", [".", "bounds", "position"]],
-                    ["return", ["undefined"]]
+                    [
+                      ".call",
+                      [
+                        "as",
+                        [
+                          ".",
+                          "this",
+                          "rangeProbes"
+                        ],
+                        "Set<number>"
+                      ],
+                      "add",
+                      [
+                        ".",
+                        "bounds",
+                        "position"
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "undefined"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -3439,7 +3508,7 @@
                             "buckets"
                           ],
                           [
-                            "bucketKey",
+                            "projectKey",
                             "positions",
                             "tuple"
                           ],
@@ -4128,38 +4197,55 @@
   ],
   "functions": [
     {
-      "name": "bucketKey",
+      "name": "registerRowDeriver",
+      "doc": "Registers the stratum row derivation engine from logic/weights (eliminates circular runtime import between logic/model and logic/weights).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fn",
+          "RowDeriverFn"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "set!",
+          "registeredRowDeriver",
+          "fn"
+        ]
+      ]
+    },
+    {
+      "name": "deriveRows",
       "export": false,
       "runtimeOnly": true,
       "params": [
         [
-          "positions",
-          "readonly number[]"
+          "model",
+          "Model"
         ],
         [
-          "tuple",
-          "Tuple"
+          "stratum",
+          "Stratum"
+        ],
+        [
+          "optimistic?",
+          "boolean"
         ]
       ],
-      "returns": "",
+      "returns": "LogicEffect<void>",
       "body": [
-        "valueKey",
+        "ts/call",
         [
-          ".call",
-          "positions",
-          "map",
-          [
-            "lambda",
-            [
-              "position"
-            ],
-            [
-              "index",
-              "tuple",
-              "position"
-            ]
-          ]
-        ]
+          "as",
+          "registeredRowDeriver",
+          "RowDeriverFn"
+        ],
+        "model",
+        "stratum",
+        "optimistic"
       ]
     },
     {
@@ -16689,13 +16775,34 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["atom", "Atom"],
-        ["positionsLength", "number"],
-        ["tuples", "Rows"],
-        ["vars", "Vars"],
-        ["body", "readonly Literal[] | undefined"],
-        ["at", "number | undefined"],
-        ["eager", "boolean"]
+        [
+          "atom",
+          "Atom"
+        ],
+        [
+          "positionsLength",
+          "number"
+        ],
+        [
+          "tuples",
+          "Rows"
+        ],
+        [
+          "vars",
+          "Vars"
+        ],
+        [
+          "body",
+          "readonly Literal[] | undefined"
+        ],
+        [
+          "at",
+          "number | undefined"
+        ],
+        [
+          "eager",
+          "boolean"
+        ]
       ],
       "returns": "readonly Tuple[] | undefined",
       "body": [
@@ -16704,16 +16811,91 @@
           "if",
           [
             "or",
-            ["not", [".", "atom", "plain"]],
-            ["not", ["=", "positionsLength", 0]],
-            ["not", ["instanceof", "tuples", "TupleSet"]],
-            ["=", "body", ["undefined"]],
-            ["=", "at", ["undefined"]]
+            [
+              "not",
+              [
+                ".",
+                "atom",
+                "plain"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "positionsLength",
+                0
+              ]
+            ],
+            [
+              "not",
+              [
+                "instanceof",
+                "tuples",
+                "TupleSet"
+              ]
+            ],
+            [
+              "=",
+              "body",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              "at",
+              [
+                "undefined"
+              ]
+            ]
           ],
-          ["return", ["undefined"]]
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
         ],
-        ["define", "bounds", ["extractRangeBounds", "atom", "body", "at", "vars"]],
-        ["return", ["cond", [["=", "bounds", ["undefined"]], ["undefined"]], ["else", [".call", "tuples", "lookupRange", "bounds", "eager"]]]]
+        [
+          "define",
+          "bounds",
+          [
+            "extractRangeBounds",
+            "atom",
+            "body",
+            "at",
+            "vars"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "bounds",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                "tuples",
+                "lookupRange",
+                "bounds",
+                "eager"
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -16872,19 +17054,46 @@
             [
               "cond",
               [
-                ["=", "through", ["undefined"]],
+                [
+                  "=",
+                  "through",
+                  [
+                    "undefined"
+                  ]
+                ],
                 [
                   "rangeCandidates",
                   "atom",
-                  [".", [".", "found", "positions"], "length"],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "found",
+                      "positions"
+                    ],
+                    "length"
+                  ],
                   "tuples",
                   "vars",
                   "body",
                   "at",
-                  ["number/greaterThan", [".", "answers", "length"], 1]
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "answers",
+                      "length"
+                    ],
+                    1
+                  ]
                 ]
               ],
-              ["else", ["undefined"]]
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
             ]
           ],
           [

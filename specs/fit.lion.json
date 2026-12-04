@@ -15,6 +15,9 @@
       "from": "@/errors/evaluation",
       "names": [
         "atLeast",
+        "expects",
+        "expectsSuffix",
+        "expectsText",
         "logicError",
         "takes",
         "UnboundNameError",
@@ -66,16 +69,11 @@
     {
       "from": "@/logic/terms",
       "names": [
-        "DeferredCall",
-        "LogicForm",
-        "LogicValue",
-        "LogicVariable",
-        "ScalarsetAtom",
-        "Unknown",
         "answerKey",
         "buildOf",
         "builtBy",
         "compareValues",
+        "DeferredCall",
         "expression",
         "isArgumentsOnly",
         "isForm",
@@ -83,7 +81,10 @@
         "isPlainObject",
         "isQuestion",
         "lambdaInfo",
+        "LogicForm",
         "logicFunction",
+        "LogicValue",
+        "LogicVariable",
         "memoWeak",
         "nameFunctions",
         "nameOf",
@@ -94,9 +95,12 @@
         "relationOf",
         "render",
         "sameValue",
+        "ScalarsetAtom",
+        "scalarsetSpec",
         "schemaBuilder",
         "schemaOf",
         "show",
+        "Unknown",
         "valueChildren"
       ],
       "typeNames": [
@@ -1186,7 +1190,7 @@
                   "define",
                   "spec",
                   [
-                    "parseScalarsetArgs",
+                    "scalarsetSpec",
                     "parts"
                   ]
                 ],
@@ -6552,88 +6556,6 @@
       ]
     },
     {
-      "name": "parseScalarsetArgs",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "parts",
-          "readonly unknown[]"
-        ]
-      ],
-      "returns": "{ readonly domain: string; readonly size: number }",
-      "body": [
-        "cond",
-        [
-          [
-            "=",
-            [
-              ".",
-              "parts",
-              "length"
-            ],
-            1
-          ],
-          [
-            "object/spread",
-            [
-              "kv",
-              "domain",
-              [
-                "quote",
-                "scalar"
-              ]
-            ],
-            [
-              "kv",
-              "size",
-              [
-                "as",
-                [
-                  "index",
-                  "parts",
-                  0
-                ],
-                "number"
-              ]
-            ]
-          ]
-        ],
-        [
-          "else",
-          [
-            "object/spread",
-            [
-              "kv",
-              "domain",
-              [
-                "as",
-                [
-                  "index",
-                  "parts",
-                  0
-                ],
-                "string"
-              ]
-            ],
-            [
-              "kv",
-              "size",
-              [
-                "as",
-                [
-                  "index",
-                  "parts",
-                  1
-                ],
-                "number"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "refuseScalarset",
       "export": false,
       "runtimeOnly": true,
@@ -6732,15 +6654,9 @@
           [
             "return",
             [
-              "template",
-              [
-                "quote",
-                "expects a non-empty domain name string, but found "
-              ],
-              [
-                "show",
-                "domain"
-              ]
+              "expectsSuffix",
+              "a non-empty domain name string",
+              "domain"
             ]
           ]
         ],
@@ -6785,15 +6701,9 @@
           [
             "return",
             [
-              "template",
-              [
-                "quote",
-                "expects a whole number size between 0 and 100000, but found "
-              ],
-              [
-                "show",
-                "size"
-              ]
+              "expectsSuffix",
+              "a whole number size between 0 and 100000",
+              "size"
             ]
           ]
         ],
@@ -7083,18 +6993,12 @@
         [
           "else",
           [
-            "template",
+            "expectsSuffix",
+            "a list of parameter schemas as its first argument",
             [
-              "quote",
-              "expects a list of parameter schemas as its first argument, but found "
-            ],
-            [
-              "show",
-              [
-                "index",
-                "parts",
-                0
-              ]
+              "index",
+              "parts",
+              0
             ]
           ]
         ]
@@ -7150,15 +7054,9 @@
           [
             "return",
             [
-              "template",
-              [
-                "quote",
-                "expects a non-empty field name string as its first argument, but found "
-              ],
-              [
-                "show",
-                "field"
-              ]
+              "expectsSuffix",
+              "a non-empty field name string as its first argument",
+              "field"
             ]
           ]
         ],
@@ -7182,18 +7080,12 @@
           [
             "return",
             [
-              "template",
+              "expectsSuffix",
+              "a function computing the dependent rest schema as its third argument",
               [
-                "quote",
-                "expects a function computing the dependent rest schema as its third argument, but found "
-              ],
-              [
-                "show",
-                [
-                  "index",
-                  "parts",
-                  2
-                ]
+                "index",
+                "parts",
+                2
               ]
             ]
           ]
@@ -8330,15 +8222,9 @@
           [
             "return",
             [
-              "template",
-              [
-                "quote",
-                "expects a non-empty type name string as its first argument, but found "
-              ],
-              [
-                "show",
-                "name"
-              ]
+              "expectsSuffix",
+              "a non-empty type name string as its first argument",
+              "name"
             ]
           ]
         ],
@@ -8374,15 +8260,9 @@
           [
             "return",
             [
-              "template",
-              [
-                "quote",
-                "expects a non-empty record of constructors as its second argument, but found "
-              ],
-              [
-                "show",
-                "ctors"
-              ]
+              "expectsSuffix",
+              "a non-empty record of constructors as its second argument",
+              "ctors"
             ]
           ]
         ],
@@ -9053,19 +8933,10 @@
           [
             "return",
             [
-              "template",
-              [
-                "quote",
-                "schema/elim expects a record of constructor handlers, but found "
-              ],
-              [
-                "show",
-                "handlers"
-              ],
-              [
-                "quote",
-                "."
-              ]
+              "expectsText",
+              "schema/elim",
+              "a record of constructor handlers",
+              "handlers"
             ]
           ]
         ],
@@ -9443,22 +9314,10 @@
           [
             "return",
             [
-              "logicError",
-              [
-                "template",
-                [
-                  "quote",
-                  "schema/elim expects a schema/inductive schema as its first argument, but found "
-                ],
-                [
-                  "show",
-                  "inductiveSchema"
-                ],
-                [
-                  "quote",
-                  "."
-                ]
-              ]
+              "expects",
+              "schema/elim",
+              "a schema/inductive schema as its first argument",
+              "inductiveSchema"
             ]
           ]
         ],

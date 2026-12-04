@@ -8,14 +8,11 @@
 import { Effect } from "effect";
 import { logicError, takes } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
-import { show } from "@/logic/terms";
+import { isPlainObject, show } from "@/logic/terms";
 import { mockAllowed, virtualClockAdvance } from "@/modules/lib/mock-kernel";
 
-const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
-  (value !== null) && ((typeof value) === "object") && !(Array.isArray(value));
-
 const specProp = (rec: unknown, key: string): unknown =>
-  isPlainRecord(rec) ? rec[key] : undefined;
+  isPlainObject(rec) ? rec[key] : undefined;
 
 const drainTimers = (timers: Array<{ readonly at: number; readonly label: string; readonly value: unknown }>, nowMs: number): Array<{ readonly at: number; readonly label: string; readonly value: unknown }> => {
   const fired = [] as Array<{ readonly at: number; readonly label: string; readonly value: unknown }>;
@@ -40,14 +37,14 @@ export const runHole = (name: unknown, expected?: unknown, meta?: unknown) => {
 
 /** Synthesizes a test-only in-memory mock from an abstract model and method contracts (`requires`, `update`, `returns`, `ensures`). Refuses instantiation outside `testMode: true`. */
 export const createContractMock = (spec: unknown) => {
-  if (!(isPlainRecord(spec))) {
+  if (!(isPlainObject(spec))) {
     return logicError("func/mock expects a specification record with testMode, model, and methods.");
   }
   if (!(mockAllowed((spec.testMode === true)))) {
     return logicError("func/mock may only be instantiated in test mode (set testMode: true).");
   }
   let state = ("model" in spec ? spec.model : {  }) as unknown;
-  const methods = isPlainRecord(spec.methods) ? spec.methods : ({  } as Record<string, unknown>);
+  const methods = isPlainObject(spec.methods) ? spec.methods : ({  } as Record<string, unknown>);
   const out = {  } as Record<string, unknown>;
   out["_state"] = takes(0, (() => Effect.sync((() => state))));
   for (const entry of Object.entries(methods)) {

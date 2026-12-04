@@ -2,7 +2,7 @@
  * The source files to measure: the ones in the working tree, or the ones a
  * git commit holds, so a change can be measured against where it started.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -50,6 +50,12 @@ const git = (...args: string[]): string =>
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
+
+/** Runs a git subcommand in `REPOSITORY` and returns its non-empty stdout lines. */
+export const gitLines = (...words: string[]): string[] =>
+  spawnSync("git", words, { cwd: REPOSITORY, encoding: "utf8" })
+    .stdout.split("\n")
+    .filter((line) => line !== "");
 
 /** The commit a ref names, or undefined when git knows no such ref. */
 export const commitOf = (ref: string): string | undefined => {

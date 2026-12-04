@@ -15,7 +15,12 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { withCheckout } from "./src/checkout.ts";
 import { evaluate, load, newDatabase } from "./src/lion.ts";
-import { assertKnownFlags, readArguments, table } from "./src/report.ts";
+import {
+  assertKnownFlags,
+  readArguments,
+  selectByNameWords,
+  table,
+} from "./src/report.ts";
 import { CORE, commitOf, REPOSITORY } from "./src/sources.ts";
 import { growth, WORKLOADS, type Workload } from "./src/workloads.ts";
 
@@ -35,10 +40,7 @@ const sizes = (args.option("sizes") ?? "1000,10000,100000")
   .map(Number);
 const limit = Number(args.option("limit") ?? "60");
 
-const chosen = WORKLOADS.filter(
-  ({ name }) =>
-    args.rest.length === 0 || args.rest.some((word) => name.includes(word))
-);
+const chosen = selectByNameWords(WORKLOADS, args.rest);
 
 /** What one run measured. */
 interface Measured {

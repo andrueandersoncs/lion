@@ -49,9 +49,9 @@ export interface GraphLayoutResult {
 
 export type RichLowerer = (node: UiNode, ctx: LowerRichContext) => DomVNode;
 
-const TONES = new Set(["ok", "warn", "error", "muted", "accent"]);
+export const TONES = new Set(["ok", "warn", "error", "muted", "accent"]);
 
-const str = (value: unknown, fallback = ""): string => {
+export const str = (value: unknown, fallback = ""): string => {
   if ((typeof value) === "string") {
     return value;
   }
@@ -61,15 +61,15 @@ const str = (value: unknown, fallback = ""): string => {
   return fallback;
 };
 
-const num = (value: unknown, fallback: number): number =>
+export const num = (value: unknown, fallback: number): number =>
   ((typeof value) === "number") && Number.isFinite(value) ? value : fallback;
 
-const toneClass = (tone: unknown): string => {
+export const toneClass = (tone: unknown): string => {
   const value = str(tone);
   return TONES.has(value) ? `is-${value}` : "";
 };
 
-const keyOf = (node: UiNode): string => {
+export const keyOf = (node: UiNode): string => {
   const key = (node.props.key ?? node.props.id) ?? node.props.label;
   return ((typeof key) === "string") || ((typeof key) === "number") ? String(key) : "";
 };

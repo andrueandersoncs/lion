@@ -78,6 +78,12 @@
       "names": [
         "GITHUB_REPO_URL"
       ]
+    },
+    {
+      "from": "@lionlang/ui/vdom",
+      "names": [
+        "escapeHtmlAttr"
+      ]
     }
   ],
   "types": {
@@ -15317,67 +15323,6 @@
       ]
     },
     {
-      "name": "escapeHtml",
-      "export": false,
-      "params": [
-        [
-          "text",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        [
-          ".call",
-          [
-            ".call",
-            [
-              ".call",
-              "text",
-              "replaceAll",
-              [
-                "quote",
-                "&"
-              ],
-              [
-                "quote",
-                "&amp;"
-              ]
-            ],
-            "replaceAll",
-            [
-              "quote",
-              "<"
-            ],
-            [
-              "quote",
-              "&lt;"
-            ]
-          ],
-          "replaceAll",
-          [
-            "quote",
-            ">"
-          ],
-          [
-            "quote",
-            "&gt;"
-          ]
-        ],
-        "replaceAll",
-        [
-          "quote",
-          "\""
-        ],
-        [
-          "quote",
-          "&quot;"
-        ]
-      ]
-    },
-    {
       "name": "buildResearchPageHtml",
       "export": true,
       "params": [
@@ -15480,7 +15425,7 @@
                       ],
                       [
                         "ts/call",
-                        "escapeHtml",
+                        "escapeHtmlAttr",
                         [
                           "??",
                           [

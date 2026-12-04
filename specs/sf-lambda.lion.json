@@ -41,7 +41,9 @@
       "from": "@/evaluation/compiled",
       "names": [
         "andThen",
+        "compile",
         "DEEPEST",
+        "dispatchApplyIn as applyIn",
         "Pending",
         "runAll",
         "toEffect"
@@ -66,12 +68,6 @@
       ]
     },
     {
-      "from": "@/evaluation/evaluate",
-      "names": [
-        "compile"
-      ]
-    },
-    {
       "from": "@/evaluation/hoisting",
       "names": [
         "bodyNames"
@@ -84,12 +80,6 @@
       ]
     },
     {
-      "from": "@/evaluation/special-forms/function",
-      "names": [
-        "applyIn"
-      ]
-    },
-    {
       "from": "@/logic/terms",
       "names": [
         "addMapSet",
@@ -98,11 +88,12 @@
         "getOrSet",
         "isLogicVariableName",
         "isNamespacedName",
+        "isObjectOrFn",
         "isPlainObject",
-        "LogicValue",
-        "LogicVariable",
         "lambdaInfo",
         "listMaker",
+        "LogicValue",
+        "LogicVariable",
         "nameFunctions",
         "nameOf",
         "readsOnlyArguments",
@@ -2272,8 +2263,33 @@
                 "shouldElideSite",
                 [
                   "and",
-                  ["not", ["=", [".", "lambda", "provenSites"], ["undefined"]]],
-                  [".call", [".", "lambda", "provenSites"], "has", ["quote", "return"]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "lambda",
+                        "provenSites"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "lambda",
+                      "provenSites"
+                    ],
+                    "has",
+                    [
+                      "quote",
+                      "return"
+                    ]
+                  ]
                 ],
                 true
               ]
@@ -3576,50 +3592,6 @@
       ]
     },
     {
-      "name": "isCompoundValue",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "value",
-          "unknown"
-        ]
-      ],
-      "returns": "boolean",
-      "body": [
-        "or",
-        [
-          "=",
-          [
-            "typeof",
-            "value"
-          ],
-          "function"
-        ],
-        [
-          "and",
-          [
-            "=",
-            [
-              "typeof",
-              "value"
-            ],
-            "object"
-          ],
-          [
-            "not",
-            [
-              "=",
-              "value",
-              [
-                "null"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "closeHolder",
       "export": false,
       "runtimeOnly": true,
@@ -4012,7 +3984,7 @@
             [
               "not",
               [
-                "isCompoundValue",
+                "isObjectOrFn",
                 "value"
               ]
             ],
@@ -4103,7 +4075,7 @@
             [
               "not",
               [
-                "isCompoundValue",
+                "isObjectOrFn",
                 "value"
               ]
             ],
@@ -7297,34 +7269,105 @@
       "export": true,
       "doc": "Records an AST-site-keyed proven contract site on a Lion lambda so that specific proven runtime check site is elided.",
       "params": [
-        ["value", "unknown"],
-        ["site", "string"]
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "site",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", ["typeof", "value"], "function"]],
-          ["return", false]
+          [
+            "not",
+            [
+              "=",
+              [
+                "typeof",
+                "value"
+              ],
+              "function"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
         ],
         [
           "define",
           "lambda",
-          [".call", "LAMBDAS", "get", ["as", "value", "object"]]
+          [
+            ".call",
+            "LAMBDAS",
+            "get",
+            [
+              "as",
+              "value",
+              "object"
+            ]
+          ]
         ],
         [
           "if",
-          ["=", "lambda", ["undefined"]],
-          ["return", false]
+          [
+            "=",
+            "lambda",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
         ],
         [
           "if",
-          ["=", [".", "lambda", "provenSites"], ["undefined"]],
-          ["assign", [".", "lambda", "provenSites"], "=", ["new", "Set"]]
+          [
+            "=",
+            [
+              ".",
+              "lambda",
+              "provenSites"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "assign",
+            [
+              ".",
+              "lambda",
+              "provenSites"
+            ],
+            "=",
+            [
+              "new",
+              "Set"
+            ]
+          ]
         ],
-        [".call", [".", "lambda", "provenSites"], "add", "site"],
-        ["return", true]
+        [
+          ".call",
+          [
+            ".",
+            "lambda",
+            "provenSites"
+          ],
+          "add",
+          "site"
+        ],
+        [
+          "return",
+          true
+        ]
       ]
     }
   ],

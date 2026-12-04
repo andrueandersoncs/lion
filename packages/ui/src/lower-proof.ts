@@ -5,23 +5,11 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { UiNode } from "./types.ts";
+import { isRecord, type UiNode } from "./types.ts";
 import { type DomVChild, type DomVNode, h } from "./vdom.ts";
+import { str } from "./render-rich.ts";
 
 const LEADING_QMARK = /^\?/;
-
-const str = (value: unknown, fallback = ""): string => {
-  if ((typeof value) === "string") {
-    return value;
-  }
-  if (((typeof value) === "number") || ((typeof value) === "boolean")) {
-    return String(value);
-  }
-  return fallback;
-};
-
-const isObjRecord = (value: unknown): value is Record<string, unknown> =>
-  (((typeof value) === "object") && (value !== null)) && !(Array.isArray(value));
 
 const formatAtom = (value: unknown): string => {
   if (Array.isArray(value)) {
@@ -116,7 +104,7 @@ const proofBadge = (props: Readonly<Record<string, unknown>>, data: Record<strin
 };
 
 const summarizeProofKind = (data: Record<string, unknown> | null): string | undefined => {
-  const inner = isObjRecord(data?.proof) ? data.proof : data;
+  const inner = isRecord(data?.proof) ? data.proof : data;
   if (!((inner && ((typeof inner.kind) === "string")))) {
     return undefined;
   }
@@ -153,9 +141,9 @@ const inferLemmaKind = (cert: Record<string, unknown>): string => {
 
 const describeForallLemma = (cert: Record<string, unknown>): string => {
   let sub: Record<string, unknown> | null = null;
-  if (isObjRecord(cert.substitution)) {
+  if (isRecord(cert.substitution)) {
     sub = cert.substitution;
-  } else if (isObjRecord(cert.bindings)) {
+  } else if (isRecord(cert.bindings)) {
     sub = cert.bindings;
   }
   if (!(sub)) {
@@ -176,7 +164,7 @@ const describeRupLemma = (cert: Record<string, unknown>): string => {
 };
 
 const describeLemma = (raw: Record<string, unknown>): readonly [string, string] => {
-  const cert = isObjRecord(raw.certificate) ? raw.certificate : raw;
+  const cert = isRecord(raw.certificate) ? raw.certificate : raw;
   const kind = inferLemmaKind(cert);
   if (kind === "forall-inst") {
     return [kind, describeForallLemma(cert)];
@@ -207,16 +195,16 @@ const describeLemma = (raw: Record<string, unknown>): readonly [string, string] 
 };
 
 const lowerTheoryLemmas = (data: Record<string, unknown> | null): DomVNode | null => {
-  const inner = isObjRecord(data?.proof) ? data.proof : data;
+  const inner = isRecord(data?.proof) ? data.proof : data;
   const rows: (readonly [string, string])[] = [];
   if ((inner?.kind === "dpll-t") && Array.isArray(inner.lemmas)) {
     {
       for (const item of inner.lemmas) {
-        if (isObjRecord(item)) {
+        if (isRecord(item)) {
           rows.push(describeLemma(item));
         }
       }
-      if (isObjRecord(inner.rup)) {
+      if (isRecord(inner.rup)) {
         rows.push(describeLemma({ "kind": "rup", ...(inner.rup) }));
       }
     }
@@ -238,7 +226,7 @@ const lowerTheoryLemmas = (data: Record<string, unknown> | null): DomVNode | nul
 const lowerOptimizeBody = (data: Record<string, unknown>): DomVChild[] => {
   const dir = (str(data.direction, "min")).toUpperCase();
   const stats: DomVChild[] = data.status === "optimal" ? [h("span", { "className": "lion-ui-proof-stat" }, `${dir} = ${str(data.optimal)}`), h("span", { "className": "lion-ui-proof-stat is-muted" }, (data.inclusive === true ? "attained" : "strict inf/sup")), (Array.isArray(data.proof) ? h("span", { "className": "lion-ui-proof-stat is-ok" }, `${data.proof.length} duality cert${data.proof.length === 1 ? "" : "s"}`) : null)] : [h("span", { "className": "lion-ui-proof-stat" }, `${dir}: ${str(data.status)}`)];
-  return [h("div", { "className": "lion-ui-proof-bounds" }, stats), (isObjRecord(data.witness) ? lowerAssignmentStrip("Optimal Witness", data.witness, "ok") : null)];
+  return [h("div", { "className": "lion-ui-proof-bounds" }, stats), (isRecord(data.witness) ? lowerAssignmentStrip("Optimal Witness", data.witness, "ok") : null)];
 };
 
 const firstArrayField = (a: Record<string, unknown> | null, b: Record<string, unknown>, key: string): readonly unknown[] | null => {
@@ -257,7 +245,7 @@ const lowerTemporalBody = (data: Record<string, unknown>): DomVChild[] => {
   if ((typeof states) === "number") {
     stats.push(h("span", { "className": "lion-ui-proof-stat" }, `${states} reachable states`));
   }
-  const inner = isObjRecord(data.proof) ? data.proof : data;
+  const inner = isRecord(data.proof) ? data.proof : data;
   if ((typeof inner.kind) === "string") {
     stats.push(h("span", { "className": "lion-ui-proof-stat is-ok" }, inner.kind));
   }
@@ -268,7 +256,7 @@ const lowerTemporalBody = (data: Record<string, unknown>): DomVChild[] => {
     }
   }
   const out: DomVChild[] = stats.length > 0 ? [h("div", { "className": "lion-ui-proof-bounds" }, stats)] : [];
-  const ce = isObjRecord(data.counterexample) ? data.counterexample : null;
+  const ce = isRecord(data.counterexample) ? data.counterexample : null;
   const stem = firstArrayField(ce, data, "stem");
   const cycle = firstArrayField(ce, data, "cycle");
   if (stem || cycle) {
@@ -292,15 +280,15 @@ const lowerTemporalBody = (data: Record<string, unknown>): DomVChild[] => {
 };
 
 const lowerCounterexampleBody = (data: Record<string, unknown>): DomVChild[] | null => {
-  if ((data.satisfiable === true) && (isObjRecord(data.model) || isObjRecord(data.assignment))) {
+  if ((data.satisfiable === true) && (isRecord(data.model) || isRecord(data.assignment))) {
     {
-      const model = isObjRecord(data.model) ? data.model : (data.assignment as Record<string, unknown>);
+      const model = isRecord(data.model) ? data.model : (data.assignment as Record<string, unknown>);
       return [lowerAssignmentStrip("Live Counterexample Model", model, "error")];
     }
   }
   if (("counterexample" in data) && (data.counterexample !== null)) {
     {
-      if (isObjRecord(data.counterexample)) {
+      if (isRecord(data.counterexample)) {
         return [lowerAssignmentStrip("Counterexample", data.counterexample, "error")];
       }
       return [h("p", { "className": "lion-ui-proof-note is-error" }, `Counterexample: ${JSON.stringify(data.counterexample)}`)];
@@ -320,7 +308,7 @@ const lowerProofPrimary = (data: Record<string, unknown> | null): DomVChild[] =>
     return lowerOptimizeBody(data);
   }
   if (("min" in data) && ("max" in data)) {
-    return [h("div", { "className": "lion-ui-proof-bounds" }, h("span", { "className": "lion-ui-proof-stat" }, `min ${str(data.min)}`), h("span", { "className": "lion-ui-proof-stat" }, `max ${str(data.max)}`)), (isObjRecord(data.witnessMin) ? lowerAssignmentStrip("Worst-Case Witness (min)", data.witnessMin, "ok") : null)];
+    return [h("div", { "className": "lion-ui-proof-bounds" }, h("span", { "className": "lion-ui-proof-stat" }, `min ${str(data.min)}`), h("span", { "className": "lion-ui-proof-stat" }, `max ${str(data.max)}`)), (isRecord(data.witnessMin) ? lowerAssignmentStrip("Worst-Case Witness (min)", data.witnessMin, "ok") : null)];
   }
   if (("holds" in data) || ("refines" in data)) {
     return lowerTemporalBody(data);
@@ -334,7 +322,7 @@ const lowerProofPrimary = (data: Record<string, unknown> | null): DomVChild[] =>
 };
 
 export const lowerProof = (node: UiNode, className: string, badgeClass: (extra: string) => string, key: string): DomVNode => {
-  const data = isObjRecord(node.props.data) ? node.props.data : null;
+  const data = isRecord(node.props.data) ? node.props.data : null;
   const [badgeText, badgeTone] = proofBadge(node.props, data);
   return h("div", { className, "dataset": { "proofStatus": (badgeTone === "is-ok" ? "verified" : "unverified"), "uiKey": key, "uiKind": node.$ui }, key }, h("div", { "className": "lion-ui-proof-head" }, h("span", { "className": "lion-ui-proof-title" }, str(node.props.title, "Formal proof")), h("span", { "className": badgeClass(badgeTone) }, badgeText)), ...(lowerProofPrimary(data)), lowerTheoryLemmas(data), (node.props.summary ? h("p", { "className": "lion-ui-proof-note" }, str(node.props.summary)) : null));
 };
