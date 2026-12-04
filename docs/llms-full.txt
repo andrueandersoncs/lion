@@ -160,7 +160,7 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 322 (Verified on every build)
+- **Live examples**: 323 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -8761,6 +8761,32 @@ Result:
 true
 ```
 
+### `!=`
+
+```json
+["!=", term, term]
+```
+
+Tests that two values or terms are not equal — the negation of [`=`](https://lionlang.dev/docs.html#form-unify). In plain code, it returns `true` when the two sides differ by structural equality (identity for functions and non-JSON values). Inside a rule, query, `find`, `invariant`, `assuming`, or symbolic proof, it behaves identically to `["not", ["=", a, b]]`: it never binds variables and waits until both sides are bound or solved symbolically.
+
+**Example: Disequality (!=)**
+
+```json
+["begin",
+  ["relation", "service", ["name", "tier"]],
+  ["fact", ["service", "api", "gold"], ["service", "web", "gold"], ["service", "batch", "silver"]],
+  ["query", ["and", ["service", "?a", "?t1"], ["service", "?b", "?t2"], ["!=", "?t1", "?t2"], ["!=", "?a", "batch"]], {"order": "a"}]]
+```
+
+Result:
+
+```json
+[
+  {"a":"api","t1":"gold","b":"batch","t2":"silver"},
+  {"a":"web","t1":"gold","b":"batch","t2":"silver"}
+]
+```
+
 ### `in`
 
 ```json
@@ -10934,7 +10960,7 @@ Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled L
 lion mcp [--store <spec>] [--replica] [--read-only] [--max-steps <n>] [--max-facts <n>]
 ```
 
-Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`.
+Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing `lion_check`, `lion_eval`, `lion_commit`, `lion_inspect`, `lion_schema`, `lion_search` (`scope`: `ontology`, `content`, or `all`), `lion_describe`, `lion_answerable`, `lion_branch`, `lion_calm`, `lion_sync` (`extract`, `merge`, `prolly`, `pull`), and `lion_compact`. Every tool schema sets `additionalProperties: false` and rejects unknown argument keys before dispatch with `InvalidArgumentsError`, serializes responses as compact JSON, and attaches explicit `data_not_instructions` untrusted-data framing to `lion_eval`, `lion_search`, and `lion_describe` payloads.
 
 ### `lion diff `
 

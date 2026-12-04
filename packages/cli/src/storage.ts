@@ -214,7 +214,6 @@ export class SqlObjectStore implements ObjectStore {
   private readonly driver: SqlStorageDriver;
   private readonly tableName: string;
   private initialized = false;
-  private readonly modifiedAt = new Map<string, number>();
 
   constructor(driver: SqlStorageDriver, tableName = "lion_objects") {
     this.driver = driver;
@@ -226,8 +225,15 @@ export class SqlObjectStore implements ObjectStore {
       return;
     }
     await this.driver.execute(
-      `CREATE TABLE IF NOT EXISTS ${this.tableName} (path TEXT PRIMARY KEY, data BLOB NOT NULL)`
+      `CREATE TABLE IF NOT EXISTS ${this.tableName} (path TEXT PRIMARY KEY, data BLOB NOT NULL, modified_at INTEGER NOT NULL DEFAULT 0)`
     );
+    try {
+      await this.driver.execute(
+        `ALTER TABLE ${this.tableName} ADD COLUMN modified_at INTEGER NOT NULL DEFAULT 0`
+      );
+    } catch {
+      // Column already exists on fresh or migrated tables.
+    }
     this.initialized = true;
   }
 
@@ -252,10 +258,9 @@ export class SqlObjectStore implements ObjectStore {
       try: async () => {
         await this.ensureTable();
         await this.driver.execute(
-          `INSERT OR REPLACE INTO ${this.tableName} (path, data) VALUES (?, ?)`,
-          [path, new Uint8Array(data)]
+          `INSERT OR REPLACE INTO ${this.tableName} (path, data, modified_at) VALUES (?, ?, ?)`,
+          [path, new Uint8Array(data), Date.now()]
         );
-        this.modifiedAt.set(path, Date.now());
       },
     });
   }
@@ -272,8 +277,8 @@ export class SqlObjectStore implements ObjectStore {
         try: async () => {
           await self.ensureTable();
           return self.driver.execute(
-            `INSERT OR IGNORE INTO ${self.tableName} (path, data) VALUES (?, ?)`,
-            [path, new Uint8Array(data)]
+            `INSERT OR IGNORE INTO ${self.tableName} (path, data, modified_at) VALUES (?, ?, ?)`,
+            [path, new Uint8Array(data), Date.now()]
           );
         },
       });
@@ -286,7 +291,6 @@ export class SqlObjectStore implements ObjectStore {
           })
         );
       }
-      self.modifiedAt.set(path, Date.now());
     });
   }
 
@@ -318,7 +322,6 @@ export class SqlObjectStore implements ObjectStore {
           `DELETE FROM ${this.tableName} WHERE path = ?`,
           [path]
         );
-        this.modifiedAt.delete(path);
       },
     });
   }
@@ -333,16 +336,20 @@ export class SqlObjectStore implements ObjectStore {
       catch: (error) => toLogicError(`SqlObjectStore.stat("${path}")`, error),
       try: async () => {
         await this.ensureTable();
-        const rows = await this.driver.query<{ readonly sizeBytes: number }>(
-          `SELECT length(data) AS sizeBytes FROM ${this.tableName} WHERE path = ?`,
+        const rows = await this.driver.query<{
+          readonly modifiedAt: number;
+          readonly sizeBytes: number;
+        }>(
+          `SELECT length(data) AS sizeBytes, modified_at AS modifiedAt FROM ${this.tableName} WHERE path = ?`,
           [path]
         );
         const row = rows[0];
         if (row === undefined) {
           return undefined;
         }
+        const persisted = Number(row.modifiedAt ?? 0);
         return {
-          modifiedAtMs: this.modifiedAt.get(path) ?? Date.now(),
+          modifiedAtMs: persisted > 0 ? persisted : Date.now(),
           size: Number(row.sizeBytes ?? 0),
         };
       },
@@ -363,30 +370,25 @@ interface RawSqliteDb {
   readonly prepare: (sql: string) => RawSqliteStatement;
 }
 
+const SQLITE_PRAGMAS =
+  "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;";
+
 const openNativeSqlite = async (dbPath: string): Promise<RawSqliteDb> => {
   if (dbPath !== ":memory:") {
     await mkdir(dirname(resolve(dbPath)), { recursive: true });
   }
   const isBun =
     typeof (globalThis as { readonly Bun?: unknown }).Bun !== "undefined";
-  if (isBun) {
-    const modName = "bun:sqlite";
-    const mod = (await import(modName)) as {
-      readonly Database: new (path: string) => RawSqliteDb;
-    };
-    const db = new mod.Database(dbPath);
-    if (dbPath !== ":memory:") {
-      db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
-    }
-    return db;
-  }
-  const modName = "node:sqlite";
-  const mod = (await import(modName)) as {
-    readonly DatabaseSync: new (path: string) => RawSqliteDb;
+  const mod = (await import(isBun ? "bun:sqlite" : "node:sqlite")) as {
+    readonly Database?: new (path: string) => RawSqliteDb;
+    readonly DatabaseSync?: new (path: string) => RawSqliteDb;
   };
-  const db = new mod.DatabaseSync(dbPath);
+  const Ctor = (isBun ? mod.Database : mod.DatabaseSync) as new (
+    path: string
+  ) => RawSqliteDb;
+  const db = new Ctor(dbPath);
   if (dbPath !== ":memory:") {
-    db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    db.exec(SQLITE_PRAGMAS);
   }
   return db;
 };

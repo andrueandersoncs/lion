@@ -52,6 +52,7 @@ export type {
 
 const BINARY_OPS: Readonly<Record<string, string>> = {
   "=": "===",
+  "!=": "!==",
   "bit/and": "&",
   "bit/or": "|",
   "bit/shl": "<<",
@@ -1017,10 +1018,6 @@ const compileInteropCall = (
         .join(", ")})`;
     case "regex":
       return `/${String(args[0])}/${args.length >= 2 ? String(args[1]) : ""}`;
-    case "!=":
-      throw new Error(
-        'Operator "!=" is not supported in Pure Lion Core; use ["not", ["=", a, b]] instead.'
-      );
     case ".": {
       if (args.length !== 2) {
         throw new Error(

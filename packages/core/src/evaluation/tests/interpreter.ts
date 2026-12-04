@@ -608,6 +608,8 @@ const SPECIAL_FORMS: Record<SpecialFormName, (form: never) => EvaluateResult> =
       binding("=", ([left, right]) => Effect.succeed(sameValue(left, right)))(
         form
       ),
+    "!=": ([_, left, right]: Form) =>
+      SPECIAL_FORMS.not(["not", ["=", left, right]] as never),
     in: (form: Form) =>
       binding("in", ([element, list]) =>
         Array.isArray(list)

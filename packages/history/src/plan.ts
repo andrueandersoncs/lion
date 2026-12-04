@@ -283,12 +283,16 @@ export const extractAssertions = (notes: Notes): readonly PlanAssertion[] => {
 /** Checks that every claim without an explicit external source quotes the note's prose. */
 export const checkNoteQuotes = (notes: Notes): readonly string[] => {
   const text = notesText(notes);
-  if (text.length === 0) {
-    return [];
-  }
   const errors: string[] = [];
   for (const claim of notes.claims) {
-    if (claim.source === undefined && !text.includes(claim.quote)) {
+    if (claim.source !== undefined) {
+      continue;
+    }
+    if (typeof claim.quote !== "string" || claim.quote.trim().length === 0) {
+      errors.push("<missing or non-string claim.quote>");
+      continue;
+    }
+    if (text.length > 0 && !text.includes(claim.quote)) {
       errors.push(claim.quote);
     }
   }

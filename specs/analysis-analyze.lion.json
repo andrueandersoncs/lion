@@ -678,6 +678,20 @@
         ],
         [
           "kv",
+          "!=",
+          [
+            "roleByIndex",
+            [
+              "array/make",
+              "operator",
+              "left",
+              "right"
+            ],
+            "right"
+          ]
+        ],
+        [
+          "kv",
           "in",
           [
             "roleByIndex",

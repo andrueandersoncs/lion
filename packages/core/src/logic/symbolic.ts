@@ -2035,7 +2035,7 @@ const BUILTINS: Readonly<Record<string, BuiltinEntry>> = { "aggregate/argMax": s
 
 const SPECIAL_EXPRESSIONS: Readonly<
   Record<string, (rest: readonly unknown[], where: Where) => Result>
-> = { "=": equalityExpr, "and": (rest, where) => shortCircuitBool(rest, where, true), "begin": sequenceExpr, "cond": (rest, where) => conditional(rest, where), "in": membershipExpr, "lambda": makeClosure, "match": matchExpr, "not": (rest, where) => Effect.map(holdsWhere(rest[0], where), ((f) => one(truthSym(not(f))))), "or": (rest, where) => shortCircuitBool(rest, where, false), "quote": (rest) => Effect.succeed(one(fromValue(rest[0]))) };
+> = { "=": equalityExpr, "!=": (rest, where) => Effect.map(holdsWhere(["=", rest[0], rest[1]], where), ((f) => one(truthSym(not(f))))), "and": (rest, where) => shortCircuitBool(rest, where, true), "begin": sequenceExpr, "cond": (rest, where) => conditional(rest, where), "in": membershipExpr, "lambda": makeClosure, "match": matchExpr, "not": (rest, where) => Effect.map(holdsWhere(rest[0], where), ((f) => one(truthSym(not(f))))), "or": (rest, where) => shortCircuitBool(rest, where, false), "quote": (rest) => Effect.succeed(one(fromValue(rest[0]))) };
 
 const NO_OPEN: ReadonlySet<SchemaInfo> = new Set();
 

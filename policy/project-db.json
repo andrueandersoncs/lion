@@ -1,0 +1,343 @@
+[
+  "begin",
+  [
+    "relation",
+    "code/snapshot",
+    ["id", "tree_sha", "schema_version", "loaded_at_ms"],
+    {
+      "certified": true,
+      "description": "Current git-tree-SHA snapshot metadata cached in the Unified Project Database WAL",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "code/file_hash",
+    ["path", "hash"],
+    {
+      "certified": true,
+      "description": "Content SHA-256 prefix of a repository file used for cross-agent observation staleness",
+      "key": ["path"]
+    }
+  ],
+  [
+    "relation",
+    "code/spec_target",
+    ["spec_path", "target_path"],
+    {
+      "certified": true,
+      "description": "Maps a Lion spec file under specs/ to its generated TypeScript target file",
+      "key": ["target_path"]
+    }
+  ],
+  [
+    "relation",
+    "code/reaches",
+    ["test_file", "source_file"],
+    {
+      "certified": true,
+      "description": "Directed test-to-source reach edge imported from the shared reach map"
+    }
+  ],
+  [
+    "relation",
+    "hist/note",
+    ["id", "title", "area"],
+    {
+      "certified": true,
+      "description": "Every project history note under history/notes/*.json",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "hist/decision",
+    ["note_id", "decision", "area", "chose", "because"],
+    {
+      "certified": true,
+      "description": "Every recorded architectural decision claim across all history/notes/*.json",
+      "key": ["note_id", "decision"]
+    }
+  ],
+  [
+    "relation",
+    "hist/rule",
+    ["note_id", "rule", "area", "statement", "holds"],
+    {
+      "certified": true,
+      "description": "Every standing repository rule claim across all history/notes/*.json",
+      "key": ["note_id", "rule"]
+    }
+  ],
+  [
+    "relation",
+    "hist/rule_file",
+    ["rule", "path"],
+    {
+      "certified": true,
+      "description": "Links a standing history rule to a repository file probed by its behavior predictions"
+    }
+  ],
+  [
+    "relation",
+    "hist/behavior",
+    ["note_id", "behavior", "area", "expected"],
+    {
+      "certified": true,
+      "description": "Every probed behavior claim recorded in history/notes/*.json",
+      "key": ["note_id", "behavior"]
+    }
+  ],
+  [
+    "relation",
+    "hist/feature",
+    ["note_id", "feature", "kind", "present"],
+    {
+      "certified": true,
+      "description": "Every probed feature claim recorded in history/notes/*.json",
+      "key": ["note_id", "feature"]
+    }
+  ],
+  [
+    "relation",
+    "hist/release",
+    ["id", "pkg", "version"],
+    {
+      "certified": true,
+      "description": "Published package version from history/releases/*.json"
+    }
+  ],
+  [
+    "relation",
+    "res/source",
+    ["id", "title", "publisher", "kind"],
+    {
+      "certified": true,
+      "description": "Research source indexed directly from research/steps/*.json",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "res/assumption",
+    ["id", "statement"],
+    {
+      "certified": true,
+      "description": "Research assumption indexed from research/steps/*.json",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "res/lead",
+    ["id", "statement"],
+    {
+      "certified": true,
+      "description": "Research investigation lead indexed from research/steps/*.json",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "res/candidate",
+    ["id", "name", "run"],
+    {
+      "certified": true,
+      "description": "Research architecture/feature candidate indexed from research/steps/*.json",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "res/caveat",
+    ["id", "target", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Research caveat recorded against a candidate or feature",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "res/offer",
+    ["candidate", "feature"],
+    {
+      "certified": true,
+      "description": "Capability feature offered by a research candidate"
+    }
+  ],
+  [
+    "relation",
+    "res/lion_has",
+    ["feature", "has"],
+    {
+      "certified": true,
+      "description": "Whether Lion currently has a researched capability feature",
+      "key": ["feature"]
+    }
+  ],
+  [
+    "relation",
+    "pol/friction",
+    ["id", "source", "category", "status", "target", "enforcement"],
+    {
+      "certified": true,
+      "description": "Recorded agent or human friction lesson from policy/friction/*.json",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "pol/invariant_file",
+    ["topic", "path"],
+    {
+      "certified": true,
+      "description": "Standalone modular policy invariant under policy/invariants/*.json",
+      "key": ["topic"]
+    }
+  ],
+  [
+    "relation",
+    "doc/guideline",
+    ["slug", "title", "path", "when_to_read"],
+    {
+      "certified": true,
+      "description": "Developer guideline declared in docs-model/repo/guidelines.json",
+      "key": ["slug"]
+    }
+  ],
+  [
+    "relation",
+    "doc/page",
+    ["id", "section", "title", "path"],
+    {
+      "certified": true,
+      "description": "Documentation page declared under docs-model/pages/",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "imp/note",
+    ["id", "label", "tries"],
+    {
+      "certified": true,
+      "description": "Read-only summary of improvement/notes/*.json (evaluation judge remains isolated on pinned CLI)",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "work/observation",
+    ["agent_id", "path", "observed_hash", "epoch"],
+    {
+      "certified": true,
+      "description": "File content hash observed by an agent when forming a belief or plan",
+      "key": ["agent_id", "path"]
+    }
+  ],
+  [
+    "relation",
+    "work/scope_lock",
+    ["task_id", "agent_id", "path_prefix", "mode"],
+    {
+      "certified": true,
+      "description": "Declared read or write path scope lock held by an active agent task",
+      "key": ["task_id", "path_prefix"]
+    }
+  ],
+  [
+    "relation",
+    "work/stale_observation",
+    ["agent_id", "path", "observed_hash", "current_hash"],
+    {
+      "certified": true,
+      "description": "Derived cross-agent staleness warning when a file changed since an agent observed it"
+    }
+  ],
+  [
+    "rule",
+    ["work/stale_observation", "?agent", "?path", "?obs", "?cur"],
+    ["work/observation", "?agent", "?path", "?obs", "?_"],
+    ["code/file_hash", "?path", "?cur"],
+    ["not", ["=", "?obs", "?cur"]]
+  ],
+  [
+    "relation",
+    "work/preflight",
+    ["path", "kind", "ref", "detail"],
+    {
+      "certified": true,
+      "description": "Unified cross-domain preflight joining spec targets, standing rules, friction lessons, active scope locks, and reached tests for a target path"
+    }
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "spec_generated"],
+      "?spec",
+      [
+        "quote",
+        "Edit the Lion spec and run bun run extract --changed; never hand-edit generated TS"
+      ]
+    ],
+    ["code/spec_target", "?spec", "?path"]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "standing_rule"],
+      "?rule",
+      "?stmt"
+    ],
+    ["hist/rule_file", "?rule", "?path"],
+    ["hist/rule", "?_", "?rule", "?_", "?stmt", true]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "friction_trap"],
+      "?id",
+      "?enforcement"
+    ],
+    ["pol/friction", "?id", "?_", "?_", "?_", "?path", "?enforcement"]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "active_lock"],
+      "?task",
+      "?agent"
+    ],
+    ["work/scope_lock", "?task", "?agent", "?path", ["quote", "write"]]
+  ],
+  [
+    "rule",
+    [
+      "work/preflight",
+      "?path",
+      ["quote", "reached_test"],
+      "?test",
+      ["quote", "Run via bun run affected --run or vitest"]
+    ],
+    ["code/reaches", "?test", "?path"]
+  ],
+  [
+    "relation",
+    "eval/run",
+    ["id", "procedure_version", "magnitude", "pass_rate", "norm_turns", "afi", "hfi", "qba_rate", "conflict_rate"],
+    {
+      "certified": true,
+      "description": "Recorded procedure-effectiveness evaluation run from bun run proc-eval",
+      "key": ["id"]
+    }
+  ]
+]

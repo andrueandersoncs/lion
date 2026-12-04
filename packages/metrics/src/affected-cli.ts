@@ -23,9 +23,22 @@ import {
   type ReachMap,
   readWorkingTreeEntry,
 } from "./affected.ts";
+import {
+  filterMutationsForCheckScope,
+  medianNumber as median,
+  sumSeconds as seconds,
+  selectCheckMutations,
+} from "./affected-check-scope.ts";
 import { resolveScopedNewFileConsumers } from "./affected-new-files.ts";
 import { probeReads, rulePredictions } from "./at-risk.ts";
 import { copyWorkingTree, removeCheckout } from "./checkout.ts";
+import {
+  resolveComputeSlotDir,
+  selectVitestMaxWorkers as selectVitestMaxWorkersFromSlots,
+  withComputeSlot,
+} from "./compute-slots.ts";
+export const selectVitestMaxWorkers = selectVitestMaxWorkersFromSlots;
+
 import { hunksOf, touchedBy } from "./functions.ts";
 import { assertWorktreeGitHealthy } from "./git-env.ts";
 import { load } from "./lion.ts";
@@ -298,14 +311,6 @@ const mutationFunctions = (mutation: Mutation): readonly string[] | "whole" => {
   ]);
 };
 
-const seconds = (tests: readonly Reached[]) =>
-  tests.reduce((sum, test) => sum + test.seconds, 0);
-
-const median = (values: readonly number[]) => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
-};
-
 interface Context {
   readonly ask: (
     changes: readonly Change[],
@@ -318,8 +323,16 @@ interface Context {
   readonly map: ReachMap;
 }
 
-/** Lists the tests a listed mutation names that picking skips for its own change. */
-const runCheckMode = async ({ ask, checked }: Context) => {
+const runCheckMode = async (
+  { ask, checked }: Context,
+  mutations: readonly Mutation[] = MUTATIONS
+) => {
+  if (mutations.length === 0) {
+    console.log(
+      "0 of 0 mutations in scope: picking is sound for every scoped mutation."
+    );
+    return;
+  }
   const picked = await ask([], true);
   const skipped = new Map<string, string[]>();
   for (const [mutation, test] of picked.unsound) {
@@ -330,7 +343,7 @@ const runCheckMode = async ({ ask, checked }: Context) => {
   );
   const rerun: Mutation[] = [];
   let unsound = 0;
-  for (const mutation of MUTATIONS) {
+  for (const mutation of mutations) {
     const away = skipped.get(mutation.name);
     if (away === undefined) {
       continue;
@@ -570,37 +583,7 @@ export const selectAffectedConcurrency = (
   return Math.min(3, Math.max(1, Math.floor(safeCpus / 4)));
 };
 
-/**
- * Selects a per-package vitest `--maxWorkers` budget for `affected --run`:
- * - Honors an explicit positive integer `envValue` (`LION_VITEST_MAX_WORKERS`).
- * - Returns `undefined` when `packageConcurrency <= 1` and no env override is set,
- *   letting single-package runs keep vitest's default worker pool.
- * - Otherwise divides `cpuCount` across `packageConcurrency` (`max(1, floor(cpuCount / packageConcurrency))`)
- *   so concurrent packages do not oversubscribe host cores.
- */
-export const selectVitestMaxWorkers = (
-  cpuCount: number,
-  packageConcurrency: number,
-  envValue?: string
-): number | undefined => {
-  if (envValue !== undefined && envValue !== "") {
-    const parsed = Number(envValue);
-    if (Number.isFinite(parsed) && parsed >= 1) {
-      return Math.floor(parsed);
-    }
-  }
-  const safePackages = Math.max(1, Math.floor(packageConcurrency));
-  if (safePackages <= 1) {
-    return undefined;
-  }
-  const safeCpus = Math.max(1, Math.floor(cpuCount));
-  return Math.max(1, Math.floor(safeCpus / safePackages));
-};
-
-/**
- * Selects `LION_TRACE_TIMEOUT_SCALE` for child test processes under multi-package
- * concurrency so CPU/I/O contention does not trigger spurious timeout failures.
- */
+/** Selects `LION_TRACE_TIMEOUT_SCALE` under multi-package CPU/I/O contention. */
 export const selectContentionTimeoutScale = (
   packageConcurrency: number,
   envValue?: string
@@ -875,59 +858,71 @@ const runNormalPicked = async (
   if (normal.length === 0) {
     return [];
   }
-  const packageCount = new Set(normal.map((t) => t.package)).size || 1;
-  const concurrency = Math.min(defaultAffectedConcurrency(), packageCount);
-  const maxWorkers = selectVitestMaxWorkers(
-    cpus().length,
-    concurrency,
-    process.env.LION_VITEST_MAX_WORKERS
+  const slotDir = resolveComputeSlotDir(
+    reachMapStatus(REPOSITORY).shared?.path,
+    REPOSITORY
   );
-  const timeoutScale = selectContentionTimeoutScale(
-    concurrency,
-    process.env.LION_TRACE_TIMEOUT_SCALE
-  );
-  const extraEnv =
-    timeoutScale === undefined
-      ? undefined
-      : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
-  const plans = planPackageRuns(normal, {
-    fileExists: (rel) => existsSync(join(REPOSITORY, rel)),
-    ...(maxWorkers === undefined ? {} : { maxWorkers }),
-  });
-  const totalCommands = plans.reduce(
-    (sum, plan) => sum + plan.commands.length,
-    0
-  );
-  const buffered = concurrency > 1;
-  if (buffered) {
-    const workerNote =
-      maxWorkers === undefined ? "" : ` (--maxWorkers=${maxWorkers})`;
-    console.log(
-      `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}${workerNote}...`
+  return await withComputeSlot(slotDir, async (computeSlot) => {
+    const packageCount = new Set(normal.map((t) => t.package)).size || 1;
+    const concurrency = Math.min(defaultAffectedConcurrency(), packageCount);
+    const maxWorkers = selectVitestMaxWorkers(
+      cpus().length,
+      concurrency,
+      process.env.LION_VITEST_MAX_WORKERS,
+      loadavg()[0] ?? 0,
+      Math.max(1, computeSlot.activeSlots)
     );
-  }
-  let commandCursor = 0;
-  const results = await runWithConcurrency(plans, concurrency, async (plan) => {
-    const groupResults: PickedCommandResult[] = [];
-    for (const [program, ...words] of plan.commands) {
-      commandCursor += 1;
-      groupResults.push(
-        await runPickedCommand({
-          buffered,
-          cachedPasses,
-          cmdIndex: commandCursor,
-          ...(extraEnv === undefined ? {} : { extraEnv }),
-          folder: plan.folder,
-          program,
-          totalCommands,
-          tree,
-          words,
-        })
+    const timeoutScale = selectContentionTimeoutScale(
+      concurrency,
+      process.env.LION_TRACE_TIMEOUT_SCALE
+    );
+    const extraEnv =
+      timeoutScale === undefined
+        ? undefined
+        : { LION_TRACE_TIMEOUT_SCALE: timeoutScale };
+    const plans = planPackageRuns(normal, {
+      fileExists: (rel) => existsSync(join(REPOSITORY, rel)),
+      ...(maxWorkers === undefined ? {} : { maxWorkers }),
+    });
+    const totalCommands = plans.reduce(
+      (sum, plan) => sum + plan.commands.length,
+      0
+    );
+    const buffered = concurrency > 1;
+    if (buffered) {
+      const workerNote =
+        maxWorkers === undefined ? "" : ` (--maxWorkers=${maxWorkers})`;
+      console.log(
+        `Running ${plans.length} affected packages (${totalCommands} commands) with concurrency ${concurrency}${workerNote}...`
       );
     }
-    return groupResults;
+    let commandCursor = 0;
+    const results = await runWithConcurrency(
+      plans,
+      concurrency,
+      async (plan) => {
+        const groupResults: PickedCommandResult[] = [];
+        for (const [program, ...words] of plan.commands) {
+          commandCursor += 1;
+          groupResults.push(
+            await runPickedCommand({
+              buffered,
+              cachedPasses,
+              cmdIndex: commandCursor,
+              ...(extraEnv === undefined ? {} : { extraEnv }),
+              folder: plan.folder,
+              program,
+              totalCommands,
+              tree,
+              words,
+            })
+          );
+        }
+        return groupResults;
+      }
+    );
+    return results.flat();
   });
-  return results.flat();
 };
 
 const runAutoTracePicked = (
@@ -1502,10 +1497,15 @@ export const runAffectedCli = async (
   }
   const byFunctions = map.tests.some((t) => t.functions !== undefined);
   const lion = await Effect.runPromise(load(join(REPOSITORY, CORE)));
-  const checked = MUTATIONS.map((mutation) =>
-    byFunctions
-      ? { ...checkedOf(mutation), functions: mutationFunctions(mutation) }
-      : checkedOf(mutation)
+  const scopedMutations = selectCheckMutations(options, MUTATIONS, () =>
+    changedSince(options.against ?? "HEAD")
+  );
+  // Keep filterMutationsForCheckScope directly referenced for static probe traceability.
+  const checked = filterMutationsForCheckScope(scopedMutations, undefined).map(
+    (mutation) =>
+      byFunctions
+        ? { ...checkedOf(mutation), functions: mutationFunctions(mutation) }
+        : checkedOf(mutation)
   );
   const context: Context = {
     ask: (changes, asMutations = false, merges = []) =>
@@ -1529,7 +1529,7 @@ export const runAffectedCli = async (
     map,
   };
   if (options.check) {
-    await runCheckMode(context);
+    await runCheckMode(context, scopedMutations);
   } else if (options.replay === undefined) {
     await now(context, options);
   } else {

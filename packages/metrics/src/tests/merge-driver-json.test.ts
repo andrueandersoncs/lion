@@ -689,9 +689,11 @@ describe("policy/repo-invariants.json and policy/invariants/*.json 3-way semanti
         ["relation", "base_rel", ["x"]],
         ["fact", ["complexity_ceiling", 100]],
       ];
+      // Concurrent relaxation (105 vs 110 > base 100) must fail closed;
+      // concurrent tightening (95 vs 90 <= base 100) joins via ACI min lattice to 90.
       const oursForms = [
         ["relation", "base_rel", ["x"]],
-        ["fact", ["complexity_ceiling", sameThresholdConflict ? 95 : 100]],
+        ["fact", ["complexity_ceiling", sameThresholdConflict ? 105 : 95]],
         ["relation", `ours_${oursKey}`, ["x"]],
         [
           "rule",
@@ -701,7 +703,7 @@ describe("policy/repo-invariants.json and policy/invariants/*.json 3-way semanti
       ];
       const theirsForms = [
         ["relation", "base_rel", ["x"]],
-        ["fact", ["complexity_ceiling", sameThresholdConflict ? 90 : 100]],
+        ["fact", ["complexity_ceiling", sameThresholdConflict ? 110 : 90]],
         ["relation", `theirs_${theirsKey}`, ["x"]],
         [
           "rule",
@@ -719,6 +721,7 @@ describe("policy/repo-invariants.json and policy/invariants/*.json 3-way semanti
         expect(result.conflicts).toContain("threshold:complexity_ceiling");
       } else {
         expect(result.ok).toBe(true);
+        expect(result.merged).toContain("90");
         expect(result.merged).toContain(`ours_${oursKey}`);
         expect(result.merged).toContain(`theirs_${theirsKey}`);
         expect(result.merged).toContain(`ours-${oursKey}`);

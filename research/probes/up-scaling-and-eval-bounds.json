@@ -1,0 +1,136 @@
+[
+  "begin",
+  [
+    "define",
+    "min_n_guaranteed_abort",
+    [
+      "proof/bounds",
+      "?n",
+      [
+        "and",
+        ["schema/fits?", "?n", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?n", 1],
+        ["number/lessThanOrEqualTo", "?n", 500],
+        ["number/greaterThan", ["number/subtract", "?n", 1], 5]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "min_n_default_abort",
+    [
+      "proof/bounds",
+      "?n",
+      [
+        "and",
+        ["schema/fits?", "?n", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?n", 1],
+        ["number/lessThanOrEqualTo", "?n", 500],
+        ["number/greaterThan", ["number/subtract", "?n", 1], 2]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "wasted_ff_cycles",
+    [
+      "lambda",
+      ["n"],
+      ["number/divide", ["number/multiply", "n", ["number/subtract", "n", 1]], 2]
+    ]
+  ],
+  [
+    "define",
+    "batched_cycles",
+    [
+      "lambda",
+      ["n", "b"],
+      ["number/divide", "n", "b"]
+    ]
+  ],
+  [
+    "define",
+    "min_saved_turns_breakeven",
+    [
+      "proof/bounds",
+      "?saved",
+      [
+        "and",
+        ["schema/fits?", "?saved", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?saved", 0],
+        ["number/lessThanOrEqualTo", "?saved", 50],
+        ["number/greaterThan", ["number/subtract", "?saved", 2], 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "trivial_task_overhead_ratio",
+    [
+      "proof/bounds",
+      ["number/divide", ["number/add", "?t_base", "?overhead"], "?t_base"],
+      [
+        "and",
+        ["schema/fits?", "?t_base", "value/integer?"],
+        ["schema/fits?", "?overhead", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?t_base", 1],
+        ["number/lessThanOrEqualTo", "?t_base", 2],
+        ["=", "?overhead", 2]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "n20_batched_speedup",
+    [
+      "proof/bounds",
+      ["number/divide", "?total_ff", "?batched"],
+      [
+        "and",
+        ["schema/fits?", "?total_ff", "value/integer?"],
+        ["schema/fits?", "?batched", "value/integer?"],
+        ["=", "?total_ff", 210],
+        ["number/greaterThanOrEqualTo", "?batched", 4],
+        ["number/lessThanOrEqualTo", "?batched", 5]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "n100_batched_speedup",
+    [
+      "proof/bounds",
+      ["number/divide", "?total_ff", "?batched"],
+      [
+        "and",
+        ["schema/fits?", "?total_ff", "value/integer?"],
+        ["schema/fits?", "?batched", "value/integer?"],
+        ["=", "?total_ff", 5050],
+        ["number/greaterThanOrEqualTo", "?batched", 20],
+        ["number/lessThanOrEqualTo", "?batched", 25]
+      ]
+    ]
+  ],
+  {
+    "min_n_default_retry_abort": ["object/get", "min_n_default_abort", "min"],
+    "min_n_default_valid": ["proof/valid?", "min_n_default_abort", { "atLeast": 4 }],
+    "min_n_max_retry_abort": ["object/get", "min_n_guaranteed_abort", "min"],
+    "min_n_max_valid": ["proof/valid?", "min_n_guaranteed_abort", { "atLeast": 7 }],
+    "wasted_ff_cycles_n10": ["wasted_ff_cycles", 10],
+    "wasted_ff_cycles_n20": ["wasted_ff_cycles", 20],
+    "wasted_ff_cycles_n100": ["wasted_ff_cycles", 100],
+    "batched_cycles_n20_b5": ["batched_cycles", 20, 5],
+    "batched_cycles_n100_b5": ["batched_cycles", 100, 5],
+    "ff_vs_batched_n20_min": ["number/round", ["object/get", "n20_batched_speedup", "min"], 2],
+    "ff_vs_batched_n20_max": ["number/round", ["object/get", "n20_batched_speedup", "max"], 2],
+    "ff_vs_batched_n20_valid": ["proof/valid?", "n20_batched_speedup", { "atLeast": 42 }],
+    "ff_vs_batched_n100_min": ["number/round", ["object/get", "n100_batched_speedup", "min"], 2],
+    "ff_vs_batched_n100_max": ["number/round", ["object/get", "n100_batched_speedup", "max"], 2],
+    "ff_vs_batched_n100_valid": ["proof/valid?", "n100_batched_speedup", { "atLeast": 202 }],
+    "min_saved_turns_to_beat_2turn_bootstrap": ["object/get", "min_saved_turns_breakeven", "min"],
+    "min_saved_turns_valid": ["proof/valid?", "min_saved_turns_breakeven", { "atLeast": 3 }],
+    "trivial_1_to_2turn_cost_multiplier_min": ["object/get", "trivial_task_overhead_ratio", "min"],
+    "trivial_1_to_2turn_cost_multiplier_max": ["object/get", "trivial_task_overhead_ratio", "max"],
+    "trivial_multiplier_valid": ["proof/valid?", "trivial_task_overhead_ratio", { "atLeast": 2 }]
+  }
+]

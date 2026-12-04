@@ -834,6 +834,17 @@
             "head",
             [
               "quote",
+              "!="
+            ]
+          ],
+          "!=="
+        ],
+        [
+          [
+            "value/equals?",
+            "head",
+            [
+              "quote",
               "bit/and"
             ]
           ],

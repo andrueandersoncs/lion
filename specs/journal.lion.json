@@ -8,7 +8,8 @@
       "from": "effect",
       "names": [
         "Effect",
-        "Exit"
+        "Exit",
+        "Semaphore"
       ]
     },
     {
@@ -51,6 +52,7 @@
       "from": "@/logic/database",
       "names": [
         "copyOf",
+        "ensureSpinesHydrated",
         "exciseDatabase",
         "listenDatabase",
         "LogicDatabase"
@@ -98,6 +100,18 @@
       "names": [
         "loadDatabase",
         "saveDatabase"
+      ]
+    },
+    {
+      "from": "@/logic/watch",
+      "names": [
+        "beginDeferredWatch",
+        "flushDeferredWatch",
+        "takeDeferredWatch",
+        "transferWatchers"
+      ],
+      "typeNames": [
+        "DeferredWatch"
       ]
     },
     {
@@ -1342,7 +1356,191 @@
       "doc": "A `LogicDatabase` backed by an append-only `JournalStore` with: - whole-transaction atomicity (multi-form `begin` rolls back on failure), - optimistic concurrency (`expectedRevision`), - checkpoint compaction (`compact()`), - time-travel reads (`checkout(revision)`), - persistent copy-on-write branching (`fork()`) and merging (`merge()`).",
       "afterFunctions": true,
       "extends": "JournalView",
+      "fields": [
+        {
+          "name": "commitMutex",
+          "modifiers": "private readonly",
+          "init": [
+            ".call",
+            "Semaphore",
+            "makeUnsafe",
+            1
+          ]
+        },
+        {
+          "name": "_listeners",
+          "modifiers": "private readonly",
+          "init": [
+            "new",
+            "Set<(report: TxReport) => void>"
+          ]
+        }
+      ],
       "methods": [
+        {
+          "modifiers": "private",
+          "name": "runSerializedTx",
+          "params": [
+            [
+              "runBody",
+              "(reports: TxReport[]) => Effect.Effect<{ readonly committed: boolean; readonly value: unknown }, EvaluationError>"
+            ]
+          ],
+          "returns": "Effect.Effect<unknown, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "reports",
+                  [
+                    "array/make"
+                  ],
+                  "TxReport[]"
+                ],
+                [
+                  "let-decl",
+                  "deferred",
+                  "DeferredWatch | undefined"
+                ],
+                [
+                  "let",
+                  "dbForNotify",
+                  [
+                    ".",
+                    "this",
+                    "_database"
+                  ]
+                ],
+                [
+                  "define",
+                  "outcome",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "this",
+                        "commitMutex"
+                      ],
+                      "withPermit",
+                      [
+                        "effect/gen-self",
+                        "this",
+                        [
+                          "beginDeferredWatch",
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ]
+                        ],
+                        [
+                          "return",
+                          [
+                            "yield*",
+                            [
+                              ".call",
+                              [
+                                "runBody",
+                                "reports"
+                              ],
+                              "pipe",
+                              [
+                                ".call",
+                                "Effect",
+                                "ensuring",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "sync",
+                                  [
+                                    "lambda",
+                                    [],
+                                    [
+                                      "begin",
+                                      [
+                                        "set!",
+                                        "dbForNotify",
+                                        [
+                                          ".",
+                                          "this",
+                                          "_database"
+                                        ]
+                                      ],
+                                      [
+                                        "set!",
+                                        "deferred",
+                                        [
+                                          "takeDeferredWatch",
+                                          "dbForNotify"
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".",
+                    "outcome",
+                    "committed"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "yield*",
+                      [
+                        "flushDeferredWatch",
+                        "dbForNotify",
+                        "deferred"
+                      ]
+                    ],
+                    [
+                      "for-of",
+                      "report",
+                      "reports",
+                      [
+                        "for-of",
+                        "listener",
+                        [
+                          ".",
+                          "this",
+                          "_listeners"
+                        ],
+                        [
+                          "listener",
+                          "report"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    ".",
+                    "outcome",
+                    "value"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
         {
           "doc": "Replaces the live database state from a verified Prolly Merkle snapshot (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting a compacted checkpoint into `this.store` so subsequent reopens start from the installed snapshot.",
           "name": "installProllySnapshot",
@@ -1366,67 +1564,55 @@
             [
               "return",
               [
-                "effect/gen-self",
-                "this",
+                ".call",
                 [
-                  "for-of",
+                  ".",
+                  "this",
+                  "commitMutex"
+                ],
+                "withPermit",
+                [
+                  "effect/gen-self",
+                  "this",
                   [
-                    "hash",
-                    "node"
-                  ],
-                  [
-                    ".call",
+                    "for-of",
                     [
-                      "global",
-                      "Object"
+                      "hash",
+                      "node"
                     ],
-                    "entries",
-                    "blocks"
-                  ],
-                  [
-                    "yield*",
                     [
                       ".call",
                       [
-                        ".",
-                        [
-                          ".",
-                          "this",
-                          "_merkle"
-                        ],
-                        "blockStore"
+                        "global",
+                        "Object"
                       ],
-                      "put",
-                      "hash",
-                      "node"
-                    ]
-                  ],
-                  [
-                    "if",
+                      "entries",
+                      "blocks"
+                    ],
                     [
-                      "not",
+                      "yield*",
                       [
-                        "=",
+                        ".call",
                         [
                           ".",
                           [
                             ".",
                             "this",
-                            "store"
+                            "_merkle"
                           ],
                           "blockStore"
                         ],
-                        [
-                          "undefined"
-                        ]
+                        "put",
+                        "hash",
+                        "node"
                       ]
                     ],
                     [
-                      "begin",
+                      "if",
                       [
-                        "yield*",
+                        "not",
                         [
-                          ".call",
+                          "=",
                           [
                             ".",
                             [
@@ -1436,79 +1622,117 @@
                             ],
                             "blockStore"
                           ],
-                          "put",
-                          "hash",
-                          "node"
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "this",
+                                "store"
+                              ],
+                              "blockStore"
+                            ],
+                            "put",
+                            "hash",
+                            "node"
+                          ]
                         ]
                       ]
                     ]
-                  ]
-                ],
-                [
-                  "define",
-                  "restored",
+                  ],
                   [
-                    "yield*",
-                    [
-                      "loadDatabaseFromProlly",
-                      "root",
-                      [
-                        ".",
-                        [
-                          ".",
-                          "this",
-                          "_merkle"
-                        ],
-                        "blockStore"
-                      ],
-                      [
-                        ".",
-                        "this",
-                        "environment"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "set-prop!",
-                  "this",
-                  "_database",
-                  "restored"
-                ],
-                [
-                  "set-prop!",
-                  "this",
-                  "_revision",
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Math"
-                    ],
-                    "max",
+                    "define",
+                    "prevDb",
                     [
                       ".",
                       "this",
-                      "_revision"
-                    ],
-                    "revision"
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    "this",
-                    "_merkle"
+                      "_database"
+                    ]
                   ],
-                  "invalidate"
-                ],
-                [
-                  "yield*",
+                  [
+                    "define",
+                    "restored",
+                    [
+                      "yield*",
+                      [
+                        "loadDatabaseFromProlly",
+                        "root",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "this",
+                            "_merkle"
+                          ],
+                          "blockStore"
+                        ],
+                        [
+                          ".",
+                          "this",
+                          "environment"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "this",
+                    "_database",
+                    "restored"
+                  ],
+                  [
+                    "transferWatchers",
+                    "prevDb",
+                    "restored"
+                  ],
+                  [
+                    "set-prop!",
+                    "this",
+                    "_revision",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "Math"
+                      ],
+                      "max",
+                      [
+                        ".",
+                        "this",
+                        "_revision"
+                      ],
+                      "revision"
+                    ]
+                  ],
                   [
                     ".call",
-                    "this",
-                    "compact"
+                    [
+                      ".",
+                      "this",
+                      "_merkle"
+                    ],
+                    "invalidate"
+                  ],
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "this",
+                      "writeCheckpoint",
+                      [
+                        "object/spread"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -1516,7 +1740,7 @@
           ]
         },
         {
-          "doc": "Evaluates `program` as an atomic transaction. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`.",
+          "doc": "Evaluates `program` as an atomic transaction. - Serializes concurrent commits per journal instance. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` or `store.append` fails, rolls back to the pre-commit state and suppresses uncommitted watcher notifications. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`.",
           "name": "commit",
           "params": [
             [
@@ -1537,134 +1761,238 @@
             [
               "return",
               [
-                "effect/gen-self",
-                "this",
+                ".call",
+                "Effect",
+                "map",
                 [
-                  "define",
-                  "pendingIdempotency",
+                  ".call",
+                  "this",
+                  "runSerializedTx",
                   [
-                    "map/new",
-                    "string, IdempotencyRecord"
-                  ]
-                ],
-                [
-                  "define-destr",
-                  "{ entry, exit }",
-                  [
-                    "entry",
-                    "exit"
-                  ],
-                  [
-                    "yield*",
+                    "lambda",
                     [
-                      ".call",
+                      "reports"
+                    ],
+                    [
+                      "effect/gen-self",
                       "this",
-                      "executeTx",
-                      "program",
-                      "options",
                       [
-                        ".",
-                        "this",
-                        "_revision"
-                      ],
-                      [
-                        "array/make"
-                      ],
-                      "pendingIdempotency"
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    ".call",
-                    "Exit",
-                    "isFailure",
-                    "exit"
-                  ],
-                  [
-                    "begin",
-                    [
-                      "return",
-                      [
-                        "yield*",
+                        "define",
+                        "pendingIdempotency",
                         [
-                          ".call",
-                          "Effect",
-                          "failCause",
+                          "map/new",
+                          "string, IdempotencyRecord"
+                        ]
+                      ],
+                      [
+                        "define-destr",
+                        "{ entry, exit, txReports }",
+                        [
+                          "entry",
+                          "exit",
+                          "txReports"
+                        ],
+                        [
+                          "yield*",
                           [
-                            ".",
-                            "exit",
-                            "cause"
+                            ".call",
+                            "this",
+                            "executeTx",
+                            "program",
+                            "options",
+                            [
+                              ".",
+                              "this",
+                              "_revision"
+                            ],
+                            [
+                              "array/make"
+                            ],
+                            "pendingIdempotency"
                           ]
                         ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "=",
-                      "entry",
+                      ],
                       [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "begin",
-                    [
-                      "yield*",
-                      [
-                        ".call",
+                        "if",
                         [
-                          ".",
-                          "this",
-                          "store"
+                          ".call",
+                          "Exit",
+                          "isFailure",
+                          "exit"
                         ],
-                        "append",
-                        "entry"
-                      ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "_revision",
+                        [
+                          "begin",
+                          [
+                            "return",
+                            [
+                              "yield*",
+                              [
+                                ".call",
+                                "Effect",
+                                "failCause",
+                                [
+                                  ".",
+                                  "exit",
+                                  "cause"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
                       [
-                        ".",
-                        "entry",
-                        "revision"
+                        "if",
+                        [
+                          "not",
+                          [
+                            "=",
+                            "entry",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "begin",
+                          [
+                            "define",
+                            "appendExit",
+                            [
+                              "yield*",
+                              [
+                                ".call",
+                                "Effect",
+                                "exit",
+                                [
+                                  ".call",
+                                  [
+                                    ".",
+                                    "this",
+                                    "store"
+                                  ],
+                                  "append",
+                                  "entry"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              ".call",
+                              "Exit",
+                              "isFailure",
+                              "appendExit"
+                            ],
+                            [
+                              "begin",
+                              [
+                                "yield*",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "ignore",
+                                  [
+                                    ".call",
+                                    "this",
+                                    "replayWithPending",
+                                    [
+                                      "array/make"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "return",
+                                [
+                                  "yield*",
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "failCause",
+                                    [
+                                      ".",
+                                      "appendExit",
+                                      "cause"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "set-prop!",
+                            "this",
+                            "_revision",
+                            [
+                              ".",
+                              "entry",
+                              "revision"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        [
+                          "key",
+                          "rec"
+                        ],
+                        "pendingIdempotency",
+                        [
+                          "map/set!",
+                          [
+                            ".",
+                            "this",
+                            "_idempotency"
+                          ],
+                          "key",
+                          "rec"
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        "report",
+                        "txReports",
+                        [
+                          ".call",
+                          "reports",
+                          "push",
+                          "report"
+                        ]
+                      ],
+                      [
+                        "return",
+                        {
+                          "committed": [
+                            "not",
+                            [
+                              "=",
+                              "entry",
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          "value": [
+                            ".",
+                            "exit",
+                            "value"
+                          ]
+                        }
                       ]
                     ]
                   ]
                 ],
                 [
-                  "for-of",
+                  "lambda",
                   [
-                    "key",
-                    "rec"
-                  ],
-                  "pendingIdempotency",
-                  [
-                    "map/set!",
-                    [
-                      ".",
-                      "this",
-                      "_idempotency"
-                    ],
-                    "key",
-                    "rec"
-                  ]
-                ],
-                [
-                  "return",
-                  [
-                    ".",
-                    "exit",
                     "value"
+                  ],
+                  [
+                    "as",
+                    "value",
+                    "CommitResult"
                   ]
                 ]
               ]
@@ -1867,6 +2195,15 @@
                 "this",
                 [
                   "define",
+                  "prevDb",
+                  [
+                    ".",
+                    "this",
+                    "_database"
+                  ]
+                ],
+                [
+                  "define",
                   "restored",
                   [
                     "yield*",
@@ -1899,6 +2236,24 @@
                     "restored",
                     "database"
                   ]
+                ],
+                [
+                  "transferWatchers",
+                  "prevDb",
+                  [
+                    ".",
+                    "restored",
+                    "database"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "_merkle"
+                  ],
+                  "invalidate"
                 ],
                 [
                   "yield*",
@@ -2151,7 +2506,7 @@
               "Map<string, IdempotencyRecord>"
             ]
           ],
-          "returns": "Effect.Effect<\n    {\n      readonly entry?: JournalEntry;\n      readonly exit: Exit.Exit<CommitResult, EvaluationError>;\n    },\n    EvaluationError\n  >",
+          "returns": "Effect.Effect<\n    {\n      readonly entry?: JournalEntry;\n      readonly exit: Exit.Exit<CommitResult, EvaluationError>;\n      readonly txReports: readonly TxReport[];\n    },\n    EvaluationError\n  >",
           "body": [
             "begin",
             [
@@ -2220,7 +2575,10 @@
                   [
                     "return",
                     {
-                      "exit": "pre"
+                      "exit": "pre",
+                      "txReports": [
+                        "array/make"
+                      ]
                     }
                   ]
                 ],
@@ -2247,6 +2605,14 @@
                 ],
                 [
                   "define",
+                  "collectedReports",
+                  [
+                    "array/make"
+                  ],
+                  "TxReport[]"
+                ],
+                [
+                  "define",
                   "collectedTouched",
                   [
                     "new",
@@ -2270,6 +2636,12 @@
                       ],
                       [
                         "begin",
+                        [
+                          ".call",
+                          "collectedReports",
+                          "push",
+                          "report"
+                        ],
                         [
                           "for-of",
                           "datom",
@@ -2424,6 +2796,9 @@
                             "outcome",
                             "cause"
                           ]
+                        ],
+                        "txReports": [
+                          "array/make"
                         ]
                       }
                     ]
@@ -2496,6 +2871,9 @@
                             ],
                             "value": "value"
                           }
+                        ],
+                        "txReports": [
+                          "array/make"
                         ]
                       }
                     ]
@@ -2563,7 +2941,8 @@
                         "txData": "collectedTxData",
                         "value": "value"
                       }
-                    ]
+                    ],
+                    "txReports": "collectedReports"
                   }
                 ]
               ]
@@ -2571,7 +2950,7 @@
           ]
         },
         {
-          "doc": "Executes a group of transactions sequentially in memory (preserving per-item `expectedRevision` OCC and atomic rollback on individual failure) and flushes all committed entries in one batched WAL write (`appendBatch`).",
+          "doc": "Executes a group of transactions sequentially in memory (preserving per-item `expectedRevision` OCC and atomic rollback on individual failure) and flushes all committed entries in one batched WAL write (`appendBatch`), rolling back memory if durable persistence fails.",
           "name": "commitBatch",
           "params": [
             [
@@ -2585,227 +2964,344 @@
             [
               "return",
               [
-                "effect/gen-self",
-                "this",
+                ".call",
+                "Effect",
+                "map",
                 [
-                  "define",
-                  "outcomes",
+                  ".call",
+                  "this",
+                  "runSerializedTx",
                   [
-                    "array/make"
-                  ],
-                  "Exit.Exit<CommitResult, EvaluationError>[]"
-                ],
-                [
-                  "define",
-                  "pendingEntries",
-                  [
-                    "array/make"
-                  ],
-                  "JournalEntry[]"
-                ],
-                [
-                  "define",
-                  "pendingIdempotency",
-                  [
-                    "map/new",
-                    "string, IdempotencyRecord"
-                  ]
-                ],
-                [
-                  "let",
-                  "nextRev",
-                  [
-                    ".",
-                    "this",
-                    "_revision"
-                  ]
-                ],
-                [
-                  "for-of",
-                  "item",
-                  "items",
-                  [
-                    "define",
-                    "res",
+                    "lambda",
                     [
-                      "yield*",
-                      [
-                        ".call",
-                        "this",
-                        "executeTx",
-                        [
-                          ".",
-                          "item",
-                          "program"
-                        ],
-                        [
-                          "??",
-                          [
-                            ".",
-                            "item",
-                            "options"
-                          ],
-                          [
-                            "object/spread"
-                          ]
-                        ],
-                        "nextRev",
-                        "pendingEntries",
-                        "pendingIdempotency"
-                      ]
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "outcomes",
-                    "push",
-                    [
-                      ".",
-                      "res",
-                      "exit"
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "not",
-                      [
-                        "=",
-                        [
-                          ".",
-                          "res",
-                          "entry"
-                        ],
-                        [
-                          "undefined"
-                        ]
-                      ]
+                      "reports"
                     ],
                     [
-                      "begin",
+                      "effect/gen-self",
+                      "this",
                       [
-                        ".call",
-                        "pendingEntries",
-                        "push",
+                        "define",
+                        "outcomes",
                         [
-                          ".",
-                          "res",
-                          "entry"
+                          "array/make"
+                        ],
+                        "Exit.Exit<CommitResult, EvaluationError>[]"
+                      ],
+                      [
+                        "define",
+                        "pendingEntries",
+                        [
+                          "array/make"
+                        ],
+                        "JournalEntry[]"
+                      ],
+                      [
+                        "define",
+                        "pendingIdempotency",
+                        [
+                          "map/new",
+                          "string, IdempotencyRecord"
                         ]
                       ],
                       [
-                        "set!",
+                        "let",
                         "nextRev",
                         [
                           ".",
-                          [
-                            ".",
-                            "res",
-                            "entry"
-                          ],
-                          "revision"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      "pendingEntries",
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "begin",
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          ".",
-                          [
-                            ".",
-                            "this",
-                            "store"
-                          ],
-                          "appendBatch"
-                        ],
-                        [
-                          "undefined"
+                          "this",
+                          "_revision"
                         ]
                       ],
                       [
-                        "begin",
+                        "for-of",
+                        "item",
+                        "items",
                         [
-                          "for-of",
-                          "entry",
-                          "pendingEntries",
+                          "define",
+                          "res",
                           [
                             "yield*",
                             [
                               ".call",
+                              "this",
+                              "executeTx",
                               [
                                 ".",
-                                "this",
-                                "store"
+                                "item",
+                                "program"
                               ],
-                              "append",
-                              "entry"
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "item",
+                                  "options"
+                                ],
+                                [
+                                  "object/spread"
+                                ]
+                              ],
+                              "nextRev",
+                              "pendingEntries",
+                              "pendingIdempotency"
+                            ]
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "outcomes",
+                          "push",
+                          [
+                            ".",
+                            "res",
+                            "exit"
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "res",
+                                "entry"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          [
+                            "begin",
+                            [
+                              ".call",
+                              "pendingEntries",
+                              "push",
+                              [
+                                ".",
+                                "res",
+                                "entry"
+                              ]
+                            ],
+                            [
+                              "for-of",
+                              "report",
+                              [
+                                ".",
+                                "res",
+                                "txReports"
+                              ],
+                              [
+                                ".call",
+                                "reports",
+                                "push",
+                                "report"
+                              ]
+                            ],
+                            [
+                              "set!",
+                              "nextRev",
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "res",
+                                  "entry"
+                                ],
+                                "revision"
+                              ]
                             ]
                           ]
                         ]
                       ],
                       [
-                        "begin",
+                        "if",
                         [
-                          "yield*",
+                          "number/greaterThan",
                           [
-                            ".call",
+                            ".",
+                            "pendingEntries",
+                            "length"
+                          ],
+                          0
+                        ],
+                        [
+                          "begin",
+                          [
+                            "define",
+                            "flushEffect",
                             [
-                              ".",
-                              "this",
-                              "store"
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  [
+                                    ".",
+                                    [
+                                      ".",
+                                      "this",
+                                      "store"
+                                    ],
+                                    "appendBatch"
+                                  ],
+                                  [
+                                    "undefined"
+                                  ]
+                                ],
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "forEach",
+                                  "pendingEntries",
+                                  [
+                                    "lambda",
+                                    [
+                                      "entry"
+                                    ],
+                                    [
+                                      ".call",
+                                      [
+                                        ".",
+                                        "this",
+                                        "store"
+                                      ],
+                                      "append",
+                                      "entry"
+                                    ]
+                                  ],
+                                  {
+                                    "discard": true
+                                  }
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  ".call",
+                                  [
+                                    ".",
+                                    "this",
+                                    "store"
+                                  ],
+                                  "appendBatch",
+                                  "pendingEntries"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "define",
+                            "appendExit",
+                            [
+                              "yield*",
+                              [
+                                ".call",
+                                "Effect",
+                                "exit",
+                                "flushEffect"
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              ".call",
+                              "Exit",
+                              "isFailure",
+                              "appendExit"
                             ],
-                            "appendBatch",
-                            "pendingEntries"
+                            [
+                              "begin",
+                              [
+                                "yield*",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "ignore",
+                                  [
+                                    ".call",
+                                    "this",
+                                    "replayWithPending",
+                                    [
+                                      "array/make"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "return",
+                                [
+                                  "yield*",
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "failCause",
+                                    [
+                                      ".",
+                                      "appendExit",
+                                      "cause"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "set-prop!",
+                            "this",
+                            "_revision",
+                            "nextRev"
                           ]
                         ]
+                      ],
+                      [
+                        "for-of",
+                        [
+                          "key",
+                          "rec"
+                        ],
+                        "pendingIdempotency",
+                        [
+                          "map/set!",
+                          [
+                            ".",
+                            "this",
+                            "_idempotency"
+                          ],
+                          "key",
+                          "rec"
+                        ]
+                      ],
+                      [
+                        "return",
+                        {
+                          "committed": [
+                            "number/greaterThan",
+                            [
+                              ".",
+                              "pendingEntries",
+                              "length"
+                            ],
+                            0
+                          ],
+                          "value": "outcomes"
+                        }
                       ]
-                    ],
-                    [
-                      "set-prop!",
-                      "this",
-                      "_revision",
-                      "nextRev"
                     ]
                   ]
                 ],
                 [
-                  "for-of",
+                  "lambda",
                   [
-                    "key",
-                    "rec"
+                    "value"
                   ],
-                  "pendingIdempotency",
                   [
-                    "map/set!",
-                    [
-                      ".",
-                      "this",
-                      "_idempotency"
-                    ],
-                    "key",
-                    "rec"
+                    "as",
+                    "value",
+                    "readonly Exit.Exit<CommitResult, EvaluationError>[]"
                   ]
-                ],
-                [
-                  "return",
-                  "outcomes"
                 ]
               ]
             ]
@@ -2814,6 +3310,35 @@
         {
           "doc": "Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob. Pass `{ retainHistory: true }` to persist `db/tx-log` metadata and historical retractions across reopen.",
           "name": "compact",
+          "params": [
+            ["options", "CompactOptions", {}]
+          ],
+          "returns": "Effect.Effect<JournalCheckpoint, LogicError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "commitMutex"
+                ],
+                "withPermit",
+                [
+                  ".call",
+                  "this",
+                  "writeCheckpoint",
+                  "options"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "writeCheckpoint",
           "params": [
             ["options", "CompactOptions", {}]
           ],
@@ -3246,88 +3771,100 @@
               "return",
               [
                 ".call",
-                "Effect",
-                "sync",
                 [
-                  "lambda",
-                  [],
+                  ".",
+                  "this",
+                  "commitMutex"
+                ],
+                "withPermit",
+                [
+                  "effect/gen-self",
+                  "this",
                   [
-                    "begin",
+                    "yield*",
                     [
-                      "define",
-                      "baseRevision",
+                      "ensureSpinesHydrated",
                       [
                         ".",
                         "this",
-                        "_revision"
+                        "_database"
                       ]
-                    ],
+                    ]
+                  ],
+                  [
+                    "define",
+                    "baseRevision",
                     [
-                      "define",
-                      "forkedDb",
+                      ".",
+                      "this",
+                      "_revision"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "forkedDb",
+                    [
+                      "cloneDatabase",
                       [
-                        "cloneDatabase",
-                        [
-                          ".",
-                          "this",
-                          "_database"
-                        ]
+                        ".",
+                        "this",
+                        "_database"
                       ]
-                    ],
+                    ]
+                  ],
+                  [
+                    "define",
+                    "cowStore",
                     [
-                      "define",
-                      "cowStore",
+                      "new",
+                      "ForkedJournalStore",
                       [
-                        "new",
-                        "ForkedJournalStore",
-                        [
-                          ".",
-                          "this",
-                          "store"
-                        ],
+                        ".",
+                        "this",
+                        "store"
+                      ],
+                      "baseRevision",
+                      "branchStore"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
                         "baseRevision",
-                        "branchStore"
-                      ]
-                    ],
-                    [
-                      "return",
+                        "baseRevision"
+                      ],
                       [
-                        "object/spread",
+                        "kv",
+                        "journal",
                         [
-                          "kv",
+                          "new",
+                          "JournaledDatabase",
+                          "cowStore",
+                          [
+                            ".",
+                            "this",
+                            "environment"
+                          ],
+                          "forkedDb",
                           "baseRevision",
-                          "baseRevision"
-                        ],
-                        [
-                          "kv",
-                          "journal",
                           [
                             "new",
-                            "JournaledDatabase",
-                            "cowStore",
+                            "Map",
                             [
                               ".",
                               "this",
-                              "environment"
-                            ],
-                            "forkedDb",
-                            "baseRevision",
-                            [
-                              "new",
-                              "Map",
-                              [
-                                ".",
-                                "this",
-                                "_idempotency"
-                              ]
+                              "_idempotency"
                             ]
                           ]
-                        ],
-                        [
-                          "kv",
-                          "name",
-                          "name"
                         ]
+                      ],
+                      [
+                        "kv",
+                        "name",
+                        "name"
                       ]
                     ]
                   ]
@@ -3337,7 +3874,7 @@
           ]
         },
         {
-          "doc": "Merges all commits made on `branch` since its `baseRevision` into this database as a single atomic transaction, checking optimistic concurrency unless `allowFastForwardOnly` is false.",
+          "doc": "Merges all commits made on `branch` since its `baseRevision` into this database as a single atomic transaction, checking optimistic concurrency unless `requireBaseRevision` is false.",
           "name": "merge",
           "params": [
             [
@@ -3346,7 +3883,7 @@
             ],
             [
               "options",
-              "Pick<CommitOptions, \"limits\" | \"meta\" | \"permissions\"> & {\n      readonly requireBaseRevision?: boolean;\n    }",
+              "Pick<CommitOptions, \"idempotencyKey\" | \"limits\" | \"meta\" | \"permissions\"> & {\n      readonly requireBaseRevision?: boolean;\n    }",
               [
                 "object/spread"
               ]
@@ -3550,6 +4087,43 @@
                                 [
                                   ".",
                                   "options",
+                                  "idempotencyKey"
+                                ],
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "idempotencyKey",
+                                  [
+                                    ".",
+                                    "options",
+                                    "idempotencyKey"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "...",
+                          [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  "options",
                                   "limits"
                                 ],
                                 [
@@ -3660,7 +4234,7 @@
           ]
         },
         {
-          "doc": "Subscribes a listener to structured `TxReport` deltas emitted after each committed fact change. Returns an unsubscribe callback.",
+          "doc": "Subscribes a listener to structured `TxReport` deltas emitted after each durably committed fact change. Returns an unsubscribe callback.",
           "name": "listen",
           "params": [
             [
@@ -3672,15 +4246,33 @@
           "body": [
             "begin",
             [
+              ".call",
+              [
+                ".",
+                "this",
+                "_listeners"
+              ],
+              "add",
+              "listener"
+            ],
+            [
               "return",
               [
-                "listenDatabase",
+                "lambda",
+                [],
                 [
-                  ".",
-                  "this",
-                  "_database"
-                ],
-                "listener"
+                  "begin",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "_listeners"
+                    ],
+                    "delete",
+                    "listener"
+                  ]
+                ]
               ]
             ]
           ]
@@ -3704,8 +4296,16 @@
             [
               "return",
               [
-                "effect/gen-self",
-                "this",
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "commitMutex"
+                ],
+                "withPermit",
+                [
+                  "effect/gen-self",
+                  "this",
                 [
                   "define",
                   "record",
@@ -3954,6 +4554,7 @@
                   "record"
                 ]
               ]
+            ]
             ]
           ]
         }

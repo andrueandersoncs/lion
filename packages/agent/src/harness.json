@@ -305,6 +305,56 @@
   ],
   [
     "relation",
+    "control_paused",
+    ["reason"],
+    {
+      "certified": true,
+      "description": "Declarative pause gate suppressing all want_act proposals until retracted",
+      "key": ["reason"]
+    }
+  ],
+  [
+    "relation",
+    "approval_mode",
+    ["mode"],
+    {
+      "certified": true,
+      "description": "Optional human-in-the-loop approval mode (all or mutating); absent means automatic execution",
+      "key": ["mode"]
+    }
+  ],
+  [
+    "relation",
+    "mutating_tool",
+    ["tool"],
+    {
+      "certified": true,
+      "description": "Tools considered mutating when approval_mode is mutating",
+      "key": ["tool"]
+    }
+  ],
+  [
+    "relation",
+    "approval_decision",
+    ["call_id", "action", "note"],
+    {
+      "certified": true,
+      "description": "Human-in-the-loop decision (approve, edit, skip) recorded for a pending tool request",
+      "key": ["call_id"]
+    }
+  ],
+  [
+    "relation",
+    "held_action",
+    ["call_id", "reason"],
+    {
+      "certified": true,
+      "description": "Tool calls held, skipped, or redirected by human control so they do not burn turn budgets as failures",
+      "key": ["call_id"]
+    }
+  ],
+  [
+    "relation",
     "codelet_fact",
     ["turn_seq", "codelet", "priority", "topic", "content"],
     {
@@ -359,7 +409,11 @@
     ["policy_blocked_prefix", "/etc/"],
     ["policy_blocked_command", "auth.json"],
     ["policy_blocked_command", "/etc/shadow"],
-    ["policy_blocked_command", "printenv"]
+    ["policy_blocked_command", "printenv"],
+    ["mutating_tool", "edit-file"],
+    ["mutating_tool", "shell-exec"],
+    ["mutating_tool", "memory-commit"],
+    ["mutating_tool", "context-curate"]
   ],
   ["relation", "compaction_max", ["cutoff"]],
   [
@@ -672,6 +726,42 @@
     ["pending_tool", "?id", "?turn_seq", "?tool", "?args"],
     ["not", ["unsafe_tool_request", "?id", "?_"]]
   ],
+  ["relation", "tool_requires_approval", ["id", "tool"]],
+  [
+    "rule",
+    ["tool_requires_approval", "?id", "?tool"],
+    ["approval_mode", "all"],
+    ["safe_pending_tool", "?id", "?_", "?tool", "?_"]
+  ],
+  [
+    "rule",
+    ["tool_requires_approval", "?id", "?tool"],
+    ["approval_mode", "mutating"],
+    ["safe_pending_tool", "?id", "?_", "?tool", "?_"],
+    ["mutating_tool", "?tool"]
+  ],
+  ["relation", "pending_approval", ["id", "turn_seq", "tool", "args"]],
+  [
+    "rule",
+    ["pending_approval", "?id", "?turn_seq", "?tool", "?args"],
+    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"],
+    ["tool_requires_approval", "?id", "?tool"],
+    ["not", ["approval_decision", "?id", "?_", "?_"]]
+  ],
+  ["relation", "approved_tool", ["id", "turn_seq", "tool", "args"]],
+  [
+    "rule",
+    ["approved_tool", "?id", "?turn_seq", "?tool", "?args"],
+    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"],
+    ["not", ["tool_requires_approval", "?id", "?tool"]]
+  ],
+  [
+    "rule",
+    ["approved_tool", "?id", "?turn_seq", "?tool", "?args"],
+    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"],
+    ["tool_requires_approval", "?id", "?tool"],
+    ["approval_decision", "?id", "approve", "?_"]
+  ],
   ["relation", "needs_compaction", ["up_to", "tokens"]],
   [
     "rule",
@@ -776,6 +866,7 @@
   [
     "rule",
     ["needs_inference", "?seq"],
+    ["not", ["control_paused", "?_"]],
     ["latest_msg_seq", "?seq"],
     ["message", "?seq", "?role", "?_", "?_"],
     ["awaiting_inference_role", "?role"],
@@ -791,24 +882,46 @@
     ["not", ["act_failed", "?iid", "?_"]]
   ],
   ["relation", "agent_phase", ["phase"]],
-  ["rule", ["agent_phase", "compacting"], ["needs_compaction", "?_", "?_"]],
+  ["rule", ["agent_phase", "paused"], ["control_paused", "?_"]],
+  [
+    "rule",
+    ["agent_phase", "compacting"],
+    ["not", ["control_paused", "?_"]],
+    ["needs_compaction", "?_", "?_"]
+  ],
+  [
+    "rule",
+    ["agent_phase", "waiting_approval"],
+    ["not", ["control_paused", "?_"]],
+    ["not", ["needs_compaction", "?_", "?_"]],
+    ["pending_approval", "?_", "?_", "?_", "?_"]
+  ],
   [
     "rule",
     ["agent_phase", "tooling"],
+    ["not", ["control_paused", "?_"]],
     ["not", ["needs_compaction", "?_", "?_"]],
-    ["safe_pending_tool", "?_", "?_", "?_", "?_"]
+    ["not", ["pending_approval", "?_", "?_", "?_", "?_"]],
+    ["approved_tool", "?_", "?_", "?_", "?_"]
   ],
   [
     "rule",
     ["agent_phase", "reflexing"],
+    ["not", ["control_paused", "?_"]],
     ["not", ["needs_compaction", "?_", "?_"]],
     ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
     ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]
   ],
-  ["rule", ["agent_phase", "inferring"], ["needs_inference", "?_"]],
+  [
+    "rule",
+    ["agent_phase", "inferring"],
+    ["not", ["control_paused", "?_"]],
+    ["needs_inference", "?_"]
+  ],
   [
     "rule",
     ["agent_phase", "idle"],
+    ["not", ["control_paused", "?_"]],
     ["not", ["needs_compaction", "?_", "?_"]],
     ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
     ["not", ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]],
@@ -823,6 +936,7 @@
       "compact",
       { "tokens": "?tokens", "up_to": "?up_to" }
     ],
+    ["not", ["control_paused", "?_"]],
     ["needs_compaction", "?up_to", "?tokens"]
   ],
   [
@@ -833,8 +947,9 @@
       "tool",
       { "args": "?args", "tool": "?tool", "turn_seq": "?turn_seq" }
     ],
+    ["not", ["control_paused", "?_"]],
     ["not", ["needs_compaction", "?_", "?_"]],
-    ["safe_pending_tool", "?id", "?turn_seq", "?tool", "?args"]
+    ["approved_tool", "?id", "?turn_seq", "?tool", "?args"]
   ],
   [
     "rule",
@@ -850,6 +965,7 @@
         "turn_seq": "?seq"
       }
     ],
+    ["not", ["control_paused", "?_"]],
     ["not", ["needs_compaction", "?_", "?_"]],
     ["not", ["safe_pending_tool", "?_", "?_", "?_", "?_"]],
     ["safe_pending_codelet_reflex", "?aid", "?seq", "?rid", "?kind", "?prompt", "?prio"]
@@ -862,7 +978,26 @@
       "infer",
       { "turn_seq": "?seq" }
     ],
+    ["not", ["control_paused", "?_"]],
     ["needs_inference", "?seq"]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["want_act", "?_", "?_", "?_"],
+      ["control_paused", "?_"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["want_act", "?id", "tool", "?_"],
+      ["pending_approval", "?id", "?_", "?_", "?_"]
+    ],
+    { "assert": "none" }
   ],
   [
     "invariant",
