@@ -722,7 +722,7 @@ const abstractNumericAggregate = (kind: "sum" | "mean" | "median", at: number, e
   const out: { readonly sym: Sym; readonly when: Formula }[] = [];
   for (const ec of elemCases) {
     if (ec.sym.kind !== "number") {
-      return logicError(`proof/rules expects a numeric argument for aggregate/${kind}.`);
+      return expectsAggregateArg("a numeric argument", kind);
     }
     const vName = `__agg_${kind}_${at}_${localCtx.sorts.size}`;
     const isInt = (kind === "sum") && polyIntegral(ec.sym, localCtx.sorts);
@@ -738,7 +738,7 @@ const abstractArgExtremum = (kind: "argMin" | "argMax", elemCases: Cases): Effec
   for (const ec of elemCases) {
     const items = symListItems(ec.sym);
     if ((items === undefined) || (items.length !== 2)) {
-      return logicError(`proof/rules expects a 2-element pair for aggregate/${kind}.`);
+      return expectsAggregateArg("a 2-element pair", kind);
     }
     out.push({ "sym": items[0] as Sym, "when": ec.when });
   }
@@ -1113,6 +1113,9 @@ const existsParts = (form: unknown): | { readonly body: unknown; readonly params
   const params = (head.map(paramNameOf)).filter(((p): p is string => p !== undefined));
   return params.length > 0 ? { "body": form.parts[1], params } : undefined;
 };
+
+const expectsAggregateArg = (what: string, kind: string) =>
+  logicError(`proof/rules expects ${what} for aggregate/${kind}.`);
 
 const extractVerifiedLemmas = (options: unknown): Effect.Effect<readonly VerifiedLemma[], LogicError> =>
   Effect.flatMap(checkOptionRecord("proof/prove", "proof/prove", "{\"using\": [lemma]}", ["using"], options), ((checked) => {

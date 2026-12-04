@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "missing-not-equal-special-form-and-downstream-workaround-bias",
+      "human",
+      "forms",
+      "promoted",
+      "packages/core/src/evaluation/special-forms/logic.ts",
+      "probe:not-equal-plain-and-logic"
+    ]
+  ]
+]

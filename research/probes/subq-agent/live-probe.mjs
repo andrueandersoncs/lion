@@ -3,9 +3,9 @@
 // for @lionlang/agent integration research.
 // Requires SUBQ_API_KEY in the environment (never logs or persists the key).
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const apiKey = process.env.SUBQ_API_KEY ?? process.env.SUBQUADRATIC_API_KEY;
 if (!apiKey) {
@@ -767,6 +767,5 @@ lines.push("", "== live probe 6: combined tools + response_format behavior");
   );
 }
 
-const outPath = join("research", "sources", "subq-live-probes-2026-12-02.txt");
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(lines.join("\n"));
+const outPath = "research/sources/subq-live-probes-2026-12-02.txt";
+emitOrSnapshot(process.cwd(), outPath, `${lines.join("\n")}\n`);

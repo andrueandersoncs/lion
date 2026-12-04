@@ -1,0 +1,31 @@
+[
+  "begin",
+  [
+    "relation",
+    "cli_subcommand_doc",
+    ["name", "documented"],
+    {
+      "certified": true,
+      "description": "Every top-level subcommand registered in packages/cli/src/index.ts CLI_SUBCOMMAND_REGISTRY and whether it is documented in docs-model/pages/reference/cli.json",
+      "key": ["name"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "cli-subcommand-undocumented",
+      "document `lion {subject}` in docs-model/pages/reference/cli.json and run `bun run docs` ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "cli-subcommand-undocumented",
+      "?name",
+      "registered in packages/cli/src/index.ts without a `lion <subcommand>` entry in docs-model/pages/reference/cli.json"
+    ],
+    ["cli_subcommand_doc", "?name", false]
+  ]
+]

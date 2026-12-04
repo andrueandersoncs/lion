@@ -1,0 +1,32 @@
+// Generated from specs/metrics/worker-entry.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * CLI entrypoint for Lion's parallel multi-agent worktree worker pool (bun run worker).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import { clampWorkerConcurrency, DEFAULT_AGENT_MODEL, DEFAULT_PRINT_TIMEOUT, resolveRunnerKind } from "./src/agent-runner.ts";
+import { clampLeaseTtlMs } from "./src/queue-cli.ts";
+import { readArguments } from "./src/report.ts";
+import { DEFAULT_LEASE_TTL_MS } from "./src/work-queue.ts";
+import { runWorkerCli, type WorkerCliOptions } from "./src/worker-cli.ts";
+
+export const KNOWN_WORKER_FLAGS: readonly string[] = ["drain-merge-queue", "help", "json", "once"];
+
+const parseWorkerOptInt = (raw: string | undefined): number | undefined => {
+  if (raw === undefined) {
+    return undefined;
+  }
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.floor(n) : undefined;
+};
+
+/** Parses CLI flags and options for bun run worker with strict unknown-flag validation. */
+export const parseWorkerArgs = (argv: readonly string[]): WorkerCliOptions => {
+  const args = readArguments(argv, ["cmd", "concurrency", "max-tasks", "max-turns", "model", "prefix", "print-timeout", "runner", "runner-bin", "store", "target", "ttl", "validate-cmd"]);
+  return { "concurrency": clampWorkerConcurrency((parseWorkerOptInt(args.option("concurrency")) ?? 2)), "customCmd": args.option("cmd"), "drainMergeQueue": args.flag("drain-merge-queue"), "help": args.flag("help"), "json": args.flag("json"), "maxTasks": parseWorkerOptInt(args.option("max-tasks")), "maxTurns": parseWorkerOptInt(args.option("max-turns")), "model": (args.option("model") ?? DEFAULT_AGENT_MODEL), "once": args.flag("once"), "printTimeout": (args.option("print-timeout") ?? DEFAULT_PRINT_TIMEOUT), "runner": resolveRunnerKind(args.option("runner")), "runnerBin": args.option("runner-bin"), "storePath": args.option("store"), "targetBranch": (args.option("target") ?? "main"), "ttlMs": clampLeaseTtlMs((parseWorkerOptInt(args.option("ttl")) ?? DEFAULT_LEASE_TTL_MS)), "unknownFlags": args.unknownFlags(KNOWN_WORKER_FLAGS), "validateCmd": args.option("validate-cmd"), "workerPrefix": args.option("prefix") };
+};
+
+if (import.meta.main) {
+  ((async () => await runWorkerCli(parseWorkerArgs(process.argv.slice(2)))))();
+}

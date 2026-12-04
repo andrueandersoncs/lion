@@ -1,0 +1,76 @@
+[
+  {
+    "case": "affected-cli-legacy-ceiling-retired",
+    "area": "metrics",
+    "program": [
+      "begin",
+      [
+        "define",
+        "planningSpec",
+        ["repo/files", "specs/metrics/affected-planning.lion.json"]
+      ],
+      [
+        "define",
+        "modesSpec",
+        ["repo/files", "specs/metrics/affected-modes.lion.json"]
+      ],
+      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "ceilingPolicy",
+        ["repo/read", "packages/metrics/src/policy/tooling-file-size-ceiling.ts"]
+      ],
+      [
+        "define",
+        "cliLineCount",
+        ["array/length", ["string/split", "cli", ["quote", "\n"]]]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "planningSpec"], 0],
+            ["number/greaterThan", ["array/length", "modesSpec"], 0],
+            ["number/lessThanOrEqualTo", "cliLineCount", 1001],
+            [
+              "not",
+              [
+                "string/includes",
+                "ceilingPolicy",
+                ["quote", "\"packages/metrics/src/affected-cli.ts\""]
+              ]
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "testing-guideline-schema-literals-and-switch-default",
+    "area": "docs",
+    "program": [
+      "begin",
+      ["define", "model", ["repo/read", "docs-model/repo/guidelines.json"]],
+      ["define", "rendered", ["repo/read", "guidelines/testing.md"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "model", ["quote", "Schema.Literals"]],
+            ["string/includes", "model", ["quote", "Schema.NullOr"]],
+            ["string/includes", "model", ["quote", "useDefaultSwitchClause"]],
+            ["string/includes", "rendered", ["quote", "Schema.Literals"]],
+            ["string/includes", "rendered", ["quote", "Schema.NullOr"]],
+            ["string/includes", "rendered", ["quote", "useDefaultSwitchClause"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

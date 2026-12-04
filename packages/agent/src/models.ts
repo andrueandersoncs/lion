@@ -1,16 +1,45 @@
 import { createFireworks } from "@ai-sdk/fireworks";
 import { createSubquadratic } from "@ai-sdk/subquadratic";
-import { generateText, type LanguageModel, type ModelMessage, tool } from "ai";
+import {
+  generateText,
+  type LanguageModel,
+  type ModelMessage,
+  type ToolSet,
+  tool,
+} from "ai";
 import { Effect, Semaphore } from "effect";
 import { z } from "zod";
+import type { AtifTrajectoryExport } from "./governance.ts";
+import {
+  computeBackoffMs as computeBackoffMsImpl,
+  estimateMessagesTokens,
+  extractEncryptedReasoning,
+  extractUsage,
+  formatResourceMeterLine as formatResourceMeterLineImpl,
+  isEncryptedReasoningTrace as isEncryptedReasoningTraceImpl,
+  isRetryableSubqError as isRetryableSubqErrorImpl,
+  toModelMessages as toModelMessagesImpl,
+  toModelPrompt as toModelPromptImpl,
+} from "./model-helpers.ts";
+import {
+  type AtifTrajectoryDiff as AtifTrajectoryDiffSpec,
+  atifToRecordedTurns as atifToRecordedTurnsImpl,
+  computeRequestFingerprint as computeRequestFingerprintImpl,
+  createRecordingModelAdapter as createRecordingModelAdapterImpl,
+  createReplayModelAdapter as createReplayModelAdapterImpl,
+  diffAtifTrajectories as diffAtifTrajectoriesImpl,
+  extractRecordedTurnsFromJournal as extractRecordedTurnsFromJournalImpl,
+  type RecordedModelTurn as RecordedModelTurnSpec,
+  type RecordingModelAdapter as RecordingModelAdapterSpec,
+  ReplayDriftError as ReplayDriftErrorImpl,
+  type ReplayModelAdapterOptions as ReplayModelAdapterOptionsSpec,
+  type ReplayModelAdapter as ReplayModelAdapterSpec,
+} from "./replay.ts";
 import {
   type AgentAutoCompactMode,
-  type AgentContextMessage,
-  type AgentMemorySnapshot,
   type AgentModelPricing,
   type AgentModelRequest,
   type AgentModelResponse,
-  type AgentModelUsage,
   type AgentResourceMeter,
   type AgentToolCall,
   estimateTokens,
@@ -84,26 +113,11 @@ export const AGENT_TIER_PROFILES: Readonly<
  */
 export const DEFAULT_AGENT_SYSTEM_PROMPT = [
   "You run inside Lion's declarative reactive agent loop: each turn sends the active conversation view, executes any safe tools you call, and records every message, tool result, and decision in a lossless append-only Lion journal.",
-  "How you plan and solve the task is yours to decide. Static workspace and policy boundaries are enforced by the host.",
-  "Use lion-eval to run read-only Lion queries, aggregations, or proofs directly over the journal (including message, session_message, active_decision, and tool_output_spill). When shell-exec is enabled, pass a workload-matched timeout_s instead of polling.",
+  "How you plan and solve the task is yours to decide. Static workspace, recursion depth, tool-step, and budget boundaries are enforced by the host.",
+  "Use lion-eval to run read-only Lion queries, aggregations, or proofs directly over the journal (including system_prompt, tool_schema, turn_history, subagent_run, message, session_message, active_decision, and tool_output_spill). Use subagent-invoke to delegate isolated subtasks on copy-on-write forks with optional custom instructions, returnSchemaJson, or trajectory capture. When shell-exec is enabled, pass a workload-matched timeout_s instead of polling.",
   "Working memory is curated declaratively via context-curate (omit, replace, or restore message seqs) without deleting L2 history; omit completed tool-call/result pairs together so tool pairing stays valid. Curate mainly at large subtask boundaries because editing earlier turns rebuilds provider prompt caches.",
   "Each turn appends a [harness] status line with turn count, active context size, cumulative tokens and cache hit rate, optional cost, and elapsed time. Reply without calling a tool when the task is complete.",
 ].join("\n\n");
-
-const ENCRYPTED_REASONING_RE = /^rt1\.\d+\.[A-Za-z0-9+/=]+$/;
-const RETRYABLE_STATUS_RE = /\b(429|502|503|504|529)\b/;
-
-const RETRYABLE_HTTP_STATUSES = new Set([429, 502, 503, 504, 529]);
-const RETRYABLE_ERROR_CODES = [
-  "rate_limit_exceeded",
-  "model_rejected_request",
-  "model_backend_unavailable",
-  "model_backend_error",
-  "upstream_error",
-  "authorization_failed",
-  "model_backend_timeout",
-  "model_overloaded",
-] as const;
 
 /**
  * Strict-mode-ready JSON Schema tool definitions for all always-available
@@ -307,6 +321,60 @@ export const AGENT_TOOL_SCHEMAS = {
       query: z.string().describe("Search terms."),
     }),
   }),
+  "subagent-invoke": tool({
+    description:
+      "Spawn an isolated recursive CoW subagent fork sharing the host BudgetPool and depth/concurrency limits, with optional custom instructions, structured inputs, Lion returnSchemaJson, helper definitions, and lossless trajectory capture.",
+    inputSchema: z.strictObject({
+      allowedToolsJson: z
+        .string()
+        .nullable()
+        .describe(
+          "Optional JSON array of tool names permitted on the child fork (all other tools are declaratively blocked via policy_blocked_tool), or null."
+        ),
+      blockedToolsJson: z
+        .string()
+        .nullable()
+        .describe(
+          "Optional JSON array of tool names declaratively blocked on the child fork via policy_blocked_tool, or null."
+        ),
+      helperDefinitionsJson: z
+        .string()
+        .nullable()
+        .describe(
+          "Optional JSON array of persisted Lion define forms to seed into the child fork, or null."
+        ),
+      includeTrajectory: z
+        .boolean()
+        .nullable()
+        .describe(
+          "Pass true to include the lossless child trajectory slice in the result, or null/false."
+        ),
+      inputsJson: z
+        .string()
+        .nullable()
+        .describe(
+          "Optional JSON object of structured inputs rendered with bounded secret redaction, or null."
+        ),
+      instructions: z
+        .string()
+        .nullable()
+        .describe(
+          "Optional child system prompt override (e.g. verbatim from system_prompt relation), or null."
+        ),
+      maxSteps: z
+        .number()
+        .int()
+        .nullable()
+        .describe("Optional child reconciliation step cap, or null."),
+      returnSchemaJson: z
+        .string()
+        .nullable()
+        .describe(
+          "Optional Lion schema JSON expression to validate the child's final return value, or null."
+        ),
+      task: z.string().describe("Prompt/task for the child subagent."),
+    }),
+  }),
 };
 
 /**
@@ -338,6 +406,7 @@ const FRONTIER_MINIMAL_TOOL_KEYS = [
   "memory-commit",
   "read-directory",
   "read-file",
+  "subagent-invoke",
 ] as const;
 
 export interface BuildAgentToolSchemasOptions {
@@ -371,143 +440,13 @@ export const buildAgentToolSchemas = (
  * Formats a concise one-line `[harness]` resource meter placed strictly at the
  * prompt tail (never in byte-0 `instructions`). Omits `$` cost when unknown.
  */
-export const formatResourceMeterLine = (meter: AgentResourceMeter): string => {
-  const windowPart =
-    meter.contextWindow === undefined
-      ? ""
-      : ` / ${meter.contextWindow.toLocaleString("en-US")}`;
-  const costPart =
-    meter.costUsd === undefined ? "" : ` | $${meter.costUsd.toFixed(4)}`;
-  const elapsedMin = (meter.elapsedSeconds / 60).toFixed(1);
-  return `[harness] turn ${meter.turn} | context ${meter.activeTokens.toLocaleString("en-US")}${windowPart} tokens | total in ${meter.totalPromptTokens.toLocaleString("en-US")} (cached ${meter.totalCachedTokens.toLocaleString("en-US")}, ${meter.cacheHitPercent.toFixed(1)}%) out ${meter.totalCompletionTokens.toLocaleString("en-US")}${costPart} | ${elapsedMin} min elapsed`;
-};
+export const formatResourceMeterLine = (meter: AgentResourceMeter): string =>
+  formatResourceMeterLineImpl(meter);
 
 export interface ToModelMessagesOptions {
   readonly provider?: AgentModelProvider;
   readonly systemPrompt?: string;
 }
-
-const hasMemoryItems = (snapshot: AgentMemorySnapshot | undefined): boolean =>
-  snapshot !== undefined &&
-  (snapshot.decisions.length > 0 || snapshot.notes.length > 0);
-
-const formatMemoryBlock = (snapshot: AgentMemorySnapshot): string =>
-  JSON.stringify({
-    active_decisions: snapshot.decisions,
-    notes: snapshot.notes,
-  });
-
-const toAssistantMessage = (
-  msg: AgentContextMessage,
-  provider: AgentModelProvider
-): ModelMessage => {
-  const hasTools = (msg.toolCalls?.length ?? 0) > 0;
-  const hasEncryptedReasoning =
-    provider === "subq" &&
-    typeof msg.encryptedReasoning === "string" &&
-    msg.encryptedReasoning.length > 0;
-
-  if (!(hasTools || hasEncryptedReasoning)) {
-    return {
-      content: msg.content,
-      role: "assistant",
-    };
-  }
-
-  const parts: (
-    | {
-        readonly providerOptions: {
-          readonly subquadratic: { readonly encryptedContent: string };
-        };
-        readonly text: string;
-        readonly type: "reasoning";
-      }
-    | { readonly text: string; readonly type: "text" }
-    | {
-        readonly input: unknown;
-        readonly toolCallId: string;
-        readonly toolName: string;
-        readonly type: "tool-call";
-      }
-  )[] = [];
-
-  if (hasEncryptedReasoning && msg.encryptedReasoning !== undefined) {
-    parts.push({
-      providerOptions: {
-        subquadratic: { encryptedContent: msg.encryptedReasoning },
-      },
-      text: "",
-      type: "reasoning",
-    });
-  }
-  if (msg.content.length > 0) {
-    parts.push({ text: msg.content, type: "text" });
-  }
-  for (const call of msg.toolCalls ?? []) {
-    parts.push({
-      input: call.args,
-      toolCallId: call.id,
-      toolName: call.tool,
-      type: "tool-call",
-    });
-  }
-
-  return {
-    content: parts,
-    role: "assistant",
-  };
-};
-
-const toToolMessage = (msg: AgentContextMessage): ModelMessage => ({
-  content: [
-    {
-      output: { type: "text", value: msg.content },
-      toolCallId: msg.toolCallId ?? `tool-${msg.seq}`,
-      toolName: msg.toolName ?? "tool",
-      type: "tool-result",
-    },
-  ],
-  role: "tool",
-});
-
-const buildTailUpdateContent = (
-  request: AgentModelRequest
-): string | undefined => {
-  const sections: string[] = [];
-  if (
-    hasMemoryItems(request.memoryDelta) &&
-    request.memoryDelta !== undefined
-  ) {
-    sections.push(
-      `<session_memory_update>\n${formatMemoryBlock(request.memoryDelta)}\n</session_memory_update>`
-    );
-  }
-  if (request.codelets !== undefined && request.codelets.length > 0) {
-    sections.push(
-      `<active_codelets>\n${JSON.stringify(request.codelets)}\n</active_codelets>`
-    );
-  }
-  if (request.resourceMeter !== undefined) {
-    sections.push(formatResourceMeterLine(request.resourceMeter));
-  }
-  return sections.length > 0 ? sections.join("\n\n") : undefined;
-};
-
-const appendTailUpdate = (
-  messages: ModelMessage[],
-  content: string | undefined
-): void => {
-  if (content === undefined) {
-    return;
-  }
-  const tailMsg: ModelMessage = { content, role: "user" };
-  const last = messages.at(-1);
-  if (last !== undefined && last.role === "user") {
-    messages.splice(messages.length - 1, 0, tailMsg);
-  } else {
-    messages.push(tailMsg);
-  }
-};
 
 export interface AgentModelPrompt {
   readonly instructions?: string;
@@ -527,107 +466,26 @@ export interface AgentModelPrompt {
 export const toModelPrompt = (
   request: AgentModelRequest,
   options: ToModelMessagesOptions = {}
-): AgentModelPrompt => {
-  const provider = options.provider ?? "subq";
-  const prefixSections: string[] = [];
-  if (options.systemPrompt !== undefined && options.systemPrompt.length > 0) {
-    prefixSections.push(options.systemPrompt);
-  }
-  if (request.compactionSummary !== undefined) {
-    prefixSections.push(
-      `Compacted conversation summary:\n${request.compactionSummary}`
-    );
-  }
-  const baseMemory = request.frozenMemory ?? {
-    decisions: request.decisions,
-    notes: request.notes,
-  };
-  if (hasMemoryItems(baseMemory)) {
-    prefixSections.push(`Session memory:\n${formatMemoryBlock(baseMemory)}`);
-  }
-
-  const messages: ModelMessage[] = [];
-  for (const msg of request.messages) {
-    if (msg.role === "assistant") {
-      messages.push(toAssistantMessage(msg, provider));
-    } else if (msg.role === "tool") {
-      messages.push(toToolMessage(msg));
-    } else {
-      messages.push({
-        content: msg.content,
-        role: "user",
-      });
-    }
-  }
-
-  appendTailUpdate(messages, buildTailUpdateContent(request));
-
-  const instructions =
-    prefixSections.length > 0 ? prefixSections.join("\n\n") : undefined;
-
-  return {
-    ...(instructions === undefined ? {} : { instructions }),
-    messages,
-  };
-};
+): AgentModelPrompt => toModelPromptImpl(request, options);
 
 export const toModelMessages = (
   request: AgentModelRequest,
   options: ToModelMessagesOptions = {}
-): ModelMessage[] => toModelPrompt(request, options).messages;
+): ModelMessage[] => toModelMessagesImpl(request, options);
 
 export const isEncryptedReasoningTrace = (value: string): boolean =>
-  ENCRYPTED_REASONING_RE.test(value);
+  isEncryptedReasoningTraceImpl(value);
 
-export const isRetryableSubqError = (error: unknown): boolean => {
-  if (error === null || error === undefined) {
-    return false;
-  }
-  const rec = error as {
-    readonly cause?: unknown;
-    readonly isRetryable?: boolean;
-    readonly message?: string;
-    readonly responseBody?: string;
-    readonly statusCode?: number;
-  };
-  if (
-    typeof rec.statusCode === "number" &&
-    RETRYABLE_HTTP_STATUSES.has(rec.statusCode)
-  ) {
-    return true;
-  }
-  const haystack =
-    `${rec.message ?? ""} ${rec.responseBody ?? ""}`.toLowerCase();
-  if (
-    RETRYABLE_STATUS_RE.test(haystack) ||
-    haystack.includes("econnreset") ||
-    haystack.includes("etimedout") ||
-    haystack.includes("socket hang up") ||
-    haystack.includes("premature close")
-  ) {
-    return true;
-  }
-  for (const code of RETRYABLE_ERROR_CODES) {
-    if (haystack.includes(code)) {
-      return true;
-    }
-  }
-  return rec.isRetryable === true;
-};
+export const isRetryableSubqError = (error: unknown): boolean =>
+  isRetryableSubqErrorImpl(error);
 
 export const computeBackoffMs = (
   attempt: number,
   baseDelayMs: number,
   maxDelayMs: number,
   randomValue: number
-): number => {
-  if (baseDelayMs <= 0) {
-    return 0;
-  }
-  const exp = Math.min(maxDelayMs, baseDelayMs * 2 ** attempt);
-  const clampedRandom = Math.min(1, Math.max(0, randomValue));
-  return Math.round(exp * (0.5 + 0.5 * clampedRandom));
-};
+): number =>
+  computeBackoffMsImpl(attempt, baseDelayMs, maxDelayMs, randomValue);
 
 const toAgentToolCall = (call: {
   readonly input?: unknown;
@@ -638,89 +496,6 @@ const toAgentToolCall = (call: {
   id: call.toolCallId,
   tool: call.toolName,
 });
-
-const extractEncryptedReasoning = (
-  reasoning: readonly {
-    readonly providerMetadata?: Record<string, unknown>;
-    readonly text?: string;
-    readonly type?: string;
-  }[]
-): {
-  readonly encryptedReasoning?: string;
-  readonly reasoningText?: string;
-} => {
-  const plaintextParts: string[] = [];
-  let encryptedReasoning: string | undefined;
-
-  for (const part of reasoning) {
-    const subqMeta = part.providerMetadata?.subquadratic as
-      | { readonly encryptedContent?: unknown }
-      | undefined;
-    if (
-      typeof subqMeta?.encryptedContent === "string" &&
-      subqMeta.encryptedContent.length > 0
-    ) {
-      encryptedReasoning = subqMeta.encryptedContent;
-      continue;
-    }
-    if (typeof part.text === "string" && part.text.length > 0) {
-      if (isEncryptedReasoningTrace(part.text)) {
-        encryptedReasoning = part.text;
-      } else {
-        plaintextParts.push(part.text);
-      }
-    }
-  }
-
-  return {
-    ...(encryptedReasoning === undefined ? {} : { encryptedReasoning }),
-    ...(plaintextParts.length > 0
-      ? { reasoningText: plaintextParts.join("\n") }
-      : {}),
-  };
-};
-
-const extractUsage = (usage: {
-  readonly inputTokenDetails?: { readonly cacheReadTokens?: number };
-  readonly inputTokens?: number;
-  readonly outputTokenDetails?: { readonly reasoningTokens?: number };
-  readonly outputTokens?: number;
-}): AgentModelUsage | undefined => {
-  if (
-    usage.inputTokens === undefined &&
-    usage.outputTokens === undefined &&
-    usage.inputTokenDetails?.cacheReadTokens === undefined &&
-    usage.outputTokenDetails?.reasoningTokens === undefined
-  ) {
-    return undefined;
-  }
-  return {
-    ...(usage.inputTokenDetails?.cacheReadTokens === undefined
-      ? {}
-      : { cachedTokens: usage.inputTokenDetails.cacheReadTokens }),
-    ...(usage.outputTokens === undefined
-      ? {}
-      : { completionTokens: usage.outputTokens }),
-    ...(usage.inputTokens === undefined
-      ? {}
-      : { promptTokens: usage.inputTokens }),
-    ...(usage.outputTokenDetails?.reasoningTokens === undefined
-      ? {}
-      : { reasoningTokens: usage.outputTokenDetails.reasoningTokens }),
-  };
-};
-
-const estimateMessagesTokens = (messages: readonly ModelMessage[]): number => {
-  let total = 0;
-  for (const msg of messages) {
-    const text =
-      typeof msg.content === "string"
-        ? msg.content
-        : JSON.stringify(msg.content);
-    total += estimateTokens(text);
-  }
-  return Math.max(1, total);
-};
 
 export interface SubqModelAdapterOptions {
   readonly apiKey?: string;
@@ -871,29 +646,33 @@ export const createSubqModelAdapter = (
               strictJsonSchema: true,
             },
           },
-          tools: activeTools as typeof AGENT_TOOL_SCHEMAS,
+          tools: activeTools as unknown as ToolSet,
           ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
         }),
     });
 
   const toAgentResponse = (res: {
-    readonly finishReason?: string;
+    readonly finishReason?: string | undefined;
     readonly reasoning?: readonly {
-      readonly providerMetadata?: Record<string, unknown>;
-      readonly text?: string;
-      readonly type?: string;
+      readonly providerMetadata?: Record<string, unknown> | undefined;
+      readonly text?: string | undefined;
+      readonly type?: string | undefined;
     }[];
-    readonly text?: string;
+    readonly text?: string | undefined;
     readonly toolCalls?: readonly {
       readonly input?: unknown;
       readonly toolCallId: string;
       readonly toolName: string;
     }[];
     readonly usage?: {
-      readonly inputTokenDetails?: { readonly cacheReadTokens?: number };
-      readonly inputTokens?: number;
-      readonly outputTokenDetails?: { readonly reasoningTokens?: number };
-      readonly outputTokens?: number;
+      readonly inputTokenDetails?:
+        | { readonly cacheReadTokens?: number | undefined }
+        | undefined;
+      readonly inputTokens?: number | undefined;
+      readonly outputTokenDetails?:
+        | { readonly reasoningTokens?: number | undefined }
+        | undefined;
+      readonly outputTokens?: number | undefined;
     };
   }): AgentModelResponse => {
     const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map(
@@ -1056,7 +835,7 @@ export const createFireworksModelAdapter = (
               : { instructions: prompt.instructions }),
             messages: prompt.messages,
             model,
-            tools: activeTools as typeof AGENT_TOOL_SCHEMAS,
+            tools: activeTools as unknown as ToolSet,
           });
           const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map(
             toAgentToolCall
@@ -1185,3 +964,34 @@ export const resolveAgentModelFromEnv = (
     tier,
   };
 };
+
+// ---------------------------------------------------------------------------
+// Prefix-resumable SHA-256 drift-checking ModelAdapter replay & recording
+// (extracted in specs/agent/replay.lion.json -> ./replay.ts)
+// ---------------------------------------------------------------------------
+
+export type AtifTrajectoryDiff = AtifTrajectoryDiffSpec;
+export type RecordedModelTurn = RecordedModelTurnSpec;
+export type RecordingModelAdapter = RecordingModelAdapterSpec;
+export type ReplayModelAdapter = ReplayModelAdapterSpec;
+export type ReplayModelAdapterOptions = ReplayModelAdapterOptionsSpec;
+
+export const ReplayDriftError = ReplayDriftErrorImpl;
+export const computeRequestFingerprint = (request: AgentModelRequest): string =>
+  computeRequestFingerprintImpl(request);
+export const createRecordingModelAdapter = (
+  inner: ModelAdapter
+): RecordingModelAdapter => createRecordingModelAdapterImpl(inner);
+export const createReplayModelAdapter = (
+  options: ReplayModelAdapterOptions
+): ReplayModelAdapter => createReplayModelAdapterImpl(options);
+export const atifToRecordedTurns = (
+  atif: AtifTrajectoryExport
+): readonly RecordedModelTurn[] => atifToRecordedTurnsImpl(atif);
+export const diffAtifTrajectories = (
+  baseline: AtifTrajectoryExport,
+  candidate: AtifTrajectoryExport
+): AtifTrajectoryDiff => diffAtifTrajectoriesImpl(baseline, candidate);
+export const extractRecordedTurnsFromJournal = (
+  journal: Parameters<typeof extractRecordedTurnsFromJournalImpl>[0]
+): readonly RecordedModelTurn[] => extractRecordedTurnsFromJournalImpl(journal);

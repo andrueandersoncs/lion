@@ -1,0 +1,1662 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "https://jaz-lang.ai/blog/harness-as-a-language/"
+   ],
+   [
+    "quote",
+    "Harness as a Language: Explorations of the potential capabilities of the agent loop itself"
+   ],
+   [
+    "quote",
+    "JAZ Team (MIT & Stanford)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261203000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/html/2609.26891v3"
+   ],
+   [
+    "quote",
+    "Harness as a Language: A Minimalist Agent Framework With Maximal Expressivity (arXiv:2609.26891v3)"
+   ],
+   [
+    "quote",
+    "JAZ Team (MIT & Stanford)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261126000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-repo-readme"
+   ],
+   [
+    "quote",
+    "https://github.com/jaz-lang/jaz/blob/40b91257ab/README.md"
+   ],
+   [
+    "quote",
+    "jaz-lang/jaz README.md (Release v0.2.0, commit 40b91257ab)"
+   ],
+   [
+    "quote",
+    "JAZ Team (MIT & Stanford)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-repo-audit"
+   ],
+   [
+    "quote",
+    "https://github.com/jaz-lang/jaz/tree/40b91257ab/src/jaz"
+   ],
+   [
+    "quote",
+    "jaz-lang/jaz v0.2.0 Source Audit (commit 40b91257ab)"
+   ],
+   [
+    "quote",
+    "JAZ Team (MIT & Stanford)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-docs-hooks-effects"
+   ],
+   [
+    "quote",
+    "https://jaz-lang.ai/docs/reference/api/hooks-effects/"
+   ],
+   [
+    "quote",
+    "JAZ API Reference: jaz.hooks.effects"
+   ],
+   [
+    "quote",
+    "JAZ Team (MIT & Stanford)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-docs-repl"
+   ],
+   [
+    "quote",
+    "https://jaz-lang.ai/docs/reference/api/repl/"
+   ],
+   [
+    "quote",
+    "JAZ API Reference: jaz.repl"
+   ],
+   [
+    "quote",
+    "JAZ Team (MIT & Stanford)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-docs-exceptions"
+   ],
+   [
+    "quote",
+    "https://jaz-lang.ai/docs/reference/api/exceptions/"
+   ],
+   [
+    "quote",
+    "JAZ API Reference: jaz.exceptions"
+   ],
+   [
+    "quote",
+    "JAZ Team (MIT & Stanford)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261201000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-codeact-paper"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2402.01030"
+   ],
+   [
+    "quote",
+    "Executable Code Actions Elicit Better LLM Agents (CodeAct, ICML 2024)"
+   ],
+   [
+    "quote",
+    "UIUC & Apple (CodeAct)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240607000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-smolagents-readme"
+   ],
+   [
+    "quote",
+    "https://github.com/huggingface/smolagents/blob/main/README.md"
+   ],
+   [
+    "quote",
+    "Hugging Face smolagents README"
+   ],
+   [
+    "quote",
+    "Hugging Face"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20250101000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-anthropic-code-exec"
+   ],
+   [
+    "quote",
+    "https://www.anthropic.com/engineering/code-execution-with-mcp"
+   ],
+   [
+    "quote",
+    "Code execution with MCP: Building more efficient agents"
+   ],
+   [
+    "quote",
+    "Anthropic"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20251104000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-cloudflare-code-mode"
+   ],
+   [
+    "quote",
+    "https://blog.cloudflare.com/code-mode/"
+   ],
+   [
+    "quote",
+    "Code Mode: the better way to use MCP"
+   ],
+   [
+    "quote",
+    "Cloudflare"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20250926000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "jz-ace-paper"
+   ],
+   [
+    "quote",
+    "https://arxiv.org/abs/2510.04618"
+   ],
+   [
+    "quote",
+    "Agentic Context Engineering: Evolving Contexts for Self-Improving Language Models (ACE, ICLR 2026)"
+   ],
+   [
+    "quote",
+    "Stanford & SambaNova (ACE)"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260329000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s1"
+   ],
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "The LLM writes arbitrary code that can call subagents ( invoke ) as functions; this makes it\ncode-mode with subagents available by default."
+   ],
+   [
+    "quote",
+    {
+     "covers": "model-callable recursive subagent-invoke tool and outer-package agent/invoke binding over CoW journal forks with per-fork model and tool overrides",
+     "by": "recursive subagent-invoke tool and outer-package agent/invoke binding backed by CoW journal.fork() with scoped config overrides and lossless trajectory handle",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s1"
+   ],
+   [
+    "quote",
+    "Introduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s2"
+   ],
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "Opposite to compaction and memory,\nsubagents now pass their own REPL histories up to their parent to let the meta-agent analyze\nand improve its inputs to solver subagents."
+   ],
+   [
+    "quote",
+    {
+     "covers": "lossless programmatic return of child subagent trajectory slices and structured outputs without nested call-stack pinning",
+     "by": "recursive subagent-invoke tool and outer-package agent/invoke binding backed by CoW journal.fork() with scoped config overrides and lossless trajectory handle",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s2"
+   ],
+   [
+    "quote",
+    "Continual self-improvement"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s3"
+   ],
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "Everything the LLM sees can be accessed through variables in code, because everything the LLM sees is just\nan input to the function the LLM is writing a body for."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reified system_prompt and tool_schema relations in harness.json readable programmatically by lion-eval for verbatim subagent handoff",
+     "by": "reified system_prompt, tool_schema, and turn_history certified relations in harness.json with bounded structural value previews",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s3"
+   ],
+   [
+    "quote",
+    "An LLM integrated into a programming language"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s4"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "JAZ addresses (a)\nby truncating to a configurable length (50,000 characters by default). For (b), we implement\nour own serialization function. In the simplified picture, a function shows its signature and\ndocstring; a class or module shows its docstring, public attributes, and methods;"
+   ],
+   [
+    "quote",
+    {
+     "covers": "bounded structural input rendering and programmatic turn_history inspection avoiding telephone-game prompt decay",
+     "by": "reified system_prompt, tool_schema, and turn_history certified relations in harness.json with bounded structural value previews",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s4"
+   ],
+   [
+    "quote",
+    "Section 3, Input serialization & Section 4.1"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s5"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "Resource control: BudgetPool , IterationLimit ,\nRecursionLimit , BudgetForcing , ContextWindowWarning ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "tree-wide shared BudgetPool (cost and call caps) plus RecursionLimit and active max_tool_steps IterationLimit across subagent trees",
+     "by": "tree-wide shared BudgetPool, RecursionLimit, active IterationLimit, Lion schema ReturnType guard, and order-independent composable lifecycle hooks",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s5"
+   ],
+   [
+    "quote",
+    "Section 3, Hooks & Section 4.1"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s6"
+   ],
+   [
+    "quote",
+    "jz-docs-repl"
+   ],
+   [
+    "quote",
+    "reject_finish_on_printed_output ( bool ) (default: True ) — If True (default), a finishing return / raise\nis rejected (not executed) when the same code also printed output — the agent\nmust review the output and re-run only the return / raise ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "Lion schema-validated ReturnType/ValidateReturn retry guard and unobserved-tool-output finish rejection",
+     "by": "tree-wide shared BudgetPool, RecursionLimit, active IterationLimit, Lion schema ReturnType guard, and order-independent composable lifecycle hooks",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s6"
+   ],
+   [
+    "quote",
+    "PythonREPL.__init__"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s7"
+   ],
+   [
+    "quote",
+    "jz-docs-hooks-effects"
+   ],
+   [
+    "quote",
+    "The effects every hook\nreturns at an event are composed together before they are applied."
+   ],
+   [
+    "quote",
+    {
+     "covers": "order-independent composable agent lifecycle hooks (Enter/Send/Complete/Exit) with conflict detection and uncatchable steers fatal aborts",
+     "by": "tree-wide shared BudgetPool, RecursionLimit, active IterationLimit, Lion schema ReturnType guard, and order-independent composable lifecycle hooks",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s7"
+   ],
+   [
+    "quote",
+    "Overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s8"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "updated inputs to subagents (prompts in every run, and meta-authored tools in 5 of the 6 runs),\nand adaptively updated the batch size."
+   ],
+   [
+    "quote",
+    {
+     "covers": "meta-agent in-loop optimization of solver prompts and persisted Lion helper definitions across selective failed subagent trajectories",
+     "by": "meta-agent over solver-subagent prompt and persisted Lion helper optimization gated by consolidateMemory CoW forks and held-out regression checks",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s8"
+   ],
+   [
+    "quote",
+    "Section 4.2, Analysis"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s9"
+   ],
+   [
+    "quote",
+    "jz-repo-readme"
+   ],
+   [
+    "quote",
+    "| `TrajectoryReplay` | Resume a run from an ATIF trace: saved responses replay, then live calls take over |"
+   ],
+   [
+    "quote",
+    {
+     "covers": "prefix-resumable ModelAdapter replaying saved LLM turns deterministically and handing off to live inference at any checkpoint",
+     "by": "hybrid prefix-resumable ReplayModelAdapter replaying recorded journal or ATIF LLM turns before transitioning seamlessly to live inference",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s9"
+   ],
+   [
+    "quote",
+    "Built-in Hooks"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s10"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "With GPT-5.4 nano, it achieves 73% on the recall-heavy subset of StuLife ( Cai et al., 2026 ) ,\noutperforming both CodeAct+subagents (39%)\nand the specialized long-horizon harness Letta/MemGPT ( Packer et al., 2023 ) (62–67%),"
+   ],
+   [
+    "quote",
+    {
+     "result": "JAZ StuLife paper (Table 1)",
+     "measure": "far-recall pass rate (headline rounded)",
+     "bound": "average",
+     "percent": 73
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s10"
+   ],
+   [
+    "quote",
+    "Section 1, Introduction (StuLife)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s11"
+   ],
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "Over the full sequence of AppWorld tasks, we obtained on average a 7% improvement over\nthe non-self-improving baseline at just 2x its cost."
+   ],
+   [
+    "quote",
+    {
+     "result": "JAZ AppWorld blog headline",
+     "measure": "average improvement over non-self-improving baseline",
+     "bound": "average",
+     "percent": 7
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s11"
+   ],
+   [
+    "quote",
+    "Continual self-improvement"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s12"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "Notes: 1) The median being substantially higher\nthan the mean in JAZ invoke ’s TGC and SGC is due to the outlier run 5."
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-self-improvement-variance-and-oracle-leakage",
+     "by": "meta-agent over solver-subagent prompt and persisted Lion helper optimization gated by consolidateMemory CoW forks and held-out regression checks",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s12"
+   ],
+   [
+    "quote",
+    "Appendix D, Table 4 (Run 5 outlier)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s13"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "The solver agent in all methods uses GPT-5.4 nano (high)\nand the meta-agent in CSI methods uses GPT-5.4 (high)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-single-model-family-evidence-limit",
+     "by": "meta-agent over solver-subagent prompt and persisted Lion helper optimization gated by consolidateMemory CoW forks and held-out regression checks",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s13"
+   ],
+   [
+    "quote",
+    "Section 4.1 & 4.2 (Single model family)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s14"
+   ],
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "Giving the LLM a ton of flexibility also comes with risks — even the most basic ReAct-style\ntool-calling agent runs the risk of unbounded API spend, requiring iteration and cost limits to\nprevent during evals."
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-recursive-fanout-and-cost-blowup",
+     "by": "recursive subagent-invoke tool and outer-package agent/invoke binding backed by CoW journal.fork() with scoped config overrides and lossless trajectory handle",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s14"
+   ],
+   [
+    "quote",
+    "The JAZ agent framework and the future"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s15"
+   ],
+   [
+    "quote",
+    "jz-repo-readme"
+   ],
+   [
+    "quote",
+    "(These are rules inside one process, not an\noperating-system sandbox.)"
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-python-inprocess-sandbox-escapes",
+     "by": "in-process AST-rewritten PythonREPL with single-process allow-lists and uncapped # timeout pragma",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s15"
+   ],
+   [
+    "quote",
+    "The jaz console (in-process sandbox disclaimer)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s16"
+   ],
+   [
+    "quote",
+    "jz-docs-exceptions"
+   ],
+   [
+    "quote",
+    "A suppressing context manager still swallows it , in the default configuration and\nwith no imports:"
+   ],
+   [
+    "quote",
+    {
+     "disables": "uncatchable host fatal error containment",
+     "by": "in-process AST-rewritten PythonREPL with single-process allow-lists and uncapped # timeout pragma",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s16"
+   ],
+   [
+    "quote",
+    "FatalError Known limitations"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s17"
+   ],
+   [
+    "quote",
+    "jz-docs-repl"
+   ],
+   [
+    "quote",
+    "allow_timeout_pragma ( bool ) (default: True ) — If True (default), a leading # timeout: <seconds> comment\nin the code sets that execution’s wall-clock bound, overriding exec_timeout\nwith no ceiling."
+   ],
+   [
+    "quote",
+    {
+     "covers": "arbitrary third-party Python library execution in-process inside the agent loop",
+     "by": "in-process AST-rewritten PythonREPL with single-process allow-lists and uncapped # timeout pragma",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s17"
+   ],
+   [
+    "quote",
+    "PythonREPL.__init__ (allow_timeout_pragma)"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s18"
+   ],
+   [
+    "quote",
+    "jz-repo-audit"
+   ],
+   [
+    "quote",
+    "GitHub tree API measurement: 90 Python files under src/jaz/ totaling 2,793,329 bytes."
+   ],
+   [
+    "quote",
+    {
+     "counted": "jz src/jaz python file count",
+     "n": 90
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s18"
+   ],
+   [
+    "quote",
+    "GitHub tree API measurement at commit 40b91257ab"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s19"
+   ],
+   [
+    "quote",
+    "jz-repo-audit"
+   ],
+   [
+    "quote",
+    "  - src/jaz/repl/_python_repl.py: 2332 lines"
+   ],
+   [
+    "quote",
+    {
+     "counted": "jz _python_repl.py lines",
+     "n": 2332
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s19"
+   ],
+   [
+    "quote",
+    "Selected core module line counts at commit 40b91257ab"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s20"
+   ],
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "The subagent starts with a fresh context. Among its inputs: the history, shown truncated (some 42 million characters omitted), and the summary."
+   ],
+   [
+    "quote",
+    {
+     "covers": "zero-database in-RAM history accumulation across context windows via nested recursive call frames",
+     "by": "tail-recursive Python subagent delegation pinning 49-68 live call frames with unindexed in-RAM prev_history list",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s20"
+   ],
+   [
+    "quote",
+    "StuLife trajectory example"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s21"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "Across the 6 runs, the agent reached this task at recursion depth 49–68."
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-nested-stack-breaks-durability-and-indexing",
+     "by": "tail-recursive Python subagent delegation pinning 49-68 live call frames with unindexed in-RAM prev_history list",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s21"
+   ],
+   [
+    "quote",
+    "Appendix F.1, StuLife traces"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s22"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "In practice, however, this approach is inefficient: it wastes memory in Python,\nand benefiting from LLM caching optimizations requires an exact prefix relationship among\nconsecutive LLM queries."
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-reified-prompt-cache-and-bloat",
+     "by": "reified system_prompt, tool_schema, and turn_history certified relations in harness.json with bounded structural value previews",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s22"
+   ],
+   [
+    "quote",
+    "Section 2.2, The invoke agent loop"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s23"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "the entirety of the model’s output is parsed as Python code,\nand any natural language prose\n(e.g., the agent’s plan) is included in leading comments inside the code."
+   ],
+   [
+    "quote",
+    {
+     "covers": "every program is valid JSON",
+     "by": "built-in LLM invoke special form and raw Python CodeOnlyProtocol syntax inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s23"
+   ],
+   [
+    "quote",
+    "Appendix A, Formal definition of invoke"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s24"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "Query a language model with a prompt P P that contains\na compact string representation"
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "built-in LLM invoke special form and raw Python CodeOnlyProtocol syntax inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s24"
+   ],
+   [
+    "quote",
+    "Appendix A, Formal definition of invoke"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s25"
+   ],
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "Given a programming language, we augment its syntax with the\ninvoke primitive ,\nwhich is a function call where the body of the function is written\ndynamically at runtime by a language model"
+   ],
+   [
+    "quote",
+    {
+     "covers": "language-native LLM invoke special form built directly into @lionlang/core",
+     "by": "built-in LLM invoke special form and raw Python CodeOnlyProtocol syntax inside @lionlang/core",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s25"
+   ],
+   [
+    "quote",
+    "Appendix A, Formal definition of invoke"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s26"
+   ],
+   [
+    "quote",
+    "jz-repo-audit"
+   ],
+   [
+    "quote",
+    "The hook owns the one budget and a **running scalar aggregate** — a total cost and a total\ncall count over every LLM call in scope."
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-shared-budget-pool-contention",
+     "by": "tree-wide shared BudgetPool, RecursionLimit, active IterationLimit, Lion schema ReturnType guard, and order-independent composable lifecycle hooks",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s26"
+   ],
+   [
+    "quote",
+    "src/jaz/hooks/_builtin/budget_pool.py"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s27"
+   ],
+   [
+    "quote",
+    "jz-repo-readme"
+   ],
+   [
+    "quote",
+    "JAZ provides a unified framework for creating agents that combine deterministic Python code with LLM reasoning."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "recursive subagent-invoke tool and outer-package agent/invoke binding backed by CoW journal.fork() with scoped config overrides and lossless trajectory handle",
+     "in": "JAZ v0.2.0"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s27"
+   ],
+   [
+    "quote",
+    "Overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s28"
+   ],
+   [
+    "quote",
+    "jz-codeact-paper"
+   ],
+   [
+    "quote",
+    "This work proposes to use executable Python code to consolidate LLM agents' actions into a unified action space (CodeAct)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "model-callable recursive subagent-invoke tool and outer-package agent/invoke binding over CoW journal forks with per-fork model and tool overrides",
+     "by": "recursive subagent-invoke tool and outer-package agent/invoke binding backed by CoW journal.fork() with scoped config overrides and lossless trajectory handle",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s28"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s29"
+   ],
+   [
+    "quote",
+    "jz-smolagents-readme"
+   ],
+   [
+    "quote",
+    "The built-in `LocalPythonExecutor` is **not a security sandbox**. It applies some restrictions but can be bypassed and must not be used as a security boundary."
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-python-inprocess-sandbox-escapes",
+     "by": "in-process AST-rewritten PythonREPL with single-process allow-lists and uncapped # timeout pragma",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s29"
+   ],
+   [
+    "quote",
+    "Security"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s30"
+   ],
+   [
+    "quote",
+    "jz-smolagents-readme"
+   ],
+   [
+    "quote",
+    "`CodeAgent` writes its actions as Python code snippets, and the more classic `ToolCallingAgent` leverages built-in tool calling methods. We also have multi-agent hierarchies"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "recursive subagent-invoke tool and outer-package agent/invoke binding backed by CoW journal.fork() with scoped config overrides and lossless trajectory handle",
+     "in": "Hugging Face smolagents"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s30"
+   ],
+   [
+    "quote",
+    "How smol is this library?"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s31"
+   ],
+   [
+    "quote",
+    "jz-anthropic-code-exec"
+   ],
+   [
+    "quote",
+    "This lets the agent load only the definitions it needs for the current task. This reduces the token usage from 150,000 tokens to 2,000 tokens—a time and cost saving of 98.7% ."
+   ],
+   [
+    "quote",
+    {
+     "covers": "reified system_prompt and tool_schema relations in harness.json readable programmatically by lion-eval for verbatim subagent handoff",
+     "by": "reified system_prompt, tool_schema, and turn_history certified relations in harness.json with bounded structural value previews",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s31"
+   ],
+   [
+    "quote",
+    "Code execution with MCP improves context efficiency"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s32"
+   ],
+   [
+    "quote",
+    "jz-anthropic-code-exec"
+   ],
+   [
+    "quote",
+    "Note that code execution introduces its own complexity. Running agent-generated code requires a secure execution environment with appropriate sandboxing , resource limits, and monitoring."
+   ],
+   [
+    "quote",
+    {
+     "covers": "tree-wide shared BudgetPool (cost and call caps) plus RecursionLimit and active max_tool_steps IterationLimit across subagent trees",
+     "by": "tree-wide shared BudgetPool, RecursionLimit, active IterationLimit, Lion schema ReturnType guard, and order-independent composable lifecycle hooks",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s32"
+   ],
+   [
+    "quote",
+    "State persistence and skills"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s33"
+   ],
+   [
+    "quote",
+    "jz-cloudflare-code-mode"
+   ],
+   [
+    "quote",
+    "An additional benefit of bindings is that they hide API keys. The binding itself provides an already-authorized client interface to the MCP server."
+   ],
+   [
+    "quote",
+    {
+     "covers": "jz-reified-input-secret-leakage",
+     "by": "reified system_prompt, tool_schema, and turn_history certified relations in harness.json with bounded structural value previews",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s33"
+   ],
+   [
+    "quote",
+    "No API keys to leak"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s34"
+   ],
+   [
+    "quote",
+    "jz-cloudflare-code-mode"
+   ],
+   [
+    "quote",
+    "The sandbox is totally isolated from the Internet. Its only access to the outside world is through the TypeScript APIs representing its connected MCP servers."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "reified system_prompt, tool_schema, and turn_history certified relations in harness.json with bounded structural value previews",
+     "in": "Cloudflare Agents Code Mode"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s34"
+   ],
+   [
+    "quote",
+    "Dynamic Worker loading: no containers here"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "jz-s35"
+   ],
+   [
+    "quote",
+    "jz-ace-paper"
+   ],
+   [
+    "quote",
+    "Prior approaches improve usability but often suffer from brevity bias, which drops domain insights for concise summaries, and from context collapse, where iterative rewriting erodes details over time."
+   ],
+   [
+    "quote",
+    {
+     "covers": "meta-agent in-loop optimization of solver prompts and persisted Lion helper definitions across selective failed subagent trajectories",
+     "by": "meta-agent over solver-subagent prompt and persisted Lion helper optimization gated by consolidateMemory CoW forks and held-out regression checks",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "jz-s35"
+   ],
+   [
+    "quote",
+    "Abstract"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   30
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-arxiv-paper"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   31
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-repo-readme"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   32
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-repo-audit"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   33
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-docs-hooks-effects"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   34
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-docs-repl"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   35
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-docs-exceptions"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   36
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-codeact-paper"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   37
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-smolagents-readme"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   38
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-anthropic-code-exec"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   39
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-cloudflare-code-mode"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   40
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "jz-ace-paper"
+   ],
+   [
+    "quote",
+    "jz-lead-paper-and-code"
+   ],
+   41
+  ]
+ ],
+ "recorded"
+]

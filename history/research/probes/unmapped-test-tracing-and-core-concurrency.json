@@ -4,35 +4,99 @@
     "area": "metrics",
     "program": [
       "begin",
-      ["define", "aff", ["repo/read", "packages/metrics/affected.ts"]],
-      ["define", "affCli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
-      ["define", "mmLib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
-      ["define", "mmCli", ["repo/read", "packages/metrics/merge-main.ts"]],
+      [
+        "define",
+        "aff",
+        [
+          "repo/read",
+          "packages/metrics/affected.ts"
+        ]
+      ],
+      [
+        "define",
+        "affCli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
+      [
+        "define",
+        "mmLib",
+        [
+          "repo/read",
+          "packages/metrics/src/merge-main.ts"
+        ]
+      ],
+      [
+        "define",
+        "mmCli",
+        [
+          "repo/read",
+          "packages/metrics/merge-main.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["repo/includes-tokens?", "aff", ["quote", ["\"unmapped\""]]],
+            [
+              "repo/includes-tokens?",
+              "aff",
+              [
+                "quote",
+                [
+                  "\"unmapped\""
+                ]
+              ]
+            ],
             [
               "repo/includes-tokens?",
               "affCli",
-              ["quote", ["refreshMapUnmapped", "--map --unmapped"]]
+              [
+                "quote",
+                [
+                  "refreshMapUnmapped",
+                  "--map --unmapped"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "mmLib",
-              ["quote", ["traceUnmapped", "formatUnmappedTestsAdvisory"]]
+              [
+                "quote",
+                [
+                  "traceUnmapped",
+                  "formatUnmappedTestsAdvisory"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "mmCli",
-              ["quote", ["traceUnmapped", "formatUnmappedTestsAdvisory"]]
+              [
+                "quote",
+                [
+                  "traceUnmapped",
+                  "formatUnmappedTestsAdvisory"
+                ]
+              ]
             ]
           ],
-          ["quote", "enabled"]
+          [
+            "quote",
+            "enabled"
+          ]
         ],
-        ["else", ["quote", "disabled"]]
+        [
+          "else",
+          [
+            "quote",
+            "disabled"
+          ]
+        ]
       ]
     ]
   },
@@ -41,8 +105,22 @@
     "area": "tests",
     "program": [
       "begin",
-      ["define", "cfg", ["repo/read", "packages/core/vitest.config.ts"]],
-      ["define", "arity", ["repo/read", "packages/core/src/modules/tests/arity.test.ts"]],
+      [
+        "define",
+        "cfg",
+        [
+          "repo/read",
+          "packages/core/vitest.config.ts"
+        ]
+      ],
+      [
+        "define",
+        "arity",
+        [
+          "repo/read",
+          "packages/core/src/modules/tests/arity.test.ts"
+        ]
+      ],
       [
         "cond",
         [
@@ -51,13 +129,37 @@
             [
               "repo/includes-tokens?",
               "cfg",
-              ["quote", ["concurrent: true", "maxConcurrency"]]
+              [
+                "quote",
+                [
+                  "concurrent: true",
+                  "maxConcurrency"
+                ]
+              ]
             ],
-            ["repo/includes-tokens?", "arity", ["quote", ["concurrent: false"]]]
+            [
+              "repo/includes-tokens?",
+              "arity",
+              [
+                "quote",
+                [
+                  "concurrent: false"
+                ]
+              ]
+            ]
           ],
-          ["quote", "enabled"]
+          [
+            "quote",
+            "enabled"
+          ]
         ],
-        ["else", ["quote", "disabled"]]
+        [
+          "else",
+          [
+            "quote",
+            "disabled"
+          ]
+        ]
       ]
     ]
   }

@@ -34,8 +34,8 @@ export const KINDS = {
 /** Who stands behind what the repository says. */
 export const PUBLISHER = "Lion repository";
 
-/** The guidelines `AGENTS.md` points to, each a file of `guidelines/`. */
-const GUIDELINES = [
+/** Fallback list of guidelines when docs-model/repo/guidelines.json is unavailable. */
+const FALLBACK_GUIDELINES = [
   "designing-features",
   "documentation",
   "recording-changes",
@@ -43,7 +43,50 @@ const GUIDELINES = [
   "testing",
   "code-style",
   "patterns",
+  "improving",
+  "researching",
+  "specs-and-extraction",
+  "operating-procedure",
 ] as const;
+
+const loadGuidelineSlugs = (): readonly string[] => {
+  try {
+    const raw = JSON.parse(
+      readFileSync(join(REPOSITORY, "docs-model/repo/guidelines.json"), "utf8")
+    ) as unknown;
+    const slugs: string[] = [];
+    const walk = (node: unknown): void => {
+      if (!Array.isArray(node)) {
+        return;
+      }
+      if (node[0] === "fact") {
+        for (const atom of node.slice(1)) {
+          if (
+            Array.isArray(atom) &&
+            atom[0] === "guideline" &&
+            typeof atom[1] === "string"
+          ) {
+            slugs.push(atom[1]);
+          }
+        }
+        return;
+      }
+      for (const child of node) {
+        walk(child);
+      }
+    };
+    walk(raw);
+    if (slugs.length > 0) {
+      return slugs;
+    }
+  } catch {
+    // Fall back to canonical list if guidelines.json is absent in a synthetic repo.
+  }
+  return FALLBACK_GUIDELINES;
+};
+
+/** The guidelines `AGENTS.md` points to, loaded dynamically from `docs-model/repo/guidelines.json`. */
+const GUIDELINES: readonly string[] = loadGuidelineSlugs();
 
 /**
  * The documents whose present text is the repository's current word, saved

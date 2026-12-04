@@ -357,7 +357,7 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
           }
           const body = f["body"];
           const nodes = countJsonNodes(body);
-          if (nodes >= 8) {
+          if (nodes >= 15) {
             {
               nonTrivialFunctions += 1;
               const pmap = new Map<string, string>();

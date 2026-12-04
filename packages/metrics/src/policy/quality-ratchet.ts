@@ -11,7 +11,7 @@ import { analyzeConceptualCorpus, analyzeSpecCorpus, analyzeTypeScriptCorpus, wa
 import { listNonTestPackageTs } from "../quality-inventory.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
-export const CROSS_SPEC_CLONE_CEILING: number = 2;
+export const CROSS_SPEC_CLONE_CEILING: number = 0;
 
 export const HANDWRITTEN_TS_CLONE_CEILING: number = 7;
 

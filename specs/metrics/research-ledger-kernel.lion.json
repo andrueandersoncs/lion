@@ -1,0 +1,205 @@
+{
+  "module": "metrics-research-ledger-kernel",
+  "target": "packages/metrics/src/research-ledger-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified spend and triage ledger aggregation kernel computing daily spend, weekly spend, sliding-window promotion outcomes for yield circuit-breaking, and bounded deduplicated retention.",
+  "interfaces": {
+    "LedgerEntry": "{\n  readonly branchName: string;\n  readonly channel: string;\n  readonly costCents: number;\n  readonly dateCompact: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly outcome: string;\n  readonly promoted: boolean;\n  readonly weekKey: string;\n}"
+  },
+  "functions": [
+    {
+      "name": "summarizeSpendForDay",
+      "doc": "Sums non-negative costCents across all ledger entries recorded on targetDate (YYYYMMDD).",
+      "params": [
+        ["entries", "readonly LedgerEntry[]"],
+        ["targetDate", "string"]
+      ],
+      "returns": "number",
+      "body": [
+        "array/reduce",
+        [
+          "array/filter",
+          "entries",
+          ["lambda", ["e"], ["=", ["object/get", "e", ["quote", "dateCompact"]], "targetDate"]]
+        ],
+        0,
+        [
+          "lambda",
+          ["acc", "e"],
+          [
+            "begin",
+            ["define", "c", ["object/get", "e", ["quote", "costCents"]]],
+            ["cond", [["number/greaterThan", "c", 0], ["number/add", "acc", "c"]], ["else", "acc"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "summarizeSpendForWeek",
+      "doc": "Sums non-negative costCents across all ledger entries recorded in targetWeek (YYYY-WNN).",
+      "params": [
+        ["entries", "readonly LedgerEntry[]"],
+        ["targetWeek", "string"]
+      ],
+      "returns": "number",
+      "body": [
+        "array/reduce",
+        [
+          "array/filter",
+          "entries",
+          ["lambda", ["e"], ["=", ["object/get", "e", ["quote", "weekKey"]], "targetWeek"]]
+        ],
+        0,
+        [
+          "lambda",
+          ["acc", "e"],
+          [
+            "begin",
+            ["define", "c", ["object/get", "e", ["quote", "costCents"]]],
+            ["cond", [["number/greaterThan", "c", 0], ["number/add", "acc", "c"]], ["else", "acc"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractRecentPromotions",
+      "doc": "Returns the last windowSize promotion outcomes as 1 (promoted) or 0 (discarded/rejected) for yield circuit-breaking.",
+      "params": [
+        ["entries", "readonly LedgerEntry[]"],
+        ["windowSize", "number"]
+      ],
+      "returns": "readonly number[]",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "windowSize", 0], ["array/make"]],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "n", ["array/length", "entries"]],
+            ["define", "w", ["number/floor", "windowSize"]],
+            ["define", "start", ["cond", [["number/greaterThan", "n", "w"], ["number/subtract", "n", "w"]], ["else", 0]]],
+            [
+              "array/map",
+              ["array/slice", "entries", "start", "n"],
+              ["lambda", ["e"], ["cond", [["object/get", "e", ["quote", "promoted"]], 1], ["else", 0]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "appendLedgerEntryBounded",
+      "doc": "Appends nextEntry (replacing any prior entry with identical id and dateCompact) and retains at most maxEntries most recent records.",
+      "params": [
+        ["entries", "readonly LedgerEntry[]"],
+        ["nextEntry", "LedgerEntry"],
+        ["maxEntries", "number"]
+      ],
+      "returns": "readonly LedgerEntry[]",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "maxEntries", 0], ["array/make"]],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "nid", ["object/get", "nextEntry", ["quote", "id"]]],
+            ["define", "ndate", ["object/get", "nextEntry", ["quote", "dateCompact"]]],
+            [
+              "define",
+              "filtered",
+              [
+                "array/filter",
+                "entries",
+                [
+                  "lambda",
+                  ["e"],
+                  [
+                    "not",
+                    [
+                      "and",
+                      ["=", ["object/get", "e", ["quote", "id"]], "nid"],
+                      ["=", ["object/get", "e", ["quote", "dateCompact"]], "ndate"]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "combined", ["array/concat", "filtered", ["array/make", "nextEntry"]]],
+            ["define", "len", ["array/length", "combined"]],
+            ["define", "cap", ["number/floor", "maxEntries"]],
+            [
+              "cond",
+              [["number/greaterThan", "len", "cap"], ["array/slice", "combined", ["number/subtract", "len", "cap"], "len"]],
+              ["else", "combined"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "summarizeSpendForDay and summarizeSpendForWeek partition spend strictly by dateCompact and weekKey",
+      "goal": [
+        "begin",
+        [
+          "define",
+          "es",
+          [
+            "array/make",
+            { "branchName": ["quote", "research/auto/20261204-a"], "channel": ["quote", "arxiv"], "costCents": 400, "dateCompact": ["quote", "20261204"], "domain": ["quote", "pl_compilers"], "id": ["quote", "a"], "level": ["quote", "system"], "outcome": ["quote", "promote_to_deep_dive"], "promoted": true, "weekKey": ["quote", "2026-W49"] },
+            { "branchName": ["quote", "research/auto/20261203-b"], "channel": ["quote", "ux-catalog"], "costCents": 250, "dateCompact": ["quote", "20261203"], "domain": ["quote", "hci_ux_end_user"], "id": ["quote", "b"], "level": ["quote", "ux_pattern"], "outcome": ["quote", "promote_explore_wildcard"], "promoted": false, "weekKey": ["quote", "2026-W49"] },
+            { "branchName": ["quote", "research/auto/20261125-c"], "channel": ["quote", "github"], "costCents": 300, "dateCompact": ["quote", "20261125"], "domain": ["quote", "databases_ivm"], "id": ["quote", "c"], "level": ["quote", "feature"], "outcome": ["quote", "reject_off_topic"], "promoted": false, "weekKey": ["quote", "2026-W48"] }
+          ]
+        ],
+        [
+          "and",
+          ["=", ["summarizeSpendForDay", "es", ["quote", "20261204"]], 400],
+          ["=", ["summarizeSpendForWeek", "es", ["quote", "2026-W49"]], 650],
+          ["=", ["summarizeSpendForWeek", "es", ["quote", "2026-W48"]], 300]
+        ]
+      ]
+    },
+    {
+      "name": "extractRecentPromotions slices exact trailing binary promotion window",
+      "goal": [
+        "begin",
+        [
+          "define",
+          "es",
+          [
+            "array/make",
+            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261201"], "domain": ["quote", "d"], "id": ["quote", "1"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": true, "weekKey": ["quote", "2026-W49"] },
+            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261202"], "domain": ["quote", "d"], "id": ["quote", "2"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] },
+            { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 10, "dateCompact": ["quote", "20261203"], "domain": ["quote", "d"], "id": ["quote", "3"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] }
+          ]
+        ],
+        [
+          "and",
+          ["=", ["array/length", ["extractRecentPromotions", "es", 2]], 2],
+          ["=", ["array/length", ["extractRecentPromotions", "es", 0]], 0]
+        ]
+      ]
+    },
+    {
+      "name": "appendLedgerEntryBounded deduplicates same (id, dateCompact) and enforces maxEntries ceiling",
+      "goal": [
+        "begin",
+        ["define", "e1", { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 100, "dateCompact": ["quote", "20261204"], "domain": ["quote", "d"], "id": ["quote", "x"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": true, "weekKey": ["quote", "2026-W49"] }],
+        ["define", "e2", { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 200, "dateCompact": ["quote", "20261204"], "domain": ["quote", "d"], "id": ["quote", "x"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": true, "weekKey": ["quote", "2026-W49"] }],
+        ["define", "e3", { "branchName": ["quote", ""], "channel": ["quote", "a"], "costCents": 50, "dateCompact": ["quote", "20261204"], "domain": ["quote", "d"], "id": ["quote", "y"], "level": ["quote", "l"], "outcome": ["quote", "o"], "promoted": false, "weekKey": ["quote", "2026-W49"] }],
+        ["define", "r1", ["appendLedgerEntryBounded", ["array/make", "e1"], "e2", 10]],
+        ["define", "r2", ["appendLedgerEntryBounded", "r1", "e3", 1]],
+        [
+          "and",
+          ["=", ["array/length", "r1"], 1],
+          ["=", ["summarizeSpendForDay", "r1", ["quote", "20261204"]], 200],
+          ["=", ["array/length", "r2"], 1],
+          ["=", ["summarizeSpendForDay", "r2", ["quote", "20261204"]], 50]
+        ]
+      ]
+    }
+  ]
+}

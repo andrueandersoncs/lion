@@ -45,7 +45,7 @@
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 2
+      "value": 0
     },
     {
       "name": "HANDWRITTEN_TS_CLONE_CEILING",

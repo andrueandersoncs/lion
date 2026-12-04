@@ -37,9 +37,11 @@ import {
 } from "./marker-block-merge.ts";
 import {
   formatCompactLionJson as formatCompactLionJsonImpl,
+  mergeDocsModelPageJson as mergeDocsModelPageJsonImpl,
   mergeFrictionJson as mergeFrictionJsonImpl,
   mergeFrictionJsonTexts as mergeFrictionJsonTextsImpl,
   mergeFrictionLessonsJson as mergeFrictionLessonsJsonImpl,
+  mergeLatticeRatchet as mergeLatticeRatchetImpl,
   mergeLionFactDocJson as mergeLionFactDocJsonImpl,
   mergeLionProgramJson as mergeLionProgramJsonImpl,
   mergeMessageRulesJson as mergeMessageRulesJsonImpl,
@@ -230,26 +232,22 @@ export const regenActionsFor = (paths: readonly string[]): RegenActions => ({
   history: paths.some(isHistoryOutputPath),
 });
 
-/**
- * Pure zero-I/O 3-way semantic merge engines and compact Lion JSON formatter
- * live in the Lion-extracted module `./semantic-merge-engines.ts` (generated
- * from `specs/metrics/semantic-merge-engines.lion.json`) and are re-exported
- * here to preserve the public `merge-driver.ts` surface.
- */
 export const formatCompactLionJson = formatCompactLionJsonImpl;
+export const mergeDocsModelPageJson = mergeDocsModelPageJsonImpl;
 export const mergeLionFactDocJson = mergeLionFactDocJsonImpl;
 export const mergeFrictionJson = mergeFrictionJsonImpl;
 export const mergeFrictionLessonsJson = mergeFrictionLessonsJsonImpl;
 export const mergeFrictionJsonTexts = mergeFrictionJsonTextsImpl;
+export const mergeLatticeRatchet = mergeLatticeRatchetImpl;
 export const mergeMessageRulesJson = mergeMessageRulesJsonImpl;
 export const mergeResearchReadmeMarkdown = mergeResearchReadmeMarkdownImpl;
 export const mergeLionProgramJson = mergeLionProgramJsonImpl;
 export const mergePolicyInvariantsJson = mergePolicyInvariantsJsonImpl;
 
-/**
- * Resolves a 3-way merge of a friction ledger in place by writing the
- * semantically union-merged JSON to `currentPath`.
- */
+export const isDocsModelPagePath = (repoPath: string): boolean =>
+  repoPath.startsWith("docs-model/pages/") && repoPath.endsWith(".json");
+
+/** Resolves a 3-way merge of a friction ledger in place. */
 export const resolveFrictionMerge = (options: {
   readonly basePath: string;
   readonly currentPath: string;
@@ -257,10 +255,7 @@ export const resolveFrictionMerge = (options: {
 }): boolean =>
   resolveSemanticMergeFile({ ...options, repoPath: FRICTION_LEDGER_PATH });
 
-/**
- * Resolves a 3-way merge of `packages/metrics/src/message-rules.json` in place
- * by writing the semantically union-merged JSON to `currentPath`.
- */
+/** Resolves a 3-way merge of `packages/metrics/src/message-rules.json` in place. */
 export const resolveMessageRulesMerge = (options: {
   readonly basePath: string;
   readonly currentPath: string;
@@ -268,10 +263,7 @@ export const resolveMessageRulesMerge = (options: {
 }): boolean =>
   resolveSemanticMergeFile({ ...options, repoPath: MESSAGE_RULES_PATH });
 
-/** Relative repository path to the research run index. */
 export const RESEARCH_README_PATH = "research/README.md";
-
-/** Returns `true` when `repoPath` is `research/README.md`. */
 export const isResearchReadmePath = (repoPath: string): boolean =>
   repoPath === RESEARCH_README_PATH;
 
@@ -371,6 +363,13 @@ export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [
     merge: (base, ours, theirs) => mergeDocsModelRepoJson(base, ours, theirs),
     name: "docs-model-repo",
   },
+  {
+    gitattributesPatterns: ["docs-model/pages/**/*.json"],
+    match: isDocsModelPagePath,
+    merge: (base, ours, theirs, opts) =>
+      mergeDocsModelPageJson(base, ours, theirs, opts),
+    name: "docs-model-pages",
+  },
 ];
 
 export type SemanticUnionMergeResult = SemanticMergeResult;
@@ -462,12 +461,7 @@ export const resolveSemanticMergeFile = (options: {
 
 export const VITEST_LOCK_SENTINEL_NAME = "lion-vitest-lock.sha256";
 
-/**
- * Removes Vitest and Vite module-resolution cache directories under `repoRoot`
- * (`node_modules/.vitest-cache`, `node_modules/.vite`, and each package's
- * `node_modules/.vite`) so upgraded dependencies never fail with stale cached
- * module paths.
- */
+/** Removes Vitest and Vite module-resolution cache directories under `repoRoot`. */
 export const clearStaleVitestCaches = (repoRoot: string): readonly string[] => {
   const candidates: string[] = [
     join(repoRoot, "node_modules", ".vitest-cache"),
@@ -494,11 +488,7 @@ export const clearStaleVitestCaches = (repoRoot: string): readonly string[] => {
   return cleared;
 };
 
-/**
- * Hashes `bun.lock` against `<gitDir>/lion-vitest-lock.sha256` and clears stale
- * Vitest/Vite module caches whenever `bun.lock` has changed (or when `force` is
- * true), leaving caches warm when `bun.lock` is unchanged.
- */
+/** Clears stale Vitest/Vite module caches whenever `bun.lock` changes. */
 export const syncVitestCacheWithLockfile = (
   repoRoot: string,
   gitDir: string | undefined = resolveGitDir(repoRoot),
@@ -524,11 +514,7 @@ export const syncVitestCacheWithLockfile = (
 
 const WHITESPACE_RE = /\s+/;
 
-/**
- * Parses `git rev-list --parents -n 1 HEAD` output (`<commit> <p1> [<p2> ...]`)
- * into the number of parent commits (`0` for root, `1` for normal/ff commit,
- * `>= 2` for merge commits).
- */
+/** Parses `git rev-list --parents -n 1 HEAD` into the parent commit count. */
 export const parseHeadParentCount = (revListLine: string): number => {
   const parts = revListLine
     .trim()
@@ -537,11 +523,7 @@ export const parseHeadParentCount = (revListLine: string): number => {
   return Math.max(0, parts.length - 1);
 };
 
-/**
- * Returns `false` when `--post-merge` fires on a fast-forward pull (`parentCount < 2`),
- * preventing stale `lion-generated-merged` sentinels from triggering redundant
- * `docs` / `history write` runs after `git merge --ff-only`.
- */
+/** Returns `false` when `--post-merge` fires on a fast-forward pull (`parentCount < 2`). */
 export const shouldRegenerateAfterMerge = (input: {
   readonly kind: "merge" | "other" | "rebase";
   readonly parentCount: number;

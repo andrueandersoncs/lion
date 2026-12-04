@@ -20,7 +20,7 @@ import { certifyMergeAci } from "@/logic/proof";
 import { applyQueryOptions, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, validateRelationParts } from "@/logic/query-options";
 import { Atom, callsOf, type CustomMerge, DeferredCall, type Goal, invoke, isForm, isGoal, isLogicVariableName, isPlainObject, isQuestion, isWaitingForm, lambdaInfo, type LionFunction, LogicForm, LogicValue, LogicVariable, type RelationInfo, render, replaceVariables, sameValue, schemaOf, show, termVariables } from "@/logic/terms";
 import { tellWatchers } from "@/logic/watch";
-import { type AndFormSchema, type AssumingFormSchema, type ExistsFormSchema, type FactFormSchema, type FindFormSchema, fitsForm, type InFormSchema, type InvariantFormSchema, type NotFormSchema, type OrFormSchema, type QueryFormSchema, type RelationFormSchema, type RetractFormSchema, type RuleFormSchema, type SchemaFormSchema, type SomeFormSchema, type UnifyFormSchema, USAGE, ValidIdentifierSchema, type WasFormSchema, type WhyFormSchema } from "@/schemas/evaluation";
+import { type AndFormSchema, type AssumingFormSchema, type ExistsFormSchema, type FactFormSchema, type FindFormSchema, fitsForm, type InFormSchema, type InvariantFormSchema, type NotEqualFormSchema, type NotFormSchema, type OrFormSchema, type QueryFormSchema, type RelationFormSchema, type RetractFormSchema, type RuleFormSchema, type SchemaFormSchema, type SomeFormSchema, type UnifyFormSchema, USAGE, ValidIdentifierSchema, type WasFormSchema, type WhyFormSchema } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
 import { LionAskerService } from "@/services/asker";
 import { LionEnvironmentService } from "@/services/evaluation";
@@ -569,6 +569,10 @@ const binaryBinding = (form: "=" | "in", parts: readonly LionExpressionType[], s
 /** Unifies two terms; without logic variables it is plain equality. */
 export const compileUnify = ([_, left, right]: typeof UnifyFormSchema.Type, scope: Scope | undefined): Compiled =>
   binaryBinding("=", [left, right], scope, (([a, b]) => sameValue(a, b)));
+
+/** Tests disequality of two terms; without logic variables it is plain !sameValue, and with logic variables it desugars to not(=(left, right)). */
+export const compileNotEqual = ([_, left, right]: typeof NotEqualFormSchema.Type, scope: Scope | undefined): Compiled =>
+  compileNot(["not", ["=", left, right]], scope);
 
 /** ["in", element, list] binds the element to each item of the list, or tests that it is one. Without logic variables it is plain membership. */
 export const compileIn = ([_, element, list]: typeof InFormSchema.Type, scope: Scope | undefined): Compiled =>

@@ -1,0 +1,336 @@
+{
+  "module": "agent-runtime-helpers",
+  "target": "packages/agent/src/runtime-helpers.ts",
+  "tier": "compiled-module",
+  "description": "Pure shell environment scrubbing, memory workspace prefix listing, and uniform head+tail middle truncation with lossless spill callback for @lionlang/agent.",
+  "interfaces": {
+    "ShellEnvironmentPolicy": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}",
+    "MiddleTruncateOptions": "{\n  readonly maxChars: number;\n  readonly onSpill?: (spillId: string, fullText: string) => void;\n  readonly spillId?: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "SENSITIVE_ENV_KEY_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)",
+        "i"
+      ]
+    },
+    {
+      "name": "CORE_SHELL_ENV_KEYS",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          [
+            "quote",
+            "HOME"
+          ],
+          [
+            "quote",
+            "LANG"
+          ],
+          [
+            "quote",
+            "LC_ALL"
+          ],
+          [
+            "quote",
+            "PATH"
+          ],
+          [
+            "quote",
+            "PWD"
+          ],
+          [
+            "quote",
+            "SHELL"
+          ],
+          [
+            "quote",
+            "TERM"
+          ],
+          [
+            "quote",
+            "TMPDIR"
+          ],
+          [
+            "quote",
+            "TZ"
+          ],
+          [
+            "quote",
+            "USER"
+          ]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "normalizeMemoryPrefix",
+      "export": true,
+      "params": [
+        [
+          "prefix",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "prefix",
+              [
+                "quote",
+                "."
+              ]
+            ],
+            [
+              "=",
+              "prefix",
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "=",
+              "prefix",
+              [
+                "quote",
+                "/"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                "prefix",
+                "endsWith",
+                [
+                  "quote",
+                  "/"
+                ]
+              ],
+              "prefix"
+            ],
+            [
+              "else",
+              [
+                "template",
+                "prefix",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildMiddleTextPreview",
+      "export": false,
+      "params": [
+        [
+          "serialized",
+          "string"
+        ],
+        [
+          "maxChars",
+          "number"
+        ],
+        [
+          "spillRef",
+          "string"
+        ],
+        [
+          "keepBudget",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "budget",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            "keepBudget"
+          ]
+        ],
+        [
+          "define",
+          "headLen",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "ceil",
+            [
+              "number/divide",
+              "budget",
+              2
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tailLen",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "floor",
+            [
+              "number/divide",
+              "budget",
+              2
+            ]
+          ]
+        ],
+        [
+          "define",
+          "removed",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "number/subtract",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "serialized",
+                  "length"
+                ],
+                "headLen"
+              ],
+              "tailLen"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "marker",
+          [
+            "template",
+            [
+              "quote",
+              "\n…["
+            ],
+            "removed",
+            [
+              "quote",
+              " chars truncated"
+            ],
+            "spillRef",
+            [
+              "quote",
+              "]…\n"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "budget",
+            0
+          ],
+          [
+            "return",
+            [
+              ".call",
+              "marker",
+              "slice",
+              0,
+              "maxChars"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              ".call",
+              "serialized",
+              "slice",
+              0,
+              "headLen"
+            ],
+            "marker",
+            [
+              ".call",
+              "serialized",
+              "slice",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "serialized",
+                  "length"
+                ],
+                "tailLen"
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [],
+  "reExports": [
+    {
+      "from": "./context-helpers.ts",
+      "names": [
+        "filterShellEnv",
+        "listMemoryEntries",
+        "truncateMiddleWithSpill"
+      ]
+    }
+  ]
+}

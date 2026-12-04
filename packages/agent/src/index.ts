@@ -22,6 +22,7 @@ const LionHost = await Effect.runPromise(
     ...(resolved.pricingPerMillionTokens === undefined
       ? {}
       : { pricingPerMillionTokens: resolved.pricingPerMillionTokens }),
+    systemPrompt: resolved.systemPrompt,
     workspace: createNodeWorkspace(),
   })
 );

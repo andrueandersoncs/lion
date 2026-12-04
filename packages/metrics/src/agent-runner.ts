@@ -1,0 +1,350 @@
+// Generated from specs/metrics/agent-runner.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|claude|cmd, NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] clampWorkerConcurrency always returns an integer inside [1, 16] (proved: true, proof/valid?: true)
+ * - [prove] clampHeartbeatMs stays inside [500, 30000] and strictly below ttlMs for all ttlMs >= 1000 (proved: true, proof/valid?: true)
+ */
+
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
+import { cleanGitEnv } from "./git-env.ts";
+
+export interface AgentToolCall {
+  readonly command?: string | undefined;
+  readonly exitCode?: number | undefined;
+  readonly name: string;
+  readonly stepIndex: number;
+}
+
+export interface ParsedAgentTranscript {
+  readonly cacheReadTokens: number;
+  readonly commands: readonly TraceCommandRecord[];
+  readonly costUsd: number;
+  readonly durationSeconds: number;
+  readonly events: readonly TraceEventRecord[];
+  readonly extractBounces: number;
+  readonly finalText: string;
+  readonly inputTokens: number;
+  readonly lintBounces: number;
+  readonly outputTokens: number;
+  readonly policyBounces: number;
+  readonly queriedBeforeFirstEdit: boolean;
+  readonly retries: number;
+  readonly status: string;
+  readonly thinkingTokens: number;
+  readonly toolCalls: readonly AgentToolCall[];
+  readonly totalTokens: number;
+  readonly turns: number;
+}
+
+export interface AgentRunRequest {
+  readonly customCmd?: string | undefined;
+  readonly cwd: string;
+  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
+  readonly maxBudgetUsd?: number | undefined;
+  readonly maxTurns?: number | undefined;
+  readonly model?: string | undefined;
+  readonly printTimeout?: string | undefined;
+  readonly prompt: string;
+  readonly rolloutId?: string | undefined;
+  readonly runner?: AgentRunnerKind | undefined;
+  readonly runnerBin?: string | undefined;
+  readonly settingsJson?: string | undefined;
+}
+
+export interface AgentRunResult {
+  readonly commandLine: string;
+  readonly exitCode: number;
+  readonly parsed: ParsedAgentTranscript;
+  readonly rawStderr: string;
+  readonly rawStdout: string;
+  readonly runner: AgentRunnerKind;
+}
+
+export type AgentRunnerKind = "agy" | "claude" | "cmd";
+
+export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/Helpers/agy";
+
+export const DEFAULT_AGENT_MODEL: string = "gemini-4-neon-medium";
+
+export const DEFAULT_PRINT_TIMEOUT: string = "180s";
+
+/** Clamps parallel worker pool concurrency into [1, 16]. */
+export const clampWorkerConcurrency = (concurrency: number): number => {
+  if (concurrency < 1) {
+    return 1;
+  }
+  if (concurrency > 16) {
+    return 16;
+  }
+  return concurrency;
+};
+
+/** Computes a safe lease renewal heartbeat interval strictly below ttlMs (for ttlMs >= 1000) and bounded inside [500, 30000] ms. */
+export const clampHeartbeatMs = (ttlMs: number): number => {
+  if (ttlMs <= 1500) {
+    return 500;
+  }
+  if (ttlMs > 90_000) {
+    return 30_000;
+  }
+  return Math.floor((ttlMs / 3));
+};
+
+/** Normalizes a CLI --runner string to agy (default), claude, or cmd. */
+export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
+  if (raw === "claude") {
+    return "claude";
+  }
+  if (raw === "cmd") {
+    return "cmd";
+  }
+  return "agy";
+};
+
+/** Resolves the executable path for agy (explicitBin > LION_AGENT_BIN > PATH > /Applications/Gemini.app/Contents/Helpers/agy), claude, or cmd. */
+export const resolveAgentBinary = (runner: AgentRunnerKind = "agy", explicitBin: string | undefined = undefined): string => {
+  if (runner === "cmd") {
+    return "sh";
+  }
+  if ((explicitBin !== undefined) && ((explicitBin.trim()).length > 0)) {
+    return explicitBin.trim();
+  }
+  if (runner === "agy") {
+    {
+      const envBin = process.env.LION_AGENT_BIN;
+      if ((envBin !== undefined) && ((envBin.trim()).length > 0)) {
+        return envBin.trim();
+      }
+      const found = spawnSync("which", ["agy"], { "encoding": "utf8" });
+      if ((found.status === 0) && ((((found.stdout ?? "")).trim()).length > 0)) {
+        return found.stdout.trim();
+      }
+      if (existsSync(DEFAULT_AGY_APP_PATH)) {
+        return DEFAULT_AGY_APP_PATH;
+      }
+      throw new Error("Antigravity CLI (`agy`) not found on PATH, in LION_AGENT_BIN, or at /Applications/Gemini.app/Contents/Helpers/agy.");
+    }
+  }
+  const foundClaude = spawnSync("which", ["claude"], { "encoding": "utf8" });
+  if ((foundClaude.status === 0) && ((((foundClaude.stdout ?? "")).trim()).length > 0)) {
+    return foundClaude.stdout.trim();
+  }
+  throw new Error("Claude CLI (`claude`) not found on PATH.");
+};
+
+const isDbQueryCommand = (cmd: string): boolean =>
+  cmd.includes("project:prime") || cmd.includes("project-prime") || cmd.includes("work/preflight") || cmd.includes("lion_eval") || cmd.includes("mcp:repo") || cmd.includes("bun run mcp-repo") || cmd.includes("bun run queue");
+
+const isEditToolName = (name: string): boolean =>
+  (name === "write_to_file") || (name === "replace_file_content") || (name === "multi_replace_file_content") || (name === "sed_file") || (name === "notebook_edit") || (name === "write_file") || (name === "edit_file") || (name === "Edit") || (name === "Write") || (name === "MultiEdit");
+
+const isShellEditCommand = (cmd: string): boolean =>
+  !(cmd.includes("> /dev/null")) && (cmd.includes("sed -i") || cmd.includes("perl -i") || cmd.includes("tee ") || cmd.includes("cat <<"));
+
+const parseExitCodeFromOutput = (output: string): number | undefined => {
+  const marker = "Command exited with code ";
+  const idx = output.indexOf(marker);
+  if (idx < 0) {
+    return undefined;
+  }
+  const tail = output.slice((idx + marker.length));
+  const parsed = Number.parseInt(tail, 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+/** Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, ordered tool calls, QBA flag, bounces, and TraceCommandRecords. */
+export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0"): ParsedAgentTranscript => {
+  let status: string = "UNKNOWN";
+  let finalText: string = "";
+  let agentResponseTurns: number = 0;
+  let resultNumTurns: number = 0;
+  let inputTokens: number = 0;
+  let outputTokens: number = 0;
+  let thinkingTokens: number = 0;
+  let cacheReadTokens: number = 0;
+  let totalTokens: number = 0;
+  let costUsd: number = 0;
+  let durationSeconds: number = 0;
+  let seenEdit: boolean = false;
+  let queriedBeforeFirstEdit: boolean = false;
+  let retries: number = 0;
+  let lintBounces: number = 0;
+  let policyBounces: number = 0;
+  let extractBounces: number = 0;
+  const toolCalls: AgentToolCall[] = [];
+  const commands: TraceCommandRecord[] = [];
+  const events: TraceEventRecord[] = [];
+  for (const rawLine of ndjson.split("\n")) {
+    const line = rawLine.trim();
+    if (!(line.startsWith("{"))) {
+      continue;
+    }
+    let obj: Record<string, unknown> = {  };
+    try {
+      obj = JSON.parse(line) as Record<string, unknown>;
+    } catch (parseErr) {
+      continue;
+    }
+    const evName = obj.event;
+    if (evName === "step_update") {
+      {
+        const su = (obj.step_update ?? {  }) as Record<string, unknown>;
+        const state = String((su.state ?? ""));
+        const stepType = String((su.step_type ?? ""));
+        const stepIndex = Number((su.step_index ?? 0));
+        if ((stepType === "agent_response") && (state === "DONE")) {
+          {
+            agentResponseTurns += 1;
+            const stepUsage = su.usage as Record<string, unknown> | undefined;
+            if ((stepUsage !== undefined) && (totalTokens === 0)) {
+              {
+                inputTokens += Number((stepUsage.input_tokens ?? 0));
+                outputTokens += Number((stepUsage.output_tokens ?? 0));
+                thinkingTokens += Number((stepUsage.thinking_tokens ?? 0));
+                cacheReadTokens += Number((stepUsage.cache_read_tokens ?? 0));
+              }
+            }
+          }
+        }
+        if ((stepType === "tool") && (state === "DONE")) {
+          {
+            const toolInfo = (su.tool_info ?? {  }) as Record<string, unknown>;
+            const toolName = String((su.tool_name ?? (toolInfo.name ?? "")));
+            const params = (toolInfo.parameters ?? {  }) as Record<string, unknown>;
+            const rawCmd = params.CommandLine ?? params.command;
+            const cmdLine = (typeof rawCmd) === "string" ? rawCmd : undefined;
+            const output = String((toolInfo.output ?? ""));
+            const exitCode = parseExitCodeFromOutput(output);
+            toolCalls.push({ "command": cmdLine, exitCode, "name": toolName, stepIndex });
+            if (!(seenEdit) && ((toolName === "call_mcp_tool") || ((cmdLine !== undefined) && isDbQueryCommand(cmdLine)))) {
+              queriedBeforeFirstEdit = true;
+            }
+            if (isEditToolName(toolName) || ((cmdLine !== undefined) && isShellEditCommand(cmdLine))) {
+              seenEdit = true;
+            }
+            if (cmdLine !== undefined) {
+              {
+                const isExpectedPlanTodo = cmdLine.includes("history plan") && (output.includes("[TODO]") || output.includes("truncated"));
+                const passedCmd = (exitCode === undefined) || (exitCode === 0) || isExpectedPlanTodo;
+                commands.push({ "passed": passedCmd, "rollout": rolloutId, "scope": "command", "step": stepIndex, "text": cmdLine });
+                if (!(passedCmd)) {
+                  {
+                    let failMode: string = "command-retry";
+                    if (cmdLine.includes("bun run check") || cmdLine.includes("ultracite") || cmdLine.includes("biome")) {
+                      {
+                        lintBounces += 1;
+                        failMode = "lint-bounce";
+                      }
+                    } else if (cmdLine.includes("bun run policy")) {
+                      {
+                        policyBounces += 1;
+                        failMode = "policy-bounce";
+                      }
+                    } else if (cmdLine.includes("bun run extract")) {
+                      {
+                        extractBounces += 1;
+                        failMode = "extract-bounce";
+                      }
+                    } else {
+                      retries += 1;
+                    }
+                    events.push({ "mode": failMode, "recovered": false, "rollout": rolloutId, "step": stepIndex });
+                  }
+                }
+              }
+            }
+          }
+        }
+        continue;
+      }
+    }
+    if (evName === "result") {
+      {
+        const res = (obj.result ?? {  }) as Record<string, unknown>;
+        status = String((res.status ?? "SUCCESS"));
+        finalText = String((res.response ?? ""));
+        durationSeconds = Number((res.duration_seconds ?? 0));
+        resultNumTurns = Number((res.num_turns ?? 0));
+        const usage = res.usage as Record<string, unknown> | undefined;
+        if (usage !== undefined) {
+          {
+            inputTokens = Number((usage.input_tokens ?? 0));
+            outputTokens = Number((usage.output_tokens ?? 0));
+            thinkingTokens = Number((usage.thinking_tokens ?? 0));
+            cacheReadTokens = Number((usage.cache_read_tokens ?? 0));
+            totalTokens = Number((usage.total_tokens ?? 0));
+          }
+        }
+        continue;
+      }
+    }
+    if ((evName === undefined) && ((obj.num_turns !== undefined) || (obj.total_cost_usd !== undefined))) {
+      {
+        status = obj.is_error === true ? "ERROR" : "SUCCESS";
+        resultNumTurns = Number((obj.num_turns ?? 1));
+        costUsd = Number((obj.total_cost_usd ?? 0));
+        finalText = String((obj.result ?? ""));
+        if (ndjson.includes("project:prime") || ndjson.includes("work/preflight")) {
+          queriedBeforeFirstEdit = true;
+        }
+      }
+    }
+  }
+  const effectiveTurns = Math.max(1, (agentResponseTurns > 0 ? agentResponseTurns : resultNumTurns));
+  const effectiveTotalTokens = totalTokens > 0 ? totalTokens : (inputTokens + outputTokens + thinkingTokens);
+  return { cacheReadTokens, commands, costUsd, durationSeconds, events, extractBounces, finalText, inputTokens, lintBounces, outputTokens, policyBounces, queriedBeforeFirstEdit, retries, status, thinkingTokens, toolCalls, "totalTokens": effectiveTotalTokens, "turns": effectiveTurns };
+};
+
+/** Executes one headless agent prompt using agy (default), claude, or custom shell command and returns structured ParsedAgentTranscript telemetry. */
+export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
+  const runner = req.runner ?? "agy";
+  const env = cleanGitEnv();
+  if (req.extraEnv !== undefined) {
+    for (const entry of Object.entries(req.extraEnv)) {
+      const k = entry[0];
+      const v = entry[1];
+      if (v !== undefined) {
+        env[k] = v;
+      }
+    }
+  }
+  let bin: string = "";
+  let argv: string[] = [];
+  if (runner === "agy") {
+    {
+      bin = resolveAgentBinary("agy", req.runnerBin);
+      argv = ["-p", req.prompt, "--output-format", "stream-json", "--model", (req.model ?? DEFAULT_AGENT_MODEL), "--dangerously-skip-permissions", "--print-timeout", (req.printTimeout ?? DEFAULT_PRINT_TIMEOUT)];
+      if (req.settingsJson !== undefined) {
+        argv.push("--settings", req.settingsJson);
+      }
+    }
+  } else if (runner === "claude") {
+    {
+      bin = resolveAgentBinary("claude", req.runnerBin);
+      argv = ["-p", req.prompt, "--output-format", "json", "--model", (req.model ?? "sonnet"), "--max-turns", String((req.maxTurns ?? 30))];
+      if (req.maxBudgetUsd !== undefined) {
+        argv.push("--max-budget-usd", String(req.maxBudgetUsd));
+      }
+    }
+  } else {
+    {
+      const cmd = req.customCmd;
+      if ((cmd === undefined) || ((cmd.trim()).length === 0)) {
+        throw new Error("Runner `cmd` requires --cmd <shell-command>.");
+      }
+      env["LION_TASK_PROMPT"] = req.prompt;
+      bin = "sh";
+      argv = ["-c", cmd];
+    }
+  }
+  const res = spawnSync(bin, argv, { "cwd": req.cwd, "encoding": "utf8", env, "maxBuffer": 67_108_864 });
+  const rawStdout = res.stdout ?? "";
+  const rawStderr = res.stderr ?? "";
+  const exitCode = res.status ?? 1;
+  const parsed = parseAgyStreamJson(rawStdout, (req.rolloutId ?? "rollout#0"));
+  return { "commandLine": `${bin} ${argv.join(" ")}`, exitCode, parsed, rawStderr, rawStdout, runner };
+};

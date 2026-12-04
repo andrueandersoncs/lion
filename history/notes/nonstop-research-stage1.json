@@ -1,0 +1,146 @@
+{
+  "alternatives": [
+    {
+      "option": "Turn on unattended cron scheduling and auto-merge-to-main before fixing step ordering, git bloat, triage budgets, and SSRF/prompt-injection isolation",
+      "rejected": "Lexicographic UTF-16 sorting already runs 9 three-digit steps out of order, raw source commits bloat git by 144.6-723.0 MB over 200-1,000 runs, and unattended web fetches without SSRF/quarantine/branch boundaries violate OWASP LLM01/LLM06 and Lion's improvement-loop-on-branches decision."
+    },
+    {
+      "option": "Embed HTTP harvesters, crawlers, or LLM triage loops inside @lionlang/core",
+      "rejected": "Violates Lion's evaluates entirely in memory guarantee and core complexity budget; all Stage-1 components belong strictly in outer packages (@lionlang/metrics, @lionlang/site-runtime, skills/lion-research, research/frontier/)."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes",
+      "says": {
+        "area": "metrics",
+        "because": "the nonstop-research run proved five zero-core-bloat Stage-1 foundations fix live 3-digit step sort inversion, bound storage and API spend, add multi-level MAP-Elites coverage and open harvesters, and establish SSRF/quarantine security before Stage-2 scheduled loops run",
+        "chose": "five-stage1-outer-package-nonstop-research-foundations",
+        "decision": "nonstop-research-stage1",
+        "over": [
+          "unattended-cron-before-safety-gates",
+          "network-crawlers-in-core"
+        ]
+      }
+    },
+    {
+      "quote": "skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests",
+      "says": {
+        "area": "skills",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "natural-step-ordering-and-cached-replay",
+            "is": "supported"
+          }
+        ],
+        "rule": "natural-step-ordering-and-cached-replay-rule",
+        "statement": "replay.mjs and research-viewer.ts sort research steps in natural numeric and timestamp order instead of plain UTF-16 lexicographic order, with SHA-256 keyed replay caching"
+      }
+    },
+    {
+      "quote": "skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests",
+      "says": {
+        "area": "skills",
+        "behavior": "natural-step-ordering-and-cached-replay",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "map-elites-research-frontier-and-quota",
+            "is": "supported"
+          }
+        ],
+        "rule": "map-elites-research-frontier-rule",
+        "statement": "research/frontier/ and packages/metrics/src/research-frontier-kernel.ts maintain a declarative multi-level MAP-Elites archive across domains and 6 abstraction levels with verified coverage quotas"
+      }
+    },
+    {
+      "quote": "research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas",
+      "says": {
+        "area": "metrics",
+        "behavior": "map-elites-research-frontier-and-quota",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "multi-source-open-discovery-harvesters",
+            "is": "supported"
+          }
+        ],
+        "rule": "multi-source-open-discovery-harvesters-rule",
+        "statement": "packages/metrics provides spec-extracted rate-limited harvesters and CLI tooling over open academic, code, practitioner, UX catalog, and inbox channels"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json",
+      "says": {
+        "area": "metrics",
+        "behavior": "multi-source-open-discovery-harvesters",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting",
+      "says": {
+        "area": "skills",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ssrf-safe-fetcher-and-quarantined-reader",
+            "is": "supported"
+          }
+        ],
+        "rule": "ssrf-safe-fetcher-and-quarantined-reader-rule",
+        "statement": "page-text.mjs blocks private/loopback SSRF targets with timeouts and byte caps, and quarantined-reader.mjs isolates untrusted web text behind zero-tool spotlighting envelopes"
+      }
+    },
+    {
+      "quote": "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting",
+      "says": {
+        "area": "skills",
+        "behavior": "ssrf-safe-fetcher-and-quarantined-reader",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts)",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "three-tier-triage-and-budget-discard-gates",
+            "is": "supported"
+          }
+        ],
+        "rule": "three-tier-triage-and-budget-discard-gates-rule",
+        "statement": "research-triage-kernel.ts and research-budget-kernel.ts enforce zero-cost live_lion_has dedup, exploration-quota triage, hard spend ceilings, and mechanical quote/report/policy discard gates"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts)",
+      "says": {
+        "area": "metrics",
+        "behavior": "three-tier-triage-and-budget-discard-gates",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Flips all five Stage-1 nonstop-research candidates to Lion does this already via live HEAD capability probes (and promotes Stage-2 scheduled runner and closed-loop feedback to Stage 1 ready to build) with zero @lionlang/core changes.",
+  "context": "The nonstop-research run (research/runs/nonstop-research/report.md) exposed four live infrastructure gaps (plain UTF-16 step sort inversion on steps 100..108, 723 KB/run git source growth, 0 UX-pattern runs and 0 harvesters across 5 flat topic buckets, and unguarded page-text.mjs) and proved five zero-core-bloat Stage-1 foundations required before turning on unattended scheduled research loops.",
+  "decision": "We will implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes: skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests; research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas; @lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json; skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting; and @lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts).",
+  "title": "Implement Stage-1 nonstop autonomous research foundations across outer packages"
+}

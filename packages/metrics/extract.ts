@@ -8,6 +8,8 @@
 //   bun run extract --stage0          emit extractor specs via Stage-0 only (zero generated imports)
 //   bun run extract --bootstrap       prove Stage-1 === Stage-2 self-hosting compiler fixed point
 //   bun run extract --scaffold-kernel <pkg>/<name>  scaffold a verified-kernel spec + print DSL cheatsheet
+//   bun run extract --schema [--out <file.json>]    emit Draft 2020-12 JSON Schema for specs/**/*.lion.json
+//   bun run extract --lift <file.ts> [--out <spec>] lift strict TypeScript source into a LionModuleSpec JSON
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -36,6 +38,9 @@ import {
 const STAGE0_RECOVERED_ENV = "LION_EXTRACT_STAGE0_RECOVERED";
 const VERIFIED_THEOREM_COMMENT_RE =
   /^ \* - \[(?:prove|invariant|calc)\] .*\n/gm;
+const PACKAGES_PREFIX_RE = /^packages\//;
+const SRC_SEGMENT_RE = /\/src\//;
+const TS_EXT_RE = /\.tsx?$/;
 
 const lazyRequire = createRequire(import.meta.url);
 
@@ -599,7 +604,98 @@ const loadStage1AndCoreWithRecovery = (
     })
   );
 
+const readOptValue = (
+  argv: readonly string[],
+  flag: string
+): string | undefined => {
+  const idx = argv.indexOf(flag);
+  return idx >= 0 && argv[idx + 1] !== undefined ? argv[idx + 1] : undefined;
+};
+
+export const emitSpecJsonSchemaText = (): string => {
+  const rulesMod = lazyRequire("./src/spec-grammar-rules.ts") as {
+    readonly buildSpecJsonSchema: () => Readonly<Record<string, unknown>>;
+  };
+  return `${JSON.stringify(rulesMod.buildSpecJsonSchema(), null, 2)}\n`;
+};
+
+export const liftTypeScriptFileToSpecJson = (
+  repoRoot: string,
+  inputPath: string,
+  moduleName?: string,
+  targetPath?: string
+): { readonly json: string; readonly warnings: readonly string[] } => {
+  const absIn = existsSync(inputPath)
+    ? resolve(inputPath)
+    : resolve(repoRoot, inputPath);
+  const relIn = relative(repoRoot, absIn).replaceAll("\\", "/");
+  const baseSlug = relIn
+    .replace(PACKAGES_PREFIX_RE, "")
+    .replace(SRC_SEGMENT_RE, "-")
+    .replace(TS_EXT_RE, "")
+    .replaceAll("/", "-");
+  const liftMod = lazyRequire("./src/spec-lift.ts") as {
+    readonly liftTypeScriptToSpec: (
+      sourceText: string,
+      options: {
+        readonly description?: string | undefined;
+        readonly moduleName: string;
+        readonly targetPath: string;
+      }
+    ) => {
+      readonly spec: LionModuleSpec;
+      readonly warnings: readonly string[];
+    };
+  };
+  const sourceText = readFileSync(absIn, "utf8");
+  const result = liftMod.liftTypeScriptToSpec(sourceText, {
+    moduleName: moduleName ?? baseSlug,
+    targetPath: targetPath ?? relIn,
+  });
+  return {
+    json: `${JSON.stringify(result.spec, null, 2)}\n`,
+    warnings: result.warnings,
+  };
+};
+
 const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
+  if (argv.includes("--schema")) {
+    const json = emitSpecJsonSchemaText();
+    const outPath = readOptValue(argv, "--out");
+    if (outPath === undefined) {
+      process.stdout.write(json);
+    } else {
+      const absOut = resolve(REPOSITORY, outPath);
+      mkdirSync(dirname(absOut), { recursive: true });
+      writeFileSync(absOut, json, "utf8");
+      console.log(
+        `[SCHEMA] Wrote Draft 2020-12 spec JSON Schema to ${outPath}`
+      );
+    }
+    return true;
+  }
+  const liftPath = readOptValue(argv, "--lift");
+  if (liftPath !== undefined) {
+    const { json, warnings } = liftTypeScriptFileToSpecJson(
+      REPOSITORY,
+      liftPath,
+      readOptValue(argv, "--module"),
+      readOptValue(argv, "--target")
+    );
+    for (const w of warnings) {
+      console.warn(`[LIFT WARN] ${w}`);
+    }
+    const outPath = readOptValue(argv, "--out");
+    if (outPath === undefined) {
+      process.stdout.write(json);
+    } else {
+      const absOut = resolve(REPOSITORY, outPath);
+      mkdirSync(dirname(absOut), { recursive: true });
+      writeFileSync(absOut, json, "utf8");
+      console.log(`[LIFT] Wrote LionModuleSpec to ${outPath}`);
+    }
+    return true;
+  }
   if (argv.includes("--stage0")) {
     const explicit = resolveSpecArgs(argv);
     const { emitted, specCount } = runStage0Emit(

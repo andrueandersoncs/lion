@@ -1,0 +1,723 @@
+{
+  "module": "cli-arch-commands",
+  "target": "packages/cli/src/arch-commands.ts",
+  "tier": "compiled-module",
+  "description": "High-level CLI command runners for lion anchor, lion fmt, Markdown PR diff reporting, and zero-server share links.",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/reading",
+      "names": ["readJson"]
+    },
+    {
+      "from": "@lionlang/ui/artifact",
+      "names": ["buildPublicArtifactHtml", "buildStaticGraphArtifactHtml"]
+    },
+    {
+      "from": "effect",
+      "names": ["Console", "Effect", "Option"]
+    },
+    {
+      "from": "effect/cli",
+      "names": ["Argument", "CliError", "Command", "Flag"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync", "writeFileSync"]
+    },
+    {
+      "from": "node:fs/promises",
+      "names": ["readFile", "writeFile"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "resolve"]
+    },
+    {
+      "from": "node:url",
+      "names": ["fileURLToPath"]
+    },
+    {
+      "from": "./arch-ops.ts",
+      "fromSpec": "specs/cli/arch-ops.lion.json",
+      "names": [
+        "encodeShareFragment",
+        "extractAnchorsFromJson",
+        "extractModeledEdgesFromJson",
+        "formatCanonicalLionJson",
+        "loadGitRefFile",
+        "renderMarkdownPrDiffReport",
+        "splitModelAndEvidence",
+        "verifyAnchorsInRepo"
+      ],
+      "typeNames": ["AnchorCheckSummary", "CodeAnchorRecord"]
+    }
+  ],
+  "interfaces": {
+    "AnchorCliOptions": "{\n  readonly denyDir?: string | undefined;\n  readonly evidencePath?: string | undefined;\n  readonly modelPath?: string | undefined;\n  readonly reflexion: boolean;\n  readonly repoRoot: string;\n  readonly strictSecrets: boolean;\n}",
+    "FmtCliOptions": "{\n  readonly check: boolean;\n  readonly files: readonly string[];\n  readonly separateEvidence: boolean;\n}",
+    "FmtCliResult": "{\n  readonly changed: readonly string[];\n  readonly ok: boolean;\n  readonly writtenEvidence: readonly string[];\n}",
+    "DiffRenderCliOptions": "{\n  readonly afterEvidencePath?: string | undefined;\n  readonly baseLabel?: string | undefined;\n  readonly beforeEvidencePath?: string | undefined;\n  readonly format: string;\n  readonly gitBase?: string | undefined;\n  readonly headLabel?: string | undefined;\n  readonly link: boolean;\n  readonly lionVersion: string;\n  readonly repoRoot?: string | undefined;\n  readonly viewerUrl: string;\n}"
+  },
+  "functions": [
+    {
+      "name": "readJsonFileSafe",
+      "export": false,
+      "params": [["filePath", "string"]],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "raw", ["readFileSync", "filePath", ["quote", "utf8"]]],
+        ["return", ["object/json-parse", "raw"]]
+      ]
+    },
+    {
+      "name": "runAnchorCheckCli",
+      "export": true,
+      "doc": "Executes symlink-safe code-snippet anchor verification and optional two-sided Reflexion checking for a repo.",
+      "params": [["opts", "AnchorCliOptions"]],
+      "returns": "AnchorCheckSummary",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "root", ["resolve", [".", "opts", "repoRoot"]]],
+        ["define", "defaultEv", ["join", "root", ["quote", ".lion"], ["quote", "evidence.json"]]],
+        ["define", "defaultModel", ["join", "root", ["quote", ".lion"], ["quote", "model.json"]]],
+        ["define", "evPath", ["??", [".", "opts", "evidencePath"], ["cond", [["existsSync", "defaultEv"], "defaultEv"], ["else", [".", "opts", "modelPath"]]]]],
+        ["define", "modPath", ["??", [".", "opts", "modelPath"], ["cond", [["existsSync", "defaultModel"], "defaultModel"], ["else", ["undefined"]]]]],
+        ["define", "evidence", ["cond", [["and", ["not", ["value/undefined?", "evPath"]], ["existsSync", "evPath"]], ["extractAnchorsFromJson", ["readJsonFileSafe", "evPath"]]], ["else", ["as", ["array/make"], "CodeAnchorRecord[]"]]]],
+        ["define", "modeledEdges", ["cond", [["and", ["not", ["value/undefined?", "modPath"]], ["existsSync", "modPath"]], ["extractModeledEdgesFromJson", ["readJsonFileSafe", "modPath"]]], ["else", ["array/make"]]]],
+        [
+          "return",
+          [
+            "verifyAnchorsInRepo",
+            {
+              "denyDir": [".", "opts", "denyDir"],
+              "evidence": "evidence",
+              "modeledEdges": "modeledEdges",
+              "reflexion": [".", "opts", "reflexion"],
+              "repoRoot": "root",
+              "strictSecrets": [".", "opts", "strictSecrets"]
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runFmtCli",
+      "export": true,
+      "doc": "Canonically formats Lion JSON programs and optionally separates evidence.json anchor files.",
+      "params": [["opts", "FmtCliOptions"]],
+      "returns": "FmtCliResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "changed", ["as", ["array/make"], "string[]"]],
+        ["define", "writtenEvidence", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "filePath",
+          [".", "opts", "files"],
+          [
+            "block",
+            ["define", "raw", ["readFileSync", "filePath", ["quote", "utf8"]]],
+            ["define", "parsed", ["object/json-parse", "raw"]],
+            [
+              "if",
+              [".", "opts", "separateEvidence"],
+              [
+                "block",
+                ["define", "split", ["splitModelAndEvidence", "parsed"]],
+                ["define", "formattedModel", ["formatCanonicalLionJson", [".", "split", "model"]]],
+                ["if", ["not", ["=", "raw", "formattedModel"]], ["block", ["array/push!", "changed", "filePath"], ["if", ["not", [".", "opts", "check"]], ["writeFileSync", "filePath", "formattedModel", ["quote", "utf8"]]]]],
+                ["define", "evPath", ["join", ["dirname", "filePath"], ["quote", "evidence.json"]]],
+                ["define", "evFormatted", ["formatCanonicalLionJson", [".", "split", "evidence"]]],
+                ["define", "prevEv", ["cond", [["existsSync", "evPath"], ["readFileSync", "evPath", ["quote", "utf8"]]], ["else", ["quote", ""]]]],
+                [
+                  "if",
+                  ["and", ["value/array?", [".", "split", "evidence"]], ["number/greaterThan", ["array/length", [".", "split", "evidence"]], 1], ["not", ["=", "prevEv", "evFormatted"]]],
+                  [
+                    "block",
+                    ["array/push!", "changed", "evPath"],
+                    ["array/push!", "writtenEvidence", "evPath"],
+                    ["if", ["not", [".", "opts", "check"]], ["writeFileSync", "evPath", "evFormatted", ["quote", "utf8"]]]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                ["define", "formatted", ["formatCanonicalLionJson", "parsed"]],
+                ["if", ["not", ["=", "raw", "formatted"]], ["block", ["array/push!", "changed", "filePath"], ["if", ["not", [".", "opts", "check"]], ["writeFileSync", "filePath", "formatted", ["quote", "utf8"]]]]]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "changed": "changed", "ok": ["=", ["array/length", "changed"], 0], "writtenEvidence": "writtenEvidence" }]
+      ]
+    },
+    {
+      "name": "buildDiffSharePayload",
+      "export": true,
+      "doc": "Builds a compact allowlist-validated static graph diff payload for zero-server #deflate-raw share links.",
+      "params": [
+        ["diff", "Record<string, unknown>"],
+        ["baseLabel", "string", ["quote", "base"]],
+        ["headLabel", "string", ["quote", "head"]]
+      ],
+      "returns": "Record<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "nodeMap", ["new", "Map<string, Record<string, unknown>>"]],
+        ["define", "edges", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        ["define", "edgeRels", ["new", "Set<string>", ["array/make", ["quote", "edge"], ["quote", "imports"], ["quote", "depends_on"], ["quote", "calls"], ["quote", "reads"], ["quote", "writes"]]]],
+        ["define", "addNode", ["lambda", [["id", "string"], ["ch", "string"]], ["if", ["not", ["map/has?", "nodeMap", "id"]], ["map/set!", "nodeMap", "id", { "ch": "ch", "id": "id", "kind": ["quote", "service"], "label": "id", "presence": ["quote", "observed"] }]], "void"]],
+        ["define", "facts", ["object/get", "diff", ["quote", "facts"]]],
+        [
+          "if",
+          ["and", ["value/object?", "facts"], ["not", ["value/null?", "facts"]], ["not", ["value/array?", "facts"]]],
+          [
+            "for-of",
+            "entry",
+            ["object/entries", ["as", "facts", "Record<string, unknown>"]],
+            [
+              "block",
+              ["define", "rel", ["index", "entry", 0]],
+              ["define", "val", ["index", "entry", 1]],
+              [
+                "if",
+                ["and", ["value/object?", "val"], ["not", ["value/null?", "val"]]],
+                [
+                  "block",
+                  ["define", "dRec", ["as", "val", "Record<string, unknown>"]],
+                  ["define", "procRows", ["lambda", [["rows", "unknown"], ["ch", "string"]], [
+                    "if",
+                    ["value/array?", "rows"],
+                    [
+                      "for-of",
+                      "row",
+                      "rows",
+                      [
+                        "if",
+                        ["and", ["value/array?", "row"], ["number/greaterThanOrEqualTo", ["array/length", "row"], 1]],
+                        [
+                          "if",
+                          ["and", ["set/has?", "edgeRels", "rel"], ["number/greaterThanOrEqualTo", ["array/length", "row"], 2]],
+                          [
+                            "block",
+                            ["define", "src", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+                            ["define", "tgt", ["ts/call", ["global", "String"], ["index", "row", 1]]],
+                            ["addNode", "src", ["quote", "same"]],
+                            ["addNode", "tgt", ["quote", "same"]],
+                            ["array/push!", "edges", { "ch": "ch", "kind": ["quote", "call"], "presence": ["quote", "observed"], "src": "src", "tgt": "tgt" }]
+                          ],
+                          ["addNode", ["ts/call", ["global", "String"], ["index", "row", 0]], "ch"]
+                        ]
+                      ]
+                    ]
+                  ], "void"]],
+                  ["procRows", ["object/get", "dRec", ["quote", "added"]], ["quote", "add"]],
+                  ["procRows", ["object/get", "dRec", ["quote", "removed"]], ["quote", "del"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "base": "baseLabel",
+            "edges": "edges",
+            "head": "headLabel",
+            "nodes": [".call", ["global", "Array"], "from", [".call", "nodeMap", "values"]],
+            "title": ["template", "baseLabel", ["quote", " -> "], "headLabel"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "formatDiffCliOutput",
+      "export": true,
+      "doc": "Formats a Lion database diff as JSON or Markdown PR report, optionally with evidence churn and #deflate-raw share link.",
+      "params": [
+        ["diff", "Record<string, unknown>"],
+        ["opts", "DiffRenderCliOptions"]
+      ],
+      "returns": "{ readonly output: string; readonly shareUrl?: string | undefined; readonly warning?: string | undefined }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "shareUrl", ["as", ["undefined"], "string | undefined"]],
+        ["let", "warning", ["as", ["undefined"], "string | undefined"]],
+        [
+          "if",
+          [".", "opts", "link"],
+          [
+            "block",
+            ["define", "payload", ["buildDiffSharePayload", "diff", ["??", [".", "opts", "baseLabel"], ["quote", "base"]], ["??", [".", "opts", "headLabel"], ["quote", "head"]]]],
+            ["define", "enc", ["encodeShareFragment", "payload", [".", "opts", "viewerUrl"], [".", "opts", "lionVersion"], ["quote", "change"]]],
+            ["if", [".", "enc", "exceedsBudget"], ["set!", "warning", ["template", ["quote", "Share link fragment is "], [".", "enc", "bytes"], ["quote", " bytes (> 16 KiB URL budget); emit a standalone HTML artifact with --out instead."]]]],
+            ["set!", "shareUrl", [".", "enc", "url"]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "opts", "format"], ["quote", "markdown"]],
+          [
+            "block",
+            ["define", "bPath", [".", "opts", "beforeEvidencePath"]],
+            ["define", "aPath", [".", "opts", "afterEvidencePath"]],
+            ["define", "bEv", ["cond", [["and", ["not", ["value/undefined?", "bPath"]], ["existsSync", "bPath"]], ["extractAnchorsFromJson", ["readJsonFileSafe", "bPath"]]], ["else", ["as", ["array/make"], "CodeAnchorRecord[]"]]]],
+            ["define", "aEv", ["cond", [["and", ["not", ["value/undefined?", "aPath"]], ["existsSync", "aPath"]], ["extractAnchorsFromJson", ["readJsonFileSafe", "aPath"]]], ["else", ["as", ["array/make"], "CodeAnchorRecord[]"]]]],
+            ["define", "md", ["renderMarkdownPrDiffReport", "diff", { "afterEvidence": "aEv", "baseLabel": [".", "opts", "baseLabel"], "beforeEvidence": "bEv", "headLabel": [".", "opts", "headLabel"], "shareUrl": "shareUrl" }]],
+            ["return", { "output": "md", "shareUrl": "shareUrl", "warning": "warning" }]
+          ]
+        ],
+        ["define", "jsonOut", ["cond", [["not", ["value/undefined?", "shareUrl"]], ["object/json-stringify", { "diff": "diff", "shareUrl": "shareUrl", "warning": "warning" }]], ["else", [".call", ["global", "JSON"], "stringify", "diff", ["null"], 2]]]],
+        ["return", { "output": "jsonOut", "shareUrl": "shareUrl", "warning": "warning" }]
+      ]
+    },
+    {
+      "name": "loadGitBaseText",
+      "export": true,
+      "doc": "Loads a model file at a git base ref (returning undefined for adoption PRs where the file did not yet exist).",
+      "params": [
+        ["repoRoot", "string"],
+        ["gitRef", "string"],
+        ["relPath", "string"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": ["return", ["loadGitRefFile", "repoRoot", "gitRef", "relPath"]]
+    },
+    {
+      "name": "buildAnchorCommand",
+      "export": true,
+      "doc": "Builds the `lion anchor` CLI command for symlink-safe code-snippet anchor verification and two-sided Reflexion checking.",
+      "params": [],
+      "returns": "Command.Command<\"anchor\", { readonly action: string; readonly denyDir: string; readonly evidence: Option.Option<string>; readonly model: Option.Option<string>; readonly reflexion: boolean; readonly root: string; readonly strictSecrets: boolean }, {}, CliError.UserError, never>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          [
+            ".call",
+            "Command",
+            "make",
+            ["quote", "anchor"],
+            {
+              "action": [".call", [".call", "Argument", "String", ["quote", "action"]], "pipe", [".call", "Argument", "withDefault", ["quote", "check"]]],
+              "denyDir": [".call", [".call", "Flag", "String", ["quote", "deny-dir"]], "pipe", [".call", "Flag", "withDefault", ["quote", ".lion"]]],
+              "evidence": [".call", [".call", "Flag", "String", ["quote", "evidence"]], "pipe", [".", "Flag", "optional"]],
+              "model": [".call", [".call", "Flag", "String", ["quote", "model"]], "pipe", [".", "Flag", "optional"]],
+              "reflexion": [".call", [".call", "Flag", "Boolean", ["quote", "reflexion"]], "pipe", [".call", "Flag", "withDefault", false]],
+              "root": [".call", [".call", "Flag", "String", ["quote", "root"]], "pipe", [".call", "Flag", "withDefault", ["quote", "."]]],
+              "strictSecrets": [".call", [".call", "Flag", "Boolean", ["quote", "strict-secrets"]], "pipe", [".call", "Flag", "withDefault", true]]
+            },
+            [
+              "lambda",
+              ["args"],
+              [
+                ".call",
+                "Effect",
+                "suspend",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "summary",
+                      [
+                        "runAnchorCheckCli",
+                        {
+                          "denyDir": [".", "args", "denyDir"],
+                          "evidencePath": [".call", "Option", "getOrUndefined", [".", "args", "evidence"]],
+                          "modelPath": [".call", "Option", "getOrUndefined", [".", "args", "model"]],
+                          "reflexion": [".", "args", "reflexion"],
+                          "repoRoot": [".", "args", "root"],
+                          "strictSecrets": [".", "args", "strictSecrets"]
+                        }
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        ".call",
+                        [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "summary", ["null"], 2]],
+                        "pipe",
+                        [
+                          ".call",
+                          "Effect",
+                          "flatMap",
+                          [
+                            "lambda",
+                            [],
+                            [
+                              "cond",
+                              [[".", "summary", "ok"], [".", "Effect", "void"]],
+                              [
+                                "else",
+                                [
+                                  ".call",
+                                  "Effect",
+                                  "fail",
+                                  [
+                                    "new",
+                                    "CliError.UserError",
+                                    {
+                                      "cause": [
+                                        "new",
+                                        "Error",
+                                        ["template", [".", [".", "summary", "problems"], "length"], ["quote", " anchor/reflexion problem(s)"]]
+                                      ]
+                                    }
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "pipe",
+          [".call", "Command", "withDescription", ["quote", "Verify verbatim code-snippet anchors symlink-safely and optionally run two-sided Reflexion checks"]]
+        ]
+      ]
+    },
+    {
+      "name": "buildFmtCommand",
+      "export": true,
+      "doc": "Builds the `lion fmt` CLI command for canonical deterministic Lion JSON formatting and evidence.json separation.",
+      "params": [],
+      "returns": "Command.Command<\"fmt\", { readonly check: boolean; readonly files: readonly string[]; readonly separateEvidence: boolean }, {}, CliError.UserError, never>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          [
+            ".call",
+            "Command",
+            "make",
+            ["quote", "fmt"],
+            {
+              "check": [".call", [".call", "Flag", "Boolean", ["quote", "check"]], "pipe", [".call", "Flag", "withDefault", false]],
+              "files": [".call", [".call", "Argument", "String", ["quote", "file"]], "pipe", [".call", "Argument", "atLeast", 1]],
+              "separateEvidence": [".call", [".call", "Flag", "Boolean", ["quote", "separate-evidence"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Split anchor facts into sibling evidence.json"]], [".call", "Flag", "withDefault", false]]
+            },
+            [
+              "lambda",
+              ["args"],
+              [
+                ".call",
+                "Effect",
+                "suspend",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "res",
+                      [
+                        "runFmtCli",
+                        {
+                          "check": [".", "args", "check"],
+                          "files": [".", "args", "files"],
+                          "separateEvidence": [".", "args", "separateEvidence"]
+                        }
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        ".call",
+                        [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", ["null"], 2]],
+                        "pipe",
+                        [
+                          ".call",
+                          "Effect",
+                          "flatMap",
+                          [
+                            "lambda",
+                            [],
+                            [
+                              "cond",
+                              [["and", [".", "args", "check"], ["not", [".", "res", "ok"]]], [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["template", [".", [".", "res", "changed"], "length"], ["quote", " file(s) need canonical formatting"]]] }]]],
+                              ["else", [".", "Effect", "void"]]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "pipe",
+          [".call", "Command", "withDescription", ["quote", "Canonically format declarative Lion JSON files (and optionally split anchor facts into evidence.json)"]]
+        ]
+      ]
+    },
+    {
+      "name": "buildArtifactCommand",
+      "export": true,
+      "doc": "Builds the `lion artifact` CLI command for standalone offline HTML artifacts and zero-server #deflate-raw share links.",
+      "params": [
+        [
+          "cfg",
+          "{ readonly runtimeScriptUrl: URL; readonly stylesFileUrl: URL; readonly version: string }"
+        ]
+      ],
+      "returns": "Command.Command<\"artifact\", { readonly description: Option.Option<string>; readonly file: Option.Option<string>; readonly link: boolean; readonly out: Option.Option<string>; readonly runtimeSrc: Option.Option<string>; readonly staticGraph: boolean; readonly theme: string; readonly title: string; readonly viewerUrl: string }, {}, CliError.UserError, never>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          [
+            ".call",
+            "Command",
+            "make",
+            ["quote", "artifact"],
+            {
+              "description": [".call", [".call", "Flag", "String", ["quote", "description"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Short meta description for shared link previews"]], [".", "Flag", "optional"]],
+              "file": [".call", [".call", "Argument", "String", ["quote", "file"]], "pipe", [".", "Argument", "optional"]],
+              "link": [".call", [".call", "Flag", "Boolean", ["quote", "link"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Emit a zero-server #deflate-raw viewer share URL"]], [".call", "Flag", "withDefault", false]],
+              "out": [".call", [".call", "Flag", "String", ["quote", "out"]], "pipe", [".call", "Flag", "withAlias", ["quote", "o"]], [".call", "Flag", "withDescription", ["quote", "Write the generated HTML artifact to this file path"]], [".", "Flag", "optional"]],
+              "runtimeSrc": [".call", [".call", "Flag", "String", ["quote", "runtime-src"]], "pipe", [".call", "Flag", "withDescription", ["quote", "External URL for lion-artifact-runtime.js (omit for offline single-file HTML)"]], [".", "Flag", "optional"]],
+              "staticGraph": [".call", [".call", "Flag", "Boolean", ["quote", "static-graph"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Emit a compact offline single-file graph/diff viewer without bundling the full runtime"]], [".call", "Flag", "withDefault", false]],
+              "theme": [".call", [".call", "Flag", "String", ["quote", "theme"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Color theme preset: dark or light"]], [".call", "Flag", "withDefault", ["quote", "dark"]]],
+              "title": [".call", [".call", "Flag", "String", ["quote", "title"]], "pipe", [".call", "Flag", "withDescription", ["quote", "HTML document title for the public artifact"]], [".call", "Flag", "withDefault", ["quote", "Lion Public Artifact"]]],
+              "viewerUrl": [".call", [".call", "Flag", "String", ["quote", "viewer-url"]], "pipe", [".call", "Flag", "withDefault", ["quote", "https://lionlang.org/view.html"]]]
+            },
+            [
+              "lambda",
+              ["args"],
+              [
+                ".call",
+                [
+                  ".call",
+                  "Effect",
+                  "suspend",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      ["define", "sourcePath", [".call", "Option", "getOrUndefined", [".", "args", "file"]]],
+                      [
+                        "if",
+                        ["value/undefined?", "sourcePath"],
+                        ["return", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["quote", "Provide a Lion JSON program path or - for stdin"]] }]]]
+                      ],
+                      [
+                        "define",
+                        "readRaw",
+                        [
+                          ".call",
+                          "Effect",
+                          "tryPromise",
+                          {
+                            "catch": ["lambda", ["cause"], ["new", "CliError.UserError", { "cause": "cause" }]],
+                            "try": ["lambda", [], ["cond", [["=", "sourcePath", ["quote", "-"]], [".call", ["new", "Response", [".", ["global", "process"], "stdin"]], "text"]], ["else", ["readFile", "sourcePath", ["quote", "utf8"]]]]]
+                          }
+                        ]
+                      ],
+                      [
+                        "return",
+                        [
+                          ".call",
+                          "readRaw",
+                          "pipe",
+                          [".call", "Effect", "flatMap", ["lambda", ["rawJson"], ["readJson", "rawJson"]]],
+                          [
+                            ".call",
+                            "Effect",
+                            "flatMap",
+                            [
+                              "lambda",
+                              ["parsed"],
+                              [
+                                "begin",
+                                [
+                                  "if",
+                                  [".", "args", "link"],
+                                  [
+                                    "block",
+                                    ["define", "share", ["encodeShareFragment", "parsed", [".", "args", "viewerUrl"], [".", "cfg", "version"], ["quote", "view"]]],
+                                    ["define", "logShare", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "share", ["null"], 2]]],
+                                    [
+                                      "return",
+                                      [
+                                        "cond",
+                                        [
+                                          [".", "share", "exceedsBudget"],
+                                          [".call", [".call", "Console", "error", ["template", ["quote", "Share URL fragment is "], [".", "share", "bytes"], ["quote", " bytes (> 16 KiB budget); use --out for standalone HTML."]]], "pipe", [".call", "Effect", "flatMap", ["lambda", [], "logShare"]]]
+                                        ],
+                                        ["else", "logShare"]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "if",
+                                  [".", "args", "staticGraph"],
+                                  [
+                                    "block",
+                                    ["define", "viewerFile", ["fileURLToPath", ["new", "URL", ["quote", "./static-viewer.js"], [".", "cfg", "runtimeScriptUrl"]]]],
+                                    ["define", "inlineViewerJs", ["cond", [["existsSync", "viewerFile"], ["readFileSync", "viewerFile", ["quote", "utf8"]]], ["else", ["undefined"]]]],
+                                    [
+                                      "define",
+                                      "sOpts",
+                                      [
+                                        "as",
+                                        {
+                                          "lionVersion": [".", "cfg", "version"],
+                                          "payload": "parsed",
+                                          "theme": ["cond", [["=", [".", "args", "theme"], ["quote", "light"]], ["quote", "light"]], ["else", ["quote", "dark"]]],
+                                          "title": [".", "args", "title"]
+                                        },
+                                        "Record<string, unknown>"
+                                      ]
+                                    ],
+                                    ["if", ["not", ["value/undefined?", "inlineViewerJs"]], ["set-prop!", "sOpts", "inlineViewerJs", "inlineViewerJs"]],
+                                    [
+                                      "define",
+                                      "staticHtml",
+                                      [
+                                        "buildStaticGraphArtifactHtml",
+                                        ["as", ["as", "sOpts", "unknown"], "Parameters<typeof buildStaticGraphArtifactHtml>[0]"]
+                                      ]
+                                    ],
+                                    ["define", "sOut", [".call", "Option", "getOrUndefined", [".", "args", "out"]]],
+                                    ["if", ["value/undefined?", "sOut"], ["return", [".call", "Console", "log", "staticHtml"]]],
+                                    [
+                                      "return",
+                                      [
+                                        ".call",
+                                        [".call", "Effect", "tryPromise", { "catch": ["lambda", ["cause"], ["new", "CliError.UserError", { "cause": "cause" }]], "try": ["lambda", [], ["writeFile", "sOut", "staticHtml", ["quote", "utf8"]]] }],
+                                        "pipe",
+                                        [".call", "Effect", "flatMap", ["lambda", [], [".call", "Console", "log", ["object/json-stringify", { "bytes": [".call", ["global", "Buffer"], "byteLength", "staticHtml", ["quote", "utf8"]], "out": "sOut" }]]]]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                ["define", "extRuntime", [".call", "Option", "getOrUndefined", [".", "args", "runtimeSrc"]]],
+                                [
+                                  "define",
+                                  "readAssets",
+                                  [
+                                    ".call",
+                                    "Effect",
+                                    "tryPromise",
+                                    {
+                                      "catch": ["lambda", ["cause"], ["new", "CliError.UserError", { "cause": "cause" }]],
+                                      "try": [
+                                        "ts/async-lambda",
+                                        [],
+                                        [
+                                          "begin",
+                                          ["define", "css", ["ts/await", ["readFile", ["fileURLToPath", [".", "cfg", "stylesFileUrl"]], ["quote", "utf8"]]]],
+                                          ["define", "inlineJs", ["cond", [["value/undefined?", "extRuntime"], ["ts/await", ["readFile", ["fileURLToPath", [".", "cfg", "runtimeScriptUrl"]], ["quote", "utf8"]]]], ["else", ["undefined"]]]],
+                                          ["return", { "css": "css", "inlineJs": "inlineJs" }]
+                                        ]
+                                      ]
+                                    }
+                                  ]
+                                ],
+                                [
+                                  "return",
+                                  [
+                                    ".call",
+                                    "readAssets",
+                                    "pipe",
+                                    [
+                                      ".call",
+                                      "Effect",
+                                      "flatMap",
+                                      [
+                                        "lambda",
+                                        ["assets"],
+                                        [
+                                          "begin",
+                                          ["define", "descVal", [".call", "Option", "getOrUndefined", [".", "args", "description"]]],
+                                          [
+                                            "define",
+                                            "artOpts",
+                                            [
+                                              "as",
+                                              {
+                                                "css": [".", "assets", "css"],
+                                                "program": "parsed",
+                                                "theme": ["cond", [["=", [".", "args", "theme"], ["quote", "light"]], ["quote", "light"]], ["else", ["quote", "dark"]]],
+                                                "title": [".", "args", "title"]
+                                              },
+                                              "Record<string, unknown>"
+                                            ]
+                                          ],
+                                          ["if", ["not", ["value/undefined?", "descVal"]], ["set-prop!", "artOpts", "description", "descVal"]],
+                                          ["if", ["not", ["value/undefined?", [".", "assets", "inlineJs"]]], ["set-prop!", "artOpts", "inlineRuntimeJs", [".", "assets", "inlineJs"]]],
+                                          ["if", ["not", ["value/undefined?", "extRuntime"]], ["set-prop!", "artOpts", "runtimeScriptUrl", "extRuntime"]],
+                                          [
+                                            "define",
+                                            "html",
+                                            [
+                                              "buildPublicArtifactHtml",
+                                              ["as", ["as", "artOpts", "unknown"], "Parameters<typeof buildPublicArtifactHtml>[0]"]
+                                            ]
+                                          ],
+                                          ["define", "outPath", [".call", "Option", "getOrUndefined", [".", "args", "out"]]],
+                                          ["if", ["value/undefined?", "outPath"], ["return", [".call", "Console", "log", "html"]]],
+                                          [
+                                            "return",
+                                            [
+                                              ".call",
+                                              [
+                                                ".call",
+                                                "Effect",
+                                                "tryPromise",
+                                                {
+                                                  "catch": ["lambda", ["cause"], ["new", "CliError.UserError", { "cause": "cause" }]],
+                                                  "try": ["lambda", [], ["writeFile", "outPath", "html", ["quote", "utf8"]]]
+                                                }
+                                              ],
+                                              "pipe",
+                                              [".call", "Effect", "flatMap", ["lambda", [], [".call", "Console", "log", ["object/json-stringify", { "bytes": [".call", ["global", "Buffer"], "byteLength", "html", ["quote", "utf8"]], "out": "outPath" }]]]]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "pipe",
+                [".call", "Effect", "mapError", ["lambda", ["cause"], ["cond", [["instanceof", "cause", "CliError.UserError"], "cause"], ["else", ["new", "CliError.UserError", { "cause": "cause" }]]]]]
+              ]
+            ]
+          ],
+          "pipe",
+          [".call", "Command", "withDescription", ["quote", "Export a Lion UI program as a standalone offline public HTML artifact or zero-server #deflate-raw share link"]]
+        ]
+      ]
+    }
+  ]
+}

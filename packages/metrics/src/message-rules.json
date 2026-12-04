@@ -1981,6 +1981,15 @@
         "quote",
         "proof/prove and proof/sensitivity take a goal or boolean"
       ]
+    ],
+    [
+      "stated",
+      "shape-of-!=",
+      "forms",
+      [
+        "quote",
+        "The != form has the shape its usage gives"
+      ]
     ]
   ],
   [
@@ -4312,6 +4321,22 @@
         "…: unknown relation \"…\"."
       ],
       "db-api-args"
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "!= takes two terms, as in [\"!=\", \"?x\", 1]."
+      ],
+      "shape-of-!="
+    ],
+    [
+      "reads",
+      [
+        "quote",
+        "proof/rules expects … for aggregate/…."
+      ],
+      "proof-rules-induction"
     ]
   ],
   [
@@ -5022,22 +5047,6 @@
       [
         "quote",
         "proof/rules cannot prove aggregate/…."
-      ],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/rules expects a 2-element pair for aggregate/…."
-      ],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/rules expects a numeric argument for aggregate/…."
       ],
       "proof-rules-induction"
     ],

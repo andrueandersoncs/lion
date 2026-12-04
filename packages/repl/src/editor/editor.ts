@@ -1,5 +1,10 @@
 import { pathToPointer } from "@lionlang/core/analysis/analyze";
 import type { ProgramSchemaMode } from "@lionlang/core/logic/json-schema";
+import {
+  createRexCanvasController,
+  type LionRexCanvasElement,
+  registerLionRexCanvasElement,
+} from "@lionlang/rex/canvas";
 import { createBrowserHostBridge } from "@lionlang/ui/browser-runtime";
 import { renderUi } from "@lionlang/ui/dom";
 import { valueAtPath } from "./document";
@@ -15,6 +20,10 @@ import {
   type PaletteCommandItem,
   type ReplToastState,
 } from "./repl-ui";
+import {
+  buildRexCanvasIslandUi,
+  parseRexCanvasBridgeParams,
+} from "./rex-canvas-ui";
 import {
   type LionSemanticGraphElement,
   registerSemanticGraphElement,
@@ -80,9 +89,18 @@ export interface MountedReplApp {
  */
 export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
   registerSemanticGraphElement();
+  registerLionRexCanvasElement();
 
   const editor = createEditorController();
   const liveServer = createLiveServerController();
+  const rexParams = parseRexCanvasBridgeParams(
+    typeof window === "undefined" ? "" : window.location.search
+  );
+  let rexCanvasOpen = rexParams.enabled;
+  const rexCanvas = createRexCanvasController({
+    bridgeUrl: rexParams.bridgeUrl,
+    token: rexParams.token,
+  });
 
   let narrow =
     typeof window !== "undefined" &&
@@ -441,6 +459,13 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
         label: "Search graph",
         shortcut: "/",
       },
+      {
+        group: "Navigate",
+        id: "toggle-rex-canvas",
+        label: rexCanvasOpen
+          ? "Switch to Semantic Graph"
+          : "Open Rex Infinite Canvas",
+      },
     ];
   };
 
@@ -485,6 +510,10 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
         break;
       case "focus-search":
         searchInput.focus();
+        break;
+      case "toggle-rex-canvas":
+        rexCanvasOpen = !rexCanvasOpen;
+        render();
         break;
       default:
         break;
@@ -818,6 +847,22 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       paletteQuery = "";
       render();
     },
+    "rex-simulate-approval": () => {
+      rexCanvas
+        .simulateApproval()
+        .then((note) => showToast(note, "ok"))
+        .catch(handleError);
+    },
+    "rex-sync": () => {
+      rexCanvas
+        .sync()
+        .then(() => showToast("Synced Rex workspace", "ok"))
+        .catch(handleError);
+    },
+    "rex-toggle-view": () => {
+      rexCanvasOpen = !rexCanvasOpen;
+      render();
+    },
     "palette-query": (_, value) => {
       paletteQuery = String(value ?? "");
       render();
@@ -989,6 +1034,17 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     render();
   });
 
+  const rexBtn = createEl("button", "repl-btn repl-btn-outline", {
+    "aria-label": "Toggle Rex Infinite Canvas",
+    "data-testid": "toggle-rex-canvas",
+    type: "button",
+  });
+  rexBtn.textContent = "Rex Canvas";
+  rexBtn.addEventListener("click", () => {
+    rexCanvasOpen = !rexCanvasOpen;
+    render();
+  });
+
   const paletteBtn = createEl("button", "repl-btn repl-btn-outline", {
     "aria-label": "Open command palette",
     type: "button",
@@ -1007,6 +1063,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     jevKeyBtn,
     runBtn,
     serverBtn,
+    rexBtn,
     paletteBtn
   );
   headerEl.append(brandGroup, docGroup, rightGroup);
@@ -1361,56 +1418,40 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
     evalDockHost.replaceChildren(section);
   };
 
-  const render = () => {
-    const ed = editor.getState();
-    const ls = liveServer.getState();
-
-    // Update header controls
-    renderStatusBadges();
-    undoBtn.disabled = !ed.snapshot.canUndo;
-    redoBtn.disabled = !ed.snapshot.canRedo;
-    const isJev = ed.jev.active;
-    proofsWrap.hidden = isJev;
-    jevBtn.hidden = isJev;
-    liveLabel.hidden = isJev;
-    jevBadge.hidden = !isJev;
-    jevKeyBtn.hidden = !isJev;
-    jevKeyBtn.setAttribute(
-      "aria-label",
-      ed.jev.configured ? "Replace TypeSafe API key" : "Add TypeSafe API key"
-    );
-    liveInput.checked = ed.live;
-
-    const isRunning = ed.evaluation.status === "running";
-    runBtn.setAttribute("aria-busy", String(isRunning));
-    runBtn.disabled =
-      isRunning || ed.graphStale || ed.projection.status !== "valid";
-    runBtn.textContent = isRunning ? "Running…" : "Run";
-
-    serverBtn.textContent =
-      ls.status === "connected"
-        ? `${ls.branch} · r${ls.snapshot?.revision ?? 0}`
-        : "Server";
-
-    // Sync server relation names to editor analysis
-    editor.setExtraBindings(
-      ls.snapshot ? ls.snapshot.relations.map((r) => r.name) : []
-    );
-
-    // Diagnostics (@lionlang/ui)
-    const diagNode = buildDiagnosticsUi(ed);
-    if (diagNode) {
-      renderUi(diagNode, diagnosticsHost, {
+  const renderStageIsland = (ed: ReturnType<typeof editor.getState>) => {
+    if (rexCanvasOpen) {
+      const rc = rexCanvas.getState();
+      renderUi(buildRexCanvasIslandUi(rc), graphIslandHost, {
         onAction: handleUiAction,
-        theme: "light",
+        theme: "dark",
       });
-    } else {
-      diagnosticsHost.replaceChildren();
+      const rexEl = graphIslandHost.querySelector(
+        "lion-rex-canvas"
+      ) as LionRexCanvasElement | null;
+      if (rexEl) {
+        rexEl.setState({
+          apiRevision: rc.apiRevision,
+          ...(rc.bridgeUrl ? { bridgeUrl: rc.bridgeUrl } : {}),
+          connected: rc.connected,
+          edges: rc.edges,
+          onFocusBlock: (sessionId, blockId) => {
+            rexCanvas
+              .focusBlock(sessionId, blockId)
+              .then(() => showToast(`Focused ${blockId} in Rex`, "ok"))
+              .catch(handleError);
+          },
+          onLayoutChange: (tiles) => {
+            rexCanvas.persistLayout(tiles).catch(handleError);
+          },
+          onSendWrite: (sessionId, blockId, text, approved) =>
+            rexCanvas.sendWrite(sessionId, blockId, text, approved),
+          revision: rc.revision,
+          tier: rc.tier,
+          tiles: rc.tiles,
+        });
+      }
+      return;
     }
-
-    renderBreadcrumbs();
-
-    // Opaque @lionlang/ui ui/island hosting <lion-semantic-graph>
     renderUi(buildGraphIslandUi(ed.graphStale), graphIslandHost, {
       theme: "light",
     });
@@ -1450,6 +1491,59 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
         stale: ed.graphStale,
       };
     }
+  };
+
+  const render = () => {
+    const ed = editor.getState();
+    const ls = liveServer.getState();
+
+    // Update header controls
+    renderStatusBadges();
+    undoBtn.disabled = !ed.snapshot.canUndo;
+    redoBtn.disabled = !ed.snapshot.canRedo;
+    const isJev = ed.jev.active;
+    proofsWrap.hidden = isJev;
+    jevBtn.hidden = isJev;
+    liveLabel.hidden = isJev;
+    jevBadge.hidden = !isJev;
+    jevKeyBtn.hidden = !isJev;
+    jevKeyBtn.setAttribute(
+      "aria-label",
+      ed.jev.configured ? "Replace TypeSafe API key" : "Add TypeSafe API key"
+    );
+    liveInput.checked = ed.live;
+
+    const isRunning = ed.evaluation.status === "running";
+    runBtn.setAttribute("aria-busy", String(isRunning));
+    runBtn.disabled =
+      isRunning || ed.graphStale || ed.projection.status !== "valid";
+    runBtn.textContent = isRunning ? "Running…" : "Run";
+
+    serverBtn.textContent =
+      ls.status === "connected"
+        ? `${ls.branch} · r${ls.snapshot?.revision ?? 0}`
+        : "Server";
+    rexBtn.textContent = rexCanvasOpen ? "Graph" : "Rex Canvas";
+    contextBar.hidden = rexCanvasOpen;
+
+    // Sync server relation names to editor analysis
+    editor.setExtraBindings(
+      ls.snapshot ? ls.snapshot.relations.map((r) => r.name) : []
+    );
+
+    // Diagnostics (@lionlang/ui)
+    const diagNode = buildDiagnosticsUi(ed);
+    if (diagNode) {
+      renderUi(diagNode, diagnosticsHost, {
+        onAction: handleUiAction,
+        theme: "light",
+      });
+    } else {
+      diagnosticsHost.replaceChildren();
+    }
+
+    renderBreadcrumbs();
+    renderStageIsland(ed);
 
     renderEvaluationDock();
 
@@ -1511,6 +1605,7 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
 
   const unsubEditor = editor.subscribe(render);
   const unsubServer = liveServer.subscribe(render);
+  const unsubRex = rexCanvas.subscribe(render);
   render();
 
   return {
@@ -1521,9 +1616,11 @@ export const mountReplEditor = (root: HTMLElement): MountedReplApp => {
       mediaQuery?.removeEventListener("change", onMediaChange);
       unsubEditor();
       unsubServer();
+      unsubRex();
       hostBridge.dispose();
       editor.dispose();
       liveServer.dispose();
+      rexCanvas.dispose();
     },
   };
 };

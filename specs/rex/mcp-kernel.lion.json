@@ -1,0 +1,161 @@
+{
+  "module": "rex-mcp-kernel",
+  "target": "packages/rex/src/mcp-kernel.ts",
+  "tier": "compiled-module",
+  "description": "Verified pure MCP tool descriptors and /rex/callback Lion transaction builder for Superlogical Rex integration.",
+  "constants": [
+    {
+      "name": "REX_MCP_TOOLS",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          {
+            "description": ["quote", "Inspect Superlogical Rex attachment status ($REX_BLOCK, $REX_SERVER), Rex version/API revision, and sessions via help.all-validated bindings."],
+            "inputSchema": {
+              "properties": {
+                "server": {
+                  "description": ["quote", "Optional Rex server target (-S <server>) to query instead of local default."],
+                  "type": ["quote", "string"]
+                }
+              },
+              "type": ["quote", "object"]
+            },
+            "name": ["quote", "lion_rex_status"]
+          },
+          {
+            "description": ["quote", "Query Lion's declarative Datalog RexWorkspaceConductor attention queue (blocked_permission, error, blocked_question, done) ranked by priority."],
+            "inputSchema": {
+              "properties": {
+                "server": {
+                  "description": ["quote", "Optional Rex server target (-S <server>)."],
+                  "type": ["quote", "string"]
+                }
+              },
+              "type": ["quote", "object"]
+            },
+            "name": ["quote", "lion_rex_attention"]
+          },
+          {
+            "description": ["quote", "Evaluate a proposed Rex terminal.write against Lion's unsafe_rex_write Datalog policy with kernel-checked why provenance before optionally sending."],
+            "inputSchema": {
+              "properties": {
+                "blockId": {
+                  "description": ["quote", "Target Rex block id (defaults to $REX_BLOCK)."],
+                  "type": ["quote", "string"]
+                },
+                "data": {
+                  "description": ["quote", "Text payload to evaluate/write."],
+                  "type": ["quote", "string"]
+                },
+                "execute": {
+                  "description": ["quote", "If true and Lion's unsafe_rex_write check allows the write, send via terminal.write."],
+                  "type": ["quote", "boolean"]
+                },
+                "owner": {
+                  "description": ["quote", "Block owner (\"lion\" or \"user\"). Defaults to \"user\"."],
+                  "enum": ["array/make", ["quote", "lion"], ["quote", "user"]],
+                  "type": ["quote", "string"]
+                },
+                "process": {
+                  "description": ["quote", "Foreground process name in the block (e.g. \"zsh\", \"ssh\", \"sudo\")."],
+                  "type": ["quote", "string"]
+                },
+                "sessionId": {
+                  "description": ["quote", "Target Rex session id."],
+                  "type": ["quote", "string"]
+                },
+                "userApproved": {
+                  "description": ["quote", "Whether the human explicitly approved this write."],
+                  "type": ["quote", "boolean"]
+                }
+              },
+              "required": ["array/make", ["quote", "data"]],
+              "type": ["quote", "object"]
+            },
+            "name": ["quote", "lion_rex_propose_write"]
+          }
+        ],
+        "const"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isRexMcpToolName",
+      "export": true,
+      "doc": "Returns true iff name is one of the 3 focused Lion Rex MCP tools.",
+      "params": [["name", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["=", "name", ["quote", "lion_rex_status"]],
+        ["=", "name", ["quote", "lion_rex_attention"]],
+        ["=", "name", ["quote", "lion_rex_propose_write"]]
+      ]
+    },
+    {
+      "name": "buildRexCallbackProgram",
+      "export": true,
+      "doc": "Builds a self-contained Lion transaction asserting a provenance-tracked rex_callback_event fact.",
+      "params": [
+        ["id", "string"],
+        ["sessionId", "string"],
+        ["blockId", "string"],
+        ["source", "string"],
+        ["payloadJson", "string"],
+        ["timestampMs", "number"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "array/make",
+        ["quote", "begin"],
+        [
+          "array/make",
+          ["quote", "relation"],
+          ["quote", "rex_callback_event"],
+          [
+            "array/make",
+            ["quote", "id"],
+            ["quote", "session_id"],
+            ["quote", "block_id"],
+            ["quote", "source"],
+            ["quote", "payload"],
+            ["quote", "ts"]
+          ],
+          { "key": ["array/make", ["quote", "id"]] }
+        ],
+        [
+          "array/make",
+          ["quote", "fact"],
+          [
+            "array/make",
+            ["quote", "rex_callback_event"],
+            ["array/make", ["quote", "quote"], "id"],
+            ["array/make", ["quote", "quote"], "sessionId"],
+            ["array/make", ["quote", "quote"], "blockId"],
+            ["array/make", ["quote", "quote"], "source"],
+            ["array/make", ["quote", "quote"], "payloadJson"],
+            "timestampMs"
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isRexMcpToolName accepts exactly the 3 focused Rex MCP tools and rejects raw RPC duplication",
+      "goal": [
+        "and",
+        ["=", ["isRexMcpToolName", "lion_rex_status"], true],
+        ["=", ["isRexMcpToolName", "lion_rex_attention"], true],
+        ["=", ["isRexMcpToolName", "lion_rex_propose_write"], true],
+        ["=", ["isRexMcpToolName", "rex_terminal_write"], false],
+        ["=", ["isRexMcpToolName", "lion_eval"], false]
+      ]
+    }
+  ]
+}

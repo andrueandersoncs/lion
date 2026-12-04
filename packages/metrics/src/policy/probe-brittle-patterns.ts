@@ -30,7 +30,7 @@ const SUBSTRING_OPS: ReadonlySet<string> = new Set(["string/includes", "repo/inc
 
 const STRING_NEEDLE_OPS: ReadonlySet<string> = new Set(["string/includes", "string/startsWith", "string/endsWith", "string/indexOf", "string/split", "string/matches?", "repo/includes-normalized?"]);
 
-export const CANONICAL_PROBE_BINDINGS: ReadonlySet<string> = new Set([...(Object.keys(stdlib)), "and", "or", "not", "cond", "begin", "define", "lambda", "let", "let*", "quote", "match", "set!", "delay", "eval", "fact", "rule", "relation", "query", "find", "why", "assuming", "excise", "retract", "exists", "forall", "in", "=", "repo/exports", "repo/files", "repo/json", "repo/read", "repo/includes-normalized?", "repo/includes-tokens?", "repo/run"]);
+export const CANONICAL_PROBE_BINDINGS: ReadonlySet<string> = new Set([...(Object.keys(stdlib)), "and", "or", "not", "cond", "begin", "define", "lambda", "let", "let*", "quote", "match", "set!", "delay", "eval", "fact", "rule", "relation", "query", "find", "why", "assuming", "excise", "retract", "exists", "forall", "in", "=", "repo/exports", "repo/files", "repo/json", "repo/read", "repo/read-closure", "repo/includes-normalized?", "repo/includes-tokens?", "repo/run"]);
 
 const NEGATION_OPS: ReadonlySet<string> = new Set(["not", "boolean/not"]);
 

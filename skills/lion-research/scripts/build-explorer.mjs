@@ -22,11 +22,12 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { claimsOf, whereIn } from "./check-quotes.mjs";
+import { checkReportProse, findJudgingWords } from "./check-report.mjs";
 import { isMain, lion, lionCommand } from "./lion.mjs";
 
 const USAGE =
-  "Usage: node build-explorer.mjs <model.json> --page page.json [--out explorer.html]";
-const OPTIONS = ["page", "out"];
+  "Usage: node build-explorer.mjs <model.json> --page page.json [--out explorer.html] [--report report.md]";
+const OPTIONS = ["page", "out", "report"];
 const DIGIT = /\d/;
 const SHOWN = 70;
 const assets = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
@@ -249,6 +250,206 @@ export const typedFigures = (page) =>
       : typeof text === "string" && DIGIT.test(text)
   );
 
+const GRAPH_REL_OPS = new Set([
+  "graph/cycles",
+  "graph/dominators",
+  "graph/influence",
+  "graph/pageRank",
+  "graph/components",
+  "graph/shortestPath",
+  "graph/topologicalOrder",
+]);
+
+/** Collects every declared relation and schema name from a saved Lion database. */
+const declaredBindingsOf = (database) => {
+  const names = new Set();
+  const walk = (node) => {
+    if (!Array.isArray(node)) {
+      return;
+    }
+    const [head, name] = node;
+    if (
+      (head === "relation" || head === "schema") &&
+      typeof name === "string"
+    ) {
+      names.add(name);
+      return;
+    }
+    if (head === "begin") {
+      for (const item of node.slice(1)) {
+        walk(item);
+      }
+    }
+  };
+  walk(database);
+  return names;
+};
+
+const addLambdaParams = (bound, params) => {
+  const next = new Set(bound);
+  if (typeof params === "string") {
+    next.add(params);
+  } else if (Array.isArray(params)) {
+    for (const param of params) {
+      if (typeof param === "string") {
+        next.add(param);
+      }
+    }
+  }
+  return next;
+};
+
+const defineNameOf = (target) => {
+  if (typeof target === "string") {
+    return target;
+  }
+  if (Array.isArray(target) && typeof target[0] === "string") {
+    return target[0];
+  }
+  return undefined;
+};
+
+const visitBeginItems = (items, bound, where, visit) => {
+  const next = new Set(bound);
+  for (const item of items) {
+    if (Array.isArray(item) && item[0] === "define") {
+      const target = item[1];
+      const name = defineNameOf(target);
+      const inner = Array.isArray(target)
+        ? addLambdaParams(next, target.slice(1))
+        : next;
+      for (const val of item.slice(2)) {
+        visit(val, inner, where);
+      }
+      if (name !== undefined) {
+        next.add(name);
+      }
+    } else {
+      visit(item, next, where);
+    }
+  }
+};
+
+const visitLetForm = (node, bound, where, visit) => {
+  const sequential = node[0] === "let*";
+  const next = new Set(bound);
+  const bindings = Array.isArray(node[1]) ? node[1] : [];
+  for (const pair of bindings) {
+    if (Array.isArray(pair) && pair.length >= 2) {
+      visit(pair[1], sequential ? next : bound, where);
+      if (typeof pair[0] === "string") {
+        next.add(pair[0]);
+      }
+    }
+  }
+  for (const body of node.slice(2)) {
+    visit(body, next, where);
+  }
+};
+
+const visitCondForm = (clauses, bound, where, visit) => {
+  for (const clause of clauses) {
+    if (!(Array.isArray(clause) && clause.length >= 2)) {
+      continue;
+    }
+    if (clause[0] !== "else") {
+      visit(clause[0], bound, where);
+    }
+    for (const body of clause.slice(1)) {
+      visit(body, bound, where);
+    }
+  }
+};
+
+const visitSpecialArray = (node, bound, where, visit) => {
+  const head = node[0];
+  if (head === "quote") {
+    return true;
+  }
+  if (head === "lambda") {
+    const next = addLambdaParams(bound, node[1]);
+    for (const body of node.slice(2)) {
+      visit(body, next, where);
+    }
+    return true;
+  }
+  if (head === "begin") {
+    visitBeginItems(node.slice(1), bound, where, visit);
+    return true;
+  }
+  if (head === "let" || head === "let*") {
+    visitLetForm(node, bound, where, visit);
+    return true;
+  }
+  if (head === "cond") {
+    visitCondForm(node.slice(1), bound, where, visit);
+    return true;
+  }
+  if (head === "query" || head === "why") {
+    if (node.length >= 2) {
+      visit(node[1], bound, where);
+    }
+    return true;
+  }
+  if (head === "find") {
+    for (const part of node.slice(1, 3)) {
+      visit(part, bound, where);
+    }
+    return true;
+  }
+  return false;
+};
+
+const visitCallArgs = (node, bound, where, visit) => {
+  const head = node[0];
+  if (Array.isArray(head)) {
+    visit(head, bound, where);
+  }
+  const skipRelArg = typeof head === "string" && GRAPH_REL_OPS.has(head);
+  for (let i = 1; i < node.length; i += 1) {
+    if (!(skipRelArg && i === 1)) {
+      visit(node[i], bound, where);
+    }
+  }
+};
+
+/**
+ * Finds bare string literals in `page`'s Lion expressions that collide with a
+ * relation or schema declared in `database` (and are not lexically shadowed or
+ * wrapped in `["quote", ...]`). Such strings evaluate to the relation/schema
+ * object rather than a string, causing runtime "value that is not data" errors.
+ */
+export const bareBindingsIn = (page, database) => {
+  const declared = declaredBindingsOf(database);
+  if (declared.size === 0) {
+    return [];
+  }
+  const findings = [];
+  const visit = (node, bound, where) => {
+    if (typeof node === "string") {
+      if (!(node.startsWith("?") || bound.has(node)) && declared.has(node)) {
+        findings.push({ name: node, where });
+      }
+      return;
+    }
+    if (Array.isArray(node)) {
+      if (node.length > 0 && !visitSpecialArray(node, bound, where, visit)) {
+        visitCallArgs(node, bound, where, visit);
+      }
+      return;
+    }
+    if (isRecord(node)) {
+      for (const val of Object.values(node)) {
+        visit(val, bound, where);
+      }
+    }
+  };
+  for (const [where, expr] of Object.entries(queriesOf(page))) {
+    visit(expr, new Set(), where);
+  }
+  return findings;
+};
+
 /**
  * The saved text of each source a claim quotes, and where each claim's
  * quote stands in it, so the page can show a quote in its place. `textOf`
@@ -339,6 +540,55 @@ const parseArguments = (args) => {
   return { options, paths };
 };
 
+/**
+ * Checks static prose fields in an explorer page plan (title, static summary,
+ * and static block text/notes) for uncalibrated judging words using
+ * `check-report.mjs`, and optionally verifies an accompanying markdown report
+ * against the model database.
+ */
+export const checkExplorerPageProse = (page, database, reportText) => {
+  const staticEntries = [
+    ["title", page?.title],
+    ["summary", page?.summary],
+    ...(page?.views ?? []).flatMap((view, viewAt) =>
+      (view.blocks ?? []).flatMap((block, blockAt) => {
+        const place = `${view.name ?? `view ${viewAt + 1}`} › ${
+          block.question ?? block.title ?? `${block.type} ${blockAt + 1}`
+        }`;
+        return [
+          [`${place} › answer`, block.answer],
+          [`${place} › text`, block.text],
+          [`${place} › note`, block.note],
+        ];
+      })
+    ),
+  ].filter(([, value]) => typeof value === "string" && value.length > 0);
+
+  const findings = [];
+  const allJudging = new Set();
+  for (const [where, text] of staticEntries) {
+    const words = findJudgingWords(text);
+    if (words.length > 0) {
+      findings.push({ where, words });
+      for (const word of words) {
+        allJudging.add(word);
+      }
+    }
+  }
+
+  const reportCheck =
+    typeof reportText === "string"
+      ? checkReportProse(reportText, database ?? [])
+      : undefined;
+
+  return {
+    findings,
+    judgingWords: [...allJudging].sort(),
+    ok: findings.length === 0 && (reportCheck === undefined || reportCheck.ok),
+    ...(reportCheck === undefined ? {} : { reportCheck }),
+  };
+};
+
 const main = (args) => {
   const { options, paths } = parseArguments(args);
   if (paths.length !== 1 || options.page === undefined) {
@@ -355,6 +605,18 @@ const main = (args) => {
   if (!(isRecord(page) && Array.isArray(page.views) && page.views.length > 0)) {
     fail(
       `${options.page} must hold one JSON record with "title", "summary", and "views": a list of views, each with a "name" and its "blocks".`
+    );
+  }
+  const bare = bareBindingsIn(page, database);
+  if (bare.length > 0) {
+    const details = bare
+      .map(
+        ({ name, where }) =>
+          `  - ${where}: bare "${name}" resolves to a declared relation/schema — wrap in ["quote", "${name}"]`
+      )
+      .join("\n");
+    fail(
+      `${options.page} contains ${bare.length} unquoted relation/schema binding(s) in value position:\n${details}`
     );
   }
   const out = resolve(options.out ?? join(dirname(path), "explorer.html"));
@@ -392,6 +654,19 @@ const main = (args) => {
   if (typed.length > 0) {
     console.log(
       "The texts above were typed into the plan and hold a digit. A figure should be a Lion expression, so the model works it out. A digit in a name, such as a product's, is fine."
+    );
+  }
+  const reportText =
+    options.report !== undefined && existsSync(options.report)
+      ? readFileSync(options.report, "utf8")
+      : undefined;
+  const prose = checkExplorerPageProse(page, database, reportText);
+  for (const finding of prose.findings) {
+    console.log(`judging in ${finding.where}: ${finding.words.join(", ")}`);
+  }
+  if (prose.reportCheck !== undefined && !prose.reportCheck.ok) {
+    fail(
+      `Report prose check failed for ${options.report}:\n  - ${prose.reportCheck.problems.join("\n  - ")}`
     );
   }
 };

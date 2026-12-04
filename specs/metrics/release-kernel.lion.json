@@ -1,0 +1,230 @@
+{
+  "module": "metrics-release-kernel",
+  "target": "packages/metrics/src/release-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified decision kernel for npm release manifest validation (unresolved workspace:/catalog: specifiers and stale internal @lionlang/* versions), semver bumping, and registry propagation status.",
+  "functions": [
+    {
+      "name": "isUnresolvedProtocolSpec",
+      "doc": "Returns true iff a packed dependency specifier still starts with workspace: or catalog:.",
+      "params": [["spec", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/startsWith", "spec", "workspace:"],
+        ["string/startsWith", "spec", "catalog:"]
+      ]
+    },
+    {
+      "name": "isRegistryPropagated",
+      "doc": "Returns true iff the live npm registry dist-tag latest equals targetVersion and targetVersion is non-empty.",
+      "params": [
+        ["liveLatest", "string"],
+        ["targetVersion", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", ["string/length", "targetVersion"], 0],
+        ["value/equals?", "liveLatest", "targetVersion"]
+      ]
+    },
+    {
+      "name": "classifyDepSpecDrift",
+      "doc": "Classifies a single packed dependency specifier against an optional expected internal workspace version (empty string for external deps).",
+      "params": [
+        ["depSpec", "string"],
+        ["expectedInternalVersion", "string"]
+      ],
+      "returns": "\"ok\" | \"unresolved-protocol\" | \"stale-internal\"",
+      "body": [
+        "cond",
+        [["isUnresolvedProtocolSpec", "depSpec"], ["quote", "unresolved-protocol"]],
+        [
+          [
+            "and",
+            ["number/greaterThan", ["string/length", "expectedInternalVersion"], 0],
+            ["not", ["value/equals?", "depSpec", "expectedInternalVersion"]]
+          ],
+          ["quote", "stale-internal"]
+        ],
+        ["else", ["quote", "ok"]]
+      ]
+    },
+    {
+      "name": "bumpSemver",
+      "doc": "Computes the next major, minor, or patch semver string from non-negative integer parts.",
+      "params": [
+        ["major", "number"],
+        ["minor", "number"],
+        ["patch", "number"],
+        ["kind", "\"major\" | \"minor\" | \"patch\""]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["value/equals?", "kind", ["quote", "major"]],
+          ["string/concat", ["number/toString", ["number/add", "major", 1]], ".0.0"]
+        ],
+        [
+          ["value/equals?", "kind", ["quote", "minor"]],
+          [
+            "string/concat",
+            ["number/toString", "major"],
+            ".",
+            ["number/toString", ["number/add", "minor", 1]],
+            ".0"
+          ]
+        ],
+        [
+          "else",
+          [
+            "string/concat",
+            ["number/toString", "major"],
+            ".",
+            ["number/toString", "minor"],
+            ".",
+            ["number/toString", ["number/add", "patch", 1]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "findPackedManifestDrift",
+      "doc": "Checks a packed package.json manifest for version mismatch, unresolved workspace:/catalog: specifiers, or stale internal workspace dependency versions.",
+      "params": [
+        ["pkgName", "string"],
+        ["expectedVersion", "string"],
+        ["packedVersion", "string"],
+        ["deps", "Readonly<Record<string, string>>"],
+        ["workspaceVersions", "Readonly<Record<string, string>>"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        [
+          "define",
+          "verErrors",
+          [
+            "cond",
+            [["value/equals?", "packedVersion", "expectedVersion"], ["array/make"]],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "string/concat",
+                  "pkgName",
+                  ": packed version ",
+                  "packedVersion",
+                  " != expected ",
+                  "expectedVersion"
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "depKeys", ["array/sort", ["object/keys", "deps"]]],
+        ["define", "wsKeys", ["object/keys", "workspaceVersions"]],
+        [
+          "define",
+          "depErrors",
+          [
+            "array/flat-map",
+            "depKeys",
+            [
+              "lambda",
+              ["depName"],
+              [
+                "begin",
+                ["define", "rawSpec", ["object/get", "deps", "depName"]],
+                ["define", "depSpec", ["cond", [["value/string?", "rawSpec"], "rawSpec"], ["else", ""]]],
+                ["define", "rawExpected", ["cond", [["array/includes?", "wsKeys", "depName"], ["object/get", "workspaceVersions", "depName"]], ["else", ""]]],
+                ["define", "expectedInternal", ["cond", [["value/string?", "rawExpected"], "rawExpected"], ["else", ""]]],
+                ["define", "status", ["classifyDepSpecDrift", "depSpec", "expectedInternal"]],
+                [
+                  "cond",
+                  [
+                    ["value/equals?", "status", ["quote", "unresolved-protocol"]],
+                    [
+                      "array/make",
+                      [
+                        "string/concat",
+                        "pkgName",
+                        ": unresolved specifier for ",
+                        "depName",
+                        ": ",
+                        "depSpec"
+                      ]
+                    ]
+                  ],
+                  [
+                    ["value/equals?", "status", ["quote", "stale-internal"]],
+                    [
+                      "array/make",
+                      [
+                        "string/concat",
+                        "pkgName",
+                        ": stale internal dep ",
+                        "depName",
+                        "=",
+                        "depSpec",
+                        " (expected ",
+                        "expectedInternal",
+                        "; run bun install --lockfile-only)"
+                      ]
+                    ]
+                  ],
+                  ["else", ["array/make"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["array/concat", "verErrors", "depErrors"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isUnresolvedProtocolSpec flags workspace: and catalog: specifiers and accepts semver ranges",
+      "goal": [
+        "and",
+        ["=", ["isUnresolvedProtocolSpec", "workspace:*"], true],
+        ["=", ["isUnresolvedProtocolSpec", "catalog:"], true],
+        ["=", ["isUnresolvedProtocolSpec", "0.26.0"], false],
+        ["=", ["isUnresolvedProtocolSpec", "^4.1.2"], false]
+      ]
+    },
+    {
+      "name": "classifyDepSpecDrift detects unresolved protocol specifiers and stale internal workspace versions",
+      "goal": [
+        "and",
+        ["=", ["classifyDepSpecDrift", "workspace:*", "0.26.0"], ["quote", "unresolved-protocol"]],
+        ["=", ["classifyDepSpecDrift", "catalog:", ""], ["quote", "unresolved-protocol"]],
+        ["=", ["classifyDepSpecDrift", "0.25.0", "0.26.0"], ["quote", "stale-internal"]],
+        ["=", ["classifyDepSpecDrift", "0.26.0", "0.26.0"], ["quote", "ok"]],
+        ["=", ["classifyDepSpecDrift", "4.1.2", ""], ["quote", "ok"]]
+      ]
+    },
+    {
+      "name": "bumpSemver computes exact major, minor, and patch increments",
+      "goal": [
+        "and",
+        ["=", ["bumpSemver", 0, 26, 0, "minor"], "0.27.0"],
+        ["=", ["bumpSemver", 0, 26, 0, "patch"], "0.26.1"],
+        ["=", ["bumpSemver", 0, 26, 3, "major"], "1.0.0"]
+      ]
+    },
+    {
+      "name": "isRegistryPropagated holds iff live latest matches non-empty target version",
+      "goal": [
+        "and",
+        ["=", ["isRegistryPropagated", "0.26.0", "0.26.0"], true],
+        ["=", ["isRegistryPropagated", "0.25.0", "0.26.0"], false],
+        ["=", ["isRegistryPropagated", "", ""], false]
+      ]
+    }
+  ]
+}

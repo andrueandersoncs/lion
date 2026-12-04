@@ -232,6 +232,9 @@ export class LogicDatabase {
   /** Base relations touched by the most recent committed mutation, or `undefined` when rules/invariants changed. */
   lastTouched: ReadonlySet<string> | undefined;
 
+  /** Internal flag set while restoring invariants from an already-validated Prolly checkpoint without forcing eager fact hydration. */
+  restoringSnapshot = false;
+
   constructor(options: LogicDatabaseOptions = {  }) {
     this.goalDirected = options.goalDirected ?? true;
   }
@@ -1581,10 +1584,14 @@ export const addInvariant = (database: LogicDatabase, invariant: Invariant) => {
   if ((key !== undefined) && database.invariants.some(((held) => held.key === key))) {
     return Effect.void;
   }
-  return (checkInvariants(database, [invariant], "This invariant does not hold, so it was not added.")).pipe(Effect.tap((() => Effect.sync((() => {
+  const register = Effect.sync((() => {
   database.invariants = [...(database.invariants), { ...(invariant), ...((key === undefined ? {  } : { key })) }];
   database.revision += 1;
-})))));
+}));
+  if (database.restoringSnapshot) {
+    return register;
+  }
+  return (checkInvariants(database, [invariant], "This invariant does not hold, so it was not added.")).pipe(Effect.andThen(register));
 };
 
 /** Explains how a ground relation call holds, or why it does not, in `model`. */

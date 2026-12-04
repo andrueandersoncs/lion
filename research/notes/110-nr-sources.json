@@ -1,0 +1,649 @@
+{
+  "sources": [
+    {
+      "id": "nr-ai-scientist-v2",
+      "url": "https://arxiv.org/abs/2504.08066",
+      "title": "The AI Scientist-v2: Workshop-Level Automated Scientific Discovery via Agentic Tree Search",
+      "publisher": "Sakana AI",
+      "kind": "primary",
+      "published": 20250410,
+      "for": ["nr-lead-autonomous-research-systems"]
+    },
+    {
+      "id": "nr-ai-scientist-v2-readme",
+      "url": "https://raw.githubusercontent.com/SakanaAI/AI-Scientist-v2/main/README.md",
+      "title": "SakanaAI/AI-Scientist-v2 README",
+      "publisher": "Sakana AI",
+      "kind": "primary",
+      "published": 20250410,
+      "for": ["nr-lead-autonomous-research-systems"]
+    },
+    {
+      "id": "nr-storm-paper",
+      "url": "https://arxiv.org/abs/2402.14207",
+      "title": "Assisting in Writing Wikipedia-like Articles From Scratch with Large Language Models (STORM)",
+      "publisher": "Stanford OVAL",
+      "kind": "primary",
+      "published": 20240408,
+      "for": ["nr-lead-autonomous-research-systems"]
+    },
+    {
+      "id": "nr-costorm-paper",
+      "url": "https://arxiv.org/abs/2408.15232",
+      "title": "Into the Unknown Unknowns: Engaged Human Learning through Participation in Language Model Agent Conversations (Co-STORM)",
+      "publisher": "Stanford OVAL",
+      "kind": "primary",
+      "published": 20241017,
+      "for": ["nr-lead-autonomous-research-systems"]
+    },
+    {
+      "id": "nr-map-elites",
+      "url": "https://arxiv.org/abs/1504.04909",
+      "title": "Illuminating search spaces by mapping elites (MAP-Elites)",
+      "publisher": "Mouret & Clune",
+      "kind": "primary",
+      "published": 20150420,
+      "for": ["nr-lead-autonomous-research-systems"]
+    },
+    {
+      "id": "nr-omni-paper",
+      "url": "https://arxiv.org/abs/2306.01711",
+      "title": "OMNI: Open-endedness via Models of human Notions of Interestingness",
+      "publisher": "Zhang, Lehman, Stanley & Clune",
+      "kind": "primary",
+      "published": 20240215,
+      "for": ["nr-lead-autonomous-research-systems"]
+    },
+    {
+      "id": "nr-autoresearch-readme",
+      "url": "https://raw.githubusercontent.com/karpathy/autoresearch/master/README.md",
+      "title": "karpathy/autoresearch README",
+      "publisher": "Andrej Karpathy",
+      "kind": "primary",
+      "published": 20260305,
+      "for": ["nr-lead-autonomous-research-systems"]
+    },
+    {
+      "id": "nr-autoresearch-program",
+      "url": "https://raw.githubusercontent.com/karpathy/autoresearch/master/program.md",
+      "title": "karpathy/autoresearch program.md",
+      "publisher": "Andrej Karpathy",
+      "kind": "primary",
+      "published": 20260305,
+      "for": ["nr-lead-autonomous-research-systems"]
+    },
+    {
+      "id": "nr-openalex-topics",
+      "url": "https://docs.openalex.org/api-entities/topics",
+      "title": "OpenAlex Documentation: Topics Hierarchy & Classification",
+      "publisher": "OpenAlex",
+      "kind": "primary",
+      "published": 20261124,
+      "for": ["nr-lead-open-discovery-apis"]
+    },
+    {
+      "id": "nr-arxiv-api-tou",
+      "url": "https://info.arxiv.org/help/api/tou.html",
+      "title": "Terms of Use for arXiv APIs",
+      "publisher": "arXiv",
+      "kind": "primary",
+      "published": 20260101,
+      "for": ["nr-lead-open-discovery-apis"]
+    },
+    {
+      "id": "nr-arxiv-api-basics",
+      "url": "https://info.arxiv.org/help/api/basics.html",
+      "title": "arXiv API Basics",
+      "publisher": "arXiv",
+      "kind": "primary",
+      "published": 20260101,
+      "for": ["nr-lead-open-discovery-apis"]
+    },
+    {
+      "id": "nr-s2-api",
+      "url": "https://www.semanticscholar.org/product/api",
+      "title": "Semantic Scholar API Overview",
+      "publisher": "Allen Institute for AI",
+      "kind": "primary",
+      "published": 20260101,
+      "for": ["nr-lead-open-discovery-apis"]
+    },
+    {
+      "id": "nr-hn-api",
+      "url": "https://raw.githubusercontent.com/HackerNews/API/master/README.md",
+      "title": "Hacker News Official Public API README",
+      "publisher": "Hacker News",
+      "kind": "primary",
+      "published": 20250101,
+      "for": ["nr-lead-open-discovery-apis"]
+    },
+    {
+      "id": "nr-lobsters-about",
+      "url": "https://lobste.rs/about",
+      "title": "Lobsters About, Topicality, and Tag Feeds",
+      "publisher": "Lobsters",
+      "kind": "primary",
+      "published": 20250101,
+      "for": ["nr-lead-open-discovery-apis"]
+    },
+    {
+      "id": "nr-owasp-prompt-injection",
+      "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      "title": "OWASP LLM01:2025 Prompt Injection",
+      "publisher": "OWASP Foundation",
+      "kind": "primary",
+      "published": 20250101,
+      "for": ["nr-lead-security-and-lion-audit"]
+    },
+    {
+      "id": "nr-owasp-excessive-agency",
+      "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+      "title": "OWASP LLM06:2025 Excessive Agency",
+      "publisher": "OWASP Foundation",
+      "kind": "primary",
+      "published": 20250101,
+      "for": ["nr-lead-security-and-lion-audit"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "nr-s1",
+      "source": "nr-map-elites",
+      "quote": "It creates a map of high-performing solutions at each point in a space defined by dimensions of variation that a user gets to choose.",
+      "says": {
+        "covers": "multi-level MAP-Elites research frontier archive covering fields, subfields, paradigms, systems, features, and UX patterns",
+        "by": "declarative MAP-Elites research niche archive across fields, subfields, paradigms, systems, features, and UX patterns with OMNI interestingness and Co-STORM unknown-unknowns expansion",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s2",
+      "source": "nr-map-elites",
+      "quote": "Interestingly, because MAP-Elites explores more of the search space, it also tends to find a better overall solution than state-of-the-art search algorithms.",
+      "says": {
+        "adopted": "declarative MAP-Elites research niche archive across fields, subfields, paradigms, systems, features, and UX patterns with OMNI interestingness and Co-STORM unknown-unknowns expansion",
+        "in": "MAP-Elites (Mouret & Clune)"
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s3",
+      "source": "nr-omni-paper",
+      "quote": "We show that FM-based MoIs improve open-ended learning by focusing on tasks that are both learnable $\\textit{and interesting}$, outperforming baselines based on uniform task sampling or learning progress alone.",
+      "says": {
+        "covers": "multi-level MAP-Elites research frontier archive covering fields, subfields, paradigms, systems, features, and UX patterns",
+        "by": "declarative MAP-Elites research niche archive across fields, subfields, paradigms, systems, features, and UX patterns with OMNI interestingness and Co-STORM unknown-unknowns expansion",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s4",
+      "source": "nr-omni-paper",
+      "quote": "Even after filtering for tasks the current agent can learn (i.e., learning progress), countless learnable yet uninteresting tasks remain (e.g., minor variations of previously learned tasks).",
+      "says": {
+        "covers": "nr-c-interestingness-bias",
+        "by": "declarative MAP-Elites research niche archive across fields, subfields, paradigms, systems, features, and UX patterns with OMNI interestingness and Co-STORM unknown-unknowns expansion",
+        "is": false
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s5",
+      "source": "nr-costorm-paper",
+      "quote": "The agents ask questions on the user's behalf, allowing the user to discover unknown unknowns serendipitously. To facilitate user interaction, Co-STORM assists users in tracking the discourse by organizing the uncovered information into a dynamic mind map, ultimately generating a comprehensive report as takeaways.",
+      "says": {
+        "covers": "coverage-quota exploration scheduler preventing domain lock-in via Bayesian out-of-model uncertainty and Co-STORM unknown-unknowns expansion",
+        "by": "declarative MAP-Elites research niche archive across fields, subfields, paradigms, systems, features, and UX patterns with OMNI interestingness and Co-STORM unknown-unknowns expansion",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s6",
+      "source": "nr-costorm-paper",
+      "quote": "In a further human evaluation, 70% of participants prefer Co-STORM over a search engine, and 78% favor it over a RAG chatbot.",
+      "says": {
+        "adopted": "declarative MAP-Elites research niche archive across fields, subfields, paradigms, systems, features, and UX patterns with OMNI interestingness and Co-STORM unknown-unknowns expansion",
+        "in": "Co-STORM (Stanford OVAL)"
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s7",
+      "source": "nr-storm-paper",
+      "quote": "Compared to articles generated by an outline-driven retrieval-augmented baseline, more of STORM's articles are deemed to be organized (by a 25% absolute increase) and broad in coverage (by 10%).",
+      "says": {
+        "covers": "coverage-quota exploration scheduler preventing domain lock-in via Bayesian out-of-model uncertainty and Co-STORM unknown-unknowns expansion",
+        "by": "declarative MAP-Elites research niche archive across fields, subfields, paradigms, systems, features, and UX patterns with OMNI interestingness and Co-STORM unknown-unknowns expansion",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s8",
+      "source": "nr-storm-paper",
+      "quote": "The expert feedback also helps identify new challenges for generating grounded long articles, such as source bias transfer and over-association of unrelated facts.",
+      "says": {
+        "covers": "nr-c-snowball-and-channel-bias",
+        "by": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "is": false
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s9",
+      "source": "nr-openalex-topics",
+      "quote": "Topics are the bottom, most granular level of OpenAlex’s classification hierarchy: 4 domains → 26 fields → 252 subfields → 4,516 topics.",
+      "says": {
+        "covers": "automated multi-channel discovery harvesters over OpenAlex, arXiv, Semantic Scholar, GitHub, Hacker News, Lobsters, and lab RSS",
+        "by": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "is": true
+      },
+      "where": "Topics overview"
+    },
+    {
+      "id": "nr-s10",
+      "source": "nr-openalex-topics",
+      "quote": "The set of 4,516 topics and their IDs stays fixed: OpenAlex doesn’t add, remove, split or merge topics, so analyses built on topic IDs keep working. A topic’s name and its place in the hierarchy can change when we find one wrong.",
+      "says": {
+        "covers": "nr-c-taxonomy-rigidity",
+        "by": "declarative MAP-Elites research niche archive across fields, subfields, paradigms, systems, features, and UX patterns with OMNI interestingness and Co-STORM unknown-unknowns expansion",
+        "is": false
+      },
+      "where": "How the topic list changes"
+    },
+    {
+      "id": "nr-s11",
+      "source": "nr-openalex-topics",
+      "quote": "The set of topics itself was built from the citation network. OpenAlex started with works that have incoming and outgoing citations and clustered them by citation relationships",
+      "says": {
+        "covers": "bidirectional citation snowballing and structured UX product catalog seeding replacing manual X scrolling",
+        "by": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "is": true
+      },
+      "where": "Building the topic list"
+    },
+    {
+      "id": "nr-s12",
+      "source": "nr-openalex-topics",
+      "quote": "The trade-off is precision over recall: a work about the statistics of cancer trials gets one primary subfield, even though it touches several.",
+      "says": {
+        "covers": "nr-c-snowball-and-channel-bias",
+        "by": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "is": false
+      },
+      "where": "One primary subfield per work"
+    },
+    {
+      "id": "nr-s13",
+      "source": "nr-arxiv-api-tou",
+      "quote": "When using the legacy APIs (including OAI-PMH, RSS, and the arXiv API), make no more than one request every three seconds, and limit requests to a single connection at a time.",
+      "says": {
+        "covers": "nr-c-api-rate-limits-and-drift",
+        "by": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "is": false
+      },
+      "where": "Rate limits"
+    },
+    {
+      "id": "nr-s14",
+      "source": "nr-arxiv-api-tou",
+      "quote": "Store and serve arXiv e-prints (PDFs, source files, or other content) from your servers, unless you have the permission of the copyright holder or are permitted to do so by the license with which the e-print was submitted.",
+      "says": {
+        "covers": "nr-c-externalized-source-availability",
+        "by": "natural numeric-and-timestamp step ordering with content-addressed source archiving and SHA-256 cached incremental replay",
+        "is": false
+      },
+      "where": "Things that you must not do"
+    },
+    {
+      "id": "nr-s15",
+      "source": "nr-arxiv-api-basics",
+      "quote": "This url calls the api, which returns the results in the Atom 1.0 format.",
+      "says": {
+        "covers": "automated multi-channel discovery harvesters over OpenAlex, arXiv, Semantic Scholar, GitHub, Hacker News, Lobsters, and lab RSS",
+        "by": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "is": true
+      },
+      "where": "Using the arXiv API"
+    },
+    {
+      "id": "nr-s16",
+      "source": "nr-s2-api",
+      "quote": "Recommendations : Provides recommended papers similar to a given paper.",
+      "says": {
+        "covers": "bidirectional citation snowballing and structured UX product catalog seeding replacing manual X scrolling",
+        "by": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "is": true
+      },
+      "where": "Why use Semantic Scholar API"
+    },
+    {
+      "id": "nr-s17",
+      "source": "nr-s2-api",
+      "quote": "The introductory rate limit for an API key is 1 RPS on all endpoints.",
+      "says": {
+        "covers": "nr-c-api-rate-limits-and-drift",
+        "by": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "is": false
+      },
+      "where": "Do I need an API Key"
+    },
+    {
+      "id": "nr-s18",
+      "source": "nr-hn-api",
+      "quote": "Up to 500 top and new stories are at `/v0/topstories` (also contains jobs) and `/v0/newstories`. Best stories are at `/v0/beststories`.",
+      "says": {
+        "adopted": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "in": "Hacker News API"
+      },
+      "where": "New, Top and Best Stories"
+    },
+    {
+      "id": "nr-s19",
+      "source": "nr-lobsters-about",
+      "quote": "Users can choose to filter out or subscribe to all submissions with particular tags (example: programming.rss ) or combinations of tags (example: programming,audio.rss ).",
+      "says": {
+        "adopted": "rate-limited read-only harvesters over OpenAlex topics, arXiv Atom, Semantic Scholar recommendations, GitHub releases, Hacker News, Lobsters, curated lab RSS, and user-drop inbox",
+        "in": "Lobsters"
+      },
+      "where": "Tags"
+    },
+    {
+      "id": "nr-s20",
+      "source": "nr-ai-scientist-v2-readme",
+      "quote": "This script uses an LLM to brainstorm and refine ideas based on a high-level topic description you provide, interacting with tools like Semantic Scholar to check for novelty.",
+      "says": {
+        "covers": "three-tier discovery funnel with zero-cost live_lion_has deduplication and low-cost scout triage",
+        "by": "three-tier discovery funnel with zero-cost live_lion_has dedup, low-cost scout triage, hard dollar budgets, and mechanical anti-slop discard gates",
+        "is": true
+      },
+      "where": "Generate Research Ideas"
+    },
+    {
+      "id": "nr-s21",
+      "source": "nr-ai-scientist-v2-readme",
+      "quote": "For the main experiment pipeline, using Claude 3.5 Sonnet for the experimentation phase typically costs around $15–$20 per run. The subsequent writing phase adds approximately $5 when using the default models specified in the example command.",
+      "says": {
+        "covers": "nr-c-llm-cost-creep",
+        "by": "three-tier discovery funnel with zero-cost live_lion_has dedup, low-cost scout triage, hard dollar budgets, and mechanical anti-slop discard gates",
+        "is": false
+      },
+      "where": "FAQ: estimated cost per experiment"
+    },
+    {
+      "id": "nr-s22",
+      "source": "nr-ai-scientist-v2-readme",
+      "quote": "v1 follows well-defined templates, leading to high success rates, while v2 takes a broader, more exploratory approach with lower success rates.",
+      "says": {
+        "covers": "nr-c-triage-false-negatives",
+        "by": "three-tier discovery funnel with zero-cost live_lion_has dedup, low-cost scout triage, hard dollar budgets, and mechanical anti-slop discard gates",
+        "is": false
+      },
+      "where": "Note"
+    },
+    {
+      "id": "nr-s23",
+      "source": "nr-ai-scientist-v2-readme",
+      "quote": "This codebase will execute Large Language Model (LLM)-written code. There are various risks and challenges associated with this autonomy, including the potential use of dangerous packages, uncontrolled web access, and the possibility of spawning unintended processes. Ensure that you run this within a controlled sandbox environment (e.g., a Docker container).",
+      "says": {
+        "covers": "nr-c-unsandboxed-web-exec-lethal-trifecta",
+        "by": "autonomous web research agent with unrestricted host shell, ambient secrets, and automatic execution of cloned external repositories",
+        "is": false
+      },
+      "where": "Caution"
+    },
+    {
+      "id": "nr-s24",
+      "source": "nr-ai-scientist-v2-readme",
+      "quote": "There are various risks and challenges associated with this autonomy, including the potential use of dangerous packages, uncontrolled web access, and the possibility of spawning unintended processes.",
+      "says": {
+        "disables": "sandboxed execution and least-privilege secret isolation",
+        "by": "autonomous web research agent with unrestricted host shell, ambient secrets, and automatic execution of cloned external repositories",
+        "scope": "always_on"
+      },
+      "where": "Caution"
+    },
+    {
+      "id": "nr-s25",
+      "source": "nr-autoresearch-program",
+      "quote": "Each experiment runs on a single GPU. The training script runs for a **fixed time budget of 5 minutes** (wall clock training time, excluding startup/compilation).",
+      "says": {
+        "covers": "hard per-run and weekly dollar caps with mechanical quote, report, and policy discard gates",
+        "by": "three-tier discovery funnel with zero-cost live_lion_has dedup, low-cost scout triage, hard dollar budgets, and mechanical anti-slop discard gates",
+        "is": true
+      },
+      "where": "Experimentation"
+    },
+    {
+      "id": "nr-s26",
+      "source": "nr-autoresearch-program",
+      "quote": "The experiment runs on a dedicated branch (e.g. `autoresearch/mar5` or `autoresearch/mar5-gpu0`).",
+      "says": {
+        "covers": "scheduled branch-isolated nonstop research runner producing morning and weekly ranked digests for human merge approval",
+        "by": "cron-scheduled Antigravity automation and parallel branch-worktree runner producing curated ranked digests for human merge approval",
+        "is": true
+      },
+      "where": "The experiment loop"
+    },
+    {
+      "id": "nr-s27",
+      "source": "nr-autoresearch-readme",
+      "quote": "Instead, you are programming the `program.md` Markdown files that provide context to the AI agents and set up your autonomous research org.",
+      "says": {
+        "covers": "declarative research charter (research/charter.json) steering priorities, budgets, and user-dropped inbox links",
+        "by": "cron-scheduled Antigravity automation and parallel branch-worktree runner producing curated ranked digests for human merge approval",
+        "is": true
+      },
+      "where": "Overview"
+    },
+    {
+      "id": "nr-s28",
+      "source": "nr-autoresearch-readme",
+      "quote": "You wake up in the morning to a log of experiments and (hopefully) a better model.",
+      "says": {
+        "adopted": "cron-scheduled Antigravity automation and parallel branch-worktree runner producing curated ranked digests for human merge approval",
+        "in": "karpathy/autoresearch"
+      },
+      "where": "Overview"
+    },
+    {
+      "id": "nr-s29",
+      "source": "nr-autoresearch-program",
+      "quote": "If val_bpb improved (lower), you \"advance\" the branch, keeping the git commit",
+      "says": {
+        "adopted": "three-tier discovery funnel with zero-cost live_lion_has dedup, low-cost scout triage, hard dollar budgets, and mechanical anti-slop discard gates",
+        "in": "karpathy/autoresearch"
+      },
+      "where": "The experiment loop"
+    },
+    {
+      "id": "nr-s30",
+      "source": "nr-owasp-prompt-injection",
+      "quote": "Indirect prompt injections occur when an LLM accepts input from external sources, such as websites or files. The content may have in the external content data that when interpreted by the model, alters the behavior of the model in unintended or unexpected ways.",
+      "says": {
+        "covers": "zero-tool quarantined reader subagent separating untrusted external text from write and shell privileges",
+        "by": "SSRF-safe bounded page fetcher paired with zero-tool quarantined reader subagent and static-only external repo inspection",
+        "is": true
+      },
+      "where": "Indirect Prompt Injections"
+    },
+    {
+      "id": "nr-s31",
+      "source": "nr-owasp-prompt-injection",
+      "quote": "Given the stochastic influence at the heart of the way models work, it is unclear if there are fool-proof methods of prevention for prompt injection.",
+      "says": {
+        "covers": "nr-c-prompt-injection-residual",
+        "by": "SSRF-safe bounded page fetcher paired with zero-tool quarantined reader subagent and static-only external repo inspection",
+        "is": false
+      },
+      "where": "Prevention and Mitigation Strategies"
+    },
+    {
+      "id": "nr-s32",
+      "source": "nr-owasp-prompt-injection",
+      "quote": "Restrict the model’s access privileges to the minimum necessary for its intended operations.",
+      "says": {
+        "adopted": "SSRF-safe bounded page fetcher paired with zero-tool quarantined reader subagent and static-only external repo inspection",
+        "in": "OWASP LLM01:2025"
+      },
+      "where": "4. Enforce privilege control"
+    },
+    {
+      "id": "nr-s33",
+      "source": "nr-owasp-excessive-agency",
+      "quote": "Utilise human-in-the-loop control to require a human to approve high-impact actions before they are taken.",
+      "says": {
+        "covers": "scheduled branch-isolated nonstop research runner producing morning and weekly ranked digests for human merge approval",
+        "by": "cron-scheduled Antigravity automation and parallel branch-worktree runner producing curated ranked digests for human merge approval",
+        "is": true
+      },
+      "where": "6. Require user approval"
+    },
+    {
+      "id": "nr-s34",
+      "source": "nr-owasp-excessive-agency",
+      "quote": "An LLM-based application or extension fails to independently verify and approve high-impact actions.",
+      "says": {
+        "disables": "human-in-the-loop branch merge governance (improvement-loop-on-branches)",
+        "by": "autonomous nonstop research agent auto-merging research runs and generated patches straight to main without human approval",
+        "scope": "always_on"
+      },
+      "where": "6. Excessive Autonomy"
+    },
+    {
+      "id": "nr-s35",
+      "source": "nr-owasp-excessive-agency",
+      "quote": "An LLM-based application or extension fails to independently verify and approve high-impact actions.",
+      "says": {
+        "covers": "nr-c-auto-merge-breaks-branch-autonomy",
+        "by": "autonomous nonstop research agent auto-merging research runs and generated patches straight to main without human approval",
+        "is": false
+      },
+      "where": "6. Excessive Autonomy"
+    },
+    {
+      "id": "nr-s36",
+      "source": "nr-owasp-excessive-agency",
+      "quote": "Avoid the use of open-ended extensions where possible (e.g., run a shell command, fetch a URL, etc.) and use extensions with more granular functionality.",
+      "says": {
+        "covers": "hardened SSRF-safe bounded web fetcher with timeout and max-byte caps in page-text.mjs",
+        "by": "SSRF-safe bounded page fetcher paired with zero-tool quarantined reader subagent and static-only external repo inspection",
+        "is": true
+      },
+      "where": "3. Avoid open-ended extensions"
+    },
+    {
+      "id": "nr-s37",
+      "source": "nr-owasp-excessive-agency",
+      "quote": "Avoid the use of open-ended extensions where possible (e.g., run a shell command, fetch a URL, etc.) and use extensions with more granular functionality.",
+      "says": {
+        "covers": "nr-c-unsandboxed-web-exec-lethal-trifecta",
+        "by": "autonomous web research agent with unrestricted host shell, ambient secrets, and automatic execution of cloned external repositories",
+        "is": false
+      },
+      "where": "3. Avoid open-ended extensions"
+    },
+    {
+      "id": "nr-s38",
+      "source": "nr-owasp-excessive-agency",
+      "quote": "Implement authorization in downstream systems rather than relying on an LLM to decide if an action is allowed or not. Enforce the complete mediation principle so that all requests made to downstream systems via extensions are validated against security policies.",
+      "says": {
+        "covers": "nr-c-unattended-permission-denial",
+        "by": "cron-scheduled Antigravity automation and parallel branch-worktree runner producing curated ranked digests for human merge approval",
+        "is": false
+      },
+      "where": "7. Complete mediation"
+    },
+    {
+      "id": "nr-s39",
+      "source": "nr-ai-scientist-v2",
+      "quote": "We anticipate that further advancements in autonomous scientific discovery technologies will profoundly impact human knowledge generation, enabling unprecedented scalability in research productivity",
+      "says": {
+        "covers": "nr-c-review-queue-bottleneck",
+        "by": "cron-scheduled Antigravity automation and parallel branch-worktree runner producing curated ranked digests for human merge approval",
+        "is": false
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s40",
+      "source": "nr-ai-scientist-v2",
+      "quote": "This system iteratively formulates scientific hypotheses, designs and executes experiments, analyzes and visualizes data, and autonomously authors scientific manuscripts.",
+      "says": {
+        "covers": "demand-pulled research queries automatically derived from Lion capability gaps, scale slowdowns, friction lessons, and stale probes",
+        "by": "demand-pull queries from Lion capability, scale, friction, and stale-probe models paired with per-level channel yield calibration",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s41",
+      "source": "nr-omni-paper",
+      "quote": "Open-ended algorithms aim to learn new, interesting behaviors forever.",
+      "says": {
+        "covers": "nr-c-delayed-credit-assignment",
+        "by": "demand-pull queries from Lion capability, scale, friction, and stale-probe models paired with per-level channel yield calibration",
+        "is": false
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "nr-s42",
+      "source": "nr-autoresearch-program",
+      "quote": "The goal is simple: get the lowest val_bpb.",
+      "says": {
+        "covers": "per-level channel and niche yield calibration tracking discovery-to-shipped conversion",
+        "by": "demand-pull queries from Lion capability, scale, friction, and stale-probe models paired with per-level channel yield calibration",
+        "is": true
+      },
+      "where": "Experimentation"
+    },
+    {
+      "id": "nr-s43",
+      "source": "nr-arxiv-api-basics",
+      "quote": "The primary interface to the arXiv has been human-oriented html web pages. The purpose of the arXiv API is to allow programmatic access to the arXiv's e-print content and metadata.",
+      "says": {
+        "covers": "nr-c-js-rendered-ux-visibility",
+        "by": "SSRF-safe bounded page fetcher paired with zero-tool quarantined reader subagent and static-only external repo inspection",
+        "is": false
+      },
+      "where": "About the arXiv API"
+    },
+    {
+      "id": "nr-s44",
+      "source": "nr-openalex-topics",
+      "quote": "Snapshot users: this change did not move updated_date , so reload fully from the 14 October 2026 snapshot.",
+      "says": {
+        "covers": "nr-c-incremental-cache-staleness",
+        "by": "natural numeric-and-timestamp step ordering with content-addressed source archiving and SHA-256 cached incremental replay",
+        "is": false
+      },
+      "where": "What changed in October 2026"
+    },
+    {
+      "id": "nr-s45",
+      "source": "nr-autoresearch-readme",
+      "quote": "The agents claim that we are now in the 10,205th generation of the code base, in any case no one could tell if that's right or wrong as the \"code\" is now a self-modifying binary that has grown beyond human comprehension.",
+      "says": {
+        "covers": "zero-review autonomous auto-merge of research and code changes directly into main",
+        "by": "autonomous nonstop research agent auto-merging research runs and generated patches straight to main without human approval",
+        "is": true
+      },
+      "where": "Epigraph"
+    },
+    {
+      "id": "nr-s46",
+      "source": "nr-ai-scientist-v2-readme",
+      "quote": "This codebase will execute Large Language Model (LLM)-written code.",
+      "says": {
+        "covers": "arbitrary host shell execution over fetched external repos during unattended research",
+        "by": "autonomous web research agent with unrestricted host shell, ambient secrets, and automatic execution of cloned external repositories",
+        "is": true
+      },
+      "where": "Caution"
+    }
+  ]
+}

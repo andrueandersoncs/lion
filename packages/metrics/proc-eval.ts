@@ -1,0 +1,23 @@
+// Generated from specs/metrics/proc-eval.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * CLI entrypoint for magnitude-stratified agent procedure evaluation and GEPA hill-climbing (bun run proc-eval).
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+import { DEFAULT_AGENT_MODEL, DEFAULT_PRINT_TIMEOUT, resolveRunnerKind } from "./src/agent-runner.ts";
+import { runGepaProcedureStep } from "./src/gepa-procedure.ts";
+import { type ProcEvalCliOptions, runProcedureEvalCli } from "./src/proc-eval.ts";
+import { parseOptionalNum as parseOptNum, readArguments } from "./src/report.ts";
+
+export const KNOWN_PROC_EVAL_FLAGS: readonly string[] = ["agents", "compare-baseline", "gepa-step", "help", "json", "shared"];
+
+/** Parses CLI flags and options for bun run proc-eval with strict unknown-flag detection. */
+export const parseProcEvalArgs = (argv: readonly string[]): ProcEvalCliOptions => {
+  const args = readArguments(argv, ["baseline", "budget", "cmd", "max-turns", "model", "out", "print-timeout", "record-db", "runner", "runner-bin", "suite", "task-budget", "tasks", "traces", "version"]);
+  return { "agents": args.flag("agents"), "baselinePath": args.option("baseline"), "budgetUsd": parseOptNum(args.option("budget")), "compareBaseline": args.flag("compare-baseline"), "customCmd": args.option("cmd"), "gepaStep": args.flag("gepa-step"), "help": args.flag("help"), "json": args.flag("json"), "maxTurns": parseOptNum(args.option("max-turns")), "model": (args.option("model") ?? DEFAULT_AGENT_MODEL), "outDir": args.option("out"), "printTimeout": (args.option("print-timeout") ?? DEFAULT_PRINT_TIMEOUT), "procedureVersion": (args.option("version") ?? "db-first-v1"), "recordDbPath": args.option("record-db"), runGepaProcedureStep, "runner": resolveRunnerKind(args.option("runner")), "runnerBin": args.option("runner-bin"), "shared": args.flag("shared"), "suitePath": args.option("suite"), "taskBudgetUsd": parseOptNum(args.option("task-budget")), "taskIds": (args.option("tasks") !== undefined ? ((((args.option("tasks") ?? "")).split(",")).map(((s) => s.trim()))).filter(((s) => s.length > 0)) : undefined), "tracesPath": args.option("traces"), "unknownFlags": args.unknownFlags(KNOWN_PROC_EVAL_FLAGS) };
+};
+
+if (import.meta.main) {
+  ((async () => await runProcedureEvalCli(parseProcEvalArgs(process.argv.slice(2)))))();
+}

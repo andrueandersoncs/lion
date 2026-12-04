@@ -34,13 +34,8 @@
 // The record is judged by the published Lion CLI that LION_CLI names, never
 // by the Lion the loop is changing, so the judge stays fixed.
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-} from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { errorWords } from "./src/corpus-agents.ts";
@@ -49,6 +44,9 @@ import {
   agentsCauseQuestion,
   agentsQuestion,
   capabilityQuestion,
+  checkEvaluatorSanity,
+  computeBasedOnDiff,
+  evalKey,
   fasterIn,
   line,
   mutationQuestion,
@@ -73,6 +71,13 @@ import {
 } from "./src/loop.ts";
 import { diffMetricMaps, readRunMetrics } from "./src/loop-diff.ts";
 import { assertKnownFlags, readArguments } from "./src/report.ts";
+import {
+  compareScenarioRuns,
+  parseScenarioSpec,
+  type ScenarioRunArtifact,
+  type ScenarioRunResult,
+  validateScenarioResult,
+} from "./src/scenario-qa.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 import { flakyOf, logCheck, readLogged } from "./src/telemetry.ts";
 
@@ -104,6 +109,7 @@ export const INSTRUMENTS = [
 const args = readArguments(process.argv.slice(2), [
   "base",
   "budget",
+  "compare",
   "mutations",
   "repeat",
   "skip",
@@ -528,11 +534,15 @@ const observe = (label: string | undefined) => {
   process.stdout.write(seen.stdout);
   const text = readFileSync(join(RECORD, "seen", `${label}.txt`), "utf8");
   const observations = observationsOf(text, label, args.option("tries"));
-  const number = readdirSync(join(RECORD, "notes")).length + 1;
-  const notes = join(
-    "notes",
-    `${String(number).padStart(2, "0")}-${label}.json`
-  );
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:TZ.]/g, "")
+    .slice(0, 14);
+  const hash = createHash("sha256")
+    .update(`${stamp}:${label}:${JSON.stringify(observations)}`)
+    .digest("hex")
+    .slice(0, 6);
+  const notes = join("notes", `${stamp}-${hash}-${label}.json`);
   writeFileSync(
     join(RECORD, notes),
     `${JSON.stringify({ observations }, null, 2)}\n`
@@ -561,6 +571,72 @@ if (command === "scores") {
       ? "No check the commit hook ran both passed and failed on the same files."
       : `These passed and failed on the same files:\n${flaky.map((check) => `  ${check}`).join("\n")}`
   );
+} else if (command === "eval-key") {
+  const configPath = label;
+  const key =
+    configPath !== undefined && existsSync(configPath)
+      ? evalKey(JSON.parse(readFileSync(configPath, "utf8")))
+      : evalKey({
+          evaluator: INSTRUMENTS,
+          metric: "scorecard",
+          split: "default",
+          suite: "lion-improvement-loop",
+        });
+  const sanity = checkEvaluatorSanity(
+    {
+      evaluate: (xs: readonly number[]) => xs.map((x) => x),
+      score: (preds: readonly number[], xs: readonly number[]) =>
+        -xs.reduce((acc, x, i) => acc + Math.abs((preds[i] ?? 0) - x), 0),
+    },
+    [1, 2, 3, 4],
+    { constantPrediction: 0, greaterIsBetter: true }
+  );
+  const sampleDiff = computeBasedOnDiff(
+    { basedOn: "baseline", code: key, id: "current" },
+    [{ code: key, id: "baseline" }]
+  );
+  console.log(
+    JSON.stringify(
+      {
+        basedOn: sampleDiff.basedOn,
+        evalKey: key,
+        sanityOk: sanity.ok,
+      },
+      null,
+      2
+    )
+  );
+} else if (command === "qa" && label && secondLabel) {
+  const spec = parseScenarioSpec(readFileSync(label, "utf8"));
+  const result = JSON.parse(
+    readFileSync(secondLabel, "utf8")
+  ) as ScenarioRunResult;
+  const validated = validateScenarioResult(spec, result);
+  const comparePath = args.option("compare");
+  const comparison =
+    comparePath !== undefined && existsSync(comparePath)
+      ? compareScenarioRuns(
+          JSON.parse(readFileSync(comparePath, "utf8")) as ScenarioRunArtifact,
+          {
+            checks: validated.checks,
+            setup: { specHash: spec.specHash },
+          }
+        )
+      : undefined;
+  console.log(
+    JSON.stringify(
+      {
+        ...(comparison === undefined ? {} : { comparison }),
+        specHash: spec.specHash,
+        validated,
+      },
+      null,
+      2
+    )
+  );
+  if (!validated.ok) {
+    process.exitCode = 1;
+  }
 } else if (command === "diff" && label && secondLabel) {
   const notesDir = join(RECORD, "notes");
   const before = readRunMetrics(notesDir, label);
@@ -586,7 +662,7 @@ if (command === "scores") {
   );
 } else {
   console.error(
-    "Usage: bun run loop scores | observe <label> | status | flaky | diff <before> <after>"
+    "Usage: bun run loop scores | observe <label> | status | flaky | diff <before> <after> | eval-key [config.json] | qa <spec.md> <result.json> [--compare <before.json>]"
   );
   process.exitCode = 1;
 }

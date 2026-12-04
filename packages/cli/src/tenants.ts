@@ -166,6 +166,7 @@ export interface HibernateResult {
 }
 
 interface ActiveSlot {
+  inFlightCount: number;
   lastAccessMs: number;
   readonly session: LionRuntimeSession;
   readonly wokeAtMs: number;
@@ -267,12 +268,45 @@ export class TenantHost {
     return await wakePromise;
   }
 
+  /**
+   * Acquires an in-flight lease on `tenantId` for the duration of `fn`,
+   * preventing idle or LRU hibernation from evicting an active tenant mid-request.
+   */
+  async withTenant<T>(
+    tenantId: string,
+    fn: (session: LionRuntimeSession) => Promise<T>,
+    nowMs = Date.now()
+  ): Promise<T> {
+    const session = await this.getOrWake(tenantId, nowMs);
+    const slot = this.active.get(tenantId);
+    if (slot !== undefined) {
+      slot.inFlightCount += 1;
+    }
+    try {
+      return await fn(session);
+    } finally {
+      if (slot !== undefined) {
+        slot.inFlightCount = Math.max(0, slot.inFlightCount - 1);
+        slot.lastAccessMs = Date.now();
+      }
+    }
+  }
+
+  private oldestEvictableTenant(): string | undefined {
+    for (const [id, slot] of this.active) {
+      if (slot.inFlightCount === 0) {
+        return id;
+      }
+    }
+    return undefined;
+  }
+
   private async wakeTenant(
     tenantId: string,
     nowMs: number
   ): Promise<LionRuntimeSession> {
     while (needsLruEviction(this.active.size, this.maxActiveTenants)) {
-      const oldestId = this.active.keys().next().value;
+      const oldestId = this.oldestEvictableTenant();
       if (oldestId === undefined) {
         break;
       }
@@ -295,6 +329,7 @@ export class TenantHost {
       })
     );
     this.active.set(tenantId, {
+      inFlightCount: 0,
       lastAccessMs: nowMs,
       session,
       wokeAtMs: nowMs,
@@ -302,14 +337,22 @@ export class TenantHost {
     return session;
   }
 
-  /** Passivates `tenantId`, optionally compacting its journal before releasing memory. */
-  async hibernate(tenantId: string): Promise<HibernateResult> {
+  /** Passivates `tenantId`, skipping eviction while requests are in flight unless `force` is true. */
+  async hibernate(tenantId: string, force = false): Promise<HibernateResult> {
     const slot = this.active.get(tenantId);
     if (slot === undefined) {
       return {
         compacted: false,
         hibernated: false,
         revision: undefined,
+        tenantId,
+      };
+    }
+    if (!force && slot.inFlightCount > 0) {
+      return {
+        compacted: false,
+        hibernated: false,
+        revision: slot.session.revision,
         tenantId,
       };
     }
@@ -328,20 +371,29 @@ export class TenantHost {
     };
   }
 
-  /** Hibernates every active tenant idle for at least `idleTimeoutMs`. */
+  /** Hibernates every active tenant idle for at least `idleTimeoutMs` with zero in-flight requests. */
   async hibernateIdle(nowMs = Date.now()): Promise<readonly string[]> {
     const idleIds: string[] = [];
     for (const [tenantId, slot] of this.active) {
       if (
-        shouldHibernateTenant(nowMs, slot.lastAccessMs, this.idleTimeoutMs, 0)
+        shouldHibernateTenant(
+          nowMs,
+          slot.lastAccessMs,
+          this.idleTimeoutMs,
+          slot.inFlightCount
+        )
       ) {
         idleIds.push(tenantId);
       }
     }
+    const hibernated: string[] = [];
     for (const tenantId of idleIds) {
-      await this.hibernate(tenantId);
+      const res = await this.hibernate(tenantId);
+      if (res.hibernated) {
+        hibernated.push(tenantId);
+      }
     }
-    return idleIds;
+    return hibernated;
   }
 
   /** Lists all active and persisted hibernated tenants under `basePrefix`. */
@@ -531,17 +583,28 @@ export class TenantHost {
     let childBaseRevision = 0;
 
     if (options.forkState !== false && parentSession.journal !== undefined) {
-      const childSession = await this.getOrWake(id);
-      if (childSession.journal !== undefined && parentBaseRevision > 0) {
-        const snapshot = await Effect.runPromise(
-          saveDatabase(parentSession.journal.database)
+      if (
+        parentBaseRevision > 0 &&
+        parentSession.objectStoreJournal !== undefined
+      ) {
+        await Effect.runPromise(
+          parentSession.cloneStore(this.tenantPrefix(id))
         );
-        const seeded = await Effect.runPromise(
-          childSession.journal.commit(snapshot, {
-            idempotencyKey: `fork-seed:${id}`,
-          })
-        );
-        childBaseRevision = seeded.revision;
+        const childSession = await this.getOrWake(id);
+        childBaseRevision = childSession.revision;
+      } else {
+        const childSession = await this.getOrWake(id);
+        if (childSession.journal !== undefined && parentBaseRevision > 0) {
+          const snapshot = await Effect.runPromise(
+            saveDatabase(parentSession.journal.database)
+          );
+          const seeded = await Effect.runPromise(
+            childSession.journal.commit(snapshot, {
+              idempotencyKey: `fork-seed:${id}`,
+            })
+          );
+          childBaseRevision = seeded.revision;
+        }
       }
     }
 
@@ -720,7 +783,7 @@ export class TenantHost {
   /** Hibernates all active tenants gracefully. */
   async close(): Promise<void> {
     for (const tenantId of [...this.active.keys()]) {
-      await this.hibernate(tenantId);
+      await this.hibernate(tenantId, true);
     }
   }
 }

@@ -1,0 +1,214 @@
+[
+  {
+    "feature": "OSC 7501 agent and CLI program status reporting including hierarchical subagent records",
+    "id": "cap-rx-osc7501-status",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/cli/src/index.ts"]],
+      ["define", "agent", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["or", ["string/includes", "cli", "7501"], ["string/includes", "agent", "7501"]]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "HMAC-authenticated OSC 7577 session resume reporting for Lion CLI servers and agent journals",
+    "id": "cap-rx-osc7577-resume",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/cli/src/index.ts"]],
+      ["define", "agent", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["or", ["string/includes", "cli", "OSC7577_TOKEN"], ["string/includes", "agent", "OSC7577_TOKEN"]]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "formally verified OSC 7501 phase refinement preserving agent ready-busy and permission-blocked contracts",
+    "id": "cap-rx-osc7501-refinement",
+    "program": [
+      "begin",
+      ["define", "agent", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["and", ["string/includes", "agent", "7501"], ["string/includes", "agent", "blocked"]]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "spatial infinite-canvas Rex workspace combining live terminal panes with Lion semantic and proof graphs",
+    "id": "cap-rx-canvas-workspace",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/repl/src/editor/*rex*.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "declarative Lion JournaledDatabase spatial layout, grouping, and cross-client SSE/Prolly canvas sync without server-side Lua state",
+    "id": "cap-rx-canvas-journal-sync",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/rex/src/*.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "graceful two-tier Rex attachment: documented help.all control plus format snapshots, upgrading to live rex.data.terminal.v1 terminal islands",
+    "id": "cap-rx-two-tier-bridge",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/rex/src/*bridge*.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "declarative Datalog Rex workspace conductor with invariant-checked attention routing and why provenance",
+    "id": "cap-rx-datalog-conductor",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/rex/src/*conductor*.json"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "temporal multi-host Rex session history and counterfactual debugging via db/as-of, db/since, and assuming",
+    "id": "cap-rx-temporal-history",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/rex/src/*events*.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "schema-validated Rex Server API bindings synthesized from live help.all JSON Schemas in an outer @lionlang/rex package",
+    "id": "cap-rx-help-all-bindings",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/rex/package.json"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "watchable, human-interruptible Rex pane execution backend for @lionlang/agent ShellAdapter across local and remote Rex hosts",
+    "id": "cap-rx-shell-adapter",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["string/includes", "r", "RexShellAdapter"]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "per-subagent labeled Rex pane lifecycle coupled to @lionlang/agent CoW forkSubagent and bounded concurrency ceilings",
+    "id": "cap-rx-subagent-panes",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["and", ["string/includes", "r", "RexShellAdapter"], ["string/includes", "r", "forkSubagent"]]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "Rex command palette actions and rex.ui.pick pickers to run lion check/verify/diff and query live Lion models from any pane",
+    "id": "cap-rx-lua-palette",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/rex/src/*lua*.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "idempotent lion rex setup installer with backup, rex config check rollback, and pwd-following Lion diagnostics sidecar",
+    "id": "cap-rx-cli-setup",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/cli/src/index.ts"]],
+      ["string/includes", "cli", "\"rex\""]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "automatic rex forward and rex open launching of local or remote lion serve, lion repl, and explorer.html UIs on the user's Rex client",
+    "id": "cap-rx-forward-open",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/cli/src/index.ts"]],
+      ["string/includes", "cli", "rex-open"]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "bidirectional HTTP callback routing from @lionlang/ui review/research panels back to originating $REX_BLOCK sessions",
+    "id": "cap-rx-ui-callbacks",
+    "program": [
+      "begin",
+      ["define", "srv", ["repo/read", "packages/cli/src/server.ts"]],
+      ["string/includes", "srv", "REX_BLOCK"]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "REX_BLOCK-aware lion-reasoning and lion-research skills launching background probes and previews in sibling Rex panes",
+    "id": "cap-rx-skill-interop",
+    "program": [
+      "begin",
+      ["define", "sk", ["repo/read", "skills/lion-research/SKILL.md"]],
+      ["string/includes", "sk", "REX_BLOCK"]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "focused invariant-checked Rex workspace tools in lion mcp without duplicating all 74 raw Rex CLI commands",
+    "id": "cap-rx-mcp-tools",
+    "program": [
+      "begin",
+      ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["string/includes", "mcp", "REX_BLOCK"]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "in-core native Rex wire protocol client inside @lionlang/core",
+    "id": "cap-rx-in-core-client",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/core/src/**/*rex*.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "server-side Rex Lua canvas state store outside Lion",
+    "id": "cap-rx-server-lua-state",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "**/*tarp-canvas*.lua"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "zero-setup unrestricted agent typing into any open Rex pane",
+    "id": "cap-rx-unrestricted-write",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["string/includes", "r", "unrestrictedRexWrite"]
+    ],
+    "run": "rex-integration"
+  },
+  {
+    "feature": "in-process native Rex block plugin for @lionlang/ui and Lion REPL",
+    "id": "cap-rx-native-block-plugin",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/rex/src/*block-plugin*.ts"]],
+      ["number/greaterThan", ["array/length", "files"], 0]
+    ],
+    "run": "rex-integration"
+  }
+]

@@ -1,0 +1,28 @@
+Lion host audit for PriorLabs/autofit research at commit 6dae9b2f (core 0.25.0), 2026-12-04.
+{
+  "agentHasDeclarativeHitlApproval": false,
+  "agentHasRedactedDiagnosticBundle": false,
+  "agentHasSignedSteeringNonce": false,
+  "agentShellIgnoresStdin": true,
+  "agentShellScrubsSecrets": true,
+  "improvementUsesFrozenPublishedCli": true,
+  "loopHasBasedOnLineage": false,
+  "loopHasCvKeyFingerprint": false,
+  "mcpAudit": {
+    "compactBytes": 21871,
+    "overheadPct": 73.08,
+    "prettyBytes": 37855,
+    "savedBytes": 15984,
+    "savingsPct": 42.22,
+    "stagingMissingRelation": true,
+    "toolsWithAdditionalPropertiesFalse": 0,
+    "totalMcpTools": 12,
+    "typoCommitAcceptedSilently": true,
+    "typoLeakedOntoMainRows": 1
+  },
+  "mcpHasDataNotInstructionsFraming": false,
+  "mcpHasPrettyJsonStringify": true,
+  "skillsHaveReportProseVerifier": false,
+  "toolsWithAdditionalPropertiesFalse": 0,
+  "totalMcpTools": 12
+}

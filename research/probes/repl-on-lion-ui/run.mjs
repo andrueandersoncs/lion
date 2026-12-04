@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const commit = execFileSync("git", ["rev-parse", "--short=8", "HEAD"], {
   encoding: "utf8",
@@ -275,5 +276,4 @@ const lines = [
 ];
 
 const outPath = `research/sources/lion-host-ru-${today}.txt`;
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(`Wrote ${outPath} (${lines.length + 1} lines)`);
+emitOrSnapshot(process.cwd(), outPath, `${lines.join("\n")}\n`);

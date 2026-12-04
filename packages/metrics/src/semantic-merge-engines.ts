@@ -3,6 +3,7 @@
  * Pure zero-I/O 3-way semantic merge engines and compact Lion JSON formatter extracted from merge-driver.ts.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] latticeJoinNumber is commutative, idempotent, and monotone for ceilings (min) and floors (max) (proved: true, proof/valid?: true)
  */
 
 export interface LionFactDocMergeSpec {
@@ -16,6 +17,7 @@ export interface LionFactDocMergeSpec {
 export interface LionProgramMergeOptions {
   readonly factKeyOf?: ((atom: unknown) => string | undefined) | undefined;
   readonly label?: string | undefined;
+  readonly latticeRatchets?: boolean | undefined;
   readonly preferOursOnConflict?: boolean | undefined;
   readonly singletonFactRelations?: ReadonlySet<string> | undefined;
 }
@@ -141,10 +143,70 @@ const resolveThreeWayItem = <T>(baseSerialized: string | undefined, ours: T | un
   return { "ok": false };
 };
 
-const mergeOrderedKeyedEntries = <T>(baseEntries: readonly { readonly item: T; readonly key: string }[], oursEntries: readonly { readonly item: T; readonly key: string }[], theirsEntries: readonly { readonly item: T; readonly key: string }[], preferOurs: boolean): { readonly conflicts: readonly string[]; readonly merged: readonly T[] } => {
+/** Commutative, associative, idempotent lattice join for monotonic numeric policy ratchets: joins concurrent tightenings on *_ceiling via min and *_floor via max, while failing closed (undefined) when either side relaxes past base. */
+export const mergeLatticeRatchet = (baseAtom: unknown, oursAtom: unknown, theirsAtom: unknown): unknown | undefined => {
+  if (!(Array.isArray(oursAtom)) || !(Array.isArray(theirsAtom)) || (oursAtom.length !== theirsAtom.length) || (oursAtom.length < 2)) {
+    return undefined;
+  }
+  const rel = oursAtom[0];
+  if (((typeof rel) !== "string") || (rel !== theirsAtom[0])) {
+    return undefined;
+  }
+  const isCeiling = rel.endsWith("_ceiling");
+  const isFloor = rel.endsWith("_floor");
+  if (!(isCeiling) && !(isFloor)) {
+    return undefined;
+  }
+  const hasBase = Array.isArray(baseAtom) && (baseAtom.length === oursAtom.length) && (baseAtom[0] === rel);
+  const out = [rel] as unknown[];
+  for (let i = 1; i < oursAtom.length; i += 1) {
+    {
+      const ov = oursAtom[i];
+      const tv = theirsAtom[i];
+      if (((typeof ov) !== "number") || ((typeof tv) !== "number")) {
+        {
+          if (JSON.stringify(ov) === JSON.stringify(tv)) {
+            {
+              out.push(ov);
+              continue;
+            }
+          }
+          return undefined;
+        }
+      }
+      if (hasBase) {
+        {
+          const bv = ((baseAtom as readonly unknown[]))[i];
+          if ((typeof bv) === "number") {
+            {
+              if (isCeiling && ((ov > bv) || (tv > bv))) {
+                return undefined;
+              }
+              if (isFloor && ((ov < bv) || (tv < bv))) {
+                return undefined;
+              }
+            }
+          }
+        }
+      }
+      out.push((isCeiling ? Math.min(ov, tv) : Math.max(ov, tv)));
+    }
+  }
+  return out;
+};
+
+/** Pure ACI numeric lattice join for monotonic ratchets (min for ceiling, max for floor). */
+export const latticeJoinNumber = (isCeiling: boolean, a: number, b: number): number =>
+  isCeiling ? Math.min(a, b) : Math.max(a, b);
+
+const mergeOrderedKeyedEntries = <T>(baseEntries: readonly { readonly item: T; readonly key: string }[], oursEntries: readonly { readonly item: T; readonly key: string }[], theirsEntries: readonly { readonly item: T; readonly key: string }[], preferOurs: boolean, latticeJoin?: (base: T | undefined, ours: T | undefined, theirs: T | undefined) => T | undefined): { readonly conflicts: readonly string[]; readonly merged: readonly T[] } => {
   const baseMap = new Map<string, string>();
+  const baseItemMap = new Map<string, T>();
   for (const entry of baseEntries) {
-    baseMap.set(entry.key, JSON.stringify(entry.item));
+    {
+      baseMap.set(entry.key, JSON.stringify(entry.item));
+      baseItemMap.set(entry.key, entry.item);
+    }
   }
   const oursMap = new Map<string, T>();
   for (const entry of oursEntries) {
@@ -170,7 +232,14 @@ const mergeOrderedKeyedEntries = <T>(baseEntries: readonly { readonly item: T; r
     {
       const res = resolveThreeWayItem(baseMap.get(key), oursMap.get(key), theirsMap.get(key), preferOurs);
       if (!(res.ok)) {
-        conflicts.push(key);
+        {
+          const joined = latticeJoin === undefined ? undefined : latticeJoin(baseItemMap.get(key), oursMap.get(key), theirsMap.get(key));
+          if (joined !== undefined) {
+            merged.push(joined);
+          } else {
+            conflicts.push(key);
+          }
+        }
       } else if (res.item !== undefined) {
         merged.push(res.item);
       }
@@ -632,7 +701,8 @@ export const mergeLionProgramJson = (baseText: string | undefined, oursText: str
   const baseFacts = flattenProgramFacts(base, keyIndices, options);
   const oursFacts = flattenProgramFacts(ours, keyIndices, options);
   const theirsFacts = flattenProgramFacts(theirs, keyIndices, options);
-  const factRes = mergeOrderedKeyedEntries(baseFacts.entries, oursFacts.entries, theirsFacts.entries, preferOurs);
+  const useLattice = (options !== undefined) && (options.latticeRatchets === true);
+  const factRes = mergeOrderedKeyedEntries(baseFacts.entries, oursFacts.entries, theirsFacts.entries, preferOurs, (useLattice ? mergeLatticeRatchet : undefined));
   conflicts.push(...(factRes.conflicts));
   const baseTrailing = (base !== undefined) && base.trailing.present ? JSON.stringify(base.trailing.value) : undefined;
   const oursTrailing = ours.trailing.present ? ours.trailing.value : undefined;
@@ -655,5 +725,25 @@ export const mergeLionProgramJson = (baseText: string | undefined, oursText: str
 /** Canonical 3-way semantic merger for policy/repo-invariants.json. */
 export const mergePolicyInvariantsJson = (baseText: string | undefined, oursText: string, theirsText: string, options?: { readonly preferOursOnConflict?: boolean | undefined }): SemanticMergeResult => {
   const preferOurs = options === undefined ? undefined : options.preferOursOnConflict;
-  return mergeLionProgramJson(baseText, oursText, theirsText, { "label": "repo-invariants", "preferOursOnConflict": preferOurs, "singletonFactRelations": POLICY_SINGLETON_FACTS });
+  return mergeLionProgramJson(baseText, oursText, theirsText, { "label": "repo-invariants", "latticeRatchets": true, "preferOursOnConflict": preferOurs, "singletonFactRelations": POLICY_SINGLETON_FACTS });
+};
+
+const docsModelPageFactKey = (atom: unknown): string | undefined => {
+  if (!(Array.isArray(atom)) || (atom.length < 2)) {
+    return undefined;
+  }
+  const head = atom[0];
+  if ((head === "doc_page") && ((typeof atom[1]) === "string")) {
+    return `${"doc_page:"}${(atom[1] as string)}`;
+  }
+  if ((head === "doc_block") && (atom.length >= 3) && ((typeof atom[1]) === "string")) {
+    return `${"doc_block:"}${(atom[1] as string)}${":"}${String(atom[2])}`;
+  }
+  return undefined;
+};
+
+/** Canonical 3-way semantic merger for docs-model/pages/**\/*.json keyed by doc_page id and (page, block_index) doc_block coordinates. */
+export const mergeDocsModelPageJson = (baseText: string | undefined, oursText: string, theirsText: string, options?: { readonly preferOursOnConflict?: boolean | undefined }): SemanticMergeResult => {
+  const preferOurs = options === undefined ? undefined : options.preferOursOnConflict;
+  return mergeLionProgramJson(baseText, oursText, theirsText, { "factKeyOf": docsModelPageFactKey, "label": "docs-model-page", "preferOursOnConflict": preferOurs });
 };

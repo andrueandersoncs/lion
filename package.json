@@ -13,6 +13,7 @@
     "docs": "turbo run docs --filter=@lionlang/site-runtime --",
     "regen": "bun run packages/metrics/regen.ts",
     "merge-main": "bun run --cwd packages/metrics merge-main",
+    "release": "bun run --cwd packages/metrics release",
     "typecheck": "turbo typecheck",
     "measure": "bun run --cwd packages/metrics measure",
     "quality": "bun run --cwd packages/metrics quality",
@@ -24,6 +25,8 @@
     "capability": "bun run --cwd packages/metrics capability",
     "efficacy": "bun run --cwd packages/metrics efficacy",
     "research-audit": "bun run --cwd packages/metrics research-audit",
+    "research-runner": "bun run --cwd packages/metrics research-runner",
+    "research-scout": "bun run --cwd packages/metrics research-scout",
     "compare": "bun run --cwd packages/metrics compare",
     "affected": "bun run --cwd packages/metrics affected",
     "loop": "bun run --cwd packages/metrics loop",
@@ -34,6 +37,11 @@
     "policy": "bun run --cwd packages/metrics policy",
     "extract": "bun run --cwd packages/metrics extract",
     "mcp:repo": "bun run --cwd packages/metrics mcp-repo",
+    "project:prime": "bun run --cwd packages/metrics project-prime",
+    "queue": "bun run --cwd packages/metrics queue",
+    "worker": "bun run --cwd packages/metrics worker",
+    "merge-queue": "bun run --cwd packages/metrics merge-queue",
+    "proc-eval": "bun run --cwd packages/metrics proc-eval",
     "history": "bun run --cwd packages/history history"
   },
   "devDependencies": {

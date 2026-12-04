@@ -5,12 +5,14 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import type { PublicArtifactVerificationBadge } from "@lionlang/ui/artifact";
+import { selectInlineRunIds, shardFilenameForRun } from "./research-viewer-shards-kernel.ts";
 import { Effect } from "effect";
 import { buildLiveProbesStepProgram, evaluateLiveCapabilityProbes, type LiveCapabilityProbeReport } from "./research-live-probes.ts";
 import { classifyResearchTopic, cleanInlineMarkdown, parseMarkdownReport, parseReadmeRunsTable, RESEARCH_TOPICS, type ResearchSection, type ResearchTopic, stripEmoji } from "./research-markdown.ts";
@@ -126,14 +128,41 @@ interface ResearchModelSnapshot {
   readonly weighedRows: readonly { readonly c: string; readonly r: string }[];
 }
 
+export interface ResearchViewerProgramOptions {
+  readonly inlineRunDocIds?: readonly string[];
+}
+
+export interface ResearchRunShard {
+  readonly bytes: number;
+  readonly content: string;
+  readonly filename: string;
+  readonly id: string;
+  readonly sha256: string;
+}
+
+export interface ResearchShardBundle {
+  readonly manifestJson: string;
+  readonly shards: readonly ResearchRunShard[];
+}
+
+export interface ResearchArtifactOutput {
+  readonly content: string;
+  readonly path: string;
+}
+
 export interface BuildResearchPageOptions {
   readonly corpus: ResearchCorpus;
   readonly css: string;
   readonly program: readonly unknown[];
-  readonly verification?: PublicArtifactVerificationBadge;
+  readonly shardBaseUrl?: string | undefined;
+  readonly verification?: PublicArtifactVerificationBadge | undefined;
 }
 
 export type RunStatusBucket = "analysis" | "built" | "roadmap";
+
+const STEP_TS_RE = /^(\d{8}-\d{6})-(.+)$/;
+
+const STEP_NUM_RE = /^(\d+)([a-z]*)-(.*)$/;
 
 const VERDICT_TONE = (verdict: string): "accent" | "error" | "muted" | "ok" | "warn" => {
   if (verdict === "Lion does this already") {
@@ -169,13 +198,49 @@ const extractFirstStepNumber = (steps: string): number => {
 const humanizeSlug = (slug: string): string =>
   ((slug.split("-")).map(((part) => part ? `${part[0]?.toUpperCase()}${part.slice(1)}` : ""))).join(" ");
 
+/** Deterministic natural numeric and timestamp-slug comparator for research/steps/*.json filenames. */
+export const compareResearchStepFiles = (a: string, b: string): number => {
+  const tsA = STEP_TS_RE.exec(a);
+  const tsB = STEP_TS_RE.exec(b);
+  const numA = tsA ? null : STEP_NUM_RE.exec(a);
+  const numB = tsB ? null : STEP_NUM_RE.exec(b);
+  const tierA = numA ? 0 : (tsA ? 1 : 2);
+  const tierB = numB ? 0 : (tsB ? 1 : 2);
+  if (tierA !== tierB) {
+    return tierA - tierB;
+  }
+  if ((tierA === 0) && numA && numB) {
+    const nA = Number.parseInt((numA[1] || "0"), 10);
+    const nB = Number.parseInt((numB[1] || "0"), 10);
+    if (nA !== nB) {
+      return nA - nB;
+    }
+    const sA = numA[2] || "";
+    const sB = numB[2] || "";
+    if (sA !== sB) {
+      return sA < sB ? -1 : 1;
+    }
+  }
+  if ((tierA === 1) && tsA && tsB) {
+    const kA = tsA[1] || "";
+    const kB = tsB[1] || "";
+    if (kA !== kB) {
+      return kA < kB ? -1 : 1;
+    }
+  }
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
+
 const replayResearchDatabase = async (repository: string): Promise<{
   readonly db: LogicDatabase;
   readonly liveReport: LiveCapabilityProbeReport;
   readonly stepCount: number;
 }> => {
   const stepsDir = join(repository, "research/steps");
-  const stepFiles = ((readdirSync(stepsDir)).filter(((file) => file.endsWith(".json") && !(file.endsWith(".src.json"))))).sort();
+  const stepFiles = ((readdirSync(stepsDir)).filter(((file) => file.endsWith(".json") && !(file.endsWith(".src.json"))))).sort(compareResearchStepFiles);
   const db = new LogicDatabase();
   for (const file of stepFiles) {
     const program = JSON.parse(readFileSync(join(stepsDir, file), "utf8")) as unknown;
@@ -405,7 +470,7 @@ export const loadResearchCorpus = async (repository: string): Promise<ResearchCo
   }
   const readmeTable = parseReadmeRunsTable(readFileSync(join(repository, "research/README.md"), "utf8"));
   const runsDir = join(repository, "research/runs");
-  const runSlugs = (((readdirSync(runsDir, { "withFileTypes": true })).filter(((entry) => entry.isDirectory()))).map(((entry) => entry.name))).sort();
+  const runSlugs = (((readdirSync(runsDir, { "withFileTypes": true })).filter(((entry) => entry.isDirectory()))).map(((entry) => entry.name))).sort(compareResearchStepFiles);
   const rawRuns = runSlugs.map(((slug) => loadRunEntry(runsDir, slug, readmeTable.get(slug), (candidatesByRun.get(slug) ?? []), (liveProbesByRun.get(slug) ?? 0))));
   rawRuns.sort(((a, b) => {
   const dateCmp = b.date.localeCompare(a.date);
@@ -421,10 +486,34 @@ export const loadResearchCorpus = async (repository: string): Promise<ResearchCo
   return { candidates, "claimCount": snapshot.claimCount, "contradictionCount": snapshot.contradictionRows.length, "liveProbeCount": liveReport.validCount, runs, "sourceCount": snapshot.sourceCount, stepCount, "totalBuiltCandidates": uniqueBuilt, "totalDeferredCandidates": uniqueDeferred, "totalToBuildCandidates": toBuildSet.size, "totalUniqueCandidates": snapshot.allCandidates.length };
 };
 
-export const buildResearchViewerProgram = (corpus: ResearchCorpus): readonly unknown[] => {
+/** Builds deterministic per-run JSON shards and a SHA-256 manifest so docs/research.html can switch to lazy run-detail loading cleanly above threshold. */
+export const buildResearchRunShards = (corpus: ResearchCorpus): ResearchShardBundle => {
+  const shards = [] as ResearchRunShard[];
+  const manifestEntries = [] as Record<string, unknown>[];
+  for (const r of corpus.runs) {
+    {
+      const filename = shardFilenameForRun(r.id);
+      if (filename.length === 0) {
+        continue;
+      }
+      const content = `${JSON.stringify({ "baseline": r.baseline, "id": r.id, "sections": r.sections, "sourcesNote": r.sourcesNote, "supplementary": r.supplementary })}${"\n"}`;
+      const sha256 = ((createHash("sha256")).update(content, "utf8")).digest("hex");
+      const bytes = Buffer.byteLength(content, "utf8");
+      shards.push({ bytes, content, filename, "id": r.id, sha256 });
+      manifestEntries.push({ bytes, filename, "id": r.id, sha256 });
+    }
+  }
+  const manifestJson = `${JSON.stringify({ "entries": manifestEntries, "runCount": shards.length, "version": 1 }, null, 2)}${"\n"}`;
+  return { manifestJson, shards };
+};
+
+export const buildResearchViewerProgram = (corpus: ResearchCorpus, options: ResearchViewerProgramOptions = {}): readonly unknown[] => {
   const defaultRunId = corpus.runs[0]?.id ?? "";
+  const inlineIds = options.inlineRunDocIds;
+  const inlineSet = inlineIds ? new Set<string>(inlineIds) : null;
   const runMetaFacts = corpus.runs.map(((r) => ["run_meta", r.id, r.title, r.date, r.steps, r.topic, r.statusBucket, r.question, r.summary, r.badgeLabel, r.badgeTone, r.candidateCount, r.builtCount, r.toBuildCount, r.deferredCount, r.sectionCount, r.readMinutes, r.hasPageJson, r.liveProbeCount, r.searchText, r.sortOrder]));
-  const runDocFacts = corpus.runs.map(((r) => ["run_doc", r.id, r.baseline, r.sourcesNote, ["quote", r.sections], ["quote", r.supplementary]]));
+  const docRuns = inlineSet ? corpus.runs.filter(((r: ResearchRunEntry) => inlineSet.has(r.id))) : corpus.runs;
+  const runDocFacts = docRuns.map(((r) => ["run_doc", r.id, r.baseline, r.sourcesNote, ["quote", r.sections], ["quote", r.supplementary]]));
   const candidateFacts = corpus.candidates.map(((c) => ["candidate_row", c.id, c.runId, c.title, c.verdict, c.verdictTone, c.verificationLabel, c.verificationTone, ["quote", c.liveProbeIds], (c.stage === null ? "—" : `Stage ${c.stage}`), (c.rank === null ? "—" : `#${c.rank}`), c.toBuild, c.passedReason, ["quote", c.caveats], ["quote", c.gates], ["quote", c.precedents], c.searchText]));
   const topicOptions = [{ "label": "All Topics", "value": "all" }, ...(RESEARCH_TOPICS.map(((t) => ({ "label": t, "value": t }))))];
   const statusOptions = [{ "label": "All Runs", "value": "all" }, { "label": "Open Roadmap", "value": "roadmap" }, { "label": "Built in Lion", "value": "built" }, { "label": "Analysis & Benchmarks", "value": "analysis" }];
@@ -440,6 +529,30 @@ export const buildResearchPageHtml = (options: BuildResearchPageOptions): string
   const { corpus, css, program, verification } = options;
   const verifiedBadge = verification ? `<span class="rv-verified${verification.passed ? "" : " is-failed"}" data-lion-ui-verified="${verification.passed ? "true" : "false"}">${verification.passed ? `Verified UI/UX (${escapeHtmlAttr((verification.skillLabel ?? "unified-craft"))})` : `UI/UX Issues: ${verification.violationCount}`}</span>` : "";
   return `<!doctype html>\n<html lang="en" data-lion-theme="dark">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Lion Research Runs — Searchable Archive &amp; Live Logic Model</title>\n  <meta name="description" content="Search and read all ${corpus.runs.length} Lion research runs (${corpus.totalUniqueCandidates} evaluated candidates, ${corpus.sourceCount} primary sources, ${corpus.claimCount} quoted claims) powered live in-browser by @lionlang/ui.">\n  <meta property="og:type" content="website">\n  <meta property="og:url" content="https://lionlang.dev/research.html">\n  <meta property="og:title" content="Lion Research Runs — Searchable Archive &amp; Live Logic Model">\n  <meta property="og:description" content="Search and read all ${corpus.runs.length} Lion research runs powered live in-browser by @lionlang/ui.">\n  <link rel="preconnect" href="https://fonts.googleapis.com">\n  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">\n  <style id="lion-ui-base-css">${css}</style>\n  <style>\n    * { box-sizing: border-box; }\n    body {\n      margin: 0;\n      min-height: 100vh;\n      background-color: var(--lion-ui-bg, #0b0c10);\n      background-image: radial-gradient(\n        ellipse 74% 38% at 62% -8%,\n        rgba(245, 158, 11, 0.13),\n        transparent 70%\n      );\n      color: var(--lion-ui-fg, #f8f7f4);\n      font-family: var(--lion-ui-font-sans, system-ui, sans-serif);\n      -webkit-font-smoothing: antialiased;\n      display: flex;\n      flex-direction: column;\n    }\n    [data-lion-theme="light"] body {\n      background-image: radial-gradient(\n        ellipse 74% 38% at 62% -8%,\n        rgba(194, 101, 12, 0.08),\n        transparent 70%\n      );\n    }\n    .rv-header {\n      position: sticky;\n      top: 0;\n      z-index: 30;\n      display: flex;\n      flex-wrap: wrap;\n      align-items: center;\n      justify-content: space-between;\n      gap: 0.75rem;\n      padding: 0.7rem 1.35rem;\n      border-bottom: 1px solid var(--lion-ui-border, rgba(255,255,255,0.085));\n      background: color-mix(in srgb, var(--lion-ui-bg, #0b0c10) 84%, transparent);\n      backdrop-filter: blur(14px);\n    }\n    .rv-brand {\n      display: flex;\n      flex-wrap: wrap;\n      align-items: center;\n      gap: 0.85rem;\n      font-weight: 600;\n      font-size: 0.92rem;\n      letter-spacing: -0.01em;\n    }\n    .rv-logo {\n      display: inline-flex;\n      align-items: center;\n      gap: 0.45rem;\n      color: var(--lion-ui-fg, #f8f7f4);\n      text-decoration: none;\n      font-weight: 700;\n    }\n    .rv-logo-mark {\n      font-family: var(--lion-ui-font-mono, monospace);\n      font-size: 0.8rem;\n      font-weight: 700;\n      color: var(--lion-ui-accent, #f59e0b);\n      padding: 0.12rem 0.38rem;\n      border: 1px solid rgba(245, 158, 11, 0.35);\n      border-radius: 6px;\n      background: rgba(245, 158, 11, 0.09);\n    }\n    .rv-brand-sep {\n      width: 1px;\n      height: 16px;\n      background: var(--lion-ui-border-strong, rgba(255,255,255,0.16));\n    }\n    .rv-brand-sub {\n      color: var(--lion-ui-muted, #9e9ca6);\n      font-weight: 500;\n      font-size: 0.84rem;\n    }\n    .rv-brand nav {\n      display: flex;\n      flex-wrap: wrap;\n      align-items: center;\n      gap: 0.75rem;\n      margin-left: 0.25rem;\n    }\n    .rv-brand nav a {\n      color: var(--lion-ui-muted, #9e9ca6);\n      text-decoration: none;\n      font-weight: 500;\n      font-size: 0.8rem;\n      transition: color 0.15s ease;\n    }\n    .rv-brand nav a:hover,\n    .rv-brand nav a[aria-current="page"] {\n      color: var(--lion-ui-fg, #f8f7f4);\n    }\n    .rv-brand nav a[aria-current="page"] {\n      color: var(--lion-ui-accent-bright, #fbbf24);\n    }\n    .rv-toolbar {\n      display: flex;\n      flex-wrap: wrap;\n      align-items: center;\n      gap: 0.45rem;\n    }\n    .rv-btn {\n      font: inherit;\n      font-size: 0.79rem;\n      font-weight: 500;\n      border-radius: 8px;\n      padding: 0.4rem 0.75rem;\n      border: 1px solid var(--lion-ui-border, rgba(255,255,255,0.1));\n      background: var(--lion-ui-surface-elevated, #14161f);\n      color: var(--lion-ui-fg, #f8f7f4);\n      cursor: pointer;\n      transition: border-color 0.15s ease, transform 0.15s ease;\n    }\n    .rv-btn:hover {\n      border-color: var(--lion-ui-border-strong, rgba(255,255,255,0.22));\n      transform: translateY(-0.5px);\n    }\n    .rv-status {\n      display: inline-flex;\n      align-items: center;\n      gap: 0.4rem;\n      font-family: var(--lion-ui-font-mono, monospace);\n      font-size: 0.73rem;\n      color: var(--lion-ui-ok, #34d399);\n      margin-right: 0.35rem;\n    }\n    .rv-status::before {\n      content: "";\n      width: 6px;\n      height: 6px;\n      border-radius: 999px;\n      background: currentColor;\n    }\n    .rv-status[data-error="true"] {\n      color: var(--lion-ui-error, #fda4af);\n    }\n    .rv-shell {\n      flex: 1;\n      width: 100%;\n      max-width: 1320px;\n      margin: 0 auto;\n      padding: 1.5rem 1.35rem 3.5rem;\n      display: flex;\n      flex-direction: column;\n      gap: 1.25rem;\n    }\n    /* Editorial reading ergonomics for Lion UI components inside the research viewer */\n    .rv-workspace {\n      align-items: start;\n    }\n    @media (min-width: 821px) {\n      .rv-sidebar-card {\n        position: sticky;\n        top: 4.4rem;\n        max-height: calc(100vh - 5.6rem);\n        overflow-y: auto;\n      }\n    }\n    .rv-runs-list .lion-ui-list-row {\n      padding: 0.75rem 0.85rem;\n      align-items: flex-start;\n      flex-direction: column;\n      gap: 0.45rem;\n    }\n    .rv-runs-list .lion-ui-list-sub {\n      display: -webkit-box;\n      -webkit-line-clamp: 2;\n      -webkit-box-orient: vertical;\n      overflow: hidden;\n      line-height: 1.45;\n    }\n    .rv-runs-list .lion-ui-list-side {\n      width: 100%;\n      justify-content: space-between;\n    }\n    .rv-report-card {\n      padding: 1.65rem 1.85rem;\n    }\n    @media (max-width: 640px) {\n      .rv-report-card {\n        padding: 1.15rem 1rem;\n      }\n      .rv-shell {\n        padding: 1rem 0.85rem 2.5rem;\n      }\n    }\n    .rv-prose {\n      max-width: 74ch;\n      font-size: 0.95rem;\n      line-height: 1.72;\n      color: var(--lion-ui-fg-subtle, #e4e2dc);\n    }\n    .rv-subheading {\n      margin-top: 0.45rem;\n      font-size: 0.98rem;\n      font-weight: 650;\n      color: var(--lion-ui-fg, #f8f7f4);\n    }\n    .rv-prose-list {\n      max-width: 74ch;\n      gap: 0.55rem;\n      padding-left: 0.1rem;\n    }\n    .rv-prose-li {\n      display: grid;\n      grid-template-columns: 1.25rem minmax(0, 1fr);\n      align-items: baseline;\n      column-gap: 0.45rem;\n      flex-wrap: nowrap;\n    }\n    .rv-prose-li.is-nested {\n      margin-left: 1.45rem;\n      grid-template-columns: 1.55rem minmax(0, 1fr);\n    }\n    .rv-prose-marker {\n      font-family: var(--lion-ui-font-mono, monospace);\n      font-size: 0.86rem;\n      line-height: 1.65;\n      color: var(--lion-ui-accent-bright, #fbbf24);\n      user-select: none;\n    }\n    .rv-prose-li.is-nested .rv-prose-marker {\n      color: var(--lion-ui-muted, #9e9ca6);\n    }\n    .rv-prose-li-content {\n      min-width: 0;\n      gap: 0.14rem;\n    }\n    .rv-prose-li-lead {\n      font-size: 0.94rem;\n      font-weight: 600;\n      line-height: 1.55;\n      color: var(--lion-ui-fg, #f8f7f4);\n    }\n    .rv-prose-li-body {\n      font-size: 0.94rem;\n      font-weight: 400;\n      line-height: 1.68;\n      color: var(--lion-ui-fg-subtle, #e4e2dc);\n    }\n    .rv-candidates-card .lion-ui-list-items {\n      gap: 0.3rem;\n    }\n    .rv-candidates-card .lion-ui-list-row {\n      background: transparent;\n      border: 0;\n      border-radius: 0;\n      padding: 0.2rem 0 0.2rem 0.95rem;\n      position: relative;\n    }\n    .rv-candidates-card .lion-ui-list-row::before {\n      content: "•";\n      position: absolute;\n      left: 0.1rem;\n      color: var(--lion-ui-muted, #9e9ca6);\n    }\n    .rv-candidates-card .lion-ui-list-heading {\n      font-weight: 400;\n      font-size: 0.88rem;\n      line-height: 1.55;\n      color: var(--lion-ui-fg-subtle, #e4e2dc);\n    }\n    .rv-report-section {\n      padding-top: 1.35rem;\n    }\n    .rv-report-section:first-child {\n      padding-top: 0;\n      border-top: 0;\n    }\n    .rv-run-title {\n      font-family: var(--lion-ui-font-display, Georgia, serif);\n      font-size: clamp(1.65rem, 2.5vw, 2.15rem);\n      font-weight: 400;\n      line-height: 1.15;\n    }\n    .rv-candidates-card .lion-ui-table th,\n    .rv-roadmap-card .lion-ui-table th {\n      overflow-wrap: normal;\n      word-break: keep-all;\n    }\n    .rv-candidates-card .lion-ui-table td:nth-child(2),\n    .rv-roadmap-card .lion-ui-table td:nth-child(3) {\n      min-width: 11.5rem;\n    }\n    .rv-candidates-card .lion-ui-table td:nth-child(3),\n    .rv-candidates-card .lion-ui-table td:nth-child(4),\n    .rv-roadmap-card .lion-ui-table td:nth-child(4) {\n      min-width: 5.5rem;\n      overflow-wrap: normal;\n    }\n    .lion-ui-table .lion-ui-badge {\n      border-radius: 6px;\n      line-height: 1.3;\n      padding: 0.22rem 0.55rem;\n      width: fit-content;\n    }\n    .rv-footer {\n      margin-top: 1.5rem;\n      padding-top: 1rem;\n      border-top: 1px solid var(--lion-ui-border, rgba(255,255,255,0.085));\n      display: flex;\n      flex-wrap: wrap;\n      align-items: center;\n      justify-content: space-between;\n      gap: 0.75rem;\n      font-size: 0.8rem;\n      color: var(--lion-ui-muted, #9e9ca6);\n    }\n    .rv-verified {\n      display: inline-flex;\n      align-items: center;\n      gap: 0.35rem;\n      padding: 0.2rem 0.55rem;\n      border-radius: 999px;\n      font-size: 0.75rem;\n      font-weight: 600;\n      border: 1px solid var(--lion-ui-ok-border, #10b981);\n      color: var(--lion-ui-ok, #34d399);\n    }\n    .rv-verified.is-failed {\n      border-color: var(--lion-ui-error-border, #f43f5e);\n      color: var(--lion-ui-error, #fda4af);\n    }\n  </style>\n</head>\n<body>\n  <!-- Generated from research/ by \`packages/site-runtime/build-artifacts.ts\`. Do not edit by hand. -->\n  <header class="rv-header">\n    <div class="rv-brand">\n      <a class="rv-logo" href="./index.html"><span class="rv-logo-mark">[ ]</span><span>Lion</span></a>\n      <span class="rv-brand-sep" aria-hidden="true"></span>\n      <span class="rv-brand-sub">Research Runs</span>\n      <nav aria-label="Site navigation">\n        <a href="./playground.html">Studio</a>\n        <a href="./docs.html">Docs</a>\n        <a href="./research.html" aria-current="page">Research</a>\n        <a href="./llms.txt">llms.txt</a>\n        <a href="./changelog.html">Changelog</a>\n        <a href="${GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub</a>\n      </nav>\n    </div>\n    <div class="rv-toolbar">\n      <span id="rv-status" class="rv-status">Loading Lion UI...</span>\n      <button id="rv-share" class="rv-btn" type="button">Share Run Link</button>\n      <button id="rv-theme" class="rv-btn" type="button">Editorial Paper</button>\n    </div>\n  </header>\n  <main class="rv-shell">\n    <div id="lion-research-root" data-lion-theme="dark">Loading Lion Research Runs...</div>\n    <footer class="rv-footer">\n      <span>100% live <strong>@lionlang/ui</strong> · compiled from <code>research/steps/</code> (${corpus.stepCount} steps), <code>research/probes/capabilities/</code> (${corpus.liveProbeCount} live HEAD probes) &amp; <code>research/runs/</code> (${corpus.runs.length} runs)</span>\n      ${verifiedBadge}\n    </footer>\n  </main>\n  <script id="lion-research-program" type="application/json">${escapeScriptJson(program)}</script>\n  <script type="module">\n    import { mountLionArtifact } from "./lion-artifact-runtime.js";\n\n    const root = document.getElementById("lion-research-root");\n    const scriptEl = document.getElementById("lion-research-program");\n    const statusEl = document.getElementById("rv-status");\n    const shareBtn = document.getElementById("rv-share");\n    const themeBtn = document.getElementById("rv-theme");\n\n    const setStatus = (text, isError = false) => {\n      statusEl.textContent = text;\n      statusEl.dataset.error = isError ? "true" : "false";\n    };\n\n    const program = JSON.parse(scriptEl.textContent);\n\n    // Apply URL hash deep links (#run=<slug>&q=<query>&tab=<tab>) before initial boot\n    const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));\n    const hashRun = hashParams.get("run");\n    const hashQuery = hashParams.get("q");\n    const hashTab = hashParams.get("tab");\n    const factForm = program.find((item) => Array.isArray(item) && item[0] === "fact");\n    if (Array.isArray(factForm)) {\n      for (const entry of factForm) {\n        if (!Array.isArray(entry) || entry[0] !== "ui_state") continue;\n        if (entry[1] === "selected" && hashRun) entry[2] = hashRun;\n        if (entry[1] === "query" && hashQuery) entry[2] = hashQuery;\n        if (entry[1] === "tab" && hashTab) entry[2] = hashTab;\n      }\n    }\n\n    let currentTheme = "dark";\n    const t0 = performance.now();\n    let mounted = null;\n\n    const mountWithTheme = () => {\n      document.documentElement.dataset.lionTheme = currentTheme;\n      root.dataset.lionTheme = currentTheme;\n      mounted = mountLionArtifact(root, program, {\n        theme: currentTheme,\n        onError: (msg) => setStatus("Error: " + msg, true),\n        onProgramLoaded: () => {\n          const ms = Math.max(1, Math.round(performance.now() - t0));\n          setStatus("100% Lion UI · " + ms + " ms");\n        },\n      });\n    };\n\n    mountWithTheme();\n\n    // Keep URL hash synced with selected run when clicking runs in the sidebar\n    root.addEventListener("click", (ev) => {\n      const target = ev.target instanceof Element ? ev.target : null;\n      if (!target) return;\n      const runBtn = target.closest(".rv-runs-list .lion-ui-list-row");\n      if (runBtn) {\n        requestAnimationFrame(() => {\n          const slug = root.querySelector('[data-ui-key="active-run-slug"]')?.textContent?.trim();\n          if (slug) {\n            history.replaceState(null, "", "#run=" + encodeURIComponent(slug));\n          }\n          const reader = root.querySelector(".rv-reader-pane");\n          if (reader && window.innerWidth <= 820) {\n            reader.scrollIntoView({ behavior: "smooth", block: "start" });\n          } else if (window.scrollY > 420) {\n            const ws = root.querySelector(".rv-workspace");\n            ws?.scrollIntoView({ behavior: "smooth", block: "start" });\n          }\n        });\n      }\n    });\n\n    themeBtn.addEventListener("click", () => {\n      currentTheme = currentTheme === "dark" ? "light" : "dark";\n      document.documentElement.dataset.lionTheme = currentTheme;\n      root.dataset.lionTheme = currentTheme;\n      themeBtn.textContent = currentTheme === "dark" ? "Editorial Paper" : "Obsidian Dark";\n    });\n\n    shareBtn.addEventListener("click", async () => {\n      const slug = root.querySelector('[data-ui-key="active-run-slug"]')?.textContent?.trim() ?? "";\n      const input = root.querySelector('[data-ui-key="rv-search-input"] input');\n      const q = input && "value" in input ? String(input.value).trim() : "";\n      const params = new URLSearchParams();\n      if (slug) params.set("run", slug);\n      if (q) params.set("q", q);\n      const hash = params.toString() ? "#" + params.toString() : "";\n      history.replaceState(null, "", hash || location.pathname);\n      try {\n        await navigator.clipboard?.writeText(location.href);\n        setStatus("Copied link for " + (slug || "archive"));\n      } catch {\n        setStatus("Updated URL for " + (slug || "archive"));\n      }\n    });\n  </script>\n</body>\n</html>\n`;
+};
+
+/** Produces docs/research.html (and per-run JSON shards + manifest under docs/research-shards/ whenever sharded is true). */
+export const buildResearchArtifactOutputs = (options: BuildResearchPageOptions, docsDir: string, sharded: boolean): readonly ResearchArtifactOutput[] => {
+  const corpus = options.corpus;
+  const out = [] as ResearchArtifactOutput[];
+  if (!(sharded)) {
+    {
+      out.push({ "content": buildResearchPageHtml(options), "path": join(docsDir, "research.html") });
+      return out;
+    }
+  }
+  const allIds = corpus.runs.map(((r: ResearchRunEntry) => r.id));
+  const firstId = corpus.runs[0]?.id ?? "";
+  const inlineIds = selectInlineRunIds(allIds, firstId, true);
+  const shardedProgram = buildResearchViewerProgram(corpus, { "inlineRunDocIds": inlineIds });
+  const bundle = buildResearchRunShards(corpus);
+  const shardsDir = join(docsDir, "research-shards");
+  out.push({ "content": buildResearchPageHtml({ corpus, "css": options.css, "program": shardedProgram, "shardBaseUrl": "./research-shards/", "verification": options.verification }), "path": join(docsDir, "research.html") });
+  out.push({ "content": bundle.manifestJson, "path": join(shardsDir, "manifest.json") });
+  for (const shard of bundle.shards) {
+    out.push({ "content": shard.content, "path": join(shardsDir, shard.filename) });
+  }
+  return out;
 };
 
 const WHITESPACE_RE = /\s+/g;

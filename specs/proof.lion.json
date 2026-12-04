@@ -8479,19 +8479,9 @@
               [
                 "return",
                 [
-                  "logicError",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "proof/rules expects a numeric argument for aggregate/"
-                    ],
-                    "kind",
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ]
+                  "expectsAggregateArg",
+                  "a numeric argument",
+                  "kind"
                 ]
               ]
             ]
@@ -8718,19 +8708,9 @@
               [
                 "return",
                 [
-                  "logicError",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "proof/rules expects a 2-element pair for aggregate/"
-                    ],
-                    "kind",
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ]
+                  "expectsAggregateArg",
+                  "a 2-element pair",
+                  "kind"
                 ]
               ]
             ]
@@ -13361,6 +13341,42 @@
                 "undefined"
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "expectsAggregateArg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "what",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          [
+            "quote",
+            "proof/rules expects "
+          ],
+          "what",
+          [
+            "quote",
+            " for aggregate/"
+          ],
+          "kind",
+          [
+            "quote",
+            "."
           ]
         ]
       ]
