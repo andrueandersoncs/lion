@@ -12,7 +12,7 @@ import { Effect } from "effect";
 import { isBlankReasoningReply, parseJsonIfString, scoreCheckpoints } from "./context-helpers.ts";
 import { type BudgetPool } from "./governance.ts";
 import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
-import { type AgentModelPricing, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ConsolidationVariantScore, type ContextCurationRequest } from "./runtime.ts";
+import { type AgentL0Entry, type AgentModelPricing, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ConsolidationVariantScore, type ContextCurationRequest } from "./runtime.ts";
 
 export interface AgentProtocolDeps {
   readonly nextCompactionSeq: () => number;
@@ -39,7 +39,45 @@ interface CompactOutcomeResult {
   readonly tokens: number;
 }
 
+interface RawL0Row {
+  readonly content: string;
+  readonly expires_after_seq: number | null;
+  readonly id: string;
+  readonly last_used_seq: number;
+  readonly source_seqs: readonly number[];
+  readonly topic: string;
+  readonly usage_count: number;
+}
+
 export type InferOutcomeResult = AgentModelResponse & { readonly __returnValidationRetryFeedback?: string };
+
+export const computeL0Context = (journal: JournaledDatabase, l0MaxEntries: number, l0MaxChars: number): { readonly entries: readonly AgentL0Entry[]; readonly evictedCount: number } => {
+  const rawRows = Effect.runSync(journal.read(["query", ["active_l0_entry", "?id", "?topic", "?content", "?source_seqs", "?usage_count", "?last_used_seq", "?expires_after_seq"]])) as readonly RawL0Row[];
+  const ranked = (rawRows.map(((row: RawL0Row) => ({ "content": String(row.content), "expiresAfterSeq": ((typeof row.expires_after_seq) === "number" ? row.expires_after_seq : null), "id": String(row.id), "lastUsedSeq": Number((row.last_used_seq ?? 0)), "sourceSeqs": (Array.isArray(row.source_seqs) ? (row.source_seqs.filter(((n) => (typeof n) === "number"))).map(((n) => n as number)) : []), "topic": String(row.topic), "usageCount": Number((row.usage_count ?? 0)) } as AgentL0Entry)))).sort(((a: AgentL0Entry, b: AgentL0Entry) => {
+  if (b.usageCount !== a.usageCount) {
+    return b.usageCount - a.usageCount;
+  }
+  if (b.lastUsedSeq !== a.lastUsedSeq) {
+    return b.lastUsedSeq - a.lastUsedSeq;
+  }
+  return a.id.localeCompare(b.id);
+}));
+  const selected = [] as AgentL0Entry[];
+  let usedChars = 0;
+  for (const entry of ranked) {
+    if (selected.length >= l0MaxEntries) {
+      break;
+    }
+    const entryChars = entry.topic.length + entry.content.length;
+    if ((usedChars + entryChars) > l0MaxChars) {
+      continue;
+    }
+    (selected).push(entry);
+    usedChars += entryChars;
+  }
+  selected.sort(((a: AgentL0Entry, b: AgentL0Entry) => a.id.localeCompare(b.id)));
+  return { "entries": selected, "evictedCount": (ranked.length - selected.length) };
+};
 
 export const computeUsageSummary = (journal: JournaledDatabase): AgentUsageSummary => {
   const rows = Effect.runSync(journal.read(["query", ["usage_log", "?act_id", "?model", "?prompt_tokens", "?cached_tokens", "?completion_tokens", "?reasoning_tokens"], { "order": "act_id" }])) as readonly UsageLogRow[];

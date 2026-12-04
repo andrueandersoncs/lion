@@ -404,6 +404,32 @@ const emitVerifiedCode = (
   }
 };
 
+const collectTheoremRequirementDiagnostics = (
+  tier: string,
+  hasRuntimeOnly: boolean,
+  theorems: readonly TheoremVerificationSummary[]
+): readonly string[] => {
+  const reasons: string[] = [];
+  if (tier !== "compiled-module" && theorems.length === 0) {
+    reasons.push(
+      `tier "${tier}" requires at least one verified theorem (set "tier": "compiled-module" for non-kernel modules)`
+    );
+  }
+  if (tier !== "compiled-module" && hasRuntimeOnly) {
+    reasons.push(
+      `tier "${tier}" cannot contain runtimeOnly functions (set "tier": "compiled-module" or remove runtimeOnly)`
+    );
+  }
+  for (const thm of theorems) {
+    if (!(thm.proved && thm.proofValid)) {
+      reasons.push(
+        `theorem "${thm.name}" failed (proved=${String(thm.proved)}, proof/valid?=${String(thm.proofValid)})`
+      );
+    }
+  }
+  return reasons;
+};
+
 /**
  * Verifies every theorem in `spec` using Lion's prover + trusted `proof/valid?`
  * kernel, and emits TypeScript code only when all declared theorems pass.
@@ -417,6 +443,18 @@ export const verifyAndExtractSpec = (
 ): Effect.Effect<ExtractionResult> =>
   Effect.gen(function* () {
     const normalizedSpec = normalizeSpec(spec);
+    const specErrors = validateSpecExpressions(normalizedSpec, repoRoot);
+    if (specErrors.length > 0) {
+      return {
+        diagnostics: specErrors,
+        module: normalizedSpec.module,
+        ok: false,
+        specPath: specRelPath,
+        target: normalizedSpec.target,
+        theorems: [],
+      };
+    }
+
     const db = newDatabase(lion);
     const definitions = collectSpecDefinitions(
       normalizedSpec,
@@ -433,27 +471,15 @@ export const verifyAndExtractSpec = (
     const hasRuntimeOnly = normalizedSpec.functions.some(
       (fn) => fn.runtimeOnly === true
     );
-    const theoremRequirementMet =
-      tier === "compiled-module"
-        ? theorems.every((t) => t.proved && t.proofValid)
-        : !hasRuntimeOnly &&
-          theorems.length > 0 &&
-          theorems.every((t) => t.proved && t.proofValid);
+    const requirementErrors = collectTheoremRequirementDiagnostics(
+      tier,
+      hasRuntimeOnly,
+      theorems
+    );
 
-    if (!theoremRequirementMet) {
+    if (requirementErrors.length > 0) {
       return {
-        module: normalizedSpec.module,
-        ok: false,
-        specPath: specRelPath,
-        target: normalizedSpec.target,
-        theorems,
-      };
-    }
-
-    const specErrors = validateSpecExpressions(normalizedSpec, repoRoot);
-    if (specErrors.length > 0) {
-      return {
-        diagnostics: specErrors,
+        diagnostics: requirementErrors,
         module: normalizedSpec.module,
         ok: false,
         specPath: specRelPath,

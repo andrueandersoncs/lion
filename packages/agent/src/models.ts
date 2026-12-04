@@ -1,8 +1,15 @@
 import { createFireworks } from "@ai-sdk/fireworks";
 import { createSubquadratic } from "@ai-sdk/subquadratic";
-import { generateText, type LanguageModel, type ModelMessage, tool } from "ai";
+import {
+  generateText,
+  type LanguageModel,
+  type ModelMessage,
+  type ToolSet,
+  tool,
+} from "ai";
 import { Effect, Semaphore } from "effect";
 import { z } from "zod";
+import type { AtifTrajectoryExport } from "./governance.ts";
 import {
   computeBackoffMs as computeBackoffMsImpl,
   estimateMessagesTokens,
@@ -15,9 +22,13 @@ import {
   toModelPrompt as toModelPromptImpl,
 } from "./model-helpers.ts";
 import {
+  type AtifTrajectoryDiff as AtifTrajectoryDiffSpec,
+  atifToRecordedTurns as atifToRecordedTurnsImpl,
   computeRequestFingerprint as computeRequestFingerprintImpl,
   createRecordingModelAdapter as createRecordingModelAdapterImpl,
   createReplayModelAdapter as createReplayModelAdapterImpl,
+  diffAtifTrajectories as diffAtifTrajectoriesImpl,
+  extractRecordedTurnsFromJournal as extractRecordedTurnsFromJournalImpl,
   type RecordedModelTurn as RecordedModelTurnSpec,
   type RecordingModelAdapter as RecordingModelAdapterSpec,
   ReplayDriftError as ReplayDriftErrorImpl,
@@ -314,6 +325,18 @@ export const AGENT_TOOL_SCHEMAS = {
     description:
       "Spawn an isolated recursive CoW subagent fork sharing the host BudgetPool and depth/concurrency limits, with optional custom instructions, structured inputs, Lion returnSchemaJson, helper definitions, and lossless trajectory capture.",
     inputSchema: z.strictObject({
+      allowedToolsJson: z
+        .string()
+        .nullable()
+        .describe(
+          "Optional JSON array of tool names permitted on the child fork (all other tools are declaratively blocked via policy_blocked_tool), or null."
+        ),
+      blockedToolsJson: z
+        .string()
+        .nullable()
+        .describe(
+          "Optional JSON array of tool names declaratively blocked on the child fork via policy_blocked_tool, or null."
+        ),
       helperDefinitionsJson: z
         .string()
         .nullable()
@@ -613,29 +636,33 @@ export const createSubqModelAdapter = (
               strictJsonSchema: true,
             },
           },
-          tools: activeTools as typeof AGENT_TOOL_SCHEMAS,
+          tools: activeTools as unknown as ToolSet,
           ...(maxOutputTokens === undefined ? {} : { maxOutputTokens }),
         }),
     });
 
   const toAgentResponse = (res: {
-    readonly finishReason?: string;
+    readonly finishReason?: string | undefined;
     readonly reasoning?: readonly {
-      readonly providerMetadata?: Record<string, unknown>;
-      readonly text?: string;
-      readonly type?: string;
+      readonly providerMetadata?: Record<string, unknown> | undefined;
+      readonly text?: string | undefined;
+      readonly type?: string | undefined;
     }[];
-    readonly text?: string;
+    readonly text?: string | undefined;
     readonly toolCalls?: readonly {
       readonly input?: unknown;
       readonly toolCallId: string;
       readonly toolName: string;
     }[];
     readonly usage?: {
-      readonly inputTokenDetails?: { readonly cacheReadTokens?: number };
-      readonly inputTokens?: number;
-      readonly outputTokenDetails?: { readonly reasoningTokens?: number };
-      readonly outputTokens?: number;
+      readonly inputTokenDetails?:
+        | { readonly cacheReadTokens?: number | undefined }
+        | undefined;
+      readonly inputTokens?: number | undefined;
+      readonly outputTokenDetails?:
+        | { readonly reasoningTokens?: number | undefined }
+        | undefined;
+      readonly outputTokens?: number | undefined;
     };
   }): AgentModelResponse => {
     const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map((call) => ({
@@ -800,7 +827,7 @@ export const createFireworksModelAdapter = (
               : { instructions: prompt.instructions }),
             messages: prompt.messages,
             model,
-            tools: activeTools as typeof AGENT_TOOL_SCHEMAS,
+            tools: activeTools as unknown as ToolSet,
           });
           const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map(
             (call) => ({
@@ -939,6 +966,7 @@ export const resolveAgentModelFromEnv = (
 // (extracted in specs/agent/replay.lion.json -> ./replay.ts)
 // ---------------------------------------------------------------------------
 
+export type AtifTrajectoryDiff = AtifTrajectoryDiffSpec;
 export type RecordedModelTurn = RecordedModelTurnSpec;
 export type RecordingModelAdapter = RecordingModelAdapterSpec;
 export type ReplayModelAdapter = ReplayModelAdapterSpec;
@@ -953,3 +981,13 @@ export const createRecordingModelAdapter = (
 export const createReplayModelAdapter = (
   options: ReplayModelAdapterOptions
 ): ReplayModelAdapter => createReplayModelAdapterImpl(options);
+export const atifToRecordedTurns = (
+  atif: AtifTrajectoryExport
+): readonly RecordedModelTurn[] => atifToRecordedTurnsImpl(atif);
+export const diffAtifTrajectories = (
+  baseline: AtifTrajectoryExport,
+  candidate: AtifTrajectoryExport
+): AtifTrajectoryDiff => diffAtifTrajectoriesImpl(baseline, candidate);
+export const extractRecordedTurnsFromJournal = (
+  journal: Parameters<typeof extractRecordedTurnsFromJournalImpl>[0]
+): readonly RecordedModelTurn[] => extractRecordedTurnsFromJournalImpl(journal);

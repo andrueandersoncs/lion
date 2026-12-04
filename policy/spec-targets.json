@@ -797,6 +797,14 @@
       "target": "packages/metrics/src/harness-stats.ts"
     },
     {
+      "spec": "specs/metrics/jaz-eval-kernel.lion.json",
+      "target": "packages/metrics/src/jaz-eval-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/jaz-eval.lion.json",
+      "target": "packages/metrics/src/jaz-eval.ts"
+    },
+    {
       "spec": "specs/lion-compiler.lion.json",
       "target": "packages/metrics/src/lion-compiler.ts"
     },
@@ -1393,6 +1401,8 @@
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
+    "packages/metrics/src/jaz-eval-kernel.ts",
+    "packages/metrics/src/jaz-eval.ts",
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/marker-block-merge.ts",

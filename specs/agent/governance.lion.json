@@ -5985,132 +5985,102 @@
             ]
           ]
         ],
+        ["define", "steps", ["as", ["array/make"], "AtifTrajectoryStep[]"]],
+        ["define", "emittedTurns", ["set/new", "number"]],
         [
-          "define",
-          "steps",
+          "for-range",
+          "i",
+          0,
+          [".", "messages", "length"],
+          ["define", "m", ["index", "messages", "i"]],
+          ["if", ["value/equals?", "m", ["undefined"]], ["continue"]],
           [
-            ".call",
-            "messages",
-            "map",
+            "define",
+            "prev",
+            ["cond", [["number/greaterThan", "i", 0], ["index", "messages", ["number/subtract", "i", 1]]], ["else", ["undefined"]]]
+          ],
+          ["define", "next", ["index", "messages", ["number/add", "i", 1]]],
+          ["define", "res", ["map/get", "resultBySeq", [".", "m", "seq"]]],
+          [
+            "if",
+            ["value/equals?", [".", "m", "role"], ["quote", "assistant"]],
             [
-              "lambda",
+              "begin",
               [
-                "m"
+                "define",
+                "attachedReqs",
+                [
+                  "cond",
+                  [
+                    ["and", ["not", ["value/equals?", "prev", ["undefined"]]], ["not", [".call", "emittedTurns", "has", [".", "prev", "seq"]]]],
+                    ["map/get", "reqsByTurn", [".", "prev", "seq"]]
+                  ],
+                  ["else", ["undefined"]]
+                ]
               ],
               [
-                "begin",
+                "if",
+                ["and", ["not", ["value/equals?", "attachedReqs", ["undefined"]]], ["not", ["value/equals?", "prev", ["undefined"]]]],
+                ["set/add!", "emittedTurns", [".", "prev", "seq"]]
+              ],
+              [
+                "array/push!",
+                "steps",
                 [
-                  "define",
-                  "reqs",
+                  "object/spread",
+                  ["prop", "content", [".", "m", "content"]],
+                  ["prop", "role", [".", "m", "role"]],
+                  ["prop", "seq", [".", "m", "seq"]],
+                  ["prop", "tokens", [".", "m", "tokens"]],
+                  ["when", ["not", ["value/equals?", "attachedReqs", ["undefined"]]], "toolCalls", "attachedReqs"]
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "array/push!",
+                "steps",
+                [
+                  "object/spread",
+                  ["prop", "content", [".", "m", "content"]],
+                  ["prop", "role", [".", "m", "role"]],
+                  ["prop", "seq", [".", "m", "seq"]],
+                  ["prop", "tokens", [".", "m", "tokens"]],
                   [
-                    "map/get",
-                    "reqsByTurn",
-                    [
-                      ".",
-                      "m",
-                      "seq"
-                    ]
+                    "when",
+                    ["not", ["value/equals?", "res", ["undefined"]]],
+                    "toolResult",
+                    {
+                      "callId": [".", "res", "call_id"],
+                      "status": [".", "res", "status"],
+                      "tool": [".", "res", "tool"]
+                    }
                   ]
+                ]
+              ],
+              ["define", "ownReqs", ["map/get", "reqsByTurn", [".", "m", "seq"]]],
+              [
+                "if",
+                [
+                  "and",
+                  ["not", ["value/equals?", "ownReqs", ["undefined"]]],
+                  ["not", [".call", "emittedTurns", "has", [".", "m", "seq"]]],
+                  ["not", ["value/equals?", ["?.", "next", "role"], ["quote", "assistant"]]]
                 ],
                 [
-                  "define",
-                  "res",
+                  "begin",
+                  ["set/add!", "emittedTurns", [".", "m", "seq"]],
                   [
-                    "map/get",
-                    "resultBySeq",
-                    [
-                      ".",
-                      "m",
-                      "seq"
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  [
-                    "object/spread",
-                    [
-                      "prop",
-                      "content",
-                      [
-                        ".",
-                        "m",
-                        "content"
-                      ]
-                    ],
-                    [
-                      "prop",
-                      "role",
-                      [
-                        ".",
-                        "m",
-                        "role"
-                      ]
-                    ],
-                    [
-                      "prop",
-                      "seq",
-                      [
-                        ".",
-                        "m",
-                        "seq"
-                      ]
-                    ],
-                    [
-                      "prop",
-                      "tokens",
-                      [
-                        ".",
-                        "m",
-                        "tokens"
-                      ]
-                    ],
-                    [
-                      "when",
-                      [
-                        "not",
-                        [
-                          "value/equals?",
-                          "reqs",
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      ],
-                      "toolCalls",
-                      "reqs"
-                    ],
-                    [
-                      "when",
-                      [
-                        "not",
-                        [
-                          "value/equals?",
-                          "res",
-                          [
-                            "undefined"
-                          ]
-                        ]
-                      ],
-                      "toolResult",
-                      {
-                        "callId": [
-                          ".",
-                          "res",
-                          "call_id"
-                        ],
-                        "status": [
-                          ".",
-                          "res",
-                          "status"
-                        ],
-                        "tool": [
-                          ".",
-                          "res",
-                          "tool"
-                        ]
-                      }
-                    ]
+                    "array/push!",
+                    "steps",
+                    {
+                      "content": ["quote", ""],
+                      "role": ["quote", "assistant"],
+                      "seq": [".", "m", "seq"],
+                      "tokens": 0,
+                      "toolCalls": "ownReqs"
+                    }
                   ]
                 ]
               ]

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 517 questions have been decided, 282 records explain them, and of what the records assert, 1480 hold when Lion is run, 0 are broken, 689 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 518 questions have been decided, 283 records explain them, and of what the records assert, 1490 hold when Lion is run, 0 are broken, 690 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -521,6 +521,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`nonstop-research-stage1`](#nonstop-research-stage1) | `five-stage1-outer-package-nonstop-research-foundations` | [Implement Stage-1 nonstop autonomous research foundations across outer packages](#nonstop-research-stage1) |
 | 2026-12-04 | [`nonstop-research-stage2`](#nonstop-research-stage2) | `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` | [Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner](#nonstop-research-stage2) |
+| 2026-12-04 | [`jaz-harness-stage2`](#jaz-harness-stage2) | `declarative-jaz-stage2-eval-replay-and-guards` | [Implement JAZ Stage-2 statistical eval, ATIF replay round-trip, least-privilege parallel subagents, and spec-compiler DX guards](#jaz-harness-stage2) |
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 
@@ -12381,6 +12382,46 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage2.json`.
 - Holds when Lion is run: `level-isolated-channel-yield-calibration` is `supported`. "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools"
 - Holds when Lion is run: rule `branch-isolated-scheduled-runner-and-digest-rule` holds. "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval"
 - Holds when Lion is run: `branch-isolated-scheduled-runner-and-digest` is `supported`. "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval"
+
+<a id="jaz-harness-stage2"></a>
+
+## jaz-harness-stage2
+
+Now: `declarative-jaz-stage2-eval-replay-and-guards`.
+
+- 2026-12-04 `jaz-harness-stage2`: `declarative-jaz-stage2-eval-replay-and-guards` over `single-round-unvalidated-meta-optimize`, `write-only-atif-export`, `silent-spec-compiler-footguns`: "We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent." (`jaz-harness-stage2.json`)
+
+<a id="jaz-harness-stage2"></a>
+
+### Implement JAZ Stage-2 statistical eval, ATIF replay round-trip, least-privilege parallel subagents, and spec-compiler DX guards
+
+Recorded 2026-12-04 in `history/notes/jaz-harness-stage2.json`.
+
+**Context.** Following the merge of JAZ Stage-1 and Autofit Stage-1 into main, the jaz-harness research report highlighted multi-seed harness-stats evaluation, journal/ATIF replay round-tripping, least-privilege subagent capability scoping, multi-round metaOptimize hardening, and Stage-1 friction highlighted four silent spec-compiler/TS DX footguns.
+
+**Decision.** We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent.
+
+**Consequences.** JAZ Stage-2 delivers statistically grounded multi-seed agent evaluation, lossless ATIF/journal checkpoint replay, declarative least-privilege parallel subagents, statically pre-validated multi-round metaOptimize, and permanent spec-compiler DX guards with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Leave metaOptimize at single-round pass counts without statistical multi-seed harness-stats gating or static helper pre-validation. Leaves Run-5-style variance and malformed helper proposals detectable only after spending live API tokens, and leaves harness-stats.ts disconnected from @lionlang/agent self-improvement.
+- Keep ATIF export write-only without journal/ATIF-to-RecordedModelTurn conversion or trajectory diffing. Forces callers to manually reconstruct RecordedModelTurn arrays instead of resuming directly from saved journals or ATIF-v1.6 exports at any checkpoint.
+- Leave spec-compiler bare-global, map/new arity, malformed switch, and invalid-tier mistakes as silent codegen bugs. Allows invalid Lion spec syntax to emit broken TypeScript (such as ("JSON").stringify or empty switch blocks) that only surfaces at runtime.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `jaz-harness-stage2`: `declarative-jaz-stage2-eval-replay-and-guards`. "We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent."
+- Holds when Lion is run: `jaz-stage2-spec-compiler-dx-guards` is `supported`. "fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent"
+- Holds when Lion is run: rule `metrics-spec-grammar-and-extract-diagnostics` holds. "fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent"
+- Holds when Lion is run: `jaz-stage2-metrics-paired-eval` is `supported`. "verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts"
+- Holds when Lion is run: rule `metrics-jaz-paired-statistical-eval` holds. "verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts"
+- Holds when Lion is run: `jaz-stage2-atif-replay-roundtrip` is `supported`. "lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing"
+- Holds when Lion is run: rule `agent-atif-replay-roundtrip` holds. "lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing"
+- Holds when Lion is run: `jaz-stage2-subagent-policy-and-parallel` is `supported`. "declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle"
+- Holds when Lion is run: rule `agent-subagent-tool-policy-and-parallel` holds. "declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle"
+- Holds when Lion is run: `jaz-stage2-meta-optimize-hardening` is `supported`. "hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance"
+- Holds when Lion is run: rule `agent-meta-optimize-static-and-multiround-guards` holds. "hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance"
 
 <a id="agy-default-runner-and-parallel-worker-pool"></a>
 

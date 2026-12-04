@@ -18,16 +18,16 @@ interface RetryableErrorShape {
 }
 
 interface ReasoningPartInput {
-  readonly providerMetadata?: Record<string, unknown>;
-  readonly text?: string;
-  readonly type?: string;
+  readonly providerMetadata?: Record<string, unknown> | undefined;
+  readonly text?: string | undefined;
+  readonly type?: string | undefined;
 }
 
 interface UsageInput {
-  readonly inputTokenDetails?: { readonly cacheReadTokens?: number };
-  readonly inputTokens?: number;
-  readonly outputTokenDetails?: { readonly reasoningTokens?: number };
-  readonly outputTokens?: number;
+  readonly inputTokenDetails?: { readonly cacheReadTokens?: number | undefined } | undefined;
+  readonly inputTokens?: number | undefined;
+  readonly outputTokenDetails?: { readonly reasoningTokens?: number | undefined } | undefined;
+  readonly outputTokens?: number | undefined;
 }
 
 type AssistantPart = | {
@@ -127,8 +127,9 @@ const appendTailUpdate = (messages: ModelMessage[], content: string | undefined)
 export const toModelPrompt = (request: AgentModelRequest, options: ToModelMessagesOptions = {  }): AgentModelPrompt => {
   const provider = options.provider ?? "subq";
   const prefixSections = [] as string[];
-  if ((options.systemPrompt !== undefined) && (options.systemPrompt.length > 0)) {
-    (prefixSections).push(options.systemPrompt);
+  const effectiveSystemPrompt = request.systemPrompt ?? options.systemPrompt;
+  if ((effectiveSystemPrompt !== undefined) && (effectiveSystemPrompt.length > 0)) {
+    (prefixSections).push(effectiveSystemPrompt);
   }
   if (request.compactionSummary !== undefined) {
     (prefixSections).push(`Compacted conversation summary:\n${request.compactionSummary}`);
