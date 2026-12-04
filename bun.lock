@@ -38,7 +38,7 @@
     },
     "packages/cli": {
       "name": "@lionlang/cli",
-      "version": "0.25.0",
+      "version": "0.26.0",
       "bin": {
         "lion": "./dist/bin.mjs",
       },
@@ -195,7 +195,7 @@
     },
     "packages/ui": {
       "name": "@lionlang/ui",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "dependencies": {
         "@lionlang/core": "workspace:*",
         "effect": "catalog:",
