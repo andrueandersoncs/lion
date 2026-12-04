@@ -3,9 +3,53 @@
   "target": "packages/agent/src/runtime-helpers.ts",
   "tier": "compiled-module",
   "description": "Pure shell environment scrubbing, memory workspace prefix listing, and uniform head+tail middle truncation with lossless spill callback for @lionlang/agent.",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/sandbox",
+      "typeNames": [
+        "ExecutionLimits"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/journal",
+      "typeNames": [
+        "JournalStore"
+      ]
+    }
+  ],
+  "types": {
+    "AgentAutoCompactMode": "\"overflow_only\" | \"threshold\""
+  },
   "interfaces": {
     "ShellEnvironmentPolicy": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}",
-    "MiddleTruncateOptions": "{\n  readonly maxChars: number;\n  readonly onSpill?: (spillId: string, fullText: string) => void;\n  readonly spillId?: string;\n}"
+    "MiddleTruncateOptions": "{\n  readonly maxChars: number;\n  readonly onSpill?: (spillId: string, fullText: string) => void;\n  readonly spillId?: string;\n}",
+    "AgentContextMessage": "{\n  readonly blocked?: boolean;\n  readonly content: string;\n  readonly encryptedReasoning?: string;\n  readonly role: string;\n  readonly seq: number;\n  readonly tokens: number;\n  readonly toolCallId?: string;\n  readonly toolCalls?: readonly AgentToolCall[];\n  readonly toolName?: string;\n}",
+    "AgentToolCall": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n}",
+    "AgentMemoryDecision": "{\n  readonly choice: string;\n  readonly id: string;\n  readonly topic: string;\n}",
+    "AgentMemoryNote": "{\n  readonly content: string;\n  readonly id: string;\n  readonly topic: string;\n}",
+    "AgentMemorySnapshot": "{\n  readonly decisions: readonly AgentMemoryDecision[];\n  readonly notes: readonly AgentMemoryNote[];\n}",
+    "AgentL0Entry": "{\n  readonly content: string;\n  readonly expiresAfterSeq: number | null;\n  readonly id: string;\n  readonly lastUsedSeq: number;\n  readonly sourceSeqs: readonly number[];\n  readonly topic: string;\n  readonly usageCount: number;\n}",
+    "ConsolidationCheckpoint": "{\n  readonly expected?: unknown;\n  readonly goal: unknown;\n  readonly id: string;\n}",
+    "ConsolidationVariant": "{\n  readonly id: string;\n  readonly program: unknown;\n}",
+    "ConsolidationVariantScore": "{\n  readonly applied: boolean;\n  readonly error?: string;\n  readonly heldOutErrors: number;\n  readonly heldOutPassed: number;\n  readonly id: string;\n  readonly rejectedRegression: boolean;\n  readonly trainErrors: number;\n  readonly trainPassed: number;\n}",
+    "ConsolidationResult": "{\n  readonly baselineHeldOutErrors: number;\n  readonly baselineTrainErrors: number;\n  readonly promoted: boolean;\n  readonly promotionError?: string;\n  readonly revision: number;\n  readonly scores: readonly ConsolidationVariantScore[];\n  readonly winnerId: string | null;\n}",
+    "AgentCodeletFact": "{\n  readonly codelet: string;\n  readonly content: string;\n  readonly priority: number;\n  readonly topic: string;\n  readonly turnSeq: number;\n}",
+    "CodeletReflexRequest": "{\n  readonly kind: string;\n  readonly priority: number;\n  readonly prompt: string;\n  readonly reflex: string;\n  readonly turnSeq: number;\n}",
+    "CodeletReflexResponse": "{\n  readonly content: string;\n  readonly topic?: string;\n}",
+    "AgentModelPricing": "{\n  readonly cachedInput: number;\n  readonly input: number;\n  readonly output: number;\n}",
+    "AgentResourceMeter": "{\n  readonly activeTokens: number;\n  readonly cacheHitPercent: number;\n  readonly contextWindow?: number;\n  readonly costUsd?: number;\n  readonly elapsedSeconds: number;\n  readonly totalCachedTokens: number;\n  readonly totalCompletionTokens: number;\n  readonly totalPromptTokens: number;\n  readonly totalReasoningTokens: number;\n  readonly turn: number;\n}",
+    "ShellExecResult": "{\n  readonly durationMs: number;\n  readonly exitCode: number;\n  readonly killed: boolean;\n  readonly output: string;\n}",
+    "ContextCurationRequest": "{\n  readonly action: \"omit\" | \"replace\" | \"restore\";\n  readonly reason?: string;\n  readonly seqs: readonly number[];\n  readonly summary?: string;\n}",
+    "ContextCurationResult": "{\n  readonly action: \"omit\" | \"replace\" | \"restore\";\n  readonly activeTokens: number;\n  readonly error?: string;\n  readonly ok: boolean;\n  readonly revision: number;\n  readonly seqs: readonly number[];\n}",
+    "AgentModelRequest": "{\n  readonly codelets?: readonly AgentCodeletFact[];\n  readonly compactionSummary?: string;\n  readonly decisions: readonly AgentMemoryDecision[];\n  readonly evictedL0Count?: number;\n  readonly frozenMemory?: AgentMemorySnapshot;\n  readonly l0Entries?: readonly AgentL0Entry[];\n  readonly memoryDelta?: AgentMemorySnapshot;\n  readonly messages: readonly AgentContextMessage[];\n  readonly notes: readonly AgentMemoryNote[];\n  readonly resourceMeter?: AgentResourceMeter;\n  readonly systemPrompt?: string;\n  readonly tailWarnings?: readonly string[];\n  readonly turnSeq: number;\n}",
+    "AgentModelUsage": "{\n  readonly cachedTokens?: number;\n  readonly completionTokens?: number;\n  readonly promptTokens?: number;\n  readonly reasoningTokens?: number;\n}",
+    "AgentModelResponse": "{\n  readonly encryptedReasoning?: string;\n  readonly finishReason?: string;\n  readonly model?: string;\n  readonly reasoning?: string;\n  readonly text?: string;\n  readonly toolCalls?: readonly AgentToolCall[];\n  readonly usage?: AgentModelUsage;\n}",
+    "AgentUsageSummary": "{\n  readonly cachedTokens: number;\n  readonly calls: number;\n  readonly completionTokens: number;\n  readonly promptTokens: number;\n  readonly reasoningTokens: number;\n}",
+    "StoredToolRequestRow": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n  readonly turn_seq: number;\n}",
+    "StoredToolResultRow": "{\n  readonly call_id: string;\n  readonly content: string;\n  readonly seq: number;\n  readonly status: string;\n  readonly tool: string;\n}",
+    "StoredReasoningRow": "{\n  readonly format: string;\n  readonly trace: string;\n  readonly turn_seq: number;\n}",
+    "FrozenMemoryEpoch": "{\n  readonly cutoff: number;\n  readonly decisionKeys: ReadonlyMap<string, string>;\n  readonly noteKeys: ReadonlyMap<string, string>;\n  readonly snapshot: AgentMemorySnapshot;\n}",
+    "ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}"
   },
   "constants": [
     {
@@ -68,6 +112,19 @@
             "USER"
           ]
         ]
+      ]
+    },
+    {
+      "name": "DEFAULT_QUERY_LIMITS",
+      "export": true,
+      "type": "ExecutionLimits",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        {
+          "maxDurationMs": 2000,
+          "maxSteps": 50000
+        }
       ]
     }
   ],
@@ -320,6 +377,57 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "isJournalStore",
+      "export": true,
+      "doc": "Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions.",
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "value is JournalStore",
+      "runtimeOnly": true,
+      "body": [
+        "and",
+        [
+          "value/equals?",
+          [
+            "typeof",
+            "value"
+          ],
+          [
+            "quote",
+            "object"
+          ]
+        ],
+        [
+          "not",
+          [
+            "value/equals?",
+            "value",
+            null
+          ]
+        ],
+        [
+          "in-op",
+          [
+            "quote",
+            "append"
+          ],
+          "value"
+        ],
+        [
+          "in-op",
+          [
+            "quote",
+            "readRange"
+          ],
+          "value"
+        ]
+      ]
     }
   ],
   "theorems": [],
@@ -327,6 +435,7 @@
     {
       "from": "./context-helpers.ts",
       "names": [
+        "AGENT_CONTRACT_REFINEMENT_PROGRAM",
         "filterShellEnv",
         "listMemoryEntries",
         "truncateMiddleWithSpill"

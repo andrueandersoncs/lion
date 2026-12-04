@@ -1,0 +1,1237 @@
+{
+  "module": "cli-citation-ingest",
+  "target": "packages/cli/src/citation-ingest.ts",
+  "tier": "compiled-module",
+  "description": "Pure code-attached prose citation segmentation, non-splitting chunking with read-only overlap, conjunctive DecisionFloors evaluation, Lion Datalog citation schema generation, and facts_since_written delta/invalidation analysis.",
+  "imports": [
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": [],
+      "typeNames": ["LogicDatabase"]
+    },
+    {
+      "from": "./citation-ingest-kernel.ts",
+      "names": [
+        "clampOverlapChars",
+        "factStands",
+        "needsFactRefresh",
+        "passesDecisionFloors"
+      ]
+    }
+  ],
+  "interfaces": {
+    "Passage": "{\n  readonly attrs?: Readonly<Record<string, unknown>>;\n  readonly endOffset: number;\n  readonly index: number;\n  readonly saidAt?: string;\n  readonly speaker?: string;\n  readonly startOffset: number;\n  readonly text: string;\n}",
+    "PassageChunk": "{\n  readonly chunkIndex: number;\n  readonly overlapIndices: readonly number[];\n  readonly ownedIndices: readonly number[];\n  readonly passages: readonly Passage[];\n  readonly situation?: string;\n  readonly text: string;\n}",
+    "DecisionFloors": "{\n  readonly atomic: number;\n  readonly attribution: number;\n  readonly distinct: number;\n  readonly grounded: number;\n  readonly repairGrounded?: boolean;\n  readonly selfContained: number;\n  readonly useful: number;\n}",
+    "DecisionScores": "{\n  readonly atomic: number;\n  readonly attribution: number;\n  readonly distinct: number;\n  readonly grounded: number;\n  readonly selfContained: number;\n  readonly useful: number;\n}",
+    "DecisionFloorEvaluation": "{\n  readonly failedAxes: readonly string[];\n  readonly passed: boolean;\n  readonly repairable: boolean;\n}",
+    "ExtractedCandidate": "{\n  readonly claim: string;\n  readonly entity?: string;\n  readonly passageIndices: readonly number[];\n  readonly slot?: string;\n  readonly traits?: readonly string[];\n  readonly value?: unknown;\n}",
+    "AttachedQuote": "{\n  readonly documentId: string;\n  readonly endOffset: number;\n  readonly passageIndex: number;\n  readonly saidAt?: string;\n  readonly speaker?: string;\n  readonly startOffset: number;\n  readonly text: string | null;\n  readonly textHash: string;\n  readonly uri: string;\n}",
+    "CitedFactRecord": "{\n  readonly claim: string;\n  readonly documentId: string;\n  readonly entity?: string;\n  readonly factId: string;\n  readonly quotes: readonly AttachedQuote[];\n  readonly scores?: DecisionScores;\n  readonly slot?: string;\n  readonly status: \"current\" | \"pending\" | \"replaced\" | \"retracted\" | \"superseded\";\n  readonly supersededBy?: string;\n  readonly traits: readonly string[];\n  readonly value?: unknown;\n  readonly witnesses: readonly string[];\n}",
+    "IngestDocumentRecord": "{\n  readonly contentHash: string;\n  readonly documentId: string;\n  readonly keepDocumentText: boolean;\n  readonly metadata?: Readonly<Record<string, unknown>>;\n  readonly passages: readonly {\n    readonly endOffset: number;\n    readonly index: number;\n    readonly saidAt?: string;\n    readonly speaker?: string;\n    readonly startOffset: number;\n    readonly textHash: string;\n  }[];\n  readonly sourceDatetime?: string;\n  readonly text: string | null;\n  readonly uri: string;\n}",
+    "HydratedQuoteResult": "{\n  readonly documentId: string;\n  readonly endOffset: number;\n  readonly hashMismatch: boolean;\n  readonly passageIndex: number;\n  readonly startOffset: number;\n  readonly text: string | null;\n  readonly textHash: string;\n  readonly uri: string;\n}",
+    "FactsSinceWrittenEntry": "{\n  readonly claim: string;\n  readonly factId: string;\n  readonly status: string;\n  readonly tx: number;\n}",
+    "InvalidatedCitationEntry": "{\n  readonly factId: string;\n  readonly reason: string;\n  readonly status: string;\n  readonly supersededBy?: string;\n}",
+    "FactsSinceWrittenResult": "{\n  readonly currentRevision: number;\n  readonly facts_since_written: readonly FactsSinceWrittenEntry[];\n  readonly invalidated_facts: readonly InvalidatedCitationEntry[];\n  readonly needs_refresh: boolean;\n  readonly sinceRevision: number;\n}",
+    "FactsSinceWrittenOptions": "{\n  readonly cooldownElapsedMs?: number;\n  readonly cooldownMs?: number;\n  readonly isManual?: boolean;\n}",
+    "SupersedeEdgeInput": "{\n  readonly kind?: \"corrects\" | \"ends\" | \"supersedes\";\n  readonly newerFactId: string;\n  readonly olderFactId: string;\n}",
+    "ReconciledFactUpdates": "{\n  readonly forms: readonly unknown[];\n  readonly replacedFacts: readonly string[];\n  readonly restoredFacts: readonly string[];\n  readonly transferredOwners: Readonly<Record<string, string>>;\n}",
+    "ParsedFactsSinceWrittenArgs": "{\n  readonly branch?: string;\n  readonly citedFactIds: readonly string[];\n  readonly cooldownElapsedMs?: number;\n  readonly cooldownMs?: number;\n  readonly isManual?: boolean;\n  readonly sinceRevision: number;\n}",
+    "ProseDocumentInput": "{\n  readonly documentId: string;\n  readonly metadata?: Readonly<Record<string, unknown>>;\n  readonly sourceDatetime?: string;\n  readonly text: string;\n  readonly uri: string;\n}",
+    "RejectedCandidate": "{\n  readonly candidate: ExtractedCandidate;\n  readonly failedAxes?: readonly string[];\n  readonly reason: \"decision_floors\" | \"invalid_passage_citation\";\n}",
+    "ExtractFactsResult": "{\n  readonly chunks: readonly PassageChunk[];\n  readonly committed: boolean;\n  readonly document: IngestDocumentRecord;\n  readonly facts: readonly CitedFactRecord[];\n  readonly rejected: readonly RejectedCandidate[];\n  readonly revision?: number;\n}",
+    "HydrateTextResult": "{\n  readonly docHashValid: boolean;\n  readonly quotes: readonly HydratedQuoteResult[];\n}",
+    "WithdrawDocumentResult": "{\n  readonly replacedFacts: readonly string[];\n  readonly restoredFacts: readonly string[];\n  readonly revision: number;\n  readonly transferredOwners: Readonly<Record<string, string>>;\n}",
+    "RetractUndoResult": "{\n  readonly restoredFacts: readonly string[];\n  readonly revision: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_DECISION_FLOORS",
+      "export": true,
+      "type": "DecisionFloors",
+      "value": {
+        "atomic": 0.7,
+        "attribution": 0.8,
+        "distinct": 0.5,
+        "grounded": 0.8,
+        "repairGrounded": true,
+        "selfContained": 0.7,
+        "useful": 0.6
+      }
+    },
+    {
+      "name": "SPEAKER_TIME_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "^([A-Z][A-Za-z0-9 ._-]{0,40})\\s*(?:\\[([^\\]]{1,24})\\])?:\\s+", ""]
+    },
+    {
+      "name": "PARAGRAPH_BREAK_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "\\r?\\n\\s*\\r?\\n+", "g"]
+    },
+    {
+      "name": "SENTENCE_BREAK_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "[.!?]\\s+", "g"]
+    },
+    {
+      "name": "PERCENT_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "^(\\d+(?:\\.\\d+)?)%$", ""]
+    },
+    {
+      "name": "FACTS_SINCE_WRITTEN_TOOL",
+      "export": true,
+      "value": [
+        "quote",
+        {
+          "description": "Report cited facts added since a revision (facts_since_written), detect invalidated/retracted/superseded citations, and compute whether cooldown-bypassing refresh is required.",
+          "inputSchema": {
+            "properties": {
+              "branch": { "type": "string" },
+              "citedFactIds": {
+                "description": "Fact IDs cited by the artifact/article to check for retraction, withdrawal, or supersession.",
+                "items": { "type": "string" },
+                "type": "array"
+              },
+              "cooldownElapsedMs": {
+                "description": "Milliseconds elapsed since the artifact was last written (default 0).",
+                "type": "number"
+              },
+              "cooldownMs": {
+                "description": "Cooldown window before non-invalidating new facts trigger refresh (default 14400000).",
+                "type": "number"
+              },
+              "isManual": {
+                "description": "When true, manual artifacts never auto-refresh (default false).",
+                "type": "boolean"
+              },
+              "sinceRevision": {
+                "description": "Transaction/revision watermark at which the artifact was written.",
+                "type": "integer"
+              }
+            },
+            "required": ["sinceRevision"],
+            "type": "object"
+          },
+          "name": "lion_facts_since_written"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "resolveOverlapChars",
+      "doc": "Converts numeric character overlap or percentage string (e.g. \"15%\") into clamped overlap characters strictly less than chunkSize.",
+      "params": [
+        ["overlap", "number | string | undefined"],
+        ["chunkSize", "number"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["value/equals?", "overlap", ["undefined"]], ["return", ["clampOverlapChars", 400, "chunkSize"]]],
+        [
+          "if",
+          ["value/number?", "overlap"],
+          ["return", ["clampOverlapChars", [".call", ["global", "Math"], "floor", "overlap"], "chunkSize"]]
+        ],
+        ["define", "m", [".call", "PERCENT_RE", "exec", [".call", ["as", "overlap", "string"], "trim"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "m", null]],
+          [
+            "block",
+            ["define", "pct", [".call", ["global", "Number"], "parseFloat", ["??", ["index", "m", 1], ["quote", "0"]]]],
+            ["define", "chars", [".call", ["global", "Math"], "floor", ["number/divide", ["number/multiply", "chunkSize", "pct"], 100]]],
+            ["return", ["clampOverlapChars", "chars", "chunkSize"]]
+          ]
+        ],
+        ["return", ["clampOverlapChars", 0, "chunkSize"]]
+      ]
+    },
+    {
+      "name": "pushTrimmedSegment",
+      "export": false,
+      "params": [
+        ["rawText", "string"],
+        ["segStart", "number"],
+        ["segEnd", "number"],
+        ["out", "Passage[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "slice", [".call", "rawText", "slice", "segStart", "segEnd"]],
+        ["define", "trimmed", [".call", "slice", "trim"]],
+        ["if", ["=", [".", "trimmed", "length"], 0], ["return"]],
+        ["define", "leadWs", [".call", "slice", "indexOf", "trimmed"]],
+        ["define", "startOffset", ["number/add", "segStart", "leadWs"]],
+        ["define", "endOffset", ["number/add", "startOffset", [".", "trimmed", "length"]]],
+        ["define", "speakerMatch", [".call", "SPEAKER_TIME_RE", "exec", "trimmed"]],
+        ["define", "speaker", ["cond", [["value/equals?", "speakerMatch", null], ["undefined"]], ["else", [".call", ["??", ["index", "speakerMatch", 1], ["quote", ""]], "trim"]]]],
+        ["define", "saidAt", ["cond", [["value/equals?", "speakerMatch", null], ["undefined"]], ["else", ["index", "speakerMatch", 2]]]],
+        [
+          ".call",
+          "out",
+          "push",
+          [
+            "object/spread",
+            ["kv", "endOffset", "endOffset"],
+            ["kv", "index", ["number/add", [".", "out", "length"], 1]],
+            ["...", ["cond", [["value/equals?", "saidAt", ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "saidAt", "saidAt"]]]]],
+            ["...", ["cond", [["value/equals?", "speaker", ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "speaker", "speaker"]]]]],
+            ["kv", "startOffset", "startOffset"],
+            ["kv", "text", "trimmed"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "splitSpanIntoSentences",
+      "export": false,
+      "params": [
+        ["rawText", "string"],
+        ["spanStart", "number"],
+        ["spanEnd", "number"],
+        ["out", "Passage[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sub", [".call", "rawText", "slice", "spanStart", "spanEnd"]],
+        ["define", "re", ["new", "RegExp", [".", "SENTENCE_BREAK_RE", "source"], ["quote", "g"]]],
+        ["let", "cursor", 0],
+        ["let", "m", [".call", "re", "exec", "sub"]],
+        [
+          "while",
+          ["not", ["value/equals?", "m", null]],
+          ["define", "cut", ["number/add", [".", "m", "index"], 1]],
+          ["pushTrimmedSegment", "rawText", ["number/add", "spanStart", "cursor"], ["number/add", "spanStart", "cut"], "out"],
+          ["set!", "cursor", ["number/add", [".", "m", "index"], [".", ["index", "m", 0], "length"]]],
+          ["set!", "m", [".call", "re", "exec", "sub"]]
+        ],
+        [
+          "if",
+          ["number/lessThan", "cursor", [".", "sub", "length"]],
+          ["pushTrimmedSegment", "rawText", ["number/add", "spanStart", "cursor"], "spanEnd", "out"]
+        ]
+      ]
+    },
+    {
+      "name": "segmentPassages",
+      "doc": "Splits prose into 1-based numbered passages preserving exact UTF-16 offsets into rawText (`rawText.slice(p.startOffset, p.endOffset) === p.text`). Paragraphs longer than maxPassageChars (or all paragraphs when sentencePassages is true) split at sentence boundaries.",
+      "params": [
+        ["rawText", "string"],
+        ["maxPassageChars", "number", 1200],
+        ["sentencePassages", "boolean", false]
+      ],
+      "returns": "readonly Passage[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "Passage[]"]],
+        ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", "maxPassageChars"]]],
+        ["define", "re", ["new", "RegExp", [".", "PARAGRAPH_BREAK_RE", "source"], ["quote", "g"]]],
+        ["define", "spans", ["as", ["array/make"], "{ readonly end: number; readonly start: number }[]"]],
+        ["let", "cursor", 0],
+        ["let", "m", [".call", "re", "exec", "rawText"]],
+        [
+          "while",
+          ["not", ["value/equals?", "m", null]],
+          [".call", "spans", "push", { "end": [".", "m", "index"], "start": "cursor" }],
+          ["set!", "cursor", ["number/add", [".", "m", "index"], [".", ["index", "m", 0], "length"]]],
+          ["set!", "m", [".call", "re", "exec", "rawText"]]
+        ],
+        [".call", "spans", "push", { "end": [".", "rawText", "length"], "start": "cursor" }],
+        [
+          "for-of",
+          "span",
+          "spans",
+          ["define", "len", ["number/subtract", [".", "span", "end"], [".", "span", "start"]]],
+          [
+            "if",
+            ["or", "sentencePassages", ["number/greaterThan", "len", "limit"]],
+            ["splitSpanIntoSentences", "rawText", [".", "span", "start"], [".", "span", "end"], "out"],
+            ["pushTrimmedSegment", "rawText", [".", "span", "start"], [".", "span", "end"], "out"]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "chunkPassages",
+      "doc": "Groups passages into chunks without splitting any passage. Every passage belongs to `ownedIndices` of exactly one chunk; overlap passages appear in `overlapIndices` as read-only context only.",
+      "params": [
+        ["passages", "readonly Passage[]"],
+        ["chunkSize", "number", 4000],
+        ["chunkOverlap", "number | string", 400]
+      ],
+      "returns": "readonly PassageChunk[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "passages", "length"], 0], ["return", ["array/make"]]],
+        ["define", "maxChars", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", "chunkSize"]]],
+        ["define", "overlapChars", ["resolveOverlapChars", "chunkOverlap", "maxChars"]],
+        ["define", "chunks", ["as", ["array/make"], "PassageChunk[]"]],
+        ["let", "pos", 0],
+        [
+          "while",
+          ["number/lessThan", "pos", [".", "passages", "length"]],
+          ["define", "owned", ["as", ["array/make"], "Passage[]"]],
+          ["let", "ownedChars", 0],
+          [
+            "while",
+            ["number/lessThan", "pos", [".", "passages", "length"]],
+            ["define", "p", ["as", ["index", "passages", "pos"], "Passage"]],
+            ["define", "addLen", ["number/add", [".", [".", "p", "text"], "length"], ["cond", [["=", [".", "owned", "length"], 0], 0], ["else", 2]]]],
+            [
+              "if",
+              ["and", ["number/greaterThan", [".", "owned", "length"], 0], ["number/greaterThan", ["number/add", "ownedChars", "addLen"], "maxChars"]],
+              ["break"]
+            ],
+            [".call", "owned", "push", "p"],
+            ["set!", "ownedChars", ["number/add", "ownedChars", "addLen"]],
+            ["set!", "pos", ["number/add", "pos", 1]]
+          ],
+          ["define", "overlapPassages", ["as", ["array/make"], "Passage[]"]],
+          [
+            "if",
+            ["and", ["number/greaterThan", [".", "chunks", "length"], 0], ["number/greaterThan", "overlapChars", 0]],
+            [
+              "block",
+              ["define", "prevChunk", ["as", ["index", "chunks", ["number/subtract", [".", "chunks", "length"], 1]], "PassageChunk"]],
+              ["define", "prevOwned", [".call", [".", "prevChunk", "passages"], "filter", ["lambda", ["pp"], [".call", [".", "prevChunk", "ownedIndices"], "includes", [".", "pp", "index"]]]]],
+              ["let", "ovChars", 0],
+              ["let", "i", ["number/subtract", [".", "prevOwned", "length"], 1]],
+              [
+                "while",
+                ["number/greaterThanOrEqualTo", "i", 0],
+                ["define", "cand", ["as", ["index", "prevOwned", "i"], "Passage"]],
+                ["define", "nextOv", ["number/add", "ovChars", [".", [".", "cand", "text"], "length"]]],
+                ["if", ["and", ["number/greaterThan", [".", "overlapPassages", "length"], 0], ["number/greaterThan", "nextOv", "overlapChars"]], ["break"]],
+                [".call", "overlapPassages", "unshift", "cand"],
+                ["set!", "ovChars", "nextOv"],
+                ["set!", "i", ["number/subtract", "i", 1]]
+              ]
+            ]
+          ],
+          ["define", "allPassages", ["array/make", ["spread", "overlapPassages"], ["spread", "owned"]]],
+          [
+            ".call",
+            "chunks",
+            "push",
+            {
+              "chunkIndex": [".", "chunks", "length"],
+              "overlapIndices": [".call", "overlapPassages", "map", ["lambda", ["p"], [".", "p", "index"]]],
+              "ownedIndices": [".call", "owned", "map", ["lambda", ["p"], [".", "p", "index"]]],
+              "passages": "allPassages",
+              "text": [".call", [".call", "allPassages", "map", ["lambda", ["p"], [".", "p", "text"]]], "join", ["quote", "\n\n"]]
+            }
+          ]
+        ],
+        ["return", "chunks"]
+      ]
+    },
+    {
+      "name": "formatNumberedPassages",
+      "doc": "Formats a chunk into a numbered-passage prompt enforcing code-attached provenance (`Cite passages by number. Do not copy quote text.`).",
+      "params": [
+        ["chunk", "PassageChunk"],
+        ["sourceDatetime?", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lines", ["array/make", ["quote", "Cite passages by number. Do not copy quote text."]]],
+        [
+          "if",
+          ["not", ["value/equals?", "sourceDatetime", ["undefined"]]],
+          [".call", "lines", "push", ["template", ["quote", "Source date: "], "sourceDatetime"]]
+        ],
+        [
+          "if",
+          ["not", ["value/equals?", [".", "chunk", "situation"], ["undefined"]]],
+          [".call", "lines", "push", ["template", ["quote", "Situation: "], [".", "chunk", "situation"]]]
+        ],
+        ["define", "ownedSet", ["new", "Set", [".", "chunk", "ownedIndices"]]],
+        [
+          "for-of",
+          "p",
+          [".", "chunk", "passages"],
+          ["define", "tag", ["cond", [[".call", "ownedSet", "has", [".", "p", "index"]], ["template", ["quote", "["], [".", "p", "index"], ["quote", "]"]]], ["else", ["template", ["quote", "["], [".", "p", "index"], ["quote", " context]"]]]]],
+          [".call", "lines", "push", ["template", "tag", ["quote", " "], [".", "p", "text"]]]
+        ],
+        ["return", [".call", "lines", "join", ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "evaluateDecisionFloors",
+      "doc": "Evaluates a candidate fact against non-averaged conjunctive DecisionFloors using the verified kernel.",
+      "params": [
+        ["scores", "DecisionScores"],
+        ["overrides?", "Partial<DecisionFloors>"]
+      ],
+      "returns": "DecisionFloorEvaluation",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "f", ["object/spread", ["...", "DEFAULT_DECISION_FLOORS"], ["...", ["??", "overrides", ["object/spread"]]]]],
+        [
+          "define",
+          "passed",
+          [
+            "passesDecisionFloors",
+            [".", "scores", "grounded"],
+            [".", "scores", "attribution"],
+            [".", "scores", "selfContained"],
+            [".", "scores", "atomic"],
+            [".", "scores", "useful"],
+            [".", "scores", "distinct"],
+            [".", "f", "grounded"],
+            [".", "f", "attribution"],
+            [".", "f", "selfContained"],
+            [".", "f", "atomic"],
+            [".", "f", "useful"],
+            [".", "f", "distinct"]
+          ]
+        ],
+        ["define", "failedAxes", ["as", ["array/make"], "string[]"]],
+        ["if", ["number/lessThan", [".", "scores", "grounded"], [".", "f", "grounded"]], [".call", "failedAxes", "push", ["quote", "grounded"]]],
+        ["if", ["number/lessThan", [".", "scores", "attribution"], [".", "f", "attribution"]], [".call", "failedAxes", "push", ["quote", "attribution"]]],
+        ["if", ["number/lessThan", [".", "scores", "selfContained"], [".", "f", "selfContained"]], [".call", "failedAxes", "push", ["quote", "selfContained"]]],
+        ["if", ["number/lessThan", [".", "scores", "atomic"], [".", "f", "atomic"]], [".call", "failedAxes", "push", ["quote", "atomic"]]],
+        ["if", ["number/lessThan", [".", "scores", "useful"], [".", "f", "useful"]], [".call", "failedAxes", "push", ["quote", "useful"]]],
+        ["if", ["number/lessThan", [".", "scores", "distinct"], [".", "f", "distinct"]], [".call", "failedAxes", "push", ["quote", "distinct"]]],
+        ["define", "allowGroundedRepair", ["not", ["value/equals?", [".", "f", "repairGrounded"], false]]],
+        [
+          "define",
+          "repairable",
+          [
+            "and",
+            ["number/greaterThan", [".", "failedAxes", "length"], 0],
+            [
+              ".call",
+              "failedAxes",
+              "every",
+              [
+                "lambda",
+                ["ax"],
+                [
+                  "or",
+                  ["value/equals?", "ax", ["quote", "selfContained"]],
+                  ["value/equals?", "ax", ["quote", "atomic"]],
+                  ["value/equals?", "ax", ["quote", "attribution"]],
+                  ["and", "allowGroundedRepair", ["value/equals?", "ax", ["quote", "grounded"]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "failedAxes": "failedAxes", "passed": "passed", "repairable": "repairable" }]
+      ]
+    },
+    {
+      "name": "attachCodeQuotes",
+      "doc": "Deterministically resolves cited passage indices against `chunk.ownedIndices`, rejecting empty, out-of-range, or overlap-only references so models never write quote text.",
+      "params": [
+        ["candidate", "ExtractedCandidate"],
+        ["chunk", "PassageChunk"],
+        ["documentId", "string"],
+        ["uri", "string"],
+        ["passageHashes", "ReadonlyMap<number, string>"],
+        ["keepDocumentText", "boolean"]
+      ],
+      "returns": "readonly AttachedQuote[] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", [".", "candidate", "passageIndices"], "length"], 0], ["return", ["undefined"]]],
+        ["define", "ownedSet", ["new", "Set", [".", "chunk", "ownedIndices"]]],
+        ["define", "passageByIndex", ["new", "Map<number, Passage>"]],
+        [
+          "for-of",
+          "p",
+          [".", "chunk", "passages"],
+          [".call", "passageByIndex", "set", [".", "p", "index"], "p"]
+        ],
+        ["define", "unique", ["as", ["array/make"], "number[]"]],
+        ["define", "seen", ["new", "Set<number>"]],
+        [
+          "for-of",
+          "idx",
+          [".", "candidate", "passageIndices"],
+          ["if", ["not", [".call", "ownedSet", "has", "idx"]], ["return", ["undefined"]]],
+          [
+            "if",
+            ["not", [".call", "seen", "has", "idx"]],
+            [
+              "block",
+              [".call", "seen", "add", "idx"],
+              [".call", "unique", "push", "idx"]
+            ]
+          ]
+        ],
+        [".call", "unique", "sort", ["lambda", ["a", "b"], ["number/subtract", "a", "b"]]],
+        ["define", "quotes", ["as", ["array/make"], "AttachedQuote[]"]],
+        [
+          "for-of",
+          "idx",
+          "unique",
+          ["define", "p", [".call", "passageByIndex", "get", "idx"]],
+          ["define", "hash", [".call", "passageHashes", "get", "idx"]],
+          ["if", ["or", ["value/equals?", "p", ["undefined"]], ["value/equals?", "hash", ["undefined"]]], ["return", ["undefined"]]],
+          [
+            ".call",
+            "quotes",
+            "push",
+            [
+              "object/spread",
+              ["kv", "documentId", "documentId"],
+              ["kv", "endOffset", [".", "p", "endOffset"]],
+              ["kv", "passageIndex", [".", "p", "index"]],
+              ["...", ["cond", [["value/equals?", [".", "p", "saidAt"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "saidAt", [".", "p", "saidAt"]]]]]],
+              ["...", ["cond", [["value/equals?", [".", "p", "speaker"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "speaker", [".", "p", "speaker"]]]]]],
+              ["kv", "startOffset", [".", "p", "startOffset"]],
+              ["kv", "text", ["cond", ["keepDocumentText", [".", "p", "text"]], ["else", null]]],
+              ["kv", "textHash", "hash"],
+              ["kv", "uri", "uri"]
+            ]
+          ]
+        ],
+        ["return", "quotes"]
+      ]
+    },
+    {
+      "name": "buildCitationSchemaProgram",
+      "doc": "Returns the declarative Lion Datalog schema and multi-witness / supersession governance rules for prose citation ingest.",
+      "params": [],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "return",
+          [
+            "quote",
+            [
+              "begin",
+              ["relation", "cited_document", ["doc_id", "uri", "content_hash", "source_datetime", "keep_text", "text"], { "key": ["doc_id"] }],
+              ["relation", "cited_chunk", ["doc_id", "chunk_index", "owned_json", "situation", "text"], { "key": ["doc_id", "chunk_index"] }],
+              ["relation", "cited_fact", ["fact_id", "claim", "entity", "slot", "value", "owner_doc_id", "status"], { "key": ["fact_id"] }],
+              ["relation", "fact_witness", ["fact_id", "doc_id", "order_index"], { "key": ["fact_id", "doc_id"] }],
+              ["relation", "fact_quote", ["fact_id", "doc_id", "passage_index", "start_offset", "end_offset", "text_hash", "speaker", "said_at", "text"], { "key": ["fact_id", "doc_id", "passage_index"] }],
+              ["relation", "fact_trait", ["fact_id", "trait"], { "key": ["fact_id", "trait"] }],
+              ["relation", "fact_supersedes", ["newer_id", "older_id", "kind"], { "key": ["newer_id", "older_id"] }],
+              ["relation", "fact_retracted", ["fact_id", "reason"], { "key": ["fact_id"] }],
+              ["relation", "fact_has_witness", ["fact_id"]],
+              ["relation", "fact_live_witness", ["fact_id"]],
+              ["relation", "fact_superseded_by_live", ["older_id"]],
+              ["relation", "standing_fact", ["fact_id", "claim", "entity", "slot", "value"]],
+              ["rule", ["fact_has_witness", "?f"], ["fact_witness", "?f", "?_d", "?_o"]],
+              ["rule", ["fact_live_witness", "?f"], ["fact_has_witness", "?f"], ["not", ["fact_retracted", "?f", "?_r"]]],
+              ["rule", ["fact_superseded_by_live", "?old"], ["fact_supersedes", "?new", "?old", "?_k"], ["fact_live_witness", "?new"]],
+              ["rule", ["standing_fact", "?f", "?c", "?e", "?s", "?v"], ["cited_fact", "?f", "?c", "?e", "?s", "?v", "?_d", "current"], ["fact_live_witness", "?f"], ["not", ["fact_superseded_by_live", "?f"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeFactsSinceWritten",
+      "doc": "Computes `facts_since_written`, `invalidated_facts`, and cooldown-bypassing `needs_refresh` over a Lion `LogicDatabase`.",
+      "params": [
+        ["database", "LogicDatabase"],
+        ["sinceRevision", "number"],
+        ["citedFactIds", "readonly string[]", ["array/make"]],
+        ["options", "FactsSinceWrittenOptions", ["object/spread"]]
+      ],
+      "returns": "FactsSinceWrittenResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "factsById", ["new", "Map<string, { readonly claim: string; readonly status: string }>"]],
+        ["define", "factTable", [".call", [".", "database", "facts"], "get", ["quote", "cited_fact"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "factTable", ["undefined"]]],
+          [
+            "for-of",
+            "row",
+            [".call", "factTable", "values"],
+            ["define", "fid", ["index", "row", 0]],
+            ["define", "claim", ["index", "row", 1]],
+            ["define", "status", ["index", "row", 6]],
+            [
+              "if",
+              ["and", ["value/string?", "fid"], ["value/string?", "claim"]],
+              [".call", "factsById", "set", "fid", { "claim": "claim", "status": ["ts/call", ["global", "String"], ["??", "status", ["quote", "current"]]] }]
+            ]
+          ]
+        ],
+        ["define", "witnessCounts", ["new", "Map<string, number>"]],
+        ["define", "witnessTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_witness"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "witnessTable", ["undefined"]]],
+          [
+            "for-of",
+            "row",
+            [".call", "witnessTable", "values"],
+            ["define", "fid", ["index", "row", 0]],
+            [
+              "if",
+              ["value/string?", "fid"],
+              [".call", "witnessCounts", "set", "fid", ["number/add", ["??", [".call", "witnessCounts", "get", "fid"], 0], 1]]
+            ]
+          ]
+        ],
+        ["define", "retractedReasons", ["new", "Map<string, string>"]],
+        ["define", "retractedTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_retracted"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "retractedTable", ["undefined"]]],
+          [
+            "for-of",
+            "row",
+            [".call", "retractedTable", "values"],
+            ["define", "fid", ["index", "row", 0]],
+            [
+              "if",
+              ["value/string?", "fid"],
+              [".call", "retractedReasons", "set", "fid", ["ts/call", ["global", "String"], ["??", ["index", "row", 1], ["quote", "retracted"]]]]
+            ]
+          ]
+        ],
+        ["define", "liveSuperseders", ["new", "Map<string, string>"]],
+        ["define", "supTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_supersedes"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "supTable", ["undefined"]]],
+          [
+            "for-of",
+            "row",
+            [".call", "supTable", "values"],
+            ["define", "newerId", ["index", "row", 0]],
+            ["define", "olderId", ["index", "row", 1]],
+            [
+              "if",
+              ["and", ["value/string?", "newerId"], ["value/string?", "olderId"]],
+              [
+                "block",
+                ["define", "newerStands", ["factStands", ["??", [".call", "witnessCounts", "get", "newerId"], 0], [".call", "retractedReasons", "has", "newerId"]]],
+                ["if", "newerStands", [".call", "liveSuperseders", "set", "olderId", "newerId"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "invalidated", ["as", ["array/make"], "InvalidatedCitationEntry[]"]],
+        [
+          "for-of",
+          "fid",
+          "citedFactIds",
+          ["define", "rec", [".call", "factsById", "get", "fid"]],
+          ["define", "retractReason", [".call", "retractedReasons", "get", "fid"]],
+          ["define", "supersededBy", [".call", "liveSuperseders", "get", "fid"]],
+          ["define", "wCount", ["??", [".call", "witnessCounts", "get", "fid"], 0]],
+          [
+            "if",
+            ["not", ["value/equals?", "retractReason", ["undefined"]]],
+            [".call", "invalidated", "push", { "factId": "fid", "reason": "retractReason", "status": ["quote", "retracted"] }],
+            [
+              "if",
+              ["not", ["value/equals?", "supersededBy", ["undefined"]]],
+              [".call", "invalidated", "push", { "factId": "fid", "reason": ["quote", "superseded"], "status": ["quote", "superseded"], "supersededBy": "supersededBy" }],
+              [
+                "if",
+                ["or", ["value/equals?", "rec", ["undefined"]], ["not", ["factStands", "wCount", false]], ["not", ["value/equals?", [".", "rec", "status"], ["quote", "current"]]]],
+                [".call", "invalidated", "push", { "factId": "fid", "reason": ["quote", "withdrawn_or_missing"], "status": ["cond", [["value/equals?", "rec", ["undefined"]], ["quote", "missing"]], ["else", [".", "rec", "status"]]] }]
+              ]
+            ]
+          ]
+        ],
+        ["define", "newById", ["new", "Map<string, FactsSinceWrittenEntry>"]],
+        [
+          "for-of",
+          "txRec",
+          [".", "database", "txLog"],
+          ["if", ["number/lessThanOrEqualTo", [".", "txRec", "tx"], "sinceRevision"], ["continue"]],
+          [
+            "for-of",
+            "datom",
+            [".", "txRec", "txData"],
+            ["if", ["or", ["not", ["value/equals?", [".", "datom", "relation"], ["quote", "cited_fact"]]], ["not", [".", "datom", "added"]]], ["continue"]],
+            ["define", "fid", ["index", [".", "datom", "tuple"], 0]],
+            ["define", "claim", ["index", [".", "datom", "tuple"], 1]],
+            ["define", "status", ["index", [".", "datom", "tuple"], 6]],
+            [
+              "if",
+              ["and", ["value/string?", "fid"], ["value/string?", "claim"]],
+              [".call", "newById", "set", "fid", { "claim": "claim", "factId": "fid", "status": ["ts/call", ["global", "String"], ["??", "status", ["quote", "current"]]], "tx": [".", "txRec", "tx"] }]
+            ]
+          ]
+        ],
+        ["define", "newFacts", ["array/make", ["spread", [".call", "newById", "values"]]]],
+        [
+          "define",
+          "needsRefresh",
+          [
+            "needsFactRefresh",
+            ["number/greaterThan", [".", "invalidated", "length"], 0],
+            ["number/greaterThan", [".", "newFacts", "length"], 0],
+            ["??", [".", "options", "cooldownElapsedMs"], 0],
+            ["??", [".", "options", "cooldownMs"], 14400000],
+            ["value/equals?", [".", "options", "isManual"], true]
+          ]
+        ],
+        [
+          "return",
+          {
+            "currentRevision": [".", "database", "revision"],
+            "facts_since_written": "newFacts",
+            "invalidated_facts": "invalidated",
+            "needs_refresh": "needsRefresh",
+            "sinceRevision": "sinceRevision"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "parseFactsSinceWrittenArgs",
+      "doc": "Parses untyped MCP tool arguments for `lion_facts_since_written` into typed options.",
+      "params": [["args", "Readonly<Record<string, unknown>>"]],
+      "returns": "ParsedFactsSinceWrittenArgs",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "branch", [".", "args", "branch"]],
+        ["define", "citedRaw", [".", "args", "citedFactIds"]],
+        ["define", "elapsed", [".", "args", "cooldownElapsedMs"]],
+        ["define", "cooldown", [".", "args", "cooldownMs"]],
+        ["define", "manual", [".", "args", "isManual"]],
+        ["define", "since", [".", "args", "sinceRevision"]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["...", ["cond", [["value/string?", "branch"], ["object/spread", ["kv", "branch", "branch"]]], ["else", ["object/spread"]]]],
+            ["kv", "citedFactIds", ["cond", [[".call", ["global", "Array"], "isArray", "citedRaw"], [".call", "citedRaw", "map", ["lambda", ["v"], ["ts/call", ["global", "String"], "v"]]]], ["else", ["array/make"]]]],
+            ["...", ["cond", [["value/number?", "elapsed"], ["object/spread", ["kv", "cooldownElapsedMs", "elapsed"]]], ["else", ["object/spread"]]]],
+            ["...", ["cond", [["value/number?", "cooldown"], ["object/spread", ["kv", "cooldownMs", "cooldown"]]], ["else", ["object/spread"]]]],
+            ["...", ["cond", [["value/boolean?", "manual"], ["object/spread", ["kv", "isManual", "manual"]]], ["else", ["object/spread"]]]],
+            ["kv", "sinceRevision", ["cond", [["value/number?", "since"], "since"], ["else", 0]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildAtomicIngestCommitProgram",
+      "doc": "Builds a single atomic Lion `begin` transaction staging schema (if missing), document, chunks, facts (`current`), witnesses, quotes, traits, and supersession edges.",
+      "params": [
+        ["database", "LogicDatabase"],
+        ["doc", "IngestDocumentRecord"],
+        ["chunks", "readonly PassageChunk[]"],
+        ["facts", "readonly CitedFactRecord[]"],
+        ["supersedes", "readonly SupersedeEdgeInput[]", ["array/make"]]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "forms", ["as", ["array/make", ["quote", "begin"]], "unknown[]"]],
+        [
+          "if",
+          ["not", [".call", [".", "database", "relations"], "has", ["quote", "cited_fact"]]],
+          [
+            "for-of",
+            "form",
+            [".call", ["buildCitationSchemaProgram"], "slice", 1],
+            [".call", "forms", "push", "form"]
+          ]
+        ],
+        ["define", "existingOwners", ["new", "Map<string, string>"]],
+        ["define", "existingFactTable", [".call", [".", "database", "facts"], "get", ["quote", "cited_fact"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "existingFactTable", ["undefined"]]],
+          [
+            "for-of",
+            "row",
+            [".call", "existingFactTable", "values"],
+            ["define", "fid", ["index", "row", 0]],
+            ["define", "owner", ["index", "row", 5]],
+            ["if", ["and", ["value/string?", "fid"], ["value/string?", "owner"]], [".call", "existingOwners", "set", "fid", "owner"]]
+          ]
+        ],
+        ["define", "witnessTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_witness"]]],
+        ["let", "nextOrder", ["cond", [["value/equals?", "witnessTable", ["undefined"]], 1], ["else", ["number/add", [".", "witnessTable", "size"], 1]]]],
+        [
+          ".call",
+          "forms",
+          "push",
+          [
+            "array/make",
+            ["quote", "fact"],
+            [
+              "array/make",
+              ["quote", "cited_document"],
+              [".", "doc", "documentId"],
+              [".", "doc", "uri"],
+              [".", "doc", "contentHash"],
+              ["??", [".", "doc", "sourceDatetime"], ["quote", ""]],
+              [".", "doc", "keepDocumentText"],
+              ["??", [".", "doc", "text"], ["quote", ""]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "ch",
+          "chunks",
+          [
+            ".call",
+            "forms",
+            "push",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "cited_chunk"],
+                [".", "doc", "documentId"],
+                [".", "ch", "chunkIndex"],
+                [".call", ["global", "JSON"], "stringify", [".", "ch", "ownedIndices"]],
+                ["??", [".", "ch", "situation"], ["quote", ""]],
+                ["cond", [[".", "doc", "keepDocumentText"], [".", "ch", "text"]], ["else", ["quote", ""]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "f",
+          "facts",
+          ["define", "ownerDoc", ["??", [".call", "existingOwners", "get", [".", "f", "factId"]], [".", "doc", "documentId"]]],
+          [
+            ".call",
+            "forms",
+            "push",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "cited_fact"],
+                [".", "f", "factId"],
+                [".", "f", "claim"],
+                ["??", [".", "f", "entity"], ["quote", ""]],
+                ["??", [".", "f", "slot"], ["quote", ""]],
+                ["??", [".", "f", "value"], ["quote", ""]],
+                "ownerDoc",
+                ["quote", "current"]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "forms",
+            "push",
+            [
+              "array/make",
+              ["quote", "fact"],
+              ["array/make", ["quote", "fact_witness"], [".", "f", "factId"], [".", "doc", "documentId"], "nextOrder"]
+            ]
+          ],
+          ["set!", "nextOrder", ["number/add", "nextOrder", 1]],
+          [
+            "for-of",
+            "q",
+            [".", "f", "quotes"],
+            [
+              ".call",
+              "forms",
+              "push",
+              [
+                "array/make",
+                ["quote", "fact"],
+                [
+                  "array/make",
+                  ["quote", "fact_quote"],
+                  [".", "f", "factId"],
+                  [".", "q", "documentId"],
+                  [".", "q", "passageIndex"],
+                  [".", "q", "startOffset"],
+                  [".", "q", "endOffset"],
+                  [".", "q", "textHash"],
+                  ["??", [".", "q", "speaker"], ["quote", ""]],
+                  ["??", [".", "q", "saidAt"], ["quote", ""]],
+                  ["??", [".", "q", "text"], ["quote", ""]]
+                ]
+              ]
+            ]
+          ],
+          [
+            "for-of",
+            "trait",
+            [".", "f", "traits"],
+            [
+              ".call",
+              "forms",
+              "push",
+              ["array/make", ["quote", "fact"], ["array/make", ["quote", "fact_trait"], [".", "f", "factId"], "trait"]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "edge",
+          "supersedes",
+          [
+            ".call",
+            "forms",
+            "push",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "fact_supersedes"],
+                [".", "edge", "newerFactId"],
+                [".", "edge", "olderFactId"],
+                ["??", [".", "edge", "kind"], ["quote", "supersedes"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "forms"]
+      ]
+    },
+    {
+      "name": "collectReconciledFactUpdates",
+      "doc": "Pure order-independent multi-witness ownership transfer and supersession cascade reconciliation for `withdrawDocument` and `retractUndo`.",
+      "params": [
+        ["database", "LogicDatabase"],
+        ["removedWitnessDocId", "string | undefined"],
+        ["newlyRetractedFactId", "string | undefined"]
+      ],
+      "returns": "ReconciledFactUpdates",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "retractedSet", ["new", "Set<string>"]],
+        ["define", "retractedTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_retracted"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "retractedTable", ["undefined"]]],
+          [
+            "for-of",
+            "r",
+            [".call", "retractedTable", "values"],
+            ["define", "rfid", ["index", "r", 0]],
+            ["if", ["value/string?", "rfid"], [".call", "retractedSet", "add", "rfid"]]
+          ]
+        ],
+        ["if", ["not", ["value/equals?", "newlyRetractedFactId", ["undefined"]]], [".call", "retractedSet", "add", "newlyRetractedFactId"]],
+        ["define", "remainingWitnesses", ["new", "Map<string, { readonly docId: string; readonly order: number }[]>"]],
+        ["define", "witnessTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_witness"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "witnessTable", ["undefined"]]],
+          [
+            "for-of",
+            "w",
+            [".call", "witnessTable", "values"],
+            ["define", "wfid", ["index", "w", 0]],
+            ["define", "wdid", ["index", "w", 1]],
+            ["define", "word", ["index", "w", 2]],
+            ["if", ["or", ["not", ["value/string?", "wfid"]], ["not", ["value/string?", "wdid"]], ["value/equals?", "wdid", "removedWitnessDocId"]], ["continue"]],
+            ["define", "wlist", ["??", [".call", "remainingWitnesses", "get", "wfid"], ["as", ["array/make"], "{ readonly docId: string; readonly order: number }[]"]]],
+            [".call", "wlist", "push", { "docId": "wdid", "order": ["cond", [["value/number?", "word"], "word"], ["else", 0]] }],
+            [".call", "remainingWitnesses", "set", "wfid", "wlist"]
+          ]
+        ],
+        ["define", "liveSuperseded", ["new", "Set<string>"]],
+        ["define", "supTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_supersedes"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "supTable", ["undefined"]]],
+          [
+            "for-of",
+            "s",
+            [".call", "supTable", "values"],
+            ["define", "newer", ["index", "s", 0]],
+            ["define", "older", ["index", "s", 1]],
+            ["if", ["or", ["not", ["value/string?", "newer"]], ["not", ["value/string?", "older"]]], ["continue"]],
+            ["define", "nw", [".call", "remainingWitnesses", "get", "newer"]],
+            ["define", "wCount", ["cond", [["value/equals?", "nw", ["undefined"]], 0], ["else", [".", "nw", "length"]]]],
+            ["if", ["factStands", "wCount", [".call", "retractedSet", "has", "newer"]], [".call", "liveSuperseded", "add", "older"]]
+          ]
+        ],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        ["define", "replacedFacts", ["as", ["array/make"], "string[]"]],
+        ["define", "restoredFacts", ["as", ["array/make"], "string[]"]],
+        ["define", "transferredOwners", ["as", {}, "Record<string, string>"]],
+        ["define", "factTable", [".call", [".", "database", "facts"], "get", ["quote", "cited_fact"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "factTable", ["undefined"]]],
+          [
+            "for-of",
+            "row",
+            [".call", "factTable", "values"],
+            ["define", "fid", ["index", "row", 0]],
+            ["define", "prevOwner", ["index", "row", 5]],
+            ["define", "prevStatus", ["index", "row", 6]],
+            ["if", ["or", ["not", ["value/string?", "fid"]], ["not", ["value/string?", "prevOwner"]]], ["continue"]],
+            ["define", "wArr", ["??", [".call", "remainingWitnesses", "get", "fid"], ["as", ["array/make"], "{ readonly docId: string; readonly order: number }[]"]]],
+            ["define", "sorted", [".call", ["array/make", ["spread", "wArr"]], "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "a", "order"], [".", "b", "order"]]]]],
+            ["define", "firstW", ["index", "sorted", 0]],
+            ["define", "nextOwner", ["cond", [["value/equals?", "firstW", ["undefined"]], "prevOwner"], ["else", [".", "firstW", "docId"]]]],
+            [
+              "define",
+              "nextStatus",
+              [
+                "cond",
+                [[".call", "retractedSet", "has", "fid"], ["quote", "retracted"]],
+                [["=", [".", "sorted", "length"], 0], ["quote", "replaced"]],
+                [[".call", "liveSuperseded", "has", "fid"], ["quote", "superseded"]],
+                ["else", ["quote", "current"]]
+              ]
+            ],
+            ["if", ["not", ["value/equals?", "nextOwner", "prevOwner"]], ["set-index!", "transferredOwners", "fid", "nextOwner"]],
+            ["if", ["and", ["value/equals?", "nextStatus", ["quote", "replaced"]], ["not", ["value/equals?", "prevStatus", ["quote", "replaced"]]]], [".call", "replacedFacts", "push", "fid"]],
+            ["if", ["and", ["value/equals?", "nextStatus", ["quote", "current"]], ["not", ["value/equals?", "prevStatus", ["quote", "current"]]]], [".call", "restoredFacts", "push", "fid"]],
+            [
+              "if",
+              ["or", ["not", ["value/equals?", "nextStatus", "prevStatus"]], ["not", ["value/equals?", "nextOwner", "prevOwner"]]],
+              [
+                ".call",
+                "forms",
+                "push",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  ["array/make", ["quote", "cited_fact"], "fid", ["index", "row", 1], ["index", "row", 2], ["index", "row", 3], ["index", "row", 4], "nextOwner", "nextStatus"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "forms": "forms", "replacedFacts": "replacedFacts", "restoredFacts": "restoredFacts", "transferredOwners": "transferredOwners" }]
+      ]
+    },
+    {
+      "name": "buildWithdrawDocumentCommitProgram",
+      "doc": "Builds the atomic `begin` transaction withdrawing a document's witnesses, quotes, document row, and chunks while reconciling multi-witness ownership and supersession restoration.",
+      "params": [
+        ["database", "LogicDatabase"],
+        ["documentId", "string"]
+      ],
+      "returns": "ReconciledFactUpdates",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "forms", ["as", ["array/make", ["quote", "begin"]], "unknown[]"]],
+        ["define", "wTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_witness"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "wTable", ["undefined"]]],
+          [
+            "for-of",
+            "w",
+            [".call", "wTable", "values"],
+            ["if", ["value/equals?", ["index", "w", 1], "documentId"], [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "fact_witness"], ["spread", "w"]]]]]
+          ]
+        ],
+        ["define", "qTable", [".call", [".", "database", "facts"], "get", ["quote", "fact_quote"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "qTable", ["undefined"]]],
+          [
+            "for-of",
+            "q",
+            [".call", "qTable", "values"],
+            ["if", ["value/equals?", ["index", "q", 1], "documentId"], [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "fact_quote"], ["spread", "q"]]]]]
+          ]
+        ],
+        ["define", "dTable", [".call", [".", "database", "facts"], "get", ["quote", "cited_document"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "dTable", ["undefined"]]],
+          [
+            "for-of",
+            "d",
+            [".call", "dTable", "values"],
+            ["if", ["value/equals?", ["index", "d", 0], "documentId"], [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "cited_document"], ["spread", "d"]]]]]
+          ]
+        ],
+        ["define", "cTable", [".call", [".", "database", "facts"], "get", ["quote", "cited_chunk"]]],
+        [
+          "if",
+          ["not", ["value/equals?", "cTable", ["undefined"]]],
+          [
+            "for-of",
+            "ch",
+            [".call", "cTable", "values"],
+            ["if", ["value/equals?", ["index", "ch", 0], "documentId"], [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "cited_chunk"], ["spread", "ch"]]]]]
+          ]
+        ],
+        ["define", "rec", ["collectReconciledFactUpdates", "database", "documentId", ["undefined"]]],
+        ["for-of", "f", [".", "rec", "forms"], [".call", "forms", "push", "f"]],
+        ["return", { "forms": "forms", "replacedFacts": [".", "rec", "replacedFacts"], "restoredFacts": [".", "rec", "restoredFacts"], "transferredOwners": [".", "rec", "transferredOwners"] }]
+      ]
+    },
+    {
+      "name": "buildDocumentRecord",
+      "doc": "Builds the persisted `IngestDocumentRecord`, stripping raw text when `keepDocumentText` is false while preserving offsets and SHA-256 hashes.",
+      "params": [
+        ["input", "ProseDocumentInput"],
+        ["contentHash", "string"],
+        ["passages", "readonly Passage[]"],
+        ["passageHashes", "ReadonlyMap<number, string>"],
+        ["keepDocumentText", "boolean"]
+      ],
+      "returns": "IngestDocumentRecord",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "contentHash", "contentHash"],
+            ["kv", "documentId", [".", "input", "documentId"]],
+            ["kv", "keepDocumentText", "keepDocumentText"],
+            ["...", ["cond", [["value/equals?", [".", "input", "metadata"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "metadata", [".", "input", "metadata"]]]]]],
+            [
+              "kv",
+              "passages",
+              [
+                ".call",
+                "passages",
+                "map",
+                [
+                  "lambda",
+                  ["p"],
+                  [
+                    "object/spread",
+                    ["kv", "endOffset", [".", "p", "endOffset"]],
+                    ["kv", "index", [".", "p", "index"]],
+                    ["...", ["cond", [["value/equals?", [".", "p", "saidAt"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "saidAt", [".", "p", "saidAt"]]]]]],
+                    ["...", ["cond", [["value/equals?", [".", "p", "speaker"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "speaker", [".", "p", "speaker"]]]]]],
+                    ["kv", "startOffset", [".", "p", "startOffset"]],
+                    ["kv", "textHash", ["??", [".call", "passageHashes", "get", [".", "p", "index"]], ["quote", ""]]]
+                  ]
+                ]
+              ]
+            ],
+            ["...", ["cond", [["value/equals?", [".", "input", "sourceDatetime"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "sourceDatetime", [".", "input", "sourceDatetime"]]]]]],
+            ["kv", "text", ["cond", ["keepDocumentText", [".", "input", "text"]], ["else", null]]],
+            ["kv", "uri", [".", "input", "uri"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildStagedFactRecord",
+      "doc": "Builds a staged (`pending`) `CitedFactRecord` from a verified candidate, code-attached quotes, and content-derived factId.",
+      "params": [
+        ["candidate", "ExtractedCandidate"],
+        ["factId", "string"],
+        ["documentId", "string"],
+        ["quotes", "readonly AttachedQuote[]"],
+        ["scores", "DecisionScores | undefined"]
+      ],
+      "returns": "CitedFactRecord",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "return",
+          [
+            "object/spread",
+            ["kv", "claim", [".call", [".", "candidate", "claim"], "trim"]],
+            ["kv", "documentId", "documentId"],
+            ["...", ["cond", [["value/equals?", [".", "candidate", "entity"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "entity", [".", "candidate", "entity"]]]]]],
+            ["kv", "factId", "factId"],
+            ["kv", "quotes", "quotes"],
+            ["...", ["cond", [["value/equals?", "scores", ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "scores", "scores"]]]]],
+            ["...", ["cond", [["value/equals?", [".", "candidate", "slot"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "slot", [".", "candidate", "slot"]]]]]],
+            ["kv", "status", ["as", ["quote", "pending"], "\"pending\""]],
+            ["kv", "traits", ["array/make", ["spread", ["??", [".", "candidate", "traits"], ["array/make"]]]]],
+            ["...", ["cond", [["value/equals?", [".", "candidate", "value"], ["undefined"]], ["object/spread"]], ["else", ["object/spread", ["kv", "value", [".", "candidate", "value"]]]]]],
+            ["kv", "witnesses", ["array/make", "documentId"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "makeHydratedQuote",
+      "doc": "Builds one `HydratedQuoteResult` given an `AttachedQuote` and optional hash-verified verbatim text.",
+      "params": [
+        ["q", "AttachedQuote"],
+        ["verifiedText", "string | null"]
+      ],
+      "returns": "HydratedQuoteResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "return",
+          {
+            "documentId": [".", "q", "documentId"],
+            "endOffset": [".", "q", "endOffset"],
+            "hashMismatch": ["value/equals?", "verifiedText", null],
+            "passageIndex": [".", "q", "passageIndex"],
+            "startOffset": [".", "q", "startOffset"],
+            "text": "verifiedText",
+            "textHash": [".", "q", "textHash"],
+            "uri": [".", "q", "uri"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "makeMismatchHydratedQuotes",
+      "doc": "Produces hash-mismatch null-text hydration results preserving offsets when source text is missing or changed.",
+      "params": [["quotes", "readonly AttachedQuote[]"]],
+      "returns": "readonly HydratedQuoteResult[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "return",
+          [
+            ".call",
+            "quotes",
+            "map",
+            [
+              "lambda",
+              ["q"],
+              {
+                "documentId": [".", "q", "documentId"],
+                "endOffset": [".", "q", "endOffset"],
+                "hashMismatch": true,
+                "passageIndex": [".", "q", "passageIndex"],
+                "startOffset": [".", "q", "startOffset"],
+                "text": null,
+                "textHash": [".", "q", "textHash"],
+                "uri": [".", "q", "uri"]
+              }
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

@@ -1,0 +1,663 @@
+{
+  "module": "typesafe-ai-shadow-proxy",
+  "target": "packages/typesafe-ai/src/shadow-proxy.ts",
+  "tier": "compiled-module",
+  "description": "Drop-in Understudy-style System-One shadow distillation proxy with Wilson lower-bound graduation, exact Datalog rule + CPU token classifier student, calibrated abstention, 20-audit drift demotion, and crash-safe outage snapshot fallback for @lionlang/typesafe-ai.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./shadow-kernel.ts",
+      "names": [
+        "clampAuditRatePermille",
+        "meetsGraduationGate",
+        "shouldAbstainConfidence",
+        "shouldDemoteOnDrift"
+      ]
+    }
+  ],
+  "types": {
+    "ShadowProxyMode": "\"shadow\" | \"graduated\"",
+    "ShadowRouteKind": "\"shadow_teacher\" | \"graduated_local\" | \"graduated_audit\" | \"abstain_teacher\" | \"snapshot_fallback\""
+  },
+  "interfaces": {
+    "ExactRuleEntry": "{\n  readonly agreements: number;\n  readonly label: string;\n  readonly total: number;\n}",
+    "ShadowDecisionResult": "{\n  readonly abstained: boolean;\n  readonly audited: boolean;\n  readonly confidence: number;\n  readonly demoted: boolean;\n  readonly graduated: boolean;\n  readonly label: string;\n  readonly outageFallback: boolean;\n  readonly route: ShadowRouteKind;\n}",
+    "ShadowStudentPrediction": "{\n  readonly abstained: boolean;\n  readonly confidence: number;\n  readonly label: string | null;\n  readonly source: \"exact_rule\" | \"token_classifier\" | \"abstain\";\n}",
+    "ShadowSnapshot": "{\n  readonly agreements: number;\n  readonly auditCount: number;\n  readonly auditDisagreements: number;\n  readonly exactRules: Readonly<Record<string, ExactRuleEntry>>;\n  readonly labelCounts: Readonly<Record<string, number>>;\n  readonly mode: ShadowProxyMode;\n  readonly samples: number;\n  readonly tokenCounts: Readonly<Record<string, Readonly<Record<string, number>>>>;\n  readonly version: 1;\n}",
+    "ShadowProxyStatus": "{\n  readonly abstentionCount: number;\n  readonly agreements: number;\n  readonly auditCount: number;\n  readonly auditDisagreements: number;\n  readonly auditRate: number;\n  readonly demotionCount: number;\n  readonly graduatedCount: number;\n  readonly mode: ShadowProxyMode;\n  readonly outageFallbackCount: number;\n  readonly samples: number;\n  readonly wilson: number;\n}",
+    "ShadowSystemOneOptions": "{\n  readonly auditRate?: number;\n  readonly demotionWindow?: number;\n  readonly initialSnapshot?: ShadowSnapshot | string;\n  readonly maxAuditDisagreements?: number;\n  readonly minConfidence?: number;\n  readonly minSamples?: number;\n  readonly snapshotFallback?: boolean;\n  readonly teacher: (input: string) => Effect.Effect<string, unknown> | Promise<string> | string;\n  readonly wilsonFloor?: number;\n}",
+    "ShadowSystemOneProxy": "{\n  readonly abstain: (input: string) => ShadowStudentPrediction;\n  readonly decide: (input: string) => Effect.Effect<ShadowDecisionResult, unknown>;\n  readonly driftAudit: (input: string, teacherLabel: string) => { readonly agreed: boolean; readonly demoted: boolean };\n  readonly exportLionRules: (relationName?: string) => readonly unknown[];\n  readonly exportSnapshot: () => ShadowSnapshot;\n  readonly getStatus: () => ShadowProxyStatus;\n  readonly graduate: () => { readonly graduated: boolean; readonly mode: ShadowProxyMode; readonly wilson: number };\n  readonly loadSnapshot: (snapshot: ShadowSnapshot | string) => void;\n  readonly snapshotFallback: (input: string) => ShadowDecisionResult | null;\n  readonly wilson: (successes?: number, total?: number) => number;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_MIN_SAMPLES",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 25
+    },
+    {
+      "name": "DEFAULT_WILSON_FLOOR",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 0.85
+    },
+    {
+      "name": "DEFAULT_AUDIT_RATE",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 0.25
+    },
+    {
+      "name": "DEFAULT_DEMOTION_WINDOW",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 20
+    },
+    {
+      "name": "DEFAULT_MAX_DISAGREEMENTS",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 2
+    },
+    {
+      "name": "DEFAULT_MIN_CONFIDENCE",
+      "export": true,
+      "type": "number",
+      "runtimeOnly": true,
+      "value": 0.75
+    },
+    {
+      "name": "TOKEN_SPLIT_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "[^a-z0-9_]+", "g"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "wilsonLowerBound",
+      "export": true,
+      "doc": "Computes the exact Wilson score lower bound in [0, 1] for successes out of total trials (default 95% confidence z = 1.96).",
+      "params": [
+        ["successes", "number"],
+        ["total", "number"],
+        ["z", "number", 1.96]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["number/lessThanOrEqualTo", "total", 0], ["number/lessThan", "successes", 0]], ["return", 0]],
+        ["define", "clampedS", [".call", ["global", "Math"], "min", "successes", "total"]],
+        ["define", "p", ["number/divide", "clampedS", "total"]],
+        ["define", "z2", ["number/multiply", "z", "z"]],
+        ["define", "denom", ["number/add", 1, ["number/divide", "z2", "total"]]],
+        ["define", "center", ["number/add", "p", ["number/divide", "z2", ["number/multiply", 2, "total"]]]],
+        [
+          "define",
+          "rad",
+          [
+            ".call",
+            ["global", "Math"],
+            "sqrt",
+            [
+              "number/divide",
+              [
+                "number/add",
+                ["number/multiply", "p", ["number/subtract", 1, "p"]],
+                ["number/divide", "z2", ["number/multiply", 4, "total"]]
+              ],
+              "total"
+            ]
+          ]
+        ],
+        ["define", "raw", ["number/divide", ["number/subtract", "center", ["number/multiply", "z", "rad"]], "denom"]],
+        ["return", [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "min", 1, "raw"]]]
+      ]
+    },
+    {
+      "name": "canonicalShadowKey",
+      "export": true,
+      "doc": "Normalizes a System-One input string into a deterministic rule lookup key.",
+      "params": [["input", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        ".call",
+        [".call", [".call", "input", "trim"], "toLowerCase"],
+        "replace",
+        ["regex", "\\s+", "g"],
+        ["quote", " "]
+      ]
+    },
+    {
+      "name": "tokenizeShadowInput",
+      "export": false,
+      "params": [["input", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "parts", [".call", [".call", "input", "toLowerCase"], "split", "TOKEN_SPLIT_RE"]],
+        ["return", [".call", "parts", "filter", ["lambda", ["t"], ["number/greaterThan", [".", "t", "length"], 0]]]]
+      ]
+    },
+    {
+      "name": "predictStudent",
+      "export": true,
+      "doc": "Runs the graduated local student (exact rule first, then calibrated CPU token classifier) and enforces verified confidence abstention.",
+      "params": [
+        ["exactRules", "Readonly<Record<string, ExactRuleEntry>>"],
+        ["labelCounts", "Readonly<Record<string, number>>"],
+        ["tokenCounts", "Readonly<Record<string, Readonly<Record<string, number>>>>"],
+        ["input", "string"],
+        ["minConfidence", "number"]
+      ],
+      "returns": "ShadowStudentPrediction",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "minConfPermille", [".call", ["global", "Math"], "round", ["number/multiply", "minConfidence", 1000]]],
+        ["define", "key", ["canonicalShadowKey", "input"]],
+        ["define", "exact", ["index", "exactRules", "key"]],
+        [
+          "if",
+          ["and", ["not", ["value/equals?", "exact", ["undefined"]]], ["number/greaterThan", [".", "exact", "total"], 0]],
+          [
+            "begin",
+            ["define", "conf", ["number/divide", [".", "exact", "agreements"], [".", "exact", "total"]]],
+            ["define", "abstained", ["shouldAbstainConfidence", [".call", ["global", "Math"], "round", ["number/multiply", "conf", 1000]], "minConfPermille"]],
+            [
+              "return",
+              {
+                "abstained": "abstained",
+                "confidence": "conf",
+                "label": ["cond", ["abstained", null], ["else", [".", "exact", "label"]]],
+                "source": ["cond", ["abstained", ["quote", "abstain"]], ["else", ["quote", "exact_rule"]]]
+              }
+            ]
+          ]
+        ],
+        ["define", "labels", [".call", ["global", "Object"], "keys", "labelCounts"]],
+        ["if", ["value/equals?", [".", "labels", "length"], 0], ["return", { "abstained": true, "confidence": 0, "label": null, "source": ["quote", "abstain"] }]],
+        ["define", "tokens", ["tokenizeShadowInput", "input"]],
+        ["if", ["value/equals?", [".", "tokens", "length"], 0], ["return", { "abstained": true, "confidence": 0, "label": null, "source": ["quote", "abstain"] }]],
+        ["let", "bestLabel", ["as", null, "string | null"]],
+        ["let", "bestScore", 0],
+        ["let", "totalScore", 0],
+        [
+          "for-of",
+          "lbl",
+          "labels",
+          [
+            "begin",
+            ["define", "tokMap", ["??", ["index", "tokenCounts", "lbl"], {}]],
+            ["let", "hits", 0],
+            [
+              "for-of",
+              "tok",
+              "tokens",
+              ["set!", "hits", ["number/add", "hits", ["??", ["index", "tokMap", "tok"], 0]]]
+            ],
+            ["define", "lblTotal", ["??", ["index", "labelCounts", "lbl"], 1]],
+            ["define", "score", ["number/divide", "hits", ["number/multiply", [".", "tokens", "length"], "lblTotal"]]],
+            ["set!", "totalScore", ["number/add", "totalScore", "score"]],
+            [
+              "if",
+              ["number/greaterThan", "score", "bestScore"],
+              [
+                "begin",
+                ["set!", "bestScore", "score"],
+                ["set!", "bestLabel", "lbl"]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["or", ["value/equals?", "bestLabel", null], ["number/lessThanOrEqualTo", "totalScore", 0]], ["return", { "abstained": true, "confidence": 0, "label": null, "source": ["quote", "abstain"] }]],
+        ["define", "conf", ["number/divide", "bestScore", "totalScore"]],
+        ["define", "abstained", ["shouldAbstainConfidence", [".call", ["global", "Math"], "round", ["number/multiply", "conf", 1000]], "minConfPermille"]],
+        [
+          "return",
+          {
+            "abstained": "abstained",
+            "confidence": "conf",
+            "label": ["cond", ["abstained", null], ["else", "bestLabel"]],
+            "source": ["cond", ["abstained", ["quote", "abstain"]], ["else", ["quote", "token_classifier"]]]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "exportGraduatedLionRules",
+      "export": true,
+      "doc": "Exports unanimously observed exact student rules as deterministic Lion Datalog fact/rule JSON forms.",
+      "params": [
+        ["exactRules", "Readonly<Record<string, ExactRuleEntry>>"],
+        ["relationName", "string", "graduated_system_one"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "forms", ["as", ["array/make", ["quote", "begin"], ["array/make", ["quote", "relation"], "relationName", ["array/make", ["quote", "input_key"], ["quote", "label"], ["quote", "support"]], { "key": ["array/make", ["quote", "input_key"]] }]], "unknown[]"]],
+        ["define", "keys", [".call", [".call", ["global", "Object"], "keys", "exactRules"], "sort"]],
+        [
+          "for-of",
+          "key",
+          "keys",
+          [
+            "begin",
+            ["define", "entry", ["index", "exactRules", "key"]],
+            [
+              "if",
+              [
+                "and",
+                ["not", ["value/equals?", "entry", ["undefined"]]],
+                ["value/equals?", [".", "entry", "agreements"], [".", "entry", "total"]],
+                ["number/greaterThan", [".", "entry", "total"], 0]
+              ],
+              [".call", "forms", "push", ["array/make", ["quote", "fact"], ["array/make", "relationName", ["array/make", ["quote", "quote"], "key"], ["array/make", ["quote", "quote"], [".", "entry", "label"]], [".", "entry", "total"]]]]
+            ]
+          ]
+        ],
+        ["return", "forms"]
+      ]
+    },
+    {
+      "name": "invokeTeacherEffect",
+      "export": false,
+      "params": [
+        ["teacher", "(input: string) => Effect.Effect<string, unknown> | Promise<string> | string"],
+        ["input", "string"]
+      ],
+      "returns": "Effect.Effect<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          "Effect",
+          "suspend",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "res", ["teacher", "input"]],
+              ["if", [".call", "Effect", "isEffect", "res"], ["return", "res"]],
+              [
+                "if",
+                [
+                  "and",
+                  ["not", ["value/equals?", "res", null]],
+                  ["value/equals?", ["typeof", "res"], ["quote", "object"]],
+                  ["value/equals?", ["typeof", [".", ["as", ["as", "res", "unknown"], "Record<string, unknown>"], "then"]], ["quote", "function"]]
+                ],
+                ["return", [".call", "Effect", "tryPromise", { "catch": ["lambda", ["err"], "err"], "try": ["lambda", [], ["as", "res", "Promise<string>"]] }]]
+              ],
+              ["return", [".call", "Effect", "succeed", ["as", "res", "string"]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "createShadowSystemOneProxy",
+      "export": true,
+      "doc": "Creates a drop-in Understudy-style System-One shadow distillation proxy with Wilson lower-bound graduation, calibrated abstention, continuous drift auditing, and crash-safe outage snapshot fallback.",
+      "params": [["options", "ShadowSystemOneOptions"]],
+      "returns": "ShadowSystemOneProxy",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "minSamples", ["??", [".", "options", "minSamples"], "DEFAULT_MIN_SAMPLES"]],
+        ["define", "wilsonFloor", ["??", [".", "options", "wilsonFloor"], "DEFAULT_WILSON_FLOOR"]],
+        ["define", "wilsonFloorPermille", [".call", ["global", "Math"], "round", ["number/multiply", "wilsonFloor", 1000]]],
+        ["define", "auditRatePermille", ["clampAuditRatePermille", [".call", ["global", "Math"], "round", ["number/multiply", ["??", [".", "options", "auditRate"], "DEFAULT_AUDIT_RATE"], 1000]], 100]],
+        ["define", "auditRate", ["number/divide", "auditRatePermille", 1000]],
+        ["define", "demotionWindow", ["??", [".", "options", "demotionWindow"], "DEFAULT_DEMOTION_WINDOW"]],
+        ["define", "maxAuditDisagreements", ["??", [".", "options", "maxAuditDisagreements"], "DEFAULT_MAX_DISAGREEMENTS"]],
+        ["define", "minConfidence", ["??", [".", "options", "minConfidence"], "DEFAULT_MIN_CONFIDENCE"]],
+        ["define", "allowOutageFallback", ["??", [".", "options", "snapshotFallback"], true]],
+        ["let", "mode", ["as", ["quote", "shadow"], "ShadowProxyMode"]],
+        ["let", "samples", 0],
+        ["let", "agreements", 0],
+        ["let", "auditCount", 0],
+        ["let", "auditDisagreements", 0],
+        ["let", "graduatedCount", 0],
+        ["let", "demotionCount", 0],
+        ["let", "abstentionCount", 0],
+        ["let", "outageFallbackCount", 0],
+        ["let", "callCounter", 0],
+        ["let", "exactRules", ["as", {}, "Record<string, ExactRuleEntry>"]],
+        ["let", "labelCounts", ["as", {}, "Record<string, number>"]],
+        ["let", "tokenCounts", ["as", {}, "Record<string, Record<string, number>>"]],
+        [
+          "define",
+          "recordObservation",
+          [
+            "lambda",
+            [["input", "string"], ["teacherLabel", "string"]],
+            [
+              "begin",
+              ["define", "key", ["canonicalShadowKey", "input"]],
+              ["define", "prev", ["index", "exactRules", "key"]],
+              [
+                "if",
+                ["value/equals?", "prev", ["undefined"]],
+                ["set-index!", "exactRules", "key", { "agreements": 1, "label": "teacherLabel", "total": 1 }],
+                [
+                  "set-index!",
+                  "exactRules",
+                  "key",
+                  {
+                    "agreements": ["cond", [["value/equals?", [".", "prev", "label"], "teacherLabel"], ["number/add", [".", "prev", "agreements"], 1]], ["else", 1]],
+                    "label": "teacherLabel",
+                    "total": ["number/add", [".", "prev", "total"], 1]
+                  }
+                ]
+              ],
+              ["set-index!", "labelCounts", "teacherLabel", ["number/add", ["??", ["index", "labelCounts", "teacherLabel"], 0], 1]],
+              ["define", "tokMap", ["??", ["index", "tokenCounts", "teacherLabel"], ["as", {}, "Record<string, number>"]]],
+              ["for-of", "tok", ["tokenizeShadowInput", "input"], ["set-index!", "tokMap", "tok", ["number/add", ["??", ["index", "tokMap", "tok"], 0], 1]]],
+              ["set-index!", "tokenCounts", "teacherLabel", "tokMap"]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "define",
+          "tryGraduate",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "w", ["wilsonLowerBound", "agreements", "samples"]],
+              ["define", "wPermille", [".call", ["global", "Math"], "round", ["number/multiply", "w", 1000]]],
+              ["define", "ok", ["meetsGraduationGate", "samples", "minSamples", "wPermille", "wilsonFloorPermille"]],
+              [
+                "if",
+                ["and", "ok", ["value/equals?", "mode", ["quote", "shadow"]]],
+                [
+                  "begin",
+                  ["set!", "mode", ["quote", "graduated"]],
+                  ["set!", "graduatedCount", ["number/add", "graduatedCount", 1]],
+                  ["set!", "auditCount", 0],
+                  ["set!", "auditDisagreements", 0]
+                ]
+              ],
+              ["return", { "graduated": ["value/equals?", "mode", ["quote", "graduated"]], "mode": "mode", "wilson": "w" }]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "runDriftAudit",
+          [
+            "lambda",
+            [["input", "string"], ["teacherLabel", "string"]],
+            [
+              "begin",
+              ["define", "pred", ["predictStudent", "exactRules", "labelCounts", "tokenCounts", "input", "minConfidence"]],
+              ["define", "agreed", ["value/equals?", [".", "pred", "label"], "teacherLabel"]],
+              ["set!", "auditCount", ["number/add", "auditCount", 1]],
+              ["if", ["not", "agreed"], ["set!", "auditDisagreements", ["number/add", "auditDisagreements", 1]]],
+              ["recordObservation", "input", "teacherLabel"],
+              ["define", "demoted", ["shouldDemoteOnDrift", "auditCount", "demotionWindow", "auditDisagreements", "maxAuditDisagreements"]],
+              [
+                "if",
+                "demoted",
+                [
+                  "begin",
+                  ["set!", "mode", ["quote", "shadow"]],
+                  ["set!", "demotionCount", ["number/add", "demotionCount", 1]],
+                  ["set!", "samples", 0],
+                  ["set!", "agreements", 0],
+                  ["set!", "auditCount", 0],
+                  ["set!", "auditDisagreements", 0]
+                ]
+              ],
+              ["return", { "agreed": "agreed", "demoted": "demoted" }]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "trySnapshotFallback",
+          [
+            "lambda",
+            [["input", "string"]],
+            [
+              "begin",
+              ["if", ["not", "allowOutageFallback"], ["return", null]],
+              ["define", "pred", ["predictStudent", "exactRules", "labelCounts", "tokenCounts", "input", "minConfidence"]],
+              ["if", ["or", [".", "pred", "abstained"], ["value/equals?", [".", "pred", "label"], null]], ["return", null]],
+              ["set!", "outageFallbackCount", ["number/add", "outageFallbackCount", 1]],
+              [
+                "return",
+                {
+                  "abstained": false,
+                  "audited": false,
+                  "confidence": [".", "pred", "confidence"],
+                  "demoted": false,
+                  "graduated": ["value/equals?", "mode", ["quote", "graduated"]],
+                  "label": [".", "pred", "label"],
+                  "outageFallback": true,
+                  "route": ["quote", "snapshot_fallback"]
+                }
+              ]
+            ],
+            "ShadowDecisionResult | null"
+          ]
+        ],
+        [
+          "define",
+          "loadSnapshot",
+          [
+            "lambda",
+            [["raw", "ShadowSnapshot | string"]],
+            [
+              "begin",
+              ["define", "snap", ["as", ["cond", [["value/string?", "raw"], [".call", ["global", "JSON"], "parse", "raw"]], ["else", "raw"]], "ShadowSnapshot"]],
+              ["set!", "mode", [".", "snap", "mode"]],
+              ["set!", "samples", [".", "snap", "samples"]],
+              ["set!", "agreements", [".", "snap", "agreements"]],
+              ["set!", "auditCount", [".", "snap", "auditCount"]],
+              ["set!", "auditDisagreements", [".", "snap", "auditDisagreements"]],
+              ["set!", "exactRules", ["object/spread", ["...", [".", "snap", "exactRules"]]]],
+              ["set!", "labelCounts", ["object/spread", ["...", [".", "snap", "labelCounts"]]]],
+              ["define", "clonedTokens", ["as", {}, "Record<string, Record<string, number>>"]],
+              [
+                "for-of",
+                ["lbl", "tokMap"],
+                [".call", ["global", "Object"], "entries", [".", "snap", "tokenCounts"]],
+                ["set-index!", "clonedTokens", "lbl", ["object/spread", ["...", "tokMap"]]]
+              ],
+              ["set!", "tokenCounts", "clonedTokens"]
+            ],
+            "void"
+          ]
+        ],
+        ["if", ["not", ["value/equals?", [".", "options", "initialSnapshot"], ["undefined"]]], ["loadSnapshot", [".", "options", "initialSnapshot"]]],
+        [
+          "define",
+          "decide",
+          [
+            "lambda",
+            [["input", "string"]],
+            [
+              "effect/gen",
+              ["set!", "callCounter", ["number/add", "callCounter", 1]],
+              [
+                "if",
+                ["value/equals?", "mode", ["quote", "graduated"]],
+                [
+                  "begin",
+                  ["define", "pred", ["predictStudent", "exactRules", "labelCounts", "tokenCounts", "input", "minConfidence"]],
+                  [
+                    "if",
+                    ["or", [".", "pred", "abstained"], ["value/equals?", [".", "pred", "label"], null]],
+                    [
+                      "begin",
+                      ["set!", "abstentionCount", ["number/add", "abstentionCount", 1]],
+                      ["define", "teacherLabel", ["yield*", ["invokeTeacherEffect", [".", "options", "teacher"], "input"]]],
+                      ["recordObservation", "input", "teacherLabel"],
+                      ["return", { "abstained": true, "audited": false, "confidence": [".", "pred", "confidence"], "demoted": false, "graduated": true, "label": "teacherLabel", "outageFallback": false, "route": ["as", ["quote", "abstain_teacher"], "ShadowRouteKind"] }]
+                    ]
+                  ],
+                  ["define", "shouldAudit", ["number/lessThan", ["number/remainder", ["number/multiply", "callCounter", "auditRatePermille"], 1000], "auditRatePermille"]],
+                  [
+                    "if",
+                    "shouldAudit",
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          ["invokeTeacherEffect", [".", "options", "teacher"], "input"],
+                          "pipe",
+                          [
+                            ".call",
+                            "Effect",
+                            "map",
+                            [
+                              "lambda",
+                              [["teacherLabel", "string"]],
+                              [
+                                "begin",
+                                ["define", "auditRes", ["runDriftAudit", "input", "teacherLabel"]],
+                                ["return", { "abstained": false, "audited": true, "confidence": [".", "pred", "confidence"], "demoted": [".", "auditRes", "demoted"], "graduated": ["value/equals?", "mode", ["quote", "graduated"]], "label": "teacherLabel", "outageFallback": false, "route": ["as", ["quote", "graduated_audit"], "ShadowRouteKind"] }]
+                              ]
+                            ]
+                          ],
+                          [
+                            ".call",
+                            "Effect",
+                            "catch",
+                            [
+                              "lambda",
+                              ["err"],
+                              [
+                                "begin",
+                                ["define", "fb", ["trySnapshotFallback", "input"]],
+                                ["if", ["not", ["value/equals?", "fb", null]], ["return", [".call", "Effect", "succeed", "fb"]]],
+                                ["return", [".call", "Effect", "fail", "err"]]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["return", { "abstained": false, "audited": false, "confidence": [".", "pred", "confidence"], "demoted": false, "graduated": true, "label": [".", "pred", "label"], "outageFallback": false, "route": ["as", ["quote", "graduated_local"], "ShadowRouteKind"] }]
+                ]
+              ],
+              ["define", "shadowPred", ["predictStudent", "exactRules", "labelCounts", "tokenCounts", "input", "minConfidence"]],
+              [
+                "return",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    ["invokeTeacherEffect", [".", "options", "teacher"], "input"],
+                    "pipe",
+                    [
+                      ".call",
+                      "Effect",
+                      "map",
+                      [
+                        "lambda",
+                        [["teacherLabel", "string"]],
+                        [
+                          "begin",
+                          ["set!", "samples", ["number/add", "samples", 1]],
+                          ["if", ["and", ["not", [".", "shadowPred", "abstained"]], ["value/equals?", [".", "shadowPred", "label"], "teacherLabel"]], ["set!", "agreements", ["number/add", "agreements", 1]]],
+                          ["recordObservation", "input", "teacherLabel"],
+                          ["define", "grad", ["tryGraduate"]],
+                          ["return", { "abstained": false, "audited": false, "confidence": [".", "shadowPred", "confidence"], "demoted": false, "graduated": [".", "grad", "graduated"], "label": "teacherLabel", "outageFallback": false, "route": ["as", ["quote", "shadow_teacher"], "ShadowRouteKind"] }]
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "Effect",
+                      "catch",
+                      [
+                        "lambda",
+                        ["err"],
+                        [
+                          "begin",
+                          ["define", "fb", ["trySnapshotFallback", "input"]],
+                          ["if", ["not", ["value/equals?", "fb", null]], ["return", [".call", "Effect", "succeed", "fb"]]],
+                          ["return", [".call", "Effect", "fail", "err"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "Effect.Effect<ShadowDecisionResult, unknown>"
+          ]
+        ],
+        [
+          "return",
+          {
+            "abstain": ["lambda", [["input", "string"]], ["predictStudent", "exactRules", "labelCounts", "tokenCounts", "input", "minConfidence"]],
+            "decide": "decide",
+            "driftAudit": "runDriftAudit",
+            "exportLionRules": ["lambda", [["relationName", "string", "graduated_system_one"]], ["exportGraduatedLionRules", "exactRules", "relationName"]],
+            "exportSnapshot": [
+              "lambda",
+              [],
+              {
+                "agreements": "agreements",
+                "auditCount": "auditCount",
+                "auditDisagreements": "auditDisagreements",
+                "exactRules": ["object/spread", ["...", "exactRules"]],
+                "labelCounts": ["object/spread", ["...", "labelCounts"]],
+                "mode": "mode",
+                "samples": "samples",
+                "tokenCounts": ["object/spread", ["...", "tokenCounts"]],
+                "version": 1
+              }
+            ],
+            "getStatus": [
+              "lambda",
+              [],
+              {
+                "abstentionCount": "abstentionCount",
+                "agreements": "agreements",
+                "auditCount": "auditCount",
+                "auditDisagreements": "auditDisagreements",
+                "auditRate": "auditRate",
+                "demotionCount": "demotionCount",
+                "graduatedCount": "graduatedCount",
+                "mode": "mode",
+                "outageFallbackCount": "outageFallbackCount",
+                "samples": "samples",
+                "wilson": ["wilsonLowerBound", "agreements", "samples"]
+              }
+            ],
+            "graduate": "tryGraduate",
+            "loadSnapshot": "loadSnapshot",
+            "snapshotFallback": "trySnapshotFallback",
+            "wilson": ["lambda", [["s", "number", "agreements"], ["t", "number", "samples"]], ["wilsonLowerBound", "s", "t"]]
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

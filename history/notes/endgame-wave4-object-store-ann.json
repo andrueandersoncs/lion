@@ -1,0 +1,80 @@
+{
+  "title": "Wave 4 Endgame adoption: Object-store-native SPANN/IVF+RaBitQ ANN vector cluster directory, paged slab directory, and persistent hybrid BM25 RRF search adapter in @lionlang/cli",
+  "context": "From the endgame-knowledge-stack research run, one final Stage-1 gated adoption remains after Waves 1-3: object-store-ann-vector-index (global_rank 5). Lion's SearchIndex in @lionlang/core already ships BM25 + block-max WAND + fuzzy + fuseRrfLists, but reconstructs in memory on every searchRelation call and has zero vector embeddings or ANN search. Our research mitigation (eg-ann-approximate-non-exact-and-core-bloat) requires keeping approximate floating-point ANN vector indexing and RaBitQ clustering strictly outside @lionlang/core, fusing candidates only via opt-in RRF outside proof/prove and proof/valid?, and honoring db/filter and excise() tombstones on every read.",
+  "decision": "Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs: (1) specs/cli/vector-ann-kernel.lion.json (verified-kernel with 6 universal proof/valid? theorems governing nprobe clamping, top-k clamping, rerank budget bounds, error-bounded pruning, paged slab directory gating, and the <= 4 cold-wave budget); (2) specs/cli/vector-ann-codec.lion.json and specs/cli/vector-ann.lion.json (compiled-modules implementing deterministic FWHT orthogonal rotation + RaBitQ 1-bit binary quantization with error-bounded reranking, IVF/SPANN spatial clustering into contiguous binary slabs read via ObjectStore.getRange, two-level paged slab directory guaranteeing <= 4 cold object-store waves, persistent BM25 lexical segments fused via opt-in fuseRrfLists, and strict db/filter + excise() tombstone enforcement on every read and recluster compaction); (3) export ./vector-ann and ./vector-ann-kernel from @lionlang/cli and update the two endgame-knowledge-stack live capability probes to reflect the outside-core placement gate.",
+  "consequences": "The final Stage-1 candidate (object-store-ann-vector-index) flips to \"Lion does this already\" in the live endgame-knowledge-stack research model (reducing Stage-1 gated adoptions to 0 / 0), @lionlang/core remains untouched with zero complexity or proof-kernel impact, cold ANN queries execute within the proved <= 4 object-store wave budget via byte-range reads, persistent BM25+vector hybrid RRF avoids per-query SearchIndex rebuilds, and excised/tombstoned documents are never surfaced.",
+  "claims": [
+    {
+      "quote": "Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs",
+      "says": {
+        "decision": "wave4-object-store-ann-vector-adapter",
+        "chose": "outer-cli-verified-spec-spann-rabitq-and-persistent-bm25",
+        "over": [
+          "embedding-approximate-ann-inside-lionlang-core"
+        ],
+        "because": "Keeping approximate floating-point RaBitQ/IVF clustering and persistent object-store search segments inside @lionlang/cli preserves @lionlang/core's exact-rational proof kernel and complexity ceiling while composing cleanly with ObjectStore.getRange, fuseRrfLists, db/filter, and excise() tombstones.",
+        "area": "cli"
+      }
+    },
+    {
+      "quote": "specs/cli/vector-ann-kernel.lion.json (verified-kernel with 6 universal proof/valid? theorems governing nprobe clamping, top-k clamping, rerank budget bounds, error-bounded pruning, paged slab directory gating, and the <= 4 cold-wave budget)",
+      "says": {
+        "rule": "cli-vector-ann-verified-kernel",
+        "holds": true,
+        "statement": "@lionlang/cli provides a verified-kernel for object-store ANN parameter clamping, rerank candidate budgeting, paged slab coverage, and <= 4 cold-wave verification",
+        "area": "cli",
+        "predicts": [
+          {
+            "behavior": "cli-vector-ann-kernel-proved",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "deterministic FWHT orthogonal rotation + RaBitQ 1-bit binary quantization with error-bounded reranking, IVF/SPANN spatial clustering into contiguous binary slabs read via ObjectStore.getRange, two-level paged slab directory guaranteeing <= 4 cold object-store waves",
+      "says": {
+        "rule": "cli-object-store-spann-rabitq-paged-slabs",
+        "holds": true,
+        "statement": "@lionlang/cli provides an object-store-native SPANN/IVF+RaBitQ ANN vector cluster directory with paged slab directory supporting <= 4-wave byte-range cold reads",
+        "area": "cli",
+        "predicts": [
+          {
+            "behavior": "cli-vector-ann-spann-rabitq",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "persistent BM25 lexical segments fused via opt-in fuseRrfLists, and strict db/filter + excise() tombstone enforcement on every read and recluster compaction",
+      "says": {
+        "rule": "cli-persistent-hybrid-rrf-and-tombstones",
+        "holds": true,
+        "statement": "@lionlang/cli persists object-store BM25 lexical segments, supports opt-in hybrid vector+BM25 RRF fusion outside proof/prove, and enforces db/filter and excise() tombstones on every read",
+        "area": "cli",
+        "predicts": [
+          {
+            "behavior": "cli-vector-ann-hybrid-tombstones",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "export ./vector-ann and ./vector-ann-kernel from @lionlang/cli and update the two endgame-knowledge-stack live capability probes to reflect the outside-core placement gate",
+      "says": {
+        "rule": "cli-vector-ann-public-exports",
+        "holds": true,
+        "statement": "@lionlang/cli exports ./vector-ann and ./vector-ann-kernel subpaths cleanly with tsdown and keeps @lionlang/core free of approximate ANN code",
+        "area": "cli",
+        "predicts": [
+          {
+            "behavior": "cli-vector-ann-exports",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}

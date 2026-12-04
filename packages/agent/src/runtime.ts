@@ -59,13 +59,6 @@ import {
 } from "@lionlang/rex/shell-adapter";
 import { Effect, Semaphore } from "effect";
 import {
-  type AgentContextMessage,
-  type AgentL0Entry,
-  type AgentMemoryDecision,
-  type AgentMemoryNote,
-  type AgentMemorySnapshot,
-  type AgentToolCall,
-  type ConsolidationCheckpoint,
   computeEpochMemory,
   enrichContextMessages,
   type FrozenMemoryEpoch,
@@ -88,16 +81,29 @@ import {
   type AtifTrajectoryExport,
   type BudgetPool,
   type BudgetPoolSnapshot,
+  type CurationProposal,
   computeUsageCostUsd,
+  createWorkloadGovernanceFacade,
   exportAtifTrajectory,
   type HookContext,
   type HookEffect,
   isFatalHarnessError,
+  type ProposalEnqueueDecision,
+  type ProposalStatus,
   RecursionLimitError,
   ReturnValidationError,
   renderStructuredInput,
   runHooksForStage,
+  type WorkloadBudgetStatus,
+  type WorkloadDailyCapsUsd,
+  type WorkloadKind,
 } from "./governance.ts";
+import {
+  auditSentenceGrounding as auditSentenceGroundingImpl,
+  DEFAULT_MIN_GROUNDING as DEFAULT_MIN_GROUNDING_IMPL,
+  type GroundingAuditOptions,
+  type GroundingAuditResult,
+} from "./grounding.ts";
 import harnessProgram from "./harness.json" with { type: "json" };
 import {
   captureChildTrajectory,
@@ -122,9 +128,30 @@ import {
   type RecordedModelTurn,
 } from "./replay.ts";
 import {
-  filterShellEnv,
+  type AgentAutoCompactMode,
+  type AgentCodeletFact,
+  type AgentContextMessage,
+  type AgentL0Entry,
+  type AgentMemoryDecision,
+  type AgentMemoryNote,
+  type AgentModelPricing,
+  type AgentModelRequest,
+  type AgentModelResponse,
+  type AgentResourceMeter,
+  type AgentUsageSummary,
+  type CodeletReflexRequest,
+  type CodeletReflexResponse,
+  type ConsolidationCheckpoint,
+  type ConsolidationResult,
+  type ConsolidationVariant,
+  type ContextCurationRequest,
+  type ContextCurationResult,
+  DEFAULT_QUERY_LIMITS,
+  filterShellEnv as filterShellEnvImpl,
+  isJournalStore,
   type ShellEnvironmentPolicy,
-  truncateMiddleWithSpill,
+  type ShellExecResult,
+  truncateMiddleWithSpill as truncateMiddleWithSpillImpl,
 } from "./runtime-helpers.ts";
 import {
   canSpawnSubagentDepth,
@@ -175,12 +202,63 @@ export {
   type DiagnosticBundleInput,
   redactDiagnosticText,
 } from "./diagnostics.ts";
-export {
-  filterShellEnv,
-  type MiddleTruncateOptions,
-  type ShellEnvironmentPolicy,
-  truncateMiddleWithSpill,
+export type {
+  CurationProposal,
+  ProposalEnqueueDecision,
+  ProposalStatus,
+  WorkloadBudgetStatus,
+  WorkloadDailyCapsUsd,
+  WorkloadKind,
+} from "./governance.ts";
+export type {
+  GroundingAuditOptions,
+  GroundingAuditResult,
+  GroundingTag,
+  SentenceGroundingRecord,
+} from "./grounding.ts";
+export type {
+  AgentAutoCompactMode,
+  AgentCodeletFact,
+  AgentContextMessage,
+  AgentL0Entry,
+  AgentMemoryDecision,
+  AgentMemoryNote,
+  AgentMemorySnapshot,
+  AgentModelPricing,
+  AgentModelRequest,
+  AgentModelResponse,
+  AgentModelUsage,
+  AgentResourceMeter,
+  AgentToolCall,
+  AgentUsageSummary,
+  CodeletReflexRequest,
+  CodeletReflexResponse,
+  ConsolidationCheckpoint,
+  ConsolidationResult,
+  ConsolidationVariant,
+  ConsolidationVariantScore,
+  ContextCurationRequest,
+  ContextCurationResult,
+  MiddleTruncateOptions,
+  ShellEnvironmentPolicy,
+  ShellExecResult,
 } from "./runtime-helpers.ts";
+
+export const filterShellEnv = filterShellEnvImpl;
+export const truncateMiddleWithSpill = truncateMiddleWithSpillImpl;
+
+export const DEFAULT_MIN_GROUNDING: number = DEFAULT_MIN_GROUNDING_IMPL;
+
+/**
+ * Post-write sentence-level entailment grounding audit against `minGrounding`,
+ * tagging ungrounded sentences explicitly with `[^unsupported]` or `[^unscored-*]`.
+ */
+export const auditSentenceGrounding = (
+  journal: JournaledDatabase,
+  markdown: string,
+  options?: GroundingAuditOptions
+): Effect.Effect<GroundingAuditResult, Error> =>
+  auditSentenceGroundingImpl(journal, markdown, options);
 
 const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
 
@@ -209,95 +287,10 @@ export interface WorkspaceAdapter {
   readonly readFile: (path: string) => Effect.Effect<string, Error>;
 }
 
-export type {
-  AgentContextMessage,
-  AgentL0Entry,
-  AgentMemoryDecision,
-  AgentMemoryNote,
-  AgentMemorySnapshot,
-  AgentToolCall,
-  ConsolidationCheckpoint,
-} from "./context-helpers.ts";
-
-export interface ConsolidationVariant {
-  readonly id: string;
-  readonly program: unknown;
-}
-
-export interface ConsolidationVariantScore {
-  readonly applied: boolean;
-  readonly error?: string;
-  readonly heldOutErrors: number;
-  readonly heldOutPassed: number;
-  readonly id: string;
-  readonly rejectedRegression: boolean;
-  readonly trainErrors: number;
-  readonly trainPassed: number;
-}
-
-export interface ConsolidationResult {
-  readonly baselineHeldOutErrors: number;
-  readonly baselineTrainErrors: number;
-  readonly promoted: boolean;
-  readonly promotionError?: string;
-  readonly revision: number;
-  readonly scores: readonly ConsolidationVariantScore[];
-  readonly winnerId: string | null;
-}
-
-export interface AgentCodeletFact {
-  readonly codelet: string;
-  readonly content: string;
-  readonly priority: number;
-  readonly topic: string;
-  readonly turnSeq: number;
-}
-
-export interface CodeletReflexRequest {
-  readonly kind: string;
-  readonly priority: number;
-  readonly prompt: string;
-  readonly reflex: string;
-  readonly turnSeq: number;
-}
-
-export interface CodeletReflexResponse {
-  readonly content: string;
-  readonly topic?: string;
-}
-
 export interface CodeletAdapter {
   readonly runReflex: (
     request: CodeletReflexRequest
   ) => Effect.Effect<CodeletReflexResponse, Error>;
-}
-
-export type AgentAutoCompactMode = "overflow_only" | "threshold";
-
-export interface AgentModelPricing {
-  readonly cachedInput: number;
-  readonly input: number;
-  readonly output: number;
-}
-
-export interface AgentResourceMeter {
-  readonly activeTokens: number;
-  readonly cacheHitPercent: number;
-  readonly contextWindow?: number;
-  readonly costUsd?: number;
-  readonly elapsedSeconds: number;
-  readonly totalCachedTokens: number;
-  readonly totalCompletionTokens: number;
-  readonly totalPromptTokens: number;
-  readonly totalReasoningTokens: number;
-  readonly turn: number;
-}
-
-export interface ShellExecResult {
-  readonly durationMs: number;
-  readonly exitCode: number;
-  readonly killed: boolean;
-  readonly output: string;
 }
 
 export interface ShellAdapter {
@@ -308,63 +301,6 @@ export interface ShellAdapter {
   ) => Effect.Effect<ShellExecResult, Error>;
   readonly maxTimeoutS: number;
   readonly preExec?: (command: string) => string | undefined;
-}
-
-export interface ContextCurationRequest {
-  readonly action: "omit" | "replace" | "restore";
-  readonly reason?: string;
-  readonly seqs: readonly number[];
-  readonly summary?: string;
-}
-
-export interface ContextCurationResult {
-  readonly action: "omit" | "replace" | "restore";
-  readonly activeTokens: number;
-  readonly error?: string;
-  readonly ok: boolean;
-  readonly revision: number;
-  readonly seqs: readonly number[];
-}
-
-export interface AgentModelRequest {
-  readonly codelets?: readonly AgentCodeletFact[];
-  readonly compactionSummary?: string;
-  readonly decisions: readonly AgentMemoryDecision[];
-  readonly evictedL0Count?: number;
-  readonly frozenMemory?: AgentMemorySnapshot;
-  readonly l0Entries?: readonly AgentL0Entry[];
-  readonly memoryDelta?: AgentMemorySnapshot;
-  readonly messages: readonly AgentContextMessage[];
-  readonly notes: readonly AgentMemoryNote[];
-  readonly resourceMeter?: AgentResourceMeter;
-  readonly systemPrompt?: string;
-  readonly tailWarnings?: readonly string[];
-  readonly turnSeq: number;
-}
-
-export interface AgentModelUsage {
-  readonly cachedTokens?: number;
-  readonly completionTokens?: number;
-  readonly promptTokens?: number;
-  readonly reasoningTokens?: number;
-}
-
-export interface AgentModelResponse {
-  readonly encryptedReasoning?: string;
-  readonly finishReason?: string;
-  readonly model?: string;
-  readonly reasoning?: string;
-  readonly text?: string;
-  readonly toolCalls?: readonly AgentToolCall[];
-  readonly usage?: AgentModelUsage;
-}
-
-export interface AgentUsageSummary {
-  readonly cachedTokens: number;
-  readonly calls: number;
-  readonly completionTokens: number;
-  readonly promptTokens: number;
-  readonly reasoningTokens: number;
 }
 
 export interface ModelAdapter {
@@ -801,6 +737,7 @@ export interface AgentHostOptions {
   readonly contextWindow?: number;
   readonly contextWindowWarnFraction?: number;
   readonly contextWindowWarningText?: string;
+  readonly dailyUsdCap?: WorkloadDailyCapsUsd;
   readonly depth?: number;
   readonly hooks?: readonly AgentHook[];
   readonly l0MaxChars?: number;
@@ -842,6 +779,10 @@ export interface ForkSubagentOptions {
 }
 
 export interface AgentHost {
+  readonly auditSentenceGrounding: (
+    markdown: string,
+    options?: GroundingAuditOptions
+  ) => Promise<GroundingAuditResult>;
   readonly checkLion: (
     programOrJson: unknown,
     applyFixes?: boolean
@@ -942,6 +883,37 @@ export interface AgentHost {
     readonly value?: unknown;
   };
   readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;
+  readonly proposalQueue: {
+    readonly approve: (
+      id: string,
+      reason?: string
+    ) => Promise<{
+      readonly ok: boolean;
+      readonly proposal?: CurationProposal;
+      readonly revision: number;
+    }>;
+    readonly enqueue: (request: {
+      readonly allowAutoApply?: boolean;
+      readonly evidenceTx?: number;
+      readonly id: string;
+      readonly kind: string;
+      readonly payload: Readonly<Record<string, unknown>>;
+      readonly proposalKey: string;
+    }) => Promise<{
+      readonly decision: ProposalEnqueueDecision;
+      readonly proposal?: CurationProposal;
+      readonly revision: number;
+    }>;
+    readonly list: (status?: ProposalStatus) => readonly CurationProposal[];
+    readonly reject: (
+      id: string,
+      reason?: string
+    ) => Promise<{
+      readonly ok: boolean;
+      readonly proposal?: CurationProposal;
+      readonly revision: number;
+    }>;
+  };
   readonly queryMemory: (programOrJson: unknown) => {
     readonly error?: string;
     readonly ok: boolean;
@@ -989,20 +961,24 @@ export interface AgentHost {
     readonly status: AgentStatus;
     readonly stop: () => void;
   };
+  readonly workloadBudget: {
+    readonly check: (
+      workload: WorkloadKind,
+      requestedUsd: number,
+      dayKey?: string
+    ) => WorkloadBudgetStatus;
+    readonly recordSpend: (
+      workload: WorkloadKind,
+      costUsd: number,
+      note?: string,
+      dayKey?: string
+    ) => Promise<WorkloadBudgetStatus>;
+    readonly status: (
+      workload: WorkloadKind,
+      dayKey?: string
+    ) => WorkloadBudgetStatus;
+  };
 }
-
-const isJournalStore = (
-  value: JournalStore | AgentHostOptions | undefined
-): value is JournalStore =>
-  typeof value === "object" &&
-  value !== null &&
-  "append" in value &&
-  "readRange" in value;
-
-const DEFAULT_QUERY_LIMITS: ExecutionLimits = {
-  maxDurationMs: 2000,
-  maxSteps: 50_000,
-};
 
 interface ResolvedHostBuildOptions {
   readonly budgetPool?: BudgetPool;
@@ -1012,6 +988,7 @@ interface ResolvedHostBuildOptions {
   readonly contextWindow?: number;
   readonly contextWindowWarnFraction?: number;
   readonly contextWindowWarningText?: string;
+  readonly dailyUsdCap?: WorkloadDailyCapsUsd;
   readonly depth: number;
   readonly hooks: readonly AgentHook[];
   readonly l0MaxChars: number;
@@ -2448,6 +2425,18 @@ const buildAgentHost = (
     };
   };
 
+  const auditSentenceGroundingMethod = (
+    markdown: string,
+    auditOptions?: GroundingAuditOptions
+  ): Promise<GroundingAuditResult> =>
+    Effect.runPromise(auditSentenceGrounding(journal, markdown, auditOptions));
+
+  const { proposalQueue, workloadBudget } = createWorkloadGovernanceFacade(
+    journal,
+    options.nowMs,
+    options.dailyUsdCap
+  );
+
   const resume = async (
     resumeOptions: {
       readonly maxSteps?: number;
@@ -2614,6 +2603,7 @@ const buildAgentHost = (
     });
 
   return {
+    auditSentenceGrounding: auditSentenceGroundingMethod,
     checkLion,
     commitMemory,
     consolidateMemory,
@@ -2637,6 +2627,7 @@ const buildAgentHost = (
     pause,
     previewAssuming,
     previewNextActs,
+    proposalQueue,
     queryMemory,
     requestOverflowCompaction,
     resume,
@@ -2648,6 +2639,7 @@ const buildAgentHost = (
     verifySignedSteer,
     waitForAgentEvent,
     watchStatus,
+    workloadBudget,
   };
 };
 
@@ -2676,6 +2668,7 @@ const resolveHostBuildOptions = (
     contextWindow: opts.contextWindow,
     contextWindowWarnFraction: opts.contextWindowWarnFraction,
     contextWindowWarningText: opts.contextWindowWarningText,
+    dailyUsdCap: opts.dailyUsdCap,
     maxToolSteps:
       opts.maxToolSteps === undefined
         ? undefined

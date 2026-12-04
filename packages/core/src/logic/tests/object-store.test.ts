@@ -5,8 +5,12 @@ import {
   DurableObjectObjectStore,
   type DurableObjectStorageLike,
   MemoryObjectStore,
+  type ObjectStore,
   ObjectStoreBlockStore,
   openObjectStoreJournal,
+  probeObjectStoreConditionalWrites,
+  readObjectRange,
+  sliceByteRange,
 } from "@/logic/object-store";
 import { buildProllyTree, readProllyEntries } from "@/logic/prolly";
 import { sameValue } from "@/logic/terms";
@@ -319,5 +323,148 @@ describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SW
           true
         );
       })
+  );
+
+  it.effect.prop(
+    "sliceByteRange, MemoryObjectStore.getRange, and readObjectRange (native + fallback) agree on all valid ranges and reject invalid ranges",
+    {
+      bytes: Arbitrary.array(
+        Arbitrary.schema(
+          Schema.Int.check(Schema.isBetween({ maximum: 255, minimum: 0 }))
+        ),
+        { maxLength: 256, minLength: 0 }
+      ),
+      endRaw: Arbitrary.schema(
+        Schema.Union([
+          Schema.Undefined,
+          Schema.Int.check(Schema.isBetween({ maximum: 300, minimum: 0 })),
+        ])
+      ),
+      start: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 300, minimum: -64 }))
+      ),
+    },
+    ({ bytes, endRaw, start }) =>
+      Effect.gen(function* () {
+        const data = new Uint8Array(bytes);
+        const store = new MemoryObjectStore();
+        yield* store.put("blob/data", data);
+
+        // Fallback wrapper intentionally omits `getRange` to test `readObjectRange` fallback.
+        const fallbackStore: ObjectStore = {
+          delete: (p) => store.delete(p),
+          get: (p) => store.get(p),
+          list: (p) => store.list(p),
+          put: (p, d) => store.put(p, d),
+          putIfNotExists: (p, d) => store.putIfNotExists(p, d),
+        };
+
+        const invalid =
+          (start < 0 && endRaw !== undefined) ||
+          (start >= 0 && endRaw !== undefined && endRaw < start);
+
+        if (invalid) {
+          expect(
+            Exit.isFailure(
+              yield* Effect.exit(sliceByteRange(data, start, endRaw))
+            )
+          ).toBe(true);
+          expect(
+            Exit.isFailure(
+              yield* Effect.exit(store.getRange("blob/data", start, endRaw))
+            )
+          ).toBe(true);
+          expect(
+            Exit.isFailure(
+              yield* Effect.exit(
+                readObjectRange(fallbackStore, "blob/data", start, endRaw)
+              )
+            )
+          ).toBe(true);
+          return;
+        }
+
+        // Reference slice model.
+        const expected =
+          start < 0
+            ? data.slice(Math.max(0, data.byteLength + start))
+            : data.slice(
+                Math.min(start, data.byteLength),
+                endRaw === undefined
+                  ? data.byteLength
+                  : Math.min(endRaw, data.byteLength)
+              );
+
+        const direct = yield* sliceByteRange(data, start, endRaw);
+        const nativeRange = yield* store.getRange("blob/data", start, endRaw);
+        const viaNative = yield* readObjectRange(
+          store,
+          "blob/data",
+          start,
+          endRaw
+        );
+        const viaFallback = yield* readObjectRange(
+          fallbackStore,
+          "blob/data",
+          start,
+          endRaw
+        );
+
+        expect(direct).toEqual(expected);
+        expect(nativeRange).toEqual(expected);
+        expect(viaNative).toEqual(expected);
+        expect(viaFallback).toEqual(expected);
+
+        // Returned buffers are unaliased copies.
+        if (nativeRange !== undefined && nativeRange.byteLength > 0) {
+          nativeRange[0] = ((nativeRange[0] ?? 0) + 1) % 256;
+          expect(yield* store.get("blob/data")).toEqual(data);
+        }
+
+        // Missing keys return undefined on both paths.
+        expect(yield* store.getRange("blob/missing", start, endRaw)).toBe(
+          undefined
+        );
+        expect(
+          yield* readObjectRange(fallbackStore, "blob/missing", start, endRaw)
+        ).toBe(undefined);
+      }),
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.effect.prop(
+    "probeObjectStoreConditionalWrites distinguishes CAS-enforcing stores from silent-overwrite stores and cleans up its probe key",
+    {
+      prefixId: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 1000, minimum: 0 }))
+      ),
+    },
+    ({ prefixId }) =>
+      Effect.gen(function* () {
+        const prefix = `tenant-${prefixId}`;
+        const conforming = new MemoryObjectStore();
+        const okRes = yield* probeObjectStoreConditionalWrites(
+          conforming,
+          prefix
+        );
+        expect(okRes.supported).toBe(true);
+        expect(okRes.mode).toBe("multi_writer");
+        expect(yield* conforming.list(`${prefix}/`)).toEqual([]);
+
+        // Non-conforming store whose putIfNotExists silently overwrites.
+        const brokenBacking = new MemoryObjectStore();
+        const broken: ObjectStore = {
+          delete: (p) => brokenBacking.delete(p),
+          get: (p) => brokenBacking.get(p),
+          list: (p) => brokenBacking.list(p),
+          put: (p, d) => brokenBacking.put(p, d),
+          putIfNotExists: (p, d) => brokenBacking.put(p, d),
+        };
+        const badRes = yield* probeObjectStoreConditionalWrites(broken, prefix);
+        expect(badRes.supported).toBe(false);
+        expect(badRes.mode).toBe("single_writer");
+        expect(yield* brokenBacking.list(`${prefix}/`)).toEqual([]);
+      }),
+    { arbitrary: { runs: 20 } }
   );
 });

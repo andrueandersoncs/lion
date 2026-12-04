@@ -430,6 +430,8 @@ export class JournaledDatabase extends JournalView {
 
   private readonly _listeners = new Set<(report: TxReport) => void>();
 
+  private _dirty = false;
+
   private runSerializedTx(runBody: (reports: TxReport[]) => Effect.Effect<{ readonly committed: boolean; readonly value: unknown }, EvaluationError>): Effect.Effect<unknown, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
   const reports: TxReport[] = [];
@@ -473,21 +475,47 @@ export class JournaledDatabase extends JournalView {
 }));
   }
 
+  private ensureClean(): Effect.Effect<void, EvaluationError> {
+    if (!(this._dirty)) {
+      return Effect.void;
+    }
+    return Effect.gen({ self: this }, function* () {
+  yield* this.replayWithPending([]);
+  this._dirty = false;
+});
+  }
+
+  private persistEntries(entries: readonly JournalEntry[], nextRev: number, useBatch = false): Effect.Effect<void, EvaluationError> {
+    return Effect.gen({ self: this }, function* () {
+  const flush = useBatch && (this.store.appendBatch !== undefined) ? this.store.appendBatch(entries) : (entries.length === 1 ? this.store.append((entries[0] as JournalEntry)) : Effect.gen({ self: this }, function* () {
+  for (const entry of entries) {
+    yield* this.store.append(entry);
+  }
+}));
+  const flushExit = yield* Effect.exit(flush);
+  if (Exit.isFailure(flushExit)) {
+    this._dirty = true;
+    const rb = yield* Effect.exit(this.replayWithPending([]));
+    if (Exit.isSuccess(rb)) {
+      this._dirty = false;
+    }
+    return yield* Effect.failCause(flushExit.cause);
+  }
+  this._revision = nextRev;
+});
+  }
+
   /** Evaluates `program` as an atomic transaction. - Serializes concurrent commits per journal instance. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` or `store.append` fails, rolls back to the pre-commit state and suppresses uncommitted watcher notifications. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`. */
   commit(program: unknown, options: CommitOptions = {  }): Effect.Effect<CommitResult, EvaluationError> {
     return Effect.map(this.runSerializedTx(((reports) => Effect.gen({ self: this }, function* () {
+  yield* this.ensureClean();
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
   const { entry, exit, txReports } = yield* this.executeTx(program, options, this._revision, [], pendingIdempotency);
   if (Exit.isFailure(exit)) {
     return yield* Effect.failCause(exit.cause);
   }
   if (entry !== undefined) {
-    const appendExit = yield* Effect.exit(this.store.append(entry));
-    if (Exit.isFailure(appendExit)) {
-      yield* Effect.ignore(this.replayWithPending([]));
-      return yield* Effect.failCause(appendExit.cause);
-    }
-    this._revision = entry.revision;
+    yield* this.persistEntries([entry], entry.revision);
   }
   for (const [key, rec] of pendingIdempotency) {
     (this._idempotency).set(key, rec);
@@ -598,6 +626,7 @@ export class JournaledDatabase extends JournalView {
     EvaluationError
   > {
     return Effect.map(this.runSerializedTx(((reports) => Effect.gen({ self: this }, function* () {
+  yield* this.ensureClean();
   const outcomes: Exit.Exit<CommitResult, EvaluationError>[] = [];
   const pendingEntries: JournalEntry[] = [];
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
@@ -614,13 +643,7 @@ export class JournaledDatabase extends JournalView {
     }
   }
   if (pendingEntries.length > 0) {
-    const flushEffect = this.store.appendBatch === undefined ? Effect.forEach(pendingEntries, ((entry) => this.store.append(entry)), { "discard": true }) : this.store.appendBatch(pendingEntries);
-    const appendExit = yield* Effect.exit(flushEffect);
-    if (Exit.isFailure(appendExit)) {
-      yield* Effect.ignore(this.replayWithPending([]));
-      return yield* Effect.failCause(appendExit.cause);
-    }
-    this._revision = nextRev;
+    yield* this.persistEntries(pendingEntries, nextRev, true);
   }
   for (const [key, rec] of pendingIdempotency) {
     (this._idempotency).set(key, rec);

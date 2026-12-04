@@ -1831,7 +1831,7 @@ const emitStmt = (form: unknown, env: unknown, indent: unknown, tailTarget: unkn
   if (assigned !== undefined) {
     return ((assigned) as unknown as string);
   }
-  if (head === "block") {
+  if ((head === "block") || (head === "begin")) {
     return `${indent}${"{\n"}${emitStmtSequence(((form as unknown as readonly unknown[])).slice(1), env, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
   }
   if ((head === "stmt") && (((form as unknown as readonly unknown[])).length === 2)) {

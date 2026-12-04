@@ -1,0 +1,312 @@
+{
+  "module": "cli-vector-ann-kernel",
+  "target": "packages/cli/src/vector-ann-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified SPANN/IVF+RaBitQ object-store ANN parameter clamping, rerank candidate budgeting, error-bounded pruning, paged slab directory gating, and <= 4 cold-wave budget kernel for @lionlang/cli.",
+  "functions": [
+    {
+      "name": "clampAnnNprobe",
+      "doc": "Clamps IVF/SPANN cluster probe count into [1, clusterCount] when clusters exist, or 0 when empty.",
+      "params": [
+        ["nprobe", "number"],
+        ["clusterCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "clusterCount", 0], 0],
+        [["number/lessThan", "nprobe", 1], 1],
+        [["number/greaterThan", "nprobe", "clusterCount"], "clusterCount"],
+        ["else", "nprobe"]
+      ]
+    },
+    {
+      "name": "clampAnnTopK",
+      "doc": "Clamps requested top-k result limit into [1, maxLimit] when maxLimit >= 1, or 0 otherwise.",
+      "params": [
+        ["limit", "number"],
+        ["maxLimit", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "maxLimit", 0], 0],
+        [["number/lessThan", "limit", 1], 1],
+        [["number/greaterThan", "limit", "maxLimit"], "maxLimit"],
+        ["else", "limit"]
+      ]
+    },
+    {
+      "name": "annRerankBudget",
+      "doc": "Computes bounded exact-vector rerank candidate count: at least topK (when maxCandidates permits) and never exceeding maxCandidates.",
+      "params": [
+        ["topK", "number"],
+        ["requestedRerank", "number"],
+        ["maxCandidates", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "cap",
+          [
+            "cond",
+            [["number/lessThan", "maxCandidates", 0], 0],
+            ["else", "maxCandidates"]
+          ]
+        ],
+        [
+          "define",
+          "floorK",
+          [
+            "cond",
+            [["number/lessThan", "topK", 0], 0],
+            ["else", "topK"]
+          ]
+        ],
+        [
+          "define",
+          "desired",
+          [
+            "cond",
+            [["number/lessThan", "requestedRerank", "floorK"], "floorK"],
+            ["else", "requestedRerank"]
+          ]
+        ],
+        [
+          "cond",
+          [["number/greaterThan", "desired", "cap"], "cap"],
+          ["else", "desired"]
+        ]
+      ]
+    },
+    {
+      "name": "pagedSlabPageCount",
+      "doc": "Computes exact number of fixed-size directory pages needed to cover clusterCount leaf clusters (0 if empty; pageSize clamped to >= 1).",
+      "params": [
+        ["clusterCount", "number"],
+        ["pageSize", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "clusterCount", 0], 0],
+        [["number/lessThanOrEqualTo", "pageSize", 1], "clusterCount"],
+        [
+          "else",
+          [
+            "number/floor",
+            [
+              "number/divide",
+              [
+                "number/add",
+                "clusterCount",
+                ["number/subtract", "pageSize", 1]
+              ],
+              "pageSize"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldUsePagedDirectory",
+      "doc": "Returns true iff leaf cluster count reaches the paged slab directory threshold (Blowfish Iteration 17 two-level directory).",
+      "params": [
+        ["clusterCount", "number"],
+        ["pagedMinEntries", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "clusterCount", 1],
+        ["number/greaterThanOrEqualTo", "pagedMinEntries", 1],
+        ["number/greaterThanOrEqualTo", "clusterCount", "pagedMinEntries"]
+      ]
+    },
+    {
+      "name": "waveBudgetWithinLimit",
+      "doc": "Returns true iff cold object-store sequential wave count is non-negative and obeys the maxWaves cap (4 waves for cold paged ANN).",
+      "params": [
+        ["waves", "number"],
+        ["maxWaves", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "waves", 0],
+        ["number/greaterThanOrEqualTo", "maxWaves", 1],
+        ["number/lessThanOrEqualTo", "waves", "maxWaves"]
+      ]
+    },
+    {
+      "name": "rabitqCandidateSurvivesPruning",
+      "doc": "Error-bounded RaBitQ rerank gate: keeps every candidate whose distance lower bound does not strictly exceed the current k-th exact distance upper bound.",
+      "params": [
+        ["estLowerBoundMilli", "number"],
+        ["kthUpperBoundMilli", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "number/lessThanOrEqualTo",
+        "estLowerBoundMilli",
+        "kthUpperBoundMilli"
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampAnnNprobe stays within [1, clusterCount] whenever clusterCount >= 1 and returns 0 when empty",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?p", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?c", 1],
+                [
+                  "or",
+                  ["number/lessThan", ["clampAnnNprobe", "?p", "?c"], 1],
+                  ["number/greaterThan", ["clampAnnNprobe", "?p", "?c"], "?c"]
+                ]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?c", 0],
+                ["not", ["=", ["clampAnnNprobe", "?p", "?c"], 0]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampAnnTopK stays within [1, maxLimit] whenever maxLimit >= 1 and returns 0 otherwise",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?k", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?k", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?m", 1],
+                [
+                  "or",
+                  ["number/lessThan", ["clampAnnTopK", "?k", "?m"], 1],
+                  ["number/greaterThan", ["clampAnnTopK", "?k", "?m"], "?m"]
+                ]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", "?m", 0],
+                ["not", ["=", ["clampAnnTopK", "?k", "?m"], 0]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "annRerankBudget never exceeds maxCandidates and never under-allocates below topK when maxCandidates >= topK",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?k", "?req", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?k", "value/integer?"],
+            ["schema/fits?", "?req", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?cap", 0],
+            [
+              "or",
+              ["number/lessThan", ["annRerankBudget", "?k", "?req", "?cap"], 0],
+              ["number/greaterThan", ["annRerankBudget", "?k", "?req", "?cap"], "?cap"],
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", "?k", 0],
+                ["number/lessThanOrEqualTo", "?k", "?cap"],
+                ["number/lessThan", ["annRerankBudget", "?k", "?req", "?cap"], "?k"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldUsePagedDirectory never activates below pagedMinEntries or on empty cluster sets",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?min"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?min", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?c", 1],
+              ["number/lessThan", "?min", 1],
+              ["number/lessThan", "?c", "?min"]
+            ],
+            ["=", ["shouldUsePagedDirectory", "?c", "?min"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "waveBudgetWithinLimit rejects any query exceeding maxWaves or with negative waves",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?w", "?mw"],
+          [
+            "and",
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?mw", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?w", 0],
+              ["number/greaterThan", "?w", "?mw"]
+            ],
+            ["=", ["waveBudgetWithinLimit", "?w", "?mw"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "rabitqCandidateSurvivesPruning never prunes any candidate whose lower bound can tie or beat the k-th upper bound",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?lb", "?ub"],
+          [
+            "and",
+            ["schema/fits?", "?lb", "value/integer?"],
+            ["schema/fits?", "?ub", "value/integer?"],
+            ["number/lessThanOrEqualTo", "?lb", "?ub"],
+            ["=", ["rabitqCandidateSurvivesPruning", "?lb", "?ub"], false]
+          ]
+        ]
+      ]
+    }
+  ]
+}

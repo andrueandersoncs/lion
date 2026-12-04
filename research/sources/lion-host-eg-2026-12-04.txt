@@ -1,0 +1,33 @@
+# Lion host audit (commit dac52884, 2026-12-04)
+{
+  "objectStoreAudit": {
+    "hasPutIfNotExistsCas": true,
+    "hasStartupConditionalWriteProbe": false,
+    "hasGetRangeMethod": false,
+    "hasS3StatOrHeadMethod": false,
+    "hasDiskCacheSingleFlightCoalescing": false,
+    "hasWriteIdTimeoutDisambiguation": false,
+    "spuriousFenceOnAmbiguousRetry": true,
+    "retryErrorMessage": "Writer epoch 1 is fenced."
+  },
+  "searchAudit": {
+    "hasBm25AndFuzzyAndRrf": true,
+    "hasVectorOrAnnIndex": false,
+    "searchRelationRebuildsIndexPerCall": true,
+    "hasPersistedObjectStoreSearchSegments": false
+  },
+  "typesafeAudit": {
+    "hasTypesafeJevBindings": true,
+    "acceptsCustomBaseUrlForProxy": true,
+    "hasLocalShadowGraduationProxy": false
+  },
+  "pipelineAudit": {
+    "hasStructuredIngestCompleteness": true,
+    "hasProsePassageCitationExtractor": false,
+    "hasSentenceEntailmentGrounding": false,
+    "hasFactsSinceWrittenInvalidation": false,
+    "hasPerWorkloadDailyUsdCaps": false,
+    "hasHumanGatedProposalQueue": false,
+    "hasSalesWorldsEvalAdapter": false
+  }
+}

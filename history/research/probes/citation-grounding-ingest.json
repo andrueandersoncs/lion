@@ -1,0 +1,98 @@
+[
+  {
+    "area": "cli",
+    "case": "code-attached-prose-citation-extract",
+    "program": [
+      "begin",
+      ["define", "ing", ["repo/read", "packages/cli/src/ingest.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ing", "DecisionFloors"],
+            ["string/includes", "ing", "extractFacts"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "situated-hash-hydration",
+    "program": [
+      "begin",
+      ["define", "ing", ["repo/read", "packages/cli/src/ingest.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ing", "fetchText"],
+            ["string/includes", "ing", "situateChunk"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "multi-witness-atomic-ingest-and-undo",
+    "program": [
+      "begin",
+      ["define", "ing", ["repo/read", "packages/cli/src/ingest.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ing", "withdrawDocument"],
+            ["string/includes", "ing", "retractUndo"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "mcp-facts-since-written-delta",
+    "program": [
+      "begin",
+      ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
+      [
+        "cond",
+        [
+          ["string/includes", "mcp", "facts_since_written"],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "ai",
+    "case": "agent-sentence-entailment-grounding",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rt", "minGrounding"],
+            ["string/includes", "rt", "unsupported"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
