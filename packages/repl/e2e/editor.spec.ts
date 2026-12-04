@@ -481,14 +481,55 @@ test("Rex Canvas (?rex=1) renders dark-themed island, hides graph context bar, p
     ""
   );
 
-  // Verify the opaque <lion-rex-canvas> custom element mounts its Shadow DOM tiles.
+  // Verify the opaque <lion-rex-canvas> custom element mounts its Shadow DOM tiles and live xterm.js VT100 emulators.
   await expect
     .poll(async () =>
       page
         .getByTestId("rex-canvas")
         .evaluate((el) => el.shadowRoot?.querySelectorAll(".tile").length ?? 0)
     )
-    .toBeGreaterThanOrEqual(3);
+    .toBeGreaterThanOrEqual(4);
+  await expect
+    .poll(async () =>
+      page
+        .getByTestId("rex-canvas")
+        .evaluate(
+          (el) =>
+            el.shadowRoot?.querySelectorAll(
+              '[data-vt-ready="true"] .xterm .xterm-screen'
+            ).length ?? 0
+        )
+    )
+    .toBe(3);
+
+  // Verify unsafe_rex_write blocks sending input to protected user SSH pane inside Shadow DOM.
+  await page.getByTestId("rex-canvas").evaluate((el) => {
+    const sshTile = el.shadowRoot?.querySelector(
+      '[data-tile-id="tile:block:user-ops-ssh"]'
+    );
+    const input = sshTile?.querySelector(
+      "input.tile-input"
+    ) as HTMLInputElement | null;
+    const sendBtn = sshTile?.querySelector(
+      "button.hud-btn"
+    ) as HTMLButtonElement | null;
+    if (input && sendBtn) {
+      input.value = "rm -rf /";
+      sendBtn.click();
+    }
+  });
+  await expect
+    .poll(async () =>
+      page
+        .getByTestId("rex-canvas")
+        .evaluate(
+          (el) =>
+            el.shadowRoot?.querySelector(
+              '[data-tile-id="tile:block:user-ops-ssh"] .tile-denied'
+            )?.textContent ?? ""
+        )
+    )
+    .toContain("Blocked by unsafe_rex_write");
 
   // Run counterfactual `assuming` simulation directly from the toolbar.
   await page

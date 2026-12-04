@@ -17,6 +17,7 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./bridge": "./dist/bridge.mjs",
+    "./canvas-controller": "./dist/canvas-controller.mjs",
     "./canvas-element": "./dist/canvas-element.mjs",
     "./client": "./dist/client.mjs",
     "./conductor": "./dist/conductor.mjs",
@@ -26,6 +27,7 @@
     "./osc-kernel": "./dist/osc-kernel.mjs",
     "./protocol-kernel": "./dist/protocol-kernel.mjs",
     "./shell-adapter": "./dist/shell-adapter.mjs",
+    "./vt-kernel": "./dist/vt-kernel.mjs",
     "./package.json": "./package.json",
     "./canvas": "./dist/canvas-element.mjs",
     "./conductor.json": "./src/conductor.json"
@@ -41,6 +43,8 @@
   },
   "dependencies": {
     "@lionlang/core": "workspace:*",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
     "effect": "catalog:"
   },
   "devDependencies": {
