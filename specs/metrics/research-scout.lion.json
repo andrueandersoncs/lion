@@ -532,7 +532,9 @@
               ["define", "now", [".call", ["global", "Date"], "now"]],
               ["if", ["and", ["!=", "prev", ["undefined"]], ["number/lessThan", ["number/subtract", "now", "prev"], "minGap"]], ["ts/await", ["ts/call", "sleepFn", ["number/subtract", "minGap", ["number/subtract", "now", "prev"]]]]],
               [".call", "hostLastCall", "set", "host", [".call", ["global", "Date"], "now"]],
-              ["define", "resp", ["ts/await", ["ts/call", "fetchFn", "url", { "headers": { "user-agent": ["quote", "lion-research-scout/1.0"] } }]]],
+              ["define", "s2Key", ["index", [".", ["global", "process"], "env"], ["quote", "SEMANTIC_SCHOLAR_API_KEY"]]],
+              ["define", "headers", ["cond", [["and", ["=", "host", ["quote", "api.semanticscholar.org"]], "s2Key"], { "user-agent": ["quote", "lion-research-scout/1.0"], "x-api-key": "s2Key" }], ["else", { "user-agent": ["quote", "lion-research-scout/1.0"] }]]],
+              ["define", "resp", ["ts/await", ["ts/call", "fetchFn", "url", { "headers": "headers" }]]],
               ["if", ["not", [".", "resp", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "HTTP "], [".", "resp", "status"], ["quote", " for "], "url"]]]],
               ["define", "body", ["ts/await", [".call", "resp", "text"]]],
               [
@@ -586,7 +588,7 @@
                 ["=", "ch", ["quote", "openalex"]],
                 [
                   "block",
-                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://api.openalex.org/works?filter=primary_topic.field.id:17&sort=publication_date:desc&per-page="], "limit"]]]],
+                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://api.openalex.org/works?filter=primary_topic.subfield.id:1702|1706|1709|1710|1712&sort=publication_date:desc&per-page="], "limit"]]]],
                   ["define", "data", ["as", [".call", ["global", "JSON"], "parse", "txt"], "{ readonly results?: readonly Record<string, unknown>[] }"]],
                   [
                     "for-of",
@@ -704,7 +706,7 @@
                 ["=", "ch", ["quote", "github"]],
                 [
                   "block",
-                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://api.github.com/search/repositories?q=topic:datalog+OR+topic:formal-verification+OR+topic:local-first&sort=updated&per_page="], "limit"]]]],
+                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://api.github.com/search/repositories?q=datalog+OR+formal-verification+OR+local-first&sort=updated&per_page="], "limit"]]]],
                   ["define", "data", ["as", [".call", ["global", "JSON"], "parse", "txt"], "{ readonly items?: readonly Record<string, unknown>[] }"]],
                   [
                     "for-of",
@@ -730,6 +732,122 @@
                           "published": ["ts/call", ["global", "String"], ["or", ["index", "repo", ["quote", "pushed_at"]], ["quote", ""]]],
                           "summary": ["ts/call", ["global", "String"], ["or", ["index", "repo", ["quote", "description"]], ["quote", ""]]],
                           "title": ["ts/call", ["global", "String"], ["or", ["index", "repo", ["quote", "full_name"]], ["quote", ""]]],
+                          "url": "rUrl"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["=", "ch", ["quote", "s2"]],
+                [
+                  "block",
+                  ["define", "seedArxiv", ["quote", "2408.15232"]],
+                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://api.semanticscholar.org/recommendations/v1/papers/forpaper/ARXIV:"], "seedArxiv", ["quote", "?limit="], "limit", ["quote", "&fields=title,url,year,abstract"]]]]],
+                  ["define", "data", ["as", [".call", ["global", "JSON"], "parse", "txt"], "{ readonly recommendedPapers?: readonly Record<string, unknown>[] }"]],
+                  [
+                    "for-of",
+                    "p",
+                    ["or", [".", "data", "recommendedPapers"], ["array/make"]],
+                    [
+                      "block",
+                      ["define", "pUrl", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "p", ["quote", "url"]], ["quote", ""]]]]],
+                      ["if", ["=", [".", "pUrl", "length"], 0], ["continue"]],
+                      [
+                        ".call",
+                        "rawLeads",
+                        "push",
+                        {
+                          "channel": ["quote", "s2"],
+                          "domain": ["quote", "ai_agents_neurosymbolic"],
+                          "id": ["template", ["quote", "s2-"], ["shortHash", "pUrl"]],
+                          "isInbox": false,
+                          "level": ["quote", "paradigm"],
+                          "leverageScore": 0.8,
+                          "noveltyScore": 0.8,
+                          "outOfModelMass": 0.35,
+                          "published": ["ts/call", ["global", "String"], ["or", ["index", "p", ["quote", "year"]], ["quote", ""]]],
+                          "summary": [".call", ["ts/call", ["global", "String"], ["or", ["index", "p", ["quote", "abstract"]], ["index", "p", ["quote", "title"]], ["quote", ""]]], "slice", 0, 280],
+                          "title": ["ts/call", ["global", "String"], ["or", ["index", "p", ["quote", "title"]], ["quote", ""]]],
+                          "url": "pUrl"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["=", "ch", ["quote", "snowball"]],
+                [
+                  "block",
+                  ["define", "seedWorkTxt", ["ts/await", ["ts/call", "throttledFetchText", ["quote", "https://api.openalex.org/works/https://doi.org/10.48550/arXiv.1504.04909"]]]],
+                  ["define", "seedWork", ["as", [".call", ["global", "JSON"], "parse", "seedWorkTxt"], "{ readonly cited_by_api_url?: string; readonly referenced_works?: readonly string[] }"]],
+                  ["define", "citedUrl", [".", "seedWork", "cited_by_api_url"]],
+                  [
+                    "if",
+                    "citedUrl",
+                    [
+                      "block",
+                      ["define", "fwdTxt", ["ts/await", ["ts/call", "throttledFetchText", ["template", "citedUrl", ["quote", "&sort=publication_date:desc&per-page="], "limit"]]]],
+                      ["define", "fwdData", ["as", [".call", ["global", "JSON"], "parse", "fwdTxt"], "{ readonly results?: readonly Record<string, unknown>[] }"]],
+                      [
+                        "for-of",
+                        "w",
+                        ["or", [".", "fwdData", "results"], ["array/make"]],
+                        [
+                          "block",
+                          ["define", "wUrl", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "w", ["quote", "doi"]], ["index", "w", ["quote", "id"]], ["quote", ""]]]]],
+                          ["if", ["=", [".", "wUrl", "length"], 0], ["continue"]],
+                          [
+                            ".call",
+                            "rawLeads",
+                            "push",
+                            {
+                              "channel": ["quote", "snowball"],
+                              "domain": ["quote", "ai_agents_neurosymbolic"],
+                              "id": ["template", ["quote", "snow-fwd-"], ["shortHash", "wUrl"]],
+                              "isInbox": false,
+                              "level": ["quote", "paradigm"],
+                              "leverageScore": 0.78,
+                              "noveltyScore": 0.78,
+                              "outOfModelMass": 0.4,
+                              "published": ["ts/call", ["global", "String"], ["or", ["index", "w", ["quote", "publication_date"]], ["quote", ""]]],
+                              "summary": ["ts/call", ["global", "String"], ["or", ["index", "w", ["quote", "display_name"]], ["quote", ""]]],
+                              "title": ["ts/call", ["global", "String"], ["or", ["index", "w", ["quote", "display_name"]], ["quote", ""]]],
+                              "url": "wUrl"
+                            }
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "for-of",
+                    "refWork",
+                    [".call", ["or", [".", "seedWork", "referenced_works"], ["array/make"]], "slice", 0, "limit"],
+                    [
+                      "block",
+                      ["define", "rUrl", ["canonicalizeUrl", "refWork"]],
+                      ["if", ["=", [".", "rUrl", "length"], 0], ["continue"]],
+                      [
+                        ".call",
+                        "rawLeads",
+                        "push",
+                        {
+                          "channel": ["quote", "snowball"],
+                          "domain": ["quote", "ai_agents_neurosymbolic"],
+                          "id": ["template", ["quote", "snow-ref-"], ["shortHash", "rUrl"]],
+                          "isInbox": false,
+                          "level": ["quote", "subfield"],
+                          "leverageScore": 0.72,
+                          "noveltyScore": 0.75,
+                          "outOfModelMass": 0.4,
+                          "published": ["quote", ""],
+                          "summary": ["template", ["quote", "Backward citation snowball reference: "], "rUrl"],
+                          "title": ["template", ["quote", "Referenced work "], ["shortHash", "rUrl"]],
                           "url": "rUrl"
                         }
                       ]
