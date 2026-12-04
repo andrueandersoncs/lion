@@ -1,0 +1,1088 @@
+{
+  "module": "metrics-git-hook-changeset",
+  "target": "packages/metrics/src/git-hook-changeset.ts",
+  "tier": "compiled-module",
+  "description": "Commit-state-aware git hook changeset and feat-requires-docs policy evaluator supporting fresh commits, git commit --amend (diffing index against HEAD^), root commits, and merge commits.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": [
+        "spawnSync"
+      ]
+    },
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync",
+        "readFileSync",
+        "unlinkSync",
+        "writeFileSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "isAbsolute",
+        "join"
+      ]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": [
+        "cleanGitEnv"
+      ]
+    }
+  ],
+  "interfaces": {
+    "CommitSourceMode": "{\n  readonly isAmend: boolean;\n  readonly isMerge: boolean;\n  readonly source: string;\n}",
+    "HookFileClassification": "{\n  readonly docsModelFiles: readonly string[];\n  readonly runtimeFiles: readonly string[];\n}",
+    "FeatDocsPolicyInput": "{\n  readonly effectiveFiles: readonly string[];\n  readonly firstLine: string;\n  readonly isMerge: boolean;\n}",
+    "FeatDocsPolicyResult": "{\n  readonly ok: boolean;\n  readonly reason: string;\n  readonly runtimeFiles: readonly string[];\n}"
+  },
+  "constants": [
+    {
+      "name": "EMPTY_TREE_SHA",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+      ]
+    },
+    {
+      "name": "COMMIT_SOURCE_STATE_FILE",
+      "export": true,
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "lion-commit-source"
+      ]
+    },
+    {
+      "name": "FEAT_COMMIT_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^feat(?:\\([^)]+\\))?!?:",
+        ""
+      ]
+    },
+    {
+      "name": "RUNTIME_FILE_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^(?:packages\\/(?:core|cli)\\/src\\/|specs\\/.*\\.lion\\.json$)",
+        ""
+      ]
+    },
+    {
+      "name": "TEST_FILE_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(?:\\.test\\.ts|\\/tests\\/)",
+        ""
+      ]
+    },
+    {
+      "name": "DOCS_MODEL_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^docs-model\\/.*\\.json$",
+        ""
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "encodePrepareCommitSource",
+      "export": true,
+      "doc": "Encodes git prepare-commit-msg ($2 source, $3 sha) into a canonical commit-mode token (amend, merge, or normal).",
+      "params": [
+        [
+          "source",
+          "string | undefined"
+        ],
+        [
+          "sha",
+          "string | undefined"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "=",
+              "source",
+              [
+                "quote",
+                "commit"
+              ]
+            ],
+            [
+              "=",
+              "sha",
+              [
+                "quote",
+                "HEAD"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            "amend"
+          ]
+        ],
+        [
+          [
+            "=",
+            "source",
+            [
+              "quote",
+              "merge"
+            ]
+          ],
+          [
+            "quote",
+            "merge"
+          ]
+        ],
+        [
+          "else",
+          [
+            "quote",
+            "normal"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseCommitSource",
+      "export": true,
+      "doc": "Parses a recorded commit-source marker into structured amend/merge booleans.",
+      "params": [
+        [
+          "raw",
+          "string"
+        ]
+      ],
+      "returns": "CommitSourceMode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "trimmed",
+          [
+            ".call",
+            "raw",
+            "trim"
+          ]
+        ],
+        [
+          "return",
+          {
+            "isAmend": [
+              "or",
+              [
+                "=",
+                "trimmed",
+                [
+                  "quote",
+                  "amend"
+                ]
+              ],
+              [
+                "=",
+                "trimmed",
+                [
+                  "quote",
+                  "commit:HEAD"
+                ]
+              ]
+            ],
+            "isMerge": [
+              "=",
+              "trimmed",
+              [
+                "quote",
+                "merge"
+              ]
+            ],
+            "source": [
+              "cond",
+              [
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "trimmed",
+                    "length"
+                  ],
+                  0
+                ],
+                "trimmed"
+              ],
+              [
+                "else",
+                [
+                  "quote",
+                  "normal"
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "isFeatCommitMessage",
+      "export": true,
+      "doc": "Returns true when the first line of a commit message is a conventional feat commit.",
+      "params": [
+        [
+          "firstLine",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          "FEAT_COMMIT_RE",
+          "test",
+          [
+            ".call",
+            "firstLine",
+            "trim"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "classifyHookFiles",
+      "export": true,
+      "doc": "Partitions changed paths into non-test runtime/spec files and docs-model/*.json documentation files.",
+      "params": [
+        [
+          "files",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "HookFileClassification",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "runtimeFiles",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "define",
+          "docsModelFiles",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "if",
+            [
+              "and",
+              [
+                ".call",
+                "RUNTIME_FILE_RE",
+                "test",
+                "file"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "TEST_FILE_RE",
+                  "test",
+                  "file"
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "runtimeFiles",
+                "push",
+                "file"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              ".call",
+              "DOCS_MODEL_RE",
+              "test",
+              "file"
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "docsModelFiles",
+                "push",
+                "file"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "docsModelFiles": "docsModelFiles",
+            "runtimeFiles": "runtimeFiles"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "evaluateFeatDocsPolicy",
+      "export": true,
+      "doc": "Evaluates whether a commit satisfies Lion's feat-requires-docs-model rule over its full effective changeset.",
+      "params": [
+        [
+          "input",
+          "FeatDocsPolicyInput"
+        ]
+      ],
+      "returns": "FeatDocsPolicyResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            [
+              ".",
+              "input",
+              "isMerge"
+            ],
+            [
+              "not",
+              [
+                "isFeatCommitMessage",
+                [
+                  ".",
+                  "input",
+                  "firstLine"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "ok": true,
+              "reason": [
+                "quote",
+                "exempt"
+              ],
+              "runtimeFiles": [
+                "array/make"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "classified",
+          [
+            "classifyHookFiles",
+            [
+              ".",
+              "input",
+              "effectiveFiles"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              [
+                ".",
+                "classified",
+                "runtimeFiles"
+              ],
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            {
+              "ok": true,
+              "reason": [
+                "quote",
+                "no-runtime-files"
+              ],
+              "runtimeFiles": [
+                "array/make"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              [
+                ".",
+                "classified",
+                "docsModelFiles"
+              ],
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            {
+              "ok": true,
+              "reason": [
+                "quote",
+                "docs-model-updated"
+              ],
+              "runtimeFiles": [
+                ".",
+                "classified",
+                "runtimeFiles"
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "ok": false,
+            "reason": [
+              "quote",
+              "feat commit modifies runtime code or specs without updating Lion docs under docs-model/."
+            ],
+            "runtimeFiles": [
+              ".",
+              "classified",
+              "runtimeFiles"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "resolveRepoGitDir",
+      "export": false,
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "--git-dir"
+              ]
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "cleanGitEnv"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "res",
+                "status"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "raw",
+          [
+            ".call",
+            [
+              "??",
+              [
+                ".",
+                "res",
+                "stdout"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "trim"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "raw",
+              "length"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "isAbsolute",
+                "raw"
+              ],
+              "raw"
+            ],
+            [
+              "else",
+              [
+                "join",
+                "repoRoot",
+                "raw"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordPrepareCommitSource",
+      "export": true,
+      "doc": "Persists the git prepare-commit-msg source token into <git-dir>/lion-commit-source for commit-msg.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "source",
+          "string | undefined"
+        ],
+        [
+          "sha",
+          "string | undefined"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "encoded",
+          [
+            "encodePrepareCommitSource",
+            "source",
+            "sha"
+          ]
+        ],
+        [
+          "define",
+          "gitDir",
+          [
+            "resolveRepoGitDir",
+            "repoRoot"
+          ]
+        ],
+        [
+          "if",
+          "gitDir",
+          [
+            "stmt",
+            [
+              "writeFileSync",
+              [
+                "join",
+                "gitDir",
+                "COMMIT_SOURCE_STATE_FILE"
+              ],
+              [
+                "template",
+                "encoded",
+                [
+                  "quote",
+                  "\n"
+                ]
+              ],
+              [
+                "quote",
+                "utf8"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "encoded"
+        ]
+      ]
+    },
+    {
+      "name": "readAndConsumeCommitSource",
+      "export": true,
+      "doc": "Reads and cleans up <git-dir>/lion-commit-source while also checking MERGE_HEAD for active merges.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "CommitSourceMode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "gitDir",
+          [
+            "resolveRepoGitDir",
+            "repoRoot"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            "gitDir"
+          ],
+          [
+            "return",
+            [
+              "parseCommitSource",
+              [
+                "quote",
+                "normal"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasMergeHead",
+          [
+            "existsSync",
+            [
+              "join",
+              "gitDir",
+              [
+                "quote",
+                "MERGE_HEAD"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "statePath",
+          [
+            "join",
+            "gitDir",
+            "COMMIT_SOURCE_STATE_FILE"
+          ]
+        ],
+        [
+          "let",
+          "raw",
+          [
+            "quote",
+            "normal"
+          ]
+        ],
+        [
+          "if",
+          [
+            "existsSync",
+            "statePath"
+          ],
+          [
+            "begin",
+            [
+              "set!",
+              "raw",
+              [
+                "readFileSync",
+                "statePath",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            [
+              "try",
+              [
+                "stmt",
+                [
+                  "unlinkSync",
+                  "statePath"
+                ]
+              ],
+              "err",
+              [
+                "block"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "parsed",
+          [
+            "parseCommitSource",
+            "raw"
+          ]
+        ],
+        [
+          "return",
+          {
+            "isAmend": [
+              ".",
+              "parsed",
+              "isAmend"
+            ],
+            "isMerge": [
+              "or",
+              "hasMergeHead",
+              [
+                ".",
+                "parsed",
+                "isMerge"
+              ]
+            ],
+            "source": [
+              ".",
+              "parsed",
+              "source"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "computeEffectiveCommitFiles",
+      "export": true,
+      "doc": "Computes the full effective changed file list of the commit being created: diffs index against HEAD^ (or EMPTY_TREE_SHA for root commits) on --amend, empty on merge, and against HEAD on normal commits.",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "mode",
+          "CommitSourceMode"
+        ]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            ".",
+            "mode",
+            "isMerge"
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "targetRef",
+          [
+            "cond",
+            [
+              [
+                ".",
+                "mode",
+                "isAmend"
+              ],
+              [
+                "quote",
+                "HEAD^"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "HEAD"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "verify",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "--verify"
+              ],
+              [
+                "quote",
+                "-q"
+              ],
+              "targetRef"
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "cleanGitEnv"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "baseRef",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "verify",
+                  "status"
+                ],
+                0
+              ],
+              "targetRef"
+            ],
+            [
+              "else",
+              "EMPTY_TREE_SHA"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "diff",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "diff"
+              ],
+              [
+                "quote",
+                "--cached"
+              ],
+              [
+                "quote",
+                "--name-only"
+              ],
+              [
+                "quote",
+                "--diff-filter=ACMR"
+              ],
+              "baseRef"
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "cleanGitEnv"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "diff",
+                "status"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "diff",
+                      "stdout"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "split",
+                  [
+                    "quote",
+                    "\n"
+                  ]
+                ],
+                "map",
+                [
+                  "lambda",
+                  [
+                    "line"
+                  ],
+                  [
+                    ".call",
+                    "line",
+                    "trim"
+                  ]
+                ]
+              ],
+              "filter",
+              [
+                "lambda",
+                [
+                  "line"
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "line",
+                    "length"
+                  ],
+                  0
+                ]
+              ]
+            ],
+            "sort"
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

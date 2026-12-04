@@ -51,6 +51,10 @@
 - docs-model/schema.json declares the certified blog_post relation with Datalog doc_violation checks and loadDocsModel ingests docs-model/blog/*.json through spec-extracted render-blog.ts (`docs-model-blog-schema-and-loader` is `supported`)
 - the JAZ harness-as-a-language session announcement is published at docs/blog/harness-as-a-language-without-fighting-python.html and indexed on docs/blog.html with verified Claude Haiku and Sonnet numbers and Twitter/X link-card metadata (`jaz-session-blog-post-published` is `supported`)
 - specs/site-runtime/render-blog.lion.json generates docs/blog.html and docs/blog/<slug>.html with OpenGraph/Twitter-card metadata, canonical lionlang.dev URLs, and zero inline scripts while site-catalog.lion.json and render-index.lion.json expose Blog in site navigation and footer (`site-runtime-blog-renderer-and-nav` is `supported`)
+- dist-freshness computes SHA-256 content hashes over non-test src/ and package.json into dist/.lion-src-hash across all dist-built packages so Turbo cache hits and git rebases with preserved archive mtimes never falsely fail Built dist/ is stale while real byte edits are caught even when mtimes are forged (`dist-freshness-content-hash-turbo-safe` is `supported`)
+- policy/generated-artifacts.json is the single source of truth that drives specs/metrics/generated-paths.lion.json, syncGeneratedArtifactsManifest (.gitattributes, biome.jsonc, .husky/pre-commit), bun run regen, and the standalone modular policy/invariants/generated-artifacts-sync.json invariant (`generated-artifacts-single-source-sync` is `supported`)
+- specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits (`git-hooks-amend-aware-changeset` is `supported`)
+- refreshRepoBrain detects schema digest changes and undeclared atom relations on persisted SQLite WAL Project DBs and idempotently re-applies buildSchemaForms while preserving live work/* and session_* commits (`project-db-live-schema-evolution` is `supported`)
 
 ### Decided
 
@@ -71,6 +75,7 @@
 - Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (`turbo-test-deps-policy-design`: `spec-extracted-turbo-test-deps-policy-invariant` over `manual-turbo-json-review`)
 - Execute Option 2 and Option 1 together in one verified wave (`quality-stage7-cohesion-and-metrics-extraction`: `structural-cohesion-and-metrics-spec-wave` over `synthetic-cohesion-edges-only`, `unratcheted-metrics-host-surface`)
 - publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (`live-site-blog-publishing-design`: `lion-docs-model-live-site-blog-publishing` over `chat-only-marketing-materials`, `handwritten-static-blog-html`)
+- eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification (`agent-friction-root-classes-v2-design`: `four-pillar-root-friction-elimination` over `manual-per-symptom-workarounds`)
 
 ### Rules
 
@@ -115,6 +120,7 @@
 - Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (rule `turbo-test-deps-invariant`)
 - add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline) (rule `stage7-cohesion-assembly-edges-live`)
 - publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (rule `live-site-blog-publishing-invariant`)
+- eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification (rule `agent-friction-root-classes-v2-invariant`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

@@ -46,6 +46,7 @@ import {
   loadPolicyProgram,
 } from "./policy.ts";
 import {
+  collectMissingAtomRelations,
   collectReachedTestsForPaths,
   collectUnifiedCodeAtoms,
   collectUnifiedDocsAtoms,
@@ -53,6 +54,7 @@ import {
   collectUnifiedImprovementAtoms,
   collectUnifiedPolicyAtoms,
   collectUnifiedResearchAtoms,
+  computeProjectSchemaDigest,
   computeProjectTreeKey,
   formatProjectPrimeHuman,
   hashRepoFile,
@@ -410,7 +412,7 @@ const buildSchemaForms = (
   repoRoot: string,
   options: RepoBrainOptions
 ): unknown[] => {
-  const policyRoot = existsSync(join(repoRoot, "policy/rules.json"))
+  const policyRoot = existsSync(join(repoRoot, "policy/repo-invariants.json"))
     ? repoRoot
     : REPOSITORY;
   const forms: unknown[] = [
@@ -469,7 +471,12 @@ const checkSeedResponse = (
 const readStoredSnapshot = (
   session: LionRuntimeSession
 ): Effect.Effect<
-  { readonly schemaVersion: number; readonly treeSha: string } | undefined,
+  | {
+      readonly schemaDigest: string;
+      readonly schemaVersion: number;
+      readonly treeSha: string;
+    }
+  | undefined,
   never
 > =>
   Effect.gen(function* () {
@@ -487,7 +494,18 @@ const readStoredSnapshot = (
     if (row === undefined) {
       return undefined;
     }
+    const digestRes = yield* session
+      .evalReadOnly([
+        "query",
+        ["code/snapshot", q("schema_digest"), "?digest", "?_", "?_"],
+      ])
+      .pipe(Effect.orElseSucceed(() => undefined));
+    const digestRows = (digestRes?.value ?? []) as readonly Record<
+      string,
+      unknown
+    >[];
     return {
+      schemaDigest: String(digestRows[0]?.digest ?? ""),
       schemaVersion: Number(row.schema_version ?? 0),
       treeSha: String(row.tree_sha ?? ""),
     };
@@ -495,8 +513,9 @@ const readStoredSnapshot = (
 
 /**
  * Refreshes derived repository facts (`hist/decision`, `res/candidate`, `pol/*`,
- * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key or schema
- * version changed, while preserving live agent `session_*` and `work/*` commits.
+ * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key, schema
+ * version, or modular ontology digest changed, while preserving live agent
+ * `session_*` and `work/*` commits.
  */
 export const refreshRepoBrain = (
   session: LionRuntimeSession,
@@ -508,19 +527,41 @@ export const refreshRepoBrain = (
 > =>
   Effect.gen(function* () {
     const treeKey = computeProjectTreeKey(repoRoot);
+    const schemaDigest = computeProjectSchemaDigest(repoRoot);
     const stored = yield* readStoredSnapshot(session);
     const isFresh =
       stored !== undefined &&
       stored.treeSha === treeKey &&
-      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION;
+      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION &&
+      stored.schemaDigest === schemaDigest;
     if (isFresh) {
       return { refreshed: false, treeKey };
     }
-    const needsSchema = !session.database.relations.has("hist/decision");
+    const atoms = [
+      ...(yield* collectDerivedFactAtoms(repoRoot, options, treeKey)),
+      [
+        "code/snapshot",
+        q("schema_digest"),
+        q(schemaDigest),
+        PROJECT_DB_SCHEMA_VERSION,
+        Date.now(),
+      ],
+    ];
+    const declaredRelations = new Set<string>(
+      session.database.relations.keys()
+    );
+    const missingRelations = collectMissingAtomRelations(
+      atoms,
+      declaredRelations
+    );
+    const needsSchema =
+      !session.database.relations.has("hist/decision") ||
+      stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION ||
+      stored?.schemaDigest !== schemaDigest ||
+      missingRelations.length > 0;
     const forms: unknown[] = needsSchema
       ? buildSchemaForms(repoRoot, options)
       : [];
-    const atoms = yield* collectDerivedFactAtoms(repoRoot, options, treeKey);
     if (atoms.length > 0) {
       forms.push(["fact", ...atoms]);
     }

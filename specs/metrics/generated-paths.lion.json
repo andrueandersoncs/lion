@@ -1,5 +1,5 @@
 {
-  "description": "Manifest-backed generated artifact path registries for docs, history, and site bundles.",
+  "description": "Manifest-backed generated artifact path registries for docs, history, and site bundles derived directly from policy/generated-artifacts.json.",
   "functions": [
     {
       "body": [
@@ -60,7 +60,7 @@
   ],
   "interfaces": {
     "GitattributesArtifactEntry": "{\n  readonly driver: string;\n  readonly kind: string;\n  readonly pattern: string;\n}",
-    "GeneratedArtifactsManifest": "{\n  readonly gitattributes: readonly GitattributesArtifactEntry[];\n  readonly historyOutputs: readonly string[];\n  readonly prefixes: readonly string[];\n  readonly staticFiles: readonly string[];\n}"
+    "GeneratedArtifactsManifest": "{\n  readonly artifactFiles?: readonly string[];\n  readonly artifactPrefixes?: readonly string[];\n  readonly docsFiles?: readonly string[];\n  readonly docsPrefixes?: readonly string[];\n  readonly gitattributes: readonly GitattributesArtifactEntry[];\n  readonly historyOutputs: readonly string[];\n  readonly prefixes: readonly string[];\n  readonly siteBundleFiles?: readonly string[];\n  readonly staticFiles: readonly string[];\n}"
   },
   "constants": [
     {
@@ -118,45 +118,19 @@
       "export": true,
       "name": "DOCS_OUTPUT_FILES",
       "runtimeOnly": true,
+      "type": "readonly string[]",
       "value": [
-        "as",
+        "??",
         [
-          "array/make",
-          [
-            "quote",
-            "AGENTS.md"
-          ],
-          [
-            "quote",
-            "CLAUDE.md"
-          ],
-          [
-            "quote",
-            "README.md"
-          ],
-          [
-            "quote",
-            "docs/docs.html"
-          ],
-          [
-            "quote",
-            "docs/index.html"
-          ],
-          [
-            "quote",
-            "docs/llms-full.txt"
-          ],
-          [
-            "quote",
-            "docs/llms.txt"
-          ],
-          [
-            "quote",
-            "packages/core/README.md"
-          ]
+          ".",
+          "DEFAULT_MANIFEST",
+          "docsFiles"
         ],
-        "const"
-      ]
+        [
+          "array/make"
+        ]
+      ],
+      "afterFunctions": true
     },
     {
       "export": true,
@@ -164,36 +138,35 @@
       "runtimeOnly": true,
       "type": "readonly string[]",
       "value": [
-        "array/make",
+        "??",
         [
-          "quote",
-          "guidelines/"
+          ".",
+          "DEFAULT_MANIFEST",
+          "docsPrefixes"
+        ],
+        [
+          "array/make"
         ]
-      ]
+      ],
+      "afterFunctions": true
     },
     {
       "export": true,
       "name": "ARTIFACT_OUTPUT_FILES",
       "runtimeOnly": true,
+      "type": "readonly string[]",
       "value": [
-        "as",
+        "??",
         [
-          "array/make",
-          [
-            "quote",
-            "docs/playground.html"
-          ],
-          [
-            "quote",
-            "docs/research.html"
-          ],
-          [
-            "quote",
-            "docs/view.html"
-          ]
+          ".",
+          "DEFAULT_MANIFEST",
+          "artifactFiles"
         ],
-        "const"
-      ]
+        [
+          "array/make"
+        ]
+      ],
+      "afterFunctions": true
     },
     {
       "export": true,
@@ -201,32 +174,35 @@
       "runtimeOnly": true,
       "type": "readonly string[]",
       "value": [
-        "array/make",
+        "??",
         [
-          "quote",
-          "docs/artifacts/"
+          ".",
+          "DEFAULT_MANIFEST",
+          "artifactPrefixes"
+        ],
+        [
+          "array/make"
         ]
-      ]
+      ],
+      "afterFunctions": true
     },
     {
       "export": true,
       "name": "SITE_BUNDLE_OUTPUT_FILES",
       "runtimeOnly": true,
+      "type": "readonly string[]",
       "value": [
-        "as",
+        "??",
         [
-          "array/make",
-          [
-            "quote",
-            "docs/lion-artifact-runtime.js"
-          ],
-          [
-            "quote",
-            "docs/lion-worker.js"
-          ]
+          ".",
+          "DEFAULT_MANIFEST",
+          "siteBundleFiles"
         ],
-        "const"
-      ]
+        [
+          "array/make"
+        ]
+      ],
+      "afterFunctions": true
     },
     {
       "export": true,

@@ -733,6 +733,10 @@
       "target": "packages/metrics/affected.ts"
     },
     {
+      "spec": "specs/metrics/git-hook-check-entry.lion.json",
+      "target": "packages/metrics/git-hook-check.ts"
+    },
+    {
       "spec": "specs/metrics/jaz-eval-entry.lion.json",
       "target": "packages/metrics/jaz-eval.ts"
     },
@@ -755,6 +759,10 @@
     {
       "spec": "specs/metrics/queue-entry.lion.json",
       "target": "packages/metrics/queue.ts"
+    },
+    {
+      "spec": "specs/metrics/regen-entry.lion.json",
+      "target": "packages/metrics/regen.ts"
     },
     {
       "spec": "specs/metrics/release-entry.lion.json",
@@ -817,6 +825,10 @@
       "target": "packages/metrics/src/compute-slots.ts"
     },
     {
+      "spec": "specs/metrics/dist-hash.lion.json",
+      "target": "packages/metrics/src/dist-hash.ts"
+    },
+    {
       "spec": "specs/metrics/doc-programs.lion.json",
       "target": "packages/metrics/src/doc-programs.ts"
     },
@@ -833,12 +845,20 @@
       "target": "packages/metrics/src/extract-bootstrap-kernel.ts"
     },
     {
+      "spec": "specs/metrics/generated-artifacts-manifest.lion.json",
+      "target": "packages/metrics/src/generated-artifacts-manifest.ts"
+    },
+    {
       "spec": "specs/metrics/generated-paths.lion.json",
       "target": "packages/metrics/src/generated-paths.ts"
     },
     {
       "spec": "specs/metrics/gepa-procedure.lion.json",
       "target": "packages/metrics/src/gepa-procedure.ts"
+    },
+    {
+      "spec": "specs/metrics/git-hook-changeset.lion.json",
+      "target": "packages/metrics/src/git-hook-changeset.ts"
     },
     {
       "spec": "specs/metrics/git-spawn-env-kernel.lion.json",
@@ -935,6 +955,10 @@
     {
       "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-generated-artifacts-sync.lion.json",
+      "target": "packages/metrics/src/policy/generated-artifacts-sync.ts"
     },
     {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
@@ -1191,6 +1215,10 @@
     {
       "spec": "specs/metrics/workloads.lion.json",
       "target": "packages/metrics/src/workloads.ts"
+    },
+    {
+      "spec": "specs/metrics/stamp-dist.lion.json",
+      "target": "packages/metrics/stamp-dist.ts"
     },
     {
       "spec": "specs/metrics/worker-entry.lion.json",
@@ -1641,12 +1669,14 @@
     "packages/history/src/probe-hints.ts",
     "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
     "packages/metrics/merge-queue.ts",
     "packages/metrics/proc-eval.ts",
     "packages/metrics/project-prime.ts",
     "packages/metrics/quality.ts",
     "packages/metrics/queue.ts",
+    "packages/metrics/regen.ts",
     "packages/metrics/release.ts",
     "packages/metrics/research-runner.ts",
     "packages/metrics/research-scout.ts",
@@ -1662,12 +1692,15 @@
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
     "packages/metrics/src/compute-slots.ts",
+    "packages/metrics/src/dist-hash.ts",
     "packages/metrics/src/doc-programs.ts",
     "packages/metrics/src/docs-model-merge.ts",
     "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
+    "packages/metrics/src/generated-artifacts-manifest.ts",
     "packages/metrics/src/generated-paths.ts",
     "packages/metrics/src/gepa-procedure.ts",
+    "packages/metrics/src/git-hook-changeset.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/grid.ts",
@@ -1692,6 +1725,7 @@
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
+    "packages/metrics/src/policy/generated-artifacts-sync.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
@@ -1756,6 +1790,7 @@
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli.ts",
     "packages/metrics/src/workloads.ts",
+    "packages/metrics/stamp-dist.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
     "packages/repl/src/editor/editor.worker.ts",
