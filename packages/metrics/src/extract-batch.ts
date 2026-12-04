@@ -48,13 +48,21 @@ export interface BootstrapReport {
   readonly theoremCount: number;
 }
 
-/** Compiler and single-spec verifier modules whose edits require verifying every spec. */
+/**
+ * Compiler, validator, and single-spec verifier modules (the full transitive
+ * runtime closure of `extract-ts.ts` under `packages/metrics/src/` plus their
+ * source `.lion.json` specs) whose edits require verifying every spec.
+ */
 export const COMPILER_FILES: ReadonlySet<string> = new Set([
   "specs/lion-compiler.lion.json",
-  "packages/metrics/src/lion-compiler.ts",
+  "specs/metrics/spec-grammar-rules.lion.json",
+  "packages/metrics/src/code.ts",
   "packages/metrics/src/extract-ts-barrel.ts",
   "packages/metrics/src/extract-ts-core.ts",
   "packages/metrics/src/extract-ts.ts",
+  "packages/metrics/src/lion-compiler.ts",
+  "packages/metrics/src/lion.ts",
+  "packages/metrics/src/spec-grammar-rules.ts",
 ]);
 
 /** Recursively discovers all `specs/**\/*.lion.json` files in sorted order. */

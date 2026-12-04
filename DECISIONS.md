@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 496 questions have been decided, 264 records explain them, and of what the records assert, 1358 hold when Lion is run, 0 are broken, 668 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 497 questions have been decided, 265 records explain them, and of what the records assert, 1361 hold when Lion is run, 0 are broken, 669 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -502,6 +502,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-03 | [`root-merge-main-spec-extract-and-reach-extraction`](#root-merge-main-spec-extract-and-reach-extraction) | `merge-main-auto-extract-and-lion-extracted-reach-targeting` | [Automatic pre-commit spec re-extraction in merge-main and Lion spec extraction of reach.ts targeting](#root-merge-main-spec-extract-and-reach-extraction) |
 | 2026-12-03 | [`extract-core-bootstrap-presync-design`](#extract-core-bootstrap-presync-design) | `stage0-core-bootstrap-presync-and-zero-core-policy-guard` | [Stage-0 core bootstrap pre-sync, unified load recovery, and zero-core policy guard](#extract-core-bootstrap-presync) |
 | 2026-12-03 | [`root-ecma-keyword-coverage-and-cli-ast-extraction`](#root-ecma-keyword-coverage-and-cli-ast-extraction) | `complete-ecma-keyword-coverage-and-lion-extracted-cli-ast-transforms` | [Complete ECMAScript reserved keyword coverage in spec validator and Lion spec extraction of CLI ast-tools transforms](#root-ecma-keyword-coverage-and-cli-ast-extraction) |
+| 2026-12-04 | [`root-compiler-closure-and-cli-s3-extraction`](#root-compiler-closure-and-cli-s3-extraction) | `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store` | [Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore](#root-compiler-closure-and-cli-s3-extraction) |
 
 <a id="program-representation"></a>
 
@@ -11733,3 +11734,34 @@ Recorded 2026-12-03 in `history/notes/root-ecma-keyword-coverage-and-cli-ast-ext
 - Holds when Lion is run: rule `complete-ecma-keyword-guard-and-cli-ast-tools-ceiling-retirement` holds. "complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `spec-grammar-rules-covers-all-unsupported-ecma-reserved-keywords` is `supported`. "complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS"
 - Holds when Lion is run: `cli-ast-tools-transforms-extracted-and-ceiling-retired` is `supported`. "complete full ECMAScript reserved keyword coverage in JS_RESERVED_KEYWORD_HINTS (adding await, false, in, this, true with a property test over all ECMA-262 reserved words), extract ast-tools.ts pure AST transforms, 3-way mergeJsonAst, and STDLIB_COSTS into specs/cli/ast-transform-ops.lion.json, and retire packages/cli/src/ast-tools.ts from LEGACY_TOOLING_FILE_CEILINGS"
+
+<a id="root-compiler-closure-and-cli-s3-extraction"></a>
+
+## root-compiler-closure-and-cli-s3-extraction
+
+Now: `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store`.
+
+- 2026-12-04 `root-compiler-closure-and-cli-s3-extraction`: `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store` over `manual-compiler-files-and-storage-legacy-ceiling`: "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS" (`root-compiler-closure-and-cli-s3-extraction.json`)
+
+<a id="root-compiler-closure-and-cli-s3-extraction"></a>
+
+### Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore
+
+Recorded 2026-12-04 in `history/notes/root-compiler-closure-and-cli-s3-extraction.json`.
+
+**Context.** Editing specs/metrics/spec-grammar-rules.lion.json did not trigger full-corpus verification during bun run extract --changed because COMPILER_FILES in extract-batch.ts omitted extract-ts.ts's transitive dependencies (spec-grammar-rules, code.ts, lion.ts). Simultaneously, packages/cli/src/storage.ts sat at 1,403/1,440 lines under a legacy grandfather ceiling with ~430 lines of Web Crypto S3ObjectStore, SigV4, XML, and key/cache helpers.
+
+**Decision.** We will enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS.
+
+**Consequences.** Any edit to extract-ts.ts, its validator specs, or any future split compiler helper triggers full-corpus verification under extract --changed and merge-main, guarded permanently by a live runtime import-closure test; and packages/cli/src/storage.ts drops below 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS grandfather entry permanently.
+
+**Alternatives considered.**
+
+- Maintain COMPILER_FILES and merge-main SPEC_EXTRACT_COMPILER_FILES by hand without checking extract-ts.ts's live runtime import closure, and keep packages/cli/src/storage.ts grandfathered at 1,440 lines. Allows edits to spec-grammar-rules.lion.json or newly split compiler helpers to skip full-corpus spec verification under extract --changed, lets merge-main drift from COMPILER_FILES, and leaves ~430 lines of Web Crypto S3/SigV4 and key/XML helpers handwritten inside storage.ts under a grandfathered ceiling.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `root-compiler-closure-and-cli-s3-extraction`: `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store`. "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: rule `transitive-compiler-files-closure-and-cli-storage-ceiling-retirement` holds. "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `compiler-files-covers-live-extract-ts-closure-and-merge-main-parity` is `supported`. "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS"
+- Holds when Lion is run: `cli-storage-s3-extracted-and-ceiling-retired` is `supported`. "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS"

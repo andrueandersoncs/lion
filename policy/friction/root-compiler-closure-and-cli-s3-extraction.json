@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "compiler-files-missing-validator-and-transitive-deps",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/extract-batch.ts",
+      "probe:compiler-files-covers-live-extract-ts-closure-and-merge-main-parity"
+    ],
+    [
+      "friction_lesson",
+      "cli-storage-s3-adapter-crowding-legacy-line-ceiling",
+      "agent",
+      "cli",
+      "promoted",
+      "packages/cli/src/storage.ts",
+      "probe:cli-storage-s3-extracted-and-ceiling-retired"
+    ]
+  ]
+]

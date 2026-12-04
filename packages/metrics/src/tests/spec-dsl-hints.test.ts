@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { scaffoldVerifiedKernel } from "../../extract.ts";
+import { COMPILER_FILES } from "../extract-batch.ts";
 import {
   validateSpecExpressions,
   verifyAndExtractSpec,
@@ -13,6 +14,8 @@ import {
   SUPPORTED_SPEC_OPERATORS,
 } from "../extract-ts-core.ts";
 import { load } from "../lion.ts";
+import { isSpecExtractTriggerPath } from "../merge-main.ts";
+import { collectWorkspaceRuntimeImports } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import {
   isValidKernelSpecSlug,
@@ -24,6 +27,7 @@ import {
   JS_RESERVED_KEYWORD_HINTS,
   operatorsInNamespace,
 } from "../spec-grammar-rules.ts";
+import { buildSpecTargetManifest } from "../spec-manifest.ts";
 
 const HINT_FORM_RE = /\["([^"]+)"/g;
 const CORE_HINT_FORMS = new Set(["=", "and", "index", "not", "or", "spread"]);
@@ -102,6 +106,46 @@ const pkgArb = Arbitrary.schema(
 const nameArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(NAME_RE))
 );
+
+const liveExtractCompilerClosure = (): readonly string[] => {
+  const edges = collectWorkspaceRuntimeImports(REPOSITORY);
+  const byFrom = new Map<string, string[]>();
+  for (const edge of edges) {
+    const list = byFrom.get(edge.from) ?? [];
+    list.push(edge.to);
+    byFrom.set(edge.from, list);
+  }
+  const targetToSpec = new Map<string, string>(
+    buildSpecTargetManifest(REPOSITORY).entries.map((entry) => [
+      entry.target,
+      entry.spec,
+    ])
+  );
+  const closure = new Set<string>(["packages/metrics/src/extract-ts.ts"]);
+  const queue: string[] = ["packages/metrics/src/extract-ts.ts"];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (current === undefined) {
+      continue;
+    }
+    for (const next of byFrom.get(current) ?? []) {
+      if (next.startsWith("packages/metrics/src/") && !closure.has(next)) {
+        closure.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  const required = new Set<string>(closure);
+  for (const file of closure) {
+    const spec = targetToSpec.get(file);
+    if (spec !== undefined) {
+      required.add(spec);
+    }
+  }
+  return [...required].sort();
+};
+
+const LIVE_COMPILER_CLOSURE = liveExtractCompilerClosure();
 
 describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
   it.prop(
@@ -289,5 +333,23 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
       }
     },
     { arbitrary: { runs: 80 } }
+  );
+
+  it.prop(
+    "COMPILER_FILES and merge-main isSpecExtractTriggerPath cover every transitive runtime dependency of extract-ts.ts and its source Lion specs",
+    {
+      closureFile: Arbitrary.schema(
+        Schema.Literals(LIVE_COMPILER_CLOSURE as [string, ...string[]])
+      ),
+      compilerEntry: Arbitrary.schema(
+        Schema.Literals([...COMPILER_FILES] as [string, ...string[]])
+      ),
+    },
+    ({ closureFile, compilerEntry }) => {
+      expect(COMPILER_FILES.has(closureFile)).toBe(true);
+      expect(isSpecExtractTriggerPath(closureFile)).toBe(true);
+      expect(isSpecExtractTriggerPath(compilerEntry)).toBe(true);
+    },
+    { arbitrary: { runs: 30 } }
   );
 });

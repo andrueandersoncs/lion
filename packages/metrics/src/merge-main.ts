@@ -510,10 +510,13 @@ export interface PreCommitMergeRegenPlan {
 }
 
 const SPEC_EXTRACT_COMPILER_FILES = new Set([
+  "packages/metrics/src/code.ts",
   "packages/metrics/src/extract-batch.ts",
+  "packages/metrics/src/extract-ts-barrel.ts",
   "packages/metrics/src/extract-ts-core.ts",
   "packages/metrics/src/extract-ts.ts",
   "packages/metrics/src/lion-compiler.ts",
+  "packages/metrics/src/lion.ts",
   "packages/metrics/src/spec-grammar-rules.ts",
   "policy/spec-targets.json",
 ]);

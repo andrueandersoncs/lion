@@ -1,0 +1,59 @@
+{
+  "alternatives": [
+    {
+      "option": "Maintain COMPILER_FILES and merge-main SPEC_EXTRACT_COMPILER_FILES by hand without checking extract-ts.ts's live runtime import closure, and keep packages/cli/src/storage.ts grandfathered at 1,440 lines",
+      "rejected": "Allows edits to spec-grammar-rules.lion.json or newly split compiler helpers to skip full-corpus spec verification under extract --changed, lets merge-main drift from COMPILER_FILES, and leaves ~430 lines of Web Crypto S3/SigV4 and key/XML helpers handwritten inside storage.ts under a grandfathered ceiling."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS",
+      "says": {
+        "area": "metrics",
+        "because": "Tightening JS_RESERVED_KEYWORD_HINTS in specs/metrics/spec-grammar-rules.lion.json skipped full-corpus verification under extract --changed because COMPILER_FILES missed extract-ts.ts transitive runtime dependencies (spec-grammar-rules, code.ts, lion.ts); meanwhile packages/cli/src/storage.ts sat at 1,403/1,440 lines with ~430 lines of pure Web Crypto S3/SigV4 and key/XML helpers.",
+        "chose": "transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store",
+        "decision": "root-compiler-closure-and-cli-s3-extraction",
+        "over": ["manual-compiler-files-and-storage-legacy-ceiling"]
+      }
+    },
+    {
+      "quote": "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "compiler-files-covers-live-extract-ts-closure-and-merge-main-parity",
+            "is": "supported"
+          },
+          {
+            "behavior": "cli-storage-s3-extracted-and-ceiling-retired",
+            "is": "supported"
+          }
+        ],
+        "rule": "transitive-compiler-files-closure-and-cli-storage-ceiling-retirement",
+        "statement": "COMPILER_FILES in extract-batch.ts and isSpecExtractTriggerPath in merge-main.ts cover the full live transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources), verified by test, and packages/cli/src/storage.ts delegates S3ObjectStore and key/cache helpers to specs/cli/s3-object-store.lion.json while staying under 1,000 lines and retiring its LEGACY_TOOLING_FILE_CEILINGS entry"
+      }
+    },
+    {
+      "quote": "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS",
+      "says": {
+        "area": "metrics",
+        "behavior": "compiler-files-covers-live-extract-ts-closure-and-merge-main-parity",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS",
+      "says": {
+        "area": "cli",
+        "behavior": "cli-storage-s3-extracted-and-ceiling-retired",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Any edit to extract-ts.ts, its validator specs, or any future split compiler helper triggers full-corpus verification under extract --changed and merge-main, guarded permanently by a live runtime import-closure test; and packages/cli/src/storage.ts drops below 1,000 lines and retires its LEGACY_TOOLING_FILE_CEILINGS grandfather entry permanently.",
+  "context": "Editing specs/metrics/spec-grammar-rules.lion.json did not trigger full-corpus verification during bun run extract --changed because COMPILER_FILES in extract-batch.ts omitted extract-ts.ts's transitive dependencies (spec-grammar-rules, code.ts, lion.ts). Simultaneously, packages/cli/src/storage.ts sat at 1,403/1,440 lines under a legacy grandfather ceiling with ~430 lines of Web Crypto S3ObjectStore, SigV4, XML, and key/cache helpers.",
+  "decision": "We will enforce full transitive runtime import closure of extract-ts.ts (including spec-grammar-rules.lion.json and all generated spec sources) in COMPILER_FILES and merge-main isSpecExtractTriggerPath with a live closure test, extract S3ObjectStore, SigV4 signing, XML listing, and key/cache helpers from packages/cli/src/storage.ts into specs/cli/s3-object-store.lion.json, and retire packages/cli/src/storage.ts from LEGACY_TOOLING_FILE_CEILINGS.",
+  "title": "Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore"
+}
