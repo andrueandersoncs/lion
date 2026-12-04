@@ -29,8 +29,7 @@
       "runtimeOnly": true,
       "value": {
         "!": ["quote", "use [\"not\", x]"],
-        "!=": ["quote", "use [\"not\", [\"=\", a, b]]"],
-        "!==": ["quote", "use [\"not\", [\"=\", a, b]]"],
+        "!==": ["quote", "use [\"!=\", a, b]"],
         "&&": ["quote", "use [\"and\", ...]"],
         "==": ["quote", "use [\"=\", a, b]"],
         "===": ["quote", "use [\"=\", a, b]"],

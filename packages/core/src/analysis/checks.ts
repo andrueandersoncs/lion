@@ -178,9 +178,9 @@ const goalVars = (node: SemanticNode, skipNot: boolean): GoalInfo => {
   if ((node.kind === "invalid-call") || OPAQUE_GOAL_FORMS.has(node.specialForm)) {
     return OPAQUE_GOAL;
   }
-  if ((node.specialForm === "not") && skipNot) {
-    const inner = childByRole(node, "goal");
-    return inner === undefined ? EMPTY_GOAL : { "transparent": (goalVars(inner, true)).transparent, "vars": new Set() };
+  if (((node.specialForm === "not") || (node.specialForm === "!=")) && skipNot) {
+    const merged = mergeGoals((node.children.filter(((child) => child.role !== "operator"))).map(((child) => goalVars(child.node, true))));
+    return { "transparent": merged.transparent, "vars": new Set() };
   }
   if (node.specialForm === "exists") {
     return scopedGoalVars(node, "variables", skipNot);

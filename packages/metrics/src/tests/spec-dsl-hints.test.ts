@@ -30,7 +30,15 @@ import {
 import { buildSpecTargetManifest } from "../spec-manifest.ts";
 
 const HINT_FORM_RE = /\["([^"]+)"/g;
-const CORE_HINT_FORMS = new Set(["=", "and", "index", "not", "or", "spread"]);
+const CORE_HINT_FORMS = new Set([
+  "!=",
+  "=",
+  "and",
+  "index",
+  "not",
+  "or",
+  "spread",
+]);
 const SUPPORTED_OP_SET = new Set<string>(SUPPORTED_SPEC_OPERATORS);
 const ECMA_RESERVED_KEYWORDS = [
   "await",

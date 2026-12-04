@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 500 questions have been decided, 268 records explain them, and of what the records assert, 1370 hold when Lion is run, 0 are broken, 672 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1375 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -506,6 +506,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
+| 2026-12-04 | [`not-equal-special-form-design`](#not-equal-special-form-design) | `first-class-not-equal-special-form` | [First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler](#not-equal-special-form) |
 
 <a id="program-representation"></a>
 
@@ -11862,3 +11863,37 @@ Recorded 2026-12-04 in `history/notes/release-automation-and-lockfile-version-po
 - Holds when Lion is run: rule `release-cli-verifies-tarballs-and-topological-waves` holds. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-automation-cli` is `supported`. "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling)."
 - Holds when Lion is run: `release-guidelines-documented` is `documented`. "Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`)."
+
+<a id="not-equal-special-form-design"></a>
+
+## not-equal-special-form-design
+
+Now: `first-class-not-equal-special-form`.
+
+- 2026-12-04 `not-equal-special-form-design`: `first-class-not-equal-special-form` over `lint-workaround-without-not-equal`, `separate-not-equal-logic-form`: "Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot(["not", ["=", left, right]], scope)` and symbolic `SPECIAL_EXPRS["!="]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`." (`not-equal-special-form.json`)
+
+<a id="not-equal-special-form"></a>
+
+### First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler
+
+Recorded 2026-12-04 in `history/notes/not-equal-special-form.json`.
+
+**Context.** While authoring policy/invariants/lockfile-workspace-version-sync.json, writing ["!=", "?pkg_ver", "?lock_ver"] failed with "not a call" even though "=" is a first-class special form and "!=" is already supported inside proof/smt, solver, polynomial, and calc. Rather than adding a downstream lint workaround, Lion should provide != natively everywhere.
+
+**Decision.** Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot(["not", ["=", left, right]], scope)` and symbolic `SPECIAL_EXPRS["!="]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`. Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core`. In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`. Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS["!="] = "!=="` and `SUPPORTED_SPEC_OPERATORS`), and use `["!=", "?pkg_ver", "?lock_ver"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`. Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`).
+
+**Consequences.** Lion programmers and agents can write ["!=", a, b] uniformly across plain code, Datalog rules, queries, symbolic proofs, policy invariants, and Lion specs; snapshots serialize rules containing != as ["not", ["=", a, b]] with zero wire/storage/proof-kernel bloat.
+
+**Alternatives considered.**
+
+- Leave != unsupported in Lion and add a static lint warning for != inside policy/invariants/*.json. Small-minded workaround that violates Principle of Least Astonishment and Goal #1: proof/smt, solver, polynomial, and calc already accept !=, so plain code and Datalog rules should accept != natively too.
+- Introduce a distinct LogicForm('!=', ...) AST and wire/certificate variant. Duplicates every compilation, explanation, proof-certificate, snapshot, and wire path that not(=(a, b)) already handles cleanly and soundly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `not-equal-special-form-design`: `first-class-not-equal-special-form`. "Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot(["not", ["=", left, right]], scope)` and symbolic `SPECIAL_EXPRS["!="]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`."
+- Holds when Lion is run: `!=` exists. "Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core`."
+- Holds when Lion is run: rule `not-equal-matches-negated-equality-everywhere` holds. "In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`."
+- Holds when Lion is run: `not-equal-plain-and-logic` is `unified`. "In plain code `["!=", left, right]` returns `!sameValue(left, right)`, in Datalog rules, queries, `find`, `assuming`, `why`, and `proof/valid?` it behaves identically to `["not", ["=", left, right]]`, and in `proof/prove` / `proof/invariant` / `proof/bounds` it evaluates symbolically via `SPECIAL_EXPRS["!="]`."
+- Holds when Lion is run: `not-equal-in-spec-compiler-and-policy` is `supported`. "Support `!=` in Stage-0 and Stage-1 Lion-to-TypeScript spec compilers (`BINARY_OPS["!="] = "!=="` and `SUPPORTED_SPEC_OPERATORS`), and use `["!=", "?pkg_ver", "?lock_ver"]` directly in `policy/invariants/lockfile-workspace-version-sync.json`."
+- Holds when Lion is run: `not-equal-documented` is `documented`. "Document the `!=` special form with a runnable example in `docs-model/pages/reference/logic-forms.json` and add it to the interop grid (`specs/metrics/grid-cases.lion.json`)."

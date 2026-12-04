@@ -36,15 +36,7 @@ const REC_FN_NAME_RE = /^[a-z][a-zA-Z]{2,8}$/;
 const REC_PKG_NAME_RE = /^[a-z]{2,8}$/;
 const INVALID_METHOD_KIND_RE = /Invalid classMethod\.kind/;
 
-const invalidOpArb = Schema.Literals([
-  "!=",
-  "!==",
-  "==",
-  "===",
-  "&&",
-  "||",
-  "!",
-]);
+const invalidOpArb = Schema.Literals(["!==", "==", "===", "&&", "||", "!"]);
 const identArb = Schema.Literals(["alpha", "beta", "gamma", "handleTx"]);
 
 describe("extraction safety guards, bare statement roots, and enclosing closure names", () => {

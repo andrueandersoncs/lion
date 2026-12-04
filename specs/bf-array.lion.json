@@ -82,6 +82,7 @@
         "compileAnd",
         "compileIn",
         "compileNot",
+        "compileNotEqual",
         "compileOr",
         "compileUnify",
         "compileWas",
@@ -600,6 +601,22 @@
             ],
             [
               "compileUnify",
+              "form",
+              "scope"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "!=",
+          [
+            "lambda",
+            [
+              "form",
+              "scope"
+            ],
+            [
+              "compileNotEqual",
               "form",
               "scope"
             ]
