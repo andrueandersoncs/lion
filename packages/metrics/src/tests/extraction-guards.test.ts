@@ -685,7 +685,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
         thms
       );
       expect(out1).toBe(out0);
-      expect(validateEmittedTypeScript(spec.target, out0)).toEqual([]);
+      expect(validateEmittedTypeScript(out0, spec.target)).toEqual([]);
       expect(out0).toContain(`packages/${pkg}/**\\/*.ts`);
       expect(out0).toContain(`${fnName}((n - 1))`);
       expect(out0).not.toContain(`"${fnName}"`);
@@ -718,7 +718,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
         []
       );
       expect(cb1).toBe(cb0);
-      expect(validateEmittedTypeScript(cbSpec.target, cb0)).toEqual([]);
+      expect(validateEmittedTypeScript(cb0, cbSpec.target)).toEqual([]);
       expect(cb0).toContain(`[x, ${fnName}]`);
       expect(cb0).not.toContain(`"${fnName}"`);
     },

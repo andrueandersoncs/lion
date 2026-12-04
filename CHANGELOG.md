@@ -26,6 +26,9 @@
 - packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval (`agent-tui-hitl-and-diagnostics` is `supported`)
 - packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md (`loop-cli-eval-gates-and-scenario-qa` is `supported`)
 - skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds (`research-explorer-prose-gate` is `supported`)
+- specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling (`affected-check-changed-scoping` is `supported`)
+- packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do' (`extraction-guards-validates-emitted-ts` is `supported`)
+- packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice (`history-plan-missing-quote-safe` is `supported`)
 
 ### Documentation
 
@@ -40,6 +43,7 @@
 - implement all six Stage-1 PriorLabs/autofit outer-package adoptions across @lionlang/cli, @lionlang/agent, @lionlang/metrics, and skills/lion-research with zero @lionlang/core bloat (`autofit-stage1-adoptions`: `six-outer-package-autofit-adoptions` over `cloudpickle-and-ambient-bash`, `core-package-expansion`)
 - Add `!=` (`["!=", left, right]`) as a first-class special form in `@lionlang/core` (compiling via `compileNot(["not", ["=", left, right]], scope)` and symbolic `SPECIAL_EXPRS["!="]`), support `!=` in Lion's self-hosted spec compiler, and dogfood `!=` in `policy/invariants/lockfile-workspace-version-sync.json`. (`not-equal-special-form-design`: `first-class-not-equal-special-form` over `lint-workaround-without-not-equal`, `separate-not-equal-logic-form`)
 - wire all Stage-1 Autofit primitives end-to-end into build-explorer.mjs, packages/metrics/loop.ts, qa/agent-hitl.md, and packages/agent/src/agent.json while closing the spec-DSL spread hint and guidelines DX friction items (`autofit-stage1-5-wiring-and-dx`: `end-to-end-stage1-wiring-and-dx-fixes` over `library-only-stage1-exports`, `undocumented-spec-and-testing-pitfalls`)
+- fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec (`tooling-papercuts-and-affected-check`: `root-cause-tooling-papercut-fixes` over `regex-workaround-for-swapped-args`, `growing-affected-cli-past-ceiling`)
 
 ### Rules
 
@@ -59,6 +63,9 @@
 - packages/metrics/loop.ts exposes eval-key and qa subcommands wired to evalKey, checkEvaluatorSanity, computeBasedOnDiff, and scenario-qa.ts alongside qa/agent-hitl.md (rule `loop-cli-eval-gates-and-scenario-qa-rule`)
 - skills/lion-research/scripts/build-explorer.mjs wires check-report.mjs prose verification (checkExplorerPageProse and optional --report grounding) directly into explorer builds (rule `research-explorer-prose-gate-rule`)
 - specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax (rule `spec-dsl-spread-hint-and-guidelines-rule`)
+- specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling (rule `affected-check-changed-scoping-rule`)
+- packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do' (rule `extraction-guards-validates-emitted-ts-rule`)
+- packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice (rule `history-plan-missing-quote-safe-rule`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

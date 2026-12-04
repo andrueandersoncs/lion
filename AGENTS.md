@@ -127,6 +127,7 @@ bun run affected --map --changed
 bun run affected --map --only <files>
 bun run affected --run
 bun run affected --run --no-cache
+bun run affected --check --changed
 bun run mutate --affected
 
 # The improvement record: what it says now, and an experiment's scoreboard

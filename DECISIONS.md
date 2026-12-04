@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 504 questions have been decided, 272 records explain them, and of what the records assert, 1401 hold when Lion is run, 0 are broken, 676 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 505 questions have been decided, 273 records explain them, and of what the records assert, 1407 hold when Lion is run, 0 are broken, 677 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -510,6 +510,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`autofit-stage1-adoptions`](#autofit-stage1-adoptions) | `six-outer-package-autofit-adoptions` | [Implement six Stage-1 PriorLabs/autofit outer-package adoptions](#autofit-stage1-adoptions) |
 | 2026-12-04 | [`not-equal-special-form-design`](#not-equal-special-form-design) | `first-class-not-equal-special-form` | [First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler](#not-equal-special-form) |
 | 2026-12-04 | [`autofit-stage1-5-wiring-and-dx`](#autofit-stage1-5-wiring-and-dx) | `end-to-end-stage1-wiring-and-dx-fixes` | [Wire Stage-1 Autofit primitives end-to-end and close DX friction items](#autofit-stage1-5-wiring-and-dx) |
+| 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
 
 <a id="program-representation"></a>
 
@@ -12014,3 +12015,38 @@ Recorded 2026-12-04 in `history/notes/autofit-stage1-5-wiring-and-dx.json`.
 - Holds when Lion is run: `agent-tui-hitl-and-diagnostics` is `supported`. "packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval"
 - Holds when Lion is run: rule `spec-dsl-spread-hint-and-guidelines-rule` holds. "specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax"
 - Holds when Lion is run: `spec-dsl-spread-hint-and-guidelines` is `supported`. "specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax"
+
+<a id="tooling-papercuts-and-affected-check"></a>
+
+## tooling-papercuts-and-affected-check
+
+Now: `root-cause-tooling-papercut-fixes`.
+
+- 2026-12-04 `tooling-papercuts-and-affected-check`: `root-cause-tooling-papercut-fixes` over `regex-workaround-for-swapped-args`, `growing-affected-cli-past-ceiling`: "fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec" (`tooling-papercuts-and-affected-check.json`)
+
+<a id="tooling-papercuts-and-affected-check"></a>
+
+### Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping
+
+Recorded 2026-12-04 in `history/notes/tooling-papercuts-and-affected-check.json`.
+
+**Context.** During Stage-1 verification we observed three repo-tooling papercuts: a swapped-argument call to validateEmittedTypeScript in extraction-guards.test.ts that flaked whenever FastCheck generated pkg='do', a TypeError on quote.slice when a history note claim lacked a quote field, and bun run affected --check unconditionally re-checking all 792 core mutations even on outer-package branches.
+
+**Decision.** We will fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec: packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do'; packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice; and specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling.
+
+**Consequences.** Eliminates the intermittent extraction-guards flake while restoring real emitted-TS syntax checks, replaces an uncaught history plan TypeError with a clear diagnostic, and cuts outer-package affected --check runs from ~11 minutes to under 1 second.
+
+**Alternatives considered.**
+
+- Work around extraction-guards.test.ts failure by excluding 'do' from the pkg regex instead of fixing the swapped arguments. Masking the swapped validateEmittedTypeScript(spec.target, out0) call leaves emitted TypeScript completely unvalidated in that test.
+- Add handwritten mutation-scoping logic directly inside packages/metrics/src/affected-cli.ts. affected-cli.ts is at 1538/1550 lines and outer-host-boundary enforces package_pure_ceiling=0; pure scoping belongs in a Lion spec under specs/metrics/.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `tooling-papercuts-and-affected-check`: `root-cause-tooling-papercut-fixes`. "fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec"
+- Holds when Lion is run: rule `extraction-guards-validates-emitted-ts-rule` holds. "packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do'"
+- Holds when Lion is run: `extraction-guards-validates-emitted-ts` is `supported`. "packages/metrics/src/tests/extraction-guards.test.ts passes (out0, spec.target) and (cb0, cbSpec.target) to validateEmittedTypeScript so emitted TypeScript is genuinely syntax-checked for every package name including reserved words like 'do'"
+- Holds when Lion is run: rule `history-plan-missing-quote-safe-rule` holds. "packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice"
+- Holds when Lion is run: `history-plan-missing-quote-safe` is `supported`. "packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice"
+- Holds when Lion is run: rule `affected-check-changed-scoping-rule` holds. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
+- Holds when Lion is run: `affected-check-changed-scoping` is `supported`. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
