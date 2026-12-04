@@ -6,14 +6,18 @@
 //   bun run artifacts --check    fail when any generated file is out of date
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildPublicArtifactHtml } from "@lionlang/ui/artifact";
+import {
+  buildHostedFragmentViewerHtml,
+  buildPublicArtifactHtml,
+} from "@lionlang/ui/artifact";
 import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
-  buildResearchPageHtml,
+  buildResearchArtifactOutputs,
   buildResearchViewerProgram,
   loadResearchCorpus,
 } from "./src/research-viewer.ts";
+import { shouldShardResearchCorpus } from "./src/research-viewer-shards-kernel.ts";
 import {
   ARTIFACT_SPECS,
   type ArtifactSpec,
@@ -25,6 +29,10 @@ const DOCS_DIR = join(REPOSITORY, "docs");
 const ARTIFACTS_DIR = join(DOCS_DIR, "artifacts");
 const EXAMPLES_DIR = join(REPOSITORY, "packages/examples");
 const UI_STYLES_PATH = join(REPOSITORY, "packages/ui/src/styles.css");
+const STATIC_VIEWER_JS_PATH = join(
+  REPOSITORY,
+  "packages/ui/dist/static-viewer.js"
+);
 
 const escapeScriptJson = (value: unknown): string =>
   JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
@@ -683,6 +691,10 @@ if (verificationFailures > 0) {
   process.exit(1);
 }
 
+const researchSharded = shouldShardResearchCorpus(
+  researchCorpus.runs.length,
+  process.argv.includes("--shard") ? 0 : 60
+);
 const outputs: { readonly content: string; readonly path: string }[] = [
   ...presets.map((preset) => {
     const summary = verifications.get(preset.id);
@@ -715,8 +727,8 @@ const outputs: { readonly content: string; readonly path: string }[] = [
     content: buildPlaygroundHtml(uiCss, presets),
     path: join(DOCS_DIR, "playground.html"),
   },
-  {
-    content: buildResearchPageHtml({
+  ...buildResearchArtifactOutputs(
+    {
       corpus: researchCorpus,
       css: uiCss,
       program: researchProgram,
@@ -725,14 +737,26 @@ const outputs: { readonly content: string; readonly path: string }[] = [
         skillLabel: "unified-craft",
         violationCount: researchVerification.violations.length,
       },
+    },
+    DOCS_DIR,
+    researchSharded
+  ),
+  {
+    content: buildHostedFragmentViewerHtml({
+      inlineViewerJs: readFileSync(STATIC_VIEWER_JS_PATH, "utf8"),
+      theme: "dark",
+      title: "Lion Zero-Server Architecture Viewer",
     }),
-    path: join(DOCS_DIR, "research.html"),
+    path: join(DOCS_DIR, "view.html"),
   },
 ];
 
 let stale = 0;
 if (!checkOnly) {
   mkdirSync(ARTIFACTS_DIR, { recursive: true });
+  if (researchSharded) {
+    mkdirSync(join(DOCS_DIR, "research-shards"), { recursive: true });
+  }
 }
 
 for (const out of outputs) {

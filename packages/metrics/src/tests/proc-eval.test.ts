@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -14,6 +15,7 @@ import {
   runGepaProcedureStep,
   selectParetoFrontier,
 } from "../gepa-procedure.ts";
+import { cleanGitEnv } from "../git-env.ts";
 import { load } from "../lion.ts";
 import {
   buildAgentTaskPrompt,
@@ -23,10 +25,12 @@ import {
   computeHumanFrictionIndex,
   computeNormalizedTurns,
   DEFAULT_PROCEDURE_TASKS,
+  evaluateWorktreeGrader,
   loadHeldOutProcedureTasks,
   loadHumanFrictionChecklist,
   magnitudeBaselineTurns,
   type ProcedureTrace,
+  runLiveAgentProcedureSuite,
   runProcedureEvalCli,
   scoreProcedureTrace,
   summarizeProcedureSuite,
@@ -460,6 +464,28 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
             expect(
               evalRows.some((row) => row.ver === `db-first-${extraId}`)
             ).toBe(true);
+            const telRows = (
+              await Effect.runPromise(
+                handle.session.evalReadOnly([
+                  "query",
+                  [
+                    "work/telemetry",
+                    "?rid",
+                    "?aid",
+                    "?mag",
+                    "?turns",
+                    "?tok",
+                    "?cost",
+                    "?afi",
+                    "?hfi",
+                    "?passed",
+                  ],
+                ])
+              )
+            ).value as readonly { readonly aid: string }[];
+            expect(
+              telRows.some((row) => row.aid.startsWith(`db-first-${extraId}:`))
+            ).toBe(true);
           } finally {
             handle.close();
           }
@@ -468,6 +494,115 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
         }
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.effect.prop(
+    "evaluateWorktreeGrader and runLiveAgentProcedureSuite grade executable predicates and penalize hand-edited generated TS files",
+    {
+      handEditGen: Arbitrary.schema(Schema.Boolean),
+      seed: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(EXTRA_ID_RE))
+      ),
+    },
+    ({ handEditGen, seed }) =>
+      Effect.promise(async () => {
+        const parsedDefault = parseProcEvalArgs(["--agents"]);
+        expect(parsedDefault.runner).toBe("agy");
+        expect(parsedDefault.model).toBe("gemini-4-neon-medium");
+        expect(parsedDefault.unknownFlags).toEqual([]);
+
+        const parsedFiltered = parseProcEvalArgs([
+          "--runner",
+          "cmd",
+          "--tasks",
+          `a-${seed},b-${seed}`,
+          "--print-timeout",
+          "90s",
+        ]);
+        expect(parsedFiltered.runner).toBe("cmd");
+        expect(parsedFiltered.taskIds).toEqual([`a-${seed}`, `b-${seed}`]);
+        expect(parsedFiltered.printTimeout).toBe("90s");
+
+        const tmp = mkdtempSync(join(tmpdir(), "lion-proceval-grader-"));
+        const repoRoot = join(tmp, "repo");
+        const outDir = join(tmp, "out");
+        const gitRun = (cwd: string, argv: readonly string[]) => {
+          const r = spawnSync("git", [...argv], {
+            cwd,
+            encoding: "utf8",
+            env: cleanGitEnv(),
+          });
+          if (r.status !== 0) {
+            throw new Error(`git failed: ${r.stderr}`);
+          }
+        };
+        try {
+          gitRun(tmp, ["init", "-b", "main", repoRoot]);
+          gitRun(repoRoot, ["config", "user.email", "eval@lion.dev"]);
+          gitRun(repoRoot, ["config", "user.name", "Lion Eval"]);
+          mkdirSync(join(repoRoot, "policy"), { recursive: true });
+          mkdirSync(join(repoRoot, "specs"), { recursive: true });
+          mkdirSync(join(repoRoot, "src"), { recursive: true });
+          writeFileSync(
+            join(repoRoot, "policy/spec-targets.json"),
+            JSON.stringify({
+              entries: [{ spec: "specs/foo.lion.json", target: "src/foo.ts" }],
+            }),
+            "utf8"
+          );
+          writeFileSync(join(repoRoot, "specs/foo.lion.json"), "{}\n", "utf8");
+          writeFileSync(
+            join(repoRoot, "src/foo.ts"),
+            "export const x = 1;\n",
+            "utf8"
+          );
+          gitRun(repoRoot, ["add", "."]);
+          gitRun(repoRoot, ["commit", "-m", "init"]);
+
+          const task = {
+            baselineTurns: 3,
+            description: `Produce answer-${seed}.txt`,
+            gradeCmd: `test -f answer-${seed}.txt`,
+            id: `t-${seed}`,
+            magnitude: "XS" as const,
+            targetPaths: ["src/foo.ts"],
+          };
+
+          // Before any agent action, grader MUST fail
+          const before = evaluateWorktreeGrader(repoRoot, task);
+          expect(before.gradePassed).toBe(false);
+          expect(before.handEditedGenerated).toBe(0);
+
+          const customCmd = handEditGen
+            ? `echo ok > answer-${seed}.txt && echo '// hand edit' >> src/foo.ts`
+            : `echo ok > answer-${seed}.txt && echo '{}' >> specs/foo.lion.json && echo '// spec edit' >> src/foo.ts`;
+
+          const traces = await runLiveAgentProcedureSuite({
+            budgetUsd: 5,
+            customCmd,
+            maxTurns: 5,
+            model: "gemini-4-neon-medium",
+            outDir,
+            procedureMode: "db-first",
+            repoRoot,
+            runner: "cmd",
+            taskBudgetUsd: 1,
+            tasks: [task],
+          });
+          expect(traces.length).toBe(1);
+          const trace = traces[0];
+          expect(trace).toBeDefined();
+          if (trace !== undefined) {
+            // Hand-editing generated TS without editing its spec fails grading and adds HFI + extractBounce!
+            expect(trace.passed).toBe(!handEditGen);
+            expect(trace.hfiFailures).toBe(handEditGen ? 1 : 0);
+            expect(trace.extractBounces).toBe(handEditGen ? 1 : 0);
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 4 } }
   );
 });
 

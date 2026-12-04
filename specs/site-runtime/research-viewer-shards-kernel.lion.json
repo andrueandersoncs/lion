@@ -1,0 +1,100 @@
+{
+  "module": "site-runtime-research-viewer-shards-kernel",
+  "target": "packages/site-runtime/src/research-viewer-shards-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified sharding decision and filename-safety kernel keeping docs/research.html single-file below threshold while automatically bounding HTML size via per-run JSON shards at nonstop research scale.",
+  "functions": [
+    {
+      "name": "shouldShardResearchCorpus",
+      "doc": "Returns true iff sharded per-run JSON loading should activate (either shardThreshold <= 0 for explicit sharding, or runCount > shardThreshold).",
+      "params": [
+        ["runCount", "number"],
+        ["shardThreshold", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/lessThanOrEqualTo", "shardThreshold", 0],
+        ["number/greaterThan", "runCount", "shardThreshold"]
+      ]
+    },
+    {
+      "name": "shardFilenameForRun",
+      "doc": "Returns the safe per-run JSON shard filename (<runId>.json), or empty string if runId is empty or contains path traversal/separators.",
+      "params": [["runId", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "runId"]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["=", ["string/length", "trimmed"], 0],
+              ["string/includes", "trimmed", ["quote", ".."]],
+              ["string/includes", "trimmed", ["quote", "/"]],
+              ["string/includes", "trimmed", ["quote", "\\"]],
+              ["string/includes", "trimmed", ["quote", " "]]
+            ],
+            ["quote", ""]
+          ],
+          ["else", ["string/concat", "trimmed", ["quote", ".json"]]]
+        ]
+      ]
+    },
+    {
+      "name": "selectInlineRunIds",
+      "doc": "Returns all run IDs when inline mode is active, or strictly the default run ID (if present) when sharded mode is active so docs/research.html stays O(1) in run count.",
+      "params": [
+        ["allRunIds", "readonly string[]"],
+        ["defaultRunId", "string"],
+        ["sharded", "boolean"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "cond",
+        [["not", "sharded"], "allRunIds"],
+        [["=", ["array/length", "allRunIds"], 0], ["array/make"]],
+        [["array/includes?", "allRunIds", "defaultRunId"], ["array/make", "defaultRunId"]],
+        ["else", ["array/slice", "allRunIds", 0, 1]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "shouldShardResearchCorpus stays inline up to threshold and activates above threshold or when forced (<= 0)",
+      "goal": [
+        "and",
+        ["=", ["shouldShardResearchCorpus", 30, 60], false],
+        ["=", ["shouldShardResearchCorpus", 60, 60], false],
+        ["=", ["shouldShardResearchCorpus", 61, 60], true],
+        ["=", ["shouldShardResearchCorpus", 10, 0], true]
+      ]
+    },
+    {
+      "name": "shardFilenameForRun produces safe JSON filenames and rejects traversal or separators",
+      "goal": [
+        "and",
+        ["=", ["shardFilenameForRun", ["quote", "nonstop-research"]], ["quote", "nonstop-research.json"]],
+        ["=", ["shardFilenameForRun", ["quote", "../etc/passwd"]], ["quote", ""]],
+        ["=", ["shardFilenameForRun", ["quote", "a/b"]], ["quote", ""]],
+        ["=", ["shardFilenameForRun", ["quote", ""]], ["quote", ""]]
+      ]
+    },
+    {
+      "name": "selectInlineRunIds bounds inlined run_doc count to at most 1 when sharded while preserving all IDs when unsharded",
+      "goal": [
+        "begin",
+        ["define", "ids", ["array/make", ["quote", "r1"], ["quote", "r2"], ["quote", "r3"]]],
+        [
+          "and",
+          ["=", ["array/length", ["selectInlineRunIds", "ids", ["quote", "r2"], false]], 3],
+          ["=", ["array/length", ["selectInlineRunIds", "ids", ["quote", "r2"], true]], 1],
+          ["=", ["array/at", ["selectInlineRunIds", "ids", ["quote", "r2"], true], 0], ["quote", "r2"]],
+          ["=", ["array/length", ["selectInlineRunIds", ["array/make"], ["quote", "r1"], true]], 0]
+        ]
+      ]
+    }
+  ]
+}

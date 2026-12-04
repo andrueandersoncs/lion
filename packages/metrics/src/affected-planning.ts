@@ -11,6 +11,7 @@ import type { ReachMapStatus } from "./reach.ts";
 export interface AffectedCliOptions {
   readonly against: string | undefined;
   readonly changed: boolean;
+  readonly changedPackages?: boolean | undefined;
   readonly check: boolean;
   readonly map: boolean;
   readonly noCache?: boolean | undefined;

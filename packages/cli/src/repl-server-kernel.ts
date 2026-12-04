@@ -6,6 +6,7 @@
  * - [prove] replMimeType maps known web extensions and falls back to application/octet-stream (proved: true, proof/valid?: true)
  * - [prove] typesafeProxyMethod permits only v1/models (GET) and v1/systemone (POST) and rejects other paths (proved: true, proof/valid?: true)
  * - [prove] isSafeStaticCandidate accepts root and nested paths while rejecting sibling prefix traversal (proved: true, proof/valid?: true)
+ * - [prove] isSafeStaticCandidate normalizes trailing separators on rootDir and candidate without admitting sibling traversal (proved: true, proof/valid?: true)
  */
 
 const REPL_MIME_TYPE_TABLE: Readonly<Record<string, string>> = {
@@ -35,6 +36,25 @@ const TYPESAFE_PROXY_METHOD_TABLE: Readonly<Record<string, string>> = {
 export const typesafeProxyMethod = (routePath: string): string =>
   TYPESAFE_PROXY_METHOD_TABLE[routePath] ?? "";
 
-/** Returns true iff resolved candidate path stays within rootDir (exact root or strictly beneath rootDir + sep). */
-export const isSafeStaticCandidate = (candidate: string, rootDir: string, sep: string): boolean =>
-  (candidate === rootDir) || (candidate).startsWith(`${rootDir}${sep}`);
+/** Removes redundant trailing path separators from dir while preserving a bare root separator. */
+export const stripTrailingSep = (__init_dir: string, sep: string): string => {
+  let dir = __init_dir;
+  while (true) {
+    if (((sep).length > 0) && ((dir).length > (sep).length) && (dir).endsWith(sep)) {
+      dir = (dir).slice(0, ((dir).length - (sep).length));
+      continue;
+    }
+    return dir;
+  }
+};
+
+/** Returns true iff resolved candidate path stays within rootDir (exact root or strictly beneath rootDir + sep), independent of trailing separators on rootDir or candidate. */
+export const isSafeStaticCandidate = (candidate: string, rootDir: string, sep: string): boolean => {
+  if (sep === "") {
+    return candidate === rootDir;
+  }
+  if (stripTrailingSep(rootDir, sep) === sep) {
+    return (candidate).startsWith(sep);
+  }
+  return (stripTrailingSep(candidate, sep) === stripTrailingSep(rootDir, sep)) || (candidate).startsWith(`${stripTrailingSep(rootDir, sep)}${sep}`);
+};

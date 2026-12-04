@@ -1,0 +1,694 @@
+{
+  "sources": [
+    {
+      "id": "rx-oppili-xpost",
+      "url": "https://x.com/oppili/status/2128821570776760384",
+      "title": "Akshay Oppiliappan (@oppili): GPUI infinite-canvas client for Rex (tarp)",
+      "publisher": "Akshay Oppiliappan",
+      "kind": "primary",
+      "published": 20261204,
+      "for": ["rx-lead-oppili-and-clients"]
+    },
+    {
+      "id": "rx-superlogical-what-is-rex",
+      "url": "https://www.superlogical.com/rex/docs/what-is-rex",
+      "title": "Rex Docs: What's Rex",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-program-status",
+      "url": "https://www.superlogical.com/rex/docs/build/program-status",
+      "title": "Rex Docs: Program Status Protocol (OSC 7501)",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-program-resume",
+      "url": "https://www.superlogical.com/rex/docs/build/program-resume",
+      "title": "Rex Docs: Program Resume Protocol (OSC 7577)",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-server-api",
+      "url": "https://www.superlogical.com/rex/docs/automate/server-api",
+      "title": "Rex Docs: Server API",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-reference-api",
+      "url": "https://www.superlogical.com/rex/docs/reference/api",
+      "title": "Rex Docs: Server API Methods Reference",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-lua-events",
+      "url": "https://www.superlogical.com/rex/docs/automate/lua-events",
+      "title": "Rex Docs: Lua Events",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-custom-ui",
+      "url": "https://www.superlogical.com/rex/docs/customize/custom-ui",
+      "title": "Rex Docs: Custom UI (rex.ui.input and rex.ui.pick)",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-actions",
+      "url": "https://www.superlogical.com/rex/docs/customize/actions",
+      "title": "Rex Docs: Custom Actions",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-agent-skill",
+      "url": "https://www.superlogical.com/rex/docs/automate/agent-skill",
+      "title": "Rex Docs: Agents",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-cli",
+      "url": "https://www.superlogical.com/rex/docs/automate/cli",
+      "title": "Rex Docs: The CLI",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-superlogical-reference-cli",
+      "url": "https://www.superlogical.com/rex/docs/reference/cli",
+      "title": "Rex Docs: CLI Commands Reference (rex open, rex forward)",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-rex-cli-skill",
+      "url": "file://Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex",
+      "title": "Installed Rex 1.0.1 CLI built-in agent skill guide",
+      "publisher": "Superlogical",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-rexdk-readme",
+      "url": "https://github.com/alpha-og/rexdk",
+      "title": "alpha-og/rexdk: Rust SDK with typed bindings generated from Rex help.all",
+      "publisher": "alpha-og (rexdk)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-oppili-and-clients"]
+    },
+    {
+      "id": "rx-rweb-readme",
+      "url": "https://github.com/lexlapax/rweb",
+      "title": "lexlapax/rweb: Web client for Rex (v0.4.0)",
+      "publisher": "lexlapax (rweb)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-oppili-and-clients"]
+    },
+    {
+      "id": "rx-rweb-arch",
+      "url": "https://github.com/lexlapax/rweb/blob/main/docs/architecture.md",
+      "title": "lexlapax/rweb architecture and security boundary design",
+      "publisher": "lexlapax (rweb)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-oppili-and-clients"]
+    },
+    {
+      "id": "rx-rexia-readme",
+      "url": "https://github.com/hackrdotsh/rexia",
+      "title": "hackrdotsh/rexia: Unofficial GPUI Linux client for Rex",
+      "publisher": "hackrdotsh (rexia)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-oppili-and-clients"]
+    },
+    {
+      "id": "rx-rex-extensions",
+      "url": "https://github.com/luongnv89/rex-extensions",
+      "title": "luongnv89/rex-extensions: Rex Lua extensions and safe init.lua installer",
+      "publisher": "luongnv89 (rex-extensions)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-oppili-and-clients"]
+    },
+    {
+      "id": "rx-rex-mcp-bridge",
+      "url": "https://github.com/fatwang2/rex-mcp-bridge",
+      "title": "fatwang2/rex-mcp-bridge: Watchable multi-host MCP bridge for Rex",
+      "publisher": "fatwang2 (rex-mcp-bridge)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-oppili-and-clients"]
+    },
+    {
+      "id": "rx-ratresume",
+      "url": "https://github.com/orhun/ratresume",
+      "title": "orhun/ratresume: Rust library for OSC 7577 Program Resume Protocol",
+      "publisher": "orhun (ratresume)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-official-rex-surfaces"]
+    },
+    {
+      "id": "rx-rexweb",
+      "url": "https://github.com/acoyfellow/rexweb",
+      "title": "acoyfellow/rexweb: macOS WebKit browser panes for Rex",
+      "publisher": "acoyfellow (rexweb)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-oppili-and-clients"]
+    },
+    {
+      "id": "rx-ah-readme",
+      "url": "https://github.com/david-crespo/ah",
+      "title": "david-crespo/ah: Bidirectional HTML UI tools for coding agents in Rex",
+      "publisher": "david-crespo (ah)",
+      "kind": "primary",
+      "published": 20261203,
+      "for": ["rx-lead-oppili-and-clients"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "rx-s1",
+      "source": "rx-oppili-xpost",
+      "quote": "i've got a somewhat faithful reverse-engineering of the rex wire protocol, and a client library written up in rust, and now managed to put together a GPUI based infinite-canvas client for rex!",
+      "says": {
+        "covers": "spatial infinite-canvas Rex workspace combining live terminal panes with Lion semantic and proof graphs",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": true
+      },
+      "where": "X post body"
+    },
+    {
+      "id": "rx-s2",
+      "source": "rx-oppili-xpost",
+      "quote": "works seamlessly with other rex client apps of course.",
+      "says": {
+        "adopted": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "in": "tarp (oppili)"
+      },
+      "where": "X post body"
+    },
+    {
+      "id": "rx-s3",
+      "source": "rx-oppili-xpost",
+      "quote": "There is no protocol message to \"register/define a module\" from a client. Even if there were, each rex client would run its own canvas, and clients would never see the same one.",
+      "says": {
+        "covers": "rx-server-lua-breaks-lion-provenance",
+        "by": "custom server-side Lua state module manually installed in ~/.config/rex/init.lua for cross-client canvas state",
+        "is": false
+      },
+      "where": "Attached video frame (tarp Claude Code session)"
+    },
+    {
+      "id": "rx-s4",
+      "source": "rx-oppili-xpost",
+      "quote": "The canvas module is a configured module on the server, run by the server's config/lua.",
+      "says": {
+        "covers": "server-side Rex Lua canvas state store outside Lion",
+        "by": "custom server-side Lua state module manually installed in ~/.config/rex/init.lua for cross-client canvas state",
+        "is": true
+      },
+      "where": "Attached video frame (tarp Claude Code session)"
+    },
+    {
+      "id": "rx-s5",
+      "source": "rx-oppili-xpost",
+      "quote": "The canvas module is a configured module on the server, run by the server's config/lua.",
+      "says": {
+        "duplicates": "state store and sync engine beside JournaledDatabase",
+        "by": "custom server-side Lua state module manually installed in ~/.config/rex/init.lua for cross-client canvas state"
+      },
+      "where": "Attached video frame (tarp Claude Code session)"
+    },
+    {
+      "id": "rx-s6",
+      "source": "rx-oppili-xpost",
+      "quote": "i've got a somewhat faithful reverse-engineering of the rex wire protocol",
+      "says": {
+        "covers": "rx-undocumented-wire-churn",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": false
+      },
+      "where": "X post body"
+    },
+    {
+      "id": "rx-s7",
+      "source": "rx-oppili-xpost",
+      "quote": "i've got a somewhat faithful reverse-engineering of the rex wire protocol",
+      "says": {
+        "covers": "in-core native Rex wire protocol client inside @lionlang/core",
+        "by": "reverse-engineered Rex Unix socket and WebSocket wire client embedded inside @lionlang/core",
+        "is": true
+      },
+      "where": "X post body"
+    },
+    {
+      "id": "rx-s8",
+      "source": "rx-superlogical-what-is-rex",
+      "quote": "A **block** is one pane in a window. Today a block is always a terminal.",
+      "says": { "lion": "Rex ships public third-party Block Plugin API", "has": false },
+      "where": "Sessions, Windows and Blocks"
+    },
+    {
+      "id": "rx-s9",
+      "source": "rx-superlogical-what-is-rex",
+      "quote": "A **block** is one pane in a window. Today a block is always a terminal.",
+      "says": {
+        "covers": "in-process native Rex block plugin for @lionlang/ui and Lion REPL",
+        "by": "native Rex third-party Block Plugin rendering @lionlang/ui panels inside Rex.app panes",
+        "is": false
+      },
+      "where": "Sessions, Windows and Blocks"
+    },
+    {
+      "id": "rx-s10",
+      "source": "rx-superlogical-program-status",
+      "quote": "Root and child records exist at the same time. A program can be `idle`\n  at its prompt while one of its workers is `blocked`.",
+      "says": {
+        "covers": "OSC 7501 agent and CLI program status reporting including hierarchical subagent records",
+        "by": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "is": true
+      },
+      "where": "Records and ids"
+    },
+    {
+      "id": "rx-s11",
+      "source": "rx-superlogical-program-status",
+      "quote": "A terminal holds a **set of records**, one per id. Each record holds\nexactly the keys of the last report that used that id.",
+      "says": {
+        "adopted": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "in": "Rex (OSC 7501)"
+      },
+      "where": "Records and ids"
+    },
+    {
+      "id": "rx-s12",
+      "source": "rx-superlogical-program-status",
+      "quote": "Terminals MUST ignore unknown OSCs, so a program\nMAY send reports without querying first, for example when it cannot\nread replies.",
+      "says": {
+        "covers": "rx-osc-stdout-corruption",
+        "by": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "is": false
+      },
+      "where": "Feature detection"
+    },
+    {
+      "id": "rx-s13",
+      "source": "rx-superlogical-program-resume",
+      "quote": "On the reporting side, a program reports how it can resume using an OSC\n7577 sequence with its argument list, an owning pid, the current time,\nand a hash that proves it knows a token the terminal supplied.",
+      "says": {
+        "covers": "HMAC-authenticated OSC 7577 session resume reporting for Lion CLI servers and agent journals",
+        "by": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "is": true
+      },
+      "where": "Overview"
+    },
+    {
+      "id": "rx-s14",
+      "source": "rx-superlogical-program-resume",
+      "quote": "**There is no way to send environment variables.** An environment saved\nat report time may be stale by the time a program is resumed, and it may\ncontain secrets that shouldn't be stored.",
+      "says": {
+        "covers": "rx-osc7577-argv-secret-leak",
+        "by": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "is": false
+      },
+      "where": "Keys"
+    },
+    {
+      "id": "rx-s15",
+      "source": "rx-ratresume",
+      "quote": "A Rust library for reporting program-resume commands with [Program Resume Protocol (OSC 7577)](https://www.superlogical.com/rex/docs/build/program-resume).",
+      "says": {
+        "adopted": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "in": "ratresume"
+      },
+      "where": "README"
+    },
+    {
+      "id": "rx-s16",
+      "source": "rx-ratresume",
+      "quote": "Supporting terminals set this variable; if it is\nmissing, no report will be sent.",
+      "says": {
+        "covers": "HMAC-authenticated OSC 7577 session resume reporting for Lion CLI servers and agent journals",
+        "by": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "is": true
+      },
+      "where": "Quick start"
+    },
+    {
+      "id": "rx-s17",
+      "source": "rx-superlogical-server-api",
+      "quote": "The server documents its own API. You can list every method, read a method's\narguments and result, and call it, all from the CLI:",
+      "says": {
+        "covers": "schema-validated Rex Server API bindings synthesized from live help.all JSON Schemas in an outer @lionlang/rex package",
+        "by": "declarative Lion Datalog conductor ingesting rex events into JournaledDatabase and dispatching help.all-validated Rex Server API actions",
+        "is": true
+      },
+      "where": "Server API"
+    },
+    {
+      "id": "rx-s18",
+      "source": "rx-superlogical-reference-api",
+      "quote": "To use the ticket, open a WebSocket to `/api/data` on the server and send the ticket in the HELLO message.",
+      "says": {
+        "covers": "graceful two-tier Rex attachment: documented help.all control plus format snapshots, upgrading to live rex.data.terminal.v1 terminal islands",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": true
+      },
+      "where": "data.connect"
+    },
+    {
+      "id": "rx-s19",
+      "source": "rx-superlogical-reference-api",
+      "quote": "An action from the configuration file may run for 30 seconds, including time spent waiting on other servers. If it runs longer, the call fails with `timeout`. If the file is reloaded while it runs, the call fails with `conflict`.",
+      "says": {
+        "covers": "rx-lua-action-30s-timeout",
+        "by": "stateless Rex init.lua actions, rex.ui.pick query pickers, pwd-following Lion sidecar pane, and config-checked lion rex setup installer",
+        "is": false
+      },
+      "where": "client.action"
+    },
+    {
+      "id": "rx-s20",
+      "source": "rx-superlogical-lua-events",
+      "quote": "Rex doesn't check an event name against a list, so a misspelled name is not an\nerror. The handler is registered and never called.",
+      "says": {
+        "covers": "rx-unchecked-lua-event-names",
+        "by": "declarative Lion Datalog conductor ingesting rex events into JournaledDatabase and dispatching help.all-validated Rex Server API actions",
+        "is": false
+      },
+      "where": "Event Names"
+    },
+    {
+      "id": "rx-s21",
+      "source": "rx-superlogical-custom-ui",
+      "quote": "`rex.ui.input` asks for a line of text, and `rex.ui.pick` shows a list to\nchoose from.",
+      "says": {
+        "covers": "Rex command palette actions and rex.ui.pick pickers to run lion check/verify/diff and query live Lion models from any pane",
+        "by": "stateless Rex init.lua actions, rex.ui.pick query pickers, pwd-following Lion sidecar pane, and config-checked lion rex setup installer",
+        "is": true
+      },
+      "where": "Custom UI"
+    },
+    {
+      "id": "rx-s22",
+      "source": "rx-superlogical-actions",
+      "quote": "Once defined, it\nworks like any built-in action: it can be bound to a key, it appears in the\ncommand palette, and it can be run from the CLI.",
+      "says": {
+        "adopted": "stateless Rex init.lua actions, rex.ui.pick query pickers, pwd-following Lion sidecar pane, and config-checked lion rex setup installer",
+        "in": "Rex Custom Actions"
+      },
+      "where": "Custom Actions"
+    },
+    {
+      "id": "rx-s23",
+      "source": "rx-rex-extensions",
+      "quote": "Rex has no plugin manager. An extension is enabled when the `init.lua` Rex reads loads its Lua file and binds a key to its action.",
+      "says": {
+        "covers": "rx-no-official-rex-plugin-manager",
+        "by": "stateless Rex init.lua actions, rex.ui.pick query pickers, pwd-following Lion sidecar pane, and config-checked lion rex setup installer",
+        "is": false
+      },
+      "where": "Install"
+    },
+    {
+      "id": "rx-s24",
+      "source": "rx-rex-extensions",
+      "quote": "2. checks the result with `rex config check`, and puts the old file back if the check fails;\n3. saves the old file as `init.lua.bak-rex-<extension>`;\n4. runs `rex config reload`, so the key works at once, with no restart.",
+      "says": {
+        "covers": "idempotent lion rex setup installer with backup, rex config check rollback, and pwd-following Lion diagnostics sidecar",
+        "by": "stateless Rex init.lua actions, rex.ui.pick query pickers, pwd-following Lion sidecar pane, and config-checked lion rex setup installer",
+        "is": true
+      },
+      "where": "Install"
+    },
+    {
+      "id": "rx-s25",
+      "source": "rx-rex-extensions",
+      "quote": "The panel follows you when you `cd` or change pane, and refreshes every 2 minutes.",
+      "says": {
+        "adopted": "stateless Rex init.lua actions, rex.ui.pick query pickers, pwd-following Lion sidecar pane, and config-checked lion rex setup installer",
+        "in": "rex-extensions"
+      },
+      "where": "github panel"
+    },
+    {
+      "id": "rx-s26",
+      "source": "rx-rexdk-readme",
+      "quote": "A Rust SDK for the Rex server, with typed bindings generated from the server's\nAPI description.",
+      "says": {
+        "covers": "schema-validated Rex Server API bindings synthesized from live help.all JSON Schemas in an outer @lionlang/rex package",
+        "by": "declarative Lion Datalog conductor ingesting rex events into JournaledDatabase and dispatching help.all-validated Rex Server API actions",
+        "is": true
+      },
+      "where": "README"
+    },
+    {
+      "id": "rx-s27",
+      "source": "rx-rexdk-readme",
+      "quote": "Programs control the server over a JSON WebSocket protocol and\nreceive block output over separate data connections.",
+      "says": {
+        "adopted": "declarative Lion Datalog conductor ingesting rex events into JournaledDatabase and dispatching help.all-validated Rex Server API actions",
+        "in": "rexdk"
+      },
+      "where": "README"
+    },
+    {
+      "id": "rx-s28",
+      "source": "rx-rweb-readme",
+      "quote": "It works with Rex 0.1.0-preview.25–preview.27 (Rex API revisions 18 to 31).",
+      "says": {
+        "covers": "graceful two-tier Rex attachment: documented help.all control plus format snapshots, upgrading to live rex.data.terminal.v1 terminal islands",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": true
+      },
+      "where": "Release status"
+    },
+    {
+      "id": "rx-s29",
+      "source": "rx-rweb-arch",
+      "quote": "It sets its own ceilings\n  (at most 16 MiB per control message whatever Rex advertises, 64 KiB until the handshake is done, 1 MiB\n  per data or download message",
+      "says": {
+        "covers": "rx-local-socket-browser-exposure",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": false
+      },
+      "where": "Inside rweb"
+    },
+    {
+      "id": "rx-s30",
+      "source": "rx-rweb-arch",
+      "quote": "It keeps Rex's events in a\n  fixed ring (1,024 events, 4 MiB)",
+      "says": {
+        "covers": "rx-event-stream-storage-churn",
+        "by": "declarative Lion Datalog conductor ingesting rex events into JournaledDatabase and dispatching help.all-validated Rex Server API actions",
+        "is": false
+      },
+      "where": "Inside rweb"
+    },
+    {
+      "id": "rx-s31",
+      "source": "rx-rweb-arch",
+      "quote": "rweb holds **one control connection** to Rex for calls and events, and **one data connection per\n  terminal that at least one browser is viewing** (Rex allows one per client per terminal).",
+      "says": {
+        "adopted": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "in": "rweb"
+      },
+      "where": "Inside rweb"
+    },
+    {
+      "id": "rx-s32",
+      "source": "rx-rexia-readme",
+      "quote": "It attaches to Rex servers (API revisions 8–18,\nincluding Rex v0.1.0-preview.21)",
+      "says": {
+        "covers": "rx-terminal-wire-beta-instability",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": false
+      },
+      "where": "README"
+    },
+    {
+      "id": "rx-s33",
+      "source": "rx-rex-mcp-bridge",
+      "quote": "Early, and built on Rex, which is in beta: Rex's API may change under it.",
+      "says": {
+        "covers": "rx-terminal-wire-beta-instability",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": false
+      },
+      "where": "Status"
+    },
+    {
+      "id": "rx-s34",
+      "source": "rx-rex-mcp-bridge",
+      "quote": "**Watchable.** Every command runs in a Rex window, so you see what the\n  agent does and can step in.",
+      "says": {
+        "covers": "watchable, human-interruptible Rex pane execution backend for @lionlang/agent ShellAdapter across local and remote Rex hosts",
+        "by": "opt-in RexShellAdapter implementing @lionlang/agent ShellAdapter over watchable local and remote Rex panes",
+        "is": true
+      },
+      "where": "README"
+    },
+    {
+      "id": "rx-s35",
+      "source": "rx-rex-mcp-bridge",
+      "quote": "**Many machines, one connector.** The bridge reaches every machine in\n  `rex hosts`; you choose which ones each client may use, and how.",
+      "says": {
+        "adopted": "opt-in RexShellAdapter implementing @lionlang/agent ShellAdapter over watchable local and remote Rex panes",
+        "in": "rex-mcp-bridge"
+      },
+      "where": "README"
+    },
+    {
+      "id": "rx-s36",
+      "source": "rx-rex-cli-skill",
+      "quote": "Rex saves these values with the terminal, so don't pass secrets this way.",
+      "says": {
+        "covers": "rx-rex-env-secret-persistence",
+        "by": "opt-in RexShellAdapter implementing @lionlang/agent ShellAdapter over watchable local and remote Rex panes",
+        "is": false
+      },
+      "where": "Build commands"
+    },
+    {
+      "id": "rx-s37",
+      "source": "rx-rex-cli-skill",
+      "quote": "Use `run --wait` or `split --wait` when you need the exit status of a command\n  that finishes.",
+      "says": {
+        "covers": "rx-capture-ansi-nondeterminism",
+        "by": "opt-in RexShellAdapter implementing @lionlang/agent ShellAdapter over watchable local and remote Rex panes",
+        "is": false
+      },
+      "where": "Build commands"
+    },
+    {
+      "id": "rx-s38",
+      "source": "rx-rex-cli-skill",
+      "quote": "Pass `--focus=false` for background work, or\n  when the user wants to keep the current focus.",
+      "says": {
+        "covers": "REX_BLOCK-aware lion-reasoning and lion-research skills launching background probes and previews in sibling Rex panes",
+        "by": "REX_BLOCK-aware Lion agent skills launching non-focus-stealing sibling panes and focused invariant-checked lion mcp workspace tools",
+        "is": true
+      },
+      "where": "Build commands"
+    },
+    {
+      "id": "rx-s39",
+      "source": "rx-superlogical-agent-skill",
+      "quote": "Even without the skill, a modern agent is smart enough to discover and use the\n[`rex` CLI](https://www.superlogical.com/rex/docs/automate/cli.md) to perform tasks, but the skill makes it far more\nefficient and is recommended. You'll use fewer tokens and take less time\nto achieve the same tasks.",
+      "says": {
+        "covers": "rx-mcp-tool-schema-bloat",
+        "by": "REX_BLOCK-aware Lion agent skills launching non-focus-stealing sibling panes and focused invariant-checked lion mcp workspace tools",
+        "is": false
+      },
+      "where": "Agents"
+    },
+    {
+      "id": "rx-s40",
+      "source": "rx-superlogical-agent-skill",
+      "quote": "Rex ships with a built-in agent skill that enables agents such as Claude Code\nor Codex to efficiently open tabs, split panes, read a terminal's screen,\ncontrol connected Rex apps, and more.",
+      "says": {
+        "adopted": "REX_BLOCK-aware Lion agent skills launching non-focus-stealing sibling panes and focused invariant-checked lion mcp workspace tools",
+        "in": "Rex Agent Skill"
+      },
+      "where": "Agents"
+    },
+    {
+      "id": "rx-s41",
+      "source": "rx-superlogical-reference-cli",
+      "quote": "A link to localhost is forwarded first, so it still reaches this machine when the other computer opens it. You can therefore use `rex open` as $BROWSER for a tool that signs in through a page on a local port.",
+      "says": {
+        "covers": "automatic rex forward and rex open launching of local or remote lion serve, lion repl, and explorer.html UIs on the user's Rex client",
+        "by": "cross-platform rex forward and rex open companion for @lionlang/ui artifacts, research explorers, and REPL with ah-style bidirectional pane callbacks",
+        "is": true
+      },
+      "where": "rex open"
+    },
+    {
+      "id": "rx-s42",
+      "source": "rx-superlogical-reference-cli",
+      "quote": "Forward TCP connections and Unix sockets through a Rex server, like ssh `-L` and ssh `-R`.",
+      "says": {
+        "adopted": "cross-platform rex forward and rex open companion for @lionlang/ui artifacts, research explorers, and REPL with ah-style bidirectional pane callbacks",
+        "in": "Rex CLI (open + forward)"
+      },
+      "where": "rex forward"
+    },
+    {
+      "id": "rx-s43",
+      "source": "rx-ah-readme",
+      "quote": "All of these have integrated chat, commenting, and/or buttons that talk back to agent sessions running in the terminal tab for that workspace.",
+      "says": {
+        "covers": "bidirectional HTTP callback routing from @lionlang/ui review/research panels back to originating $REX_BLOCK sessions",
+        "by": "cross-platform rex forward and rex open companion for @lionlang/ui artifacts, research explorers, and REPL with ah-style bidirectional pane callbacks",
+        "is": true
+      },
+      "where": "What it does"
+    },
+    {
+      "id": "rx-s44",
+      "source": "rx-ah-readme",
+      "quote": "So we have agents register with `ah` at session start and maintain a map of terminal panes to session IDs.",
+      "says": {
+        "adopted": "cross-platform rex forward and rex open companion for @lionlang/ui artifacts, research explorers, and REPL with ah-style bidirectional pane callbacks",
+        "in": "ah (david-crespo)"
+      },
+      "where": "How it works"
+    },
+    {
+      "id": "rx-s45",
+      "source": "rx-rexweb",
+      "quote": "Rex draws its own panes. It cannot show a web page in one. A browser pane is a\nterminal pane that runs `rexweb-pane`. A borderless WebKit window from\n`RexWeb.app` lies over it.",
+      "says": {
+        "covers": "rx-web-overlay-macos-only",
+        "by": "cross-platform rex forward and rex open companion for @lionlang/ui artifacts, research explorers, and REPL with ah-style bidirectional pane callbacks",
+        "is": false
+      },
+      "where": "How it works"
+    },
+    {
+      "id": "rx-s46",
+      "source": "rx-superlogical-cli",
+      "quote": "rex send -s build -w 2 'make test'   # type into window 2 of the \"build\" session",
+      "says": {
+        "covers": "zero-setup unrestricted agent typing into any open Rex pane",
+        "by": "unrestricted agent terminal.write across all ambient user Rex sessions without ownership invariants or env scrubbing",
+        "is": true
+      },
+      "where": "Command Targets"
+    }
+  ]
+}

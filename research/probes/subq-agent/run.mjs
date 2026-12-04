@@ -8,13 +8,13 @@
 //   5. Static audit of index.ts (hardcoded Fireworks, optional zod schema violating strict mode) & package.json (AI SDK v6 vs v7)
 //   6. CoW forkSubagent isolation + verifyContract() proving why stateless Chat Completions composes with Lion while server-stateful Responses API breaks CoW
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { Effect } from "effect";
 import {
   createAgentHost,
   createMemoryWorkspace,
 } from "../../../packages/agent/src/runtime";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
   encoding: "utf8",
@@ -393,6 +393,5 @@ lines.push(
   );
 }
 
-const outPath = join("research", "sources", "lion-host-sq-2026-12-02.txt");
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(lines.join("\n"));
+const outPath = "research/sources/lion-host-sq-2026-12-02.txt";
+emitOrSnapshot(process.cwd(), outPath, `${lines.join("\n")}\n`);

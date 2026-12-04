@@ -3,7 +3,14 @@
   [
     "relation",
     "package_host_boundary",
-    ["pkg", "generated", "pure_extractable", "host_boundary", "stage0_seed", "total"],
+    [
+      "pkg",
+      "generated",
+      "pure_extractable",
+      "host_boundary",
+      "stage0_seed",
+      "total"
+    ],
     {
       "certified": true,
       "description": "Measured non-test TypeScript/TSX source classification counts per workspace package",
@@ -181,6 +188,15 @@
       "policy_hint",
       "spec-manifest-drift",
       "run `bun run extract` to resynchronize {subject} from specs/**/*.lion.json ({detail})"
+    ],
+    ["package_pure_ceiling", "rex", 0],
+    ["package_host_ceiling", "rex", 7],
+    ["package_generated_floor", "rex", 6],
+    ["package_host_loc_ceiling", "rex", 4000],
+    [
+      "policy_hint",
+      "missing-package-boundary-config",
+      "declare package_pure_ceiling, package_host_ceiling, package_generated_floor, and package_host_loc_ceiling facts for packages/{subject} in policy/invariants/outer-host-boundary.json ({detail})"
     ]
   ],
   ["rule", ["bootstrap_reaches", "?a", "?b"], ["bootstrap_edge", "?a", "?b"]],
@@ -322,5 +338,49 @@
       "out of sync with specs/**/*.lion.json"
     ],
     ["spec_manifest_sync", "?artifact", false]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-package-boundary-config",
+      "?pkg",
+      "missing package_pure_ceiling fact in policy/invariants/outer-host-boundary.json"
+    ],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["exists", ["?max"], ["package_pure_ceiling", "?pkg", "?max"]]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-package-boundary-config",
+      "?pkg",
+      "missing package_host_ceiling fact in policy/invariants/outer-host-boundary.json"
+    ],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["exists", ["?max"], ["package_host_ceiling", "?pkg", "?max"]]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-package-boundary-config",
+      "?pkg",
+      "missing package_generated_floor fact in policy/invariants/outer-host-boundary.json"
+    ],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["exists", ["?min"], ["package_generated_floor", "?pkg", "?min"]]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "missing-package-boundary-config",
+      "?pkg",
+      "missing package_host_loc_ceiling fact in policy/invariants/outer-host-boundary.json"
+    ],
+    ["package_host_boundary", "?pkg", "?_", "?_", "?_", "?_", "?_"],
+    ["not", ["exists", ["?max"], ["package_host_loc_ceiling", "?pkg", "?max"]]]
   ]
 ]

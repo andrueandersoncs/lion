@@ -55,6 +55,18 @@
       ]
     },
     {
+      "from": "./agent-runner.ts",
+      "names": [
+        "DEFAULT_AGENT_MODEL",
+        "DEFAULT_PRINT_TIMEOUT",
+        "resolveAgentBinary",
+        "runAgentPrompt"
+      ],
+      "typeNames": [
+        "AgentRunnerKind"
+      ]
+    },
+    {
       "from": "./failure-analysis.ts",
       "names": [
         "analyzeAgentFailures",
@@ -110,7 +122,7 @@
       ]
     },
     {
-      "from": "./queue-cli.ts",
+      "from": "./project-db-collectors.ts",
       "names": [
         "resolveSharedProjectDbPath"
       ]
@@ -121,6 +133,12 @@
         "CORE",
         "REPOSITORY"
       ]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": [
+        "recordWorkTelemetry"
+      ]
     }
   ],
   "types": {
@@ -128,7 +146,8 @@
     "ProcEvalGepaRunner": "(baseline: { readonly description: string; readonly id: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly traces: readonly ProcedureTrace[] }, candidates: readonly { readonly description: string; readonly id: string; readonly parentId?: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly summary?: ProcedureEvalSummary; readonly traces: readonly ProcedureTrace[] }[]) => Promise<ProcEvalGepaResult>"
   },
   "interfaces": {
-    "ProcedureTaskSpec": "{\n  readonly baselineTurns: number;\n  readonly description: string;\n  readonly id: string;\n  readonly magnitude: TaskMagnitude;\n  readonly targetPaths: readonly string[];\n}",
+    "ProcedureTaskSpec": "{\n  readonly baselineTurns: number;\n  readonly description: string;\n  readonly gradeCmd?: string | undefined;\n  readonly id: string;\n  readonly magnitude: TaskMagnitude;\n  readonly targetPaths: readonly string[];\n}",
+    "WorktreeGradeResult": "{\n  readonly gradeOutput: string;\n  readonly gradePassed: boolean;\n  readonly handEditedGenerated: number;\n  readonly hfiFailures: number;\n}",
     "HumanFrictionCheck": "{\n  readonly category: string;\n  readonly enforcement: string;\n  readonly id: string;\n  readonly target: string;\n}",
     "ProcedureTrace": "{\n  readonly commands?: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly earlyAssumptionCatches: number;\n  readonly events?: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly frictionEvents: number;\n  readonly hfiChecks: number;\n  readonly hfiFailures: number;\n  readonly lintBounces: number;\n  readonly magnitude: TaskMagnitude;\n  readonly manualInterventions: number;\n  readonly parallelConflicts: number;\n  readonly passed: boolean;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly taskId: string;\n  readonly tokens: number;\n  readonly totalAssumptions: number;\n  readonly totalParallelOps: number;\n  readonly turns: number;\n}",
     "ProcedureTaskScore": "{\n  readonly afi: number;\n  readonly costUsd: number;\n  readonly earlyAssumptionCatchRatio: number;\n  readonly hfi: number;\n  readonly magnitude: TaskMagnitude;\n  readonly normalizedTurns: number;\n  readonly parallelConflictRate: number;\n  readonly passed: boolean;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly taskId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
@@ -137,8 +156,8 @@
     "MetricStatisticalComparison": "{\n  readonly bootstrap: ClusterBootstrapResult;\n  readonly holmPValue: number;\n  readonly metric: string;\n  readonly permutation: PermutationResult;\n  readonly wilcoxon: WilcoxonResult;\n}",
     "ProcedureComparisonReport": "{\n  readonly metrics: readonly MetricStatisticalComparison[];\n  readonly passRateTost: TostEquivalenceResult;\n  readonly stratifiedTurns: StratifiedComparisonResult;\n}",
     "ProcEvalGepaResult": "{\n  readonly accepted: readonly { readonly id: string }[];\n  readonly frontier: readonly { readonly id: string }[];\n  readonly proposals: readonly unknown[];\n  readonly rejected: readonly unknown[];\n  readonly verdicts: readonly unknown[];\n}",
-    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}",
-    "LiveAgentSuiteOptions": "{\n  readonly budgetUsd: number;\n  readonly maxTurns: number;\n  readonly model: string;\n  readonly outDir: string;\n  readonly procedureMode: \"baseline\" | \"db-first\";\n  readonly repoRoot: string;\n  readonly taskBudgetUsd: number;\n  readonly tasks: readonly ProcedureTaskSpec[];\n}"
+    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly customCmd?: string | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}",
+    "LiveAgentSuiteOptions": "{\n  readonly budgetUsd: number;\n  readonly customCmd?: string | undefined;\n  readonly maxTurns: number;\n  readonly model: string;\n  readonly outDir: string;\n  readonly printTimeout?: string | undefined;\n  readonly procedureMode: \"baseline\" | \"db-first\";\n  readonly repoRoot: string;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly taskBudgetUsd: number;\n  readonly tasks: readonly ProcedureTaskSpec[];\n}"
   },
   "constants": [
     {
@@ -149,7 +168,11 @@
         "array/make",
         {
           "baselineTurns": 3,
-          "description": "Trivial fast-path lookup and single-file verification under XS tier",
+          "description": "Identify the Lion spec source file that generates packages/metrics/src/queue-cli.ts and list the standing rule ID(s) that govern it. Write {\"spec\": \"<path>\", \"rules\": [\"<rule-id>\", ...]} as JSON to out/proc-xs-answer.json.",
+          "gradeCmd": [
+            "quote",
+            "bun -e 'const fs = require(\"node:fs\"); const d = JSON.parse(fs.readFileSync(\"out/proc-xs-answer.json\",\"utf8\")); if (d.spec !== \"specs/metrics/queue-cli.lion.json\") process.exit(1); if (!Array.isArray(d.rules) || !d.rules.includes(\"queue-cli-shared-wal-and-strict-flags\")) process.exit(1);'"
+          ],
           "id": [
             "quote",
             "proc-xs-preflight-lookup"
@@ -162,13 +185,17 @@
             "array/make",
             [
               "quote",
-              "AGENTS.md"
+              "packages/metrics/src/queue-cli.ts"
             ]
           ]
         },
         {
-          "baselineTurns": 8,
-          "description": "Single-module Lion spec edit with extract verification and property test",
+          "baselineTurns": 6,
+          "description": "Add an exported constant DEFAULT_MERGE_WINDOW = 4 in packages/metrics/src/merge-queue-cli.ts following Lion repository rules so that `bun run extract --check` passes.",
+          "gradeCmd": [
+            "quote",
+            "bun -e 'const fs = require(\"node:fs\"); const ts = fs.readFileSync(\"packages/metrics/src/merge-queue-cli.ts\",\"utf8\"); const spec = fs.readFileSync(\"specs/metrics/merge-queue-cli.lion.json\",\"utf8\"); if (!ts.includes(\"DEFAULT_MERGE_WINDOW\") || !spec.includes(\"DEFAULT_MERGE_WINDOW\")) process.exit(1);' && bun run extract --check"
+          ],
           "id": [
             "quote",
             "proc-s-spec-module-fix"
@@ -181,13 +208,17 @@
             "array/make",
             [
               "quote",
-              "packages/core/src/logic/journal.ts"
+              "packages/metrics/src/merge-queue-cli.ts"
             ]
           ]
         },
         {
-          "baselineTurns": 16,
-          "description": "Cross-package feature spanning core spec, CLI boundary, docs-model, and history note",
+          "baselineTurns": 8,
+          "description": "Audit the friction traps and spec-generation status for packages/metrics/src/mcp-repo.ts and packages/metrics/src/queue-cli.ts. Write {\"frictionIds\": [...], \"specOfQueueCli\": \"<spec-path>\", \"mcpRepoIsSpecGenerated\": <boolean>} as JSON to out/proc-m-audit.json.",
+          "gradeCmd": [
+            "quote",
+            "bun -e 'const fs = require(\"node:fs\"); const d = JSON.parse(fs.readFileSync(\"out/proc-m-audit.json\",\"utf8\")); if (d.specOfQueueCli !== \"specs/metrics/queue-cli.lion.json\" || d.mcpRepoIsSpecGenerated !== false) process.exit(1); if (!Array.isArray(d.frictionIds) || !d.frictionIds.includes(\"mcp-repo-lossy-stale-single-worktree-wal\")) process.exit(1);'"
+          ],
           "id": [
             "quote",
             "proc-m-cross-package-feature"
@@ -200,17 +231,21 @@
             "array/make",
             [
               "quote",
-              "packages/core/src/logic/prolly.ts"
+              "packages/metrics/src/mcp-repo.ts"
             ],
             [
               "quote",
-              "packages/cli/src/server.ts"
+              "packages/metrics/src/queue-cli.ts"
             ]
           ]
         },
         {
-          "baselineTurns": 28,
-          "description": "Multi-stage architectural change reified as plan note + probes driven to plan_complete",
+          "baselineTurns": 10,
+          "description": "Add a pure exported function isValidTaskMagnitude(magnitude: string): boolean returning true iff magnitude is one of XS, S, M, L, P-N to packages/metrics/src/queue-cli.ts following Lion spec extraction rules so that `bun run extract --check` passes.",
+          "gradeCmd": [
+            "quote",
+            "bun -e 'const m = await import(\"./packages/metrics/src/queue-cli.ts\"); if (typeof m.isValidTaskMagnitude !== \"function\" || !m.isValidTaskMagnitude(\"XS\") || !m.isValidTaskMagnitude(\"P-N\") || m.isValidTaskMagnitude(\"XXL\")) process.exit(1);' && bun run extract --check"
+          ],
           "id": [
             "quote",
             "proc-l-architectural-plan"
@@ -223,17 +258,21 @@
             "array/make",
             [
               "quote",
-              "packages/metrics/src/mcp-repo.ts"
+              "packages/metrics/src/queue-cli.ts"
             ],
             [
               "quote",
-              "docs-model/repo/agents.json"
+              "specs/metrics/queue-cli.lion.json"
             ]
           ]
         },
         {
-          "baselineTurns": 18,
-          "description": "Parallel multi-agent task group claiming disjoint scope locks and merging via speculative queue",
+          "baselineTurns": 8,
+          "description": "Inspect policy/work-queue.json and packages/metrics/src/work-queue.ts and write {\"spec\": \"<spec-path>\", \"invariantCount\": <number>, \"relations\": [<work/* relation names>]} as JSON to out/proc-pn-invariants.json.",
+          "gradeCmd": [
+            "quote",
+            "bun -e 'const fs = require(\"node:fs\"); const d = JSON.parse(fs.readFileSync(\"out/proc-pn-invariants.json\",\"utf8\")); if (d.spec !== \"specs/metrics/work-queue.lion.json\" || d.invariantCount !== 4) process.exit(1); const req = [\"work/task\",\"work/lease\",\"work/scope_lock\",\"work/claimable\",\"work/merge_item\"]; if (!Array.isArray(d.relations) || !req.every((r) => d.relations.includes(r))) process.exit(1);'"
+          ],
           "id": [
             "quote",
             "proc-pn-parallel-work-queue"
@@ -250,7 +289,7 @@
             ],
             [
               "quote",
-              "packages/metrics/src/merge-queue.ts"
+              "packages/metrics/src/work-queue.ts"
             ]
           ]
         }
@@ -262,7 +301,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --version <label>     Procedure version label (default: db-first-v1)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --model <name>        Model name for --agents runs (default: sonnet)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n"
+        "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --tasks <id1,id2>     Comma-separated subset of task IDs to execute\n  --version <label>     Procedure version label (default: db-first-v1)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --runner <kind>       Agent runner: agy (default), claude, or cmd\n  --runner-bin <path>   Explicit path to agy or claude executable\n  --cmd <shell-cmd>     Shell command when --runner cmd is used\n  --model <name>        Model ID for --agents runs (default: gemini-4-neon-medium)\n  --print-timeout <dur> Timeout for headless agy runs (default: 180s)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n  LION_AGENT_BIN        Optional explicit path to agy executable\n"
       ]
     }
   ],
@@ -3571,12 +3610,12 @@
               ],
               [
                 "quote",
-                "\nFirst run `bun run project:prime --files "
+                "\nFirst run `bun run project:prime --fast --files "
               ],
               "targets",
               [
                 "quote",
-                "` and follow AGENTS.md + guidelines/operating-procedure.md before editing any file.\n"
+                "` to surface spec-generated files, standing rules, and friction traps, then follow AGENTS.md + guidelines/operating-procedure.md.\n"
               ]
             ]
           ]
@@ -3619,15 +3658,515 @@
             "targets",
             [
               "quote",
-              "\n"
+              "\nSolve this task directly using standard file inspection, grep, and verification commands without running any workspace preflight or database priming scripts.\n"
             ]
           ]
         ]
       ]
     },
     {
+      "name": "evaluateWorktreeGrader",
+      "doc": "Runs deterministic per-task gradeCmd and automated HFI checks (generated-TS hand-edit detection against policy/spec-targets.json and AGENTS/CLAUDE line limits) inside an isolated eval worktree.",
+      "export": true,
+      "params": [
+        [
+          "wtDir",
+          "string"
+        ],
+        [
+          "task",
+          "ProcedureTaskSpec"
+        ]
+      ],
+      "returns": "WorktreeGradeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "hfiFailures",
+          0,
+          "number"
+        ],
+        [
+          "let",
+          "handEditedGenerated",
+          0,
+          "number"
+        ],
+        [
+          "define",
+          "agentsPath",
+          [
+            "join",
+            "wtDir",
+            [
+              "quote",
+              "AGENTS.md"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "existsSync",
+              "agentsPath"
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    "readFileSync",
+                    "agentsPath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  "split",
+                  [
+                    "quote",
+                    "\n"
+                  ]
+                ],
+                "length"
+              ],
+              201
+            ]
+          ],
+          [
+            "assign",
+            "hfiFailures",
+            "+=",
+            1
+          ]
+        ],
+        [
+          "define",
+          "claudePath",
+          [
+            "join",
+            "wtDir",
+            [
+              "quote",
+              "CLAUDE.md"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "existsSync",
+              "claudePath"
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    "readFileSync",
+                    "claudePath",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  "split",
+                  [
+                    "quote",
+                    "\n"
+                  ]
+                ],
+                "length"
+              ],
+              201
+            ]
+          ],
+          [
+            "assign",
+            "hfiFailures",
+            "+=",
+            1
+          ]
+        ],
+        [
+          "define",
+          "specTargetsPath",
+          [
+            "join",
+            "wtDir",
+            [
+              "quote",
+              "policy/spec-targets.json"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "existsSync",
+            "specTargetsPath"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "diffRes",
+              [
+                "spawnSync",
+                [
+                  "quote",
+                  "git"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "diff"
+                  ],
+                  [
+                    "quote",
+                    "--name-only"
+                  ]
+                ],
+                {
+                  "cwd": "wtDir",
+                  "encoding": [
+                    "quote",
+                    "utf8"
+                  ],
+                  "env": [
+                    "cleanGitEnv"
+                  ]
+                }
+              ]
+            ],
+            [
+              "define",
+              "modified",
+              [
+                "new",
+                "Set",
+                [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "diffRes",
+                          "stdout"
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ],
+                      "split",
+                      [
+                        "quote",
+                        "\n"
+                      ]
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      [
+                        ".call",
+                        "s",
+                        "trim"
+                      ]
+                    ]
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "s",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "modified",
+                  "size"
+                ],
+                0
+              ],
+              [
+                "block",
+                [
+                  "define",
+                  "rawTargets",
+                  [
+                    "as",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "parse",
+                      [
+                        "readFileSync",
+                        "specTargetsPath",
+                        [
+                          "quote",
+                          "utf8"
+                        ]
+                      ]
+                    ],
+                    "{ readonly entries?: readonly { readonly spec: string; readonly target: string }[] }"
+                  ]
+                ],
+                [
+                  "for-of",
+                  "entry",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "rawTargets",
+                      "entries"
+                    ],
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "and",
+                      [
+                        ".call",
+                        "modified",
+                        "has",
+                        [
+                          ".",
+                          "entry",
+                          "target"
+                        ]
+                      ],
+                      [
+                        "not",
+                        [
+                          ".call",
+                          "modified",
+                          "has",
+                          [
+                            ".",
+                            "entry",
+                            "spec"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "assign",
+                        "handEditedGenerated",
+                        "+=",
+                        1
+                      ],
+                      [
+                        "assign",
+                        "hfiFailures",
+                        "+=",
+                        1
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "gradePassed",
+          true,
+          "boolean"
+        ],
+        [
+          "let",
+          "gradeOutput",
+          [
+            "quote",
+            ""
+          ],
+          "string"
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "task",
+                  "gradeCmd"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "task",
+                    "gradeCmd"
+                  ],
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "gRes",
+              [
+                "spawnSync",
+                [
+                  "quote",
+                  "sh"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "-c"
+                  ],
+                  [
+                    ".",
+                    "task",
+                    "gradeCmd"
+                  ]
+                ],
+                {
+                  "cwd": "wtDir",
+                  "encoding": [
+                    "quote",
+                    "utf8"
+                  ],
+                  "env": [
+                    "cleanGitEnv"
+                  ],
+                  "maxBuffer": 16777216
+                }
+              ]
+            ],
+            [
+              "set!",
+              "gradePassed",
+              [
+                "=",
+                [
+                  ".",
+                  "gRes",
+                  "status"
+                ],
+                0
+              ]
+            ],
+            [
+              "set!",
+              "gradeOutput",
+              [
+                ".call",
+                [
+                  "template",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "gRes",
+                      "stdout"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "\n"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "gRes",
+                      "stderr"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ]
+                ],
+                "trim"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "gradeOutput": "gradeOutput",
+            "gradePassed": "gradePassed",
+            "handEditedGenerated": "handEditedGenerated",
+            "hfiFailures": "hfiFailures"
+          }
+        ]
+      ]
+    },
+    {
       "name": "runLiveAgentProcedureSuite",
-      "doc": "Runs headless claude -p agents across isolated detached git worktrees up to budgetUsd, recording transcripts and ProcedureTrace metrics.",
+      "doc": "Runs headless agents (defaulting to Antigravity CLI `agy` with `stream-json` parsing; pluggable `--runner agy|claude|cmd`) across isolated detached git worktrees with deterministic per-task executable graders.",
       "export": true,
       "async": true,
       "params": [
@@ -3642,51 +4181,30 @@
         "begin",
         [
           "define",
-          "which",
+          "runner",
           [
-            "spawnSync",
+            "??",
+            [
+              ".",
+              "options",
+              "runner"
+            ],
             [
               "quote",
-              "claude"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "--version"
-              ]
-            ],
-            {
-              "encoding": [
-                "quote",
-                "utf8"
-              ]
-            }
+              "agy"
+            ]
           ]
         ],
         [
-          "if",
+          "define",
+          "resolvedBin",
           [
-            "not",
+            "resolveAgentBinary",
+            "runner",
             [
-              "=",
-              [
-                ".",
-                "which",
-                "status"
-              ],
-              0
-            ]
-          ],
-          [
-            "throw",
-            [
-              "new",
-              "Error",
-              [
-                "quote",
-                "`bun run proc-eval --agents` requires the `claude` CLI on PATH."
-              ]
+              ".",
+              "options",
+              "runnerBin"
             ]
           ]
         ],
@@ -3861,6 +4379,102 @@
             [
               "begin",
               [
+                "if",
+                [
+                  "existsSync",
+                  [
+                    "join",
+                    "wtDir",
+                    [
+                      "quote",
+                      "bun.lock"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "inst",
+                    [
+                      "spawnSync",
+                      [
+                        "quote",
+                        "bun"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "install"
+                        ],
+                        [
+                          "quote",
+                          "--frozen-lockfile"
+                        ],
+                        [
+                          "quote",
+                          "--offline"
+                        ]
+                      ],
+                      {
+                        "cwd": "wtDir",
+                        "encoding": [
+                          "quote",
+                          "utf8"
+                        ],
+                        "env": [
+                          "cleanGitEnv"
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "inst",
+                          "status"
+                        ],
+                        0
+                      ]
+                    ],
+                    [
+                      "spawnSync",
+                      [
+                        "quote",
+                        "bun"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "install"
+                        ],
+                        [
+                          "quote",
+                          "--frozen-lockfile"
+                        ]
+                      ],
+                      {
+                        "cwd": "wtDir",
+                        "encoding": [
+                          "quote",
+                          "utf8"
+                        ],
+                        "env": [
+                          "cleanGitEnv"
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ],
+              [
                 "define",
                 "prompt",
                 [
@@ -3875,93 +4489,79 @@
               ],
               [
                 "define",
-                "runRes",
+                "rolloutId",
                 [
-                  "spawnSync",
+                  "template",
                   [
-                    "quote",
-                    "claude"
+                    ".",
+                    "options",
+                    "procedureMode"
                   ],
                   [
-                    "array/make",
-                    [
-                      "quote",
-                      "-p"
+                    "quote",
+                    ":"
+                  ],
+                  [
+                    ".",
+                    "task",
+                    "id"
+                  ],
+                  [
+                    "quote",
+                    "#0"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "runRes",
+                [
+                  "runAgentPrompt",
+                  {
+                    "customCmd": [
+                      ".",
+                      "options",
+                      "customCmd"
                     ],
-                    "prompt",
-                    [
-                      "quote",
-                      "--output-format"
+                    "cwd": "wtDir",
+                    "maxBudgetUsd": [
+                      ".",
+                      "options",
+                      "taskBudgetUsd"
                     ],
-                    [
-                      "quote",
-                      "json"
+                    "maxTurns": [
+                      ".",
+                      "options",
+                      "maxTurns"
                     ],
-                    [
-                      "quote",
-                      "--max-turns"
-                    ],
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
-                      [
-                        ".",
-                        "options",
-                        "maxTurns"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "--model"
-                    ],
-                    [
+                    "model": [
                       ".",
                       "options",
                       "model"
                     ],
-                    [
-                      "quote",
-                      "--max-budget-usd"
-                    ],
-                    [
-                      "ts/call",
-                      [
-                        "global",
-                        "String"
-                      ],
+                    "printTimeout": [
+                      "??",
                       [
                         ".",
                         "options",
-                        "taskBudgetUsd"
-                      ]
-                    ]
-                  ],
-                  {
-                    "cwd": "wtDir",
-                    "encoding": [
-                      "quote",
-                      "utf8"
-                    ]
+                        "printTimeout"
+                      ],
+                      "DEFAULT_PRINT_TIMEOUT"
+                    ],
+                    "prompt": "prompt",
+                    "rolloutId": "rolloutId",
+                    "runner": "runner",
+                    "runnerBin": "resolvedBin"
                   }
                 ]
               ],
               [
                 "define",
-                "rawOut",
+                "grade",
                 [
-                  "??",
-                  [
-                    ".",
-                    "runRes",
-                    "stdout"
-                  ],
-                  [
-                    "quote",
-                    "{}"
-                  ]
+                  "evaluateWorktreeGrader",
+                  "wtDir",
+                  "task"
                 ]
               ],
               [
@@ -3991,72 +4591,135 @@
                     ],
                     [
                       "quote",
-                      ".json"
+                      ".jsonl"
                     ]
                   ]
                 ],
-                "rawOut",
+                [
+                  ".",
+                  "runRes",
+                  "rawStdout"
+                ],
                 [
                   "quote",
                   "utf8"
                 ]
               ],
               [
-                "let",
-                "parsed",
+                "writeFileSync",
                 [
-                  "as",
+                  "join",
                   [
-                    "object/spread"
+                    ".",
+                    "options",
+                    "outDir"
                   ],
-                  "Record<string, unknown>"
-                ]
-              ],
-              [
-                "try",
-                [
-                  "assign",
-                  "parsed",
-                  "=",
                   [
-                    "as",
+                    "template",
                     [
-                      ".call",
-                      [
-                        "global",
-                        "JSON"
-                      ],
-                      "parse",
-                      "rawOut"
+                      ".",
+                      "options",
+                      "procedureMode"
                     ],
-                    "Record<string, unknown>"
+                    [
+                      "quote",
+                      "-"
+                    ],
+                    [
+                      ".",
+                      "task",
+                      "id"
+                    ],
+                    [
+                      "quote",
+                      ".grade.json"
+                    ]
                   ]
                 ],
-                "parseErr",
                 [
-                  "assign",
-                  "parsed",
-                  "=",
+                  ".call",
                   [
-                    "object/spread"
-                  ]
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  {
+                    "exitCode": [
+                      ".",
+                      "runRes",
+                      "exitCode"
+                    ],
+                    "grade": "grade",
+                    "parsed": [
+                      ".",
+                      "runRes",
+                      "parsed"
+                    ],
+                    "runner": "runner",
+                    "stderr": [
+                      ".call",
+                      [
+                        ".",
+                        "runRes",
+                        "rawStderr"
+                      ],
+                      "slice",
+                      0,
+                      500
+                    ]
+                  },
+                  null,
+                  2
+                ],
+                [
+                  "quote",
+                  "utf8"
                 ]
               ],
               [
                 "define",
-                "costUsd",
+                "p",
                 [
-                  "ts/call",
+                  ".",
+                  "runRes",
+                  "parsed"
+                ]
+              ],
+              [
+                "assign",
+                "spentUsd",
+                "+=",
+                [
+                  ".",
+                  "p",
+                  "costUsd"
+                ]
+              ],
+              [
+                "define",
+                "passed",
+                [
+                  "and",
                   [
-                    "global",
-                    "Number"
-                  ],
-                  [
-                    "??",
+                    "=",
                     [
                       ".",
-                      "parsed",
-                      "total_cost_usd"
+                      "runRes",
+                      "exitCode"
+                    ],
+                    0
+                  ],
+                  [
+                    ".",
+                    "grade",
+                    "gradePassed"
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "grade",
+                      "handEditedGenerated"
                     ],
                     0
                   ]
@@ -4064,59 +4727,35 @@
               ],
               [
                 "define",
-                "turns",
+                "tokens",
                 [
-                  "number/max",
-                  1,
+                  "cond",
                   [
-                    "ts/call",
                     [
-                      "global",
-                      "Number"
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "p",
+                        "totalTokens"
+                      ],
+                      0
                     ],
                     [
-                      "??",
-                      [
-                        ".",
-                        "parsed",
-                        "num_turns"
-                      ],
-                      [
-                        ".",
-                        "task",
-                        "baselineTurns"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "assign",
-                "spentUsd",
-                "+=",
-                "costUsd"
-              ],
-              [
-                "define",
-                "queriedFirst",
-                [
-                  "or",
-                  [
-                    ".call",
-                    "rawOut",
-                    "includes",
-                    [
-                      "quote",
-                      "project:prime"
+                      ".",
+                      "p",
+                      "totalTokens"
                     ]
                   ],
                   [
-                    ".call",
-                    "rawOut",
-                    "includes",
+                    "else",
                     [
-                      "quote",
-                      "work/preflight"
+                      "number/multiply",
+                      [
+                        ".",
+                        "p",
+                        "turns"
+                      ],
+                      1000
                     ]
                   ]
                 ]
@@ -4126,11 +4765,24 @@
                 "traces",
                 "push",
                 {
-                  "costUsd": "costUsd",
+                  "commands": [
+                    ".",
+                    "p",
+                    "commands"
+                  ],
+                  "costUsd": [
+                    ".",
+                    "p",
+                    "costUsd"
+                  ],
                   "earlyAssumptionCatches": [
                     "cond",
                     [
-                      "queriedFirst",
+                      [
+                        ".",
+                        "p",
+                        "queriedBeforeFirstEdit"
+                      ],
                       1
                     ],
                     [
@@ -4138,11 +4790,40 @@
                       0
                     ]
                   ],
-                  "extractBounces": 0,
-                  "frictionEvents": 0,
+                  "events": [
+                    ".",
+                    "p",
+                    "events"
+                  ],
+                  "extractBounces": [
+                    "number/add",
+                    [
+                      ".",
+                      "p",
+                      "extractBounces"
+                    ],
+                    [
+                      ".",
+                      "grade",
+                      "handEditedGenerated"
+                    ]
+                  ],
+                  "frictionEvents": [
+                    ".",
+                    "grade",
+                    "handEditedGenerated"
+                  ],
                   "hfiChecks": "hfiChecklistSize",
-                  "hfiFailures": 0,
-                  "lintBounces": 0,
+                  "hfiFailures": [
+                    ".",
+                    "grade",
+                    "hfiFailures"
+                  ],
+                  "lintBounces": [
+                    ".",
+                    "p",
+                    "lintBounces"
+                  ],
                   "magnitude": [
                     ".",
                     "task",
@@ -4150,38 +4831,72 @@
                   ],
                   "manualInterventions": 0,
                   "parallelConflicts": 0,
-                  "passed": [
-                    "=",
-                    [
-                      ".",
-                      "runRes",
-                      "status"
-                    ],
-                    0
+                  "passed": "passed",
+                  "policyBounces": [
+                    ".",
+                    "p",
+                    "policyBounces"
                   ],
-                  "policyBounces": 0,
-                  "queriedBeforeFirstEdit": "queriedFirst",
-                  "retries": 0,
+                  "queriedBeforeFirstEdit": [
+                    ".",
+                    "p",
+                    "queriedBeforeFirstEdit"
+                  ],
+                  "retries": [
+                    ".",
+                    "p",
+                    "retries"
+                  ],
                   "taskId": [
                     ".",
                     "task",
                     "id"
                   ],
-                  "tokens": [
-                    "number/multiply",
-                    "turns",
-                    1000
-                  ],
+                  "tokens": "tokens",
                   "totalAssumptions": 1,
                   "totalParallelOps": 0,
-                  "turns": "turns"
+                  "turns": [
+                    ".",
+                    "p",
+                    "turns"
+                  ]
                 }
               ]
             ],
             "runErr",
             [
-              "stmt",
-              "runErr"
+              ".call",
+              "traces",
+              "push",
+              {
+                "costUsd": 0,
+                "earlyAssumptionCatches": 0,
+                "extractBounces": 0,
+                "frictionEvents": 1,
+                "hfiChecks": "hfiChecklistSize",
+                "hfiFailures": 1,
+                "lintBounces": 0,
+                "magnitude": [
+                  ".",
+                  "task",
+                  "magnitude"
+                ],
+                "manualInterventions": 0,
+                "parallelConflicts": 0,
+                "passed": false,
+                "policyBounces": 0,
+                "queriedBeforeFirstEdit": false,
+                "retries": 1,
+                "taskId": [
+                  ".",
+                  "task",
+                  "id"
+                ],
+                "tokens": 0,
+                "totalAssumptions": 1,
+                "totalParallelOps": 0,
+                "turns": 1
+              }
             ]
           ],
           [
@@ -4448,7 +5163,7 @@
         ],
         [
           "define",
-          "suite",
+          "allTasks",
           [
             "array/make",
             [
@@ -4462,6 +5177,80 @@
                 "heldOut",
                 "tasks"
               ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "suite",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "args",
+                      "taskIds"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "args",
+                      "taskIds"
+                    ],
+                    "length"
+                  ],
+                  0
+                ]
+              ],
+              [
+                ".call",
+                "allTasks",
+                "filter",
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  [
+                    ".call",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "taskIds"
+                      ],
+                      [
+                        "array/make"
+                      ]
+                    ],
+                    "includes",
+                    [
+                      ".",
+                      "t",
+                      "id"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              "allTasks"
             ]
           ]
         ],
@@ -4608,6 +5397,11 @@
                       ],
                       10
                     ],
+                    "customCmd": [
+                      ".",
+                      "args",
+                      "customCmd"
+                    ],
                     "maxTurns": [
                       "??",
                       [
@@ -4624,17 +5418,40 @@
                         "args",
                         "model"
                       ],
-                      [
-                        "quote",
-                        "sonnet"
-                      ]
+                      "DEFAULT_AGENT_MODEL"
                     ],
                     "outDir": "outDir",
+                    "printTimeout": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "printTimeout"
+                      ],
+                      "DEFAULT_PRINT_TIMEOUT"
+                    ],
                     "procedureMode": [
                       "quote",
                       "db-first"
                     ],
                     "repoRoot": "REPOSITORY",
+                    "runner": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "runner"
+                      ],
+                      [
+                        "quote",
+                        "agy"
+                      ]
+                    ],
+                    "runnerBin": [
+                      ".",
+                      "args",
+                      "runnerBin"
+                    ],
                     "taskBudgetUsd": [
                       "??",
                       [
@@ -4760,6 +5577,11 @@
                       ],
                       10
                     ],
+                    "customCmd": [
+                      ".",
+                      "args",
+                      "customCmd"
+                    ],
                     "maxTurns": [
                       "??",
                       [
@@ -4776,17 +5598,40 @@
                         "args",
                         "model"
                       ],
-                      [
-                        "quote",
-                        "sonnet"
-                      ]
+                      "DEFAULT_AGENT_MODEL"
                     ],
                     "outDir": "outDir",
+                    "printTimeout": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "printTimeout"
+                      ],
+                      "DEFAULT_PRINT_TIMEOUT"
+                    ],
                     "procedureMode": [
                       "quote",
                       "baseline"
                     ],
                     "repoRoot": "REPOSITORY",
+                    "runner": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "runner"
+                      ],
+                      [
+                        "quote",
+                        "agy"
+                      ]
+                    ],
+                    "runnerBin": [
+                      ".",
+                      "args",
+                      "runnerBin"
+                    ],
                     "taskBudgetUsd": [
                       "??",
                       [
@@ -5218,6 +6063,93 @@
                           ]
                         ]
                       ]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "score",
+                  [
+                    ".",
+                    "summary",
+                    "tasks"
+                  ],
+                  [
+                    "ts/await",
+                    [
+                      "recordWorkTelemetry",
+                      "session",
+                      {
+                        "afi": [
+                          ".",
+                          "score",
+                          "afi"
+                        ],
+                        "agentId": [
+                          "template",
+                          [
+                            ".",
+                            "summary",
+                            "procedureVersion"
+                          ],
+                          [
+                            "quote",
+                            ":"
+                          ],
+                          [
+                            "??",
+                            [
+                              ".",
+                              "args",
+                              "model"
+                            ],
+                            "DEFAULT_AGENT_MODEL"
+                          ]
+                        ],
+                        "costUsd": [
+                          ".",
+                          "score",
+                          "costUsd"
+                        ],
+                        "hfi": [
+                          ".",
+                          "score",
+                          "hfi"
+                        ],
+                        "magnitude": [
+                          ".",
+                          "score",
+                          "magnitude"
+                        ],
+                        "passed": [
+                          ".",
+                          "score",
+                          "passed"
+                        ],
+                        "runId": [
+                          "template",
+                          "runId",
+                          [
+                            "quote",
+                            ":"
+                          ],
+                          [
+                            ".",
+                            "score",
+                            "taskId"
+                          ]
+                        ],
+                        "tokens": [
+                          ".",
+                          "score",
+                          "tokens"
+                        ],
+                        "turns": [
+                          ".",
+                          "score",
+                          "turns"
+                        ]
+                      }
                     ]
                   ]
                 ]

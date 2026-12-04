@@ -3,15 +3,19 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Arbitrary, Effect, Schema } from "effect";
+import { SqliteObjectStore } from "../../../cli/src/storage.ts";
+import { parseProjectPrimeArgs } from "../../project-prime.ts";
 import { parseQueueArgs } from "../../queue.ts";
 import { cleanGitEnv } from "../git-env.ts";
+import { openRepoBrain, queryWorkPreflight } from "../mcp-repo.ts";
+import { resolveSharedProjectDbPath } from "../project-db-collectors.ts";
 import {
   clampLeaseTtlMs,
   clampOccRetries,
   parseScopeSpecs,
   type QueueStatusSnapshot,
-  resolveSharedProjectDbPath,
   runQueueCli,
 } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
@@ -152,6 +156,55 @@ describe("bun run queue live CLI over shared SQLite Project DB", () => {
           ])) as WorkLeaseReceipt;
           expect(claim1.taskId).toBe("t1");
           expect(claim1.epoch).toBe(1);
+
+          // Cross-session visibility: opening RepoBrain on the same shared WAL surfaces peer directory prefix lock in work/preflight
+          const primeArgs = parseProjectPrimeArgs([
+            "--fast",
+            "--ephemeral",
+            "--files",
+            "packages/core/src/logic/journal.ts",
+          ]);
+          expect(primeArgs.ephemeral).toBe(true);
+          expect(primeArgs.unknownFlags).toEqual([]);
+          const peerSqlite = await Effect.runPromise(
+            SqliteObjectStore.open(storePath)
+          );
+          try {
+            const peerJournal = await Effect.runPromise(
+              openObjectStoreJournal(peerSqlite, "project-db/")
+            );
+            const peerSession = await Effect.runPromise(
+              openRepoBrain({
+                fast: true,
+                hashPaths: ["packages/core/src/logic/journal.ts"],
+                includeDocs: false,
+                includeHistory: false,
+                includeImprovement: false,
+                includeMessageRules: false,
+                includePolicyFacts: false,
+                includeReach: false,
+                includeResearch: false,
+                mcpOptions: {
+                  objectStoreJournal: peerJournal,
+                  store: peerJournal,
+                },
+                repoRoot: REPOSITORY,
+              })
+            );
+            const preflight = await Effect.runPromise(
+              queryWorkPreflight(peerSession, [
+                "packages/core/src/logic/journal.ts",
+              ])
+            );
+            expect(
+              preflight.some(
+                (f) =>
+                  f.kind === "active_lock" && f.ref === "t1" && f.detail === a1
+              )
+            ).toBe(true);
+          } finally {
+            peerSqlite.close();
+          }
 
           // No more claimable tasks right now (t1 leased, t2 blocked)
           const claimNone = await runCmd([

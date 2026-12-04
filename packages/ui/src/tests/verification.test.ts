@@ -1103,23 +1103,38 @@ describe("@lionlang/ui/verify formal properties", () => {
   );
 
   it.effect.prop(
-    "verifyUiStylesheet proves universal containment and catches CSS overflow defects with why provenance",
+    "verifyUiStylesheet proves universal containment, [hidden] safety, and symmetric theme scoping with why provenance",
     {
+      missingHiddenGuard: pick([false, true] as const),
       missingUniversalMinW: pick([false, true] as const),
       missingUniversalWrap: pick([false, true] as const),
       nonWrappingHeader: pick([false, true] as const),
       rigidGrid: pick([false, true] as const),
+      themeMode: pick(["both", "light-only", "dark-only", "none"] as const),
       uncontainedNowrap: pick([false, true] as const),
     },
     ({
+      missingHiddenGuard,
       missingUniversalMinW,
       missingUniversalWrap,
       nonWrappingHeader,
       rigidGrid,
+      themeMode,
       uncontainedNowrap,
     }) =>
       Effect.gen(function* () {
+        const themeCssByMode = {
+          both: ':root, [data-lion-theme="dark"] { --lion-ui-bg: #0b0c10; --lion-ui-fg: #f8f7f4; }\n[data-lion-theme="light"] { --lion-ui-bg: #faf8f4; --lion-ui-fg: #1c1917; }',
+          "dark-only":
+            '[data-lion-theme="dark"] { --lion-ui-bg: #0b0c10; --lion-ui-fg: #f8f7f4; }',
+          "light-only":
+            ':root { --lion-ui-bg: #0b0c10; }\n[data-lion-theme="light"] { --lion-ui-bg: #faf8f4; --lion-ui-fg: #1c1917; }',
+          none: "",
+        } as const;
+        const themeCss = themeCssByMode[themeMode];
         const css = `
+          ${themeCss}
+          ${missingHiddenGuard ? "" : "[hidden] { display: none !important; }"}
           :where([class*="lion-ui-"]) {
             ${missingUniversalMinW ? "" : "min-width: 0;"}
             ${missingUniversalWrap ? "" : "overflow-wrap: anywhere;"}
@@ -1148,6 +1163,12 @@ describe("@lionlang/ui/verify formal properties", () => {
         expect(rules.has("css/missing-universal-min-width-zero")).toBe(
           missingUniversalMinW
         );
+        expect(rules.has("css/missing-hidden-attribute-guard")).toBe(
+          missingHiddenGuard
+        );
+        expect(rules.has("css/asymmetric-theme-token-scoping")).toBe(
+          themeMode === "light-only" || themeMode === "dark-only"
+        );
         expect(rules.has("css/rigid-multi-column-grid")).toBe(rigidGrid);
         expect(rules.has("css/uncontained-nowrap-text")).toBe(
           uncontainedNowrap
@@ -1163,7 +1184,7 @@ describe("@lionlang/ui/verify formal properties", () => {
   );
 
   it.effect(
-    "built-in @lionlang/ui styles.css passes formal Lion Datalog containment verification",
+    "built-in @lionlang/ui styles.css passes formal Lion Datalog containment, [hidden], and symmetric theme verification",
     () =>
       Effect.gen(function* () {
         const cssPath = join(import.meta.dirname, "../styles.css");
@@ -1171,6 +1192,11 @@ describe("@lionlang/ui/verify formal properties", () => {
         const res = yield* verifyUiStylesheet(css);
         expect(res.violations).toEqual([]);
         expect(res.passed).toBe(true);
+        // Verify dark and light core text/surface tokens achieve WCAG AA >= 4.5:1
+        expect(contrastRatio("#f8f7f4", "#0b0c10")).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio("#9e9ca6", "#14161f")).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio("#1c1917", "#faf8f4")).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio("#57534e", "#fdfcf9")).toBeGreaterThanOrEqual(4.5);
       })
   );
 });

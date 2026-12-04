@@ -1,0 +1,145 @@
+[
+  {
+    "area": "record",
+    "case": "repo-read-symlink-safe",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/history/src/repo.ts"]],
+      [
+        "cond",
+        [
+          ["and", ["string/includes", "r", "lstatSync"], ["string/includes", "r", "realpathSync"]],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "vulnerable"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-anchor-and-reflexion-check",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["define", "fs", ["repo/files", "specs/cli"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "c", "anchorCommand"],
+            ["string/includes", "c", "reflexion"],
+            ["array/includes?", "fs", "specs/cli/arch-kernel.lion.json"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-diff-markdown-pr-report",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "c", "diffCommand"],
+            ["string/includes", "c", "markdown"],
+            ["string/includes", "c", "git-base"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-canonical-fmt",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      [
+        "cond",
+        [
+          ["and", ["string/includes", "c", "fmtCommand"], ["string/includes", "c", "evidence.json"]],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-recursive-skills-and-plugin",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/read", "packages/cli/src/ast-tools.ts"]],
+      ["define", "arch", ["repo/files", "skills/lion-arch"]],
+      ["define", "plug", ["repo/files", ".claude-plugin"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "a", "copySkillTree"],
+            ["array/includes?", "arch", "skills/lion-arch/SKILL.md"],
+            ["array/includes?", "plug", ".claude-plugin/plugin.json"],
+            ["array/includes?", "plug", ".claude-plugin/marketplace.json"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "ui-offline-artifact-and-fragment-link",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/read", "packages/ui/src/artifact.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["boolean/not", ["string/includes", "a", "fonts.googleapis.com"]],
+            ["string/includes", "a", "deflate-raw"],
+            ["string/includes", "a", "DecompressionStream"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "ui-graph-diff-and-clustered-layout",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      ["define", "fs", ["repo/files", "specs/ui"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "r", "strokeDashoffset"],
+            ["string/includes", "r", "groupRegion"],
+            ["string/includes", "r", "barycenter"],
+            ["array/includes?", "fs", "specs/ui/graph-layout-kernel.lion.json"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

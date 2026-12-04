@@ -27,6 +27,7 @@
       "value": [
         "array/make",
         ["quote", "changed"],
+        ["quote", "changed-packages"],
         ["quote", "check"],
         ["quote", "map"],
         ["quote", "no-cache"],
@@ -132,6 +133,7 @@
           {
             "against": [".call", "args", "option", ["quote", "against"]],
             "changed": [".call", "args", "flag", ["quote", "changed"]],
+            "changedPackages": [".call", "args", "flag", ["quote", "changed-packages"]],
             "check": [".call", "args", "flag", ["quote", "check"]],
             "map": [".call", "args", "flag", ["quote", "map"]],
             "noCache": [".call", "args", "flag", ["quote", "no-cache"]],

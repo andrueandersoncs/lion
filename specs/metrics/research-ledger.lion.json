@@ -1,0 +1,131 @@
+{
+  "module": "metrics-research-ledger",
+  "target": "packages/metrics/src/research-ledger.ts",
+  "tier": "compiled-module",
+  "description": "Worktree-safe atomic persistent spend and triage ledger storing daily/weekly research costs and recent promotion history for automated budget and circuit-breaker enforcement.",
+  "imports": [
+    { "from": "node:fs", "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "writeFileSync"] },
+    { "from": "node:path", "names": ["dirname", "join"] },
+    {
+      "from": "./research-ledger-kernel.ts",
+      "names": ["appendLedgerEntryBounded", "extractRecentPromotions", "summarizeSpendForDay", "summarizeSpendForWeek"],
+      "typeNames": ["LedgerEntry"]
+    },
+    { "from": "./sources.ts", "names": ["REPOSITORY"] }
+  ],
+  "interfaces": {
+    "LedgerSnapshot": "{\n  readonly dateCompact: string;\n  readonly entries: readonly LedgerEntry[];\n  readonly ledgerPath: string;\n  readonly recentPromotions: readonly number[];\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weekKey: string;\n}"
+  },
+  "functions": [
+    {
+      "name": "isoWeekKeyFromDateCompact",
+      "export": true,
+      "doc": "Computes a deterministic UTC ISO-8601 week key (YYYY-WNN) from a YYYYMMDD date string.",
+      "params": [["dateCompact", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "y", ["ts/call", ["global", "Number"], [".call", "dateCompact", "slice", 0, 4]]],
+        ["define", "m", ["ts/call", ["global", "Number"], [".call", "dateCompact", "slice", 4, 6]]],
+        ["define", "d", ["ts/call", ["global", "Number"], [".call", "dateCompact", "slice", 6, 8]]],
+        ["if", ["or", ["!=", [".", "dateCompact", "length"], 8], ["not", [".call", ["global", "Number"], "isFinite", "y"]], ["not", [".call", ["global", "Number"], "isFinite", "m"]], ["not", [".call", ["global", "Number"], "isFinite", "d"]]], ["return", ["quote", "1970-W01"]]],
+        ["define", "dt", ["new", "Date", [".call", ["global", "Date"], "UTC", "y", ["number/subtract", "m", 1], "d"]]],
+        ["define", "dayNum", ["or", [".call", "dt", "getUTCDay"], 7]],
+        ["stmt", [".call", "dt", "setUTCDate", ["number/subtract", ["number/add", [".call", "dt", "getUTCDate"], 4], "dayNum"]]],
+        ["define", "yearStart", ["new", "Date", [".call", ["global", "Date"], "UTC", [".call", "dt", "getUTCFullYear"], 0, 1]]],
+        ["define", "diffDays", ["number/divide", ["number/subtract", [".call", "dt", "getTime"], [".call", "yearStart", "getTime"]], 86400000]],
+        ["define", "weekNo", [".call", ["global", "Math"], "ceil", ["number/divide", ["number/add", "diffDays", 1], 7]]],
+        ["return", ["template", [".call", "dt", "getUTCFullYear"], ["quote", "-W"], [".call", ["ts/call", ["global", "String"], "weekNo"], "padStart", 2, ["quote", "0"]]]]
+      ]
+    },
+    {
+      "name": "defaultResearchLedgerPath",
+      "export": true,
+      "doc": "Returns the default gitignored ledger file path under .cache/research-runner/ledger.json.",
+      "params": [["repoRoot", "string = REPOSITORY"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        ["ts/call", "join", "repoRoot", ["quote", ".cache/research-runner/ledger.json"]]
+      ]
+    },
+    {
+      "name": "loadResearchLedger",
+      "export": true,
+      "doc": "Loads persisted research ledger entries from disk, returning an empty array when absent.",
+      "params": [["ledgerPath", "string"]],
+      "returns": "readonly LedgerEntry[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["ts/call", "existsSync", "ledgerPath"]], ["return", ["array/make"]]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", "readFileSync", "ledgerPath", ["quote", "utf8"]]], "unknown"]],
+            ["if", [".call", ["global", "Array"], "isArray", "parsed"], ["return", ["as", "parsed", "readonly LedgerEntry[]"]]],
+            ["define", "obj", ["as", "parsed", "{ readonly entries?: readonly LedgerEntry[] } | null"]],
+            ["return", ["cond", [["and", ["!=", "obj", null], [".call", ["global", "Array"], "isArray", [".", "obj", "entries"]]], [".", "obj", "entries"]], ["else", ["array/make"]]]]
+          ],
+          "err",
+          ["block", ["stmt", "err"], ["return", ["array/make"]]]
+        ]
+      ]
+    },
+    {
+      "name": "recordResearchLedgerEntry",
+      "export": true,
+      "doc": "Atomically appends a research spend/promotion entry via temp-file + rename so concurrent worktrees cannot corrupt the ledger.",
+      "params": [
+        ["ledgerPath", "string"],
+        ["entry", "LedgerEntry"],
+        ["maxEntries", "number = 500"]
+      ],
+      "returns": "readonly LedgerEntry[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "existing", ["loadResearchLedger", "ledgerPath"]],
+        ["define", "updated", ["appendLedgerEntryBounded", "existing", "entry", "maxEntries"]],
+        ["ts/call", "mkdirSync", ["ts/call", "dirname", "ledgerPath"], { "recursive": true }],
+        ["define", "tmpPath", ["template", "ledgerPath", ["quote", "."], [".", ["global", "process"], "pid"], ["quote", "."], [".call", ["global", "Date"], "now"], ["quote", ".tmp"]]],
+        ["ts/call", "writeFileSync", "tmpPath", ["string/concat", [".call", ["global", "JSON"], "stringify", { "entries": "updated", "version": 1 }, null, 2], ["quote", "\n"]], ["quote", "utf8"]],
+        ["ts/call", "renameSync", "tmpPath", "ledgerPath"],
+        ["return", "updated"]
+      ]
+    },
+    {
+      "name": "readResearchLedgerSnapshot",
+      "export": true,
+      "doc": "Reads ledger entries and computes spentTodayCents, spentWeekCents, and trailing promotion window for the target dateCompact.",
+      "params": [
+        ["ledgerPath", "string"],
+        ["dateCompact", "string"],
+        ["circuitWindow", "number = 3"]
+      ],
+      "returns": "LedgerSnapshot",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "entries", ["loadResearchLedger", "ledgerPath"]],
+        ["define", "weekKey", ["isoWeekKeyFromDateCompact", "dateCompact"]],
+        [
+          "return",
+          {
+            "dateCompact": "dateCompact",
+            "entries": "entries",
+            "ledgerPath": "ledgerPath",
+            "recentPromotions": ["extractRecentPromotions", "entries", "circuitWindow"],
+            "spentTodayCents": ["summarizeSpendForDay", "entries", "dateCompact"],
+            "spentWeekCents": ["summarizeSpendForWeek", "entries", "weekKey"],
+            "weekKey": "weekKey"
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

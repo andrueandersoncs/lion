@@ -1,0 +1,69 @@
+[
+  {
+    "area": "metrics",
+    "case": "persistent-spend-and-triage-ledger",
+    "program": [
+      "begin",
+      ["define", "k", ["repo/files", "packages/metrics/src/research-ledger-kernel.ts"]],
+      ["define", "m", ["repo/files", "packages/metrics/src/research-ledger.ts"]],
+      ["define", "r", ["repo/read", "packages/metrics/src/research-runner.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "k"], 0],
+            ["number/greaterThan", ["array/length", "m"], 0],
+            ["string/includes", "r", "loadResearchLedger"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "citation-snowballing-and-github-harvester-fix",
+    "program": [
+      "begin",
+      ["define", "s", ["repo/read", "packages/metrics/src/research-scout.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "s", "semanticscholar.org/recommendations"],
+            ["string/includes", "s", "snowball"],
+            ["not", ["string/includes", "s", "topic:datalog+OR+topic:"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "site",
+    "case": "research-viewer-lazy-run-sharding",
+    "program": [
+      "begin",
+      ["define", "k", ["repo/files", "packages/site-runtime/src/research-viewer-shards-kernel.ts"]],
+      ["define", "v", ["repo/read", "packages/site-runtime/src/research-viewer.ts"]],
+      ["define", "b", ["repo/read", "packages/site-runtime/build-artifacts.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "k"], 0],
+            ["string/includes", "v", "buildResearchRunShards"],
+            ["string/includes", "b", "shouldShardResearchCorpus"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -28,6 +28,10 @@
         "array/make",
         [
           "quote",
+          "ephemeral"
+        ],
+        [
+          "quote",
           "fast"
         ],
         [
@@ -168,6 +172,15 @@
         [
           "return",
           {
+            "ephemeral": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "ephemeral"
+              ]
+            ],
             "fast": [
               ".call",
               "args",
