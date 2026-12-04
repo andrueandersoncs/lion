@@ -8,7 +8,7 @@
       "reference",
       10,
       "Release examples by version",
-      "Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.25.0, statically verified by the docs build."
+      "Runnable examples covering every shipped version of @lionlang/core and @lionlang/cli from 0.1.0 through 0.26.0, statically verified by the docs build."
     ]
   ],
   [
@@ -21,7 +21,7 @@
       [
         "quote",
         {
-          "html": "<p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>\n\n<h2 id=\"release-0-25\" data-release=\"0.25.0\" data-cli-release=\"0.24.0\">@lionlang/core 0.25.0, @lionlang/cli 0.24.0 &amp; @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize &amp; Public UI Artifacts</h2>\n<p>Adds quantified <code>forall</code> E-matching (<code>forall-inst</code> certificates) in <code>proof/smt</code>, CTI-guided PDR-lite invariant strengthening (<code>strengthen: true</code>) in <code>proof/invariant</code>, kernel-verified linear &amp; mixed-integer optimization (<code>proof/optimize</code>) with tamper-bound Farkas/Chvátal-Gomory duality verification, <code>lion artifact</code> standalone public HTML export, 36 pure JSON UI primitives in <code>@lionlang/ui</code> 0.2.0 with live SMT models &amp; expandable DPLL(T) lemma cards in <code>ui/proof</code>, and 14 live public proof &amp; Graph-as-Code artifacts.</p>"
+          "html": "<p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>\n\n<h2 id=\"release-0-26\" data-release=\"0.26.0\" data-cli-release=\"0.25.0\">@lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 &amp; @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* &amp; Search, Dependent Schemas &amp; Verified UI</h2>\n<p>Extracts 132 of 142 non-test <code>@lionlang/core</code> modules from verified Lion specs; adds Lean 4 &amp; TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, <code>proof/calc</code>, <code>proof/trace</code>, <code>proof/transport</code>, EPR/FNT &amp; UEQ E-graphs), dependent/inductive/symmetry schemas (<code>schema/fn</code>, <code>schema/dependent</code>, <code>schema/inductive</code>, <code>schema/elim</code>, <code>schema/scalarset</code>), the Datomic-style <code>db/*</code> suite (<code>db/pull</code>, <code>db/as-of</code>, <code>db/since</code>, <code>db/filter</code>, <code>db/history</code>, <code>db/tx-log</code>, <code>db/describe</code>, and TF-IDF/BM25/fuzzy/RRF <code>db/search</code>), <code>array/group-by</code>, reactive effect reconciliation, CALM tiers, DAG wire, and Kosha/Strata storage hardening; upgrades <code>@lionlang/cli</code> 0.25.0 with <code>lion ui verify|compile|calibrate</code>, fair DRR tenant admission, scoped hashed API keys, idempotent commits &amp; actor threads, and <code>lion_describe</code>/content <code>lion_search</code> MCP tools; upgrades <code>@lionlang/ui</code> 0.3.0 with formal UI/UX verification, verified VDOM kernel, universal CSS containment, opaque islands, and <code>&lt;lion-circuit-diagram&gt;</code> Neural Circuit Diagrams; and ships <code>@lionlang/typesafe-ai</code> 0.1.1 with its verified <code>./binding-kernel</code> export.</p>"
         }
       ]
     ]
@@ -32,6 +32,264 @@
       "doc_block",
       "releases",
       2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Release 0.26.0: temporal db/as-of & db/pull, db/search, schema/dependent, and array/group-by",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "service",
+              [
+                "id",
+                "tier",
+                "summary"
+              ],
+              {
+                "key": [
+                  "id"
+                ],
+                "fulltext": [
+                  "summary"
+                ]
+              }
+            ],
+            [
+              "fact",
+              [
+                "service",
+                "api",
+                "gold",
+                "low latency payments gateway"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "service",
+                "batch",
+                "silver",
+                "nightly billing ledger"
+              ]
+            ],
+            [
+              "define",
+              "t1",
+              [
+                "object/get",
+                [
+                  "array/at",
+                  [
+                    "db/tx-log"
+                  ],
+                  -1
+                ],
+                "tx"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "service",
+                "api",
+                "platinum",
+                "low latency global payments gateway"
+              ]
+            ],
+            [
+              "define",
+              "hits",
+              [
+                "db/search",
+                "service",
+                "payments gateway",
+                {
+                  "limit": 5
+                }
+              ]
+            ],
+            [
+              "define",
+              "before",
+              [
+                "db/as-of",
+                "t1",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "db/pull",
+                    "service",
+                    "api",
+                    [
+                      "quote",
+                      [
+                        "id",
+                        "tier"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "dep",
+              [
+                "schema/dependent",
+                "kind",
+                [
+                  "schema/anyOf",
+                  "fixed",
+                  "percent"
+                ],
+                [
+                  "lambda",
+                  [
+                    "k"
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "k",
+                        "percent"
+                      ],
+                      {
+                        "amount": [
+                          "schema/allOf",
+                          "value/number?",
+                          [
+                            "lambda",
+                            [
+                              "n"
+                            ],
+                            [
+                              "and",
+                              [
+                                "number/greaterThanOrEqualTo",
+                                "n",
+                                0
+                              ],
+                              [
+                                "number/lessThanOrEqualTo",
+                                "n",
+                                100
+                              ]
+                            ]
+                          ]
+                        ]
+                      }
+                    ],
+                    [
+                      "else",
+                      {
+                        "amount": "value/number?"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "byTier",
+              [
+                "array/group-by",
+                [
+                  "query",
+                  [
+                    "service",
+                    "?id",
+                    "?tier",
+                    "?_"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "row"
+                  ],
+                  [
+                    "object/get",
+                    "row",
+                    "tier"
+                  ]
+                ]
+              ]
+            ],
+            {
+              "beforeTier": [
+                "object/get",
+                "before",
+                "tier"
+              ],
+              "searchTopId": [
+                "object/get",
+                [
+                  "object/get",
+                  [
+                    "array/head",
+                    "hits"
+                  ],
+                  "row"
+                ],
+                "id"
+              ],
+              "depValid": [
+                "schema/fits?",
+                {
+                  "kind": "percent",
+                  "amount": 25
+                },
+                "dep"
+              ],
+              "depInvalid": [
+                "schema/fits?",
+                {
+                  "kind": "percent",
+                  "amount": 150
+                },
+                "dep"
+              ],
+              "tiers": [
+                "array/sort",
+                [
+                  "object/keys",
+                  "byTier"
+                ]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\", \"summary\"], {\"key\": [\"id\"], \"fulltext\": [\"summary\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\", \"low latency payments gateway\"]],\n  [\"fact\", [\"service\", \"batch\", \"silver\", \"nightly billing ledger\"]],\n  [\"define\", \"t1\", [\"object/get\", [\"array/at\", [\"db/tx-log\"], -1], \"tx\"]],\n  [\"fact\", [\"service\", \"api\", \"platinum\", \"low latency global payments gateway\"]],\n  [\"define\", \"hits\", [\"db/search\", \"service\", \"payments gateway\", {\"limit\": 5}]],\n  [\"define\", \"before\", [\"db/as-of\", \"t1\", [\"lambda\", [], [\"db/pull\", \"service\", \"api\", [\"quote\", [\"id\", \"tier\"]]]]]],\n  [\"define\", \"dep\",\n    [\"schema/dependent\", \"kind\", [\"schema/anyOf\", \"fixed\", \"percent\"],\n      [\"lambda\", [\"k\"],\n        [\"cond\",\n          [[\"=\", \"k\", \"percent\"], {\"amount\": [\"schema/allOf\", \"value/number?\", [\"lambda\", [\"n\"], [\"and\", [\"number/greaterThanOrEqualTo\", \"n\", 0], [\"number/lessThanOrEqualTo\", \"n\", 100]]]]}],\n          [\"else\", {\"amount\": \"value/number?\"}]]]]],\n  [\"define\", \"byTier\", [\"array/group-by\", [\"query\", [\"service\", \"?id\", \"?tier\", \"?_\"]], [\"lambda\", [\"row\"], [\"object/get\", \"row\", \"tier\"]]]],\n  {\"beforeTier\": [\"object/get\", \"before\", \"tier\"],\n   \"searchTopId\": [\"object/get\", [\"object/get\", [\"array/head\", \"hits\"], \"row\"], \"id\"],\n   \"depValid\": [\"schema/fits?\", {\"kind\": \"percent\", \"amount\": 25}, \"dep\"],\n   \"depInvalid\": [\"schema/fits?\", {\"kind\": \"percent\", \"amount\": 150}, \"dep\"],\n   \"tiers\": [\"array/sort\", [\"object/keys\", \"byTier\"]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"release-0-25\" data-release=\"0.25.0\" data-cli-release=\"0.24.0\">@lionlang/core 0.25.0, @lionlang/cli 0.24.0 &amp; @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize &amp; Public UI Artifacts</h2>\n<p>Adds quantified <code>forall</code> E-matching (<code>forall-inst</code> certificates) in <code>proof/smt</code>, CTI-guided PDR-lite invariant strengthening (<code>strengthen: true</code>) in <code>proof/invariant</code>, kernel-verified linear &amp; mixed-integer optimization (<code>proof/optimize</code>) with tamper-bound Farkas/Chvátal-Gomory duality verification, <code>lion artifact</code> standalone public HTML export, 36 pure JSON UI primitives in <code>@lionlang/ui</code> 0.2.0 with live SMT models &amp; expandable DPLL(T) lemma cards in <code>ui/proof</code>, and 14 live public proof &amp; Graph-as-Code artifacts.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      4,
       "example",
       [
         "quote",
@@ -48,9 +306,39 @@
                   "quote",
                   [
                     "and",
-                    ["forall", ["x"], ["=", ["inv", ["inv", "x"]], "x"]],
-                    ["=", ["inv", "a"], "b"],
-                    ["!=", ["inv", "b"], "a"]
+                    [
+                      "forall",
+                      [
+                        "x"
+                      ],
+                      [
+                        "=",
+                        [
+                          "inv",
+                          [
+                            "inv",
+                            "x"
+                          ]
+                        ],
+                        "x"
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        "inv",
+                        "a"
+                      ],
+                      "b"
+                    ],
+                    [
+                      "!=",
+                      [
+                        "inv",
+                        "b"
+                      ],
+                      "a"
+                    ]
                   ]
                 ]
               ]
@@ -67,38 +355,93 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s", "x"], 0],
-                      ["=", ["object/get", "s", "y"], 0]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "x"
+                        ],
+                        0
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "y"
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "next": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "and",
                       [
                         "=",
-                        ["object/get", "s2", "x"],
-                        ["number/add", ["object/get", "s", "x"], 1]
+                        [
+                          "object/get",
+                          "s2",
+                          "x"
+                        ],
+                        [
+                          "number/add",
+                          [
+                            "object/get",
+                            "s",
+                            "x"
+                          ],
+                          1
+                        ]
                       ],
                       [
                         "=",
-                        ["object/get", "s2", "y"],
+                        [
+                          "object/get",
+                          "s2",
+                          "y"
+                        ],
                         [
                           "number/add",
-                          ["object/get", "s", "y"],
-                          ["object/get", "s", "x"]
+                          [
+                            "object/get",
+                            "s",
+                            "y"
+                          ],
+                          [
+                            "object/get",
+                            "s",
+                            "x"
+                          ]
                         ]
                       ]
                     ]
                   ],
                   "invariant": [
                     "lambda",
-                    ["s"],
-                    ["number/greaterThanOrEqualTo", ["object/get", "s", "y"], 0]
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "y"
+                      ],
+                      0
+                    ]
                   ],
                   "strengthen": true
                 }
@@ -112,26 +455,62 @@
                 "min",
                 [
                   "number/add",
-                  ["number/multiply", 420, "?s"],
-                  ["number/multiply", 980, "?m"]
+                  [
+                    "number/multiply",
+                    420,
+                    "?s"
+                  ],
+                  [
+                    "number/multiply",
+                    980,
+                    "?m"
+                  ]
                 ],
                 [
                   "and",
-                  ["schema/fits?", "?s", "value/integer?"],
-                  ["schema/fits?", "?m", "value/integer?"],
-                  ["number/greaterThanOrEqualTo", "?s", 0],
-                  ["number/greaterThanOrEqualTo", "?m", 0],
+                  [
+                    "schema/fits?",
+                    "?s",
+                    "value/integer?"
+                  ],
+                  [
+                    "schema/fits?",
+                    "?m",
+                    "value/integer?"
+                  ],
                   [
                     "number/greaterThanOrEqualTo",
-                    ["number/add", "?s", "?m"],
+                    "?s",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    "?m",
+                    0
+                  ],
+                  [
+                    "number/greaterThanOrEqualTo",
+                    [
+                      "number/add",
+                      "?s",
+                      "?m"
+                    ],
                     3
                   ],
                   [
                     "number/greaterThanOrEqualTo",
                     [
                       "number/add",
-                      ["number/multiply", 120, "?s"],
-                      ["number/multiply", 320, "?m"]
+                      [
+                        "number/multiply",
+                        120,
+                        "?s"
+                      ],
+                      [
+                        "number/multiply",
+                        320,
+                        "?m"
+                      ]
                     ],
                     700
                   ]
@@ -139,11 +518,36 @@
               ]
             ],
             {
-              "forallValid": ["proof/valid?", ["object/get", "q", "proof"]],
-              "pdrLemmas": ["object/get", "pdr", "strengthened"],
-              "pdrValid": ["proof/valid?", ["object/get", "pdr", "proof"]],
-              "optimalCost": ["object/get", "opt", "optimal"],
-              "optValid": ["proof/valid?", "opt"]
+              "forallValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "q",
+                  "proof"
+                ]
+              ],
+              "pdrLemmas": [
+                "object/get",
+                "pdr",
+                "strengthened"
+              ],
+              "pdrValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "pdr",
+                  "proof"
+                ]
+              ],
+              "optimalCost": [
+                "object/get",
+                "opt",
+                "optimal"
+              ],
+              "optValid": [
+                "proof/valid?",
+                "opt"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"q\",\n    [\"proof/smt\", [\"quote\",\n      [\"and\",\n        [\"forall\", [\"x\"], [\"=\", [\"inv\", [\"inv\", \"x\"]], \"x\"]],\n        [\"=\", [\"inv\", \"a\"], \"b\"],\n        [\"!=\", [\"inv\", \"b\"], \"a\"]]]]],\n  [\"define\", \"pdr\",\n    [\"proof/invariant\", {\n      \"vars\": {\"x\": \"value/integer?\", \"y\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"x\"], 0], [\"=\", [\"object/get\", \"s\", \"y\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"],\n        [\"and\",\n          [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]],\n          [\"=\", [\"object/get\", \"s2\", \"y\"], [\"number/add\", [\"object/get\", \"s\", \"y\"], [\"object/get\", \"s\", \"x\"]]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"y\"], 0]],\n      \"strengthen\": true\n    }]],\n  [\"define\", \"opt\",\n    [\"proof/optimize\", \"min\",\n      [\"number/add\", [\"number/multiply\", 420, \"?s\"], [\"number/multiply\", 980, \"?m\"]],\n      [\"and\",\n        [\"schema/fits?\", \"?s\", \"value/integer?\"],\n        [\"schema/fits?\", \"?m\", \"value/integer?\"],\n        [\"number/greaterThanOrEqualTo\", \"?s\", 0],\n        [\"number/greaterThanOrEqualTo\", \"?m\", 0],\n        [\"number/greaterThanOrEqualTo\", [\"number/add\", \"?s\", \"?m\"], 3],\n        [\"number/greaterThanOrEqualTo\",\n          [\"number/add\", [\"number/multiply\", 120, \"?s\"], [\"number/multiply\", 320, \"?m\"]],\n          700]]]],\n  {\"forallValid\": [\"proof/valid?\", [\"object/get\", \"q\", \"proof\"]],\n   \"pdrLemmas\": [\"object/get\", \"pdr\", \"strengthened\"],\n   \"pdrValid\": [\"proof/valid?\", [\"object/get\", \"pdr\", \"proof\"]],\n   \"optimalCost\": [\"object/get\", \"opt\", \"optimal\"],\n   \"optValid\": [\"proof/valid?\", \"opt\"]}]"
@@ -156,7 +560,7 @@
     [
       "doc_block",
       "releases",
-      3,
+      5,
       "html",
       [
         "quote",
@@ -171,7 +575,7 @@
     [
       "doc_block",
       "releases",
-      4,
+      6,
       "example",
       [
         "quote",
@@ -188,10 +592,35 @@
                   "quote",
                   [
                     "and",
-                    ["=", "b", ["store", "a", "i", 10]],
-                    ["<=", "i", "j"],
-                    ["<=", "j", "i"],
-                    ["<", ["select", "b", "j"], 10]
+                    [
+                      "=",
+                      "b",
+                      [
+                        "store",
+                        "a",
+                        "i",
+                        10
+                      ]
+                    ],
+                    [
+                      "<=",
+                      "i",
+                      "j"
+                    ],
+                    [
+                      "<=",
+                      "j",
+                      "i"
+                    ],
+                    [
+                      "<",
+                      [
+                        "select",
+                        "b",
+                        "j"
+                      ],
+                      10
+                    ]
                   ]
                 ]
               ]
@@ -201,7 +630,27 @@
               "sos",
               [
                 "proof/smt",
-                ["quote", ["<", ["+", ["*", "x", "x"], ["*", "y", "y"], 1], 0]]
+                [
+                  "quote",
+                  [
+                    "<",
+                    [
+                      "+",
+                      [
+                        "*",
+                        "x",
+                        "x"
+                      ],
+                      [
+                        "*",
+                        "y",
+                        "y"
+                      ],
+                      1
+                    ],
+                    0
+                  ]
+                ]
               ]
             ],
             [
@@ -216,127 +665,115 @@
                   },
                   "init": [
                     "lambda",
-                    ["s"],
+                    [
+                      "s"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s", "a"], 0],
-                      ["=", ["object/get", "s", "b"], 0]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "a"
+                        ],
+                        0
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s",
+                          "b"
+                        ],
+                        0
+                      ]
                     ]
                   ],
                   "next": [
                     "lambda",
-                    ["s", "s2"],
+                    [
+                      "s",
+                      "s2"
+                    ],
                     [
                       "and",
-                      ["=", ["object/get", "s2", "a"], 1],
-                      ["=", ["object/get", "s2", "b"], ["object/get", "s", "a"]]
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s2",
+                          "a"
+                        ],
+                        1
+                      ],
+                      [
+                        "=",
+                        [
+                          "object/get",
+                          "s2",
+                          "b"
+                        ],
+                        [
+                          "object/get",
+                          "s",
+                          "a"
+                        ]
+                      ]
                     ]
                   ],
                   "invariant": [
                     "lambda",
-                    ["s"],
-                    ["number/greaterThanOrEqualTo", ["object/get", "s", "b"], 0]
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "b"
+                      ],
+                      0
+                    ]
                   ],
                   "k": 3
                 }
               ]
             ],
             {
-              "arrValid": ["proof/valid?", ["object/get", "arr", "proof"]],
-              "sosValid": ["proof/valid?", ["object/get", "sos", "proof"]],
-              "k": ["object/get", "kind", "k"],
-              "kValid": ["proof/valid?", ["object/get", "kind", "proof"]]
+              "arrValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "arr",
+                  "proof"
+                ]
+              ],
+              "sosValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "sos",
+                  "proof"
+                ]
+              ],
+              "k": [
+                "object/get",
+                "kind",
+                "k"
+              ],
+              "kValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "kind",
+                  "proof"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"arr\",\n    [\"proof/smt\", [\"quote\",\n      [\"and\",\n        [\"=\", \"b\", [\"store\", \"a\", \"i\", 10]],\n        [\"<=\", \"i\", \"j\"],\n        [\"<=\", \"j\", \"i\"],\n        [\"<\", [\"select\", \"b\", \"j\"], 10]]]]],\n  [\"define\", \"sos\",\n    [\"proof/smt\", [\"quote\", [\"<\", [\"+\", [\"*\", \"x\", \"x\"], [\"*\", \"y\", \"y\"], 1], 0]]]],\n  [\"define\", \"kind\",\n    [\"proof/invariant\", {\n      \"vars\": {\"a\": \"value/integer?\", \"b\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"and\", [\"=\", [\"object/get\", \"s\", \"a\"], 0], [\"=\", [\"object/get\", \"s\", \"b\"], 0]]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"and\", [\"=\", [\"object/get\", \"s2\", \"a\"], 1], [\"=\", [\"object/get\", \"s2\", \"b\"], [\"object/get\", \"s\", \"a\"]]]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"b\"], 0]],\n      \"k\": 3\n    }]],\n  {\"arrValid\": [\"proof/valid?\", [\"object/get\", \"arr\", \"proof\"]],\n   \"sosValid\": [\"proof/valid?\", [\"object/get\", \"sos\", \"proof\"]],\n   \"k\": [\"object/get\", \"kind\", \"k\"],\n   \"kValid\": [\"proof/valid?\", [\"object/get\", \"kind\", \"proof\"]]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      5,
-      "html",
-      [
-        "quote",
-        {
-          "html": "<h2 id=\"release-0-23\" data-release=\"0.23.0\" data-cli-release=\"0.22.0\">@lionlang/core 0.23.0 &amp; @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie &amp; spine pushdown</h2>\n<p>Adds <code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/simp</code>, <code>proof/sat</code>, <code>proof/liveness</code>, <code>proof/refines</code>, governed relation ontology metadata (<code>description</code>, <code>synonyms</code>, <code>certified</code>, <code>references</code>), declarative join-fanout lint, Apache Ossie export/import, and out-of-core <code>RelationSpine</code> semi-join pushdown.</p>"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      6,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Release 0.23.0: proof/invariant, proof/sat, and governed ontology",
-          "program": [
-            "begin",
-            [
-              "relation",
-              "service",
-              ["id", "tier"],
-              {
-                "key": ["id"],
-                "certified": true,
-                "description": "Production services",
-                "synonyms": ["app"]
-              }
-            ],
-            ["fact", ["service", "api", "gold"]],
-            [
-              "define",
-              "inv",
-              [
-                "proof/invariant",
-                {
-                  "vars": {
-                    "x": "value/integer?"
-                  },
-                  "init": ["lambda", ["s"], ["=", ["object/get", "s", "x"], 0]],
-                  "invariant": [
-                    "lambda",
-                    ["s"],
-                    ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]
-                  ],
-                  "next": [
-                    "lambda",
-                    ["s", "s2"],
-                    [
-                      "=",
-                      ["object/get", "s2", "x"],
-                      ["number/add", ["object/get", "s", "x"], 1]
-                    ]
-                  ],
-                  "property": [
-                    "lambda",
-                    ["s"],
-                    ["number/greaterThanOrEqualTo", ["object/get", "s", "x"], 0]
-                  ]
-                }
-              ]
-            ],
-            [
-              "define",
-              "sat",
-              ["proof/sat", ["quote", ["and", "p", ["not", "p"]]]]
-            ],
-            {
-              "invValid": ["proof/valid?", ["object/get", "inv", "proof"]],
-              "unsatValid": ["proof/valid?", ["object/get", "sat", "proof"]],
-              "services": ["find", "?id", ["service", "?id", "gold"]]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\"], {\"key\": [\"id\"], \"certified\": true, \"description\": \"Production services\", \"synonyms\": [\"app\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\"]],\n  [\"define\", \"inv\",\n    [\"proof/invariant\", {\n      \"vars\": {\"x\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]]\n    }]],\n  [\"define\", \"sat\", [\"proof/sat\", [\"quote\", [\"and\", \"p\", [\"not\", \"p\"]]]]],\n  {\"invValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]], \"unsatValid\": [\"proof/valid?\", [\"object/get\", \"sat\", \"proof\"]], \"services\": [\"find\", \"?id\", [\"service\", \"?id\", \"gold\"]]}]"
         }
       ]
     ]
@@ -351,7 +788,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-22\" data-release=\"0.22.0\" data-cli-release=\"0.21.0\">@lionlang/core 0.22.0 &amp; @lionlang/cli 0.21.0 — EUF congruence, lemma chaining, and two-state invariants</h2>\n<p>Adds Lean 4-style EUF congruence closure, <code>proof/prove</code> with <code>using</code> lemmas, strong remainder induction, and TLA+ two-state action invariants via <code>was</code>.</p>"
+          "html": "<h2 id=\"release-0-23\" data-release=\"0.23.0\" data-cli-release=\"0.22.0\">@lionlang/core 0.23.0 &amp; @lionlang/cli 0.22.0 — Symbolic provers, governed ontologies, Ossie &amp; spine pushdown</h2>\n<p>Adds <code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/simp</code>, <code>proof/sat</code>, <code>proof/liveness</code>, <code>proof/refines</code>, governed relation ontology metadata (<code>description</code>, <code>synonyms</code>, <code>certified</code>, <code>references</code>), declarative join-fanout lint, Apache Ossie export/import, and out-of-core <code>RelationSpine</code> semi-join pushdown.</p>"
         }
       ]
     ]
@@ -366,57 +803,163 @@
       [
         "quote",
         {
-          "name": "Release 0.22.0: proof/prove and monotonic two-state invariant",
+          "name": "Release 0.23.0: proof/invariant, proof/sat, and governed ontology",
           "program": [
             "begin",
             [
               "relation",
-              "epoch",
-              ["k", "n"],
-              {
-                "key": ["k"]
-              }
-            ],
-            [
-              "invariant",
+              "service",
               [
-                "and",
-                ["was", ["epoch", "?k", "?old"]],
-                ["epoch", "?k", "?new"],
-                ["number/lessThan", "?new", "?old"]
+                "id",
+                "tier"
               ],
               {
-                "assert": "none"
+                "key": [
+                  "id"
+                ],
+                "certified": true,
+                "description": "Production services",
+                "synonyms": [
+                  "app"
+                ]
               }
             ],
-            ["fact", ["epoch", "wal", 1]],
-            ["fact", ["epoch", "wal", 2]],
+            [
+              "fact",
+              [
+                "service",
+                "api",
+                "gold"
+              ]
+            ],
             [
               "define",
-              "lem",
+              "inv",
               [
-                "proof/prove",
-                [
-                  "not",
-                  [
-                    "exists",
-                    ["?x"],
+                "proof/invariant",
+                {
+                  "vars": {
+                    "x": "value/integer?"
+                  },
+                  "init": [
+                    "lambda",
                     [
-                      "and",
-                      ["schema/fits?", "?x", "value/integer?"],
-                      ["number/greaterThan", "?x", 0],
-                      ["number/lessThan", ["number/add", "?x", 1], 2]
+                      "s"
+                    ],
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "s",
+                        "x"
+                      ],
+                      0
+                    ]
+                  ],
+                  "invariant": [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "x"
+                      ],
+                      0
+                    ]
+                  ],
+                  "next": [
+                    "lambda",
+                    [
+                      "s",
+                      "s2"
+                    ],
+                    [
+                      "=",
+                      [
+                        "object/get",
+                        "s2",
+                        "x"
+                      ],
+                      [
+                        "number/add",
+                        [
+                          "object/get",
+                          "s",
+                          "x"
+                        ],
+                        1
+                      ]
+                    ]
+                  ],
+                  "property": [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      [
+                        "object/get",
+                        "s",
+                        "x"
+                      ],
+                      0
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "define",
+              "sat",
+              [
+                "proof/sat",
+                [
+                  "quote",
+                  [
+                    "and",
+                    "p",
+                    [
+                      "not",
+                      "p"
                     ]
                   ]
                 ]
               ]
             ],
             {
-              "epoch": ["find", "?n", ["epoch", "wal", "?n"]],
-              "lemmaValid": ["proof/valid?", "lem"]
+              "invValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "inv",
+                  "proof"
+                ]
+              ],
+              "unsatValid": [
+                "proof/valid?",
+                [
+                  "object/get",
+                  "sat",
+                  "proof"
+                ]
+              ],
+              "services": [
+                "find",
+                "?id",
+                [
+                  "service",
+                  "?id",
+                  "gold"
+                ]
+              ]
             }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"epoch\", [\"k\", \"n\"], {\"key\": [\"k\"]}],\n  [\"invariant\", [\"and\", [\"was\", [\"epoch\", \"?k\", \"?old\"]], [\"epoch\", \"?k\", \"?new\"], [\"number/lessThan\", \"?new\", \"?old\"]], {\"assert\": \"none\"}],\n  [\"fact\", [\"epoch\", \"wal\", 1]],\n  [\"fact\", [\"epoch\", \"wal\", 2]],\n  [\"define\", \"lem\", [\"proof/prove\", [\"not\", [\"exists\", [\"?x\"], [\"and\", [\"schema/fits?\", \"?x\", \"value/integer?\"], [\"number/greaterThan\", \"?x\", 0], [\"number/lessThan\", [\"number/add\", \"?x\", 1], 2]]]]]],\n  {\"epoch\": [\"find\", \"?n\", [\"epoch\", \"wal\", \"?n\"]], \"lemmaValid\": [\"proof/valid?\", \"lem\"]}]"
+          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"id\", \"tier\"], {\"key\": [\"id\"], \"certified\": true, \"description\": \"Production services\", \"synonyms\": [\"app\"]}],\n  [\"fact\", [\"service\", \"api\", \"gold\"]],\n  [\"define\", \"inv\",\n    [\"proof/invariant\", {\n      \"vars\": {\"x\": \"value/integer?\"},\n      \"init\": [\"lambda\", [\"s\"], [\"=\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"invariant\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]],\n      \"next\": [\"lambda\", [\"s\", \"s2\"], [\"=\", [\"object/get\", \"s2\", \"x\"], [\"number/add\", [\"object/get\", \"s\", \"x\"], 1]]],\n      \"property\": [\"lambda\", [\"s\"], [\"number/greaterThanOrEqualTo\", [\"object/get\", \"s\", \"x\"], 0]]\n    }]],\n  [\"define\", \"sat\", [\"proof/sat\", [\"quote\", [\"and\", \"p\", [\"not\", \"p\"]]]]],\n  {\"invValid\": [\"proof/valid?\", [\"object/get\", \"inv\", \"proof\"]], \"unsatValid\": [\"proof/valid?\", [\"object/get\", \"sat\", \"proof\"]], \"services\": [\"find\", \"?id\", [\"service\", \"?id\", \"gold\"]]}]"
         }
       ]
     ]
@@ -431,7 +974,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-21\" data-release=\"0.21.0\" data-cli-release=\"0.20.0\">@lionlang/core 0.21.0 &amp; @lionlang/cli 0.20.0 — Quorum WAL, CALM sync, Prolly trees &amp; LsmSpine</h2>\n<p>Introduces monotonic lattice merges for CALM coordination-free sync, Prolly-tree checkpoints, and content-addressed storage primitives.</p>"
+          "html": "<h2 id=\"release-0-22\" data-release=\"0.22.0\" data-cli-release=\"0.21.0\">@lionlang/core 0.22.0 &amp; @lionlang/cli 0.21.0 — EUF congruence, lemma chaining, and two-state invariants</h2>\n<p>Adds Lean 4-style EUF congruence closure, <code>proof/prove</code> with <code>using</code> lemmas, strong remainder induction, and TLA+ two-state action invariants via <code>was</code>.</p>"
         }
       ]
     ]
@@ -446,29 +989,120 @@
       [
         "quote",
         {
-          "name": "Release 0.21.0: lattice merge for confluent state",
+          "name": "Release 0.22.0: proof/prove and monotonic two-state invariant",
           "program": [
             "begin",
             [
               "relation",
-              "high_water",
-              ["node", "seq"],
+              "epoch",
+              [
+                "k",
+                "n"
+              ],
               {
-                "key": ["node"],
-                "merge": {
-                  "seq": "aggregate/max"
-                }
+                "key": [
+                  "k"
+                ]
+              }
+            ],
+            [
+              "invariant",
+              [
+                "and",
+                [
+                  "was",
+                  [
+                    "epoch",
+                    "?k",
+                    "?old"
+                  ]
+                ],
+                [
+                  "epoch",
+                  "?k",
+                  "?new"
+                ],
+                [
+                  "number/lessThan",
+                  "?new",
+                  "?old"
+                ]
+              ],
+              {
+                "assert": "none"
               }
             ],
             [
               "fact",
-              ["high_water", "n1", 3],
-              ["high_water", "n1", 7],
-              ["high_water", "n1", 5]
+              [
+                "epoch",
+                "wal",
+                1
+              ]
             ],
-            ["query", ["high_water", "n1", "?seq"]]
+            [
+              "fact",
+              [
+                "epoch",
+                "wal",
+                2
+              ]
+            ],
+            [
+              "define",
+              "lem",
+              [
+                "proof/prove",
+                [
+                  "not",
+                  [
+                    "exists",
+                    [
+                      "?x"
+                    ],
+                    [
+                      "and",
+                      [
+                        "schema/fits?",
+                        "?x",
+                        "value/integer?"
+                      ],
+                      [
+                        "number/greaterThan",
+                        "?x",
+                        0
+                      ],
+                      [
+                        "number/lessThan",
+                        [
+                          "number/add",
+                          "?x",
+                          1
+                        ],
+                        2
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            {
+              "epoch": [
+                "find",
+                "?n",
+                [
+                  "epoch",
+                  "wal",
+                  "?n"
+                ]
+              ],
+              "lemmaValid": [
+                "proof/valid?",
+                "lem"
+              ]
+            }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"high_water\", [\"node\", \"seq\"], {\"key\": [\"node\"], \"merge\": {\"seq\": \"aggregate/max\"}}],\n  [\"fact\", [\"high_water\", \"n1\", 3], [\"high_water\", \"n1\", 7], [\"high_water\", \"n1\", 5]],\n  [\"query\", [\"high_water\", \"n1\", \"?seq\"]]]"
+          "source": "[\"begin\",\n  [\"relation\", \"epoch\", [\"k\", \"n\"], {\"key\": [\"k\"]}],\n  [\"invariant\", [\"and\", [\"was\", [\"epoch\", \"?k\", \"?old\"]], [\"epoch\", \"?k\", \"?new\"], [\"number/lessThan\", \"?new\", \"?old\"]], {\"assert\": \"none\"}],\n  [\"fact\", [\"epoch\", \"wal\", 1]],\n  [\"fact\", [\"epoch\", \"wal\", 2]],\n  [\"define\", \"lem\", [\"proof/prove\", [\"not\", [\"exists\", [\"?x\"], [\"and\", [\"schema/fits?\", \"?x\", \"value/integer?\"], [\"number/greaterThan\", \"?x\", 0], [\"number/lessThan\", [\"number/add\", \"?x\", 1], 2]]]]]],\n  {\"epoch\": [\"find\", \"?n\", [\"epoch\", \"wal\", \"?n\"]], \"lemmaValid\": [\"proof/valid?\", \"lem\"]}]"
         }
       ]
     ]
@@ -483,7 +1117,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-20\" data-release=\"0.20.0\" data-cli-release=\"0.19.0\">@lionlang/core 0.20.0 &amp; @lionlang/cli 0.19.0 — Proof kernel, induction, and MCP server</h2>\n<p>Ships <code>proof/valid?</code>, structural and numeric induction proofs, and the stateful HTTP + MCP runtime.</p>"
+          "html": "<h2 id=\"release-0-21\" data-release=\"0.21.0\" data-cli-release=\"0.20.0\">@lionlang/core 0.21.0 &amp; @lionlang/cli 0.20.0 — Quorum WAL, CALM sync, Prolly trees &amp; LsmSpine</h2>\n<p>Introduces monotonic lattice merges for CALM coordination-free sync, Prolly-tree checkpoints, and content-addressed storage primitives.</p>"
         }
       ]
     ]
@@ -494,6 +1128,82 @@
       "doc_block",
       "releases",
       12,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Release 0.21.0: lattice merge for confluent state",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "high_water",
+              [
+                "node",
+                "seq"
+              ],
+              {
+                "key": [
+                  "node"
+                ],
+                "merge": {
+                  "seq": "aggregate/max"
+                }
+              }
+            ],
+            [
+              "fact",
+              [
+                "high_water",
+                "n1",
+                3
+              ],
+              [
+                "high_water",
+                "n1",
+                7
+              ],
+              [
+                "high_water",
+                "n1",
+                5
+              ]
+            ],
+            [
+              "query",
+              [
+                "high_water",
+                "n1",
+                "?seq"
+              ]
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"high_water\", [\"node\", \"seq\"], {\"key\": [\"node\"], \"merge\": {\"seq\": \"aggregate/max\"}}],\n  [\"fact\", [\"high_water\", \"n1\", 3], [\"high_water\", \"n1\", 7], [\"high_water\", \"n1\", 5]],\n  [\"query\", [\"high_water\", \"n1\", \"?seq\"]]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      13,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"release-0-20\" data-release=\"0.20.0\" data-cli-release=\"0.19.0\">@lionlang/core 0.20.0 &amp; @lionlang/cli 0.19.0 — Proof kernel, induction, and MCP server</h2>\n<p>Ships <code>proof/valid?</code>, structural and numeric induction proofs, and the stateful HTTP + MCP runtime.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      14,
       "example",
       [
         "quote",
@@ -510,20 +1220,41 @@
                   "not",
                   [
                     "exists",
-                    ["?n"],
+                    [
+                      "?n"
+                    ],
                     [
                       "and",
-                      ["schema/fits?", "?n", "value/integer?"],
-                      ["number/greaterThan", "?n", 5],
-                      ["number/lessThan", "?n", 4]
+                      [
+                        "schema/fits?",
+                        "?n",
+                        "value/integer?"
+                      ],
+                      [
+                        "number/greaterThan",
+                        "?n",
+                        5
+                      ],
+                      [
+                        "number/lessThan",
+                        "?n",
+                        4
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
             {
-              "proved": ["object/get", "p", "proved"],
-              "valid": ["proof/valid?", "p"]
+              "proved": [
+                "object/get",
+                "p",
+                "proved"
+              ],
+              "valid": [
+                "proof/valid?",
+                "p"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"p\", [\"proof/prove\", [\"not\", [\"exists\", [\"?n\"], [\"and\", [\"schema/fits?\", \"?n\", \"value/integer?\"], [\"number/greaterThan\", \"?n\", 5], [\"number/lessThan\", \"?n\", 4]]]]]],\n  {\"proved\": [\"object/get\", \"p\", \"proved\"], \"valid\": [\"proof/valid?\", \"p\"]}]"
@@ -536,7 +1267,7 @@
     [
       "doc_block",
       "releases",
-      13,
+      15,
       "html",
       [
         "quote",
@@ -551,7 +1282,7 @@
     [
       "doc_block",
       "releases",
-      14,
+      16,
       "example",
       [
         "quote",
@@ -559,7 +1290,15 @@
           "name": "Releases 0.16–0.19: exact rationals and quantities",
           "program": [
             "begin",
-            ["define", "third", ["number/divide", 1, 3]],
+            [
+              "define",
+              "third",
+              [
+                "number/divide",
+                1,
+                3
+              ]
+            ],
             [
               "define",
               "dist",
@@ -588,65 +1327,21 @@
             {
               "exactOne": [
                 "number/equals?",
-                ["number/multiply", "third", 3],
+                [
+                  "number/multiply",
+                  "third",
+                  3
+                ],
                 1
               ],
-              "meters": ["object/get", "dist", "value"]
-            }
-          ],
-          "source": "[\"begin\",\n  [\"define\", \"third\", [\"number/divide\", 1, 3]],\n  [\"define\", \"dist\", [\"quantity/add\", [\"quote\", {\"value\": 2000, \"unit\": {\"m\": 1}}], [\"quote\", {\"value\": 500, \"unit\": {\"m\": 1}}]]],\n  {\"exactOne\": [\"number/equals?\", [\"number/multiply\", \"third\", 3], 1], \"meters\": [\"object/get\", \"dist\", \"value\"]}]"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      15,
-      "html",
-      [
-        "quote",
-        {
-          "html": "<h2 id=\"release-0-11-0-15\" data-release=\"0.15.0,0.14.1,0.14.0,0.13.0,0.12.0,0.11.0\" data-cli-release=\"0.14.0,0.13.1,0.13.0,0.12.0,0.11.0,0.10.0\">@lionlang/core 0.11.0–0.15.0 &amp; @lionlang/cli 0.10.0–0.14.0 — Explainable provenance, assuming, and existentials</h2>\n<p>Introduces <code>why</code> provenance trees, counterfactual <code>assuming</code>, existential invention (<code>exists</code>), and goal-directed evaluation.</p>"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
-    [
-      "doc_block",
-      "releases",
-      16,
-      "example",
-      [
-        "quote",
-        {
-          "name": "Releases 0.11–0.15: why provenance and counterfactual assuming",
-          "program": [
-            "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["relation", "reach", ["from", "to"]],
-            ["rule", ["reach", "?a", "?b"], ["edge", "?a", "?b"]],
-            [
-              "rule",
-              ["reach", "?a", "?c"],
-              ["edge", "?a", "?b"],
-              ["reach", "?b", "?c"]
-            ],
-            ["fact", ["edge", "a", "b"]],
-            {
-              "whyValid": ["proof/valid?", ["why", ["reach", "a", "b"]]],
-              "ifAdded": [
-                "assuming",
-                ["fact", ["edge", "b", "c"]],
-                ["find", "?x", ["reach", "a", "?x"]]
+              "meters": [
+                "object/get",
+                "dist",
+                "value"
               ]
             }
           ],
-          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"reach\", [\"from\", \"to\"]],\n  [\"rule\", [\"reach\", \"?a\", \"?b\"], [\"edge\", \"?a\", \"?b\"]],\n  [\"rule\", [\"reach\", \"?a\", \"?c\"], [\"edge\", \"?a\", \"?b\"], [\"reach\", \"?b\", \"?c\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]],\n  {\"whyValid\": [\"proof/valid?\", [\"why\", [\"reach\", \"a\", \"b\"]]],\n   \"ifAdded\": [\"assuming\", [\"fact\", [\"edge\", \"b\", \"c\"]], [\"find\", \"?x\", [\"reach\", \"a\", \"?x\"]]]}]"
+          "source": "[\"begin\",\n  [\"define\", \"third\", [\"number/divide\", 1, 3]],\n  [\"define\", \"dist\", [\"quantity/add\", [\"quote\", {\"value\": 2000, \"unit\": {\"m\": 1}}], [\"quote\", {\"value\": 500, \"unit\": {\"m\": 1}}]]],\n  {\"exactOne\": [\"number/equals?\", [\"number/multiply\", \"third\", 3], 1], \"meters\": [\"object/get\", \"dist\", \"value\"]}]"
         }
       ]
     ]
@@ -661,7 +1356,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"release-0-1-0-10\" data-release=\"0.10.0,0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.1,0.1.0\" data-cli-release=\"0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.0\">@lionlang/core 0.1.0–0.10.0 &amp; @lionlang/cli 0.1.0–0.9.0 — Core JSON Lisp, schemas, match, and Datalog foundations</h2>\n<p>Establishes the JSON-based Lisp evaluator, lexical closures, pattern matching, schema validation, recursive relations, aggregates, and the <code>lion</code> CLI.</p>"
+          "html": "<h2 id=\"release-0-11-0-15\" data-release=\"0.15.0,0.14.1,0.14.0,0.13.0,0.12.0,0.11.0\" data-cli-release=\"0.14.0,0.13.1,0.13.0,0.12.0,0.11.0,0.10.0\">@lionlang/core 0.11.0–0.15.0 &amp; @lionlang/cli 0.10.0–0.14.0 — Explainable provenance, assuming, and existentials</h2>\n<p>Introduces <code>why</code> provenance trees, counterfactual <code>assuming</code>, existential invention (<code>exists</code>), and goal-directed evaluation.</p>"
         }
       ]
     ]
@@ -676,25 +1371,188 @@
       [
         "quote",
         {
+          "name": "Releases 0.11–0.15: why provenance and counterfactual assuming",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "relation",
+              "reach",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "reach",
+                "?a",
+                "?b"
+              ],
+              [
+                "edge",
+                "?a",
+                "?b"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "reach",
+                "?a",
+                "?c"
+              ],
+              [
+                "edge",
+                "?a",
+                "?b"
+              ],
+              [
+                "reach",
+                "?b",
+                "?c"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ]
+            ],
+            {
+              "whyValid": [
+                "proof/valid?",
+                [
+                  "why",
+                  [
+                    "reach",
+                    "a",
+                    "b"
+                  ]
+                ]
+              ],
+              "ifAdded": [
+                "assuming",
+                [
+                  "fact",
+                  [
+                    "edge",
+                    "b",
+                    "c"
+                  ]
+                ],
+                [
+                  "find",
+                  "?x",
+                  [
+                    "reach",
+                    "a",
+                    "?x"
+                  ]
+                ]
+              ]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"reach\", [\"from\", \"to\"]],\n  [\"rule\", [\"reach\", \"?a\", \"?b\"], [\"edge\", \"?a\", \"?b\"]],\n  [\"rule\", [\"reach\", \"?a\", \"?c\"], [\"edge\", \"?a\", \"?b\"], [\"reach\", \"?b\", \"?c\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]],\n  {\"whyValid\": [\"proof/valid?\", [\"why\", [\"reach\", \"a\", \"b\"]]],\n   \"ifAdded\": [\"assuming\", [\"fact\", [\"edge\", \"b\", \"c\"]], [\"find\", \"?x\", [\"reach\", \"a\", \"?x\"]]]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      19,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"release-0-1-0-10\" data-release=\"0.10.0,0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.1,0.1.0\" data-cli-release=\"0.9.0,0.8.0,0.7.0,0.6.0,0.5.0,0.4.0,0.3.0,0.2.0,0.1.0\">@lionlang/core 0.1.0–0.10.0 &amp; @lionlang/cli 0.1.0–0.9.0 — Core JSON Lisp, schemas, match, and Datalog foundations</h2>\n<p>Establishes the JSON-based Lisp evaluator, lexical closures, pattern matching, schema validation, recursive relations, aggregates, and the <code>lion</code> CLI.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      20,
+      "example",
+      [
+        "quote",
+        {
           "name": "Releases 0.1–0.10: JSON Lisp closures, match, and aggregates",
           "program": [
             "begin",
-            ["relation", "sale", ["dept", "amt"]],
+            [
+              "relation",
+              "sale",
+              [
+                "dept",
+                "amt"
+              ]
+            ],
             [
               "fact",
-              ["sale", "books", 12],
-              ["sale", "books", 18],
-              ["sale", "games", 25]
+              [
+                "sale",
+                "books",
+                12
+              ],
+              [
+                "sale",
+                "books",
+                18
+              ],
+              [
+                "sale",
+                "games",
+                25
+              ]
             ],
-            ["relation", "dept_total", ["dept", "sum"]],
+            [
+              "relation",
+              "dept_total",
+              [
+                "dept",
+                "sum"
+              ]
+            ],
             [
               "rule",
-              ["dept_total", "?d", ["aggregate/sum", "?a"]],
-              ["sale", "?d", "?a"]
+              [
+                "dept_total",
+                "?d",
+                [
+                  "aggregate/sum",
+                  "?a"
+                ]
+              ],
+              [
+                "sale",
+                "?d",
+                "?a"
+              ]
             ],
             [
               "query",
-              ["dept_total", "?dept", "?sum"],
+              [
+                "dept_total",
+                "?dept",
+                "?sum"
+              ],
               {
                 "order": "?dept"
               }
