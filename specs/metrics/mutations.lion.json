@@ -21880,6 +21880,122 @@
               "src/tests/salesworlds.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-vector-ann-kernel: waveBudgetWithinLimit allows exceeding maxWaves"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/vector-ann-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  (waves >= 0) && (maxWaves >= 1) && (waves <= maxWaves);"
+          ],
+          "replace": [
+            "quote",
+            "  (waves >= 0) && (maxWaves >= 1);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/vector-ann.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-vector-ann-kernel: rabitqCandidateSurvivesPruning drops exact boundary tie"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/vector-ann-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  estLowerBoundMilli <= kthUpperBoundMilli;"
+          ],
+          "replace": [
+            "quote",
+            "  estLowerBoundMilli < kthUpperBoundMilli;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/vector-ann.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-vector-ann: scanProbedClusterCodes ignores live LogicDatabase excise() exclusion"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/vector-ann.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "          if (tombstones.has(docId) || ((liveDbIds !== undefined) && !(liveDbIds.has(docId)))) {"
+          ],
+          "replace": [
+            "quote",
+            "          if (tombstones.has(docId)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/vector-ann.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-vector-ann-codec: isDocExcluded ignores persisted tombstones"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/vector-ann-codec.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  if (tombstones.has(id)) {"
+          ],
+          "replace": [
+            "quote",
+            "  if (false && tombstones.has(id)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/vector-ann.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

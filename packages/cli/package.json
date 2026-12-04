@@ -19,6 +19,8 @@
   },
   "exports": {
     "./client": "./dist/client.mjs",
+    "./vector-ann": "./dist/vector-ann.mjs",
+    "./vector-ann-kernel": "./dist/vector-ann-kernel.mjs",
     "./package.json": "./package.json"
   },
   "files": [

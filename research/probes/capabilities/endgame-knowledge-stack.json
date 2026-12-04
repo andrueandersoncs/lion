@@ -79,8 +79,8 @@
     "id": "cap-eg-object-store-ann-vector",
     "program": [
       "begin",
-      ["define", "si", ["repo/read", "packages/core/src/logic/search-index.ts"]],
-      ["and", ["string/includes", "si", "rabitq"], ["string/includes", "si", "clusterDirectory"]]
+      ["define", "ann", ["repo/read", "packages/cli/src/vector-ann.ts"]],
+      ["and", ["string/includes", "ann", "rabitq"], ["string/includes", "ann", "clusterDirectory"], ["string/includes", "ann", "pagedDirectory"]]
     ],
     "run": "endgame-knowledge-stack"
   },
@@ -89,8 +89,8 @@
     "id": "cap-eg-persistent-hybrid-vector-segments",
     "program": [
       "begin",
-      ["define", "si", ["repo/read", "packages/core/src/logic/search-index.ts"]],
-      ["and", ["string/includes", "si", "ObjectStore"], ["string/includes", "si", "vectorSearch"]]
+      ["define", "ann", ["repo/read", "packages/cli/src/vector-ann.ts"]],
+      ["and", ["string/includes", "ann", "ObjectStore"], ["string/includes", "ann", "vectorSearch"], ["string/includes", "ann", "hybridSearch"]]
     ],
     "run": "endgame-knowledge-stack"
   },

@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 504 questions have been decided, 272 records explain them, and of what the records assert, 1393 hold when Lion is run, 0 are broken, 676 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 505 questions have been decided, 273 records explain them, and of what the records assert, 1397 hold when Lion is run, 0 are broken, 677 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -510,6 +510,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`citation-grounding-ingest-design`](#citation-grounding-ingest-design) | `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit` | [Code-attached prose citation ingest, multi-witness withdrawal, retract undo, sentence grounding audit, and MCP facts_since_written delta](#citation-grounding-ingest) |
 | 2026-12-04 | [`unify-statement-position-begin-and-eliminate-loop-iifes`](#unify-statement-position-begin-and-eliminate-loop-iifes) | `compile-statement-begin-as-statements-in-stage0-and-stage1` | [Eliminate four structural agent-friction classes: unified statement-position begin + whole-class spec grammar diagnostics, strict history probe validation + area hints, outer-host pure-core spec extraction + policy budget telemetry, and verified float-safe portYPosition](#structural-agent-friction-elimination) |
 | 2026-12-04 | [`wave3-endgame-outer-package-adoptions`](#wave3-endgame-outer-package-adoptions) | `verified-spec-kernels-in-typesafe-ai-agent-and-metrics` | [Wave 3 Endgame adoptions: Understudy shadow-graduation proxy in @lionlang/typesafe-ai, per-workload daily USD caps and human-gated proposal queue in @lionlang/agent, and SalesWorlds contradiction benchmark in @lionlang/metrics](#endgame-wave3-shadow-governance-eval) |
+| 2026-12-04 | [`wave4-object-store-ann-vector-adapter`](#wave4-object-store-ann-vector-adapter) | `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25` | [Wave 4 Endgame adoption: Object-store-native SPANN/IVF+RaBitQ ANN vector cluster directory, paged slab directory, and persistent hybrid BM25 RRF search adapter in @lionlang/cli](#endgame-wave4-object-store-ann) |
 
 <a id="program-representation"></a>
 
@@ -11997,3 +11998,31 @@ Recorded 2026-12-04 in `history/notes/endgame-wave3-shadow-governance-eval.json`
 - Holds when Lion is run: rule `agent-per-workload-usd-caps` holds. "author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue"
 - Holds when Lion is run: rule `agent-human-gated-proposal-queue` holds. "author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue"
 - Holds when Lion is run: rule `metrics-salesworlds-contradiction-harness` holds. "author specs/metrics/salesworlds-kernel.lion.json and specs/metrics/salesworlds.lion.json generating packages/metrics/src/salesworlds.ts to benchmark revised-corpus contradiction resolution and trap-claim resistance with kernel-verified why proofs"
+
+<a id="wave4-object-store-ann-vector-adapter"></a>
+
+## wave4-object-store-ann-vector-adapter
+
+Now: `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25`.
+
+- 2026-12-04 `wave4-object-store-ann-vector-adapter`: `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25` over `embedding-approximate-ann-inside-lionlang-core`: "Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs" (`endgame-wave4-object-store-ann.json`)
+
+<a id="endgame-wave4-object-store-ann"></a>
+
+### Wave 4 Endgame adoption: Object-store-native SPANN/IVF+RaBitQ ANN vector cluster directory, paged slab directory, and persistent hybrid BM25 RRF search adapter in @lionlang/cli
+
+Recorded 2026-12-04 in `history/notes/endgame-wave4-object-store-ann.json`.
+
+**Context.** From the endgame-knowledge-stack research run, one final Stage-1 gated adoption remains after Waves 1-3: object-store-ann-vector-index (global_rank 5). Lion's SearchIndex in @lionlang/core already ships BM25 + block-max WAND + fuzzy + fuseRrfLists, but reconstructs in memory on every searchRelation call and has zero vector embeddings or ANN search. Our research mitigation (eg-ann-approximate-non-exact-and-core-bloat) requires keeping approximate floating-point ANN vector indexing and RaBitQ clustering strictly outside @lionlang/core, fusing candidates only via opt-in RRF outside proof/prove and proof/valid?, and honoring db/filter and excise() tombstones on every read.
+
+**Decision.** Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs: (1) specs/cli/vector-ann-kernel.lion.json (verified-kernel with 6 universal proof/valid? theorems governing nprobe clamping, top-k clamping, rerank budget bounds, error-bounded pruning, paged slab directory gating, and the <= 4 cold-wave budget); (2) specs/cli/vector-ann-codec.lion.json and specs/cli/vector-ann.lion.json (compiled-modules implementing deterministic FWHT orthogonal rotation + RaBitQ 1-bit binary quantization with error-bounded reranking, IVF/SPANN spatial clustering into contiguous binary slabs read via ObjectStore.getRange, two-level paged slab directory guaranteeing <= 4 cold object-store waves, persistent BM25 lexical segments fused via opt-in fuseRrfLists, and strict db/filter + excise() tombstone enforcement on every read and recluster compaction); (3) export ./vector-ann and ./vector-ann-kernel from @lionlang/cli and update the two endgame-knowledge-stack live capability probes to reflect the outside-core placement gate.
+
+**Consequences.** The final Stage-1 candidate (object-store-ann-vector-index) flips to "Lion does this already" in the live endgame-knowledge-stack research model (reducing Stage-1 gated adoptions to 0 / 0), @lionlang/core remains untouched with zero complexity or proof-kernel impact, cold ANN queries execute within the proved <= 4 object-store wave budget via byte-range reads, persistent BM25+vector hybrid RRF avoids per-query SearchIndex rebuilds, and excised/tombstoned documents are never surfaced.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wave4-object-store-ann-vector-adapter`: `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25`. "Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs"
+- Holds when Lion is run: rule `cli-vector-ann-verified-kernel` holds. "specs/cli/vector-ann-kernel.lion.json (verified-kernel with 6 universal proof/valid? theorems governing nprobe clamping, top-k clamping, rerank budget bounds, error-bounded pruning, paged slab directory gating, and the <= 4 cold-wave budget)"
+- Holds when Lion is run: rule `cli-object-store-spann-rabitq-paged-slabs` holds. "deterministic FWHT orthogonal rotation + RaBitQ 1-bit binary quantization with error-bounded reranking, IVF/SPANN spatial clustering into contiguous binary slabs read via ObjectStore.getRange, two-level paged slab directory guaranteeing <= 4 cold object-store waves"
+- Holds when Lion is run: rule `cli-persistent-hybrid-rrf-and-tombstones` holds. "persistent BM25 lexical segments fused via opt-in fuseRrfLists, and strict db/filter + excise() tombstone enforcement on every read and recluster compaction"
+- Holds when Lion is run: rule `cli-vector-ann-public-exports` holds. "export ./vector-ann and ./vector-ann-kernel from @lionlang/cli and update the two endgame-knowledge-stack live capability probes to reflect the outside-core placement gate"
