@@ -25,6 +25,10 @@
       "names": ["readJson"]
     },
     {
+      "from": "@lionlang/rex",
+      "names": ["createOsc7501Reporter"]
+    },
+    {
       "from": "effect",
       "names": ["Console", "Effect", "Option"]
     },
@@ -466,7 +470,10 @@
               ".call",
               [
                 "effect/gen",
+                ["define", "osc7501", ["createOsc7501Reporter", { "app": ["quote", "lion-verify"] }]],
+                [".call", "osc7501", "report", { "msg": ["template", ["quote", "Verifying "], [".", "args", "file"]], "state": ["quote", "working"] }],
                 ["define", "res", ["yield*", ["verifyProgramFile", [".", "args", "file"], { "cacheDir": [".call", "Option", "getOrUndefined", [".", "args", "cache"]], "certifyOut": [".call", "Option", "getOrUndefined", [".", "args", "certify"]], "requireProven": [".", "args", "requireProven"] }]]],
+                [".call", "osc7501", "report", { "msg": ["cond", [[".", "res", "ok"], ["template", ["quote", "Verified "], [".", "args", "file"]]], ["else", ["template", ["quote", "Verification failed: "], [".", "args", "file"]]]], "state": ["cond", [[".", "res", "ok"], ["quote", "done"]], ["else", ["quote", "error"]]] }],
                 ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", ["null"], 2]]],
                 ["if", ["not", [".", "res", "ok"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["quote", "Verification failed or did not satisfy --require-proven."]] }]]]]]
               ],

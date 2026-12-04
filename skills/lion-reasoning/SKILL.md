@@ -374,3 +374,12 @@ Keep the task folder. A follow-up question, a later session, or another agent ca
 - **A belief with no prediction.** Nothing can contradict it, so it always holds and tells you nothing.
 - **Editing `model.json`.** The next replay undoes it. Change the step.
 - **The model as the job.** Record what matters to the answer and what could overturn it, not every line you read.
+
+## Running Inside Rex (`$REX_BLOCK`)
+
+When `$REX_BLOCK` is set in the environment, the session is running inside a Superlogical Rex terminal block:
+
+- Launch background verification probes or long-running test observers in a sibling Rex pane without stealing focus: `rex run --focus=false --keep-open -- ...` (use `--shell=none` for single commands so shell metacharacters are not interpolated).
+- Open local HTML pages or REPL views on the user's Rex client with `rex open <url-or-file>` (or `$BROWSER=rex-open`).
+- Record `$REX_BLOCK` alongside observations when a command's output originates in a Rex pane, so the provenance trace links back to the live terminal session.
+- Never write directly to arbitrary user panes (`terminal.write`); route any automated pane write through Lion's `RexWorkspaceConductor` (`unsafe_rex_write` policy check + `why` provenance) or `lion mcp`'s `lion_rex_propose_write`.

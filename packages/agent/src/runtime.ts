@@ -49,8 +49,24 @@ import {
 import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
+import {
+  createOsc7501Reporter,
+  createOsc7577Reporter,
+} from "@lionlang/rex/osc";
+import {
+  createRexShellAdapter,
+  type RexShellAdapter,
+  type RexShellAdapterOptions,
+} from "@lionlang/rex/shell-adapter";
 import { Effect, Semaphore } from "effect";
 import {
+  type AgentContextMessage,
+  type AgentL0Entry,
+  type AgentMemoryDecision,
+  type AgentMemoryNote,
+  type AgentMemorySnapshot,
+  type AgentToolCall,
+  type ConsolidationCheckpoint,
   computeEpochMemory,
   DEFAULT_REIFIED_SYSTEM_PROMPT,
   DEFAULT_TOOL_CATALOG,
@@ -156,6 +172,11 @@ export {
 
 const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
 
+/** Creates a watchable, human-interruptible Rex ShellAdapter bound to `@lionlang/agent`. */
+export const createAgentRexShellAdapter = (
+  options?: RexShellAdapterOptions
+): RexShellAdapter => createRexShellAdapter(options);
+
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] =
   contractRefinementProgram;
@@ -176,56 +197,15 @@ export interface WorkspaceAdapter {
   readonly readFile: (path: string) => Effect.Effect<string, Error>;
 }
 
-export interface AgentContextMessage {
-  readonly blocked?: boolean;
-  readonly content: string;
-  readonly encryptedReasoning?: string;
-  readonly role: string;
-  readonly seq: number;
-  readonly tokens: number;
-  readonly toolCallId?: string;
-  readonly toolCalls?: readonly AgentToolCall[];
-  readonly toolName?: string;
-}
-
-export interface AgentToolCall {
-  readonly args: Readonly<Record<string, unknown>>;
-  readonly id: string;
-  readonly tool: string;
-}
-
-export interface AgentMemoryDecision {
-  readonly choice: string;
-  readonly id: string;
-  readonly topic: string;
-}
-
-export interface AgentMemoryNote {
-  readonly content: string;
-  readonly id: string;
-  readonly topic: string;
-}
-
-export interface AgentMemorySnapshot {
-  readonly decisions: readonly AgentMemoryDecision[];
-  readonly notes: readonly AgentMemoryNote[];
-}
-
-export interface AgentL0Entry {
-  readonly content: string;
-  readonly expiresAfterSeq: number | null;
-  readonly id: string;
-  readonly lastUsedSeq: number;
-  readonly sourceSeqs: readonly number[];
-  readonly topic: string;
-  readonly usageCount: number;
-}
-
-export interface ConsolidationCheckpoint {
-  readonly expected?: unknown;
-  readonly goal: unknown;
-  readonly id: string;
-}
+export type {
+  AgentContextMessage,
+  AgentL0Entry,
+  AgentMemoryDecision,
+  AgentMemoryNote,
+  AgentMemorySnapshot,
+  AgentToolCall,
+  ConsolidationCheckpoint,
+} from "./context-helpers.ts";
 
 export interface ConsolidationVariant {
   readonly id: string;
@@ -859,6 +839,11 @@ export interface AgentHostOptions {
   readonly maxToolSteps?: number;
   readonly model?: ModelAdapter;
   readonly nowMs?: () => number;
+  readonly osc7501?: boolean;
+  readonly osc7577Resume?: {
+    readonly argv: readonly string[];
+    readonly cwd?: string;
+  };
   readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly queryLimits?: ExecutionLimits;
   readonly rejectFinishOnUnobservedOutput?: boolean;
@@ -1064,6 +1049,11 @@ interface ResolvedHostBuildOptions {
   readonly maxToolSteps?: number;
   readonly model: ModelAdapter;
   readonly nowMs: () => number;
+  readonly osc7501?: boolean;
+  readonly osc7577Resume?: {
+    readonly argv: readonly string[];
+    readonly cwd?: string;
+  };
   readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly queryLimits: ExecutionLimits;
   readonly rejectFinishOnUnobservedOutput: boolean;
@@ -1671,6 +1661,7 @@ const buildAgentHost = (
     const branch = await Effect.runPromise(
       journal.fork(forkOpts.name ?? "subagent")
     );
+    osc7501.reportSubagent(branch.name, "inferring", `Subagent ${branch.name}`);
     await applyForkBootstrapFacts(branch.journal, forkOpts);
     return {
       branch,
@@ -2547,6 +2538,14 @@ const buildAgentHost = (
     nextMessageSeq,
   });
 
+  const osc7501 = createOsc7501Reporter({
+    app: "lion-agent",
+    disabled: options.osc7501 === false,
+  });
+  const osc7577 = createOsc7577Reporter({
+    env: process.env.OSC7577_TOKEN ? process.env : {},
+  });
+
   const submitUserMessage = async (
     text: string,
     submitOptions: {
@@ -2556,6 +2555,13 @@ const buildAgentHost = (
   ): Promise<AgentTurnResult> => {
     pendingFatalError = undefined;
     returnValidationAttempts = 0;
+    osc7501.reportAgentPhase("inferring", "Running agent turn");
+    if (options.osc7577Resume && process.env.OSC7577_TOKEN) {
+      osc7577.reportResume(
+        options.osc7577Resume.argv,
+        options.osc7577Resume.cwd
+      );
+    }
     const beforeSeq = nextMessageSeq() - 1;
     const existingReceipt =
       submitOptions.idempotencyKey === undefined
@@ -2612,6 +2618,15 @@ const buildAgentHost = (
         tokens: m.tokens,
       }));
     const status = getStatus();
+    if (status.unsafeTools.length > 0) {
+      osc7501.report({
+        kind: "permission",
+        msg: status.unsafeTools[0]?.reason ?? "Tool blocked by Lion policy",
+        state: "blocked",
+      });
+    } else {
+      osc7501.reportAgentPhase(status.phase);
+    }
     return {
       assistantMessages,
       executedActs: runResult.executed,
@@ -2658,6 +2673,7 @@ const buildAgentHost = (
           : { requireBaseRevision: mergeOptions.requireBaseRevision }),
       })
     );
+    osc7501.clearSubagent(branch.name);
     return {
       changed: res.changed,
       revision: res.revision,
@@ -3160,6 +3176,13 @@ const resolveHostBuildOptions = (
   maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
   model: opts.model ?? defaultModelAdapter,
   nowMs: opts.nowMs ?? Date.now,
+  ...(opts.osc7501 === undefined ? {} : { osc7501: opts.osc7501 }),
+  ...(opts.osc7577Resume === undefined
+    ? {}
+    : { osc7577Resume: opts.osc7577Resume }),
+  ...(opts.pricingPerMillionTokens === undefined
+    ? {}
+    : { pricingPerMillionTokens: opts.pricingPerMillionTokens }),
   queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
   rejectFinishOnUnobservedOutput: opts.rejectFinishOnUnobservedOutput === true,
   workspace: opts.workspace ?? createNodeWorkspace(),

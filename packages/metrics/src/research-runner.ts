@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
+import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { collectDemandPullSignals, type DemandPullReport } from "./research-pull.ts";
 import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
@@ -83,12 +84,13 @@ export interface ScheduledCycleOptions {
   readonly dateCompact?: string;
   readonly dryRun?: boolean;
   readonly includeLiveHarvest?: boolean;
+  readonly ledgerPath?: string | undefined;
   readonly limitPerChannel?: number;
-  readonly recentPromotions?: readonly number[];
+  readonly recentPromotions?: readonly number[] | undefined;
   readonly repoRoot?: string;
   readonly requestedSlots?: number;
-  readonly spentTodayCents?: number;
-  readonly spentWeekCents?: number;
+  readonly spentTodayCents?: number | undefined;
+  readonly spentWeekCents?: number | undefined;
 }
 
 export interface ScheduledCycleResult {
@@ -97,6 +99,7 @@ export interface ScheduledCycleResult {
   readonly charter: ResearchCharter;
   readonly dateCompact: string;
   readonly exploreQuota: number;
+  readonly ledgerPath: string;
   readonly plannedRuns: readonly PlannedResearchRun[];
   readonly pullReport: DemandPullReport;
   readonly slotsCap: number;
@@ -115,22 +118,31 @@ export interface StageBranchResult {
 }
 
 export interface RunnerCliOptions {
+  readonly branchName: string | undefined;
   readonly cadence: "daily" | "weekly";
+  readonly channel: string | undefined;
   readonly channels: readonly string[];
   readonly checkGitStaleness: boolean;
-  readonly command: "digest" | "plan" | "pull" | "stage" | "yield";
+  readonly command: "digest" | "ledger" | "plan" | "pull" | "record" | "stage" | "yield";
+  readonly costCents: number;
+  readonly domain: string | undefined;
   readonly dryRun: boolean;
+  readonly id: string | undefined;
   readonly json: boolean;
+  readonly ledgerPath: string | undefined;
+  readonly level: string | undefined;
   readonly limit: number;
+  readonly outcome: string | undefined;
+  readonly promoted: boolean;
   readonly slots: number;
-  readonly spentTodayCents: number;
-  readonly spentWeekCents: number;
+  readonly spentTodayCents: number | undefined;
+  readonly spentWeekCents: number | undefined;
   readonly writeDigest: string | undefined;
 }
 
-export const RUNNER_VALUE_OPTIONS: readonly string[] = ["cadence", "channels", "limit", "slots", "spent-today-cents", "spent-week-cents", "write-digest"];
+export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "channel", "channels", "cost-cents", "domain", "id", "ledger", "level", "limit", "outcome", "slots", "spent-today-cents", "spent-week-cents", "write-digest"];
 
-export const RUNNER_KNOWN_FLAGS: readonly string[] = ["cadence", "channels", "dry-run", "json", "limit", "no-git-stale", "slots", "spent-today-cents", "spent-week-cents", "write-digest"];
+export const RUNNER_KNOWN_FLAGS: readonly string[] = ["branch", "cadence", "channel", "channels", "cost-cents", "domain", "dry-run", "id", "json", "ledger", "level", "limit", "no-git-stale", "outcome", "promoted", "slots", "spent-today-cents", "spent-week-cents", "write-digest"];
 
 export const SLUG_SANITIZE_RE: RegExp = new RegExp("[^a-z0-9-]+", "g");
 
@@ -169,8 +181,8 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const args = readArguments(argv, RUNNER_VALUE_OPTIONS);
   assertKnownFlags("research-runner", args, RUNNER_KNOWN_FLAGS);
   const rawCmd = args.rest[0] || "digest";
-  if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage")) {
-    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | pull | yield | stage`);
+  if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record")) {
+    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | pull | yield | stage | ledger | record`);
   }
   const rawCadence = args.option("cadence") || "daily";
   if ((rawCadence !== "daily") && (rawCadence !== "weekly")) {
@@ -180,9 +192,10 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const channels = chOpt ? ((chOpt.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0)) : [];
   const slotsOpt = args.option("slots");
   const limitOpt = args.option("limit");
+  const costOpt = args.option("cost-cents");
   const spentTodayOpt = args.option("spent-today-cents");
   const spentWeekOpt = args.option("spent-week-cents");
-  return { "cadence": (rawCadence as "daily" | "weekly"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "plan" | "pull" | "stage" | "yield"), "dryRun": args.flag("dry-run"), "json": args.flag("json"), "limit": (limitOpt ? Number(limitOpt) : 10), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : 0), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : 0), "writeDigest": args.option("write-digest") };
+  return { "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "ledger" | "plan" | "pull" | "record" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "outcome": args.option("outcome"), "promoted": args.flag("promoted"), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "writeDigest": args.option("write-digest") };
 };
 
 /** Plans a branch-isolated nonstop research cycle combining charter constraints, MAP-Elites frontier leads, Lion demand-pull health signals, and per-level isolated yield calibration. */
@@ -195,9 +208,11 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   const explored = local.status.exploredNicheKeys;
   const pullReport = collectDemandPullSignals({ "checkGitStaleness": (options.checkGitStaleness !== false), "exploredNicheKeys": explored, repoRoot });
   const yieldReport = collectResearchYieldReport(repoRoot);
-  const spentToday = options.spentTodayCents || 0;
-  const spentWeek = options.spentWeekCents || 0;
-  const recentPromotions = options.recentPromotions || [];
+  const ledgerPath = options.ledgerPath || defaultResearchLedgerPath(repoRoot);
+  const ledgerSnap = readResearchLedgerSnapshot(ledgerPath, dateCompact, charter.budget.circuitBreakerWindow);
+  const spentToday = options.spentTodayCents !== undefined ? options.spentTodayCents : ledgerSnap.spentTodayCents;
+  const spentWeek = options.spentWeekCents !== undefined ? options.spentWeekCents : ledgerSnap.spentWeekCents;
+  const recentPromotions = options.recentPromotions !== undefined ? options.recentPromotions : ledgerSnap.recentPromotions;
   const allowance = evaluateRunnerCycleAllowance(charter.budget.tier2DeepDiveCostCents, charter.budget.perRunMaxCents, spentToday, charter.budget.dailyMaxCents, spentWeek, charter.budget.weeklyMaxCents, recentPromotions, charter.budget.circuitBreakerWindow, charter.budget.circuitBreakerMinPromotions);
   const budgetOk = allowance === "allow";
   const requestedSlots = options.requestedSlots || (cadence === "weekly" ? charter.schedule.weeklyDeepDiveCap : charter.schedule.dailyDeepDiveCap);
@@ -268,7 +283,7 @@ export const planScheduledResearchCycle = async (options: ScheduledCycleOptions 
   }
   return 0;
 }));
-  return { allowance, cadence, charter, dateCompact, exploreQuota, plannedRuns, pullReport, slotsCap, "spentTodayCents": spentToday, "spentWeekCents": spentWeek, yieldReport };
+  return { allowance, cadence, charter, dateCompact, exploreQuota, ledgerPath, plannedRuns, pullReport, slotsCap, "spentTodayCents": spentToday, "spentWeekCents": spentWeek, yieldReport };
 };
 
 /** Stages a research digest artifact inside an isolated research/auto/* worktree/branch (or dry-run plan) while mechanically refusing any auto-merge to main. */
@@ -362,7 +377,36 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       return;
     }
   }
-  const result = await planScheduledResearchCycle({ "cadence": options.cadence, "channels": options.channels, "checkGitStaleness": options.checkGitStaleness, "dryRun": options.dryRun, "includeLiveHarvest": (options.channels.length > 0), "limitPerChannel": options.limit, "repoRoot": REPOSITORY, "requestedSlots": options.slots, "spentTodayCents": options.spentTodayCents, "spentWeekCents": options.spentWeekCents });
+  if (options.command === "ledger") {
+    {
+      const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
+      const entries = loadResearchLedger(lp);
+      const snap = readResearchLedgerSnapshot(lp, todayCompactUtc(), 3);
+      if (options.json) {
+        {
+          console.log(JSON.stringify(snap, null, 2));
+          return;
+        }
+      }
+      console.log(`Research Ledger (${entries.length} entries) — today: ${snap.spentTodayCents}c, week (${snap.weekKey}): ${snap.spentWeekCents}c, recent promotions: [${snap.recentPromotions.join(",")}]`);
+      return;
+    }
+  }
+  if (options.command === "record") {
+    {
+      const lp = options.ledgerPath || defaultResearchLedgerPath(REPOSITORY);
+      const dc = todayCompactUtc();
+      const ridOpt = options.id;
+      if ((ridOpt === undefined) || (ridOpt.length === 0)) {
+        throw new Error("research-runner record requires --id <lead-id>");
+      }
+      const rid = ridOpt;
+      const updated = recordResearchLedgerEntry(lp, { "branchName": (options.branchName || ""), "channel": (options.channel || "manual"), "costCents": options.costCents, "dateCompact": dc, "domain": (options.domain || "pl_compilers"), "id": rid, "level": (options.level || "system"), "outcome": (options.outcome || (options.promoted ? "promote_to_deep_dive" : "discard_branch")), "promoted": options.promoted, "weekKey": isoWeekKeyFromDateCompact(dc) });
+      console.log(JSON.stringify({ "entries": updated.length, "ledgerPath": lp, "recordedId": rid }, null, 2));
+      return;
+    }
+  }
+  const result = await planScheduledResearchCycle({ "cadence": options.cadence, "channels": options.channels, "checkGitStaleness": options.checkGitStaleness, "dryRun": options.dryRun, "includeLiveHarvest": (options.channels.length > 0), "ledgerPath": options.ledgerPath, "limitPerChannel": options.limit, "repoRoot": REPOSITORY, "requestedSlots": options.slots, "spentTodayCents": options.spentTodayCents, "spentWeekCents": options.spentWeekCents });
   const digest = renderRankedDigestMarkdown(result);
   if (options.writeDigest) {
     {

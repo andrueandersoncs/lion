@@ -45,7 +45,12 @@ import {
   schemaCommand,
   serveCommand,
 } from "./runtime-commands.ts";
-import { uiCommand } from "./ui-commands.ts";
+import {
+  launchBuiltRepl,
+  rexCommandFlags,
+  runRexSubcommand,
+  uiCommand,
+} from "./ui-commands.ts";
 
 export const VERSION = "0.25.0";
 
@@ -386,25 +391,20 @@ const replDir = new URL("./repl/", import.meta.url);
 
 const replCommand = Command.make(
   "repl",
-  { host, port },
-  Effect.fn(function* ({ host, port }) {
-    if (port < 1 || port > 65_535) {
-      return yield* new CliError.UserError({
-        cause: new Error("Port must be between 1 and 65535."),
-      });
-    }
-
-    const { serveBuiltRepl } = yield* Effect.tryPromise({
-      catch: (cause) => new CliError.UserError({ cause }),
-      try: () => import("./ui-commands.ts"),
-    });
-    yield* Effect.tryPromise({
-      catch: (cause) => new CliError.UserError({ cause }),
-      try: () => serveBuiltRepl(replDir, host, port),
-    });
-    yield* Console.log(`Lion graph editor: http://${host}:${port}`);
-    return yield* Effect.never;
-  })
+  {
+    host,
+    open: Flag.Boolean("open").pipe(
+      Flag.withDescription("Open URL via rex-open / rex open"),
+      Flag.withDefault(false)
+    ),
+    port,
+    rex: Flag.Boolean("rex").pipe(
+      Flag.withDescription("Start local Rex infinite-canvas bridge"),
+      Flag.withDefault(false)
+    ),
+  },
+  ({ host, open, port, rex }) =>
+    launchBuiltRepl({ host, open, port, replDirUrl: replDir, rex })
 ).pipe(Command.withDescription("Serve the Lion graph editor"));
 
 // The build writes the worker beside the command, as dist/worker.js. From
@@ -717,6 +717,12 @@ const artifactCommand = buildArtifactCommand({
 const anchorCommand = buildAnchorCommand();
 const fmtCommand = buildFmtCommand();
 
+const rexCommand = Command.make("rex", rexCommandFlags, runRexSubcommand).pipe(
+  Command.withDescription(
+    "Integrate Lion with Superlogical Rex (status, setup, remove, lua, bridge)"
+  )
+);
+
 /** Declarative single-source registry of all top-level `lion` subcommands (audited by `policy/invariants/cli-docs-parity.json`). */
 export const CLI_SUBCOMMAND_REGISTRY = [
   { command: replCommand, name: "repl" },
@@ -740,6 +746,7 @@ export const CLI_SUBCOMMAND_REGISTRY = [
   { command: checkCertificateCommand, name: "check-certificate" },
   { command: docCommand, name: "doc" },
   { command: skillCommand, name: "skill" },
+  { command: rexCommand, name: "rex" },
   { command: schemaCommand, name: "schema" },
   { command: ossieCommand, name: "ossie" },
   { command: ingestCommand, name: "ingest" },

@@ -13,7 +13,9 @@
   ["relation","via_hop",["src","via","tgt"]],
   ["fact",
     ["edge","@lionlang/agent","@lionlang/core","import","observed",""],
+    ["edge","@lionlang/agent","@lionlang/rex","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/core","import","observed",""],
+    ["edge","@lionlang/cli","@lionlang/rex","import","observed",""],
     ["edge","@lionlang/cli","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/examples","@lionlang/core","import","observed",""],
     ["edge","@lionlang/examples","@lionlang/typesafe-ai","import","observed",""],
@@ -24,8 +26,10 @@
     ["edge","@lionlang/metrics","@lionlang/core","import","observed",""],
     ["edge","@lionlang/repl","@lionlang/cli","import","observed",""],
     ["edge","@lionlang/repl","@lionlang/core","import","observed",""],
+    ["edge","@lionlang/repl","@lionlang/rex","import","observed",""],
     ["edge","@lionlang/repl","@lionlang/typesafe-ai","import","observed",""],
     ["edge","@lionlang/repl","@lionlang/ui","import","observed",""],
+    ["edge","@lionlang/rex","@lionlang/core","import","observed",""],
     ["edge","@lionlang/site-runtime","@lionlang/core","import","observed",""],
     ["edge","@lionlang/site-runtime","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/ui","@lionlang/core","import","observed",""]
@@ -57,6 +61,7 @@
     ["member","@lionlang/history","tooling"],
     ["member","@lionlang/metrics","tooling"],
     ["member","@lionlang/repl","surfaces"],
+    ["member","@lionlang/rex","runtime-libs"],
     ["member","@lionlang/site-runtime","surfaces"],
     ["member","@lionlang/typesafe-ai","runtime-libs"],
     ["member","@lionlang/ui","runtime-libs"]
@@ -69,6 +74,7 @@
     ["node","@lionlang/history","@lionlang/history","store","observed"],
     ["node","@lionlang/metrics","@lionlang/metrics","service","observed"],
     ["node","@lionlang/repl","@lionlang/repl","ui","observed"],
+    ["node","@lionlang/rex","@lionlang/rex","library","observed"],
     ["node","@lionlang/site-runtime","@lionlang/site-runtime","ui","observed"],
     ["node","@lionlang/typesafe-ai","@lionlang/typesafe-ai","library","observed"],
     ["node","@lionlang/ui","@lionlang/ui","library","observed"]

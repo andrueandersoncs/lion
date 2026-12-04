@@ -30,9 +30,25 @@
       "value": {
         "!": ["quote", "use [\"not\", x]"],
         "!==": ["quote", "use [\"!=\", a, b]"],
+        "%": ["quote", "use [\"number/remainder\", a, b]"],
+        "&": ["quote", "use [\"bit/and\", a, b]"],
         "&&": ["quote", "use [\"and\", ...]"],
+        "*": ["quote", "use [\"number/multiply\", a, b]"],
+        "**": ["quote", "use [\"number/power\", a, b]"],
+        "+": ["quote", "use [\"number/add\", a, b]"],
+        "-": ["quote", "use [\"number/subtract\", a, b]"],
+        "...": ["quote", "use [\"spread\", expr] in call or [\"array/make\", ...] position (dot-dot-dot is only valid inside [\"object/spread\", ...])"],
+        "/": ["quote", "use [\"number/divide\", a, b]"],
+        "<": ["quote", "use [\"number/lessThan\", a, b]"],
+        "<<": ["quote", "use [\"bit/shl\", a, b]"],
+        "<=": ["quote", "use [\"number/lessThanOrEqualTo\", a, b]"],
         "==": ["quote", "use [\"=\", a, b]"],
         "===": ["quote", "use [\"=\", a, b]"],
+        ">": ["quote", "use [\"number/greaterThan\", a, b]"],
+        ">=": ["quote", "use [\"number/greaterThanOrEqualTo\", a, b]"],
+        ">>": ["quote", "use [\"bit/shr\", a, b]"],
+        ">>>": ["quote", "use [\"bit/ushr\", a, b]"],
+        "^": ["quote", "use [\"bit/xor\", a, b]"],
         "array/append": ["quote", "use [\"array/concat\", a, b]"],
         "array/contains?": ["quote", "use [\"array/includes?\", arr, item]"],
         "array/get": ["quote", "use [\"index\", arr, i] or [\"array/at\", arr, i]"],
@@ -41,11 +57,15 @@
         "array/push": ["quote", "use [\"array/push!\", arr, item]"],
         "array/set": ["quote", "use [\"array/set!\", arr, i, value]"],
         "array/spread": ["quote", "use [\"array/make\", [\"spread\", ...]]"],
-        "...": ["quote", "use [\"spread\", expr] inside [\"array/make\", ...] (dot-dot-dot is only valid as an entry inside [\"object/spread\", ...])"],
+        "eq?": ["quote", "use [\"value/equals?\", a, b]"],
         "map/clear": ["quote", "use [\"map/clear!\", m]"],
         "map/delete": ["quote", "use [\"map/delete!\", m, k]"],
         "map/has": ["quote", "use [\"map/has?\", m, k]"],
         "map/set": ["quote", "use [\"map/set!\", m, k, v]"],
+        "neq": ["quote", "use [\"!=\", a, b]"],
+        "nil?": ["quote", "use [\"value/null?\", x]"],
+        "not=": ["quote", "use [\"!=\", a, b]"],
+        "null?": ["quote", "use [\"value/null?\", x]"],
         "number/div": ["quote", "use [\"number/divide\", a, b]"],
         "number/eq": ["quote", "use [\"number/equals?\", a, b]"],
         "number/gt": ["quote", "use [\"number/greaterThan\", a, b]"],
@@ -62,13 +82,19 @@
         "string/append": ["quote", "use [\"string/concat\", a, b]"],
         "string/contains?": ["quote", "use [\"string/includes\", s, sub]"],
         "string/ends-with?": ["quote", "use [\"string/endsWith\", s, suffix]"],
+        "string/equals": ["quote", "use [\"string/equals?\", a, b] or [\"=\", a, b]"],
         "string/len": ["quote", "use [\"string/length\", s]"],
         "string/starts-with?": ["quote", "use [\"string/startsWith\", s, prefix]"],
         "string/substr": ["quote", "use [\"string/slice\", s, start, end]"],
         "string/substring": ["quote", "use [\"string/slice\", s, start, end]"],
+        "string/trimEnd": ["quote", "use [\".call\", s, \"trimEnd\"]"],
+        "string/trimStart": ["quote", "use [\".call\", s, \"trimStart\"]"],
+        "tpl": ["quote", "use [\"template\", ...]"],
         "value/eq?": ["quote", "use [\"value/equals?\", a, b]"],
         "value/not-equals?": ["quote", "use [\"not\", [\"value/equals?\", a, b]]"],
-        "||": ["quote", "use [\"or\", ...]"]
+        "|": ["quote", "use [\"bit/or\", a, b]"],
+        "||": ["quote", "use [\"or\", ...]"],
+        "~": ["quote", "use [\"bit/not\", x]"]
       }
     },
     {
@@ -396,7 +422,12 @@
         "import.namespace": ["quote", "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a namespace import"],
         "import.typeOnly": ["quote", "use \"typeNames\" instead of \"typeOnly\""],
         "module.constantsAfter": ["quote", "set \"afterFunctions\": true on each constant entry inside \"constants\" instead of \"constantsAfter\""],
+        "theorem.assert": ["quote", "use \"goal\" instead of \"assert\""],
         "theorem.claim": ["quote", "use \"goal\" instead of \"claim\""],
+        "theorem.expr": ["quote", "use \"goal\" instead of \"expr\""],
+        "theorem.formula": ["quote", "use \"goal\" instead of \"formula\""],
+        "theorem.prop": ["quote", "use \"goal\" instead of \"prop\""],
+        "theorem.property": ["quote", "use \"goal\" instead of \"property\""],
         "theorem.quantified": ["quote", "use \"goal\" for theorem statements (e.g. [\"not\", [\"exists\", [...], ...]])"],
         "theorem.statement": ["quote", "use \"goal\" instead of \"statement\""],
         "theorem.vars": ["quote", "use \"goal\": [\"not\", [\"exists\", [[\"?x\", \"value/integer?\"]], ...]] instead of \"vars\""],
@@ -448,6 +479,42 @@
       "type": "ReadonlySet<string>",
       "runtimeOnly": true,
       "value": ["new", "Set", "SUPPORTED_SPEC_OPERATORS"]
+    },
+    {
+      "name": "IDENT_HEAD_REGEX",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "^[A-Za-z_$][A-Za-z0-9_$]*$", ""]
+    },
+    {
+      "name": "VALID_SYMBOLIC_SPEC_HEADS",
+      "export": true,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["quote", "!="],
+          ["quote", "."],
+          ["quote", ".call"],
+          ["quote", "="],
+          ["quote", "?."],
+          ["quote", "??"],
+          ["quote", "define-destr"],
+          ["quote", "for-of"],
+          ["quote", "for-range"],
+          ["quote", "in-op"],
+          ["quote", "let-decl"],
+          ["quote", "let-destr"],
+          ["quote", "set!"],
+          ["quote", "set-index!"],
+          ["quote", "set-prop!"],
+          ["quote", "yield*"]
+        ]
+      ]
     },
     {
       "name": "GENERIC_CALL_HEAD_REGEX",
@@ -2056,7 +2123,11 @@
         ],
         [
           "if",
-          [".call", ["global", "Object"], "hasOwn", "INVALID_OPERATOR_HINTS", "head"],
+          [
+            "and",
+            ["value/equals?", "head", ["quote", "-"]],
+            ["value/equals?", [".", "expr", "length"], 2]
+          ],
           [
             ".call",
             [".", "ctx", "errors"],
@@ -2064,24 +2135,12 @@
             [
               "template",
               [".", "ctx", "where"],
-              ["quote", ": invalid Lion spec operator \""],
-              "head",
-              ["quote", "\" ("],
-              ["index", "INVALID_OPERATOR_HINTS", "head"],
-              ["quote", ")"]
+              ["quote", ": bare unary \"-\" is rejected in Lion specs (use [\"number/subtract\", 0, x] or a negative number literal)"]
             ]
           ],
           [
             "if",
-            [
-              "and",
-              [
-                "or",
-                ["value/equals?", "head", ["quote", "."]],
-                ["value/equals?", "head", ["quote", "?."]]
-              ],
-              ["not", ["value/equals?", [".", "expr", "length"], 3]]
-            ],
+            [".call", ["global", "Object"], "hasOwn", "INVALID_OPERATOR_HINTS", "head"],
             [
               ".call",
               [".", "ctx", "errors"],
@@ -2089,18 +2148,23 @@
               [
                 "template",
                 [".", "ctx", "where"],
-                ["quote", ": \""],
+                ["quote", ": invalid Lion spec operator \""],
                 "head",
-                ["quote", "\" takes exactly 2 arguments (object, property), got "],
-                ["number/subtract", [".", "expr", "length"], 1]
+                ["quote", "\" ("],
+                ["index", "INVALID_OPERATOR_HINTS", "head"],
+                ["quote", ")"]
               ]
             ],
             [
               "if",
               [
                 "and",
-                ["value/equals?", "head", ["quote", "-"]],
-                ["value/equals?", [".", "expr", "length"], 2]
+                [
+                  "or",
+                  ["value/equals?", "head", ["quote", "."]],
+                  ["value/equals?", "head", ["quote", "?."]]
+                ],
+                ["not", ["value/equals?", [".", "expr", "length"], 3]]
               ],
               [
                 ".call",
@@ -2109,7 +2173,10 @@
                 [
                   "template",
                   [".", "ctx", "where"],
-                  ["quote", ": bare unary \"-\" is rejected in Lion specs (use [\"number/subtract\", 0, x] or a negative number literal)"]
+                  ["quote", ": \""],
+                  "head",
+                  ["quote", "\" takes exactly 2 arguments (object, property), got "],
+                  ["number/subtract", [".", "expr", "length"], 1]
                 ]
               ],
               [
@@ -2194,6 +2261,28 @@
                           [".", "ctx", "errors"],
                           "push",
                           ["formatUnknownSpecOperatorError", [".", "ctx", "where"], "head", "suggestion"]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          "unshadowed",
+                          ["not", [".call", "head", "includes", ["quote", "/"]]],
+                          ["not", [".call", "VALID_SYMBOLIC_SPEC_HEADS", "has", "head"]],
+                          ["not", [".call", "IDENT_HEAD_REGEX", "test", "head"]]
+                        ],
+                        [
+                          ".call",
+                          [".", "ctx", "errors"],
+                          "push",
+                          [
+                            "template",
+                            [".", "ctx", "where"],
+                            ["quote", ": invalid symbolic Lion spec call head \""],
+                            "head",
+                            ["quote", "\" (use canonical Lion spec operators such as [\"number/add\", ...], [\"spread\", ...], [\"template\", ...], or [\".call\", ...])"]
+                          ]
                         ]
                       ]
                     ]

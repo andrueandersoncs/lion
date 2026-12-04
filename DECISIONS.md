@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 521 questions have been decided, 286 records explain them, and of what the records assert, 1511 hold when Lion is run, 0 are broken, 693 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 524 questions have been decided, 289 records explain them, and of what the records assert, 1529 hold when Lion is run, 0 are broken, 696 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -516,16 +516,19 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`unified-project-database-architecture`](#unified-project-database-architecture) | `namespaced-unified-project-db-with-pinned-judge` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
 | 2026-12-04 | [`retire-affected-cli-ceiling-and-schema-literals-doc`](#retire-affected-cli-ceiling-and-schema-literals-doc) | `spec-extract-affected-cli-and-document-schema-literals` | [Retire affected-cli legacy line ceiling via Lion specs and document Effect v4 Schema.Literals testing guidance](#retire-affected-cli-ceiling-and-schema-literals-doc) |
 | 2026-12-04 | [`wiremap-stage1-architecture-workflow`](#wiremap-stage1-architecture-workflow) | `outer-package-wiremap-stage1-adoptions` | [Wiremap Stage-1 architecture-as-code, PR diffs, skill packaging, and UI graph upgrades](#wiremap-stage1) |
+| 2026-12-04 | [`rex-integration-architecture`](#rex-integration-architecture) | `outer-rex-package-and-journaled-canvas` | [Integrate Lion with Rex across OSC 7501/7577, @lionlang/rex, RexShellAdapter, and unified infinite-canvas REPL](#rex-integration) |
 | 2026-12-04 | [`jaz-harness-stage1`](#jaz-harness-stage1) | `declarative-jaz-stage1-agent-harness` | [Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent](#jaz-harness-stage1) |
 | 2026-12-04 | [`unify-spec-compiler-and-probe-closures`](#unify-spec-compiler-and-probe-closures) | `unify-spec-compiler-and-probe-closures` | [Unify Lion spec compiler forms (set!, expression if, object/spread, try/finally) and add module-closure history probes](#unify-spec-compiler-and-probe-closures) |
 | 2026-12-04 | [`live-queue-and-merge-queue-clis`](#live-queue-and-merge-queue-clis) | `spec-extracted-queue-and-merge-queue-clis` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
+| 2026-12-04 | [`root-friction-and-marketing-workflow-design`](#root-friction-and-marketing-workflow-design) | `whole-class-root-hardening-and-marketing-workflow` | [Eliminate Rex-integration friction classes at the root and add AGENTS.md marketing materials workflow](#root-friction-and-marketing-workflow) |
 | 2026-12-04 | [`nonstop-research-stage1`](#nonstop-research-stage1) | `five-stage1-outer-package-nonstop-research-foundations` | [Implement Stage-1 nonstop autonomous research foundations across outer packages](#nonstop-research-stage1) |
 | 2026-12-04 | [`structural-root-causes-architecture`](#structural-root-causes-architecture) | `five-wave-structural-root-cause-architecture` | [Eliminate five structural root-cause friction classes across specs, UI geometry, CLI registry, and research evidence](#structural-root-causes) |
 | 2026-12-04 | [`nonstop-research-stage2`](#nonstop-research-stage2) | `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` | [Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner](#nonstop-research-stage2) |
 | 2026-12-04 | [`jaz-harness-stage2`](#jaz-harness-stage2) | `declarative-jaz-stage2-eval-replay-and-guards` | [Implement JAZ Stage-2 statistical eval, ATIF replay round-trip, least-privilege parallel subagents, and spec-compiler DX guards](#jaz-harness-stage2) |
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
+| 2026-12-04 | [`nonstop-research-stage3`](#nonstop-research-stage3) | `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` | [Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding](#nonstop-research-stage3) |
 | 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
 
 <a id="program-representation"></a>
@@ -12229,6 +12232,42 @@ Recorded 2026-12-04 in `history/notes/wiremap-stage1.json`.
 - Holds when Lion is run: `ui-offline-artifact-and-fragment-link` is `supported`. "@lionlang/ui removes external Google Fonts from standalone HTML artifacts and adds zero-server deflate-raw base64url URL-fragment sharing (--link) with strict allowlist validation and a compact static graph viewer."
 - Holds when Lion is run: `ui-graph-diff-and-clustered-layout` is `supported`. "@lionlang/ui ui/graph adds zero-movement union(base, head) diff scrubbing, rule-violation edge badges, nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization via specs/ui/graph-layout-kernel.lion.json."
 
+<a id="rex-integration-architecture"></a>
+
+## rex-integration-architecture
+
+Now: `outer-rex-package-and-journaled-canvas`.
+
+- 2026-12-04 `rex-integration-architecture`: `outer-rex-package-and-journaled-canvas` over `in-core-rex-wire-client`, `server-side-lua-canvas-state-module`, `unsandboxed-ambient-rex-terminal-write`: "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills" (`rex-integration.json`)
+
+<a id="rex-integration"></a>
+
+### Integrate Lion with Rex across OSC 7501/7577, @lionlang/rex, RexShellAdapter, and unified infinite-canvas REPL
+
+Recorded 2026-12-04 in `history/notes/rex-integration.json`.
+
+**Context.** Based on the rex-integration deep research run (research/runs/rex-integration/report.md, commit 0928f3a1), Lion needs first-class integration with Superlogical Rex across terminal status/resume protocols, Lua command palette workflows, declarative multi-agent workspace orchestration, watchable agent shells, and an @oppili-style infinite-canvas workspace unified with Lion's semantic graph.
+
+**Decision.** We will isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills. Wave 1 adds TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent, stateless Rex init.lua palette actions and lion rex setup with config-check rollback, automatic rex-open/forward plus $REX_BLOCK HTTP callbacks, and $REX_BLOCK-aware skills plus focused invariant-checked lion mcp Rex tools. Wave 2 introduces outer package @lionlang/rex with spec-extracted OSC/Lua/protocol/canvas kernels, help.all-validated Server API bindings, debounced rex events ingestion into JournaledDatabase, a declarative Datalog conductor enforcing unsafe_rex_write invariants with why provenance, and an opt-in watchable RexShellAdapter for @lionlang/agent. Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback.
+
+**Consequences.** Zero changes to @lionlang/core; pure OSC, Lua, protocol, and REPL Rex UI logic are spec-extracted from specs/rex/*.lion.json and specs/repl/rex-canvas-ui.lion.json; every gate from the rex-integration research run is enforced structurally and verified by property-based tests and live REPL e2e proof. Live dogfooding against Rex 1.0.1 API revision 31 aligns rex config check/api call positional args, string keywords, session.view layer blocks, and text/html/vt formats alongside Playwright Rex Canvas and axe-core WCAG AA E2E verification.
+
+**Alternatives considered.**
+
+- Embed a reverse-engineered Rex Unix-socket/WebSocket wire client inside @lionlang/core. Violates Lion's evaluates-entirely-in-memory guarantee and creates a circular workspace dependency between @lionlang/core and @lionlang/rex.
+- Store shared infinite-canvas layout state in a manually installed server-side Rex Lua module (like tarp-canvas.lua). Duplicates JournaledDatabase, breaks why/db/as-of/assuming/Prolly composability, and requires manual SSH sync plus module_version drift detection because Rex 1.0.1 has 0 client-module registration RPCs.
+- Allow autonomous agents unrestricted terminal.write across all ambient user Rex sessions. Breaks unsafe_tool_request policy invariants and risks prompt-injection execution in user SSH/production panes or secret leakage via persisted rex --env variables.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-integration-architecture`: `outer-rex-package-and-journaled-canvas`. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills"
+- Holds when Lion is run: `rex-wave1-osc-lua-open-skills` exists. "Wave 1 adds TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent, stateless Rex init.lua palette actions and lion rex setup with config-check rollback, automatic rex-open/forward plus $REX_BLOCK HTTP callbacks, and $REX_BLOCK-aware skills plus focused invariant-checked lion mcp Rex tools"
+- Holds when Lion is run: `rex-wave2-sdk-conductor-shell-adapter` exists. "Wave 2 introduces outer package @lionlang/rex with spec-extracted OSC/Lua/protocol/canvas kernels, help.all-validated Server API bindings, debounced rex events ingestion into JournaledDatabase, a declarative Datalog conductor enforcing unsafe_rex_write invariants with why provenance, and an opt-in watchable RexShellAdapter for @lionlang/agent"
+- Holds when Lion is run: `rex-wave3-infinite-canvas-workspace` exists. "Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback"
+- Holds when Lion is run: rule `rex-never-in-core` holds. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
+- Holds when Lion is run: `rex-core-isolation` is `pure-in-memory`. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
+- Holds when Lion is run: `rex-live-api-rev31-and-e2e` is `fixed`. "Live dogfooding against Rex 1.0.1 API revision 31 aligns rex config check/api call positional args, string keywords, session.view layer blocks, and text/html/vt formats alongside Playwright Rex Canvas and axe-core WCAG AA E2E verification"
+
 <a id="jaz-harness-stage1"></a>
 
 ## jaz-harness-stage1
@@ -12345,6 +12384,40 @@ Recorded 2026-12-04 in `history/notes/parallel-agent-queue-conductor-and-live-pr
 Now: `git-common-dir-shared-sqlite-wal`.
 
 - 2026-12-04 `shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`: "`resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees" (`parallel-agent-queue-conductor-and-live-proc-eval.json`)
+
+<a id="root-friction-and-marketing-workflow-design"></a>
+
+## root-friction-and-marketing-workflow-design
+
+Now: `whole-class-root-hardening-and-marketing-workflow`.
+
+- 2026-12-04 `root-friction-and-marketing-workflow-design`: `whole-class-root-hardening-and-marketing-workflow` over `point-fixes-per-symptom`: "eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow" (`root-friction-and-marketing-workflow.json`)
+
+<a id="root-friction-and-marketing-workflow"></a>
+
+### Eliminate Rex-integration friction classes at the root and add AGENTS.md marketing materials workflow
+
+Recorded 2026-12-04 in `history/notes/root-friction-and-marketing-workflow.json`.
+
+**Context.** During the Lion x Superlogical Rex integration (commit 9d9817e8), five structural friction classes surfaced: unguarded Spec DSL symbolic/shorthand heads and theorem keys, tsdown-unbundled relative new URL(..., import.meta.url) JSON reads, trailing-slash rootDir mismatches in isSafeStaticCandidate, hardcoded workspace/public package counts (and silent vacuous joins for unconfigured packages in outer-host-boundary), and missing [hidden] plus [data-lion-theme="dark"] token scoping in @lionlang/ui. Additionally, Lion's developer guidelines in AGENTS.md should require generating concise blog and Twitter/X marketing materials whenever features are implemented or upgraded.
+
+**Decision.** We will eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow. Specifically: pre-emit Spec DSL validation rejects all symbolic operators, common shorthand aliases, non-identifier heads, and wrong theorem schema keys before TypeScript emission; a modular spec-extracted bundled-asset-paths policy invariant bans unbundled relative new URL(..., import.meta.url) asset paths in tsdown-bundled packages; isSafeStaticCandidate normalizes trailing separators inside the verified repl-server-kernel while outer-host-boundary enforces package config completeness and repository tests discover workspace and public packages dynamically; @lionlang/ui styles.css provides symmetric [data-lion-theme="dark"] and [data-lion-theme="light"] scoping plus universal [hidden] display:none guards formally proved by verifyUiStylesheet; and AGENTS.md and CLAUDE.md instruct agents to generate concise blog and Twitter/X marketing materials whenever implementing or upgrading Lion features while staying under 200 lines each.
+
+**Consequences.** Eliminates five whole classes of recurring defects (Spec DSL symbolic/theorem authoring errors, tsdown-unbundled relative import.meta.url asset paths, trailing-separator static-path false 403s, hardcoded package counts and silent missing boundary configs, and broken [hidden] or nested dark-in-light @lionlang/ui islands) while standardizing concise blog and Twitter/X marketing materials after feature releases.
+
+**Alternatives considered.**
+
+- Leave per-app CSS color/hidden hacks, hardcoded package counts, ad-hoc URL path normalization, and partial Spec DSL hints in place. Each friction class recurs on every new spec, bundled package, dark UI island, or static-server caller; fixing only the individual symptom guarantees repeated manual debugging.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `root-friction-and-marketing-workflow-design`: `whole-class-root-hardening-and-marketing-workflow`. "eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow"
+- Holds when Lion is run: `spec-dsl-symbolic-and-theorem-guards` is `supported`. "pre-emit Spec DSL validation rejects all symbolic operators, common shorthand aliases, non-identifier heads, and wrong theorem schema keys before TypeScript emission"
+- Holds when Lion is run: `bundled-asset-paths-policy-invariant` is `supported`. "a modular spec-extracted bundled-asset-paths policy invariant bans unbundled relative new URL(..., import.meta.url) asset paths in tsdown-bundled packages"
+- Holds when Lion is run: `repl-server-kernel-trailing-sep-and-dynamic-packages` is `supported`. "isSafeStaticCandidate normalizes trailing separators inside the verified repl-server-kernel while outer-host-boundary enforces package config completeness and repository tests discover workspace and public packages dynamically"
+- Holds when Lion is run: `ui-scoped-dark-theme-and-hidden-stylesheet-proof` is `supported`. "@lionlang/ui styles.css provides symmetric [data-lion-theme="dark"] and [data-lion-theme="light"] scoping plus universal [hidden] display:none guards formally proved by verifyUiStylesheet"
+- Holds when Lion is run: `agents-marketing-materials-rule` is `supported`. "AGENTS.md and CLAUDE.md instruct agents to generate concise blog and Twitter/X marketing materials whenever implementing or upgrading Lion features while staying under 200 lines each"
+- Holds when Lion is run: rule `root-friction-classes-eliminated` holds. "eliminate every session friction class structurally via pre-emit Spec DSL validation, a modular bundled-asset-paths policy invariant, trailing-separator-safe verified static path checking, dynamic workspace/public package discovery with missing-package boundary enforcement, symmetric scoped UI dark/light theme and hidden stylesheet proofs, and an AGENTS.md marketing materials workflow"
 
 <a id="nonstop-research-stage1"></a>
 
@@ -12540,6 +12613,41 @@ Recorded 2026-12-04 in `history/notes/shared-wal-agy-worker-pool-and-empirical-p
 Now: `shared-wal-default-with-ephemeral-opt-out`.
 
 - 2026-12-04 `shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`: "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`" (`shared-wal-agy-worker-pool-and-empirical-proc-eval.json`)
+
+<a id="nonstop-research-stage3"></a>
+
+## nonstop-research-stage3
+
+Now: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding`.
+
+- 2026-12-04 `nonstop-research-stage3`: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` over `manual-spend-flags-and-unbounded-inline-viewer`, `stage3-ledger-and-harvesters-in-core`: "implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes" (`nonstop-research-stage3.json`)
+
+<a id="nonstop-research-stage3"></a>
+
+### Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding
+
+Recorded 2026-12-04 in `history/notes/nonstop-research-stage3.json`.
+
+**Context.** After merging Stage 1 and Stage 2 into main and executing the first live interactive harvest and L5 ux_pattern pilot (research/auto/20261204-moldable-ux), we observed GitHub Search HTTP 422 on topic: OR syntax, broad OpenAlex CS noise, and the need for persistent spend/promotion ledgers and viewer sharding ahead of recurring scheduled automations.
+
+**Decision.** We will implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes: @lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles; @lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching; and @lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale.
+
+**Consequences.** Completes Stage-3 operational hardening for unattended nonstop research with zero @lionlang/core changes: budget/yield governance self-enforces via atomic ledgers, discovery adds Semantic Scholar recommendations and OpenAlex snowballing while fixing GitHub Search HTTP 422, and docs/research.html has verified threshold-gated run sharding ready before scale exceeds 60 runs.
+
+**Alternatives considered.**
+
+- Keep spend tracking as manual CLI flags, skip citation snowballing, and continue inlining every research run document unconditionally into docs/research.html. Unattended schedules cannot enforce daily/weekly budget ceilings or yield circuit-breaking without a persistent atomic spend/triage ledger; skipping Semantic Scholar recommendations and OpenAlex snowballing misses bidirectional literature discovery; and unconditionally inlining all run_doc payloads grows docs/research.html linearly to 10-50 MB across 200-1,000 nonstop runs.
+- Store spend ledgers or citation harvesters inside @lionlang/core. Violates Lion's evaluates entirely in memory guarantee and core complexity budget; all Stage-3 polish components belong strictly in outer packages (@lionlang/metrics, @lionlang/site-runtime).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `nonstop-research-stage3`: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding`. "implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes"
+- Holds when Lion is run: rule `persistent-spend-and-triage-ledger-rule` holds. "@lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles"
+- Holds when Lion is run: `persistent-spend-and-triage-ledger` is `supported`. "@lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles"
+- Holds when Lion is run: rule `citation-snowballing-and-github-harvester-fix-rule` holds. "@lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching"
+- Holds when Lion is run: `citation-snowballing-and-github-harvester-fix` is `supported`. "@lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching"
+- Holds when Lion is run: rule `research-viewer-lazy-run-sharding-rule` holds. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
+- Holds when Lion is run: `research-viewer-lazy-run-sharding` is `supported`. "@lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale"
 
 <a id="lion-arch-dogfood-on-lion"></a>
 

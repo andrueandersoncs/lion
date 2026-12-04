@@ -69,6 +69,10 @@
     {
       "from": "./storage.ts",
       "names": ["openObjectStoreFromSpec", "openStoreFromSpec"]
+    },
+    {
+      "from": "./ui-commands.ts",
+      "names": ["reportServeOsc"]
     }
   ],
   "functions": [
@@ -364,6 +368,7 @@
                 ],
                 ["if", ["number/greaterThan", [".", "args", "spillThreshold"], 0], ["set-prop!", "serverOpts", "spillThreshold", [".", "args", "spillThreshold"]]],
                 ["define", "running", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["startLionServer", ["as", ["as", "serverOpts", "unknown"], "Parameters<typeof startLionServer>[0]"]]] }]]],
+                ["reportServeOsc", [".", "running", "url"], "storeSpec", [".", "args", "host"], [".", "args", "port"]],
                 ["define", "modeLabel", ["cond", [[".", "args", "multiTenant"], ["quote", "multi-tenant"]], ["else", [".", [".", "running", "session"], "mode"]]]],
                 ["yield*", [".call", "Console", "log", ["template", ["quote", "Lion server ("], "modeLabel", ["quote", ") listening at "], [".", "running", "url"]]]],
                 ["return", ["yield*", [".", "Effect", "never"]]]

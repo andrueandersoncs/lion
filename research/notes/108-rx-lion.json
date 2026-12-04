@@ -1,0 +1,494 @@
+{
+  "sources": [
+    {
+      "id": "lion-probes-rx-2026-12-04",
+      "url": "file://research/probes/rx-integration-proofs.json",
+      "title": "Lion executable formal proofs for Rex integration (cycles, OSC 7501 refinement, journal amplification, concurrency bounds, conductor policy)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261204112234,
+      "for": ["rx-lead-lion-proofs-and-audit"]
+    },
+    {
+      "id": "lion-host-rx-2026-12-04",
+      "url": "file://research/probes/rex-integration/run.mjs",
+      "title": "Lion at HEAD (dac52884) and live Rex 1.0.1 (API rev 31) host capability audit",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261204112235,
+      "for": ["rx-lead-lion-proofs-and-audit", "rx-lead-official-rex-surfaces"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "rx-l1",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"outer_rex_cycle_count\": 0,",
+      "says": { "counted": "rx outer rex workspace cycles", "n": 0 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l2",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"core_rex_cycle_count\": 1,",
+      "says": { "counted": "rx core rex workspace cycles", "n": 1 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l3",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"osc7501_refines\": true,\n  \"osc7501_refinement_valid\": true,",
+      "says": {
+        "covers": "formally verified OSC 7501 phase refinement preserving agent ready-busy and permission-blocked contracts",
+        "by": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "is": true
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l4",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"raw_30_60fps_writes_min\": 180000,\n  \"raw_30_60fps_writes_max\": 360000,\n  \"raw_30_60fps_writes_valid\": true,",
+      "says": { "counted": "rx raw 30-60fps writes max", "n": 360000 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l5",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"debounced_control_writes_min\": 100,",
+      "says": { "counted": "rx debounced control writes min", "n": 100 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l6",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"debounced_control_writes_max\": 200,",
+      "says": { "counted": "rx debounced control writes max", "n": 200 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l7",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"write_reduction_min_x\": 1800,\n  \"write_reduction_max_x\": 3600,\n  \"write_reduction_valid\": true,",
+      "says": {
+        "result": "ui/island isolation of 60fps Rex terminal streams from JournaledDatabase",
+        "measure": "minimum journal write reduction factor",
+        "bound": "at least",
+        "times": 1800
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l8",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"raw_30_60fps_writes_max\": 360000,",
+      "says": {
+        "covers": "rx-60fps-terminal-journal-amplification",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": false
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l9",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"max_subagent_panes\": 10,\n  \"max_subagent_panes_valid\": true,",
+      "says": { "counted": "rx max concurrent viewed subagent panes", "n": 10 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l10",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"osc7501_max_subagents_per_terminal\": 31,\n  \"osc7501_subagent_budget_valid\": true,",
+      "says": { "counted": "rx osc7501 max subagents per terminal", "n": 31 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l11",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"osc7501_max_subagents_per_terminal\": 31,",
+      "says": {
+        "covers": "rx-osc7501-table-cap",
+        "by": "TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent",
+        "is": false
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l12",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"unsafe_p2_why_valid\": true,",
+      "says": {
+        "covers": "declarative Datalog Rex workspace conductor with invariant-checked attention routing and why provenance",
+        "by": "declarative Lion Datalog conductor ingesting rex events into JournaledDatabase and dispatching help.all-validated Rex Server API actions",
+        "is": true
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l13",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"attention_before_count\": 1,",
+      "says": { "counted": "rx conductor attention before approve", "n": 1 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l14",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"attention_after_approve_count\": 0",
+      "says": { "counted": "rx conductor attention after approve", "n": 0 },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l15",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"attention_after_approve_count\": 0",
+      "says": {
+        "covers": "temporal multi-host Rex session history and counterfactual debugging via db/as-of, db/since, and assuming",
+        "by": "declarative Lion Datalog conductor ingesting rex events into JournaledDatabase and dispatching help.all-validated Rex Server API actions",
+        "is": true
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l16",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"core_rex_cycle_count\": 1,",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "reverse-engineered Rex Unix socket and WebSocket wire client embedded inside @lionlang/core",
+        "is": false
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l17",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"unsafe_writes\": [\n    {\n      \"pid\": \"p2\",\n      \"bid\": \"b2\",\n      \"reason\": \"non_lion_owned_block\"\n    },\n    {\n      \"pid\": \"p2\",\n      \"bid\": \"b2\",\n      \"reason\": \"remote_ssh_process\"\n    }\n  ],",
+      "says": {
+        "covers": "rx-unsandboxed-rex-write-breaks-policy",
+        "by": "unrestricted agent terminal.write across all ambient user Rex sessions without ownership invariants or env scrubbing",
+        "is": false
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l18",
+      "source": "lion-probes-rx-2026-12-04",
+      "quote": "\"unsafe_writes\": [\n    {\n      \"pid\": \"p2\",\n      \"bid\": \"b2\",\n      \"reason\": \"non_lion_owned_block\"\n    }",
+      "says": {
+        "covers": "rx-ambient-pane-hijack-risk",
+        "by": "declarative Lion Datalog conductor ingesting rex events into JournaledDatabase and dispatching help.all-validated Rex Server API actions",
+        "is": false
+      },
+      "where": "rx-integration-proofs.json output"
+    },
+    {
+      "id": "rx-l19",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "\"existing_osc7501_source_files\": 0,",
+      "says": { "counted": "rx existing osc7501 source files", "n": 0 },
+      "where": "lion_head_audit"
+    },
+    {
+      "id": "rx-l20",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "\"existing_osc7577_source_files\": 0,",
+      "says": { "counted": "rx existing osc7577 source files", "n": 0 },
+      "where": "lion_head_audit"
+    },
+    {
+      "id": "rx-l21",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "\"core_node_io_import_files\": 0,",
+      "says": { "counted": "rx core node io import files", "n": 0 },
+      "where": "lion_head_audit"
+    },
+    {
+      "id": "rx-l22",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "\"api_revision\": 31,",
+      "says": { "counted": "rx live rex api revision", "n": 31 },
+      "where": "rex_live_api_audit"
+    },
+    {
+      "id": "rx-l23",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "\"control_method_count\": 74,",
+      "says": { "counted": "rx live rex control methods", "n": 74 },
+      "where": "rex_live_api_audit"
+    },
+    {
+      "id": "rx-l24",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "\"block_creator_count\": 3,",
+      "says": { "counted": "rx live rex block creators", "n": 3 },
+      "where": "rex_live_api_audit"
+    },
+    {
+      "id": "rx-l25",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "\"terminal_block_method_count\": 19,",
+      "says": { "counted": "rx live rex terminal block methods", "n": 19 },
+      "where": "rex_live_api_audit"
+    },
+    {
+      "id": "rx-l26",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "\"client_module_or_plugin_register_rpc_count\": 0,",
+      "says": { "counted": "rx client module or plugin register rpcs", "n": 0 },
+      "where": "rex_live_api_audit"
+    },
+    {
+      "id": "rx-l27",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "3 built-in block creators (com.superlogical.onboarding, com.superlogical.terminal, com.superlogical.tunnel), 19 terminal block methods, and 0 client module or third-party block plugin registration RPCs.",
+      "says": { "lion": "Rex ships public third-party Block Plugin API", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l28",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "OSC 7501 agent and CLI program status reporting including hierarchical subagent records", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l29",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "HMAC-authenticated OSC 7577 session resume reporting for Lion CLI servers and agent journals", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l30",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "formally verified OSC 7501 phase refinement preserving agent ready-busy and permission-blocked contracts", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l31",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "spatial infinite-canvas Rex workspace combining live terminal panes with Lion semantic and proof graphs", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l32",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "declarative Lion JournaledDatabase spatial layout, grouping, and cross-client SSE/Prolly canvas sync without server-side Lua state", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l33",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "graceful two-tier Rex attachment: documented help.all control plus format snapshots, upgrading to live rex.data.terminal.v1 terminal islands", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l34",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "declarative Datalog Rex workspace conductor with invariant-checked attention routing and why provenance", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l35",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "temporal multi-host Rex session history and counterfactual debugging via db/as-of, db/since, and assuming", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l36",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "schema-validated Rex Server API bindings synthesized from live help.all JSON Schemas in an outer @lionlang/rex package", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l37",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "watchable, human-interruptible Rex pane execution backend for @lionlang/agent ShellAdapter across local and remote Rex hosts", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l38",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "per-subagent labeled Rex pane lifecycle coupled to @lionlang/agent CoW forkSubagent and bounded concurrency ceilings", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l39",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "Rex command palette actions and rex.ui.pick pickers to run lion check/verify/diff and query live Lion models from any pane", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l40",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "idempotent lion rex setup installer with backup, rex config check rollback, and pwd-following Lion diagnostics sidecar", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l41",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "automatic rex forward and rex open launching of local or remote lion serve, lion repl, and explorer.html UIs on the user's Rex client", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l42",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "bidirectional HTTP callback routing from @lionlang/ui review/research panels back to originating $REX_BLOCK sessions", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l43",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "REX_BLOCK-aware lion-reasoning and lion-research skills launching background probes and previews in sibling Rex panes", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l44",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "focused invariant-checked Rex workspace tools in lion mcp without duplicating all 74 raw Rex CLI commands", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l45",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "in-core native Rex wire protocol client inside @lionlang/core", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l46",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "server-side Rex Lua canvas state store outside Lion", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l47",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion at HEAD (dac52884) has 0 OSC 7501 source files, 0 OSC 7577 source files, 0 Rex environment/protocol source files, and 0 direct Node I/O imports in @lionlang/core.",
+      "says": { "lion": "zero-setup unrestricted agent typing into any open Rex pane", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l48",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_rex_subcommand=false, rex_workspace_package_exists=false.",
+      "says": { "lion": "in-process native Rex block plugin for @lionlang/ui and Lion REPL", "has": false },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l49",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion foundations present at HEAD: ui_has_opaque_island=true, ui_has_async_ports=true, repl_has_pan_zoom_semantic_graph=true, agent_has_shell_adapter=true, agent_has_cow_subagent_fork=true, agent_has_unsafe_tool_invariant=true, cli_has_serve_sse_mcp_gossip=true, cli_has_stdio_mcp=true",
+      "says": {
+        "covers": "opaque host-owned ui/island subtree preservation in verified vdom.ts",
+        "by": "verified @lionlang/ui ui/island, <lion-semantic-graph> canvas, @lionlang/agent ShellAdapter + CoW forks, and pure in-memory @lionlang/core",
+        "is": true
+      },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l50",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion foundations present at HEAD: ui_has_opaque_island=true, ui_has_async_ports=true, repl_has_pan_zoom_semantic_graph=true",
+      "says": {
+        "covers": "React-free interactive ELK semantic graph canvas lifting monorepo spec ceiling above 96%",
+        "by": "verified @lionlang/ui ui/island, <lion-semantic-graph> canvas, @lionlang/agent ShellAdapter + CoW forks, and pure in-memory @lionlang/core",
+        "is": true
+      },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l51",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "agent_has_shell_adapter=true, agent_has_cow_subagent_fork=true, agent_has_unsafe_tool_invariant=true",
+      "says": {
+        "covers": "declarative Datalog harness with sandboxed queryMemory, policy-blocked tool invariants, and kernel-verified ready-busy refinement",
+        "by": "verified @lionlang/ui ui/island, <lion-semantic-graph> canvas, @lionlang/agent ShellAdapter + CoW forks, and pure in-memory @lionlang/core",
+        "is": true
+      },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l52",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "agent_has_shell_adapter=true, agent_has_cow_subagent_fork=true, agent_has_unsafe_tool_invariant=true",
+      "says": {
+        "covers": "opt-in policy-gated shell execution with model-specified per-command timeout_s bounded by host ceiling",
+        "by": "verified @lionlang/ui ui/island, <lion-semantic-graph> canvas, @lionlang/agent ShellAdapter + CoW forks, and pure in-memory @lionlang/core",
+        "is": true
+      },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l53",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_serve_sse_mcp_gossip=true, cli_has_stdio_mcp=true",
+      "says": {
+        "covers": "declarative Lion JournaledDatabase spatial layout, grouping, and cross-client SSE/Prolly canvas sync without server-side Lua state",
+        "by": "@lionlang/ui spatial infinite-canvas Rex client backed by JournaledDatabase over a local peer-UID-verified Rex WebSocket and data-stream bridge",
+        "is": true
+      },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l54",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "agent_has_shell_adapter=true, agent_has_cow_subagent_fork=true, agent_has_unsafe_tool_invariant=true",
+      "says": {
+        "covers": "per-subagent labeled Rex pane lifecycle coupled to @lionlang/agent CoW forkSubagent and bounded concurrency ceilings",
+        "by": "opt-in RexShellAdapter implementing @lionlang/agent ShellAdapter over watchable local and remote Rex panes",
+        "is": true
+      },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l55",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "cli_has_serve_sse_mcp_gossip=true, cli_has_stdio_mcp=true",
+      "says": {
+        "covers": "focused invariant-checked Rex workspace tools in lion mcp without duplicating all 74 raw Rex CLI commands",
+        "by": "REX_BLOCK-aware Lion agent skills launching non-focus-stealing sibling panes and focused invariant-checked lion mcp workspace tools",
+        "is": true
+      },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l56",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion foundations present at HEAD: ui_has_opaque_island=true, ui_has_async_ports=true, repl_has_pan_zoom_semantic_graph=true",
+      "says": {
+        "lion": "opaque host-owned ui/island subtree preservation in verified vdom.ts",
+        "has": true
+      },
+      "where": "summary_lines"
+    },
+    {
+      "id": "rx-l57",
+      "source": "lion-host-rx-2026-12-04",
+      "quote": "Lion foundations present at HEAD: ui_has_opaque_island=true, ui_has_async_ports=true, repl_has_pan_zoom_semantic_graph=true",
+      "says": {
+        "lion": "React-free interactive ELK semantic graph canvas lifting monorepo spec ceiling above 96%",
+        "has": true
+      },
+      "where": "summary_lines"
+    }
+  ]
+}

@@ -33,6 +33,7 @@
     "@effect/vitest": "4.1.2",
     "@types/node": "latest",
     "@lionlang/repl": "workspace:*",
+    "@lionlang/rex": "workspace:*",
     "@lionlang/core": "workspace:*",
     "@lionlang/ui": "workspace:*",
     "tsdown": "^0.21.10",

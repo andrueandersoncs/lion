@@ -14,7 +14,7 @@ These repo-owned rules govern Lion's living architecture model in `.lion/model.j
 | --- | --- | --- | --- |
 | `platform` | `""` | Lion Platform | *(nested container for `foundation` and `runtime-libs`)* |
 | `foundation` | `platform` | Core Foundation | `@lionlang/core` |
-| `runtime-libs` | `platform` | Runtime Libraries | `@lionlang/ui`, `@lionlang/typesafe-ai` |
+| `runtime-libs` | `platform` | Runtime Libraries | `@lionlang/ui`, `@lionlang/typesafe-ai`, `@lionlang/rex` |
 | `surfaces` | `""` | User Surfaces | `@lionlang/cli`, `@lionlang/repl`, `@lionlang/site-runtime` |
 | `applications` | `""` | Agent & Examples | `@lionlang/agent`, `@lionlang/examples` |
 | `tooling` | `""` | Repo Tooling | `@lionlang/metrics`, `@lionlang/history` |

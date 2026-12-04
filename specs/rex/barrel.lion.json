@@ -1,0 +1,208 @@
+{
+  "module": "rex-barrel",
+  "target": "packages/rex/src/index.ts",
+  "tier": "compiled-module",
+  "description": "Declaratively synthesized static ESM barrel for @lionlang/rex.",
+  "barrel": {
+    "entries": [
+      {
+        "from": "./osc-kernel.ts",
+        "reExportNames": [
+          "agentPhaseToOsc7501Kind",
+          "agentPhaseToOsc7501State",
+          "canEmitOsc7501",
+          "canEmitOsc7577",
+          "clampOsc7501Progress",
+          "isOsc7501WithinByteLimits",
+          "isOsc7577TimeFresh",
+          "isSafeOsc7577Command",
+          "isValidOsc7501IdDepth",
+          "isValidOsc7501Kind",
+          "isValidOsc7501State",
+          "osc7501SubagentRecordCap"
+        ]
+      },
+      {
+        "from": "./osc.ts",
+        "reExportNames": [
+          "computeOsc7577Mac",
+          "createOsc7501Reporter",
+          "createOsc7577Reporter",
+          "formatOsc7501Sequence",
+          "formatOsc7577Sequence",
+          "hasPotentialSecretArg",
+          "isValidOsc7501Id",
+          "verifyOsc7577Sequence"
+        ],
+        "reExportTypeNames": [
+          "Osc7501Kind",
+          "Osc7501Report",
+          "Osc7501Reporter",
+          "Osc7501ReporterOptions",
+          "Osc7501State",
+          "Osc7577Reporter",
+          "Osc7577ReporterOptions",
+          "Osc7577ResumeReport",
+          "OscStreamWriter",
+          "VerifiedOsc7577Report"
+        ]
+      },
+      {
+        "from": "./lua-kernel.ts",
+        "reExportNames": [
+          "LION_REX_BEGIN_MARKER",
+          "LION_REX_END_MARKER",
+          "hasLionRexBlock",
+          "patchRexInitLua",
+          "removeLionFromRexInitLua",
+          "renderLionRexInitSnippet",
+          "renderLionRexLuaPlugin"
+        ]
+      },
+      {
+        "from": "./protocol-kernel.ts",
+        "reExportNames": [
+          "REX_CONTROL_MAX_BYTES",
+          "REX_DATA_MAX_BYTES",
+          "REX_EVENT_RING_MAX_BYTES",
+          "REX_EVENT_RING_MAX_COUNT",
+          "REX_MAX_SUBAGENT_PANES",
+          "REX_MIRROR_PER_PANE_BYTES",
+          "REX_MIRROR_TOTAL_BYTES",
+          "REX_SUPPORTED_MAX_API_REV",
+          "REX_SUPPORTED_MIN_API_REV",
+          "canAllocateSubagentPane",
+          "chooseRexAttachmentTier",
+          "clampCanvasZoom",
+          "isControlFrameWithinCeiling",
+          "isDataFrameWithinCeiling",
+          "isHighChurnRexEvent",
+          "isSafeRexWriteTarget",
+          "rectsIntersect",
+          "screenToWorldCoord",
+          "shouldAcceptEventIntoRing",
+          "worldToScreenCoord"
+        ]
+      },
+      {
+        "from": "./client.ts",
+        "reExportNames": [
+          "createRexClient",
+          "defaultRexSocketPath",
+          "findRexBinary",
+          "openInRexBrowser",
+          "removeRexLuaConfig",
+          "resolveRexConfigPath",
+          "setupRexLuaConfig",
+          "verifyRexSocketOwnership"
+        ],
+        "reExportTypeNames": [
+          "RexClient",
+          "RexClientOptions",
+          "RexCommandResult",
+          "RexCommandRunner",
+          "RexHelpCatalog",
+          "RexHelpMethod",
+          "RexLuaSetupOptions",
+          "RexLuaSetupResult"
+        ]
+      },
+      {
+        "from": "./events.ts",
+        "reExportNames": [
+          "RexEventRing",
+          "streamRexEvents"
+        ],
+        "reExportTypeNames": [
+          "RexEventRecord",
+          "RexEventRingOptions",
+          "RexEventSubscription",
+          "StreamRexEventsOptions"
+        ]
+      },
+      {
+        "from": "./conductor.ts",
+        "reExportNames": [
+          "REX_CONDUCTOR_PROGRAM",
+          "RexWorkspaceConductor"
+        ],
+        "reExportTypeNames": [
+          "RexAttentionItem",
+          "RexBlockFact",
+          "RexCanvasEdgeFact",
+          "RexCanvasTileFact",
+          "RexSessionFact",
+          "RexWindowFact",
+          "RexWorkspaceSnapshot",
+          "RexWriteDecision"
+        ]
+      },
+      {
+        "from": "./shell-adapter.ts",
+        "reExportNames": [
+          "buildSafeRexRunArgs",
+          "createRexShellAdapter",
+          "filterRexSafeEnv"
+        ],
+        "reExportTypeNames": [
+          "RexShellAdapter",
+          "RexShellAdapterOptions",
+          "RexShellExecResult",
+          "RexSubagentPaneHandle"
+        ]
+      },
+      {
+        "from": "./bridge.ts",
+        "reExportNames": [
+          "executeRexMcpTool",
+          "runRexCliAction",
+          "startRexBridge"
+        ],
+        "reExportTypeNames": [
+          "RexBridgeHandle",
+          "RexBridgeOptions",
+          "RexCliActionOptions"
+        ]
+      },
+      {
+        "from": "./canvas-kernel.ts",
+        "reExportNames": [
+          "REX_CANVAS_STYLES",
+          "REX_OFFLINE_DEMO_EDGES",
+          "REX_OFFLINE_DEMO_TILES",
+          "rexStatusDotClass"
+        ],
+        "reExportTypeNames": [
+          "RexCanvasEdgeView",
+          "RexCanvasTileView"
+        ]
+      },
+      {
+        "from": "./mcp-kernel.ts",
+        "reExportNames": [
+          "REX_MCP_TOOLS",
+          "buildRexCallbackProgram",
+          "isRexMcpToolName"
+        ]
+      },
+      {
+        "from": "./canvas-element.ts",
+        "reExportNames": [
+          "LION_REX_CANVAS_TAG",
+          "LionRexCanvasElement",
+          "createRexCanvasController",
+          "registerLionRexCanvasElement"
+        ],
+        "reExportTypeNames": [
+          "RexCanvasAttentionEntry",
+          "RexCanvasController",
+          "RexCanvasControllerSnapshot",
+          "RexCanvasElementState"
+        ]
+      }
+    ],
+    "registries": []
+  },
+  "functions": [],
+  "theorems": []
+}

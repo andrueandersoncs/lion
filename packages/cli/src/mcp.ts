@@ -95,6 +95,11 @@ import {
 import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
+import {
+  executeRexMcpTool,
+  isRexMcpToolName,
+  REX_MCP_TOOLS,
+} from "@lionlang/rex";
 import { Cause, Effect, Exit } from "effect";
 import rawToolDefinitions from "./mcp-tools.json" with { type: "json" };
 import {
@@ -179,13 +184,15 @@ const buildWriterConsistencyMeta = (
 const PROTOCOL_VERSION = "2024-11-05";
 const TRAILING_SLASHES = /\/+$/;
 
-const TOOL_DEFINITIONS = rawToolDefinitions.map((tool) => ({
-  ...tool,
-  inputSchema: {
-    ...tool.inputSchema,
-    additionalProperties: false,
-  },
-}));
+const TOOL_DEFINITIONS = [...rawToolDefinitions, ...REX_MCP_TOOLS].map(
+  (tool) => ({
+    ...tool,
+    inputSchema: {
+      ...tool.inputSchema,
+      additionalProperties: false,
+    },
+  })
+);
 
 export const extractErrorInfo = (
   cause: Cause.Cause<unknown>
@@ -2095,7 +2102,11 @@ const dispatchTool = (
     case "lion_compact":
       return dispatchCompactTool(session, args);
     default:
-      return undefined;
+      return typeof name === "string" && isRexMcpToolName(name)
+        ? Effect.tryPromise(() =>
+            executeRexMcpTool(name, args, process.env.REX_BLOCK)
+          )
+        : undefined;
   }
 };
 

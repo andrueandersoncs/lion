@@ -777,6 +777,10 @@
       "target": "packages/metrics/src/bayesian-posterior.ts"
     },
     {
+      "spec": "specs/metrics/bundled-asset-path-kernel.lion.json",
+      "target": "packages/metrics/src/bundled-asset-path-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/cli-args-kernel.lion.json",
       "target": "packages/metrics/src/cli-args-kernel.ts"
     },
@@ -863,6 +867,10 @@
     {
       "spec": "specs/metrics/outer-boundary-kernel.lion.json",
       "target": "packages/metrics/src/outer-boundary-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-bundled-asset-paths.lion.json",
+      "target": "packages/metrics/src/policy/bundled-asset-paths.ts"
     },
     {
       "spec": "specs/metrics/policy-cli-docs-parity.lion.json",
@@ -983,6 +991,14 @@
     {
       "spec": "specs/metrics/research-frontier-kernel.lion.json",
       "target": "packages/metrics/src/research-frontier-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-ledger-kernel.lion.json",
+      "target": "packages/metrics/src/research-ledger-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-ledger.lion.json",
+      "target": "packages/metrics/src/research-ledger.ts"
     },
     {
       "spec": "specs/metrics/research-pull-kernel.lion.json",
@@ -1117,12 +1133,40 @@
       "target": "packages/repl/src/editor/repl-ui.ts"
     },
     {
+      "spec": "specs/repl/rex-canvas-ui.lion.json",
+      "target": "packages/repl/src/editor/rex-canvas-ui.ts"
+    },
+    {
       "spec": "specs/repl/editor-types.lion.json",
       "target": "packages/repl/src/editor/types.ts"
     },
     {
       "spec": "specs/repl/editor-worker-client.lion.json",
       "target": "packages/repl/src/editor/worker-client.ts"
+    },
+    {
+      "spec": "specs/rex/canvas-kernel.lion.json",
+      "target": "packages/rex/src/canvas-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/barrel.lion.json",
+      "target": "packages/rex/src/index.ts"
+    },
+    {
+      "spec": "specs/rex/lua-kernel.lion.json",
+      "target": "packages/rex/src/lua-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/mcp-kernel.lion.json",
+      "target": "packages/rex/src/mcp-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/osc-kernel.lion.json",
+      "target": "packages/rex/src/osc-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/protocol-kernel.lion.json",
+      "target": "packages/rex/src/protocol-kernel.ts"
     },
     {
       "spec": "specs/site-runtime/barrel.lion.json",
@@ -1167,6 +1211,10 @@
     {
       "spec": "specs/site-runtime/research-markdown.lion.json",
       "target": "packages/site-runtime/src/research-markdown.ts"
+    },
+    {
+      "spec": "specs/site-runtime/research-viewer-shards-kernel.lion.json",
+      "target": "packages/site-runtime/src/research-viewer-shards-kernel.ts"
     },
     {
       "spec": "specs/site-runtime/research-viewer.lion.json",
@@ -1464,6 +1512,7 @@
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/agent-runner.ts",
     "packages/metrics/src/bayesian-posterior.ts",
+    "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
@@ -1486,6 +1535,7 @@
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
+    "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
@@ -1516,6 +1566,8 @@
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
     "packages/metrics/src/research-frontier-kernel.ts",
+    "packages/metrics/src/research-ledger-kernel.ts",
+    "packages/metrics/src/research-ledger.ts",
     "packages/metrics/src/research-pull-kernel.ts",
     "packages/metrics/src/research-pull.ts",
     "packages/metrics/src/research-runner-kernel.ts",
@@ -1549,8 +1601,15 @@
     "packages/repl/src/editor/parse-kernel.ts",
     "packages/repl/src/editor/proof-inspector.ts",
     "packages/repl/src/editor/repl-ui.ts",
+    "packages/repl/src/editor/rex-canvas-ui.ts",
     "packages/repl/src/editor/types.ts",
     "packages/repl/src/editor/worker-client.ts",
+    "packages/rex/src/canvas-kernel.ts",
+    "packages/rex/src/index.ts",
+    "packages/rex/src/lua-kernel.ts",
+    "packages/rex/src/mcp-kernel.ts",
+    "packages/rex/src/osc-kernel.ts",
+    "packages/rex/src/protocol-kernel.ts",
     "packages/site-runtime/src/barrel.ts",
     "packages/site-runtime/src/doc-probes.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",
@@ -1562,6 +1621,7 @@
     "packages/site-runtime/src/render-ui-html.ts",
     "packages/site-runtime/src/research-live-probes.ts",
     "packages/site-runtime/src/research-markdown.ts",
+    "packages/site-runtime/src/research-viewer-shards-kernel.ts",
     "packages/site-runtime/src/research-viewer.ts",
     "packages/site-runtime/src/site-catalog.ts",
     "packages/typesafe-ai/src/binding-kernel.ts",

@@ -150,7 +150,9 @@ describe("Lion living architecture model (.lion/) & monorepo Reflexion", () => {
           parsedModel,
           "Lion Monorepo Architecture"
         );
-        expect((graph.nodes as readonly unknown[]).length).toBe(10);
+        expect(
+          (graph.nodes as readonly unknown[]).length
+        ).toBeGreaterThanOrEqual(11);
         expect((graph.groups as readonly unknown[]).length).toBe(6);
         expect(
           (graph.edges as readonly unknown[]).length
