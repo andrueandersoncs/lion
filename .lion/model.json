@@ -24,6 +24,7 @@
     ["edge","@lionlang/metrics","@lionlang/agent","import","observed",""],
     ["edge","@lionlang/metrics","@lionlang/cli","import","observed",""],
     ["edge","@lionlang/metrics","@lionlang/core","import","observed",""],
+    ["edge","@lionlang/metrics","@lionlang/ui","import","observed",""],
     ["edge","@lionlang/repl","@lionlang/cli","import","observed",""],
     ["edge","@lionlang/repl","@lionlang/core","import","observed",""],
     ["edge","@lionlang/repl","@lionlang/rex","import","observed",""],

@@ -1,0 +1,109 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "lion-ops-mission-control",
+      "2026-12-04",
+      "Lion Mission Control: Live Control Plane for Workers, Researchers, and CALM Work Queues",
+      "A loopback-only @lionlang/ui web app and JSON/SSE API (bun run ops) for visualizing and managing Lion's SQLite WAL work queue DAG, autonomous worker pools, 9x6 MAP-Elites research frontier, human-gated roadmap promotions, inbox leads, and speculative merge queues — with 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations.",
+      [
+        "quote",
+        ["ops", "workers", "research", "ui", "formal-verification"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Once Lion's autonomous research scout (`bun run research-scout`), adoption roadmap bridge (`bun run research-runner promote`), shared SQLite WAL CALM work queue (`bun run queue`), full-procedure worker pool (`bun run worker`), and speculative merge queue (`bun run merge-queue`) all started running together, inspecting and steering them from half a dozen terminal commands became the obvious bottleneck.",
+              "Today we are shipping **Lion Mission Control** (`bun run ops`): a single loopback-only (`127.0.0.1:3040`) local web app and JSON/SSE control plane built 100% from declarative Lion specs (`specs/metrics/ops-*.lion.json` + `specs/ui/live-shell.lion.json`), with `0` lines added to `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Control plane, UI shell, and server live outside core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "Port clamp, loopback guard, actions, tones, and URLs",
+                "value": "6 proved"
+              },
+              {
+                "label": "SWMR Replica Sync",
+                "note": "Incremental read-only WAL sync vs 4.7s cold reopen",
+                "value": "3 ms"
+              },
+              {
+                "label": "Formal UI Audit",
+                "note": "All 5 tabs pass Datalog verifyUiTree with zero waivers",
+                "value": "0 issues"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. One Unified View Across Five Operational Tabs"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Start Mission Control from the repository root with `bun run ops` (or print a single JSON snapshot with `bun run ops --once-snapshot`). The live `@lionlang/ui` dashboard opens at `http://127.0.0.1:3040` and streams state updates over Server-Sent Events (`/api/ops/events`) across five tabs:",
+              "- **Overview**: Live KPI strip (`Claimable Queue`, `Running Procs`, `Research Frontier`, `Daily Spend`), one-click quick actions, layered SVG `Work Queue Dependency DAG`, active tasks, and managed local processes.",
+              "- **Queue & DAG**: Visual task dependency graph (`work/blocks`), inline form to enqueue new `work/task` items (including `[scope:write:...]` directives and blockers), lease release controls, `work/clock` advancement to expire stale leases, and active `work/scope_lock`s.",
+              "- **Workers**: Configure concurrency (`1..4`), runner (`agy` / `claude`), `--strict-procedure`, `--once`, and `--drain-merge-queue`, launch or stop managed local runs with live streaming stdout/stderr logs, inspect `.cache/worker-runs/*.json` reports (with direct links to published `https://lionlang.dev/blog/<slug>.html` posts), and review SQLite `work/friction_event` rows.",
+              "- **Researchers & Frontier**: Charter-enforced daily/weekly spend progress bars, the live `9 × 6` MAP-Elites frontier coverage matrix, on-demand open `to_build` roadmap loader with human-gated `Promote` buttons, and direct CRUD over `research/inbox.json` leads.",
+              "- **Merge & Branches**: Inspect `work/merge_item` entries, trigger dry-run or live `bun run merge-queue` cycles, and monitor staged `research/auto/*` and `worker/*` branches."
+            ]
+          },
+          {
+            "code": "# Launch Lion Mission Control on http://127.0.0.1:3040\nbun run ops\n\n# Custom loopback port or one-shot JSON snapshot for scripts / @lionlang/repl\nbun run ops --port 3050 --with-roadmap\nbun run ops --once-snapshot | jq '{claimable: .claimableCount, frontier: .frontier.coveredNiches}'",
+            "kind": "code",
+            "label": "Starting Lion Mission Control or querying a live snapshot",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Server-Driven @lionlang/ui Over Persistent SWMR Read Replicas"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Two architectural constraints in Lion drove a much cleaner design than a hand-written frontend bundle. First, Lion's `dom-boundary-hygiene` and `no-inline-js-strings` policy invariants forbid Node-only packages (`@lionlang/metrics`) from importing browser DOM modules or embedding raw JS strings. Instead, we extracted a reusable generic live client shell (`specs/ui/live-shell.lion.json` -> `@lionlang/ui/live-shell.js`) that mounts any server-driven `UiNode` tree over `GET /api/ops/ui`, `EventSource /api/ops/events`, and `POST /api/ops/action`. Meanwhile, `packages/metrics/src/ops-ui.ts` stays 100% DOM-free pure data — which lets our property-based test suite run Lion's formal Datalog `verifyUiTree` verifier directly over all five tabs.",
+              "Second, benchmarking naive polling revealed that reopening `openSharedQueueSession(..., { readOnly: true })` from scratch replayed the full WAL in ~4.7s. Keeping a single persistent SWMR `ReadReplica` handle inside `ops-server.ts` and calling Lion's native `session.syncReplica()` dropped incremental queue refreshes to **3–5 ms** (over 1,000× faster) without ever claiming a writer epoch or fencing active workers."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Running Lion's formal Datalog `verifyUiTree` across all five tabs immediately caught an `ia/too-many-primary-ctas` violation where active navigation buttons competed visually with page actions. Replacing button rows with `@lionlang/ui`'s native `ui(\"tabs\", ...)` (full ARIA `tablist`/`tab`/`tabpanel` semantics) and enforcing a single primary CTA per tab brought every tab to 0 violations with zero rule waivers.",
+            "title": "Dogfooding formal UI verification during implementation",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Local-First Security Boundaries & Caveats"
+          },
+          {
+            "items": [
+              "**Loopback-only & CSRF-gated mutations**: `specs/metrics/ops-kernel.lion.json` (6 verified theorems) enforces `isLoopbackHost` (`127.0.0.1`, `localhost`, `::1` only — refusing `0.0.0.0` or external hosts before binding), allowlists every action (`ALLOWED_OPS_ACTIONS`), validates inbox URLs, and requires `X-Lion-Ops: 1` on `POST /api/ops/action` (returning `403` otherwise) with loopback-only CORS so `@lionlang/repl` can also connect.",
+              "**Fixed subcommand supervision**: Managed worker, scout, digest, and merge-queue runs spawn fixed `bun run ...` subcommands with `cleanGitEnv()` (never arbitrary shell execution) and receive `SIGTERM` cleanly on server shutdown.",
+              "**Deferred roadmap loading**: Querying `research/model.json` runs `replay.mjs` (~15–25s cold after repo edits), so Mission Control loads the adoption roadmap on demand (`Load / Refresh Adoption Roadmap` or `--with-roadmap`) rather than blocking fast live SSE polling.",
+              "**Cold replica boot**: Opening the initial SWMR SQLite replica at `bun run ops` startup takes ~4.5s once on the current Project DB before subsequent `syncReplica()` polls drop to ~3–5 ms."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

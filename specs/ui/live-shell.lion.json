@@ -1,0 +1,210 @@
+{
+  "module": "ui-live-shell",
+  "target": "packages/ui/src/live-shell.ts",
+  "tier": "compiled-module",
+  "description": "Reusable browser shell mounting server-driven @lionlang/ui UiNode trees over loopback HTTP+SSE with X-Lion-Ops CSRF action dispatch (bundled to dist/live-shell.js).",
+  "imports": [
+    {
+      "from": "./dom.ts",
+      "fromSpec": "specs/ui/dom.lion.json",
+      "names": ["renderUi"]
+    },
+    {
+      "from": "./types.ts",
+      "fromSpec": "specs/ui/types.lion.json",
+      "typeNames": ["UiNode"]
+    }
+  ],
+  "interfaces": {
+    "LiveUiPayload": "{\n  readonly error?: string | undefined;\n  readonly rev?: number | undefined;\n  readonly tree?: UiNode | undefined;\n}"
+  },
+  "constants": [
+    {
+      "name": "LIVE_SHELL_BOOTED",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": ["autoBootLiveShell"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "mountLiveUiShell",
+      "doc": "Mounts a server-driven @lionlang/ui container connected to <apiBase>/ui, <apiBase>/action, and <apiBase>/events.",
+      "export": true,
+      "params": [
+        ["root", "HTMLElement"],
+        ["apiBase", "string = \"/api/ops\""],
+        ["theme", "\"dark\" | \"light\" = \"light\""]
+      ],
+      "returns": "() => void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "closed", false, "boolean"],
+        ["let", "inFlight", false, "boolean"],
+        ["let", "eventSource", ["null"], "EventSource | null"],
+        ["let", "applyTree", ["lambda", [["_t", "UiNode | undefined"]], ["undefined"]], "(tree: UiNode | undefined) => void"],
+        [
+          "define",
+          "dispatchAction",
+          [
+            "ts/async-lambda",
+            [["action", "unknown"], ["value", "unknown"]],
+            [
+              "begin",
+              ["if", "closed", ["return"]],
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "res",
+                    [
+                      "ts/await",
+                      [
+                        "ts/call",
+                        ["global", "fetch"],
+                        ["template", "apiBase", ["quote", "/action"]],
+                        {
+                          "body": [".call", ["global", "JSON"], "stringify", { "action": "action", "value": "value" }],
+                          "headers": { "Content-Type": ["quote", "application/json"], "X-Lion-Ops": ["quote", "1"] },
+                          "method": ["quote", "POST"]
+                        }
+                      ]
+                    ]
+                  ],
+                  ["define", "payload", ["as", ["ts/await", [".call", "res", "json"]], "LiveUiPayload"]],
+                  ["ts/call", "applyTree", [".", "payload", "tree"]]
+                ],
+                "err",
+                [".call", ["global", "console"], "error", ["quote", "Lion live-shell action failed:"], "err"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "set!",
+          "applyTree",
+          [
+            "lambda",
+            [["tree", "UiNode | undefined"]],
+            [
+              "begin",
+              ["if", ["or", "closed", ["=", "tree", ["undefined"]]], ["return"]],
+              ["renderUi", "tree", "root", { "onAction": "dispatchAction", "theme": "theme" }]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "fetchInitial",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "begin",
+              ["if", ["or", "closed", "inFlight"], ["return"]],
+              ["set!", "inFlight", true],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "res", ["ts/await", ["ts/call", ["global", "fetch"], ["template", "apiBase", ["quote", "/ui"]]]]],
+                  ["define", "payload", ["as", ["ts/await", [".call", "res", "json"]], "LiveUiPayload"]],
+                  ["applyTree", [".", "payload", "tree"]],
+                  ["set!", "inFlight", false]
+                ],
+                "err",
+                [
+                  "block",
+                  ["set!", "inFlight", false],
+                  [".call", ["global", "console"], "error", ["quote", "Lion live-shell load failed:"], "err"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["ts/call", "fetchInitial"],
+        [
+          "if",
+          ["!=", ["typeof", ["global", "EventSource"]], ["quote", "undefined"]],
+          [
+            "block",
+            ["set!", "eventSource", ["new", "EventSource", ["template", "apiBase", ["quote", "/events"]]]],
+            [
+              ".call",
+              "eventSource",
+              "addEventListener",
+              ["quote", "ui"],
+              [
+                "lambda",
+                [["ev", "Event"]],
+                [
+                  "try",
+                  [
+                    "block",
+                    ["define", "msg", ["as", "ev", "MessageEvent"]],
+                    ["define", "payload", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", ["global", "String"], [".", "msg", "data"]]], "LiveUiPayload"]],
+                    ["applyTree", [".", "payload", "tree"]]
+                  ],
+                  "parseErr",
+                  ["undefined"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["set!", "closed", true],
+              ["if", ["!=", "eventSource", ["null"]], [".call", "eventSource", "close"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "autoBootLiveShell",
+      "export": false,
+      "params": [],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", ["typeof", ["global", "document"]], ["quote", "undefined"]], ["return", false]],
+        [
+          "define",
+          "boot",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "root", [".call", ["global", "document"], "getElementById", ["quote", "lion-live-root"]]],
+              ["if", ["=", "root", ["null"]], ["return"]],
+              ["define", "apiBase", ["or", [".call", "root", "getAttribute", ["quote", "data-api-base"]], ["quote", "/api/ops"]]],
+              ["define", "rawTheme", [".call", "root", "getAttribute", ["quote", "data-theme"]]],
+              ["define", "theme", ["if", ["=", "rawTheme", ["quote", "dark"]], ["quote", "dark"], ["quote", "light"]]],
+              ["mountLiveUiShell", "root", "apiBase", "theme"]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", ["global", "document"], "readyState"], ["quote", "loading"]],
+          [".call", ["global", "document"], "addEventListener", ["quote", "DOMContentLoaded"], "boot"],
+          ["ts/call", "boot"]
+        ],
+        ["return", true]
+      ]
+    }
+  ],
+  "theorems": []
+}

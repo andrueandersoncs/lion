@@ -1,0 +1,147 @@
+[
+  {
+    "area": "metrics",
+    "case": "ops-kernel-verified",
+    "program": [
+      "begin",
+      [
+        "define",
+        "exports",
+        ["repo/exports", "packages/metrics/src/ops-kernel.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "exports", "clampOpsPort"],
+            ["array/includes?", "exports", "isLoopbackHost"],
+            ["array/includes?", "exports", "isAllowedOpsAction"],
+            ["array/includes?", "exports", "taskStatusTone"],
+            ["array/includes?", "exports", "frontierCellTone"],
+            ["array/includes?", "exports", "validateInboxUrl"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ui-live-shell-bundled",
+    "program": [
+      "begin",
+      [
+        "define",
+        "shellFiles",
+        ["repo/files", "packages/ui/src/live-shell.ts"]
+      ],
+      [
+        "define",
+        "uiPkg",
+        ["repo/json", "packages/ui/package.json"]
+      ],
+      [
+        "define",
+        "exportsMap",
+        ["object/get", "uiPkg", "exports", {}]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "shellFiles"], 0],
+            [
+              "value/equals?",
+              ["object/get", "exportsMap", "./live-shell.js", ""],
+              "./dist/live-shell.js"
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-control-plane-server-and-ui",
+    "program": [
+      "begin",
+      [
+        "define",
+        "uiExports",
+        ["repo/exports", "packages/metrics/src/ops-ui.ts"]
+      ],
+      [
+        "define",
+        "snapExports",
+        ["repo/exports", "packages/metrics/src/ops-snapshot.ts"]
+      ],
+      [
+        "define",
+        "srvExports",
+        ["repo/exports", "packages/metrics/src/ops-server.ts"]
+      ],
+      [
+        "define",
+        "rootPkg",
+        ["repo/json", "package.json"]
+      ],
+      [
+        "define",
+        "rootScripts",
+        ["object/get", "rootPkg", ["quote", "scripts"], {}]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "uiExports", "buildOpsDashboardUi"],
+            ["array/includes?", "snapExports", "collectOpsSnapshot"],
+            ["array/includes?", "srvExports", "startOpsServer"],
+            [
+              "string/includes",
+              ["object/get", "rootScripts", ["quote", "ops"], ""],
+              "packages/metrics"
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "docs",
+    "case": "ops-mission-control-blog-published",
+    "program": [
+      "begin",
+      [
+        "define",
+        "modelFiles",
+        ["repo/files", "docs-model/blog/lion-ops-mission-control.json"]
+      ],
+      [
+        "define",
+        "htmlFiles",
+        ["repo/files", "docs/blog/lion-ops-mission-control.html"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "modelFiles"], 0],
+            ["number/greaterThan", ["array/length", "htmlFiles"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

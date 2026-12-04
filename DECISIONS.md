@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 549 questions have been decided, 311 records explain them, and of what the records assert, 1652 hold when Lion is run, 0 are broken, 721 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 550 questions have been decided, 312 records explain them, and of what the records assert, 1657 hold when Lion is run, 0 are broken, 722 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -555,6 +555,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`quality-stage8-friction-and-sub30-extraction`](#quality-stage8-friction-and-sub30-extraction) | `root-friction-fixes-and-sub30-wave2` | [Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface](#quality-stage8-friction-and-sub30-extraction) |
 | 2026-12-04 | [`shared-wal-fencing-blog-code-and-keyword-flakes`](#shared-wal-fencing-blog-code-and-keyword-flakes) | `structural-wal-blog-and-arbitrary-guards` | [Eliminate shared-WAL read-only epoch fencing, blog code-snippet drift, and reserved-keyword property-test flakes](#shared-wal-fencing-blog-code-and-keyword-flakes) |
 | 2026-12-04 | [`worker-full-lion-procedure-design`](#worker-full-lion-procedure-design) | `full-lion-procedure-worker-harness` | [Full Lion Procedure, live blog publishing, and telemetry in bun run worker](#worker-full-lion-procedure) |
+| 2026-12-04 | [`ops-mission-control-dashboard-design`](#ops-mission-control-dashboard-design) | `server-driven-lion-ui-ops-control-plane` | [Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items](#ops-mission-control-dashboard) |
 
 <a id="program-representation"></a>
 
@@ -13483,3 +13484,37 @@ Recorded 2026-12-04 in `history/notes/worker-full-lion-procedure.json`.
 - Holds when Lion is run: `worker-procedure-kernel-verified` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
 - Holds when Lion is run: `worker-cli-full-procedure-telemetry` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
 - Holds when Lion is run: `nonstop-research-moldable-blog-published` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+
+<a id="ops-mission-control-dashboard-design"></a>
+
+## ops-mission-control-dashboard-design
+
+Now: `server-driven-lion-ui-ops-control-plane`.
+
+- 2026-12-04 `ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane` over `inline-js-react-metrics-app`, `terminal-only-ops-clis`: "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes." (`ops-mission-control-dashboard.json`)
+
+<a id="ops-mission-control-dashboard"></a>
+
+### Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items
+
+Recorded 2026-12-04 in `history/notes/ops-mission-control-dashboard.json`.
+
+**Context.** Lion now runs autonomous multi-worktree workers (bun run worker), nonstop research loops (research-scout/research-runner), a Research-to-Queue bridge, and a CALM SQLite WAL work/merge queue, creating a need for a unified visual control plane to inspect and manage all three live.
+
+**Decision.** Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.
+
+**Consequences.** Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl.
+
+**Alternatives considered.**
+
+- Build a React or external frontend app inside packages/metrics with inline HTML script strings. Violates Lion's dom-boundary-hygiene and no-inline-js-strings policies, duplicates @lionlang/ui rendering, and fragments state between browser and server.
+- Keep workers, researchers, and queue management strictly terminal-only via separate CLIs. Leaves no visual DAG of work/blocks dependencies, no live 9x6 MAP-Elites coverage matrix, no live process log stream, and requires juggling 6 separate CLIs to inspect and control autonomous runs.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: rule `ops-mission-control-dashboard-invariant` holds. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-kernel-verified` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ui-live-shell-bundled` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-control-plane-server-and-ui` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-mission-control-blog-published` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."

@@ -69,10 +69,12 @@
 - upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests (`stage8-spec-lift-upgrades` is `enforced`)
 - tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800) (`stage8-sub30-ratchets-locked` is `enforced`)
 - Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`worker-cli-full-procedure-telemetry` is `supported`; `worker-procedure-kernel-verified` is `supported`)
+- Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-control-plane-server-and-ui` is `supported`; `ops-kernel-verified` is `supported`; `ui-live-shell-bundled` is `supported`)
 
 ### Documentation
 
 - Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`nonstop-research-moldable-blog-published` is `supported`)
+- Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-mission-control-blog-published` is `supported`)
 
 ### Decided
 
@@ -102,6 +104,7 @@
 - Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics (`quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2` over `delete-project-db-on-schema-growth`, `manual-spec-lift-patching`)
 - Eliminate all three failure classes structurally (`shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards` over `disable-core-writer-fencing`, `manual-blog-snippet-review`)
 - Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`worker-full-lion-procedure-design`: `full-lion-procedure-worker-harness` over `minimal-prompt-without-telemetry`)
+- Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane` over `inline-js-react-metrics-app`, `terminal-only-ops-clis`)
 
 ### Rules
 
@@ -169,6 +172,7 @@
 - filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts` (rule `reserved-keyword-property-arbitraries-filtered`)
 - add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing (rule `shared-wal-readonly-and-fence-retry`)
 - Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (rule `worker-full-lion-procedure-invariant`)
+- Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (rule `ops-mission-control-dashboard-invariant`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

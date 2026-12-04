@@ -40,6 +40,7 @@
     "project:prime": "bun run --cwd packages/metrics project-prime",
     "queue": "bun run --cwd packages/metrics queue",
     "worker": "bun run --cwd packages/metrics worker",
+    "ops": "bun run --cwd packages/metrics ops",
     "merge-queue": "bun run --cwd packages/metrics merge-queue",
     "proc-eval": "bun run --cwd packages/metrics proc-eval",
     "jaz-eval": "bun run --cwd packages/metrics jaz-eval",

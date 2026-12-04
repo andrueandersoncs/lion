@@ -781,6 +781,10 @@
       "target": "packages/metrics/merge-queue.ts"
     },
     {
+      "spec": "specs/metrics/ops-entry.lion.json",
+      "target": "packages/metrics/ops.ts"
+    },
+    {
       "spec": "specs/metrics/oracle-entry.lion.json",
       "target": "packages/metrics/oracle.ts"
     },
@@ -1011,6 +1015,22 @@
     {
       "spec": "specs/metrics/mutations.lion.json",
       "target": "packages/metrics/src/mutations.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-kernel.lion.json",
+      "target": "packages/metrics/src/ops-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-server.lion.json",
+      "target": "packages/metrics/src/ops-server.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-snapshot.lion.json",
+      "target": "packages/metrics/src/ops-snapshot.ts"
+    },
+    {
+      "spec": "specs/metrics/ops-ui.lion.json",
+      "target": "packages/metrics/src/ops-ui.ts"
     },
     {
       "spec": "specs/metrics/outer-boundary-kernel.lion.json",
@@ -1553,6 +1573,10 @@
       "target": "packages/ui/src/graph-layout-ops.ts"
     },
     {
+      "spec": "specs/ui/live-shell.lion.json",
+      "target": "packages/ui/src/live-shell.ts"
+    },
+    {
       "spec": "specs/ui/lower-proof.lion.json",
       "target": "packages/ui/src/lower-proof.ts"
     },
@@ -1789,6 +1813,7 @@
     "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
     "packages/metrics/merge-queue.ts",
+    "packages/metrics/ops.ts",
     "packages/metrics/oracle.ts",
     "packages/metrics/pairs.ts",
     "packages/metrics/policy.ts",
@@ -1847,6 +1872,10 @@
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/message-rules.ts",
     "packages/metrics/src/mutations.ts",
+    "packages/metrics/src/ops-kernel.ts",
+    "packages/metrics/src/ops-server.ts",
+    "packages/metrics/src/ops-snapshot.ts",
+    "packages/metrics/src/ops-ui.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/policy-ast-helpers.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
@@ -1982,6 +2011,7 @@
     "packages/ui/src/geometry-scene.ts",
     "packages/ui/src/graph-layout-kernel.ts",
     "packages/ui/src/graph-layout-ops.ts",
+    "packages/ui/src/live-shell.ts",
     "packages/ui/src/lower-proof.ts",
     "packages/ui/src/lower-ui.ts",
     "packages/ui/src/oracle-physics-kernel.ts",
