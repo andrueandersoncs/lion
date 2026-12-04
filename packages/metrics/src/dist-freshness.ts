@@ -11,6 +11,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import {
+  isPackageDistContentFresh,
+  stampPackageDistHash,
+} from "./dist-hash.ts";
 
 export interface DistExportingPackage {
   readonly dir: string;
@@ -252,6 +256,20 @@ export const scanDistTree = (
     : { count, maxMtimeMs, newestFile };
 };
 
+/** Stamps `dist/.lion-src-hash` across every `dist`-producing workspace package whose `dist/` exists. */
+export const stampAllBuiltPackageDistHashes = (
+  repoRoot: string
+): readonly string[] => {
+  const stamped: string[] = [];
+  for (const pkg of discoverDistBuiltPackageNames(repoRoot)) {
+    const digest = stampPackageDistHash(join(repoRoot, "packages", pkg));
+    if (digest !== undefined) {
+      stamped.push(pkg);
+    }
+  }
+  return stamped;
+};
+
 const staleReasonFor = (
   repoRoot: string,
   pkg: DistExportingPackage
@@ -265,6 +283,10 @@ const staleReasonFor = (
     if (!existsSync(join(pkgRoot, relEntry))) {
       return "missing-entry";
     }
+  }
+  const contentFresh = isPackageDistContentFresh(pkgRoot);
+  if (contentFresh !== undefined) {
+    return contentFresh ? undefined : "src-newer";
   }
   const srcScan = scanDistTree(join(pkgRoot, "src"), { skipTests: true });
   const manifestMtime = statSync(join(pkgRoot, "package.json")).mtimeMs;
@@ -302,21 +324,33 @@ export const findStaleDistBuiltPackageNames = (
 ): readonly string[] => {
   const stale: string[] = [];
   for (const pkg of discoverDistBuiltPackageNames(repoRoot)) {
-    const srcScan = scanDistTree(join(repoRoot, "packages", pkg, "src"), {
+    const pkgRoot = join(repoRoot, "packages", pkg);
+    const srcScan = scanDistTree(join(pkgRoot, "src"), {
       skipTests: true,
     });
     if (srcScan.count === 0) {
       continue;
     }
-    const pkgJsonPath = join(repoRoot, "packages", pkg, "package.json");
+    const distScan = scanDistTree(join(pkgRoot, "dist"), {
+      skipTests: false,
+    });
+    if (distScan.count === 0) {
+      stale.push(pkg);
+      continue;
+    }
+    const contentFresh = isPackageDistContentFresh(pkgRoot);
+    if (contentFresh !== undefined) {
+      if (!contentFresh) {
+        stale.push(pkg);
+      }
+      continue;
+    }
+    const pkgJsonPath = join(pkgRoot, "package.json");
     const pkgMtime = existsSync(pkgJsonPath)
       ? statSync(pkgJsonPath).mtimeMs
       : 0;
     const latestInput = Math.max(srcScan.maxMtimeMs ?? 0, pkgMtime);
-    const distScan = scanDistTree(join(repoRoot, "packages", pkg, "dist"), {
-      skipTests: false,
-    });
-    if (distScan.count === 0 || latestInput > (distScan.maxMtimeMs ?? 0)) {
+    if (latestInput > (distScan.maxMtimeMs ?? 0)) {
       stale.push(pkg);
     }
   }
@@ -357,5 +391,8 @@ export const refreshStaleBuiltPackages = (
     cwd: repoRoot,
     stdio: "inherit",
   });
+  if (res.status === 0) {
+    stampAllBuiltPackageDistHashes(repoRoot);
+  }
   return { ok: res.status === 0, rebuilt: stale };
 };

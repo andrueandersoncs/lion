@@ -9,7 +9,7 @@
     "prepare": "husky && bun run packages/metrics/merge-generated.ts --install",
     "check": "ultracite check",
     "fix": "ultracite fix",
-    "build": "turbo build",
+    "build": "turbo build && bun run packages/metrics/stamp-dist.ts",
     "docs": "turbo run docs --filter=@lionlang/site-runtime --",
     "regen": "bun run packages/metrics/regen.ts",
     "merge-main": "bun run --cwd packages/metrics merge-main",

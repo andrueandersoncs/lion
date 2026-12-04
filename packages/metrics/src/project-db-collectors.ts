@@ -31,7 +31,7 @@ interface RawHistoryClaim {
   };
 }
 
-export const PROJECT_DB_SCHEMA_VERSION = 2;
+export const PROJECT_DB_SCHEMA_VERSION = 3;
 
 const q = (s: string): readonly ["quote", string] =>
   ["quote", s] as const;
@@ -619,4 +619,36 @@ export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly d
     }
   }
   return `${lines.join("\n")}\n`;
+};
+
+/** Computes a deterministic SHA-256 digest over all Project DB ontology and modular policy invariant files so persisted WAL stores automatically re-apply schemas whenever any relation or rule evolves. */
+export const computeProjectSchemaDigest = (repoRoot: string): string => {
+  const h = createHash("sha256");
+  const policyRoot = existsSync(join(repoRoot, "policy/repo-invariants.json")) ? repoRoot : REPOSITORY;
+  const staticPaths = [join(policyRoot, "policy/repo-invariants.json"), (existsSync(join(repoRoot, "policy/project-db.json")) ? join(repoRoot, "policy/project-db.json") : join(REPOSITORY, "policy/project-db.json")), (existsSync(join(repoRoot, "policy/work-queue.json")) ? join(repoRoot, "policy/work-queue.json") : join(REPOSITORY, "policy/work-queue.json")), (existsSync(join(repoRoot, "packages/metrics/src/message-rules.json")) ? join(repoRoot, "packages/metrics/src/message-rules.json") : join(REPOSITORY, "packages/metrics/src/message-rules.json"))];
+  const invariantFiles = walkJsonFiles(join(policyRoot, "policy/invariants"));
+  const allFiles = [...(staticPaths), ...(invariantFiles)];
+  for (const filePath of allFiles) {
+    if (existsSync(filePath)) {
+      h.update(basename(filePath));
+      h.update("\u0000");
+      h.update(readFileSync(filePath));
+      h.update("\n");
+    }
+  }
+  return (h.digest("hex")).slice(0, 16);
+};
+
+/** Returns sorted unique predicate names referenced by candidate fact atoms that are not yet declared in the database relation table. */
+export const collectMissingAtomRelations = (atoms: readonly unknown[], declaredRelations: ReadonlySet<string>): readonly string[] => {
+  const missing: Set<string> = new Set();
+  for (const atom of atoms) {
+    if (Array.isArray(atom)) {
+      const rel = atom[0];
+      if (((typeof rel) === "string") && (rel.length > 0) && !(declaredRelations.has(rel))) {
+        missing.add(rel);
+      }
+    }
+  }
+  return ([...(missing)]).sort();
 };

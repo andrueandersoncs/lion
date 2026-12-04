@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 546 questions have been decided, 308 records explain them, and of what the records assert, 1639 hold when Lion is run, 0 are broken, 718 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 548 questions have been decided, 310 records explain them, and of what the records assert, 1649 hold when Lion is run, 0 are broken, 720 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -551,6 +551,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`turbo-test-deps-policy-design`](#turbo-test-deps-policy-design) | `spec-extracted-turbo-test-deps-policy-invariant` | [Wave 4: spec-extracted turbo-test-deps policy invariant and interactive VT100/ANSI xterm.js tiles in <lion-rex-canvas>](#rex-wave4-vt-island-and-turbo-policy) |
 | 2026-12-04 | [`quality-stage7-cohesion-and-metrics-extraction`](#quality-stage7-cohesion-and-metrics-extraction) | `structural-cohesion-and-metrics-spec-wave` | [Stage 7: Structural constant/class assembly edges in functional-module-cohesion, pure @lionlang/metrics spec-extraction wave, and unextracted-surface policy ratchet](#quality-stage7-cohesion-and-metrics-extraction) |
 | 2026-12-04 | [`live-site-blog-publishing-design`](#live-site-blog-publishing-design) | `lion-docs-model-live-site-blog-publishing` | [Publish feature announcements as live website blog posts on lionlang.dev](#live-site-blog-publishing) |
+| 2026-12-04 | [`agent-friction-root-classes-v2-design`](#agent-friction-root-classes-v2-design) | `four-pillar-root-friction-elimination` | [Eliminate four root agent-friction classes: WAL schema evolution, generated-artifact single source, amend-aware hooks, and content-addressed dist freshness](#agent-friction-root-classes-v2) |
+| 2026-12-04 | [`quality-stage8-friction-and-sub30-extraction`](#quality-stage8-friction-and-sub30-extraction) | `root-friction-fixes-and-sub30-wave2` | [Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface](#quality-stage8-friction-and-sub30-extraction) |
 | 2026-12-04 | [`worker-full-lion-procedure-design`](#worker-full-lion-procedure-design) | `full-lion-procedure-worker-harness` | [Full Lion Procedure, live blog publishing, and telemetry in bun run worker](#worker-full-lion-procedure) |
 
 <a id="program-representation"></a>
@@ -13349,6 +13351,73 @@ Recorded 2026-12-04 in `history/notes/live-site-blog-publishing.json`.
 - Holds when Lion is run: `agents-md-live-blog-workflow` is `supported`. "AGENTS.md, CLAUDE.md, and guidelines/documentation.md instruct agents to publish feature announcements under docs-model/blog/<slug>.json via bun run docs and share the live https://lionlang.dev/blog/<slug>.html URL instead of pasting marketing copy in chat while keeping AGENTS.md and CLAUDE.md under 200 lines"
 - Holds when Lion is run: `jaz-session-blog-post-published` is `supported`. "the JAZ harness-as-a-language session announcement is published at docs/blog/harness-as-a-language-without-fighting-python.html and indexed on docs/blog.html with verified Claude Haiku and Sonnet numbers and Twitter/X link-card metadata"
 - Holds when Lion is run: rule `live-site-blog-publishing-invariant` holds. "publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat"
+
+<a id="agent-friction-root-classes-v2-design"></a>
+
+## agent-friction-root-classes-v2-design
+
+Now: `four-pillar-root-friction-elimination`.
+
+- 2026-12-04 `agent-friction-root-classes-v2-design`: `four-pillar-root-friction-elimination` over `manual-per-symptom-workarounds`: "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification" (`agent-friction-root-classes-v2.json`)
+
+<a id="agent-friction-root-classes-v2"></a>
+
+### Eliminate four root agent-friction classes: WAL schema evolution, generated-artifact single source, amend-aware hooks, and content-addressed dist freshness
+
+Recorded 2026-12-04 in `history/notes/agent-friction-root-classes-v2.json`.
+
+**Context.** Four recurring structural friction classes surfaced across concurrent worktrees: (1) adding a new modular policy invariant bricked existing shared SQLite WAL Project DBs during bun run project:prime because refreshRepoBrain skipped buildSchemaForms once hist/decision existed; (2) adding any new generated docs/ page required manual edits across five files (policy/generated-artifacts.json, generated-paths, biome.jsonc, .gitattributes, .husky/pre-commit); (3) .husky/commit-msg diffed only index vs HEAD and broke on git commit --amend for feat commits; and (4) Turbo cache restoration after git rebase preserved old archive mtimes on dist/ causing infinite false Built dist/ is stale failures across packages like @lionlang/agent.
+
+**Decision.** We will eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification.
+
+**Consequences.** refreshRepoBrain detects schema digest changes and undeclared atom relations on persisted SQLite WAL Project DBs and idempotently re-applies buildSchemaForms while preserving live work/* and session_* commits. policy/generated-artifacts.json is the single source of truth that drives specs/metrics/generated-paths.lion.json, syncGeneratedArtifactsManifest (.gitattributes, biome.jsonc, .husky/pre-commit), bun run regen, and the standalone modular policy/invariants/generated-artifacts-sync.json invariant. specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits. dist-freshness computes SHA-256 content hashes over non-test src/ and package.json into dist/.lion-src-hash across all dist-built packages so Turbo cache hits and git rebases with preserved archive mtimes never falsely fail Built dist/ is stale while real byte edits are caught even when mtimes are forged.
+
+**Alternatives considered.**
+
+- Delete stale local SQLite WAL databases manually, hand-edit 5 generated-artifact configs per new doc page, avoid git commit --amend on feat commits, and pass --force to turbo build after rebases. Point workarounds guarantee every agent and worktree repeatedly hits the same four structural failure classes whenever new modular policy invariants, generated docs, amended feat commits, or Turbo-cached rebases occur.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-friction-root-classes-v2-design`: `four-pillar-root-friction-elimination`. "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification"
+- Holds when Lion is run: `project-db-live-schema-evolution` is `supported`. "refreshRepoBrain detects schema digest changes and undeclared atom relations on persisted SQLite WAL Project DBs and idempotently re-applies buildSchemaForms while preserving live work/* and session_* commits"
+- Holds when Lion is run: `generated-artifacts-single-source-sync` is `supported`. "policy/generated-artifacts.json is the single source of truth that drives specs/metrics/generated-paths.lion.json, syncGeneratedArtifactsManifest (.gitattributes, biome.jsonc, .husky/pre-commit), bun run regen, and the standalone modular policy/invariants/generated-artifacts-sync.json invariant"
+- Holds when Lion is run: `git-hooks-amend-aware-changeset` is `supported`. "specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits"
+- Holds when Lion is run: `dist-freshness-content-hash-turbo-safe` is `supported`. "dist-freshness computes SHA-256 content hashes over non-test src/ and package.json into dist/.lion-src-hash across all dist-built packages so Turbo cache hits and git rebases with preserved archive mtimes never falsely fail Built dist/ is stale while real byte edits are caught even when mtimes are forged"
+- Holds when Lion is run: rule `agent-friction-root-classes-v2-invariant` holds. "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification"
+
+<a id="quality-stage8-friction-and-sub30-extraction"></a>
+
+## quality-stage8-friction-and-sub30-extraction
+
+Now: `root-friction-fixes-and-sub30-wave2`.
+
+- 2026-12-04 `quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2` over `delete-project-db-on-schema-growth`, `manual-spec-lift-patching`: "Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics" (`quality-stage8-friction-and-sub30-extraction.json`)
+
+<a id="quality-stage8-friction-and-sub30-extraction"></a>
+
+### Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface
+
+Recorded 2026-12-04 in `history/notes/quality-stage8-friction-and-sub30-extraction.json`.
+
+**Context.** Stage 7 landed at 86.99% Unified Pareto Health and 31.25% unextracted-surface-rate, exposing two structural friction classes: (1) refreshRepoBrain in packages/metrics/src/mcp-repo.ts skipped buildSchemaForms whenever hist/decision already existed, crashing bun run project:prime whenever any new policy/invariants/*.json relation (such as bundled_asset_url or quality_unextracted_surface_bps) was added; and (2) specs/metrics/spec-lift.lion.json emitted raw nodes for import.meta and yield*, lowered Effect.gen(function* () {...}) as a non-generator lambda, dropped generic typeParams, and omitted afterFunctions on constants referencing local functions.
+
+**Decision.** Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics: (1) self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime; (2) upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests; (3) extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json; and (4) tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800).
+
+**Consequences.** bun run project:prime self-heals on stale WAL project DBs whenever new policy/invariants/*.json relations land; spec-lift lifts Effect.gen, yield*, import.meta, typeParams, and afterFunctions without raw fallbacks; @lionlang/metrics drops to 57 handwritten host files (127 generated specs, 23,384 host LOC); handwritten TS AST clones drop from 7 to 6; and repo-wide unextracted-surface-rate drops to 28.57% and is permanently ratcheted <= 29.00%.
+
+**Alternatives considered.**
+
+- Delete and recreate .lion/project-db.sqlite whenever a new policy invariant relation is added. Destroys live agent session_* and work/* commits; refreshRepoBrain should self-heal missing schema relations additively instead.
+- Manually patch raw/import.meta/Effect.gen/typeParams/afterFunctions on every lifted spec. Repeats the same boilerplate friction on every extraction wave instead of fixing spec-lift.lion.json at the root.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2`. "Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics"
+- Holds when Lion is run: rule `stage8-mcp-repo-schema-self-heal-live` holds. "self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime"
+- Holds when Lion is run: `stage8-mcp-repo-schema-self-heal` is `enforced`. "self-heal missing schema relations in refreshRepoBrain (packages/metrics/src/mcp-repo.ts) so reopened WAL project DBs absorb newly added policy/invariants/*.json relations without crashing project:prime"
+- Holds when Lion is run: `stage8-spec-lift-upgrades` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests"
+- Holds when Lion is run: `stage8-metrics-wave2-extracted` is `enforced`. "extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json"
+- Holds when Lion is run: `stage8-sub30-ratchets-locked` is `enforced`. "tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800)"
 
 <a id="worker-full-lion-procedure-design"></a>
 

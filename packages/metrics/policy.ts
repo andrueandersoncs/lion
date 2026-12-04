@@ -1,22 +1,17 @@
-// Declarative Lion architecture & release policy gate:
-//
-//   bun run policy                check all invariants in policy/repo-invariants.json
-//   bun run policy --budget       print package host-LOC and tooling file ceiling headroom table
-//   bun run policy --json         machine-readable JSON report with `why` proofs
-//
-// Exits non-zero when any policy_violation is derived.
+// Generated from specs/metrics/policy-entry.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * CLI entrypoint for evaluating Lion declarative repository policy invariants and --budget ceiling headroom.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { load } from "./src/lion.ts";
 import { collectOuterHostBoundaryAtoms } from "./src/policy/outer-host-boundary.ts";
 import { collectToolingFileSizeMeasurements } from "./src/policy/tooling-file-size-ceiling.ts";
-import {
-  collectRepoFacts,
-  evaluateRepoPolicy,
-  formatPolicyHint,
-  loadPolicyProgram,
-} from "./src/policy.ts";
+import { collectRepoFacts, evaluateRepoPolicy, formatPolicyHint, loadPolicyProgram } from "./src/policy.ts";
 import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
@@ -30,86 +25,65 @@ interface CeilingBudgetRow {
 }
 
 const readHostLocCeilings = (repoRoot: string): ReadonlyMap<string, number> => {
-  const invRaw = JSON.parse(
-    readFileSync(
-      join(repoRoot, "policy/invariants/outer-host-boundary.json"),
-      "utf8"
-    )
-  ) as readonly unknown[];
+  const invRaw = JSON.parse(readFileSync(join(repoRoot, "policy/invariants/outer-host-boundary.json"), "utf8")) as readonly unknown[];
   const locCeilings = new Map<string, number>();
   for (const form of invRaw.slice(1)) {
-    if (!Array.isArray(form) || form[0] !== "fact") {
-      continue;
-    }
-    for (const item of form.slice(1)) {
-      if (
-        Array.isArray(item) &&
-        item[0] === "package_host_loc_ceiling" &&
-        typeof item[1] === "string" &&
-        typeof item[2] === "number"
-      ) {
-        locCeilings.set(item[1], item[2]);
+    {
+      if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+        {
+          continue;
+        }
+      }
+      for (const item of form.slice(1)) {
+        {
+          if (((Array.isArray(item) && (item[0] === "package_host_loc_ceiling")) && ((typeof item[1]) === "string")) && ((typeof item[2]) === "number")) {
+            {
+              locCeilings.set(item[1], item[2]);
+            }
+          }
+        }
       }
     }
   }
   return locCeilings;
 };
 
-const collectCeilingBudgetRows = (
-  repoRoot: string
-): readonly CeilingBudgetRow[] => {
-  const rows: CeilingBudgetRow[] = [];
+const collectCeilingBudgetRows = (repoRoot: string): readonly CeilingBudgetRow[] => {
+  const rows = [] as CeilingBudgetRow[];
   const locCeilings = readHostLocCeilings(repoRoot);
   for (const atom of collectOuterHostBoundaryAtoms(repoRoot)) {
-    if (!Array.isArray(atom) || atom[0] !== "package_host_loc") {
-      continue;
-    }
-    const pkg = Array.isArray(atom[1]) ? String(atom[1][1]) : String(atom[1]);
-    const actual = Number(atom[2]);
-    const ceiling = locCeilings.get(pkg) ?? 0;
-    if (ceiling > 0) {
-      rows.push({
-        actual,
-        ceiling,
-        kind: "host-loc",
-        pct: Math.round((actual / ceiling) * 1000) / 10,
-        remaining: ceiling - actual,
-        subject: `packages/${pkg} (host LOC)`,
-      });
+    {
+      if (!(Array.isArray(atom)) || (atom[0] !== "package_host_loc")) {
+        {
+          continue;
+        }
+      }
+      const pkg = Array.isArray(atom[1]) ? String(atom[1][1]) : String(atom[1]);
+      const actual = Number(atom[2]);
+      const ceiling = locCeilings.get(pkg) ?? 0;
+      if (ceiling > 0) {
+        {
+          rows.push({ actual, ceiling, "kind": "host-loc", "pct": (Math.round(((actual / ceiling) * 1000)) / 10), "remaining": (ceiling - actual), "subject": `packages/${pkg} (host LOC)` });
+        }
+      }
     }
   }
   for (const m of collectToolingFileSizeMeasurements(repoRoot)) {
-    const pct = Math.round((m.actual / m.ceiling) * 1000) / 10;
-    if (pct >= 75 || m.isLegacy) {
-      rows.push({
-        actual: m.actual,
-        ceiling: m.ceiling,
-        kind: m.isLegacy ? "legacy-file" : "tooling-file",
-        pct,
-        remaining: m.ceiling - m.actual,
-        subject: m.path,
-      });
+    {
+      const pct = Math.round(((m.actual / m.ceiling) * 1000)) / 10;
+      if ((pct >= 75) || m.isLegacy) {
+        {
+          rows.push({ "actual": m.actual, "ceiling": m.ceiling, "kind": (m.isLegacy ? "legacy-file" : "tooling-file"), pct, "remaining": (m.ceiling - m.actual), "subject": m.path });
+        }
+      }
     }
   }
-  return rows.sort(
-    (a, b) => b.pct - a.pct || a.subject.localeCompare(b.subject)
-  );
+  return rows.sort(((a, b) => (b.pct - a.pct) || a.subject.localeCompare(b.subject)));
 };
 
 const printCeilingBudget = (rows: readonly CeilingBudgetRow[]): void => {
   console.log("\nCeiling Headroom Budget (packages + tooling files >= 75%):");
-  console.log(
-    table([
-      ["Subject", "Kind", "Actual / Ceiling", "Remaining", "% Used"],
-      ...rows.map((r) => [
-        r.subject,
-        r.kind,
-        `${r.actual} / ${r.ceiling}`,
-        String(r.remaining),
-        `${r.pct.toFixed(1)}%`,
-      ]),
-    ])
-  );
+  console.log(table([["Subject", "Kind", "Actual / Ceiling", "Remaining", "% Used"], ...(rows.map(((r) => [r.subject, r.kind, `${r.actual} / ${r.ceiling}`, String(r.remaining), `${r.pct.toFixed(1)}%`])))]));
 };
 
 const main = Effect.gen(function* () {
@@ -117,53 +91,54 @@ const main = Effect.gen(function* () {
   assertKnownFlags("policy", args, ["budget", "json"]);
   const showBudget = args.flag("budget");
   const showJson = args.flag("json");
-
   const lion = yield* load(join(REPOSITORY, CORE));
   const policyProgram = loadPolicyProgram(REPOSITORY);
   const facts = collectRepoFacts(REPOSITORY, lion);
   const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
   const budgetRows = collectCeilingBudgetRows(REPOSITORY);
-  const tightRows = budgetRows.filter((r) => r.pct >= 95);
-
+  const tightRows = budgetRows.filter(((r) => r.pct >= 95));
   if (showJson) {
-    console.log(
-      JSON.stringify(
-        showBudget ? { ...report, budget: budgetRows } : report,
-        null,
-        2
-      )
-    );
-  } else if (report.ok) {
-    console.log(
-      `Lion repo policy PASSED (${report.factCount} facts checked, 0 violations)`
-    );
-    if (showBudget) {
-      printCeilingBudget(budgetRows);
-    } else if (tightRows.length > 0) {
-      console.log(
-        `  headroom advisory: ${tightRows.length} ceiling(s) >= 95% full (tightest: ${tightRows[0]?.subject} at ${tightRows[0]?.pct.toFixed(1)}%) — run \`bun run policy --budget\``
-      );
+    {
+      console.log(JSON.stringify((showBudget ? { ...(report), "budget": budgetRows } : report), null, 2));
     }
-  } else {
-    console.error(
-      `Lion repo policy FAILED (${report.violations.length} violation(s) across ${report.factCount} facts):`
-    );
-    for (const v of report.violations) {
-      console.error(
-        `  [${v.kind}] ${v.subject} — ${v.detail} (proof/valid?: ${v.proofValid})`
-      );
-      const hint = formatPolicyHint(v);
-      if (hint !== undefined) {
-        console.error(`    hint: ${hint}`);
+  } else if (report.ok) {
+    {
+      console.log(`Lion repo policy PASSED (${report.factCount} facts checked, 0 violations)`);
+      if (showBudget) {
+        {
+          printCeilingBudget(budgetRows);
+        }
+      } else if (tightRows.length > 0) {
+        {
+          console.log(`  headroom advisory: ${tightRows.length} ceiling(s) >= 95% full (tightest: ${tightRows[0]?.subject} at ${tightRows[0]?.pct.toFixed(1)}%) — run \`bun run policy --budget\``);
+        }
       }
     }
-    if (showBudget) {
-      printCeilingBudget(budgetRows);
+  } else {
+    {
+      console.error(`Lion repo policy FAILED (${report.violations.length} violation(s) across ${report.factCount} facts):`);
+      for (const v of report.violations) {
+        {
+          console.error(`  [${v.kind}] ${v.subject} — ${v.detail} (proof/valid?: ${v.proofValid})`);
+          const hint = formatPolicyHint(v);
+          if (hint !== undefined) {
+            {
+              console.error(`    hint: ${hint}`);
+            }
+          }
+        }
+      }
+      if (showBudget) {
+        {
+          printCeilingBudget(budgetRows);
+        }
+      }
     }
   }
-
-  if (!report.ok) {
-    process.exitCode = 1;
+  if (!(report.ok)) {
+    {
+      process.exitCode = 1;
+    }
   }
 });
 

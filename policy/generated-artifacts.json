@@ -4,6 +4,33 @@
     "DECISIONS.md",
     "docs/changelog.html"
   ],
+  "docsFiles": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "docs/blog.html",
+    "docs/docs.html",
+    "docs/index.html",
+    "docs/llms-full.txt",
+    "docs/llms.txt",
+    "packages/core/README.md"
+  ],
+  "docsPrefixes": [
+    "docs/blog/",
+    "guidelines/"
+  ],
+  "artifactFiles": [
+    "docs/playground.html",
+    "docs/research.html",
+    "docs/view.html"
+  ],
+  "artifactPrefixes": [
+    "docs/artifacts/"
+  ],
+  "siteBundleFiles": [
+    "docs/lion-artifact-runtime.js",
+    "docs/lion-worker.js"
+  ],
   "staticFiles": [
     "AGENTS.md",
     "CHANGELOG.md",

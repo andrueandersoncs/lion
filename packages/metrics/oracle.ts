@@ -1,15 +1,10 @@
-// The solver checked against plain code: goals on one number, bounded and
-// typed by a schema, that the solver decides, run again by plain code at
-// sample points inside the bounds, decimals, a fraction, integers past
-// 2^53, and a tiny number among them. A case disagrees when the solver
-// proves no value meets the goal and plain code finds one that does, or
-// gives a value plain code says does not.
-//
-//   bun run oracle          every case, and each that disagrees
-//   bun run oracle --json   the counts and every disagreement, as JSON
-//
-// It prints how many cases disagree, which the improvement loop reads as a
-// score.
+// Generated from specs/metrics/oracle-entry.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * CLI entrypoint for running the Lion solver oracle against plain evaluation.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
 import { join } from "node:path";
 import { Effect } from "effect";
 import { load } from "./src/lion.ts";
@@ -19,38 +14,23 @@ import { CORE, REPOSITORY } from "./src/sources.ts";
 const main = Effect.gen(function* () {
   const lion = yield* load(join(REPOSITORY, CORE));
   const all = cases();
-  const judged = yield* Effect.forEach(all, (c) =>
-    Effect.map(judge(lion, c), (verdict) => ({ c, verdict }))
-  );
-  const count = (kind: string) =>
-    judged.filter(({ verdict }) => verdict.kind === kind).length;
-  const disagreements = judged.flatMap(({ c, verdict }) =>
-    verdict.kind === "disagrees" ? [`${caseText(c)}: ${verdict.why}`] : []
-  );
+  const judged = yield* Effect.forEach(all, ((c) => Effect.map(judge(lion, c), ((verdict) => ({ c, verdict })))));
+  const count = (kind: string) => (judged.filter(((__p0) => {
+  const verdict = __p0.verdict;
+  return verdict.kind === kind;
+}))).length;
+  const disagreements = judged.flatMap(((__p0) => {
+  const c = __p0.c;
+  const verdict = __p0.verdict;
+  return verdict.kind === "disagrees" ? [`${caseText(c)}: ${verdict.why}`] : [];
+}));
   if (process.argv.includes("--json")) {
-    console.log(
-      JSON.stringify(
-        {
-          agrees: count("agrees"),
-          cases: all.length,
-          disagreements,
-          undecided: count("undecided"),
-        },
-        null,
-        2
-      )
-    );
-    return;
+    {
+      console.log(JSON.stringify({ "agrees": count("agrees"), "cases": all.length, disagreements, "undecided": count("undecided") }, null, 2));
+      return;
+    }
   }
-  console.log(
-    [
-      `Solver against plain code: ${all.length} cases`,
-      `  agree       ${count("agrees")}`,
-      `  undecided   ${count("undecided")}`,
-      `solver disagreements, oracle: ${disagreements.length}`,
-      ...disagreements.map((line) => `  ${line}`),
-    ].join("\n")
-  );
+  return console.log(([`Solver against plain code: ${all.length} cases`, `  agree       ${count("agrees")}`, `  undecided   ${count("undecided")}`, `solver disagreements, oracle: ${disagreements.length}`, ...(disagreements.map(((line) => `  ${line}`)))]).join("\n"));
 });
 
 Effect.runPromise(main);

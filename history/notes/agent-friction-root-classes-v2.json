@@ -1,0 +1,85 @@
+{
+  "alternatives": [
+    {
+      "option": "Delete stale local SQLite WAL databases manually, hand-edit 5 generated-artifact configs per new doc page, avoid git commit --amend on feat commits, and pass --force to turbo build after rebases",
+      "rejected": "Point workarounds guarantee every agent and worktree repeatedly hits the same four structural failure classes whenever new modular policy invariants, generated docs, amended feat commits, or Turbo-cached rebases occur."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification",
+      "says": {
+        "area": "record",
+        "because": "solving root architectural mismatches across persisted WAL schemas, generated-artifact registrations, git amend hook semantics, and Turbo cache mtime preservation removes entire classes of recurring agent friction across every worktree",
+        "chose": "four-pillar-root-friction-elimination",
+        "decision": "agent-friction-root-classes-v2-design",
+        "over": [
+          "manual-per-symptom-workarounds"
+        ]
+      }
+    },
+    {
+      "quote": "refreshRepoBrain detects schema digest changes and undeclared atom relations on persisted SQLite WAL Project DBs and idempotently re-applies buildSchemaForms while preserving live work/* and session_* commits",
+      "says": {
+        "area": "record",
+        "behavior": "project-db-live-schema-evolution",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "policy/generated-artifacts.json is the single source of truth that drives specs/metrics/generated-paths.lion.json, syncGeneratedArtifactsManifest (.gitattributes, biome.jsonc, .husky/pre-commit), bun run regen, and the standalone modular policy/invariants/generated-artifacts-sync.json invariant",
+      "says": {
+        "area": "record",
+        "behavior": "generated-artifacts-single-source-sync",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits",
+      "says": {
+        "area": "record",
+        "behavior": "git-hooks-amend-aware-changeset",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "dist-freshness computes SHA-256 content hashes over non-test src/ and package.json into dist/.lion-src-hash across all dist-built packages so Turbo cache hits and git rebases with preserved archive mtimes never falsely fail Built dist/ is stale while real byte edits are caught even when mtimes are forged",
+      "says": {
+        "area": "record",
+        "behavior": "dist-freshness-content-hash-turbo-safe",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "project-db-live-schema-evolution",
+            "is": "supported"
+          },
+          {
+            "behavior": "generated-artifacts-single-source-sync",
+            "is": "supported"
+          },
+          {
+            "behavior": "git-hooks-amend-aware-changeset",
+            "is": "supported"
+          },
+          {
+            "behavior": "dist-freshness-content-hash-turbo-safe",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-friction-root-classes-v2-invariant",
+        "statement": "Persisted Project DB schema evolution, generated-artifact manifest sync, amend-aware git hooks, and content-addressed Turbo-safe dist freshness are enforced structurally across the monorepo."
+      }
+    }
+  ],
+  "consequences": "refreshRepoBrain detects schema digest changes and undeclared atom relations on persisted SQLite WAL Project DBs and idempotently re-applies buildSchemaForms while preserving live work/* and session_* commits. policy/generated-artifacts.json is the single source of truth that drives specs/metrics/generated-paths.lion.json, syncGeneratedArtifactsManifest (.gitattributes, biome.jsonc, .husky/pre-commit), bun run regen, and the standalone modular policy/invariants/generated-artifacts-sync.json invariant. specs/metrics/git-hook-changeset.lion.json plus .husky/prepare-commit-msg and .husky/commit-msg evaluate the full effective commit changeset against HEAD^ on git commit --amend and ignore merge commits so feat-requires-docs checks neither falsely reject valid amends nor miss amended runtime edits. dist-freshness computes SHA-256 content hashes over non-test src/ and package.json into dist/.lion-src-hash across all dist-built packages so Turbo cache hits and git rebases with preserved archive mtimes never falsely fail Built dist/ is stale while real byte edits are caught even when mtimes are forged.",
+  "context": "Four recurring structural friction classes surfaced across concurrent worktrees: (1) adding a new modular policy invariant bricked existing shared SQLite WAL Project DBs during bun run project:prime because refreshRepoBrain skipped buildSchemaForms once hist/decision existed; (2) adding any new generated docs/ page required manual edits across five files (policy/generated-artifacts.json, generated-paths, biome.jsonc, .gitattributes, .husky/pre-commit); (3) .husky/commit-msg diffed only index vs HEAD and broke on git commit --amend for feat commits; and (4) Turbo cache restoration after git rebase preserved old archive mtimes on dist/ causing infinite false Built dist/ is stale failures across packages like @lionlang/agent.",
+  "decision": "We will eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification.",
+  "title": "Eliminate four root agent-friction classes: WAL schema evolution, generated-artifact single source, amend-aware hooks, and content-addressed dist freshness"
+}

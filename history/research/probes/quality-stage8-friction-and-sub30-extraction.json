@@ -1,0 +1,94 @@
+[
+  {
+    "area": "metrics",
+    "case": "stage8-mcp-repo-schema-self-heal",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
+      [
+        "cond",
+        [
+          ["string/includes", "src", "hasMissingSchemaRelations"],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage8-spec-lift-upgrades",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/spec-lift.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "isMetaProperty"],
+            ["string/includes", "src", "isYieldExpression"],
+            ["string/includes", "src", "effect/gen"],
+            ["string/includes", "src", "typeParams"],
+            ["string/includes", "src", "afterFunctions"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage8-metrics-wave2-extracted",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/metrics"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specs", "specs/metrics/functions.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/at-risk.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/corpus-agents.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/corpus-run.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/regen.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/failure-analysis.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/ast-condense.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/benchmarks.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/evolution-search.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/oracle-entry.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/pairs-entry.lion.json"],
+            ["array/includes?", "specs", "specs/metrics/policy-entry.lion.json"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage8-sub30-ratchets-locked",
+    "program": [
+      "begin",
+      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "ohb", ["repo/json", "policy/invariants/outer-host-boundary.json"]],
+      ["define", "facts", ["array/flat-map", "ohb", ["lambda", ["f"], ["cond", [["and", ["value/array?", "f"], ["value/equals?", ["array/at", "f", 0], "fact"]], ["array/slice", "f", 1]], ["else", ["array/make"]]]]]],
+      ["define", "hostOk", ["array/some?", "facts", ["lambda", ["a"], ["and", ["value/equals?", ["array/at", "a", 0], "package_host_ceiling"], ["value/equals?", ["array/at", "a", 1], "metrics"], ["number/lessThanOrEqualTo", ["array/at", "a", 2], 57]]]]],
+      ["define", "genOk", ["array/some?", "facts", ["lambda", ["a"], ["and", ["value/equals?", ["array/at", "a", 0], "package_generated_floor"], ["value/equals?", ["array/at", "a", 1], "metrics"], ["number/greaterThanOrEqualTo", ["array/at", "a", 2], 127]]]]],
+      ["define", "consts", ["object/get", "qrSpec", "constants"]],
+      ["define", "bpsOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "UNEXTRACTED_SURFACE_BPS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 2900]]]]],
+      ["define", "cloneOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "HANDWRITTEN_TS_CLONE_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 6]]]]],
+      [
+        "cond",
+        [
+          ["and", "bpsOk", "cloneOk", "hostOk", "genOk"],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

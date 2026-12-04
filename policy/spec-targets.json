@@ -769,12 +769,28 @@
       "target": "packages/metrics/affected.ts"
     },
     {
+      "spec": "specs/metrics/git-hook-check-entry.lion.json",
+      "target": "packages/metrics/git-hook-check.ts"
+    },
+    {
       "spec": "specs/metrics/jaz-eval-entry.lion.json",
       "target": "packages/metrics/jaz-eval.ts"
     },
     {
       "spec": "specs/metrics/merge-queue-entry.lion.json",
       "target": "packages/metrics/merge-queue.ts"
+    },
+    {
+      "spec": "specs/metrics/oracle-entry.lion.json",
+      "target": "packages/metrics/oracle.ts"
+    },
+    {
+      "spec": "specs/metrics/pairs-entry.lion.json",
+      "target": "packages/metrics/pairs.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-entry.lion.json",
+      "target": "packages/metrics/policy.ts"
     },
     {
       "spec": "specs/metrics/proc-eval.lion.json",
@@ -791,6 +807,10 @@
     {
       "spec": "specs/metrics/queue-entry.lion.json",
       "target": "packages/metrics/queue.ts"
+    },
+    {
+      "spec": "specs/metrics/regen-entry.lion.json",
+      "target": "packages/metrics/regen.ts"
     },
     {
       "spec": "specs/metrics/release-entry.lion.json",
@@ -829,8 +849,20 @@
       "target": "packages/metrics/src/agent-runner.ts"
     },
     {
+      "spec": "specs/metrics/ast-condense.lion.json",
+      "target": "packages/metrics/src/ast-condense.ts"
+    },
+    {
+      "spec": "specs/metrics/at-risk.lion.json",
+      "target": "packages/metrics/src/at-risk.ts"
+    },
+    {
       "spec": "specs/metrics/bayesian-posterior.lion.json",
       "target": "packages/metrics/src/bayesian-posterior.ts"
+    },
+    {
+      "spec": "specs/metrics/benchmarks.lion.json",
+      "target": "packages/metrics/src/benchmarks.ts"
     },
     {
       "spec": "specs/metrics/bundled-asset-path-kernel.lion.json",
@@ -857,6 +889,18 @@
       "target": "packages/metrics/src/compute-slots.ts"
     },
     {
+      "spec": "specs/metrics/corpus-agents.lion.json",
+      "target": "packages/metrics/src/corpus-agents.ts"
+    },
+    {
+      "spec": "specs/metrics/corpus-run.lion.json",
+      "target": "packages/metrics/src/corpus-run.ts"
+    },
+    {
+      "spec": "specs/metrics/dist-hash.lion.json",
+      "target": "packages/metrics/src/dist-hash.ts"
+    },
+    {
       "spec": "specs/metrics/doc-programs.lion.json",
       "target": "packages/metrics/src/doc-programs.ts"
     },
@@ -869,8 +913,24 @@
       "target": "packages/metrics/src/eval-gates.ts"
     },
     {
+      "spec": "specs/metrics/evolution-search.lion.json",
+      "target": "packages/metrics/src/evolution-search.ts"
+    },
+    {
       "spec": "specs/metrics/extract-bootstrap-kernel.lion.json",
       "target": "packages/metrics/src/extract-bootstrap-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/failure-analysis.lion.json",
+      "target": "packages/metrics/src/failure-analysis.ts"
+    },
+    {
+      "spec": "specs/metrics/functions.lion.json",
+      "target": "packages/metrics/src/functions.ts"
+    },
+    {
+      "spec": "specs/metrics/generated-artifacts-manifest.lion.json",
+      "target": "packages/metrics/src/generated-artifacts-manifest.ts"
     },
     {
       "spec": "specs/metrics/generated-paths.lion.json",
@@ -879,6 +939,10 @@
     {
       "spec": "specs/metrics/gepa-procedure.lion.json",
       "target": "packages/metrics/src/gepa-procedure.ts"
+    },
+    {
+      "spec": "specs/metrics/git-hook-changeset.lion.json",
+      "target": "packages/metrics/src/git-hook-changeset.ts"
     },
     {
       "spec": "specs/metrics/git-spawn-env-kernel.lion.json",
@@ -975,6 +1039,10 @@
     {
       "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-generated-artifacts-sync.lion.json",
+      "target": "packages/metrics/src/policy/generated-artifacts-sync.ts"
     },
     {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
@@ -1095,6 +1163,10 @@
     {
       "spec": "specs/metrics/reach-targeting.lion.json",
       "target": "packages/metrics/src/reach-targeting.ts"
+    },
+    {
+      "spec": "specs/metrics/regen.lion.json",
+      "target": "packages/metrics/src/regen.ts"
     },
     {
       "spec": "specs/metrics/release-kernel.lion.json",
@@ -1243,6 +1315,10 @@
     {
       "spec": "specs/metrics/workloads.lion.json",
       "target": "packages/metrics/src/workloads.ts"
+    },
+    {
+      "spec": "specs/metrics/stamp-dist.lion.json",
+      "target": "packages/metrics/stamp-dist.ts"
     },
     {
       "spec": "specs/metrics/worker-entry.lion.json",
@@ -1710,12 +1786,17 @@
     "packages/history/src/probe-hints.ts",
     "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
     "packages/metrics/merge-queue.ts",
+    "packages/metrics/oracle.ts",
+    "packages/metrics/pairs.ts",
+    "packages/metrics/policy.ts",
     "packages/metrics/proc-eval.ts",
     "packages/metrics/project-prime.ts",
     "packages/metrics/quality.ts",
     "packages/metrics/queue.ts",
+    "packages/metrics/regen.ts",
     "packages/metrics/release.ts",
     "packages/metrics/research-runner.ts",
     "packages/metrics/research-scout.ts",
@@ -1725,19 +1806,30 @@
     "packages/metrics/src/affected-planning.ts",
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/agent-runner.ts",
+    "packages/metrics/src/ast-condense.ts",
+    "packages/metrics/src/at-risk.ts",
     "packages/metrics/src/bayesian-posterior.ts",
+    "packages/metrics/src/benchmarks.ts",
     "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/checkout.ts",
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
     "packages/metrics/src/compute-slots.ts",
+    "packages/metrics/src/corpus-agents.ts",
+    "packages/metrics/src/corpus-run.ts",
+    "packages/metrics/src/dist-hash.ts",
     "packages/metrics/src/doc-programs.ts",
     "packages/metrics/src/docs-model-merge.ts",
     "packages/metrics/src/eval-gates.ts",
+    "packages/metrics/src/evolution-search.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
+    "packages/metrics/src/failure-analysis.ts",
+    "packages/metrics/src/functions.ts",
+    "packages/metrics/src/generated-artifacts-manifest.ts",
     "packages/metrics/src/generated-paths.ts",
     "packages/metrics/src/gepa-procedure.ts",
+    "packages/metrics/src/git-hook-changeset.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/grid.ts",
@@ -1762,6 +1854,7 @@
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
+    "packages/metrics/src/policy/generated-artifacts-sync.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
@@ -1792,6 +1885,7 @@
     "packages/metrics/src/reach-map-merge-kernel.ts",
     "packages/metrics/src/reach-map-ops.ts",
     "packages/metrics/src/reach-targeting.ts",
+    "packages/metrics/src/regen.ts",
     "packages/metrics/src/release-kernel.ts",
     "packages/metrics/src/release.ts",
     "packages/metrics/src/report.ts",
@@ -1829,6 +1923,7 @@
     "packages/metrics/src/worker-cli.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
     "packages/metrics/src/workloads.ts",
+    "packages/metrics/stamp-dist.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
     "packages/repl/src/editor/editor.worker.ts",
