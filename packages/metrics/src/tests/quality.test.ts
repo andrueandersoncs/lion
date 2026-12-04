@@ -2,6 +2,8 @@
  * Property-based and formal-proof tests for the 6-cell literal and conceptual
  * redundancy, consistency, and cohesion measurement suite.
  */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect } from "effect";
@@ -13,6 +15,7 @@ import {
   measureQuality,
 } from "../quality.ts";
 import {
+  analyzeSpecCorpus,
   connectedComponentsCount,
   normalizeSpecExpr,
 } from "../quality-analysis.ts";
@@ -260,6 +263,94 @@ describe("AST normalization and functional cohesion graph properties", () => {
         componentCohesion(nodes.length, beforeComp)
       );
     }
+  );
+
+  it.prop(
+    "analyzeSpecCorpus connects constant-assembly and class-hub functions while keeping disconnected utility specs at 0% cohesion",
+    {
+      fnCount: between(2, 7),
+      mode: element(["constant-assembly", "class-hub", "disconnected"]),
+    },
+    ({ fnCount, mode }) => {
+      const dir = mkdtempSync(join(tmpdir(), "lion-cohesion-prop-"));
+      try {
+        const names = Array.from({ length: fnCount }, (_, i) => `fn${i}`);
+        const target = "out.ts";
+        writeFileSync(
+          join(dir, target),
+          "// Generated from specs/sample.lion.json\n",
+          "utf8"
+        );
+        const functions = names.map((name, idx) => ({
+          body:
+            mode === "class-hub" && idx === fnCount - 1
+              ? ["new", "HubClass"]
+              : ["number/add", "x", idx],
+          export: true,
+          name,
+          params: [["x", "number"]],
+          returns: "number",
+          runtimeOnly: true,
+        }));
+        const constants =
+          mode === "constant-assembly"
+            ? [
+                {
+                  export: true,
+                  name: "module",
+                  runtimeOnly: true,
+                  value: Object.fromEntries(names.map((n) => [n, n])),
+                },
+              ]
+            : [];
+        const classes =
+          mode === "class-hub"
+            ? [
+                {
+                  fields: [],
+                  methods: [
+                    {
+                      body: [
+                        "begin",
+                        ...names.slice(0, fnCount - 1).map((n) => [n, 1]),
+                      ],
+                      name: "runAll",
+                      params: [],
+                    },
+                  ],
+                  name: "HubClass",
+                },
+              ]
+            : [];
+        const spec = {
+          classes,
+          constants,
+          description: "Synthetic cohesion property spec",
+          functions,
+          module: "synthetic-cohesion",
+          target,
+          tier: "compiled-module",
+        };
+        writeFileSync(
+          join(dir, "sample.lion.json"),
+          JSON.stringify(spec),
+          "utf8"
+        );
+        const res = analyzeSpecCorpus(dir, ["sample.lion.json"], new Map());
+        expect(res.nonBarrelSpecs).toBe(1);
+        expect(res.meanNaiveCohesion).toBe(0);
+        if (mode === "disconnected") {
+          expect(res.meanFunctionalCohesion).toBe(0);
+          expect(res.worstCohesion[0]?.components).toBe(fnCount);
+        } else {
+          expect(res.meanFunctionalCohesion).toBe(1);
+          expect(res.worstCohesion[0]?.components).toBe(1);
+        }
+      } finally {
+        rmSync(dir, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 18 } }
   );
 });
 
