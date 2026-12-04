@@ -1,0 +1,163 @@
+[
+  {
+    "feature": "declarative relational architecture rules with transitive reachability, cycles, dominators, cardinality, counterfactual removals, and kernel-checked why proofs",
+    "id": "cap-wm-arch-rules-provenance",
+    "program": [
+      "begin",
+      ["define", "g", ["repo/read", "packages/core/src/modules/graph.ts"]],
+      ["define", "p", ["repo/read", "packages/core/src/modules/proof.ts"]],
+      ["and", ["string/includes", "g", "\"cycles\""], ["string/includes", "g", "\"dominators\""], ["string/includes", "p", ["quote", "proof/sensitivity"]], ["string/includes", "p", "\"valid?\""]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "symlink-safe case-sensitive repo/read with anti-self-reference boundary in packages/history",
+    "id": "cap-wm-symlink-safe-repo-read",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/history/src/repo.ts"]],
+      ["and", ["string/includes", "r", "lstatSync"], ["string/includes", "r", "realpathSync"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "opt-in CLI verbatim code-snippet anchor verification with git-root monorepo paths",
+    "id": "cap-wm-cli-anchor-verifier",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["or", ["string/includes", "c", "anchor"], ["string/includes", "c", "repositoryFunctions"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "two-sided reflexion checking pairing code-snippet anchors with static import/spec divergence detection",
+    "id": "cap-wm-two-sided-reflexion",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["string/includes", "c", "reflexion"]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "deterministic Markdown PR change report mode on lion diff separating semantic changes from anchor-only churn",
+    "id": "cap-wm-diff-markdown-report",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["and", ["string/includes", "c", "diffCommand"], ["string/includes", "c", "markdown"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "git-ref base comparison on lion diff treating an unmodeled base as empty for adoption PRs",
+    "id": "cap-wm-diff-git-base",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["string/includes", "c", "git-base"]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "derived-rule and invariant violation impact summary embedded in PR diff reports",
+    "id": "cap-wm-diff-derived-pr-summary",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["and", ["string/includes", "c", "diffCommand"], ["string/includes", "c", "markdown"], ["string/includes", "c", "derived"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "recursive complete runtime skill installation in lion skill install copying scripts, assets, and references",
+    "id": "cap-wm-recursive-skill-install",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/read", "packages/cli/src/ast-tools.ts"]],
+      ["and", ["string/includes", "a", "installSkills"], ["or", ["string/includes", "a", "cpSync"], ["string/includes", "a", "copySkillTree"]]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "native Claude Code and Codex plugin marketplace packaging with version-pinned CLI resolution",
+    "id": "cap-wm-claude-plugin-packaging",
+    "program": [
+      "begin",
+      ["define", "fs", ["repo/files", ".claude-plugin"]],
+      ["and", ["array/includes?", "fs", ".claude-plugin/plugin.json"], ["array/includes?", "fs", ".claude-plugin/marketplace.json"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "lion-arch agent skill with repo-owned conventions.md, team-owned invariant immutability, surgical git-diff updates, and zero-footprint PR review mode",
+    "id": "cap-wm-lion-arch-skill",
+    "program": [
+      "begin",
+      ["define", "fs", ["repo/files", "skills/lion-arch"]],
+      ["array/includes?", "fs", "skills/lion-arch/SKILL.md"]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "zero-server deflate-raw URL-fragment sharing (--link) with format versioning and strict allowlist schema decoding",
+    "id": "cap-wm-fragment-share-link",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/read", "packages/ui/src/artifact.ts"]],
+      ["and", ["string/includes", "a", "deflate-raw"], ["string/includes", "a", "DecompressionStream"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "100% offline standalone HTML viewer mode in @lionlang/ui removing external Google Fonts and avoiding full runtime bundling for static graph diffs",
+    "id": "cap-wm-offline-static-viewer",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/read", "packages/ui/src/artifact.ts"]],
+      ["boolean/not", ["string/includes", "a", "fonts.googleapis.com"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "zero-movement union(base, head) graph diff layout with Before/After scrubber and rule-violation edge markers in @lionlang/ui",
+    "id": "cap-wm-ui-graph-diff-scrubber",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      ["and", ["string/includes", "r", "lowerGraph"], ["string/includes", "r", "strokeDashoffset"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization in @lionlang/ui ui/graph",
+    "id": "cap-wm-ui-graph-clustered-layout",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/ui/src/render-rich.ts"]],
+      ["and", ["string/includes", "r", "lowerGraph"], ["string/includes", "r", "groupRegion"], ["string/includes", "r", "barycenter"]]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "canonical diff-friendly JSON formatter (lion fmt) with deterministic sorting and one-fact-per-line layout",
+    "id": "cap-wm-cli-fmt-command",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["string/includes", "c", "fmtCommand"]
+    ],
+    "run": "wiremap"
+  },
+  {
+    "feature": "separated model.json and evidence.json convention for clean PR diffs separating architecture from anchor churn",
+    "id": "cap-wm-separated-model-evidence",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["and", ["string/includes", "c", "fmtCommand"], ["string/includes", "c", "evidence.json"]]
+    ],
+    "run": "wiremap"
+  }
+]

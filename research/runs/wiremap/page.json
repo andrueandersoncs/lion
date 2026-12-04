@@ -1,0 +1,265 @@
+{
+  "title": "Wiremap (ghostdogpr/wiremap v0.1.0) Evaluated in the Context of Lion",
+  "summary": [
+    "string/concat",
+    "Evaluating Wiremap (ghostdogpr/wiremap @ 46745565, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm wiremap model scala loc" }, "?n"]]]],
+    " LOC model + ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm wiremap cli scala loc" }, "?n"]]]],
+    " LOC CLI/viewer) across ",
+    ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
+    " for Lion: pure Lion Datalog already covers 100% of Wiremap's rule semantics (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm lion parity rule violations caught" }, "?n"]]]],
+    " parity violations caught, including planned edges) and proves six classes Wiremap's 1-hop engine cannot express (5-hop transitive paths, service call cycles, dominators, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm lion orders-db multi-writer count" }, "?n"]]]],
+    "-writer cardinality violations, via-enforced egress, and counterfactual planned removals via assuming). Meanwhile, auditing Lion against Wiremap uncovered two immediate host bugs — packages/history/src/repo.ts follows symlinks outside the repo root, and lion skill install drops ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm lion skill install missing runtime files" }, "?n"]]]],
+    " of ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm lion skill runtime files total" }, "?n"]]]],
+    " runtime skill files — plus high-leverage workflow and viewer gaps (Lion's standalone artifact is ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "Wiremap standalone viewer vs Lion artifact", "measure": "Lion standalone artifact to Wiremap HTML byte ratio min", "bound": "at least", "unit": "times" }, "?x"]]]],
+    "x to ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "Wiremap standalone viewer vs Lion artifact", "measure": "Lion standalone artifact to Wiremap HTML byte ratio max", "bound": "up to", "unit": "times" }, "?x"]]]],
+    "x larger than Wiremap's standalone HTML exports and links external Google Fonts). The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "wiremap"]], ["to_build", "?c"]]]], "Stage-1 adoption", "Stage-1 adoptions"],
+    " strictly outside @lionlang/core (unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "wiremap"]], ["unexamined_adoption", "?c"]]]]],
+    "), while deferring 1-hop-only rules and 1-sided anchor-only checks and rejecting Wiremap's non-JSON DSL and in-core filesystem I/O."
+  ],
+  "names": {
+    "declarative-arch-rules-and-provenance": "Expressive Lion Datalog architecture rules (transitive reachability, cycles, dominators, cardinality, via, assuming, why, sensitivity)",
+    "symlink-safe-code-anchor-verifier": "Symlink-safe case-sensitive repo/read fix + opt-in CLI verbatim code-snippet anchor verifier paired with static Reflexion divergence checking",
+    "pr-architecture-diff-and-change-report": "Deterministic Markdown PR change reports on lion diff (semantic + derived impact separated from anchor churn) + git-ref base",
+    "lion-arch-skill-and-complete-plugin-packaging": "Fix lion skill install (all runtime files), add Claude Code/Codex .claude-plugin marketplace, and ship lion-arch skill (conventions.md, team-owned rules, surgical updates, scoped PR mode)",
+    "zero-server-fragment-share-and-offline-viewer": "Zero-server deflate-raw base64url URL-fragment sharing (--link) with allowlist schema validation & 100% offline precomputed viewer mode in @lionlang/ui",
+    "zero-movement-diff-and-clustered-ui-graph": "Zero-movement union(base, head) graph diff scrubber, nested group regions, external bundling, dotted-suffix labels & crossing minimization in @lionlang/ui ui/graph",
+    "canonical-diff-friendly-json-model-fmt": "Canonical diff-friendly JSON formatter (lion fmt) for pure declarative models with separated model.json and evidence.json layout",
+    "custom-non-json-wiremap-dsl": "Wiremap bespoke plaintext model.txt / evidence.txt DSL (rejected: conflicts with valid-JSON guarantee)",
+    "wiremap-one-hop-rule-engine-only": "Wiremap fixed 1-hop direct-edge rule matcher only (deferred: breaks composability)",
+    "anchor-only-staleness-without-static-reflexion": "1-sided byte-substring anchor deletion check without static Reflexion divergence detection (deferred: breaks composability)",
+    "always-on-runtime-fs-io-in-core": "Filesystem anchor reading & git traversal built into @lionlang/core (rejected: conflicts with in-memory guarantee)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "wiremap"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Recommended Stage-1 adoptions",
+              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "wiremap"]], ["to_build", "?c"]]]]],
+              "note": [
+                "string/concat",
+                "Zero @lionlang/core bloat; ",
+                ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "wiremap"]], ["unexamined_adoption", "?c"]]]]],
+                " unexamined adoptions"
+              ]
+            },
+            {
+              "label": "Dropped runtime files in lion skill install",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm lion skill install missing runtime files" }, "?n"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm lion skill runtime files total" }, "?n"]]]]
+              ],
+              "note": [
+                "string/concat",
+                "Only ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm lion skill installed files total" }, "?n"]]]],
+                " SKILL.md files copied; scripts, assets & references omitted"
+              ]
+            },
+            {
+              "label": "Lion artifact vs Wiremap standalone HTML",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "Wiremap standalone viewer vs Lion artifact", "measure": "Lion standalone artifact to Wiremap HTML byte ratio min", "bound": "at least", "unit": "times" }, "?x"]]]],
+                "x–",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "Wiremap standalone viewer vs Lion artifact", "measure": "Lion standalone artifact to Wiremap HTML byte ratio max", "bound": "up to", "unit": "times" }, "?x"]]]],
+                "x"
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm lion sample standalone artifact bytes" }, "?n"]]]],
+                " B vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm wiremap bookshop html bytes" }, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "wm wiremap otel-demo html bytes" }, "?n"]]]],
+                " B (proof/valid? = true)"
+              ]
+            },
+            {
+              "label": "Wiremap #deflate-raw link compression",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "Wiremap deflate-raw fragment share link", "measure": "otel-demo HTML to fragment link compression ratio min", "bound": "at least", "unit": "times" }, "?x"]]]],
+                "x–",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "Wiremap deflate-raw fragment share link", "measure": "otel-demo HTML to fragment link compression ratio max", "bound": "up to", "unit": "times" }, "?x"]]]],
+                "x"
+              ],
+              "note": "Zero-server URL fragment (six to ten KB for the OpenTelemetry demo; proof/valid? = true)"
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All Wiremap options weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "wiremap"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Recommended Stage-1 adoptions (all outside @lionlang/core)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "wiremap"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?global_rank"],
+              ["standing", "?candidate", "?gains", "?publishers"]
+            ],
+            { "order": ["stage", "global_rank", "candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "wm-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required gates and mitigations for recommended adoptions",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "wiremap"]],
+              ["to_build", "?candidate"],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All typed caveats across weighed candidates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "wiremap"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?_"]
+            ],
+            { "order": ["kind", "candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Deferred or rejected Wiremap patterns and Lion alternatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "wiremap"]],
+              ["passed_over", "?candidate", "?reason", "?detail"],
+              ["alternative_in_lion", "?candidate", "?alternative"]
+            ],
+            { "order": ["candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by empirical probes and formal proofs",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "wm-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "wm-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independent precedents supporting weighed options",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "wiremap"]],
+              ["precedent", "?candidate", "?_", "?system"]
+            ],
+            { "order": ["candidate", "system"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [
+        { "type": "trust" }
+      ]
+    },
+    {
+      "name": "Sources",
+      "blocks": [
+        { "type": "sources" }
+      ]
+    }
+  ]
+}
