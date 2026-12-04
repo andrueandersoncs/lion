@@ -1,0 +1,474 @@
+{
+  "module": "metrics-worker-entry",
+  "target": "packages/metrics/worker.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for Lion's parallel multi-agent worktree worker pool (bun run worker).",
+  "imports": [
+    {
+      "from": "./src/agent-runner.ts",
+      "names": [
+        "clampWorkerConcurrency",
+        "DEFAULT_AGENT_MODEL",
+        "DEFAULT_PRINT_TIMEOUT",
+        "resolveRunnerKind"
+      ]
+    },
+    {
+      "from": "./src/queue-cli.ts",
+      "names": [
+        "clampLeaseTtlMs"
+      ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "readArguments"
+      ]
+    },
+    {
+      "from": "./src/work-queue.ts",
+      "names": [
+        "DEFAULT_LEASE_TTL_MS"
+      ]
+    },
+    {
+      "from": "./src/worker-cli.ts",
+      "names": [
+        "runWorkerCli"
+      ],
+      "typeNames": [
+        "WorkerCliOptions"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KNOWN_WORKER_FLAGS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "drain-merge-queue"
+        ],
+        [
+          "quote",
+          "help"
+        ],
+        [
+          "quote",
+          "json"
+        ],
+        [
+          "quote",
+          "once"
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseWorkerOptInt",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string | undefined"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "n",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            "raw"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "n"
+              ],
+              [
+                "number/floor",
+                "n"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseWorkerArgs",
+      "doc": "Parses CLI flags and options for bun run worker with strict unknown-flag validation.",
+      "export": true,
+      "params": [
+        [
+          "argv",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "WorkerCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "array/make",
+              [
+                "quote",
+                "cmd"
+              ],
+              [
+                "quote",
+                "concurrency"
+              ],
+              [
+                "quote",
+                "max-tasks"
+              ],
+              [
+                "quote",
+                "max-turns"
+              ],
+              [
+                "quote",
+                "model"
+              ],
+              [
+                "quote",
+                "prefix"
+              ],
+              [
+                "quote",
+                "print-timeout"
+              ],
+              [
+                "quote",
+                "runner"
+              ],
+              [
+                "quote",
+                "runner-bin"
+              ],
+              [
+                "quote",
+                "store"
+              ],
+              [
+                "quote",
+                "target"
+              ],
+              [
+                "quote",
+                "ttl"
+              ],
+              [
+                "quote",
+                "validate-cmd"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "concurrency": [
+              "clampWorkerConcurrency",
+              [
+                "??",
+                [
+                  "parseWorkerOptInt",
+                  [
+                    ".call",
+                    "args",
+                    "option",
+                    [
+                      "quote",
+                      "concurrency"
+                    ]
+                  ]
+                ],
+                2
+              ]
+            ],
+            "customCmd": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "cmd"
+              ]
+            ],
+            "drainMergeQueue": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "drain-merge-queue"
+              ]
+            ],
+            "help": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "help"
+              ]
+            ],
+            "json": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "json"
+              ]
+            ],
+            "maxTasks": [
+              "parseWorkerOptInt",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-tasks"
+                ]
+              ]
+            ],
+            "maxTurns": [
+              "parseWorkerOptInt",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-turns"
+                ]
+              ]
+            ],
+            "model": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "model"
+                ]
+              ],
+              "DEFAULT_AGENT_MODEL"
+            ],
+            "once": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "once"
+              ]
+            ],
+            "printTimeout": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "print-timeout"
+                ]
+              ],
+              "DEFAULT_PRINT_TIMEOUT"
+            ],
+            "runner": [
+              "resolveRunnerKind",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "runner"
+                ]
+              ]
+            ],
+            "runnerBin": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "runner-bin"
+              ]
+            ],
+            "storePath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "store"
+              ]
+            ],
+            "targetBranch": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "target"
+                ]
+              ],
+              [
+                "quote",
+                "main"
+              ]
+            ],
+            "ttlMs": [
+              "clampLeaseTtlMs",
+              [
+                "??",
+                [
+                  "parseWorkerOptInt",
+                  [
+                    ".call",
+                    "args",
+                    "option",
+                    [
+                      "quote",
+                      "ttl"
+                    ]
+                  ]
+                ],
+                "DEFAULT_LEASE_TTL_MS"
+              ]
+            ],
+            "unknownFlags": [
+              ".call",
+              "args",
+              "unknownFlags",
+              "KNOWN_WORKER_FLAGS"
+            ],
+            "validateCmd": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "validate-cmd"
+              ]
+            ],
+            "workerPrefix": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "prefix"
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [
+        ".",
+        [
+          "global",
+          "import.meta"
+        ],
+        "main"
+      ],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "ts/await",
+              [
+                "runWorkerCli",
+                [
+                  "parseWorkerArgs",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "argv"
+                    ],
+                    "slice",
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

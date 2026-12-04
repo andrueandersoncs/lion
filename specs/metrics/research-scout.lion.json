@@ -1,0 +1,927 @@
+{
+  "module": "metrics-research-scout",
+  "target": "packages/metrics/src/research-scout.ts",
+  "tier": "compiled-module",
+  "description": "Rate-limited multi-channel discovery harvester and MAP-Elites frontier CLI for Lion nonstop research across OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json.",
+  "imports": [
+    {
+      "from": "node:crypto",
+      "names": ["createHash"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdirSync", "readdirSync", "readFileSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./report.ts",
+      "names": ["assertKnownFlags", "readArguments", "table"]
+    },
+    {
+      "from": "./research-frontier-kernel.ts",
+      "names": ["computeExploreQuota", "computeFrontierPriority", "nicheKey", "selectFrontierBatch"]
+    },
+    {
+      "from": "./research-scout-kernel.ts",
+      "names": ["canonicalizeUrl", "classifyDomainFromTag", "isDuplicateSourceUrl", "minIntervalMsForHost"]
+    },
+    {
+      "from": "./research-triage-kernel.ts",
+      "names": ["classifyTriageOutcome", "tier0FilterLead"]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "interfaces": {
+    "ScoutLead": "{\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isInbox: boolean;\n  readonly level: string;\n  readonly leverageScore: number;\n  readonly noveltyScore: number;\n  readonly outOfModelMass: number;\n  readonly published: string;\n  readonly summary: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "ScoutHarvestOptions": "{\n  readonly cacheDir?: string;\n  readonly channels?: readonly string[];\n  readonly dryRun?: boolean;\n  readonly fetchFn?: typeof fetch;\n  readonly limitPerChannel?: number;\n  readonly repoRoot?: string;\n  readonly sleepFn?: (ms: number) => Promise<void>;\n}",
+    "ScoutHarvestReport": "{\n  readonly channelErrors: Readonly<Record<string, string>>;\n  readonly leads: readonly ScoutLead[];\n  readonly skippedDuplicates: number;\n}",
+    "ScoutCliOptions": "{\n  readonly channels: readonly string[];\n  readonly command: \"frontier\" | \"harvest\" | \"status\";\n  readonly dryRun: boolean;\n  readonly explorePct: number;\n  readonly json: boolean;\n  readonly limit: number;\n  readonly slots: number;\n}",
+    "FrontierStatusSummary": "{\n  readonly coveredNiches: number;\n  readonly domainsCount: number;\n  readonly exploredNicheKeys: readonly string[];\n  readonly inboxCount: number;\n  readonly knownSourceUrlsCount: number;\n  readonly levelsCount: number;\n  readonly seedDirectionsCount: number;\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n  readonly uxCatalogCount: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "KNOWN_SCOUT_FLAGS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "dry-run"],
+        ["quote", "json"]
+      ]
+    },
+    {
+      "name": "KNOWN_SCOUT_OPTIONS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "channels"],
+        ["quote", "explore-pct"],
+        ["quote", "limit"],
+        ["quote", "slots"]
+      ]
+    },
+    {
+      "name": "DEFAULT_CHANNELS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "inbox"],
+        ["quote", "ux-catalog"],
+        ["quote", "openalex"],
+        ["quote", "arxiv"],
+        ["quote", "semanticscholar"],
+        ["quote", "github"],
+        ["quote", "hn"],
+        ["quote", "lobsters"]
+      ]
+    },
+    {
+      "name": "ARXIV_ENTRY_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "<entry>([\\s\\S]*?)<\\/entry>", "g"]
+    },
+    {
+      "name": "XML_TITLE_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "<title[^>]*>([\\s\\S]*?)<\\/title>", "i"]
+    },
+    {
+      "name": "XML_ID_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "<id[^>]*>([\\s\\S]*?)<\\/id>", "i"]
+    },
+    {
+      "name": "XML_SUMMARY_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "<summary[^>]*>([\\s\\S]*?)<\\/summary>", "i"]
+    },
+    {
+      "name": "XML_PUBLISHED_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "<published[^>]*>([\\s\\S]*?)<\\/published>", "i"]
+    },
+    {
+      "name": "ARXIV_CAT_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "<category[^>]*term=\"([^\"]+)\"", "i"]
+    },
+    {
+      "name": "WHITESPACE_RE",
+      "export": false,
+      "type": "RegExp",
+      "runtimeOnly": true,
+      "value": ["regex", "\\s+", "g"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "shortHash",
+      "export": false,
+      "params": [["text", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [".call", [".call", [".call", ["ts/call", "createHash", ["quote", "sha256"]], "update", "text"], "digest", ["quote", "hex"]], "slice", 0, 10]
+    },
+    {
+      "name": "parseScoutArgs",
+      "export": true,
+      "doc": "Parses and strictly validates CLI arguments for bun run research-scout.",
+      "params": [["argv", "readonly string[]"]],
+      "returns": "ScoutCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "args", ["readArguments", "argv", "KNOWN_SCOUT_OPTIONS"]],
+        ["assertKnownFlags", ["quote", "research-scout"], "args", "KNOWN_SCOUT_FLAGS"],
+        ["define", "rawCmd", ["or", ["index", [".", "args", "rest"], 0], ["quote", "status"]]],
+        [
+          "if",
+          [
+            "and",
+            ["!=", "rawCmd", ["quote", "status"]],
+            ["!=", "rawCmd", ["quote", "frontier"]],
+            ["!=", "rawCmd", ["quote", "harvest"]]
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              ["template", ["quote", "Unknown research-scout subcommand \""], "rawCmd", ["quote", "\". Expected: status | frontier | harvest."]]
+            ]
+          ]
+        ],
+        ["define", "command", ["as", "rawCmd", "\"frontier\" | \"harvest\" | \"status\""]],
+        ["define", "rawChannels", [".call", "args", "option", ["quote", "channels"]]],
+        [
+          "define",
+          "channels",
+          [
+            "cond",
+            [
+              "rawChannels",
+              [
+                ".call",
+                [
+                  ".call",
+                  [".call", "rawChannels", "split", ["quote", ","]],
+                  "map",
+                  ["lambda", ["c"], [".call", [".call", "c", "trim"], "toLowerCase"]]
+                ],
+                "filter",
+                ["lambda", ["c"], ["number/greaterThan", [".", "c", "length"], 0]]
+              ]
+            ],
+            ["else", "DEFAULT_CHANNELS"]
+          ]
+        ],
+        ["define", "rawLimit", [".call", "args", "option", ["quote", "limit"]]],
+        ["define", "rawSlots", [".call", "args", "option", ["quote", "slots"]]],
+        ["define", "rawExplore", [".call", "args", "option", ["quote", "explore-pct"]]],
+        [
+          "return",
+          {
+            "channels": "channels",
+            "command": "command",
+            "dryRun": [".call", "args", "flag", ["quote", "dry-run"]],
+            "explorePct": ["cond", ["rawExplore", [".call", ["global", "Number"], "parseInt", "rawExplore", 10]], ["else", 20]],
+            "json": [".call", "args", "flag", ["quote", "json"]],
+            "limit": ["cond", ["rawLimit", [".call", ["global", "Number"], "parseInt", "rawLimit", 10]], ["else", 10]],
+            "slots": ["cond", ["rawSlots", [".call", ["global", "Number"], "parseInt", "rawSlots", 10]], ["else", 8]]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "parseArxivAtomXml",
+      "export": true,
+      "doc": "Parses an arXiv Atom 1.0 XML feed into normalized ScoutLead entries.",
+      "params": [
+        ["xml", "string"],
+        ["limit", "number"]
+      ],
+      "returns": "readonly ScoutLead[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "ScoutLead[]"]],
+        ["define", "matches", [".call", ["global", "Array"], "from", [".call", "xml", "matchAll", "ARXIV_ENTRY_RE"]]],
+        [
+          "for-of",
+          "m",
+          "matches",
+          [
+            "block",
+            ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "limit"], ["break"]],
+            ["define", "blockText", ["or", ["index", "m", 1], ["quote", ""]]],
+            ["define", "tMatch", [".call", "XML_TITLE_RE", "exec", "blockText"]],
+            ["define", "idMatch", [".call", "XML_ID_RE", "exec", "blockText"]],
+            ["define", "sMatch", [".call", "XML_SUMMARY_RE", "exec", "blockText"]],
+            ["define", "pMatch", [".call", "XML_PUBLISHED_RE", "exec", "blockText"]],
+            ["define", "cMatch", [".call", "ARXIV_CAT_RE", "exec", "blockText"]],
+            ["define", "rawUrl", [".call", ["or", ["ts/opt-index", "idMatch", 1], ["quote", ""]], "trim"]],
+            ["if", ["=", [".", "rawUrl", "length"], 0], ["continue"]],
+            ["define", "url", ["canonicalizeUrl", "rawUrl"]],
+            ["define", "title", [".call", [".call", ["or", ["ts/opt-index", "tMatch", 1], ["quote", ""]], "replace", "WHITESPACE_RE", ["quote", " "]], "trim"]],
+            ["define", "summary", [".call", [".call", [".call", ["or", ["ts/opt-index", "sMatch", 1], ["quote", ""]], "replace", "WHITESPACE_RE", ["quote", " "]], "trim"], "slice", 0, 280]],
+            ["define", "cat", ["or", ["ts/opt-index", "cMatch", 1], ["quote", "cs.AI"]]],
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "channel": ["quote", "arxiv"],
+                "domain": ["classifyDomainFromTag", "cat"],
+                "id": ["template", ["quote", "arxiv-"], ["shortHash", "url"]],
+                "isInbox": false,
+                "level": ["quote", "system"],
+                "leverageScore": 0.7,
+                "noveltyScore": 0.75,
+                "outOfModelMass": 0.3,
+                "published": [".call", ["or", ["ts/opt-index", "pMatch", 1], ["quote", ""]], "trim"],
+                "summary": "summary",
+                "title": "title",
+                "url": "url"
+              }
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "collectKnownResearchUrls",
+      "export": true,
+      "doc": "Scans research/steps/*.json for all already-ingested source URLs for Tier-0 deduplication.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "stepsDir", ["ts/call", "join", "repoRoot", ["quote", "research/steps"]]],
+        ["if", ["not", ["ts/call", "existsSync", "stepsDir"]], ["return", ["array/make"]]],
+        ["define", "urls", ["new", "Set<string>"]],
+        ["define", "files", [".call", ["ts/call", "readdirSync", "stepsDir"], "filter", ["lambda", ["f"], ["and", [".call", "f", "endsWith", ["quote", ".json"]], ["not", [".call", "f", "endsWith", ["quote", ".src.json"]]]]]]],
+        [
+          "for-of",
+          "file",
+          "files",
+          [
+            "block",
+            ["define", "raw", ["ts/call", "readFileSync", ["ts/call", "join", "stepsDir", "file"], ["quote", "utf8"]]],
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "raw"], "unknown"]],
+            ["if", ["not", [".call", ["global", "Array"], "isArray", "parsed"]], ["continue"]],
+            [
+              "for-of",
+              "form",
+              "parsed",
+              [
+                "block",
+                ["if", ["or", ["not", [".call", ["global", "Array"], "isArray", "form"]], ["!=", ["index", "form", 0], ["quote", "fact"]]], ["continue"]],
+                [
+                  "for-of",
+                  "atom",
+                  [".call", "form", "slice", 1],
+                  [
+                    "block",
+                    ["if", ["or", ["not", [".call", ["global", "Array"], "isArray", "atom"]], ["!=", ["index", "atom", 0], ["quote", "source"]], ["number/lessThan", [".", "atom", "length"], 3]], ["continue"]],
+                    ["define", "uRaw", ["index", "atom", 2]],
+                    ["define", "u", ["cond", [["and", [".call", ["global", "Array"], "isArray", "uRaw"], ["=", ["index", "uRaw", 0], ["quote", "quote"]]], ["index", "uRaw", 1]], ["else", "uRaw"]]],
+                    ["if", ["=", ["typeof", "u"], ["quote", "string"]], [".call", "urls", "add", ["canonicalizeUrl", ["as", "u", "string"]]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", [".call", [".call", ["global", "Array"], "from", "urls"], "sort"]]
+      ]
+    },
+    {
+      "name": "loadFrontierLocalData",
+      "export": true,
+      "doc": "Loads research/frontier/taxonomy.json, research/frontier/ux-catalog.json, and research/inbox.json into structured frontier state and local leads.",
+      "params": [["repoRoot", "string"]],
+      "returns": "{\n  readonly leads: readonly ScoutLead[];\n  readonly status: FrontierStatusSummary;\n}",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "taxPath", ["ts/call", "join", "repoRoot", ["quote", "research/frontier/taxonomy.json"]]],
+        ["define", "uxPath", ["ts/call", "join", "repoRoot", ["quote", "research/frontier/ux-catalog.json"]]],
+        ["define", "inboxPath", ["ts/call", "join", "repoRoot", ["quote", "research/inbox.json"]]],
+        ["define", "domains", ["new", "Set<string>"]],
+        ["define", "levels", ["new", "Set<string>"]],
+        ["define", "exploredKeys", ["new", "Set<string>"]],
+        ["define", "leads", ["as", ["array/make"], "ScoutLead[]"]],
+        ["let", "seedCount", 0],
+        ["let", "uxCount", 0],
+        ["let", "inboxCount", 0],
+        [
+          "if",
+          ["ts/call", "existsSync", "taxPath"],
+          [
+            "block",
+            ["define", "tax", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", "readFileSync", "taxPath", ["quote", "utf8"]]], "unknown[]"]],
+            [
+              "for-of",
+              "form",
+              "tax",
+              [
+                "block",
+                ["if", ["or", ["not", [".call", ["global", "Array"], "isArray", "form"]], ["!=", ["index", "form", 0], ["quote", "fact"]]], ["continue"]],
+                [
+                  "for-of",
+                  "atom",
+                  [".call", "form", "slice", 1],
+                  [
+                    "block",
+                    ["if", ["not", [".call", ["global", "Array"], "isArray", "atom"]], ["continue"]],
+                    ["define", "rel", ["index", "atom", 0]],
+                    ["if", ["=", "rel", ["quote", "research_domain"]], [".call", "domains", "add", ["ts/call", ["global", "String"], ["index", "atom", 1]]]],
+                    ["if", ["=", "rel", ["quote", "abstraction_level"]], [".call", "levels", "add", ["ts/call", ["global", "String"], ["index", "atom", 1]]]],
+                    [
+                      "if",
+                      ["=", "rel", ["quote", "explored_run"]],
+                      [".call", "exploredKeys", "add", ["nicheKey", ["ts/call", ["global", "String"], ["index", "atom", 2]], ["ts/call", ["global", "String"], ["index", "atom", 3]]]]
+                    ],
+                    [
+                      "if",
+                      ["=", "rel", ["quote", "seed_direction"]],
+                      [
+                        "block",
+                        ["set!", "seedCount", ["number/add", "seedCount", 1]],
+                        ["define", "tRaw", ["index", "atom", 4]],
+                        ["define", "uRaw", ["index", "atom", 5]],
+                        ["define", "title", ["cond", [["and", [".call", ["global", "Array"], "isArray", "tRaw"], ["=", ["index", "tRaw", 0], ["quote", "quote"]]], ["ts/call", ["global", "String"], ["index", "tRaw", 1]]], ["else", ["ts/call", ["global", "String"], "tRaw"]]]],
+                        ["define", "url", ["cond", [["and", [".call", ["global", "Array"], "isArray", "uRaw"], ["=", ["index", "uRaw", 0], ["quote", "quote"]]], ["ts/call", ["global", "String"], ["index", "uRaw", 1]]], ["else", ["ts/call", ["global", "String"], "uRaw"]]]],
+                        [
+                          ".call",
+                          "leads",
+                          "push",
+                          {
+                            "channel": ["ts/call", ["global", "String"], ["or", ["index", "atom", 6], ["quote", "seed"]]],
+                            "domain": ["ts/call", ["global", "String"], ["index", "atom", 2]],
+                            "id": ["ts/call", ["global", "String"], ["index", "atom", 1]],
+                            "isInbox": false,
+                            "level": ["ts/call", ["global", "String"], ["index", "atom", 3]],
+                            "leverageScore": 0.8,
+                            "noveltyScore": 0.8,
+                            "outOfModelMass": 0.4,
+                            "published": ["quote", ""],
+                            "summary": "title",
+                            "title": "title",
+                            "url": ["canonicalizeUrl", "url"]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["ts/call", "existsSync", "uxPath"],
+          [
+            "block",
+            ["define", "ux", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", "readFileSync", "uxPath", ["quote", "utf8"]]], "{ readonly items?: readonly Record<string, unknown>[] }"]],
+            [
+              "for-of",
+              "item",
+              ["or", [".", "ux", "items"], ["array/make"]],
+              [
+                "block",
+                ["set!", "uxCount", ["number/add", "uxCount", 1]],
+                [
+                  ".call",
+                  "leads",
+                  "push",
+                  {
+                    "channel": ["quote", "ux-catalog"],
+                    "domain": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "domain"]], ["quote", "hci_ux_end_user"]]],
+                    "id": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "id"]], ["quote", "ux-item"]]],
+                    "isInbox": false,
+                    "level": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "level"]], ["quote", "ux_pattern"]]],
+                    "leverageScore": 0.75,
+                    "noveltyScore": 0.8,
+                    "outOfModelMass": 0.45,
+                    "published": ["quote", ""],
+                    "summary": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "lionAngle"]], ["quote", ""]]],
+                    "title": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "title"]], ["quote", ""]]],
+                    "url": ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "url"]], ["quote", ""]]]]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["ts/call", "existsSync", "inboxPath"],
+          [
+            "block",
+            ["define", "inbox", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", "readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly items?: readonly Record<string, unknown>[] }"]],
+            [
+              "for-of",
+              "item",
+              ["or", [".", "inbox", "items"], ["array/make"]],
+              [
+                "block",
+                ["set!", "inboxCount", ["number/add", "inboxCount", 1]],
+                ["define", "url", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "url"]], ["quote", ""]]]]],
+                [
+                  ".call",
+                  "leads",
+                  "push",
+                  {
+                    "channel": ["quote", "inbox"],
+                    "domain": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "domain"]], ["quote", "ai_agents_neurosymbolic"]]],
+                    "id": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "id"]], ["template", ["quote", "inbox-"], "inboxCount"]]],
+                    "isInbox": true,
+                    "level": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "level"]], ["quote", "system"]]],
+                    "leverageScore": 0.9,
+                    "noveltyScore": 0.9,
+                    "outOfModelMass": 0.5,
+                    "published": ["quote", ""],
+                    "summary": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "note"]], ["quote", ""]]],
+                    "title": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "title"]], "url"]],
+                    "url": "url"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "knownUrls", ["collectKnownResearchUrls", "repoRoot"]],
+        ["define", "totalNiches", ["number/multiply", [".", "domains", "size"], [".", "levels", "size"]]],
+        ["define", "coveredNiches", [".", "exploredKeys", "size"]],
+        [
+          "return",
+          {
+            "leads": "leads",
+            "status": {
+              "coveredNiches": "coveredNiches",
+              "domainsCount": [".", "domains", "size"],
+              "exploredNicheKeys": [".call", [".call", ["global", "Array"], "from", "exploredKeys"], "sort"],
+              "inboxCount": "inboxCount",
+              "knownSourceUrlsCount": [".", "knownUrls", "length"],
+              "levelsCount": [".", "levels", "size"],
+              "seedDirectionsCount": "seedCount",
+              "totalNiches": "totalNiches",
+              "uncoveredNiches": ["cond", [["number/greaterThan", "totalNiches", "coveredNiches"], ["number/subtract", "totalNiches", "coveredNiches"]], ["else", 0]],
+              "uxCatalogCount": "uxCount"
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "harvestDiscoveryChannels",
+      "export": true,
+      "async": true,
+      "doc": "Harvests discovery leads across selected open channels with per-host rate-limit spacing, local SHA-256 response caching, fault isolation, and Tier-0 canonical URL deduplication.",
+      "params": [["options", "ScoutHarvestOptions"]],
+      "returns": "Promise<ScoutHarvestReport>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "repoRoot", ["or", [".", "options", "repoRoot"], "REPOSITORY"]],
+        ["define", "channels", ["or", [".", "options", "channels"], "DEFAULT_CHANNELS"]],
+        ["define", "limit", ["or", [".", "options", "limitPerChannel"], 10]],
+        ["define", "fetchFn", ["or", [".", "options", "fetchFn"], ["global", "fetch"]]],
+        ["define", "sleepFn", ["or", [".", "options", "sleepFn"], ["lambda", ["ms"], ["new", "Promise", ["lambda", ["resolve"], ["ts/call", ["global", "setTimeout"], "resolve", "ms"]]]]]],
+        ["define", "cacheDir", ["or", [".", "options", "cacheDir"], ["ts/call", "join", "repoRoot", ["quote", ".cache/research-scout"]]]],
+        ["define", "knownUrls", ["collectKnownResearchUrls", "repoRoot"]],
+        ["define", "local", ["loadFrontierLocalData", "repoRoot"]],
+        ["define", "hostLastCall", ["new", "Map<string, number>"]],
+        ["define", "rawLeads", ["as", ["array/make"], "ScoutLead[]"]],
+        ["define", "channelErrorMap", ["new", "Map<string, string>"]],
+        [
+          "define",
+          "throttledFetchText",
+          [
+            "ts/async-lambda",
+            [["url", "string"]],
+            [
+              "begin",
+              ["define", "cacheKey", [".call", [".call", ["ts/call", "createHash", ["quote", "sha256"]], "update", "url"], "digest", ["quote", "hex"]]],
+              ["define", "cachePath", ["ts/call", "join", "cacheDir", ["template", "cacheKey", ["quote", ".cache"]]]],
+              ["if", ["ts/call", "existsSync", "cachePath"], ["return", ["ts/call", "readFileSync", "cachePath", ["quote", "utf8"]]]],
+              ["define", "host", [".", ["new", "URL", "url"], "hostname"]],
+              ["define", "minGap", ["minIntervalMsForHost", "host"]],
+              ["define", "prev", [".call", "hostLastCall", "get", "host"]],
+              ["define", "now", [".call", ["global", "Date"], "now"]],
+              ["if", ["and", ["!=", "prev", ["undefined"]], ["number/lessThan", ["number/subtract", "now", "prev"], "minGap"]], ["ts/await", ["ts/call", "sleepFn", ["number/subtract", "minGap", ["number/subtract", "now", "prev"]]]]],
+              [".call", "hostLastCall", "set", "host", [".call", ["global", "Date"], "now"]],
+              ["define", "resp", ["ts/await", ["ts/call", "fetchFn", "url", { "headers": { "user-agent": ["quote", "lion-research-scout/1.0"] } }]]],
+              ["if", ["not", [".", "resp", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "HTTP "], [".", "resp", "status"], ["quote", " for "], "url"]]]],
+              ["define", "body", ["ts/await", [".call", "resp", "text"]]],
+              [
+                "try",
+                [
+                  "block",
+                  ["ts/call", "mkdirSync", "cacheDir", { "recursive": true }],
+                  ["ts/call", "writeFileSync", "cachePath", "body", ["quote", "utf8"]]
+                ],
+                "cacheErr",
+                ["block", ["stmt", "cacheErr"]]
+              ],
+              ["return", "body"]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "ch",
+          "channels",
+          [
+            "try",
+            [
+              "block",
+              [
+                "if",
+                ["or", ["=", "ch", ["quote", "inbox"]], ["=", "ch", ["quote", "ux-catalog"]]],
+                [
+                  "block",
+                  [
+                    "for-of",
+                    "item",
+                    [".call", [".", "local", "leads"], "filter", ["lambda", ["l"], ["=", [".", "l", "channel"], "ch"]]],
+                    [".call", "rawLeads", "push", "item"]
+                  ],
+                  ["continue"]
+                ]
+              ],
+              ["if", [".", "options", "dryRun"], ["continue"]],
+              [
+                "if",
+                ["=", "ch", ["quote", "arxiv"]],
+                [
+                  "block",
+                  ["define", "xml", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://export.arxiv.org/api/query?search_query=cat:cs.PL+OR+cat:cs.LO+OR+cat:cs.DB+OR+cat:cs.HC&sortBy=submittedDate&sortOrder=descending&max_results="], "limit"]]]],
+                  ["for-of", "item", ["parseArxivAtomXml", "xml", "limit"], [".call", "rawLeads", "push", "item"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "ch", ["quote", "openalex"]],
+                [
+                  "block",
+                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://api.openalex.org/works?filter=primary_topic.field.id:17&sort=publication_date:desc&per-page="], "limit"]]]],
+                  ["define", "data", ["as", [".call", ["global", "JSON"], "parse", "txt"], "{ readonly results?: readonly Record<string, unknown>[] }"]],
+                  [
+                    "for-of",
+                    "w",
+                    ["or", [".", "data", "results"], ["array/make"]],
+                    [
+                      "block",
+                      ["define", "wUrl", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "w", ["quote", "doi"]], ["index", "w", ["quote", "id"]], ["quote", ""]]]]],
+                      ["if", ["=", [".", "wUrl", "length"], 0], ["continue"]],
+                      [
+                        ".call",
+                        "rawLeads",
+                        "push",
+                        {
+                          "channel": ["quote", "openalex"],
+                          "domain": ["quote", "pl_compilers"],
+                          "id": ["template", ["quote", "oa-"], ["shortHash", "wUrl"]],
+                          "isInbox": false,
+                          "level": ["quote", "system"],
+                          "leverageScore": 0.7,
+                          "noveltyScore": 0.7,
+                          "outOfModelMass": 0.3,
+                          "published": ["ts/call", ["global", "String"], ["or", ["index", "w", ["quote", "publication_date"]], ["quote", ""]]],
+                          "summary": ["ts/call", ["global", "String"], ["or", ["index", "w", ["quote", "display_name"]], ["quote", ""]]],
+                          "title": ["ts/call", ["global", "String"], ["or", ["index", "w", ["quote", "display_name"]], ["quote", ""]]],
+                          "url": "wUrl"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["=", "ch", ["quote", "lobsters"]],
+                [
+                  "block",
+                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["quote", "https://lobste.rs/t/plt,formalmethods,databases,distributed,compilers.json"]]]],
+                  ["define", "items", ["as", [".call", ["global", "JSON"], "parse", "txt"], "readonly Record<string, unknown>[]"]],
+                  [
+                    "for-of",
+                    "s",
+                    [".call", "items", "slice", 0, "limit"],
+                    [
+                      "block",
+                      ["define", "sUrl", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "s", ["quote", "url"]], ["index", "s", ["quote", "comments_url"]], ["quote", ""]]]]],
+                      ["if", ["=", [".", "sUrl", "length"], 0], ["continue"]],
+                      ["define", "tags", ["as", ["or", ["index", "s", ["quote", "tags"]], ["array/make"]], "readonly string[]"]],
+                      ["define", "firstTag", ["or", ["index", "tags", 0], ["quote", "plt"]]],
+                      [
+                        ".call",
+                        "rawLeads",
+                        "push",
+                        {
+                          "channel": ["quote", "lobsters"],
+                          "domain": ["classifyDomainFromTag", "firstTag"],
+                          "id": ["template", ["quote", "lob-"], ["ts/call", ["global", "String"], ["or", ["index", "s", ["quote", "short_id"]], ["quote", "item"]]]],
+                          "isInbox": false,
+                          "level": ["quote", "system"],
+                          "leverageScore": 0.7,
+                          "noveltyScore": 0.75,
+                          "outOfModelMass": 0.35,
+                          "published": ["ts/call", ["global", "String"], ["or", ["index", "s", ["quote", "created_at"]], ["quote", ""]]],
+                          "summary": ["ts/call", ["global", "String"], ["or", ["index", "s", ["quote", "title"]], ["quote", ""]]],
+                          "title": ["ts/call", ["global", "String"], ["or", ["index", "s", ["quote", "title"]], ["quote", ""]]],
+                          "url": "sUrl"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["=", "ch", ["quote", "hn"]],
+                [
+                  "block",
+                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["quote", "https://hacker-news.firebaseio.com/v0/showstories.json"]]]],
+                  ["define", "ids", ["as", [".call", ["global", "JSON"], "parse", "txt"], "readonly number[]"]],
+                  [
+                    "for-of",
+                    "sid",
+                    [".call", "ids", "slice", 0, "limit"],
+                    [
+                      "block",
+                      ["define", "itemTxt", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://hacker-news.firebaseio.com/v0/item/"], "sid", ["quote", ".json"]]]]],
+                      ["define", "item", ["as", [".call", ["global", "JSON"], "parse", "itemTxt"], "Record<string, unknown> | null"]],
+                      ["if", ["or", ["=", "item", null], ["not", ["index", "item", ["quote", "url"]]]], ["continue"]],
+                      ["define", "hUrl", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["index", "item", ["quote", "url"]]]]],
+                      [
+                        ".call",
+                        "rawLeads",
+                        "push",
+                        {
+                          "channel": ["quote", "hn"],
+                          "domain": ["quote", "hci_ux_end_user"],
+                          "id": ["template", ["quote", "hn-"], "sid"],
+                          "isInbox": false,
+                          "level": ["quote", "system"],
+                          "leverageScore": 0.65,
+                          "noveltyScore": 0.7,
+                          "outOfModelMass": 0.35,
+                          "published": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "time"]], ["quote", ""]]],
+                          "summary": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "title"]], ["quote", ""]]],
+                          "title": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "title"]], ["quote", ""]]],
+                          "url": "hUrl"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                ["=", "ch", ["quote", "github"]],
+                [
+                  "block",
+                  ["define", "txt", ["ts/await", ["ts/call", "throttledFetchText", ["template", ["quote", "https://api.github.com/search/repositories?q=topic:datalog+OR+topic:formal-verification+OR+topic:local-first&sort=updated&per_page="], "limit"]]]],
+                  ["define", "data", ["as", [".call", ["global", "JSON"], "parse", "txt"], "{ readonly items?: readonly Record<string, unknown>[] }"]],
+                  [
+                    "for-of",
+                    "repo",
+                    ["or", [".", "data", "items"], ["array/make"]],
+                    [
+                      "block",
+                      ["define", "rUrl", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "repo", ["quote", "html_url"]], ["quote", ""]]]]],
+                      ["if", ["=", [".", "rUrl", "length"], 0], ["continue"]],
+                      [
+                        ".call",
+                        "rawLeads",
+                        "push",
+                        {
+                          "channel": ["quote", "github"],
+                          "domain": ["quote", "databases_ivm"],
+                          "id": ["template", ["quote", "gh-"], ["ts/call", ["global", "String"], ["or", ["index", "repo", ["quote", "full_name"]], ["quote", "repo"]]]],
+                          "isInbox": false,
+                          "level": ["quote", "system"],
+                          "leverageScore": 0.75,
+                          "noveltyScore": 0.7,
+                          "outOfModelMass": 0.3,
+                          "published": ["ts/call", ["global", "String"], ["or", ["index", "repo", ["quote", "pushed_at"]], ["quote", ""]]],
+                          "summary": ["ts/call", ["global", "String"], ["or", ["index", "repo", ["quote", "description"]], ["quote", ""]]],
+                          "title": ["ts/call", ["global", "String"], ["or", ["index", "repo", ["quote", "full_name"]], ["quote", ""]]],
+                          "url": "rUrl"
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "err",
+            [
+              "block",
+              [
+                ".call",
+                "channelErrorMap",
+                "set",
+                "ch",
+                ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "seen", ["new", "Set<string>"]],
+        ["define", "deduped", ["as", ["array/make"], "ScoutLead[]"]],
+        ["let", "skippedDuplicates", 0],
+        [
+          "for-of",
+          "lead",
+          "rawLeads",
+          [
+            "block",
+            ["define", "dup", ["or", ["isDuplicateSourceUrl", [".", "lead", "url"], "knownUrls"], [".call", "seen", "has", [".", "lead", "url"]]]],
+            ["define", "t0", ["tier0FilterLead", "dup", false, false]],
+            [
+              "if",
+              ["!=", "t0", ["quote", "pass_to_tier1"]],
+              [
+                "block",
+                ["set!", "skippedDuplicates", ["number/add", "skippedDuplicates", 1]],
+                ["continue"]
+              ]
+            ],
+            [".call", "seen", "add", [".", "lead", "url"]],
+            [".call", "deduped", "push", "lead"]
+          ]
+        ],
+        [
+          "return",
+          {
+            "channelErrors": [".call", ["global", "Object"], "fromEntries", "channelErrorMap"],
+            "leads": "deduped",
+            "skippedDuplicates": "skippedDuplicates"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runResearchScoutCli",
+      "export": true,
+      "async": true,
+      "doc": "Executes bun run research-scout (status | frontier | harvest).",
+      "params": [["options", "ScoutCliOptions"]],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "local", ["loadFrontierLocalData", "REPOSITORY"]],
+        [
+          "if",
+          ["=", [".", "options", "command"], ["quote", "status"]],
+          [
+            "block",
+            [
+              "if",
+              [".", "options", "json"],
+              [
+                "block",
+                ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", [".", "local", "status"], null, 2]]],
+                ["return"]
+              ]
+            ],
+            ["define", "st", [".", "local", "status"]],
+            ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Lion Nonstop Research Frontier: "], [".", "st", "domainsCount"], ["quote", " domains x "], [".", "st", "levelsCount"], ["quote", " levels = "], [".", "st", "totalNiches"], ["quote", " niches ("], [".", "st", "coveredNiches"], ["quote", " covered, "], [".", "st", "uncoveredNiches"], ["quote", " uncovered)"]]]],
+            ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Local seeds: "], [".", "st", "seedDirectionsCount"], ["quote", " taxonomy seeds, "], [".", "st", "uxCatalogCount"], ["quote", " UX catalog items, "], [".", "st", "inboxCount"], ["quote", " inbox items, "], [".", "st", "knownSourceUrlsCount"], ["quote", " known research URLs"]]]],
+            ["return"]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "options", "command"], ["quote", "frontier"]],
+          [
+            "block",
+            ["define", "explored", [".", [".", "local", "status"], "exploredNicheKeys"]],
+            ["define", "quota", ["computeExploreQuota", [".", "options", "slots"], [".", "options", "explorePct"]]],
+            ["define", "selectedIds", ["selectFrontierBatch", [".", "local", "leads"], "explored", [".", "options", "slots"], [".", "options", "explorePct"]]],
+            ["define", "byId", ["new", "Map<string, ScoutLead>"]],
+            ["for-of", "l", [".", "local", "leads"], [".call", "byId", "set", [".", "l", "id"], "l"]],
+            [
+              "define",
+              "batch",
+              [
+                ".call",
+                "selectedIds",
+                "map",
+                [
+                  "lambda",
+                  ["id"],
+                  [
+                    "begin",
+                    ["define", "lead", [".call", "byId", "get", "id"]],
+                    ["define", "uncovered", ["cond", ["lead", ["not", [".call", "explored", "includes", ["nicheKey", [".", "lead", "domain"], [".", "lead", "level"]]]]], ["else", false]]],
+                    [
+                      "return",
+                      {
+                        "domain": ["cond", ["lead", [".", "lead", "domain"]], ["else", ["quote", ""]]],
+                        "id": "id",
+                        "level": ["cond", ["lead", [".", "lead", "level"]], ["else", ["quote", ""]]],
+                        "outcome": ["cond", ["lead", ["classifyTriageOutcome", ["quote", "pass_to_tier1"], [".", "lead", "noveltyScore"], [".", "lead", "leverageScore"], "uncovered", [".", "lead", "outOfModelMass"], [".", "lead", "isInbox"]]], ["else", ["quote", "reject_off_topic"]]],
+                        "priority": ["cond", ["lead", ["computeFrontierPriority", [".", "lead", "isInbox"], "uncovered", [".", "lead", "noveltyScore"], [".", "lead", "leverageScore"], [".", "lead", "outOfModelMass"]]], ["else", 0]],
+                        "title": ["cond", ["lead", [".", "lead", "title"]], ["else", ["quote", ""]]],
+                        "url": ["cond", ["lead", [".", "lead", "url"]], ["else", ["quote", ""]]]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [".", "options", "json"],
+              [
+                "block",
+                ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", { "batch": "batch", "exploreQuota": "quota", "slots": [".", "options", "slots"] }, null, 2]]],
+                ["return"]
+              ]
+            ],
+            ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Selected "], [".", "batch", "length"], ["quote", " frontier directions (explore quota >= "], "quota", ["quote", "):"]]]],
+            [
+              "stmt",
+              [
+                ".call",
+                ["global", "console"],
+                "log",
+                [
+                  "table",
+                  [
+                    "array/concat",
+                    ["array/make", ["array/make", ["quote", "ID"], ["quote", "Domain"], ["quote", "Level"], ["quote", "Priority"], ["quote", "Outcome"], ["quote", "Title"]]],
+                    [
+                      ".call",
+                      "batch",
+                      "map",
+                      [
+                        "lambda",
+                        ["row"],
+                        ["array/make", [".", "row", "id"], [".", "row", "domain"], [".", "row", "level"], ["ts/call", ["global", "String"], [".", "row", "priority"]], [".", "row", "outcome"], [".", "row", "title"]]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
+        [
+          "define",
+          "harvest",
+          [
+            "ts/await",
+            [
+              "harvestDiscoveryChannels",
+              {
+                "channels": [".", "options", "channels"],
+                "dryRun": [".", "options", "dryRun"],
+                "limitPerChannel": [".", "options", "limit"],
+                "repoRoot": "REPOSITORY"
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [".", "options", "json"],
+          [
+            "block",
+            ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "harvest", null, 2]]],
+            ["return"]
+          ]
+        ],
+        ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Harvested "], [".", [".", "harvest", "leads"], "length"], ["quote", " unique leads (skipped "], [".", "harvest", "skippedDuplicates"], ["quote", " duplicates)"]]]]
+      ]
+    }
+  ],
+  "theorems": []
+}

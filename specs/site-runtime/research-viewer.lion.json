@@ -132,6 +132,24 @@
         "regex",
         "\\.md$"
       ]
+    },
+    {
+      "name": "STEP_TS_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^(\\d{8}-\\d{6})-(.+)$"
+      ]
+    },
+    {
+      "name": "STEP_NUM_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^(\\d+)([a-z]*)-(.*)$"
+      ]
     }
   ],
   "functions": [
@@ -503,6 +521,52 @@
       ]
     },
     {
+      "name": "compareResearchStepFiles",
+      "export": true,
+      "doc": "Deterministic natural numeric and timestamp-slug comparator for research/steps/*.json filenames.",
+      "params": [
+        ["a", "string"],
+        ["b", "string"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tsA", [".call", "STEP_TS_RE", "exec", "a"]],
+        ["define", "tsB", [".call", "STEP_TS_RE", "exec", "b"]],
+        ["define", "numA", ["cond", ["tsA", null], ["else", [".call", "STEP_NUM_RE", "exec", "a"]]]],
+        ["define", "numB", ["cond", ["tsB", null], ["else", [".call", "STEP_NUM_RE", "exec", "b"]]]],
+        ["define", "tierA", ["cond", ["numA", 0], ["tsA", 1], ["else", 2]]],
+        ["define", "tierB", ["cond", ["numB", 0], ["tsB", 1], ["else", 2]]],
+        ["if", ["!=", "tierA", "tierB"], ["return", ["number/subtract", "tierA", "tierB"]]],
+        [
+          "if",
+          ["and", ["=", "tierA", 0], "numA", "numB"],
+          [
+            "begin",
+            ["define", "nA", [".call", ["global", "Number"], "parseInt", ["or", ["index", "numA", 1], ["quote", "0"]], 10]],
+            ["define", "nB", [".call", ["global", "Number"], "parseInt", ["or", ["index", "numB", 1], ["quote", "0"]], 10]],
+            ["if", ["!=", "nA", "nB"], ["return", ["number/subtract", "nA", "nB"]]],
+            ["define", "sA", ["or", ["index", "numA", 2], ["quote", ""]]],
+            ["define", "sB", ["or", ["index", "numB", 2], ["quote", ""]]],
+            ["if", ["!=", "sA", "sB"], ["return", ["cond", [["string/lessThan", "sA", "sB"], -1], ["else", 1]]]]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", "tierA", 1], "tsA", "tsB"],
+          [
+            "begin",
+            ["define", "kA", ["or", ["index", "tsA", 1], ["quote", ""]]],
+            ["define", "kB", ["or", ["index", "tsB", 1], ["quote", ""]]],
+            ["if", ["!=", "kA", "kB"], ["return", ["cond", [["string/lessThan", "kA", "kB"], -1], ["else", 1]]]]
+          ]
+        ],
+        ["if", ["=", "a", "b"], ["return", 0]],
+        ["return", ["cond", [["string/lessThan", "a", "b"], -1], ["else", 1]]]
+      ]
+    },
+    {
       "name": "replayResearchDatabase",
       "export": false,
       "async": true,
@@ -573,7 +637,8 @@
                 ]
               ]
             ],
-            "sort"
+            "sort",
+            "compareResearchStepFiles"
           ]
         ],
         [
@@ -4282,7 +4347,8 @@
                 ]
               ]
             ],
-            "sort"
+            "sort",
+            "compareResearchStepFiles"
           ]
         ],
         [

@@ -717,6 +717,14 @@
       "target": "packages/metrics/release.ts"
     },
     {
+      "spec": "specs/metrics/research-runner-entry.lion.json",
+      "target": "packages/metrics/research-runner.ts"
+    },
+    {
+      "spec": "specs/metrics/research-scout-entry.lion.json",
+      "target": "packages/metrics/research-scout.ts"
+    },
+    {
       "spec": "specs/metrics/affected-check-scope.lion.json",
       "target": "packages/metrics/src/affected-check-scope.ts"
     },
@@ -731,6 +739,10 @@
     {
       "spec": "specs/metrics/affected-root-scope.lion.json",
       "target": "packages/metrics/src/affected-root-scope.ts"
+    },
+    {
+      "spec": "specs/metrics/agent-runner.lion.json",
+      "target": "packages/metrics/src/agent-runner.ts"
     },
     {
       "spec": "specs/metrics/bayesian-posterior.lion.json",
@@ -787,6 +799,14 @@
     {
       "spec": "specs/metrics/harness-stats.lion.json",
       "target": "packages/metrics/src/harness-stats.ts"
+    },
+    {
+      "spec": "specs/metrics/jaz-eval-kernel.lion.json",
+      "target": "packages/metrics/src/jaz-eval-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/jaz-eval.lion.json",
+      "target": "packages/metrics/src/jaz-eval.ts"
     },
     {
       "spec": "specs/lion-compiler.lion.json",
@@ -925,6 +945,50 @@
       "target": "packages/metrics/src/report.ts"
     },
     {
+      "spec": "specs/metrics/research-budget-kernel.lion.json",
+      "target": "packages/metrics/src/research-budget-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-frontier-kernel.lion.json",
+      "target": "packages/metrics/src/research-frontier-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-pull-kernel.lion.json",
+      "target": "packages/metrics/src/research-pull-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-pull.lion.json",
+      "target": "packages/metrics/src/research-pull.ts"
+    },
+    {
+      "spec": "specs/metrics/research-runner-kernel.lion.json",
+      "target": "packages/metrics/src/research-runner-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-runner.lion.json",
+      "target": "packages/metrics/src/research-runner.ts"
+    },
+    {
+      "spec": "specs/metrics/research-scout-kernel.lion.json",
+      "target": "packages/metrics/src/research-scout-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-scout.lion.json",
+      "target": "packages/metrics/src/research-scout.ts"
+    },
+    {
+      "spec": "specs/metrics/research-triage-kernel.lion.json",
+      "target": "packages/metrics/src/research-triage-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-yield-kernel.lion.json",
+      "target": "packages/metrics/src/research-yield-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-yield.lion.json",
+      "target": "packages/metrics/src/research-yield.ts"
+    },
+    {
       "spec": "specs/metrics/scenario-qa.lion.json",
       "target": "packages/metrics/src/scenario-qa.ts"
     },
@@ -957,8 +1021,16 @@
       "target": "packages/metrics/src/work-queue.ts"
     },
     {
+      "spec": "specs/metrics/worker-cli.lion.json",
+      "target": "packages/metrics/src/worker-cli.ts"
+    },
+    {
       "spec": "specs/metrics/workloads.lion.json",
       "target": "packages/metrics/src/workloads.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-entry.lion.json",
+      "target": "packages/metrics/worker.ts"
     },
     {
       "spec": "specs/repl/editor-document.lion.json",
@@ -1345,10 +1417,13 @@
     "packages/metrics/project-prime.ts",
     "packages/metrics/queue.ts",
     "packages/metrics/release.ts",
+    "packages/metrics/research-runner.ts",
+    "packages/metrics/research-scout.ts",
     "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-modes.ts",
     "packages/metrics/src/affected-planning.ts",
     "packages/metrics/src/affected-root-scope.ts",
+    "packages/metrics/src/agent-runner.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/cli-args-kernel.ts",
@@ -1363,6 +1438,8 @@
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
+    "packages/metrics/src/jaz-eval-kernel.ts",
+    "packages/metrics/src/jaz-eval.ts",
     "packages/metrics/src/lion-compiler.ts",
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/marker-block-merge.ts",
@@ -1397,6 +1474,17 @@
     "packages/metrics/src/release-kernel.ts",
     "packages/metrics/src/release.ts",
     "packages/metrics/src/report.ts",
+    "packages/metrics/src/research-budget-kernel.ts",
+    "packages/metrics/src/research-frontier-kernel.ts",
+    "packages/metrics/src/research-pull-kernel.ts",
+    "packages/metrics/src/research-pull.ts",
+    "packages/metrics/src/research-runner-kernel.ts",
+    "packages/metrics/src/research-runner.ts",
+    "packages/metrics/src/research-scout-kernel.ts",
+    "packages/metrics/src/research-scout.ts",
+    "packages/metrics/src/research-triage-kernel.ts",
+    "packages/metrics/src/research-yield-kernel.ts",
+    "packages/metrics/src/research-yield.ts",
     "packages/metrics/src/scenario-qa.ts",
     "packages/metrics/src/semantic-merge-engines.ts",
     "packages/metrics/src/skill-eval.ts",
@@ -1405,7 +1493,9 @@
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/work-queue.ts",
+    "packages/metrics/src/worker-cli.ts",
     "packages/metrics/src/workloads.ts",
+    "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
     "packages/repl/src/editor/editor.worker.ts",
     "packages/repl/src/editor/environment.ts",

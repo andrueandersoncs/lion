@@ -60,6 +60,13 @@ import {
 } from "@lionlang/rex/shell-adapter";
 import { Effect, Semaphore } from "effect";
 import {
+  type AgentContextMessage,
+  type AgentL0Entry,
+  type AgentMemoryDecision,
+  type AgentMemoryNote,
+  type AgentMemorySnapshot,
+  type AgentToolCall,
+  type ConsolidationCheckpoint,
   computeEpochMemory,
   DEFAULT_REIFIED_SYSTEM_PROMPT,
   DEFAULT_TOOL_CATALOG,
@@ -99,17 +106,27 @@ import {
 import harnessProgram from "./harness.json" with { type: "json" };
 import {
   captureChildTrajectory,
+  computeBlockedToolsForFork,
+  listPersistedHelpers,
+  type PersistedHelperInfo,
   parseSubagentInvokeArgs,
   readLatestSystemPromptEpoch,
+  resolveActiveSystemPrompt,
   runMetaOptimize,
+  runSubagentsParallel,
 } from "./meta-optimize.ts";
 import {
   buildCurationForms,
+  computeL0Context,
   computeResourceMeter,
   computeUsageSummary,
   createAgentProtocol,
   runConsolidateMemory,
 } from "./protocol-and-consolidation.ts";
+import {
+  extractRecordedTurnsFromJournal,
+  type RecordedModelTurn,
+} from "./replay.ts";
 import {
   filterShellEnv,
   listMemoryEntries,
@@ -180,56 +197,15 @@ export interface WorkspaceAdapter {
   readonly readFile: (path: string) => Effect.Effect<string, Error>;
 }
 
-export interface AgentContextMessage {
-  readonly blocked?: boolean;
-  readonly content: string;
-  readonly encryptedReasoning?: string;
-  readonly role: string;
-  readonly seq: number;
-  readonly tokens: number;
-  readonly toolCallId?: string;
-  readonly toolCalls?: readonly AgentToolCall[];
-  readonly toolName?: string;
-}
-
-export interface AgentToolCall {
-  readonly args: Readonly<Record<string, unknown>>;
-  readonly id: string;
-  readonly tool: string;
-}
-
-export interface AgentMemoryDecision {
-  readonly choice: string;
-  readonly id: string;
-  readonly topic: string;
-}
-
-export interface AgentMemoryNote {
-  readonly content: string;
-  readonly id: string;
-  readonly topic: string;
-}
-
-export interface AgentMemorySnapshot {
-  readonly decisions: readonly AgentMemoryDecision[];
-  readonly notes: readonly AgentMemoryNote[];
-}
-
-export interface AgentL0Entry {
-  readonly content: string;
-  readonly expiresAfterSeq: number | null;
-  readonly id: string;
-  readonly lastUsedSeq: number;
-  readonly sourceSeqs: readonly number[];
-  readonly topic: string;
-  readonly usageCount: number;
-}
-
-export interface ConsolidationCheckpoint {
-  readonly expected?: unknown;
-  readonly goal: unknown;
-  readonly id: string;
-}
+export type {
+  AgentContextMessage,
+  AgentL0Entry,
+  AgentMemoryDecision,
+  AgentMemoryNote,
+  AgentMemorySnapshot,
+  AgentToolCall,
+  ConsolidationCheckpoint,
+} from "./context-helpers.ts";
 
 export interface ConsolidationVariant {
   readonly id: string;
@@ -349,6 +325,7 @@ export interface AgentModelRequest {
   readonly messages: readonly AgentContextMessage[];
   readonly notes: readonly AgentMemoryNote[];
   readonly resourceMeter?: AgentResourceMeter;
+  readonly systemPrompt?: string;
   readonly tailWarnings?: readonly string[];
   readonly turnSeq: number;
 }
@@ -702,6 +679,8 @@ export interface ToolCatalogEntry {
 }
 
 export interface SubagentForkOptions extends ForkSubagentOptions {
+  readonly allowedTools?: readonly string[];
+  readonly blockedTools?: readonly string[];
   readonly budgetPool?: BudgetPool;
   readonly hooks?: readonly AgentHook[];
   readonly inheritBudgetPool?: boolean;
@@ -722,6 +701,8 @@ export interface SubagentForkOptions extends ForkSubagentOptions {
 }
 
 export interface SubagentInvokeRequest {
+  readonly allowedTools?: readonly string[];
+  readonly blockedTools?: readonly string[];
   readonly helperDefinitions?: readonly unknown[];
   readonly includeTrajectory?: boolean;
   readonly inheritConversation?: boolean;
@@ -781,11 +762,14 @@ export interface MetaOptimizeCandidate {
 
 export interface MetaOptimizeIterationScore {
   readonly candidateId: string;
+  readonly costUsd?: number;
   readonly error?: string;
   readonly heldOutPassed: number;
   readonly heldOutTotal: number;
   readonly prompt: string;
   readonly rejectedRegression: boolean;
+  readonly rejectionReason?: string;
+  readonly roundHeldOutPassed?: readonly number[];
   readonly trainPassed: number;
   readonly trainTotal: number;
 }
@@ -793,9 +777,11 @@ export interface MetaOptimizeIterationScore {
 export interface MetaOptimizeRequest {
   readonly budgetPool: BudgetPool;
   readonly heldOutTasks: readonly MetaOptimizeTask[];
+  readonly maxCostRatio?: number;
   readonly maxIterations?: number;
   readonly maxStepsPerTask?: number;
   readonly metaModel?: ModelAdapter;
+  readonly minHeldOutPassRate?: number;
   readonly promote?: boolean;
   readonly proposeCandidate?: (context: {
     readonly bestPrompt: string;
@@ -807,10 +793,13 @@ export interface MetaOptimizeRequest {
     }[];
     readonly iteration: number;
   }) => Promise<MetaOptimizeCandidate | null> | MetaOptimizeCandidate | null;
+  readonly requireNonRegressionPerSeed?: boolean;
+  readonly roundsPerTask?: number;
   readonly seedHelperDefinitions?: readonly unknown[];
   readonly seedPrompt?: string;
   readonly solverModel?: ModelAdapter;
   readonly trainTasks: readonly MetaOptimizeTask[];
+  readonly validateHelpers?: boolean;
 }
 
 export interface MetaOptimizeResult {
@@ -921,6 +910,7 @@ export interface AgentHost {
   readonly exportDiagnosticBundle: (
     options?: ExportDiagnosticBundleOptions
   ) => DiagnosticBundle;
+  readonly exportReplayTurns: () => readonly RecordedModelTurn[];
   readonly forkSubagent: (
     nameOrOptions?: string | SubagentForkOptions,
     forkOptions?: ForkSubagentOptions
@@ -942,7 +932,12 @@ export interface AgentHost {
   readonly invokeSubagent: (
     request: SubagentInvokeRequest
   ) => Promise<SubagentInvokeResult>;
+  readonly invokeSubagentsParallel: (
+    requests: readonly SubagentInvokeRequest[],
+    options?: { readonly maxConcurrency?: number }
+  ) => Promise<readonly SubagentInvokeResult[]>;
   readonly journal: JournaledDatabase;
+  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];
   readonly mergeSubagent: (
     branch: Branch,
     options?: {
@@ -1254,77 +1249,7 @@ const buildAgentHost = (
   const getL0Context = (): {
     readonly entries: readonly AgentL0Entry[];
     readonly evictedCount: number;
-  } => {
-    const rawRows = Effect.runSync(
-      journal.read([
-        "query",
-        [
-          "active_l0_entry",
-          "?id",
-          "?topic",
-          "?content",
-          "?source_seqs",
-          "?usage_count",
-          "?last_used_seq",
-          "?expires_after_seq",
-        ],
-      ])
-    ) as readonly {
-      readonly content: string;
-      readonly expires_after_seq: number | null;
-      readonly id: string;
-      readonly last_used_seq: number;
-      readonly source_seqs: readonly number[];
-      readonly topic: string;
-      readonly usage_count: number;
-    }[];
-
-    const ranked: AgentL0Entry[] = rawRows
-      .map((row) => ({
-        content: String(row.content),
-        expiresAfterSeq:
-          typeof row.expires_after_seq === "number"
-            ? row.expires_after_seq
-            : null,
-        id: String(row.id),
-        lastUsedSeq: Number(row.last_used_seq ?? 0),
-        sourceSeqs: Array.isArray(row.source_seqs)
-          ? row.source_seqs.filter((n): n is number => typeof n === "number")
-          : [],
-        topic: String(row.topic),
-        usageCount: Number(row.usage_count ?? 0),
-      }))
-      .sort((a, b) => {
-        if (b.usageCount !== a.usageCount) {
-          return b.usageCount - a.usageCount;
-        }
-        if (b.lastUsedSeq !== a.lastUsedSeq) {
-          return b.lastUsedSeq - a.lastUsedSeq;
-        }
-        return a.id.localeCompare(b.id);
-      });
-
-    const selected: AgentL0Entry[] = [];
-    let usedChars = 0;
-    for (const entry of ranked) {
-      if (selected.length >= options.l0MaxEntries) {
-        break;
-      }
-      const entryChars = entry.topic.length + entry.content.length;
-      if (usedChars + entryChars > options.l0MaxChars) {
-        continue;
-      }
-      selected.push(entry);
-      usedChars += entryChars;
-    }
-
-    // Stable ascending ID order keeps LLM prompt-cache prefixes intact across turns.
-    selected.sort((a, b) => a.id.localeCompare(b.id));
-    return {
-      entries: selected,
-      evictedCount: ranked.length - selected.length,
-    };
-  };
+  } => computeL0Context(journal, options.l0MaxEntries, options.l0MaxChars);
 
   const previewAssuming = (changesOrJson: unknown, goalOrJson: unknown) => {
     try {
@@ -1705,6 +1630,21 @@ const buildAgentHost = (
         ])
       );
     }
+    const blockedTools = computeBlockedToolsForFork(
+      forkOpts.allowedTools,
+      forkOpts.blockedTools
+    );
+    if (blockedTools.length > 0) {
+      await Effect.runPromise(
+        childJournal.commit([
+          "fact",
+          ...blockedTools.map((toolName) => [
+            "policy_blocked_tool",
+            quoteData(toolName),
+          ]),
+        ])
+      );
+    }
     for (const defForm of forkOpts.scopedDefinitions ?? []) {
       await Effect.runPromise(childJournal.commit(parseJsonIfString(defForm)));
     }
@@ -1767,6 +1707,8 @@ const buildAgentHost = (
     const childDepth = options.depth + 1;
     const { host: childHost } = await forkSubagent({
       ...omitUndefined({
+        allowedTools: request.allowedTools,
+        blockedTools: request.blockedTools,
         model: request.model,
         pricingPerMillionTokens: request.pricingPerMillionTokens,
         returnSchema: request.returnSchema,
@@ -2558,6 +2500,10 @@ const buildAgentHost = (
         );
         frozenEpoch = epoch;
         const resourceMeter = getResourceMeter();
+        const activeSystemPrompt = resolveActiveSystemPrompt(
+          journal,
+          options.systemPrompt
+        );
         const baseRequest: AgentModelRequest = {
           ...(codelets.length === 0 ? {} : { codelets }),
           ...(ctx.compactionSummary === undefined
@@ -2571,6 +2517,9 @@ const buildAgentHost = (
           messages,
           notes,
           resourceMeter,
+          ...(activeSystemPrompt === undefined
+            ? {}
+            : { systemPrompt: activeSystemPrompt }),
           turnSeq,
         };
         return yield* executeGuardedInfer(baseRequest);
@@ -2693,6 +2642,19 @@ const buildAgentHost = (
     Effect.runPromise(previewActs(journal, candidateProgram));
 
   const exportAtif = (): AtifTrajectoryExport => exportAtifTrajectory(journal);
+  const exportReplayTurns = (): readonly RecordedModelTurn[] =>
+    extractRecordedTurnsFromJournal(journal);
+  const invokeSubagentsParallel = (
+    requests: readonly SubagentInvokeRequest[],
+    parallelOpts?: { readonly maxConcurrency?: number }
+  ): Promise<readonly SubagentInvokeResult[]> =>
+    runSubagentsParallel({
+      ...omitUndefined({ maxConcurrency: parallelOpts?.maxConcurrency }),
+      invokeOne: invokeSubagent,
+      requests,
+    });
+  const listHelpers = (): readonly PersistedHelperInfo[] =>
+    listPersistedHelpers(journal);
 
   const mergeSubagent = async (
     branch: Branch,
@@ -3061,6 +3023,27 @@ const buildAgentHost = (
         { order: "seq" },
       ])
     );
+    const subagentRuns = Effect.runSync(
+      journal.read([
+        "query",
+        [
+          "subagent_run",
+          "?run_id",
+          "?parent_seq",
+          "?depth",
+          "?model",
+          "?status",
+          "?summary",
+          "?_traj",
+        ],
+        { order: ["parent_seq", "run_id"] },
+      ])
+    );
+    const toolSchemaCount = (
+      Effect.runSync(
+        journal.read(["find", "?n", ["tool_schema", "?n", "?_", "?_"]])
+      ) as readonly unknown[]
+    ).length;
     return buildDiagnosticBundle({
       ...(exportOptions.env === undefined ? {} : { env: exportOptions.env }),
       extraSecrets: [steeringNonce, ...(exportOptions.extraSecrets ?? [])],
@@ -3069,6 +3052,9 @@ const buildAgentHost = (
         : { homeDir: exportOptions.homeDir }),
       metadata: {
         activeTokens: status.activeTokens,
+        ...(options.budgetPool === undefined
+          ? {}
+          : { budgetSnapshot: options.budgetPool.getSnapshot() }),
         compactionCutoff: status.compactionCutoff,
         heldActions: status.heldActions,
         paused: status.paused,
@@ -3078,8 +3064,12 @@ const buildAgentHost = (
           tool: p.tool,
           turnSeq: p.turnSeq,
         })),
+        persistedHelperCount: listHelpers().length,
         phase: status.phase,
         revision: status.revision,
+        subagentRuns,
+        systemPromptEpoch: readLatestSystemPromptEpoch(journal),
+        toolSchemaCount,
         unsafeTools: status.unsafeTools,
         usage: getUsageSummary(),
       },
@@ -3102,6 +3092,7 @@ const buildAgentHost = (
     decideApproval,
     exportAtif,
     exportDiagnosticBundle,
+    exportReplayTurns,
     forkSubagent,
     getContext,
     getL0Context,
@@ -3109,7 +3100,9 @@ const buildAgentHost = (
     getStatus,
     getUsageSummary,
     invokeSubagent,
+    invokeSubagentsParallel,
     journal,
+    listPersistedHelpers: listHelpers,
     mergeSubagent,
     metaOptimize,
     pause,

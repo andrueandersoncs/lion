@@ -106,6 +106,7 @@
         "Array": ["quote", "use [\"ts/call\", [\"global\", \"Array\"], ...]"],
         "BigInt": ["quote", "use [\"ts/call\", [\"global\", \"BigInt\"], ...]"],
         "Boolean": ["quote", "use [\"ts/call\", [\"global\", \"Boolean\"], ...]"],
+        "Buffer": ["quote", "use [\".call\", [\"global\", \"Buffer\"], ...]"],
         "Date": ["quote", "use [\"new\", \"Date\", ...] or [\"ts/call\", [\"global\", \"Date\"], ...]"],
         "Error": ["quote", "use [\"new\", \"Error\", ...] or [\"ts/call\", [\"global\", \"Error\"], ...]"],
         "JSON": ["quote", "use [\".call\", [\"global\", \"JSON\"], ...]"],
@@ -2009,12 +2010,49 @@
             [
               "if",
               [
-                "and",
-                [".call", ["global", "Array"], "isArray", "branch"],
-                ["number/greaterThanOrEqualTo", [".", "branch", "length"], 2]
+                "or",
+                ["not", [".call", ["global", "Array"], "isArray", "branch"]],
+                ["number/lessThan", [".", "branch", "length"], 2],
+                [
+                  "and",
+                  ["not", ["value/equals?", ["index", "branch", 0], ["quote", "case"]]],
+                  ["not", ["value/equals?", ["index", "branch", 0], ["quote", "default"]]]
+                ]
+              ],
+              [
+                ".call",
+                [".", "ctx", "errors"],
+                "push",
+                [
+                  "template",
+                  [".", "ctx", "where"],
+                  ["quote", ": switch clause must start with \"case\" or \"default\" (use [\"case\", [\"label\"], ...stmts] or [\"default\", ...stmts])"]
+                ]
               ],
               [
                 "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    ["value/equals?", ["index", "branch", 0], ["quote", "case"]],
+                    [
+                      "or",
+                      ["number/lessThan", [".", "branch", "length"], 3],
+                      ["not", [".call", ["global", "Array"], "isArray", ["index", "branch", 1]]]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [".", "ctx", "errors"],
+                    "push",
+                    [
+                      "template",
+                      [".", "ctx", "where"],
+                      ["quote", ": switch \"case\" requires a label array and body statements (use [\"case\", [\"label\"], ...stmts])"]
+                    ]
+                  ]
+                ],
                 [
                   "define",
                   "start",
@@ -2247,6 +2285,65 @@
                   ]
                 ]
               ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "or",
+              ["value/equals?", "head", ["quote", "map/new"]],
+              ["value/equals?", "head", ["quote", "weakmap/new"]]
+            ],
+            ["number/greaterThan", [".", "expr", "length"], 2]
+          ],
+          [
+            ".call",
+            [".", "ctx", "errors"],
+            "push",
+            [
+              "template",
+              [".", "ctx", "where"],
+              ["quote", ": \""],
+              "head",
+              ["quote", "\" takes at most 1 comma-separated type-args string (use [\""],
+              "head",
+              ["quote", "\", \"K, V\"]), got "],
+              ["number/subtract", [".", "expr", "length"], 1]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "or",
+              ["value/equals?", "head", ["quote", ".call"]],
+              ["value/equals?", "head", ["quote", "ts/call"]],
+              ["value/equals?", "head", ["quote", "ts/call-t"]]
+            ],
+            ["value/equals?", ["typeof", ["index", "expr", 1]], ["quote", "string"]],
+            [".call", ["global", "Object"], "hasOwn", "BARE_GLOBAL_HINTS", ["as", ["index", "expr", 1], "string"]],
+            ["not", [".call", "shadowed", "has", ["as", ["index", "expr", 1], "string"]]],
+            ["not", [".call", [".", "ctx", "declaredNames"], "has", ["as", ["index", "expr", 1], "string"]]]
+          ],
+          [
+            ".call",
+            [".", "ctx", "errors"],
+            "push",
+            [
+              "template",
+              [".", "ctx", "where"],
+              ["quote", ": bare global \""],
+              ["as", ["index", "expr", 1], "string"],
+              ["quote", "\" in \""],
+              "head",
+              ["quote", "\" emits a string literal — wrap it as [\"global\", \""],
+              ["as", ["index", "expr", 1], "string"],
+              ["quote", "\"]"]
             ]
           ]
         ],

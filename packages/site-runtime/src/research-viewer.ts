@@ -134,6 +134,10 @@ export interface BuildResearchPageOptions {
 
 export type RunStatusBucket = "analysis" | "built" | "roadmap";
 
+const STEP_TS_RE = /^(\d{8}-\d{6})-(.+)$/;
+
+const STEP_NUM_RE = /^(\d+)([a-z]*)-(.*)$/;
+
 const VERDICT_TONE = (verdict: string): "accent" | "error" | "muted" | "ok" | "warn" => {
   if (verdict === "Lion does this already") {
     return "ok";
@@ -168,13 +172,49 @@ const extractFirstStepNumber = (steps: string): number => {
 const humanizeSlug = (slug: string): string =>
   ((slug.split("-")).map(((part) => part ? `${part[0]?.toUpperCase()}${part.slice(1)}` : ""))).join(" ");
 
+/** Deterministic natural numeric and timestamp-slug comparator for research/steps/*.json filenames. */
+export const compareResearchStepFiles = (a: string, b: string): number => {
+  const tsA = STEP_TS_RE.exec(a);
+  const tsB = STEP_TS_RE.exec(b);
+  const numA = tsA ? null : STEP_NUM_RE.exec(a);
+  const numB = tsB ? null : STEP_NUM_RE.exec(b);
+  const tierA = numA ? 0 : (tsA ? 1 : 2);
+  const tierB = numB ? 0 : (tsB ? 1 : 2);
+  if (tierA !== tierB) {
+    return tierA - tierB;
+  }
+  if ((tierA === 0) && numA && numB) {
+    const nA = Number.parseInt((numA[1] || "0"), 10);
+    const nB = Number.parseInt((numB[1] || "0"), 10);
+    if (nA !== nB) {
+      return nA - nB;
+    }
+    const sA = numA[2] || "";
+    const sB = numB[2] || "";
+    if (sA !== sB) {
+      return sA < sB ? -1 : 1;
+    }
+  }
+  if ((tierA === 1) && tsA && tsB) {
+    const kA = tsA[1] || "";
+    const kB = tsB[1] || "";
+    if (kA !== kB) {
+      return kA < kB ? -1 : 1;
+    }
+  }
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+};
+
 const replayResearchDatabase = async (repository: string): Promise<{
   readonly db: LogicDatabase;
   readonly liveReport: LiveCapabilityProbeReport;
   readonly stepCount: number;
 }> => {
   const stepsDir = join(repository, "research/steps");
-  const stepFiles = ((readdirSync(stepsDir)).filter(((file) => file.endsWith(".json") && !(file.endsWith(".src.json"))))).sort();
+  const stepFiles = ((readdirSync(stepsDir)).filter(((file) => file.endsWith(".json") && !(file.endsWith(".src.json"))))).sort(compareResearchStepFiles);
   const db = new LogicDatabase();
   for (const file of stepFiles) {
     const program = JSON.parse(readFileSync(join(stepsDir, file), "utf8")) as unknown;
@@ -404,7 +444,7 @@ export const loadResearchCorpus = async (repository: string): Promise<ResearchCo
   }
   const readmeTable = parseReadmeRunsTable(readFileSync(join(repository, "research/README.md"), "utf8"));
   const runsDir = join(repository, "research/runs");
-  const runSlugs = (((readdirSync(runsDir, { "withFileTypes": true })).filter(((entry) => entry.isDirectory()))).map(((entry) => entry.name))).sort();
+  const runSlugs = (((readdirSync(runsDir, { "withFileTypes": true })).filter(((entry) => entry.isDirectory()))).map(((entry) => entry.name))).sort(compareResearchStepFiles);
   const rawRuns = runSlugs.map(((slug) => loadRunEntry(runsDir, slug, readmeTable.get(slug), (candidatesByRun.get(slug) ?? []), (liveProbesByRun.get(slug) ?? 0))));
   rawRuns.sort(((a, b) => {
   const dateCmp = b.date.localeCompare(a.date);

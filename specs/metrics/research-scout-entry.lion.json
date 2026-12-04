@@ -1,0 +1,40 @@
+{
+  "module": "metrics-research-scout-entry",
+  "target": "packages/metrics/research-scout.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for bun run research-scout (status | frontier | harvest [--channels ...] [--slots N] [--explore-pct P] [--limit N] [--dry-run] [--json]).",
+  "imports": [
+    {
+      "from": "./src/research-scout.ts",
+      "names": ["parseScoutArgs", "runResearchScoutCli"]
+    }
+  ],
+  "functions": [],
+  "statements": [
+    [
+      "if",
+      [".", ["global", "import.meta"], "main"],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "ts/await",
+              [
+                "runResearchScoutCli",
+                [
+                  "parseScoutArgs",
+                  [".call", [".", ["global", "process"], "argv"], "slice", 2]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}
