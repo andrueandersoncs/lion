@@ -6,7 +6,7 @@
  */
 
 import { makeUiBindings } from "@lionlang/ui";
-import { escapeAttribute, escapeHtml } from "./render-ui-html.ts";
+import { escapeHtml, escapeHtmlAttr } from "@lionlang/ui/vdom";
 
 export interface ArtifactSpec {
   readonly category: string;
@@ -76,7 +76,7 @@ export const renderSiteNav = (options: {
 export const renderArtifactCatalogHtml = (artifacts: readonly ArtifactSpec[]): string => {
   const flagshipCount = (artifacts.filter(((a) => a.group === "flagship"))).length;
   const otherCount = artifacts.length - flagshipCount;
-  const items = (artifacts.map(((a) => `  <li><a href="./artifacts/${escapeAttribute(a.slug)}">${escapeHtml(a.shortTitle)}</a> — ${escapeHtml(a.description)}</li>`))).join("\n");
+  const items = (artifacts.map(((a) => `  <li><a href="./artifacts/${escapeHtmlAttr(a.slug)}">${escapeHtml(a.shortTitle)}</a> — ${escapeHtml(a.description)}</li>`))).join("\n");
   return `<h2>Explore all ${artifacts.length} live public artifacts and the Studio</h2>\n<p>Open the <a href="./playground.html">Lion Artifact Gallery &amp; Live Studio</a> to explore ${flagshipCount} signature <strong>Lion-only proof &amp; neural-circuit apps</strong> alongside ${otherCount} Graph-as-Code &amp; verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:</p>\n<ul>\n${items}\n</ul>`;
 };
 

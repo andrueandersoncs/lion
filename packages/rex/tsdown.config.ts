@@ -1,0 +1,25 @@
+import { defineConfig } from "tsdown";
+
+export default defineConfig({
+  entry: [
+    "src/index.ts",
+    "src/osc-kernel.ts",
+    "src/osc.ts",
+    "src/lua-kernel.ts",
+    "src/protocol-kernel.ts",
+    "src/client.ts",
+    "src/events.ts",
+    "src/conductor.ts",
+    "src/shell-adapter.ts",
+    "src/bridge.ts",
+    "src/canvas-element.ts",
+  ],
+  exports: {
+    customExports(pkg) {
+      pkg["./canvas"] = "./dist/canvas-element.mjs";
+      pkg["./conductor.json"] = "./src/conductor.json";
+      return pkg;
+    },
+  },
+  dts: true,
+});

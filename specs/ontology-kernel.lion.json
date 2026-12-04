@@ -1,4 +1,5 @@
 {
+  "module": "ontology-kernel",
   "target": "packages/core/src/logic/ontology-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified ontology profiling, foreign-key confidence, relation search scoring, answerability coverage, and filter-operator flip kernel.",

@@ -21,8 +21,8 @@ import { type Constraint, enumerate, fixAll, solve as solveConstraints, type Sor
 import { mentioned, reads, strataOf, type Stratum } from "@/logic/strata";
 import { type Context as SymbolicContext, formulaOf, members, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { and, type Cases, concrete as concreteOf, equal, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, not, or, product, type Sym, TRUE } from "@/logic/symbols";
-import { answerKey as termAnswerKey, Atom, callsOf, compareValues, DeferredCall, getOrSet, type Goal, instantiate, invoke, isData, isForm, isGroundValue, isQuestion, isRelational, type LionFunction, LogicForm, LogicValue, LogicVariable, memoWeak, type MergeKind, mergeLabel, patternParts, type RelationInfo, replaceVariables, rewriteUnknowns, sameValue, show, termVariables, Unknown, valueChildren, valueKey } from "@/logic/terms";
-import { deriveRows, type Support } from "@/logic/weights";
+import { answerKey as termAnswerKey, Atom, callsOf, compareValues, DeferredCall, getOrSet, type Goal, instantiate, invoke, isData, isForm, isGroundValue, isQuestion, isRelational, type LionFunction, LogicForm, LogicValue, LogicVariable, memoWeak, type MergeKind, mergeLabel, patternParts, projectKey, type RelationInfo, replaceVariables, rewriteUnknowns, sameValue, show, termVariables, Unknown, valueChildren, valueKey } from "@/logic/terms";
+import type { Support } from "@/logic/weights";
 import type { Rational } from "@/numbers/exact";
 import type { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
@@ -151,8 +151,17 @@ export type Step = (
 
 type Body = readonly Literal[];
 
-const bucketKey = (positions: readonly number[], tuple: Tuple) =>
-  valueKey(positions.map(((position) => tuple[position])));
+export type RowDeriverFn = (model: Model, stratum: Stratum, optimistic?: boolean) => LogicEffect<void>;
+
+let registeredRowDeriver: RowDeriverFn | undefined;
+
+/** Registers the stratum row derivation engine from logic/weights (eliminates circular runtime import between logic/model and logic/weights). */
+export const registerRowDeriver = (fn: RowDeriverFn): void => {
+  registeredRowDeriver = fn;
+};
+
+const deriveRows = (model: Model, stratum: Stratum, optimistic?: boolean): LogicEffect<void> =>
+  ((registeredRowDeriver as RowDeriverFn))(model, stratum, optimistic);
 
 /** Takes back the changes of a log, last first. */
 export const undo = (log: readonly Change[]) => {
@@ -2074,7 +2083,7 @@ export class TupleSet {
     this.keys.push(key);
     this.weights?.push(1);
     for (const { buckets, positions } of this.indexes.values()) {
-      (getOrSet(buckets, bucketKey(positions, tuple), (() => []))).push(tuple);
+      (getOrSet(buckets, projectKey(positions, tuple), (() => []))).push(tuple);
     }
     for (const idx of this.rangeIndexes.values()) {
       idx.add(key, tuple, slot);
@@ -2090,7 +2099,7 @@ export class TupleSet {
 
   private pruneIndexes(tuple: Tuple, popLast: boolean) {
     for (const { buckets, positions } of this.indexes.values()) {
-      const key = bucketKey(positions, tuple);
+      const key = projectKey(positions, tuple);
       const list = buckets.get(key);
       if (list === undefined) {
         continue;
@@ -2145,7 +2154,7 @@ export class TupleSet {
     this.rows[slot] = tuple;
     this.slots.set((this.keys[slot] as string), slot);
     for (const { buckets, positions } of this.indexes.values()) {
-      const bucket = getOrSet(buckets, bucketKey(positions, tuple), (() => []));
+      const bucket = getOrSet(buckets, projectKey(positions, tuple), (() => []));
       bucket.splice(this.placeIn(bucket, slot), 0, tuple);
     }
     for (const idx of this.rangeIndexes.values()) {
@@ -2237,7 +2246,7 @@ export class TupleSet {
     return getOrSet(this.indexes, positions.join(","), (() => {
   const index: Index = { "buckets": new Map(), positions };
   for (const tuple of this.values()) {
-    (getOrSet(index.buckets, bucketKey(positions, tuple), (() => []))).push(tuple);
+    (getOrSet(index.buckets, projectKey(positions, tuple), (() => []))).push(tuple);
   }
   return index;
 }));

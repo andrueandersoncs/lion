@@ -14,7 +14,11 @@
     {
       "from": "@/evaluation/environment",
       "typeNames": [
-        "Environment"
+        "Environment",
+        "Scope"
+      ],
+      "names": [
+        "asWritten"
       ]
     },
     {
@@ -28,13 +32,21 @@
       "typeNames": [
         "EvaluateResult"
       ]
+    },
+    {
+      "from": "@/schemas/lion-expression",
+      "typeNames": [
+        "LionExpressionType"
+      ]
     }
   ],
   "interfaces": {
     "private:Made": "{\n  readonly before: Made | undefined;\n  readonly values: readonly unknown[];\n}"
   },
   "types": {
-    "Compiled": "(environment: Environment, depth: number) => unknown"
+    "Compiled": "(environment: Environment, depth: number) => unknown",
+    "CompileFn": "(expression: LionExpressionType, scope: Scope | undefined) => Compiled",
+    "ApplyInFn": "(fn: unknown, args: readonly unknown[], callee: unknown, environment: Environment | undefined, depth: number | undefined) => unknown"
   },
   "constants": [
     {
@@ -43,6 +55,20 @@
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": 100
+    },
+    {
+      "name": "registeredCompile",
+      "export": false,
+      "mutable": true,
+      "runtimeOnly": true,
+      "type": "CompileFn | undefined"
+    },
+    {
+      "name": "registeredApplyIn",
+      "export": false,
+      "mutable": true,
+      "runtimeOnly": true,
+      "type": "ApplyInFn | undefined"
     }
   ],
   "classes": [
@@ -572,6 +598,195 @@
                   ]
                 ]
               ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "registerCompiler",
+      "doc": "Registers the root Lion expression compiler (breaks static circular imports with special-forms and base-forms).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fn",
+          "CompileFn"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "set!",
+          "registeredCompile",
+          "fn"
+        ]
+      ]
+    },
+    {
+      "name": "compile",
+      "doc": "Compiles a checked Lion expression in `scope` via the registered root compiler.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expression",
+          "LionExpressionType"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
+      ],
+      "returns": "Compiled",
+      "body": [
+        "ts/call",
+        [
+          "as",
+          "registeredCompile",
+          "CompileFn"
+        ],
+        "expression",
+        "scope"
+      ]
+    },
+    {
+      "name": "compileAll",
+      "doc": "Compiles each expression in the same scope.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expressions",
+          "readonly LionExpressionType[]"
+        ],
+        [
+          "scope",
+          "Scope | undefined"
+        ]
+      ],
+      "returns": "Compiled[]",
+      "body": [
+        ".call",
+        "expressions",
+        "map",
+        [
+          "lambda",
+          [
+            "expression"
+          ],
+          [
+            "compile",
+            "expression",
+            "scope"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "registerApplyIn",
+      "doc": "Registers `applyIn` from special-forms/function (breaks static circular import with special-forms/lambda).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fn",
+          "ApplyInFn"
+        ]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        [
+          "set!",
+          "registeredApplyIn",
+          "fn"
+        ]
+      ]
+    },
+    {
+      "name": "dispatchApplyIn",
+      "doc": "Dispatches a function call through the registered `applyIn` evaluator.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fn",
+          "unknown"
+        ],
+        [
+          "args",
+          "readonly unknown[]"
+        ],
+        [
+          "callee",
+          "unknown"
+        ],
+        [
+          "environment",
+          "Environment | undefined"
+        ],
+        [
+          "depth",
+          "number | undefined"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "ts/call",
+        [
+          "as",
+          "registeredApplyIn",
+          "ApplyInFn"
+        ],
+        "fn",
+        "args",
+        "callee",
+        "environment",
+        "depth"
+      ]
+    },
+    {
+      "name": "evaluate",
+      "doc": "Evaluates an expression in the scope of the evaluation.",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "expression",
+          "LionExpressionType"
+        ]
+      ],
+      "returns": "EvaluateResult",
+      "body": [
+        ".call",
+        "Effect",
+        "flatMap",
+        [
+          ".call",
+          "Effect",
+          "service",
+          "LionEnvironmentService"
+        ],
+        [
+          "lambda",
+          [
+            "environment"
+          ],
+          [
+            "toEffect",
+            [
+              "ts/call",
+              [
+                "compile",
+                "expression",
+                [
+                  "asWritten",
+                  "environment"
+                ]
+              ],
+              "environment",
+              0
             ]
           ]
         ]

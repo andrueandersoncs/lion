@@ -37,6 +37,10 @@
       "target": "packages/agent/src/runtime-kernel.ts"
     },
     {
+      "spec": "specs/agent/tool-and-status-helpers.lion.json",
+      "target": "packages/agent/src/tool-and-status-helpers.ts"
+    },
+    {
       "spec": "specs/cli/admission-kernel.lion.json",
       "target": "packages/cli/src/admission-kernel.ts"
     },
@@ -485,6 +489,10 @@
       "target": "packages/core/src/logic/smt.ts"
     },
     {
+      "spec": "specs/snapshot-write.lion.json",
+      "target": "packages/core/src/logic/snapshot-write.ts"
+    },
+    {
       "spec": "specs/snapshot.lion.json",
       "target": "packages/core/src/logic/snapshot.ts"
     },
@@ -725,6 +733,10 @@
       "target": "packages/metrics/affected.ts"
     },
     {
+      "spec": "specs/metrics/jaz-eval-entry.lion.json",
+      "target": "packages/metrics/jaz-eval.ts"
+    },
+    {
       "spec": "specs/metrics/merge-queue-entry.lion.json",
       "target": "packages/metrics/merge-queue.ts"
     },
@@ -735,6 +747,10 @@
     {
       "spec": "specs/metrics/project-prime.lion.json",
       "target": "packages/metrics/project-prime.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-entry.lion.json",
+      "target": "packages/metrics/quality.ts"
     },
     {
       "spec": "specs/metrics/queue-entry.lion.json",
@@ -775,6 +791,10 @@
     {
       "spec": "specs/metrics/bayesian-posterior.lion.json",
       "target": "packages/metrics/src/bayesian-posterior.ts"
+    },
+    {
+      "spec": "specs/metrics/bundled-asset-path-kernel.lion.json",
+      "target": "packages/metrics/src/bundled-asset-path-kernel.ts"
     },
     {
       "spec": "specs/metrics/cli-args-kernel.lion.json",
@@ -825,6 +845,10 @@
       "target": "packages/metrics/src/harness-stats.ts"
     },
     {
+      "spec": "specs/metrics/jaz-eval-cli.lion.json",
+      "target": "packages/metrics/src/jaz-eval-cli.ts"
+    },
+    {
       "spec": "specs/metrics/jaz-eval-kernel.lion.json",
       "target": "packages/metrics/src/jaz-eval-kernel.ts"
     },
@@ -865,6 +889,14 @@
       "target": "packages/metrics/src/outer-boundary-kernel.ts"
     },
     {
+      "spec": "specs/metrics/policy-ast-helpers.lion.json",
+      "target": "packages/metrics/src/policy-ast-helpers.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-bundled-asset-paths.lion.json",
+      "target": "packages/metrics/src/policy/bundled-asset-paths.ts"
+    },
+    {
       "spec": "specs/metrics/policy-cli-docs-parity.lion.json",
       "target": "packages/metrics/src/policy/cli-docs-parity.ts"
     },
@@ -901,6 +933,10 @@
       "target": "packages/metrics/src/policy/probe-brittle-patterns.ts"
     },
     {
+      "spec": "specs/metrics/policy-quality-ratchet.lion.json",
+      "target": "packages/metrics/src/policy/quality-ratchet.ts"
+    },
+    {
       "spec": "specs/metrics/policy-research-live-probes.lion.json",
       "target": "packages/metrics/src/policy/research-live-probes.ts"
     },
@@ -911,6 +947,10 @@
     {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-test-determinism-guards.lion.json",
+      "target": "packages/metrics/src/policy/test-determinism-guards.ts"
     },
     {
       "spec": "specs/metrics/policy-tsdown-asset-exports.lion.json",
@@ -939,6 +979,22 @@
     {
       "spec": "specs/metrics/project-db-collectors.lion.json",
       "target": "packages/metrics/src/project-db-collectors.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-analysis.lion.json",
+      "target": "packages/metrics/src/quality-analysis.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-inventory.lion.json",
+      "target": "packages/metrics/src/quality-inventory.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-metrics-kernel.lion.json",
+      "target": "packages/metrics/src/quality-metrics-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/quality.lion.json",
+      "target": "packages/metrics/src/quality.ts"
     },
     {
       "spec": "specs/metrics/queue-cli.lion.json",
@@ -1141,12 +1197,44 @@
       "target": "packages/repl/src/editor/repl-ui.ts"
     },
     {
+      "spec": "specs/repl/rex-canvas-ui.lion.json",
+      "target": "packages/repl/src/editor/rex-canvas-ui.ts"
+    },
+    {
       "spec": "specs/repl/editor-types.lion.json",
       "target": "packages/repl/src/editor/types.ts"
     },
     {
+      "spec": "specs/repl/ui-helpers.lion.json",
+      "target": "packages/repl/src/editor/ui-helpers.ts"
+    },
+    {
       "spec": "specs/repl/editor-worker-client.lion.json",
       "target": "packages/repl/src/editor/worker-client.ts"
+    },
+    {
+      "spec": "specs/rex/canvas-kernel.lion.json",
+      "target": "packages/rex/src/canvas-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/barrel.lion.json",
+      "target": "packages/rex/src/index.ts"
+    },
+    {
+      "spec": "specs/rex/lua-kernel.lion.json",
+      "target": "packages/rex/src/lua-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/mcp-kernel.lion.json",
+      "target": "packages/rex/src/mcp-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/osc-kernel.lion.json",
+      "target": "packages/rex/src/osc-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/protocol-kernel.lion.json",
+      "target": "packages/rex/src/protocol-kernel.ts"
     },
     {
       "spec": "specs/site-runtime/barrel.lion.json",
@@ -1307,6 +1395,7 @@
     "packages/agent/src/replay.ts",
     "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
+    "packages/agent/src/tool-and-status-helpers.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/arch-commands.ts",
     "packages/cli/src/arch-kernel.ts",
@@ -1419,6 +1508,7 @@
     "packages/core/src/logic/smt-theories.ts",
     "packages/core/src/logic/smt-theory-kernel.ts",
     "packages/core/src/logic/smt.ts",
+    "packages/core/src/logic/snapshot-write.ts",
     "packages/core/src/logic/snapshot.ts",
     "packages/core/src/logic/solver.ts",
     "packages/core/src/logic/sos-kernel.ts",
@@ -1479,9 +1569,11 @@
     "packages/history/src/probe-hints.ts",
     "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/jaz-eval.ts",
     "packages/metrics/merge-queue.ts",
     "packages/metrics/proc-eval.ts",
     "packages/metrics/project-prime.ts",
+    "packages/metrics/quality.ts",
     "packages/metrics/queue.ts",
     "packages/metrics/release.ts",
     "packages/metrics/research-runner.ts",
@@ -1492,6 +1584,7 @@
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/agent-runner.ts",
     "packages/metrics/src/bayesian-posterior.ts",
+    "packages/metrics/src/bundled-asset-path-kernel.ts",
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
@@ -1504,6 +1597,7 @@
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
+    "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
     "packages/metrics/src/lion-compiler.ts",
@@ -1514,6 +1608,8 @@
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
+    "packages/metrics/src/policy-ast-helpers.ts",
+    "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
@@ -1523,9 +1619,11 @@
     "packages/metrics/src/policy/no-inline-js-strings.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/probe-brittle-patterns.ts",
+    "packages/metrics/src/policy/quality-ratchet.ts",
     "packages/metrics/src/policy/research-live-probes.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
+    "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
     "packages/metrics/src/policy/types.ts",
@@ -1533,6 +1631,10 @@
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",
+    "packages/metrics/src/quality-analysis.ts",
+    "packages/metrics/src/quality-inventory.ts",
+    "packages/metrics/src/quality-metrics-kernel.ts",
+    "packages/metrics/src/quality.ts",
     "packages/metrics/src/queue-cli.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
@@ -1583,8 +1685,16 @@
     "packages/repl/src/editor/parse-kernel.ts",
     "packages/repl/src/editor/proof-inspector.ts",
     "packages/repl/src/editor/repl-ui.ts",
+    "packages/repl/src/editor/rex-canvas-ui.ts",
     "packages/repl/src/editor/types.ts",
+    "packages/repl/src/editor/ui-helpers.ts",
     "packages/repl/src/editor/worker-client.ts",
+    "packages/rex/src/canvas-kernel.ts",
+    "packages/rex/src/index.ts",
+    "packages/rex/src/lua-kernel.ts",
+    "packages/rex/src/mcp-kernel.ts",
+    "packages/rex/src/osc-kernel.ts",
+    "packages/rex/src/protocol-kernel.ts",
     "packages/site-runtime/src/barrel.ts",
     "packages/site-runtime/src/doc-probes.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",

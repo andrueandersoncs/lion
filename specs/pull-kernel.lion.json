@@ -1,4 +1,5 @@
 {
+  "module": "pull-kernel",
   "target": "packages/core/src/logic/pull-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified declarative pull-projection cycle-guard, recursion-depth, and result-limit kernel.",
@@ -7,18 +8,38 @@
       "name": "shouldRecursePull",
       "doc": "Whether a recursive pull step may expand an entity at `depth` given `maxDepth` (`-1` for unbounded) and whether the entity was already visited on the current path.",
       "params": [
-        ["depth", "number"],
-        ["maxDepth", "number"],
-        ["seenBefore", "boolean"]
+        [
+          "depth",
+          "number"
+        ],
+        [
+          "maxDepth",
+          "number"
+        ],
+        [
+          "seenBefore",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["not", "seenBefore"],
+        [
+          "not",
+          "seenBefore"
+        ],
         [
           "or",
-          ["number/lessThan", "maxDepth", 0],
-          ["number/lessThan", "depth", "maxDepth"]
+          [
+            "number/lessThan",
+            "maxDepth",
+            0
+          ],
+          [
+            "number/lessThan",
+            "depth",
+            "maxDepth"
+          ]
         ]
       ]
     },
@@ -26,29 +47,76 @@
       "name": "clampPullLimit",
       "doc": "Clamps a pull cardinality-many result count against an optional non-negative `limit` (`-1` means unlimited).",
       "params": [
-        ["count", "number"],
-        ["limit", "number"]
+        [
+          "count",
+          "number"
+        ],
+        [
+          "limit",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThan", "count", 0], 0],
-        [["number/lessThan", "limit", 0], "count"],
-        [["number/lessThan", "limit", "count"], "limit"],
-        ["else", "count"]
+        [
+          [
+            "number/lessThan",
+            "count",
+            0
+          ],
+          0
+        ],
+        [
+          [
+            "number/lessThan",
+            "limit",
+            0
+          ],
+          "count"
+        ],
+        [
+          [
+            "number/lessThan",
+            "limit",
+            "count"
+          ],
+          "limit"
+        ],
+        [
+          "else",
+          "count"
+        ]
       ]
     },
     {
       "name": "isReverseRefName",
       "doc": "Whether a pull reference spec starts with a leading underscore (`_`) indicating reverse FK traversal.",
       "params": [
-        ["name", "string"]
+        [
+          "name",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", ["string/length", "name"], 1],
-        ["string/startsWith", "name", ["quote", "_"]]
+        [
+          "number/greaterThan",
+          [
+            "string/length",
+            "name"
+          ],
+          1
+        ],
+        [
+          "string/startsWith",
+          "name",
+          [
+            "quote",
+            "_"
+          ]
+        ]
       ]
     }
   ],
@@ -59,12 +127,28 @@
         "not",
         [
           "exists",
-          ["?d", "?m"],
+          [
+            "?d",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?d", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["shouldRecursePull", "?d", "?m", true]
+            [
+              "schema/fits?",
+              "?d",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "shouldRecursePull",
+              "?d",
+              "?m",
+              true
+            ]
           ]
         ]
       ]
@@ -75,14 +159,38 @@
         "not",
         [
           "exists",
-          ["?d", "?m"],
+          [
+            "?d",
+            "?m"
+          ],
           [
             "and",
-            ["schema/fits?", "?d", "value/integer?"],
-            ["schema/fits?", "?m", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?m", 0],
-            ["number/greaterThanOrEqualTo", "?d", "?m"],
-            ["shouldRecursePull", "?d", "?m", false]
+            [
+              "schema/fits?",
+              "?d",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?m",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?m",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?d",
+              "?m"
+            ],
+            [
+              "shouldRecursePull",
+              "?d",
+              "?m",
+              false
+            ]
           ]
         ]
       ]
@@ -93,16 +201,47 @@
         "not",
         [
           "exists",
-          ["?c", "?l"],
+          [
+            "?c",
+            "?l"
+          ],
           [
             "and",
-            ["schema/fits?", "?c", "value/integer?"],
-            ["schema/fits?", "?l", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?c", 0],
+            [
+              "schema/fits?",
+              "?c",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?l",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?c",
+              0
+            ],
             [
               "or",
-              ["number/lessThan", ["clampPullLimit", "?c", "?l"], 0],
-              ["number/greaterThan", ["clampPullLimit", "?c", "?l"], "?c"]
+              [
+                "number/lessThan",
+                [
+                  "clampPullLimit",
+                  "?c",
+                  "?l"
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampPullLimit",
+                  "?c",
+                  "?l"
+                ],
+                "?c"
+              ]
             ]
           ]
         ]

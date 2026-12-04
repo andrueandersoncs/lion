@@ -27,6 +27,7 @@
       "from": "@/evaluation/compiled",
       "names": [
         "andThen",
+        "compile",
         "Pending",
         "toEffect"
       ],
@@ -41,12 +42,6 @@
       ],
       "typeNames": [
         "Scope"
-      ]
-    },
-    {
-      "from": "@/evaluation/evaluate",
-      "names": [
-        "compile"
       ]
     },
     {

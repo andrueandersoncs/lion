@@ -1,0 +1,77 @@
+{
+  "atifReplay": {
+    "firstDivergenceStep": 2,
+    "identical": false,
+    "liveSteps": 1,
+    "passed": true,
+    "replayedSteps": 1,
+    "sharedPrefixLength": 2
+  },
+  "budgetCapUsd": 10,
+  "budgetSnapshot": {
+    "cachedTokens": 338514,
+    "callsRemaining": 158,
+    "completionTokens": 18413,
+    "costRemainingUsd": 9.8713,
+    "maxCalls": 250,
+    "maxCostUsd": 10,
+    "promptTokens": 51080,
+    "reasoningTokens": 0,
+    "usedCalls": 92,
+    "usedCostUsd": 0.1287
+  },
+  "farRecall": {
+    "baselineCostUsd": 0.0213,
+    "baselinePassRate": 0,
+    "baselineWorstSeed": 0,
+    "deltaPassRate": 1,
+    "holmAdjustedPValue": 0.027944111776447105,
+    "paretoFrontierIds": [
+      "baseline-compacted-only",
+      "jaz-reified-retrieval"
+    ],
+    "permutationPValue": 0.027944111776447105,
+    "promotionAllowed": true,
+    "rejectionReasons": [],
+    "roundsPerTask": 3,
+    "taskCount": 6,
+    "treatmentCostUsd": 0.046,
+    "treatmentPassRate": 1,
+    "treatmentWorstSeed": 1
+  },
+  "live": true,
+  "metaOptimize": {
+    "baselineHeldOutRate": 0.3333333333333333,
+    "baselineTrainRate": 0.3333333333333333,
+    "iterations": [
+      {
+        "candidateId": "static-invalid-helper-probe",
+        "costUsd": 0,
+        "heldOutPassRate": 0,
+        "rejectedRegression": true,
+        "rejectionReason": "static helper pre-validation failed",
+        "trainPassRate": 0
+      },
+      {
+        "candidateId": "live-meta-iter-2",
+        "costUsd": 0.0461,
+        "heldOutPassRate": 0,
+        "rejectedRegression": true,
+        "rejectionReason": "held-out pass count regressed below baseline",
+        "trainPassRate": 0
+      }
+    ],
+    "metaRunRowsCount": 0,
+    "persistedHelpers": [],
+    "promoted": false,
+    "totalCostUsd": 0.1287,
+    "winningHeldOutRate": 0.3333333333333333,
+    "winningId": null
+  },
+  "model": "claude-haiku-5-5",
+  "provider": "claude",
+  "schemaVersion": "jaz-live-eval-v1",
+  "seed": 20261204,
+  "timestamp": "2026-12-04T19:42:44.703Z",
+  "totalCostUsd": 0.023848
+}

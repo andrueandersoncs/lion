@@ -1,0 +1,19 @@
+// Generated from specs/rex/barrel.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Declaratively synthesized static ESM barrel for @lionlang/rex.
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
+export { executeRexMcpTool, type RexBridgeHandle, type RexBridgeOptions, type RexCliActionOptions, runRexCliAction, startRexBridge } from "./bridge.ts";
+export { createRexCanvasController, LION_REX_CANVAS_TAG, LionRexCanvasElement, registerLionRexCanvasElement, type RexCanvasAttentionEntry, type RexCanvasController, type RexCanvasControllerSnapshot, type RexCanvasElementState } from "./canvas-element.ts";
+export { REX_CANVAS_STYLES, REX_OFFLINE_DEMO_EDGES, REX_OFFLINE_DEMO_TILES, type RexCanvasEdgeView, type RexCanvasTileView, rexStatusDotClass } from "./canvas-kernel.ts";
+export { createRexClient, defaultRexSocketPath, findRexBinary, openInRexBrowser, removeRexLuaConfig, resolveRexConfigPath, type RexClient, type RexClientOptions, type RexCommandResult, type RexCommandRunner, type RexHelpCatalog, type RexHelpMethod, type RexLuaSetupOptions, type RexLuaSetupResult, setupRexLuaConfig, verifyRexSocketOwnership } from "./client.ts";
+export { REX_CONDUCTOR_PROGRAM, type RexAttentionItem, type RexBlockFact, type RexCanvasEdgeFact, type RexCanvasTileFact, type RexSessionFact, type RexWindowFact, RexWorkspaceConductor, type RexWorkspaceSnapshot, type RexWriteDecision } from "./conductor.ts";
+export { type RexEventRecord, RexEventRing, type RexEventRingOptions, type RexEventSubscription, streamRexEvents, type StreamRexEventsOptions } from "./events.ts";
+export { hasLionRexBlock, LION_REX_BEGIN_MARKER, LION_REX_END_MARKER, patchRexInitLua, removeLionFromRexInitLua, renderLionRexInitSnippet, renderLionRexLuaPlugin } from "./lua-kernel.ts";
+export { buildRexCallbackProgram, isRexMcpToolName, REX_MCP_TOOLS } from "./mcp-kernel.ts";
+export { agentPhaseToOsc7501Kind, agentPhaseToOsc7501State, canEmitOsc7501, canEmitOsc7577, clampOsc7501Progress, isOsc7501WithinByteLimits, isOsc7577TimeFresh, isSafeOsc7577Command, isValidOsc7501IdDepth, isValidOsc7501Kind, isValidOsc7501State, osc7501SubagentRecordCap } from "./osc-kernel.ts";
+export { computeOsc7577Mac, createOsc7501Reporter, createOsc7577Reporter, formatOsc7501Sequence, formatOsc7577Sequence, hasPotentialSecretArg, isValidOsc7501Id, type Osc7501Kind, type Osc7501Report, type Osc7501Reporter, type Osc7501ReporterOptions, type Osc7501State, type Osc7577Reporter, type Osc7577ReporterOptions, type Osc7577ResumeReport, type OscStreamWriter, type VerifiedOsc7577Report, verifyOsc7577Sequence } from "./osc.ts";
+export { canAllocateSubagentPane, chooseRexAttachmentTier, clampCanvasZoom, isControlFrameWithinCeiling, isDataFrameWithinCeiling, isHighChurnRexEvent, isSafeRexWriteTarget, rectsIntersect, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_EVENT_RING_MAX_BYTES, REX_EVENT_RING_MAX_COUNT, REX_MAX_SUBAGENT_PANES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV, screenToWorldCoord, shouldAcceptEventIntoRing, worldToScreenCoord } from "./protocol-kernel.ts";
+export { buildSafeRexRunArgs, createRexShellAdapter, filterRexSafeEnv, type RexShellAdapter, type RexShellAdapterOptions, type RexShellExecResult, type RexSubagentPaneHandle } from "./shell-adapter.ts";

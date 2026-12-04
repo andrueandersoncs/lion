@@ -22,6 +22,7 @@
       "from": "@/evaluation/compiled",
       "names": [
         "andThen",
+        "compile",
         "Pending",
         "runAll"
       ],
@@ -33,12 +34,6 @@
       "from": "@/evaluation/environment",
       "typeNames": [
         "Scope"
-      ]
-    },
-    {
-      "from": "@/evaluation/evaluate.ts",
-      "names": [
-        "compile"
       ]
     },
     {

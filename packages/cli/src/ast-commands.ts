@@ -10,6 +10,7 @@ import { dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { extractHoles } from "@lionlang/core/analysis/lint";
 import { readJson } from "@lionlang/core/evaluation/reading";
+import { createOsc7501Reporter } from "@lionlang/rex";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { checkCertificateFile, checkedEdit, finalizePendingEdit, findDefinitions, findReferences, installSkills, lookupDoc, mergeJsonAst, moveDefinition, renameSymbol, verifyProgramFile, viewProgram } from "./ast-tools.ts";
@@ -18,7 +19,7 @@ const resolveRepoRoot = (): string => {
   return resolvePath(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 };
 
-const toUserError = (cause: unknown): CliError.UserError => {
+export const toUserError = (cause: unknown): CliError.UserError => {
   return cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause });
 };
 
@@ -117,7 +118,10 @@ export const mergeFileCommand = (Command.make("merge-file", { "base": Argument.S
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Perform a 3-way structural JSON-AST merge, encoding node conflicts as typed func/hole expressions"));
 
 export const verifyCommand = (Command.make("verify", { "cache": (Flag.String("cache")).pipe(Flag.withDescription("Directory for interface-split content-addressed verdict cache"), Flag.optional), "certify": (Flag.String("certify")).pipe(Flag.withDescription("Write a standalone replayable release certificate JSON file"), Flag.optional), "file": Argument.String("file"), "requireProven": (Flag.Boolean("require-proven")).pipe(Flag.withDescription("Fail unless every definition meets the proven policy"), Flag.withDefault(false)) }, ((args) => (Effect.gen(function* () {
+  const osc7501 = createOsc7501Reporter({ "app": "lion-verify" });
+  osc7501.report({ "msg": `Verifying ${args.file}`, "state": "working" });
   const res = yield* verifyProgramFile(args.file, { "cacheDir": Option.getOrUndefined(args.cache), "certifyOut": Option.getOrUndefined(args.certify), "requireProven": args.requireProven });
+  osc7501.report({ "msg": (res.ok ? `Verified ${args.file}` : `Verification failed: ${args.file}`), "state": (res.ok ? "done" : "error") });
   yield* Console.log(JSON.stringify(res, null, 2));
   if (!(res.ok)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("Verification failed or did not satisfy --require-proven.") }));

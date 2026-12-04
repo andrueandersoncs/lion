@@ -9,10 +9,7 @@
  */
 
 import { isPlainObject } from "@/logic/terms";
-
-/** Whether a value is a non-negative integer. */
-export const isNonNegInt = (v: unknown): v is number =>
-  (typeof (v) === "number" && Number.isFinite(v)) && Number.isInteger(v) && (v >= 0);
+import { isNonNegativeInt } from "@/logic/query-options-kernel";
 
 /** Arithmetic invariant: abstractSteps + stutteringSteps === length - 1 === actionCount with length >= 1. */
 export const traceStepBalanceValid = (length: number, abstractSteps: number, stutteringSteps: number, actionCount: number): boolean =>
@@ -27,7 +24,7 @@ export const checkTraceCertificate = (cert: unknown): boolean => {
   const absSteps = (cert).abstractSteps;
   const stutSteps = (cert).stutteringSteps;
   const actions = (cert).matchedActions;
-  if (!(isNonNegInt(len) && isNonNegInt(absSteps) && isNonNegInt(stutSteps) && Array.isArray(actions) && (actions).every(((a) => typeof (a) === "string")))) {
+  if (!(isNonNegativeInt(len) && isNonNegativeInt(absSteps) && isNonNegativeInt(stutSteps) && Array.isArray(actions) && (actions).every(((a) => typeof (a) === "string")))) {
     return false;
   }
   return traceStepBalanceValid(len, absSteps, stutSteps, (actions).length);

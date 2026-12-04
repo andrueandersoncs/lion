@@ -6,14 +6,14 @@
  */
 
 import { Effect, Option } from "effect";
-import { atLeast, type Count, logicError, takes, UnboundNameError, WaitingError } from "@/errors/evaluation";
+import { atLeast, type Count, expects, expectsSuffix, expectsText, logicError, takes, UnboundNameError, WaitingError } from "@/errors/evaluation";
 import { answer, known } from "@/evaluation/asking";
 import { boundNames } from "@/evaluation/environment";
 import { apply, call } from "@/evaluation/special-forms/function";
 import { lambdaOf, suspendArguments } from "@/evaluation/special-forms/lambda";
 import type { Vars } from "@/logic/model";
 import { notRecord } from "@/logic/reasons";
-import { answerKey, buildOf, builtBy, compareValues, DeferredCall, expression, isArgumentsOnly, isForm, isListTerm, isPlainObject, isQuestion, lambdaInfo, type LionFunction, LogicForm, logicFunction, LogicValue, LogicVariable, memoWeak, nameFunctions, nameOf, patternParts, readsOnlyArguments, recordKeys, registerSchema, relationOf, render, sameValue, ScalarsetAtom, schemaBuilder, type SchemaInfo, schemaOf, show, Unknown, valueChildren } from "@/logic/terms";
+import { answerKey, buildOf, builtBy, compareValues, DeferredCall, expression, isArgumentsOnly, isForm, isListTerm, isPlainObject, isQuestion, lambdaInfo, type LionFunction, LogicForm, logicFunction, LogicValue, LogicVariable, memoWeak, nameFunctions, nameOf, patternParts, readsOnlyArguments, recordKeys, registerSchema, relationOf, render, sameValue, ScalarsetAtom, scalarsetSpec, schemaBuilder, type SchemaInfo, schemaOf, show, Unknown, valueChildren } from "@/logic/terms";
 import { type Checking, LionCheckingService } from "@/services/checking";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult, EvaluationError } from "@/types/evaluation";
@@ -460,18 +460,15 @@ const checkEntries = (entries: Iterable<readonly [Step, unknown]>, item: unknown
 export const checking = <B, E, R>(check: (value: unknown, schema: unknown) => Effect.Effect<B, E, R>) =>
   takes(2, check, "a value and a schema");
 
-const parseScalarsetArgs = (parts: readonly unknown[]): { readonly domain: string; readonly size: number } =>
-  parts.length === 1 ? { "domain": "scalar", "size": parts[0] as number } : { "domain": parts[0] as string, "size": parts[1] as number };
-
 const refuseScalarset = (parts: readonly unknown[]): string | undefined => {
   const hasName = parts.length === 2;
   const domain = hasName ? parts[0] : "scalar";
   const size = hasName ? parts[1] : parts[0];
   if (((typeof domain) !== "string") || (domain.length === 0)) {
-    return `expects a non-empty domain name string, but found ${show(domain)}`;
+    return expectsSuffix("a non-empty domain name string", domain);
   }
   if (((typeof size) !== "number") || !(Number.isInteger(size)) || (size < 0) || (size > 100_000)) {
-    return `expects a whole number size between 0 and 100000, but found ${show(size)}`;
+    return expectsSuffix("a whole number size between 0 and 100000", size);
   }
   return undefined;
 };
@@ -509,15 +506,15 @@ export const isDependentReturnLambda = (returnSchema: unknown, arity: number): b
 };
 
 const refuseFn = (parts: readonly unknown[]): string | undefined =>
-  Array.isArray(parts[0]) ? undefined : `expects a list of parameter schemas as its first argument, but found ${show(parts[0])}`;
+  Array.isArray(parts[0]) ? undefined : expectsSuffix("a list of parameter schemas as its first argument", parts[0]);
 
 const refuseDependent = (parts: readonly unknown[]): string | undefined => {
   const field = parts[0];
   if (((typeof field) !== "string") || (field.length === 0)) {
-    return `expects a non-empty field name string as its first argument, but found ${show(field)}`;
+    return expectsSuffix("a non-empty field name string as its first argument", field);
   }
   if ((typeof parts[2]) !== "function") {
-    return `expects a function computing the dependent rest schema as its third argument, but found ${show(parts[2])}`;
+    return expectsSuffix("a function computing the dependent rest schema as its third argument", parts[2]);
   }
   return undefined;
 };
@@ -617,10 +614,10 @@ const refuseInductive = (parts: readonly unknown[]): string | undefined => {
   const name = parts[0];
   const ctors = parts[1];
   if (((typeof name) !== "string") || (name.length === 0)) {
-    return `expects a non-empty type name string as its first argument, but found ${show(name)}`;
+    return expectsSuffix("a non-empty type name string as its first argument", name);
   }
   if (!(isPlainObject(ctors)) || ((Object.keys(ctors)).length === 0)) {
-    return `expects a non-empty record of constructors as its second argument, but found ${show(ctors)}`;
+    return expectsSuffix("a non-empty record of constructors as its second argument", ctors);
   }
   let hasBase: boolean = false;
   for (const [ctorName, fields] of Object.entries(ctors)) {
@@ -685,7 +682,7 @@ const mapElimField = (fieldVal: unknown, fieldSchema: unknown, name: string, eli
 
 const validateElimHandlers = (name: string, ctors: Record<string, Record<string, unknown>>, handlers: unknown): string | undefined => {
   if (!(isPlainObject(handlers))) {
-    return `schema/elim expects a record of constructor handlers, but found ${show(handlers)}.`;
+    return expectsText("schema/elim", "a record of constructor handlers", handlers);
   }
   const ctorNames = Object.keys(ctors);
   for (const c of ctorNames) {
@@ -722,7 +719,7 @@ const elimStep = (val: unknown, name: string, ctors: Record<string, Record<strin
 export const makeInductiveElim = (inductiveSchema: unknown, handlers: unknown): Effect.Effect<unknown, EvaluationError> => {
   const built = buildOf(unnamed(inductiveSchema));
   if ((built === undefined) || (nameOf(built.by) !== "schema/inductive")) {
-    return logicError(`schema/elim expects a schema/inductive schema as its first argument, but found ${show(inductiveSchema)}.`);
+    return expects("schema/elim", "a schema/inductive schema as its first argument", inductiveSchema);
   }
   const name = built.args[0] as string;
   const ctors = built.args[1] as Record<string, Record<string, unknown>>;
@@ -818,7 +815,7 @@ export const builders = { "allOf": builder("schema/allOf", ANY, ((parts, value, 
   const named = schemaOf(shape);
   return (((named !== undefined) && (named.definition === undefined)) || (recordOf(shape) !== undefined)) || (listOf(shape) !== undefined) ? undefined : notRecord(shape);
 }, "what": "a record or list of schemas, and the schema of its rest" }), "scalarset": builder("schema/scalarset", [1, 2], ((parts, value, at, schema, vars) => {
-  const spec = parseScalarsetArgs(parts);
+  const spec = scalarsetSpec(parts);
   return Effect.succeed(((value instanceof ScalarsetAtom) && (value.domain === spec.domain) && (value.size === spec.size) && (value.index >= 0) && (value.index < spec.size) ? [vars] : fail(at, { schema, value })));
 }), { "pattern": false, "refuses": refuseScalarset, "what": "a domain size, or a domain name and size" }), "fn": builder("schema/fn", 2, checkFnValue, { "pattern": false, "refuses": refuseFn, "what": "a list of parameter schemas and a return schema" }), "dependent": builder("schema/dependent", 3, checkDependentValue, { "pattern": false, "refuses": refuseDependent, "what": "a field name, its schema, and a function for the rest" }), "inductive": builder("schema/inductive", 2, checkInductiveValue, { "pattern": false, "refuses": refuseInductive, "what": "a type name and a record of constructors" }) };
 

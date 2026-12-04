@@ -13,7 +13,8 @@
  * `data-lion-theme="light"`, or skip this stylesheet entirely and pass
  * `classes` to `renderUi()`.
  */
-:root {
+:root,
+[data-lion-theme="dark"] {
   --lion-ui-bg: #0b0c10;
   --lion-ui-surface: rgba(255, 255, 255, 0.028);
   --lion-ui-surface-inset: #0e1017;
@@ -54,6 +55,7 @@
   --lion-ui-font-sans:
     "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --lion-ui-font-mono: "JetBrains Mono", "Fira Code", monospace;
+  color-scheme: dark;
 }
 
 [data-lion-theme="light"] {
@@ -77,6 +79,16 @@
   --lion-ui-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 8px 24px -16px rgba(28, 25, 23, 0.16);
+  color-scheme: light;
+}
+
+[data-lion-theme="dark"],
+[data-lion-theme="light"] {
+  color: var(--lion-ui-fg);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /*
@@ -243,6 +255,7 @@
 
 .lion-ui-badge {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   padding: 0.18rem 0.6rem;
   font-family: var(--lion-ui-font-mono);

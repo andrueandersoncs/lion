@@ -147,7 +147,7 @@ export const scopesConflict = (locksA: readonly WorkScopeLockInput[], locksB: re
 const qStr = (s: string): readonly ["quote", string] =>
   ["quote", s];
 
-const queryRows = async (session: LionRuntimeSession, program: unknown): Promise<readonly Record<string, unknown>[]> => {
+export const queryRows = async (session: LionRuntimeSession, program: unknown): Promise<readonly Record<string, unknown>[]> => {
   const res = await Effect.runPromise(session.evalReadOnly(program));
   return (res.value ?? []) as readonly Record<string, unknown>[];
 };

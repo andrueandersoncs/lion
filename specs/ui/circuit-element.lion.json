@@ -29,6 +29,12 @@
         "ScenePrimitive",
         "SceneWire"
       ]
+    },
+    {
+      "from": "./vdom.ts",
+      "names": [
+        "escapeHtmlAttr"
+      ]
     }
   ],
   "constants": [
@@ -87,67 +93,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "esc",
-      "export": false,
-      "params": [
-        [
-          "raw",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "runtimeOnly": true,
-      "body": [
-        ".call",
-        [
-          ".call",
-          [
-            ".call",
-            [
-              ".call",
-              "raw",
-              "replaceAll",
-              [
-                "quote",
-                "&"
-              ],
-              [
-                "quote",
-                "&amp;"
-              ]
-            ],
-            "replaceAll",
-            [
-              "quote",
-              "<"
-            ],
-            [
-              "quote",
-              "&lt;"
-            ]
-          ],
-          "replaceAll",
-          [
-            "quote",
-            ">"
-          ],
-          [
-            "quote",
-            "&gt;"
-          ]
-        ],
-        "replaceAll",
-        [
-          "quote",
-          "\""
-        ],
-        [
-          "quote",
-          "&quot;"
-        ]
-      ]
-    },
     {
       "name": "wireIsLocked",
       "export": false,
@@ -404,7 +349,7 @@
                   "fillVal",
                   "\" stroke=\"none\" pointer-events=\"all\" class=\"ncd-block-fill\" data-block-id=\"",
                   [
-                    "esc",
+                    "escapeHtmlAttr",
                     [
                       ".",
                       "blk",
@@ -451,7 +396,7 @@
                     ],
                     "\" fill=\"rgba(0,0,0,0)\" stroke=\"none\" pointer-events=\"all\" class=\"ncd-block-fill\" data-block-id=\"",
                     [
-                      "esc",
+                      "escapeHtmlAttr",
                       [
                         ".",
                         "blk",
@@ -739,7 +684,7 @@
               ],
               "\">",
               [
-                "esc",
+                "escapeHtmlAttr",
                 [
                   ".",
                   "blk",
@@ -758,7 +703,7 @@
             "cls",
             "\" data-block-id=\"",
             [
-              "esc",
+              "escapeHtmlAttr",
               [
                 ".",
                 "blk",
@@ -988,7 +933,7 @@
                 ],
                 "\" text-anchor=\"end\" class=\"ncd-bracket-count\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "brk",
@@ -1485,7 +1430,7 @@
                 "subSz",
                 "\" font-style=\"normal\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "lbl",
@@ -1523,7 +1468,7 @@
                 "subSz",
                 "\" font-style=\"normal\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "lbl",
@@ -1559,7 +1504,7 @@
                 "template",
                 "<tspan font-style=\"italic\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "lbl",
@@ -1610,7 +1555,7 @@
             "cls",
             "\">",
             [
-              "esc",
+              "escapeHtmlAttr",
               [
                 ".",
                 "lbl",
@@ -1771,7 +1716,7 @@
                 "template",
                 "<tspan dy=\"-6\" font-size=\"10.5\" font-weight=\"600\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "n",
@@ -1849,7 +1794,7 @@
                 ],
                 "\" font-size=\"10\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "n",
@@ -1903,7 +1848,7 @@
             "cls",
             "\" data-op-key=\"",
             [
-              "esc",
+              "escapeHtmlAttr",
               [
                 ".",
                 "n",
@@ -1912,7 +1857,7 @@
             ],
             "\" data-node-id=\"",
             [
-              "esc",
+              "escapeHtmlAttr",
               [
                 ".",
                 "n",
@@ -1989,7 +1934,7 @@
             "fSize",
             "\" class=\"ncd-node-text\">",
             [
-              "esc",
+              "escapeHtmlAttr",
               [
                 ".",
                 "n",
@@ -2757,7 +2702,7 @@
                 "template",
                 "<span class=\"ncd-overline\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "axis",
@@ -2770,7 +2715,7 @@
             [
               "else",
               [
-                "esc",
+                "escapeHtmlAttr",
                 [
                   ".",
                   "axis",
@@ -2795,7 +2740,7 @@
                 "template",
                 "<sub>",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "axis",
@@ -3051,7 +2996,7 @@
                         ],
                         "\" data-axis-id=\"",
                         [
-                          "esc",
+                          "escapeHtmlAttr",
                           "lockKey"
                         ],
                         "\" role=\"button\" tabindex=\"0\">\n          <td class=\"ncd-col-sym\">",
@@ -3079,7 +3024,7 @@
                         ],
                         "</td>\n          <td class=\"ncd-col-size\">",
                         [
-                          "esc",
+                          "escapeHtmlAttr",
                           [
                             ".",
                             "a",
@@ -3088,7 +3033,7 @@
                         ],
                         "</td>\n          <td class=\"ncd-col-code\">",
                         [
-                          "esc",
+                          "escapeHtmlAttr",
                           [
                             ".",
                             "a",
@@ -3299,7 +3244,7 @@
                 "template",
                 "<button type=\"button\" class=\"ncd-popup-btn is-expand\" data-expand-scope=\"",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     "??",
                     [
@@ -3350,7 +3295,7 @@
                   "template",
                   "<a class=\"ncd-popup-link\" href=\"",
                   [
-                    "esc",
+                    "escapeHtmlAttr",
                     [
                       ".",
                       "lnk",
@@ -3370,7 +3315,7 @@
                         "template",
                         "<span class=\"ncd-link-badge\">",
                         [
-                          "esc",
+                          "escapeHtmlAttr",
                           [
                             ".",
                             "lnk",
@@ -3390,7 +3335,7 @@
                   ],
                   "",
                   [
-                    "esc",
+                    "escapeHtmlAttr",
                     [
                       ".",
                       "lnk",
@@ -3419,7 +3364,7 @@
                 "template",
                 "<div class=\"ncd-popup-preview\" data-expand-scope=\"",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     "??",
                     [
@@ -3491,7 +3436,7 @@
             "template",
             "<div class=\"ncd-popup\" role=\"dialog\" aria-label=\"",
             [
-              "esc",
+              "escapeHtmlAttr",
               [
                 ".",
                 "doc",
@@ -3502,7 +3447,7 @@
             "expandBtn",
             "\n      </div>\n      <button type=\"button\" class=\"ncd-popup-close\" data-close-popup=\"true\" aria-label=\"Close inspection popup\">×</button>\n    </div>\n    <h3 class=\"ncd-popup-title\">",
             [
-              "esc",
+              "escapeHtmlAttr",
               [
                 ".",
                 "doc",
@@ -3511,7 +3456,7 @@
             ],
             "</h3>\n    <p class=\"ncd-popup-desc\">",
             [
-              "esc",
+              "escapeHtmlAttr",
               [
                 ".",
                 "doc",
@@ -3686,7 +3631,7 @@
                 "template",
                 "<div class=\"ncd-breadcrumbs\">\n          <button type=\"button\" class=\"ncd-crumb\" data-set-scope=\"top\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     "??",
                     [
@@ -3702,7 +3647,7 @@
                 ],
                 "</button>\n          <div class=\"ncd-crumb is-current\">",
                 [
-                  "esc",
+                  "escapeHtmlAttr",
                   [
                     ".",
                     "scene",
@@ -3859,7 +3804,7 @@
                         "template",
                         "<option value=\"",
                         [
-                          "esc",
+                          "escapeHtmlAttr",
                           [
                             ".",
                             "m",
@@ -3894,7 +3839,7 @@
                         ],
                         ">",
                         [
-                          "esc",
+                          "escapeHtmlAttr",
                           [
                             ".",
                             "m",

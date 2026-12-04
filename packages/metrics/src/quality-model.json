@@ -1,0 +1,467 @@
+[
+  "begin",
+  [
+    "define",
+    "redundancyRatio",
+    [
+      "lambda",
+      ["r", "t"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "t", 0], 0],
+        [["number/lessThanOrEqualTo", "r", 0], 0],
+        [["number/greaterThanOrEqualTo", "r", "t"], 1],
+        ["else", ["number/divide", "r", "t"]]
+      ]
+    ],
+    {"persist": true}
+  ],
+  [
+    "define",
+    "consistencyRatio",
+    [
+      "lambda",
+      ["k", "t"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "t", 0], 1],
+        [["number/greaterThanOrEqualTo", "k", "t"], 1],
+        [["number/lessThanOrEqualTo", "k", 0], 0],
+        ["else", ["number/divide", "k", "t"]]
+      ]
+    ],
+    {"persist": true}
+  ],
+  [
+    "define",
+    "componentCohesion",
+    [
+      "lambda",
+      ["n", "c"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "n", 1], 1],
+        [["number/lessThanOrEqualTo", "c", 1], 1],
+        [["number/greaterThanOrEqualTo", "c", "n"], 0],
+        [
+          "else",
+          [
+            "number/divide",
+            ["number/subtract", "n", "c"],
+            ["number/subtract", "n", 1]
+          ]
+        ]
+      ]
+    ],
+    {"persist": true}
+  ],
+  [
+    "define",
+    "localityScore",
+    [
+      "lambda",
+      ["s"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "s", 1], 1],
+        ["else", ["number/divide", 1, "s"]]
+      ]
+    ],
+    {"persist": true}
+  ],
+  [
+    "define",
+    "unifiedHealthScore",
+    [
+      "lambda",
+      ["rl", "rc", "kl", "kc", "cl", "cc"],
+      [
+        "number/divide",
+        [
+          "number/add",
+          ["number/subtract", 1, "rl"],
+          [
+            "number/add",
+            ["number/subtract", 1, "rc"],
+            [
+              "number/add",
+              "kl",
+              ["number/add", "kc", ["number/add", "cl", "cc"]]
+            ]
+          ]
+        ],
+        6
+      ]
+    ],
+    {"persist": true}
+  ],
+  [
+    "define",
+    "coverageCompletenessGap",
+    [
+      "lambda",
+      ["tc", "cc", "tl", "cl", "tp", "cp"],
+      [
+        "number/add",
+        ["number/subtract", "tc", "cc"],
+        [
+          "number/add",
+          ["number/subtract", "tl", "cl"],
+          ["number/subtract", "tp", "cp"]
+        ]
+      ]
+    ],
+    {"persist": true}
+  ],
+
+  ["relation", "quality_axis", ["axis"], {"key": ["axis"]}],
+  ["relation", "quality_dimension", ["quality", "direction"], {"key": ["quality"]}],
+  ["relation", "target_cell", ["axis", "quality"], {"key": ["axis", "quality"]}],
+  ["relation", "artifact_layer", ["layer"], {"key": ["layer"]}],
+  ["relation", "existing_metric", ["name"], {"key": ["name"]}],
+  ["relation", "metric_def", ["id", "axis", "quality", "direction", "summary"], {"key": ["id"]}],
+  ["relation", "metric_covers_layer", ["metric", "layer"], {"key": ["metric", "layer"]}],
+  ["relation", "metric_subsumes_existing", ["metric", "existing"], {"key": ["metric", "existing"]}],
+  ["relation", "metric_observation", ["metric", "value"], {"key": ["metric"]}],
+  ["relation", "universe_partition", ["universe", "total", "clean", "flagged"], {"key": ["universe"]}],
+
+  ["relation", "repo_top_dir", ["dir"], {"key": ["dir"]}],
+  ["relation", "repo_package", ["pkg"], {"key": ["pkg"]}],
+  ["relation", "repo_file", ["path", "top_dir", "ext"], {"key": ["path"]}],
+  ["relation", "repo_lang_symbol", ["kind", "name"], {"key": ["kind", "name"]}],
+
+  ["relation", "analyzed_file", ["path", "pass"], {"key": ["path", "pass"]}],
+  ["relation", "accounted_non_code", ["path", "reason"], {"key": ["path"]}],
+  ["relation", "analyzed_lang_symbol", ["kind", "name"], {"key": ["kind", "name"]}],
+
+  ["relation", "import_edge", ["from", "to"]],
+  ["relation", "witness_coh_edge", ["a", "b"]],
+  ["relation", "witness_cyc_edge", ["a", "b"]],
+
+  [
+    "fact",
+    ["quality_axis", "literal"],
+    ["quality_axis", "conceptual"],
+    ["quality_dimension", "redundancy", "minimize"],
+    ["quality_dimension", "consistency", "maximize"],
+    ["quality_dimension", "cohesion", "maximize"],
+
+    ["artifact_layer", "packages-all"],
+    ["artifact_layer", "specs-lion-json"],
+    ["artifact_layer", "typescript-ast"],
+    ["artifact_layer", "clients-and-skills"],
+    ["artifact_layer", "stdlib-vocabulary"],
+    ["artifact_layer", "special-forms-and-errors"],
+    ["artifact_layer", "message-rules"],
+    ["artifact_layer", "interop-grid"],
+    ["artifact_layer", "policy-invariants"],
+    ["artifact_layer", "docs-model"],
+    ["artifact_layer", "history-record"],
+    ["artifact_layer", "research-ontology"],
+
+    ["existing_metric", "code-complexity"],
+    ["existing_metric", "interop-grid"],
+    ["existing_metric", "pairs-surprises"],
+    ["existing_metric", "solver-oracle"],
+    ["existing_metric", "message-rules"],
+    ["existing_metric", "repo-policy"],
+    ["existing_metric", "spec-extraction"],
+    ["existing_metric", "history-check"],
+    ["existing_metric", "research-live-probes"],
+
+    ["metric_def", "spec-ast-clone-rate", "literal", "redundancy", "minimize", "Alpha-normalized Type-1/Type-2 duplicate function copies across specs/**/*.lion.json"],
+    ["metric_def", "ts-ast-clone-rate", "literal", "redundancy", "minimize", "Alpha-normalized Type-1/Type-2 duplicate function copies across all non-generated TS/JS/MJS/Python implementation files"],
+    ["metric_def", "duplicate-export-name-rate", "literal", "redundancy", "minimize", "Redundant duplicate exported function names across distinct Lion specs"],
+
+    ["metric_def", "message-wording-excess-rate", "conceptual", "redundancy", "minimize", "Excess distinct error message wordings per semantic rule in message-rules.json"],
+    ["metric_def", "topic-split-redundancy-rate", "conceptual", "redundancy", "minimize", "Morphologically colliding topic names across message-rules.json (e.g. proof vs proofs)"],
+    ["metric_def", "unextracted-surface-rate", "conceptual", "redundancy", "minimize", "Remaining handwritten non-test TS files outside declarative Lion spec extraction"],
+
+    ["metric_def", "policy-invariant-pass-rate", "literal", "consistency", "maximize", "Share of modular Lion repository policy invariants passing with zero violations"],
+    ["metric_def", "spec-schema-conformance-rate", "literal", "consistency", "maximize", "Share of specs/**/*.lion.json conforming to tier, theorem, naming, and header rules"],
+    ["metric_def", "history-and-docs-conformance-rate", "literal", "consistency", "maximize", "Share of docs-model, history, improvement, examples, and skill JSON records conforming to valid structured JSON"],
+
+    ["metric_def", "interop-grid-agreement-rate", "conceptual", "consistency", "maximize", "Share of Lion semantic interop grid cells matching plain-code evaluation"],
+    ["metric_def", "stdlib-naming-symmetry-rate", "conceptual", "consistency", "maximize", "Share of @lionlang/core stdlib functions following uniform ? predicate naming symmetry"],
+    ["metric_def", "message-and-research-sync-rate", "conceptual", "consistency", "maximize", "Synchronization of message-rules.json readings and research live capability probes with HEAD"],
+
+    ["metric_def", "functional-module-cohesion", "literal", "cohesion", "maximize", "Mean functional-LCOM4 cohesion across non-barrel specs using call, constant, co-consumer, and co-theorem edges"],
+    ["metric_def", "acyclic-dependency-cohesion", "literal", "cohesion", "maximize", "Share of non-test modules free of circular runtime import SCCs (via graph/stronglyConnected)"],
+    ["metric_def", "package-modularity-cohesion", "literal", "cohesion", "maximize", "Clamped Newman-Girvan package modularity Q blended with intra-package edge locality"],
+
+    ["metric_def", "topic-locality-cohesion", "conceptual", "cohesion", "maximize", "Mean inverse file-scattering (1/files) of semantic rule topics across @lionlang/core"],
+    ["metric_def", "file-conceptual-purity", "conceptual", "cohesion", "maximize", "Mean inverse topic-mixing (1/topics) of topic-bearing @lionlang/core source files"],
+    ["metric_def", "namespace-spec-unity", "conceptual", "cohesion", "maximize", "Mean 1:1 conceptual alignment between stdlib namespaces, Diataxis doc quadrants, and their spec homes"],
+
+    ["metric_covers_layer", "spec-ast-clone-rate", "specs-lion-json"],
+    ["metric_covers_layer", "ts-ast-clone-rate", "typescript-ast"],
+    ["metric_covers_layer", "ts-ast-clone-rate", "packages-all"],
+    ["metric_covers_layer", "ts-ast-clone-rate", "clients-and-skills"],
+    ["metric_covers_layer", "duplicate-export-name-rate", "specs-lion-json"],
+    ["metric_covers_layer", "message-wording-excess-rate", "message-rules"],
+    ["metric_covers_layer", "message-wording-excess-rate", "special-forms-and-errors"],
+    ["metric_covers_layer", "topic-split-redundancy-rate", "message-rules"],
+    ["metric_covers_layer", "unextracted-surface-rate", "packages-all"],
+    ["metric_covers_layer", "unextracted-surface-rate", "specs-lion-json"],
+    ["metric_covers_layer", "policy-invariant-pass-rate", "policy-invariants"],
+    ["metric_covers_layer", "spec-schema-conformance-rate", "specs-lion-json"],
+    ["metric_covers_layer", "history-and-docs-conformance-rate", "docs-model"],
+    ["metric_covers_layer", "history-and-docs-conformance-rate", "history-record"],
+    ["metric_covers_layer", "interop-grid-agreement-rate", "interop-grid"],
+    ["metric_covers_layer", "interop-grid-agreement-rate", "special-forms-and-errors"],
+    ["metric_covers_layer", "stdlib-naming-symmetry-rate", "stdlib-vocabulary"],
+    ["metric_covers_layer", "message-and-research-sync-rate", "message-rules"],
+    ["metric_covers_layer", "message-and-research-sync-rate", "research-ontology"],
+    ["metric_covers_layer", "functional-module-cohesion", "specs-lion-json"],
+    ["metric_covers_layer", "acyclic-dependency-cohesion", "packages-all"],
+    ["metric_covers_layer", "acyclic-dependency-cohesion", "typescript-ast"],
+    ["metric_covers_layer", "package-modularity-cohesion", "packages-all"],
+    ["metric_covers_layer", "topic-locality-cohesion", "message-rules"],
+    ["metric_covers_layer", "file-conceptual-purity", "special-forms-and-errors"],
+    ["metric_covers_layer", "namespace-spec-unity", "stdlib-vocabulary"],
+    ["metric_covers_layer", "namespace-spec-unity", "docs-model"],
+
+    ["metric_subsumes_existing", "ts-ast-clone-rate", "code-complexity"],
+    ["metric_subsumes_existing", "interop-grid-agreement-rate", "interop-grid"],
+    ["metric_subsumes_existing", "interop-grid-agreement-rate", "pairs-surprises"],
+    ["metric_subsumes_existing", "interop-grid-agreement-rate", "solver-oracle"],
+    ["metric_subsumes_existing", "message-wording-excess-rate", "message-rules"],
+    ["metric_subsumes_existing", "policy-invariant-pass-rate", "repo-policy"],
+    ["metric_subsumes_existing", "unextracted-surface-rate", "spec-extraction"],
+    ["metric_subsumes_existing", "history-and-docs-conformance-rate", "history-check"],
+    ["metric_subsumes_existing", "message-and-research-sync-rate", "research-live-probes"],
+
+    ["witness_coh_edge", "f1", "f2"],
+    ["witness_coh_edge", "f2", "f3"],
+    ["witness_coh_edge", "g1", "g1"],
+    ["witness_cyc_edge", "c1", "c2"],
+    ["witness_cyc_edge", "c2", "c1"]
+  ],
+
+  [
+    "rule",
+    ["target_cell", "?a", "?q"],
+    ["quality_axis", "?a"],
+    ["quality_dimension", "?q", "?_"]
+  ],
+
+  ["relation", "repo_spec_file", ["path"]],
+  [
+    "rule",
+    ["repo_spec_file", "?path"],
+    ["repo_file", "?path", "specs", ".json"],
+    ["string/endsWith", "?path", ".lion.json"]
+  ],
+
+  ["relation", "repo_impl_file", ["path", "lang", "top_dir"]],
+  [
+    "rule",
+    ["repo_impl_file", "?path", "typescript", "?dir"],
+    ["repo_file", "?path", "?dir", "?ext"],
+    ["or", ["=", "?ext", ".ts"], ["=", "?ext", ".tsx"]],
+    ["not", ["string/endsWith", "?path", ".d.ts"]]
+  ],
+  [
+    "rule",
+    ["repo_impl_file", "?path", "javascript", "?dir"],
+    ["repo_file", "?path", "?dir", "?ext"],
+    ["or", ["=", "?ext", ".mjs"], ["=", "?ext", ".js"], ["=", "?ext", ".cjs"]],
+    ["not", ["=", "?dir", "docs"]]
+  ],
+  [
+    "rule",
+    ["repo_impl_file", "?path", "python", "?dir"],
+    ["repo_file", "?path", "?dir", ".py"]
+  ],
+  [
+    "rule",
+    ["repo_impl_file", "?path", "lion-spec", "specs"],
+    ["repo_spec_file", "?path"]
+  ],
+  [
+    "rule",
+    ["repo_impl_file", "?path", "json-model", "?dir"],
+    ["repo_file", "?path", "?dir", ".json"],
+    ["not", ["repo_spec_file", "?path"]],
+    [
+      "in",
+      "?dir",
+      ["quote", ["docs-model", "examples", "history", "improvement", "packages", "policy", "research", "skills"]]
+    ]
+  ],
+
+  ["relation", "covered_cell", ["axis", "quality"]],
+  [
+    "rule",
+    ["covered_cell", "?a", "?q"],
+    ["metric_def", "?m", "?a", "?q", "?_", "?_"],
+    ["metric_observation", "?m", "?_"]
+  ],
+  ["relation", "uncovered_cell", ["axis", "quality"]],
+  [
+    "rule",
+    ["uncovered_cell", "?a", "?q"],
+    ["target_cell", "?a", "?q"],
+    ["not", ["covered_cell", "?a", "?q"]]
+  ],
+
+  ["relation", "covered_layer", ["layer"]],
+  [
+    "rule",
+    ["covered_layer", "?l"],
+    ["metric_covers_layer", "?m", "?l"],
+    ["metric_observation", "?m", "?_"]
+  ],
+  ["relation", "uncovered_layer", ["layer"]],
+  [
+    "rule",
+    ["uncovered_layer", "?l"],
+    ["artifact_layer", "?l"],
+    ["not", ["covered_layer", "?l"]]
+  ],
+
+  ["relation", "analyzed_package", ["pkg"]],
+  [
+    "rule",
+    ["analyzed_package", "?pkg"],
+    ["repo_package", "?pkg"],
+    ["repo_impl_file", "?path", "?_", "packages"],
+    ["string/startsWith", "?path", ["string/concat", "packages/", "?pkg", "/"]],
+    ["analyzed_file", "?path", "?_"]
+  ],
+  ["relation", "unchecked_package", ["pkg"]],
+  [
+    "rule",
+    ["unchecked_package", "?pkg"],
+    ["repo_package", "?pkg"],
+    ["not", ["analyzed_package", "?pkg"]]
+  ],
+
+  ["relation", "covered_top_dir", ["dir"]],
+  [
+    "rule",
+    ["covered_top_dir", "?dir"],
+    ["repo_top_dir", "?dir"],
+    ["repo_file", "?path", "?dir", "?_"],
+    ["or", ["analyzed_file", "?path", "?_"], ["accounted_non_code", "?path", "?_"]]
+  ],
+  ["relation", "unchecked_top_dir", ["dir"]],
+  [
+    "rule",
+    ["unchecked_top_dir", "?dir"],
+    ["repo_top_dir", "?dir"],
+    ["not", ["covered_top_dir", "?dir"]]
+  ],
+
+  ["relation", "unaccounted_repo_file", ["path"]],
+  [
+    "rule",
+    ["unaccounted_repo_file", "?path"],
+    ["repo_file", "?path", "?_", "?_"],
+    ["not", ["analyzed_file", "?path", "?_"]],
+    ["not", ["accounted_non_code", "?path", "?_"]]
+  ],
+
+  ["relation", "unchecked_impl_file", ["path", "lang"]],
+  [
+    "rule",
+    ["unchecked_impl_file", "?path", "?lang"],
+    ["repo_impl_file", "?path", "?lang", "?_"],
+    ["not", ["analyzed_file", "?path", "?_"]]
+  ],
+
+  ["relation", "illegally_excluded_impl", ["path", "reason"]],
+  [
+    "rule",
+    ["illegally_excluded_impl", "?path", "?reason"],
+    ["repo_impl_file", "?path", "?_", "?_"],
+    ["accounted_non_code", "?path", "?reason"]
+  ],
+
+  ["relation", "unchecked_spec", ["path"]],
+  [
+    "rule",
+    ["unchecked_spec", "?path"],
+    ["repo_spec_file", "?path"],
+    ["not", ["analyzed_file", "?path", "spec-ast-and-cohesion"]]
+  ],
+
+  ["relation", "unchecked_lang_symbol", ["kind", "name"]],
+  [
+    "rule",
+    ["unchecked_lang_symbol", "?kind", "?name"],
+    ["repo_lang_symbol", "?kind", "?name"],
+    ["not", ["analyzed_lang_symbol", "?kind", "?name"]]
+  ],
+
+  ["relation", "unmeasured_metric", ["metric"]],
+  [
+    "rule",
+    ["unmeasured_metric", "?m"],
+    ["metric_def", "?m", "?_", "?_", "?_", "?_"],
+    ["not", ["metric_observation", "?m", "?_"]]
+  ],
+
+  ["relation", "out_of_bounds_metric", ["metric", "value"]],
+  [
+    "rule",
+    ["out_of_bounds_metric", "?m", "?v"],
+    ["metric_observation", "?m", "?v"],
+    ["or", ["number/lessThan", "?v", 0], ["number/greaterThan", "?v", 1]]
+  ],
+
+  ["relation", "partition_mismatch", ["universe", "residual"]],
+  [
+    "rule",
+    ["partition_mismatch", "?u", "?diff"],
+    ["universe_partition", "?u", "?tot", "?clean", "?flag"],
+    ["=", "?diff", ["number/subtract", "?tot", ["number/add", "?clean", "?flag"]]],
+    ["not", ["=", "?diff", 0]]
+  ],
+
+  ["relation", "mapped_existing_metric", ["name"]],
+  [
+    "rule",
+    ["mapped_existing_metric", "?e"],
+    ["metric_subsumes_existing", "?m", "?e"],
+    ["metric_observation", "?m", "?_"]
+  ],
+  ["relation", "unmapped_existing_metric", ["name"]],
+  [
+    "rule",
+    ["unmapped_existing_metric", "?e"],
+    ["existing_metric", "?e"],
+    ["not", ["mapped_existing_metric", "?e"]]
+  ],
+
+  ["relation", "scc_member", ["file", "component"]],
+  [
+    "rule",
+    ["scc_member", "?f", "?c"],
+    ["graph/stronglyConnected", "import_edge", "?f", "?c"]
+  ],
+  ["relation", "cyclic_import_file", ["file", "component"]],
+  [
+    "rule",
+    ["cyclic_import_file", "?f", "?c"],
+    ["scc_member", "?f", "?c"],
+    ["scc_member", "?other", "?c"],
+    ["not", ["=", "?f", "?other"]]
+  ],
+
+  ["relation", "cell_sum", ["axis", "quality", "total", "count"]],
+  [
+    "rule",
+    ["cell_sum", "?a", "?q", ["aggregate/sum", "?v"], ["aggregate/count", "?m"]],
+    ["metric_def", "?m", "?a", "?q", "?_", "?_"],
+    ["metric_observation", "?m", "?v"]
+  ],
+  ["relation", "cell_score", ["axis", "quality", "score", "count"]],
+  [
+    "rule",
+    ["cell_score", "?a", "?q", "?avg", "?cnt"],
+    ["cell_sum", "?a", "?q", "?tot", "?cnt"],
+    ["number/greaterThan", "?cnt", 0],
+    ["=", "?avg", ["number/divide", "?tot", "?cnt"]]
+  ]
+]

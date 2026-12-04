@@ -9,7 +9,11 @@ import {
   LogicDatabase,
   relationBindings,
 } from "@lionlang/core/logic/database";
-import { loadDatabase, saveDatabase } from "@lionlang/core/logic/snapshot";
+import {
+  formatSnapshot,
+  loadDatabase,
+  saveDatabase,
+} from "@lionlang/core/logic/snapshot";
 import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
@@ -45,9 +49,14 @@ import {
   schemaCommand,
   serveCommand,
 } from "./runtime-commands.ts";
-import { uiCommand } from "./ui-commands.ts";
+import {
+  launchBuiltRepl,
+  rexCommandFlags,
+  runRexSubcommand,
+  uiCommand,
+} from "./ui-commands.ts";
 
-export const VERSION = "0.25.0";
+export const VERSION = "0.26.0";
 
 const file = Argument.String("file").pipe(
   Argument.withDescription(
@@ -254,18 +263,10 @@ const readProgramSources = (
 };
 
 /** One form per line, and one fact per line, so saved databases diff well. */
-export const formatSnapshot = (program: readonly unknown[]) => {
-  const [head, ...forms] = program;
-  const lines = forms.map((form) =>
-    Array.isArray(form) && form[0] === "fact"
-      ? `["fact",\n    ${form
-          .slice(1)
-          .map((fact) => JSON.stringify(fact))
-          .join(",\n    ")}]`
-      : JSON.stringify(form)
-  );
-  return `[${JSON.stringify(head)}${lines.map((line) => `,\n  ${line}`).join("")}]\n`;
-};
+export const withOptionalLabel =
+  (label: string | undefined) =>
+  (cause: Error): Error =>
+    label === undefined ? cause : new Error(`${label}: ${cause.message}`);
 
 const loadExistingDatabase = (path: string) =>
   Effect.tryPromise({
@@ -341,11 +342,7 @@ const evaluateCommand = Command.make(
       let result: unknown;
       for (const [label, text] of sources) {
         const program = yield* readJson(text).pipe(
-          Effect.mapError((cause) =>
-            label === undefined
-              ? cause
-              : new Error(`${label}: ${cause.message}`)
-          )
+          Effect.mapError(withOptionalLabel(label))
         );
         result = yield* run(
           program,
@@ -386,25 +383,20 @@ const replDir = new URL("./repl/", import.meta.url);
 
 const replCommand = Command.make(
   "repl",
-  { host, port },
-  Effect.fn(function* ({ host, port }) {
-    if (port < 1 || port > 65_535) {
-      return yield* new CliError.UserError({
-        cause: new Error("Port must be between 1 and 65535."),
-      });
-    }
-
-    const { serveBuiltRepl } = yield* Effect.tryPromise({
-      catch: (cause) => new CliError.UserError({ cause }),
-      try: () => import("./ui-commands.ts"),
-    });
-    yield* Effect.tryPromise({
-      catch: (cause) => new CliError.UserError({ cause }),
-      try: () => serveBuiltRepl(replDir, host, port),
-    });
-    yield* Console.log(`Lion graph editor: http://${host}:${port}`);
-    return yield* Effect.never;
-  })
+  {
+    host,
+    open: Flag.Boolean("open").pipe(
+      Flag.withDescription("Open URL via rex-open / rex open"),
+      Flag.withDefault(false)
+    ),
+    port,
+    rex: Flag.Boolean("rex").pipe(
+      Flag.withDescription("Start local Rex infinite-canvas bridge"),
+      Flag.withDefault(false)
+    ),
+  },
+  ({ host, open, port, rex }) =>
+    launchBuiltRepl({ host, open, port, replDirUrl: replDir, rex })
 ).pipe(Command.withDescription("Serve the Lion graph editor"));
 
 // The build writes the worker beside the command, as dist/worker.js. From
@@ -547,6 +539,29 @@ const inspectCommand = Command.make(
   )
 );
 
+const readBaselineModelForLink = (
+  link: boolean,
+  gitRef: string | undefined,
+  beforePath: string
+): Effect.Effect<unknown> =>
+  Effect.gen(function* () {
+    if (!link) {
+      return undefined;
+    }
+    const rawBase =
+      gitRef === undefined
+        ? yield* Effect.tryPromise(() => readFile(beforePath, "utf8")).pipe(
+            Effect.orElseSucceed(() => undefined)
+          )
+        : loadGitBaseText(process.cwd(), gitRef, beforePath);
+    if (rawBase === undefined) {
+      return undefined;
+    }
+    return yield* Effect.try(() => JSON.parse(rawBase)).pipe(
+      Effect.orElseSucceed(() => undefined)
+    );
+  });
+
 const diffCommand = Command.make(
   "diff",
   {
@@ -623,11 +638,7 @@ const diffCommand = Command.make(
         const sources = yield* readProgramSources(applyFiles, inline);
         for (const [label, text] of sources) {
           const program = yield* readJson(text).pipe(
-            Effect.mapError((cause) =>
-              label === undefined
-                ? cause
-                : new Error(`${label}: ${cause.message}`)
-            )
+            Effect.mapError(withOptionalLabel(label))
           );
           yield* run(
             program,
@@ -640,15 +651,23 @@ const diffCommand = Command.make(
         afterStore = yield* loadExistingDatabase(afterPath);
       }
       const diff = yield* diffDatabases(beforeStore, afterStore, { derived });
+      const baselineModel = yield* readBaselineModelForLink(
+        link,
+        gitRef,
+        beforePath
+      );
       const rendered = formatDiffCliOutput(
         diff as unknown as Record<string, unknown>,
         {
           afterEvidencePath: Option.getOrUndefined(evidenceAfter),
           baseLabel: gitRef ?? beforePath,
+          baselineModel,
           beforeEvidencePath: Option.getOrUndefined(evidenceBefore),
           format,
           gitBase: gitRef,
-          headLabel: afterPath ?? beforePath,
+          headLabel:
+            afterPath ??
+            (hasPreview ? applyFiles.join(",") || "proposal" : beforePath),
           link,
           lionVersion: VERSION,
           viewerUrl,
@@ -686,6 +705,12 @@ const artifactCommand = buildArtifactCommand({
 const anchorCommand = buildAnchorCommand();
 const fmtCommand = buildFmtCommand();
 
+const rexCommand = Command.make("rex", rexCommandFlags, runRexSubcommand).pipe(
+  Command.withDescription(
+    "Integrate Lion with Superlogical Rex (status, setup, remove, lua, bridge)"
+  )
+);
+
 /** Declarative single-source registry of all top-level `lion` subcommands (audited by `policy/invariants/cli-docs-parity.json`). */
 export const CLI_SUBCOMMAND_REGISTRY = [
   { command: replCommand, name: "repl" },
@@ -709,6 +734,7 @@ export const CLI_SUBCOMMAND_REGISTRY = [
   { command: checkCertificateCommand, name: "check-certificate" },
   { command: docCommand, name: "doc" },
   { command: skillCommand, name: "skill" },
+  { command: rexCommand, name: "rex" },
   { command: schemaCommand, name: "schema" },
   { command: ossieCommand, name: "ossie" },
   { command: ingestCommand, name: "ingest" },

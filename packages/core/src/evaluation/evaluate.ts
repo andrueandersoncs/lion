@@ -9,7 +9,7 @@ import { Effect, pipe } from "effect";
 import { compileArray } from "@/evaluation/base-forms/array";
 import { compilePrimitive } from "@/evaluation/base-forms/primitive";
 import { compileRecord } from "@/evaluation/base-forms/record";
-import { type Compiled, toEffect } from "@/evaluation/compiled";
+import { compile, compileAll, type Compiled, registerCompiler, toEffect } from "@/evaluation/compiled";
 import { asWritten, makeEnvironment, predeclare, type Scope } from "@/evaluation/environment";
 import { declaredIn, definedIn } from "@/evaluation/hoisting";
 import { type DatabasePermissions, type ExecutionLimits, ExecutionMeter, type ExecutionMetrics } from "@/evaluation/sandbox";
@@ -23,6 +23,8 @@ import { decodeExpression, type LionExpressionType, type LionRecordExpressionTyp
 import { LionDatabaseService } from "@/services/database";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
+
+export { compile, compileAll, evaluate } from "@/evaluation/compiled";
 
 export interface RunOptions {
   /**
@@ -40,20 +42,12 @@ export interface RunOptions {
 }
 
 /** Compiles an expression: JSON that `run` or `eval` has checked, written in `scope`. The scope settles what each string means: a name it declares, or data. What it compiles to holds its parts compiled, so a lambda's body is compiled once and runs compiled every time the lambda is called. Nothing else keeps it: once the code that holds it is gone, so is the compiled code. */
-export const compile = (expression: LionExpressionType, scope: Scope | undefined): Compiled => {
+const compileExpr = (expression: LionExpressionType, scope: Scope | undefined): Compiled => {
   if (Array.isArray(expression)) {
     return compileArray(expression, scope);
   }
   return (((typeof expression) === "object") && (expression !== null)) && !((expression instanceof Exact)) ? compileRecord((expression as LionRecordExpressionType), scope) : compilePrimitive((expression as JsonPrimitiveType), scope);
 };
-
-/** Compiles each expression in the same scope. */
-export const compileAll = (expressions: readonly LionExpressionType[], scope: Scope | undefined): Compiled[] =>
-  expressions.map(((expression) => compile(expression, scope)));
-
-/** Evaluates an expression in the scope of the evaluation. */
-export const evaluate = (expression: LionExpressionType): EvaluateResult =>
-  Effect.flatMap(Effect.service(LionEnvironmentService), ((environment) => toEffect((compile(expression, asWritten(environment)))(environment, 0))));
 
 /** Compiles a program. A `begin` there is the program's own: it runs its forms one at a time, and never waits as a whole. */
 const compileProgram = (program: LionExpressionType, scope: Scope | undefined) =>
@@ -94,3 +88,5 @@ export const runWithMetrics = (expression: unknown, environment: Record<string, 
 /** Watches a query of a database from host code: `query` is Lion code, such as a `find`, run as `run` runs it against the database. Gives the answers now and a function that stops the watching; `onChange` is called after each change a `fact`, `retract`, `rule`, or `invariant` form makes that adds or takes away an answer, with the answers that came and went. */
 export const watch = (query: unknown, environment: Record<string, unknown>, database: LogicDatabase, onChange: (watched: Watched) => void) =>
   watchQuery(database, (() => run(query, environment, { database })), onChange);
+
+const _compilerRegistered = registerCompiler(compileExpr);

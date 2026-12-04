@@ -9,7 +9,10 @@
  *    and certified `meta_optimization_run` provenance
  */
 import { describe, expect, it } from "@effect/vitest";
+import { run } from "@lionlang/core/evaluation/evaluate";
+import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
+import agentProgram from "../agent.json" with { type: "json" };
 import { BudgetPoolExhaustedError, createBudgetPool } from "../governance.ts";
 import {
   atifToRecordedTurns,
@@ -548,6 +551,105 @@ describe("@lionlang/agent JAZ Stage-2 properties", () => {
         }[];
         expect(
           rows.some((r) => r.winning_id === "clean-generalize-winner")
+        ).toBe(true);
+      }),
+    { arbitrary: { runs: 6 } }
+  );
+
+  it.effect.prop(
+    "executes /helpers, /subagents, and /replay slash commands in agent.json TUI against a real AgentHost",
+    { helperSuffix: safeWord, taskWord: safeWord },
+    ({ helperSuffix, taskWord }) =>
+      Effect.promise(async () => {
+        const helperName = `tui_helper_${helperSuffix}`;
+        const host = await Effect.runPromise(
+          createAgentHost({
+            model: {
+              generate: (req) =>
+                Effect.sync(() => ({
+                  text: `ANS:${taskWord}:${req.messages.length}`,
+                })),
+              summarize: () => Effect.succeed("s"),
+            },
+          })
+        );
+        host.commitMemory([
+          "define",
+          helperName,
+          ["lambda", ["x"], ["number/add", "x", 1]],
+          { persist: true },
+        ]);
+        await host.invokeSubagent({ task: `child-${taskWord}` });
+        await host.submitUserMessage(`hello-${taskWord}`);
+
+        const boxes: { readonly content: string; readonly title: string }[] =
+          [];
+        let onEnter: ((msg: string) => void) | undefined;
+        class ScrollBoxRenderable {
+          add(node: { readonly content: string; readonly title: string }) {
+            boxes.push(node);
+          }
+        }
+        class InputRenderable {
+          clear() {
+            // no-op
+          }
+          on(event: string, handler: (msg: string) => void) {
+            if (event === "ENTER") {
+              onEnter = handler;
+            }
+          }
+        }
+        const OpenTUI = {
+          Box: (
+            props: { readonly title?: string },
+            child?: { readonly content?: string }
+          ) => ({
+            content: child?.content ?? "",
+            title: props.title ?? "",
+          }),
+          InputRenderable,
+          InputRenderableEvents: { ENTER: "ENTER" },
+          ScrollBoxRenderable,
+          Text: (props: { readonly content?: string }) => ({
+            content: props.content ?? "",
+          }),
+        };
+
+        Effect.runSync(
+          run(agentProgram, {
+            ...stdlib,
+            LionHost: host,
+            OpenTUI,
+            renderer: {},
+          })
+        );
+
+        onEnter?.("/helpers");
+        expect(
+          boxes.some(
+            (b) =>
+              b.title === "Persisted Helpers" && b.content.includes(helperName)
+          )
+        ).toBe(true);
+
+        onEnter?.("/subagents");
+        expect(
+          boxes.some(
+            (b) =>
+              b.title === "Subagent Runs" &&
+              b.content.includes(`ANS:${taskWord}`)
+          )
+        ).toBe(true);
+
+        onEnter?.("/replay");
+        expect(
+          boxes.some(
+            (b) =>
+              b.title === "Replay Snapshot (ATIF-v1.6)" &&
+              b.content.includes("Schema: ATIF-v1.6") &&
+              b.content.includes("Replay turns: 1")
+          )
         ).toBe(true);
       }),
     { arbitrary: { runs: 6 } }

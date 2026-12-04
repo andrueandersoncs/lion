@@ -545,6 +545,9 @@ export const outerHostBoundaryExtension: PolicyExtensionSpec = {
     if (violation.kind === "spec-manifest-drift") {
       return `run \`bun run extract\` to resynchronize ${violation.subject} from specs/**/*.lion.json (${violation.detail})`;
     }
+    if (violation.kind === "missing-package-boundary-config") {
+      return `declare package_pure_ceiling, package_host_ceiling, package_generated_floor, and package_host_loc_ceiling facts for packages/${violation.subject} in policy/invariants/outer-host-boundary.json (${violation.detail})`;
+    }
     return undefined;
   },
   name: "outer-host-boundary",

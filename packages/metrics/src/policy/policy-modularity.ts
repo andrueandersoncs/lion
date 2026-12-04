@@ -18,6 +18,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import ts from "typescript";
+import { hasExportModifier, unwrapExpr } from "../policy-ast-helpers.ts";
+import { discoverPolicyExtensionFiles } from "./extensions.ts";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 export const POLICY_MONOLITH_FILES = [
@@ -30,8 +32,6 @@ export const LEGACY_POLICY_RULES_CEILING = 54;
 
 /** Frozen ceiling on line count in `packages/metrics/src/tests/policy.test.ts`. */
 export const POLICY_TEST_LINE_CEILING = 750;
-
-const EXCLUDED_EXTENSION_FILES = new Set(["extensions.ts", "types.ts"]);
 
 export interface PolicyExtensionStatus {
   readonly hasDedicatedTest: boolean;
@@ -49,11 +49,6 @@ export interface LegacyPolicyMonolithMetric {
 /** Counts newline-delimited lines in `text` (0 for empty string). */
 export const countLines = (text: string): number =>
   text.length === 0 ? 0 : text.split("\n").length;
-
-const hasExportModifier = (node: ts.Node): boolean =>
-  ts.canHaveModifiers(node) &&
-  (ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ??
-    false);
 
 const isSpecObjectLiteral = (expr: ts.Expression): boolean => {
   if (!ts.isObjectLiteralExpression(expr)) {
@@ -208,23 +203,6 @@ const testedPolicySlugsFromDedicatedTests = (
   return slugs;
 };
 
-const listPolicyPluginFiles = (policyDir: string): readonly string[] => {
-  if (!existsSync(policyDir)) {
-    return [];
-  }
-  return readdirSync(policyDir, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        entry.name.endsWith(".ts") &&
-        !entry.name.endsWith(".test.ts") &&
-        !entry.name.endsWith(".d.ts") &&
-        !EXCLUDED_EXTENSION_FILES.has(entry.name)
-    )
-    .map((entry) => entry.name)
-    .sort();
-};
-
 /**
  * Inspects every collector under `packages/metrics/src/policy/<slug>.ts`
  * (excluding `types.ts` and `extensions.ts`) to verify registration in
@@ -235,7 +213,7 @@ export const collectPolicyExtensionStatuses = (
   repoRoot: string
 ): readonly PolicyExtensionStatus[] => {
   const policyDir = join(repoRoot, "packages/metrics/src/policy");
-  const files = listPolicyPluginFiles(policyDir);
+  const files = discoverPolicyExtensionFiles(policyDir);
   if (files.length === 0) {
     return [];
   }
@@ -339,18 +317,6 @@ const recordImportClauseBindings = (
   }
 };
 
-const unwrapExpr = (expr: ts.Expression): ts.Expression => {
-  let cur = expr;
-  while (
-    ts.isParenthesizedExpression(cur) ||
-    ts.isAsExpression(cur) ||
-    ts.isSatisfiesExpression(cur)
-  ) {
-    cur = cur.expression;
-  }
-  return cur;
-};
-
 const findExtensionsArrayExpr = (
   sf: ts.SourceFile
 ): ts.ArrayLiteralExpression | undefined => {
@@ -420,7 +386,7 @@ export const findRegisteredExtensionModules = (
 
 /** Lists all policy extension collector filenames under `packages/metrics/src/policy/`. */
 export const listPolicyExtensionFiles = (repoRoot: string): readonly string[] =>
-  listPolicyPluginFiles(join(repoRoot, "packages/metrics/src/policy"));
+  discoverPolicyExtensionFiles(join(repoRoot, "packages/metrics/src/policy"));
 
 /** Counts declared `["rule", ["policy_violation", ...], ...]` forms in a parsed Lion program. */
 export const countPolicyViolationRules = (program: unknown): number => {
@@ -458,7 +424,7 @@ export const collectPolicyModularityAtoms = (repoRoot: string): unknown[] => {
   }
 
   const extDir = join(repoRoot, "packages/metrics/src/policy");
-  const files = listPolicyPluginFiles(extDir);
+  const files = discoverPolicyExtensionFiles(extDir);
   if (files.length > 0) {
     const extensionsFile = join(extDir, "extensions.ts");
     const autoDiscovers = extensionsRegistryUsesAutoDiscovery(extensionsFile);

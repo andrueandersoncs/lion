@@ -1,4 +1,5 @@
 {
+  "module": "edit-distance-kernel",
   "target": "packages/core/src/evaluation/edit-distance-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified bounded Levenshtein edit distance, length-pruning cutoff, and deterministic nearest-name selection kernel.",

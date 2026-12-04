@@ -82,7 +82,7 @@ import {
   readRawMap,
   testFiles,
 } from "./reach.ts";
-import { CORE, REPOSITORY } from "./sources.ts";
+import { CORE, gitLines as git, REPOSITORY } from "./sources.ts";
 import {
   isSpilledIndexFresh,
   loadSpilledReachIndex,
@@ -112,11 +112,6 @@ export const formatAffectedTimingSummary = formatAffectedTimingSummaryImpl;
 export const canonicalCheckKey = canonicalCheckKeyImpl;
 
 const SPINE_DIR = join(REPOSITORY, "out/reach/spine");
-
-const git = (...words: string[]) =>
-  spawnSync("git", words, { cwd: REPOSITORY, encoding: "utf8" })
-    .stdout.split("\n")
-    .filter((line) => line !== "");
 
 /** Maps any changed `specs/*.lion.json` file to its declared generated target `.ts` path. */
 export const expandSpecTargets = (files: readonly string[]): string[] => {

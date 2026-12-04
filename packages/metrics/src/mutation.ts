@@ -58,6 +58,13 @@ export interface StaleMutationAnchor {
   readonly name: string;
 }
 
+const defaultReadRepoFile =
+  (root: string) =>
+  (file: string): string | undefined => {
+    const full = join(root, file);
+    return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+  };
+
 /**
  * Checks `mutations` against file contents on disk (optionally restricted to
  * `targetFiles`) and returns every mutation whose `find` snippet does not
@@ -67,10 +74,7 @@ export const findStaleMutations = (
   mutations: readonly Mutation[],
   root: string,
   targetFiles?: ReadonlySet<string>,
-  readText: (file: string) => string | undefined = (file) => {
-    const full = join(root, file);
-    return existsSync(full) ? readFileSync(full, "utf8") : undefined;
-  }
+  readText: (file: string) => string | undefined = defaultReadRepoFile(root)
 ): StaleMutationAnchor[] => {
   const cache = new Map<string, string | undefined>();
   const stale: StaleMutationAnchor[] = [];
@@ -343,10 +347,7 @@ export interface MutationReanchorPlan {
 export const planMutationReanchors = (
   mutations: readonly Mutation[],
   root: string,
-  readText: (file: string) => string | undefined = (file) => {
-    const full = join(root, file);
-    return existsSync(full) ? readFileSync(full, "utf8") : undefined;
-  }
+  readText: (file: string) => string | undefined = defaultReadRepoFile(root)
 ): MutationReanchorPlan => {
   const cache = new Map<
     string,

@@ -38,7 +38,7 @@ import {
   type DescribeRelationOptions,
   describeRelation,
   type SearchRelationOptions,
-  searchRelation,
+  searchFulltext,
 } from "@lionlang/core/logic/fts";
 import {
   type Branch,
@@ -95,6 +95,11 @@ import {
 import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
+import {
+  executeRexMcpTool,
+  isRexMcpToolName,
+  REX_MCP_TOOLS,
+} from "@lionlang/rex";
 import { Cause, Effect, Exit } from "effect";
 import rawToolDefinitions from "./mcp-tools.json" with { type: "json" };
 import {
@@ -179,13 +184,15 @@ const buildWriterConsistencyMeta = (
 const PROTOCOL_VERSION = "2024-11-05";
 const TRAILING_SLASHES = /\/+$/;
 
-const TOOL_DEFINITIONS = rawToolDefinitions.map((tool) => ({
-  ...tool,
-  inputSchema: {
-    ...tool.inputSchema,
-    additionalProperties: false,
-  },
-}));
+const TOOL_DEFINITIONS = [...rawToolDefinitions, ...REX_MCP_TOOLS].map(
+  (tool) => ({
+    ...tool,
+    inputSchema: {
+      ...tool.inputSchema,
+      additionalProperties: false,
+    },
+  })
+);
 
 export const extractErrorInfo = (
   cause: Cause.Cause<unknown>
@@ -413,6 +420,13 @@ const openSessionQuorumNode = (
     ),
   });
 };
+
+const prollyFetchError =
+  (label: string) =>
+  (err: unknown): LogicError =>
+    new LogicError({
+      message: `${label} failed: ${err instanceof Error ? err.message : String(err)}.`,
+    });
 
 export class LionRuntimeSession {
   readonly authToken: string | undefined;
@@ -1084,7 +1098,7 @@ export class LionRuntimeSession {
     const maxHits = options.limit ?? 20;
     return Effect.gen(function* () {
       if (options.relation !== undefined) {
-        const hits = yield* searchRelation(
+        const hits = yield* searchFulltext(
           db,
           options.relation,
           query,
@@ -1109,7 +1123,7 @@ export class LionRuntimeSession {
         if (rel.fulltext === undefined || rel.fulltext.length === 0) {
           continue;
         }
-        const hits = yield* searchRelation(db, rel.name, query, searchOpts);
+        const hits = yield* searchFulltext(db, rel.name, query, searchOpts);
         for (const h of hits) {
           combined.push({ ...h, relation: rel.name });
         }
@@ -1426,10 +1440,7 @@ export class LionRuntimeSession {
     const fetchFn = options.fetchFn;
     return Effect.map(
       Effect.tryPromise({
-        catch: (err) =>
-          new LogicError({
-            message: `Prolly diff root fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
-          }),
+        catch: prollyFetchError("Prolly diff root fetch"),
         try: async () => {
           const res = await fetchFn(`${base}/v1/merkle${branchQuery}`, {
             headers: authHeader,
@@ -1443,10 +1454,7 @@ export class LionRuntimeSession {
       (remoteRoot) => ({
         fetcher: (hashes: readonly string[]) =>
           Effect.tryPromise({
-            catch: (err) =>
-              new LogicError({
-                message: `Prolly diff block fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
-              }),
+            catch: prollyFetchError("Prolly diff block fetch"),
             try: async () => {
               const res = await fetchFn(`${base}/v1/prolly/blocks`, {
                 body: JSON.stringify({ ...peerBranchBody, hashes }),
@@ -1556,10 +1564,7 @@ export class LionRuntimeSession {
             : { authorization: `Bearer ${self.authToken}` };
         if (remoteRoot === undefined) {
           remoteRoot = yield* Effect.tryPromise({
-            catch: (err) =>
-              new LogicError({
-                message: `Prolly sync root fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
-              }),
+            catch: prollyFetchError("Prolly sync root fetch"),
             try: async () => {
               const res = await fetchFn(`${base}/v1/merkle`, {
                 headers: authHeader,
@@ -1573,10 +1578,7 @@ export class LionRuntimeSession {
         }
         fetcher = (hashes) =>
           Effect.tryPromise({
-            catch: (err) =>
-              new LogicError({
-                message: `Prolly sync block fetch failed: ${err instanceof Error ? err.message : String(err)}.`,
-              }),
+            catch: prollyFetchError("Prolly sync block fetch"),
             try: async () => {
               const res = await fetchFn(`${base}/v1/prolly/blocks`, {
                 body: JSON.stringify({ hashes }),
@@ -2095,7 +2097,11 @@ const dispatchTool = (
     case "lion_compact":
       return dispatchCompactTool(session, args);
     default:
-      return undefined;
+      return typeof name === "string" && isRexMcpToolName(name)
+        ? Effect.tryPromise(() =>
+            executeRexMcpTool(name, args, process.env.REX_BLOCK)
+          )
+        : undefined;
   }
 };
 
@@ -2218,7 +2224,7 @@ export const handleMcpRequest = (
         result: {
           capabilities: { tools: {} },
           protocolVersion: PROTOCOL_VERSION,
-          serverInfo: { name: "lion-mcp", version: "0.25.0" },
+          serverInfo: { name: "lion-mcp", version: "0.26.0" },
         },
       });
     case "ping":

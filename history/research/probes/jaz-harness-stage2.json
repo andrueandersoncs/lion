@@ -39,7 +39,7 @@
     "program": [
       "begin",
       ["define", "rex", ["repo/exports", ["quote", "packages/agent/src/replay.ts"]]],
-      ["define", "rt", ["repo/read", ["quote", "packages/agent/src/runtime.ts"]]],
+      ["define", "rt", ["repo/read-closure", ["quote", "packages/agent/src/runtime.ts"]]],
       [
         "cond",
         [
@@ -62,7 +62,7 @@
     "program": [
       "begin",
       ["define", "harness", ["repo/read", ["quote", "packages/agent/src/harness.json"]]],
-      ["define", "rt", ["repo/read", ["quote", "packages/agent/src/runtime.ts"]]],
+      ["define", "rt", ["repo/read-closure", ["quote", "packages/agent/src/runtime.ts"]]],
       [
         "cond",
         [

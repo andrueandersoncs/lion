@@ -1,0 +1,12 @@
+Title: A Unified Framework for Cohesion Measurement in Object-Oriented Systems
+Authors: Lionel C. Briand, John W. Daly, and Jürgen Wüst
+Journal: Empirical Software Engineering, Vol. 3, Issue 1, pp. 65-117, 1998 (originating from METRICS 1997)
+
+Abstract excerpt:
+First, a standardized terminology and formalism for expressing measures is provided which ensures that all measures using it are expressed in a fully consistent and operational manner. Second, to provide a structured synthesis, a review of the existing approaches to measure cohesion in object-oriented systems takes place. Third, a unified framework, based on the issues discovered in the review, is provided and all existing measures are then classified according to this framework. This paper contributes to an increased understanding of the state-of-the-art: a mechanism is provided for comparing measures and their potential use, integrating existing measures which examine the same concepts in different ways, and facilitating more rigorous decision making regarding the definition of new measures and the selection of existing measures for a specific goal of measurement.
+
+Mathematical properties of cohesion measures (Briand, Morasca, Basili 1996 / Briand, Daly, Wüst 1998):
+1. Non-negativity and normalization: cohesion belongs to [0, 1].
+2. Null value and maximum value: zero when no cohesive interactions exist, maximum when all possible interactions exist.
+3. Monotonicity: adding cohesive interactions between elements of a module cannot decrease cohesion.
+4. Cohesive modules: merging two unrelated modules yields a module whose cohesion is no greater than the maximum cohesion of the original modules.

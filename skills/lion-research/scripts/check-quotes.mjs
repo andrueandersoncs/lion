@@ -7,9 +7,9 @@
 // It reads model.json and sources/<source id>.txt in the folder, the current
 // one by default. It exits with 1 when a quote is not in its source's text.
 // Runs under node or bun.
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isMain } from "./lion.mjs";
 
 const SINGLE_QUOTES = /[‘’‚‛′]/g;
 const DOUBLE_QUOTES = /[“”„‟″]/g;
@@ -201,19 +201,6 @@ const main = (folder) => {
   process.exit(missing.length > 0 ? 1 : 0);
 };
 
-// True when this file is the program that was started, by whatever path:
-// the skill is often installed as a link.
-const started = () => {
-  try {
-    return (
-      realpathSync(process.argv[1] ?? "") ===
-      realpathSync(fileURLToPath(import.meta.url))
-    );
-  } catch {
-    return false;
-  }
-};
-
-if (started()) {
+if (isMain(import.meta.url)) {
   main(resolve(process.argv[2] ?? "."));
 }

@@ -7,7 +7,7 @@
  */
 
 import { Effect } from "effect";
-import { logicError } from "@/errors/evaluation";
+import { expectsField, logicError, mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { optionsObjectError } from "@/logic/bmc";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
@@ -72,7 +72,7 @@ const evalBoolFn = (fn: unknown, args: readonly unknown[], label: string): Effec
   Effect.gen(function* () {
   const out = yield* call(fn, ...(args));
   if ((typeof out) !== "boolean") {
-    return yield* logicError(`${label} must return a boolean, but returned ${show(out)}.`);
+    return yield* mustReturn(label, "a boolean", out);
   }
   return out;
 });
@@ -80,7 +80,7 @@ const evalBoolFn = (fn: unknown, args: readonly unknown[], label: string): Effec
 /** Normalizes a raw non-empty trace array into `{ state, action? }` entries. */
 const normalizeTraceEntries = (raw: unknown): Effect.Effect<readonly { readonly action?: string; readonly state: unknown }[], EvaluationError> => {
   if (!(Array.isArray(raw)) || ((raw).length === 0)) {
-    return logicError(`proof/trace expects "trace" to be a non-empty list of states, but found ${show(raw)}.`);
+    return expectsField("proof/trace", "trace", "a non-empty list of states", raw);
   }
   return Effect.succeed((raw).map(((entry) => isPlainObject(entry) && ("state" in entry) ? { ...((typeof entry.action) === "string" ? { "action": entry.action } : {}), "state": entry.state } : { "state": entry })));
 };
@@ -91,11 +91,11 @@ const parseActionsMap = (raw: unknown): Effect.Effect<Readonly<Record<string, un
     return Effect.succeed(undefined);
   }
   if (!(isPlainObject(raw)) || ((Object.keys(raw)).length === 0)) {
-    return logicError(`proof/trace expects "actions" to be a non-empty record of transition predicates, but found ${show(raw)}.`);
+    return expectsField("proof/trace", "actions", "a non-empty record of transition predicates", raw);
   }
   for (const fn of Object.values(raw)) {
     if ((typeof fn) !== "function") {
-      return logicError(`proof/trace expects "actions" to be a non-empty record of transition predicates, but found ${show(fn)}.`);
+      return expectsField("proof/trace", "actions", "a non-empty record of transition predicates", fn);
     }
   }
   return Effect.succeed(raw);
@@ -144,7 +144,7 @@ const parseTraceSpec = (spec: unknown): Effect.Effect<ParsedTraceSpec, Evaluatio
   const entries = yield* normalizeTraceEntries(spec.trace);
   const initFn = spec.init;
   if ((typeof initFn) !== "function") {
-    return yield* logicError(`proof/trace expects "init" to be a function, but found ${show(initFn)}.`);
+    return yield* expectsField("proof/trace", "init", "a function", initFn);
   }
   const actions = yield* parseActionsMap(spec.actions);
   const nextFn = spec.next;

@@ -573,6 +573,21 @@ const renderInputJsx = (node: UiNode, ctx: JsxRenderCtx): string => {
   return `${ctx.indent}<label className="ux-field" htmlFor=${JSON.stringify(inputId)}>\n${ctx.nextIndent}<span>${escapeJsxText(label)}</span>\n${ctx.nextIndent}${control}\n${ctx.indent}</label>`;
 };
 
+const renderTitledContainerJsx =
+  (tag: "div" | "section", className: string) =>
+  (node: UiNode, ctx: JsxRenderCtx): string => {
+    const title = str(node.props.title);
+    const heading = title
+      ? `${ctx.nextIndent}<h2 className="ux-heading-2">${escapeJsxText(title)}</h2>\n`
+      : "";
+    return `${ctx.indent}<${tag}${ctx.idAttr} className="${className}">\n${heading}${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</${tag}>`;
+  };
+
+const renderSimpleDivJsx =
+  (className: string) =>
+  (node: UiNode, ctx: JsxRenderCtx): string =>
+    `${ctx.indent}<div${ctx.idAttr} className="${className}">\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</div>`;
+
 const JSX_RENDERERS: Readonly<
   Record<string, (node: UiNode, ctx: JsxRenderCtx) => string>
 > = {
@@ -594,13 +609,7 @@ const JSX_RENDERERS: Readonly<
     const disabledAttr = node.props.disabled === true ? " disabled" : "";
     return `${ctx.indent}<button${ctx.idAttr} type="button" className="ux-button${buttonVariantClass(node)}"${onClickAttr}${disabledAttr}>${escapeJsxText(label)}</button>`;
   },
-  card: (node, ctx) => {
-    const title = str(node.props.title);
-    const heading = title
-      ? `${ctx.nextIndent}<h2 className="ux-heading-2">${escapeJsxText(title)}</h2>\n`
-      : "";
-    return `${ctx.indent}<div${ctx.idAttr} className="ux-card">\n${heading}${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</div>`;
-  },
+  card: renderTitledContainerJsx("div", "ux-card"),
   dialog: (node, ctx) => {
     const title = str(node.props.title ?? node.props.label, "Dialog");
     const titleId = `dialog-title-${toCssTokenName(str(node.props.id, title))}`;
@@ -624,8 +633,7 @@ const JSX_RENDERERS: Readonly<
       : " onSubmit={(e) => e.preventDefault()}";
     return `${ctx.indent}<form${ctx.idAttr} className="ux-form" aria-label=${JSON.stringify(label)}${onSubmitAttr}>\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</form>`;
   },
-  grid: (node, ctx) =>
-    `${ctx.indent}<div${ctx.idAttr} className="ux-grid">\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</div>`,
+  grid: renderSimpleDivJsx("ux-grid"),
   heading: (node, ctx) => {
     const level = clampHeadingLevel(node.props.level);
     const text =
@@ -651,17 +659,9 @@ const JSX_RENDERERS: Readonly<
     return `${ctx.indent}<nav${ctx.idAttr} className="ux-nav" aria-label=${JSON.stringify(label)}>\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</nav>`;
   },
   number: renderInputJsx,
-  row: (node, ctx) =>
-    `${ctx.indent}<div${ctx.idAttr} className="ux-row">\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</div>`,
-  section: (node, ctx) => {
-    const title = str(node.props.title);
-    const heading = title
-      ? `${ctx.nextIndent}<h2 className="ux-heading-2">${escapeJsxText(title)}</h2>\n`
-      : "";
-    return `${ctx.indent}<section${ctx.idAttr} className="ux-section">\n${heading}${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</section>`;
-  },
-  stack: (node, ctx) =>
-    `${ctx.indent}<div${ctx.idAttr} className="ux-stack">\n${ctx.childJsx(node.children, ctx.nextIndent)}\n${ctx.indent}</div>`,
+  row: renderSimpleDivJsx("ux-row"),
+  section: renderTitledContainerJsx("section", "ux-section"),
+  stack: renderSimpleDivJsx("ux-stack"),
   text: (node, ctx) => {
     const text = str(node.props.text) || plainChildText(node);
     return `${ctx.indent}<p${ctx.idAttr} className="ux-text">${escapeJsxText(text)}</p>`;
@@ -715,14 +715,29 @@ const renderInputStaticHtml = (node: UiNode): string => {
   return `<label class="ux-field" for="${escapeHtml(inputId)}"><span>${escapeHtml(label)}</span>${control}</label>`;
 };
 
+const renderTitledStaticHtml =
+  (
+    tag: "div" | "section",
+    className: string,
+    headingTag: "h2" | "strong",
+    roleAttr = ""
+  ) =>
+  (node: UiNode, idAttr: string, childrenHtml: string): string => {
+    const title = str(node.props.title);
+    let heading = "";
+    if (title) {
+      heading =
+        headingTag === "strong"
+          ? `<strong>${escapeHtml(title)}</strong>`
+          : `<h2 class="ux-heading-2">${escapeHtml(title)}</h2>`;
+    }
+    return `<${tag}${idAttr}${roleAttr} class="${className}">${heading}${childrenHtml}</${tag}>`;
+  };
+
 const STATIC_HTML_RENDERERS: Readonly<
   Record<string, (node: UiNode, idAttr: string, childrenHtml: string) => string>
 > = {
-  alert: (node, idAttr, childrenHtml) => {
-    const title = str(node.props.title);
-    const heading = title ? `<strong>${escapeHtml(title)}</strong>` : "";
-    return `<div${idAttr} role="alert" class="ux-card">${heading}${childrenHtml}</div>`;
-  },
+  alert: renderTitledStaticHtml("div", "ux-card", "strong", ' role="alert"'),
   button: (node, idAttr) => {
     const label = str(node.props.label) || plainChildText(node) || "Action";
     const rawAction = node.props.onClick ?? node.props.action;
@@ -733,13 +748,7 @@ const STATIC_HTML_RENDERERS: Readonly<
     const disabledAttr = node.props.disabled === true ? " disabled" : "";
     return `<button${idAttr} type="button" class="ux-button${buttonVariantClass(node)}"${actionAttr}${disabledAttr}>${escapeHtml(label)}</button>`;
   },
-  card: (node, idAttr, childrenHtml) => {
-    const title = str(node.props.title);
-    const heading = title
-      ? `<h2 class="ux-heading-2">${escapeHtml(title)}</h2>`
-      : "";
-    return `<div${idAttr} class="ux-card">${heading}${childrenHtml}</div>`;
-  },
+  card: renderTitledStaticHtml("div", "ux-card", "h2"),
   dialog: (node, idAttr, childrenHtml) => {
     if (node.props.open === false) {
       return "";
@@ -782,13 +791,7 @@ const STATIC_HTML_RENDERERS: Readonly<
     return `<nav${idAttr} class="ux-nav" aria-label="${escapeHtml(label)}">${childrenHtml}</nav>`;
   },
   number: (node) => renderInputStaticHtml(node),
-  section: (node, idAttr, childrenHtml) => {
-    const title = str(node.props.title);
-    const heading = title
-      ? `<h2 class="ux-heading-2">${escapeHtml(title)}</h2>`
-      : "";
-    return `<section${idAttr} class="ux-section">${heading}${childrenHtml}</section>`;
-  },
+  section: renderTitledStaticHtml("section", "ux-section", "h2"),
   text: (node, idAttr) => {
     const text = str(node.props.text) || plainChildText(node);
     return `<p${idAttr} class="ux-text">${escapeHtml(text)}</p>`;

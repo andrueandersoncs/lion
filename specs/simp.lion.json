@@ -13,6 +13,7 @@
     {
       "from": "@/errors/evaluation",
       "names": [
+        "expectsField",
         "logicError"
       ]
     },
@@ -1984,22 +1985,11 @@
             [
               "return",
               [
-                "logicError",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "proof/simp expects \"rules\" to be an array of [lhs, rhs] pairs, but found "
-                  ],
-                  [
-                    "show",
-                    "raw"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
+                "expectsField",
+                "proof/simp",
+                "rules",
+                "an array of [lhs, rhs] pairs",
+                "raw"
               ]
             ]
           ]

@@ -60,7 +60,7 @@ export interface GraphLayoutResult {
 
 export type RichLowerer = (node: UiNode, ctx: LowerRichContext) => DomVNode;
 
-const TONES = new Set(["ok", "warn", "error", "muted", "accent"]);
+export const TONES = new Set(["ok", "warn", "error", "muted", "accent"]);
 
 export const lowerGraph: RichLowerer = (node, ctx) => {
   const key = keyOf(node);
@@ -92,7 +92,7 @@ export const lowerGraph: RichLowerer = (node, ctx) => {
   return h("div", { "className": nodeClass(ctx, "graph", "lion-ui-graph", node), "dataset": { "uiKey": key, "uiKind": "graph" }, key }, (node.props.title ? h("div", { "className": "lion-ui-graph-title" }, str(node.props.title)) : null), scrubberBar, svgEl("svg", { "class": "lion-ui-graph-svg", "preserveAspectRatio": "xMidYMid meet", "role": "img", "viewBox": `0 0 ${laid.width} ${laid.height}` }, svgEl("defs", {  }, ARROW_MARKER_VARIANTS.map(((pair) => svgEl("marker", { "id": pair[0], "markerHeight": 8, "markerWidth": 8, "orient": "auto-start-reverse", "refX": 6.5, "refY": 4 }, svgEl("path", { "class": pair[1], "d": "M0,1 L7,4 L0,7 z" }))))), ...(lowerGraphGroupRegions((laid.groupRegions ?? []))), ...(lowerGraphEdges(edges, laid.positions, selected, diffProgress)), ...(lowerGraphNodes(nodes, edges, laid.positions, selected, action, ctx.onAction, diffProgress))), (node.props.hint ? h("div", { "className": "lion-ui-graph-hint" }, str(node.props.hint)) : null));
 };
 
-const str = (value: unknown, fallback = ""): string => {
+export const str = (value: unknown, fallback = ""): string => {
   if ((typeof value) === "string") {
     return value;
   }
@@ -102,15 +102,15 @@ const str = (value: unknown, fallback = ""): string => {
   return fallback;
 };
 
-const num = (value: unknown, fallback: number): number =>
+export const num = (value: unknown, fallback: number): number =>
   ((typeof value) === "number") && Number.isFinite(value) ? value : fallback;
 
-const toneClass = (tone: unknown): string => {
+export const toneClass = (tone: unknown): string => {
   const value = str(tone);
   return TONES.has(value) ? `is-${value}` : "";
 };
 
-const keyOf = (node: UiNode): string => {
+export const keyOf = (node: UiNode): string => {
   const key = (node.props.key ?? node.props.id) ?? node.props.label;
   return ((typeof key) === "string") || ((typeof key) === "number") ? String(key) : "";
 };

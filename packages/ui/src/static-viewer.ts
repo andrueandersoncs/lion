@@ -6,7 +6,8 @@
  */
 
 import { clampDiffProgress, diffEdgeStrokeDashoffset, diffNodeOpacity } from "./graph-layout-kernel.ts";
-import { barycenterOrderLayer, bundleIdenticalExternals, computeGroupRegions, type DiffGraphEdge, type DiffGraphNode, fitLayoutToViewport, type GroupRegionBox, type LayoutNodeBox, shortenDottedLabels } from "./graph-layout-ops.ts";
+import { layoutViewerGraph } from "./geometry-scene.ts";
+import { bundleIdenticalExternals, type DiffGraphNode, shortenDottedLabels } from "./graph-layout-ops.ts";
 import { isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT } from "./share-contract-kernel.ts";
 
 export interface ViewerPagePayload {
@@ -79,86 +80,6 @@ export const decodeFragmentBrowser = async (hash: string): Promise<ViewerEnvelop
     throw new Error("Fragment payload rejected by format/allowlist validator");
   }
   return env;
-};
-
-/** Computes layered barycenter-ordered node positions and kernel-cleared nested group regions using shared graph-layout-ops. */
-export const layoutViewerGraph = (nodes: readonly DiffGraphNode[], edges: readonly DiffGraphEdge[], groupParents: ReadonlyMap<string, string>): { readonly height: number; readonly pos: ReadonlyMap<string, LayoutNodeBox>; readonly regions: readonly GroupRegionBox[]; readonly width: number } => {
-  const rank = new Map<string, number>();
-  for (const n of nodes) {
-    (rank).set(n.id, 0);
-  }
-  for (const _pass of nodes) {
-    for (const e of edges) {
-      {
-        const rf = (rank).get(e.from);
-        const rt = (rank).get(e.to);
-        if (!(((rf) === undefined)) && !(((rt) === undefined)) && ((rf + 1) > rt)) {
-          (rank).set(e.to, Math.min(((nodes).length - 1), (rf + 1)));
-        }
-      }
-    }
-  }
-  const layers = new Map<number, DiffGraphNode[]>();
-  for (const n of nodes) {
-    {
-      const r = (rank).get(n.id) ?? 0;
-      const b = (layers).get(r) ?? ([] as DiffGraphNode[]);
-      (b).push(n);
-      (layers).set(r, b);
-    }
-  }
-  const sortedRanks = (Array.from(layers.keys())).sort(((a, b) => a - b));
-  let prevOrder = new Map<string, number>();
-  for (const r of sortedRanks) {
-    {
-      const ordered = barycenterOrderLayer(((layers).get(r) ?? []), edges, prevOrder) as DiffGraphNode[];
-      (layers).set(r, ordered);
-      const nextOrder = new Map<string, number>();
-      ordered.forEach(((n, idx) => (nextOrder).set(n.id, idx)));
-      prevOrder = nextOrder;
-    }
-  }
-  const sizes = new Map<string, { readonly h: number; readonly w: number }>();
-  for (const n of nodes) {
-    {
-      const sub = n.subtitle || n.kind || "";
-      const w = Math.max(134, Math.min(230, Math.ceil((Math.max((n.label.length * 8.4), (sub.length * 6.8)) + 36))));
-      (sizes).set(n.id, { "h": (sub ? 54 : 40), w });
-    }
-  }
-  const colGap = 128;
-  const rowGap = 58;
-  const padX = 84;
-  const padTop = 104;
-  const padBot = 64;
-  const colWidths = sortedRanks.map(((r) => Math.max(...((((layers).get(r) ?? [])).map(((n) => ((sizes).get(n.id))?.w ?? 140))))));
-  const contentW = colWidths.reduce(((a, b) => a + b), 0) + (Math.max(0, ((sortedRanks).length - 1)) * colGap);
-  const maxH = Math.max(120, ...(sortedRanks.map(((r) => {
-  const b = (layers).get(r) ?? [];
-  return b.reduce(((s, n) => s + (((sizes).get(n.id))?.h ?? 54)), 0) + (Math.max(0, ((b).length - 1)) * rowGap);
-}))));
-  const width = Math.max(760, (contentW + (padX * 2)));
-  const height = Math.max(340, ((maxH + padTop) + padBot));
-  const pos = new Map<string, LayoutNodeBox>();
-  let cx = (width - contentW) / 2;
-  const midY = padTop + (((height - padTop) - padBot) / 2);
-  sortedRanks.forEach(((r, ci) => {
-  const b = (layers).get(r) ?? [];
-  const cw = colWidths[ci] ?? 140;
-  const lh = b.reduce(((s, n) => s + (((sizes).get(n.id))?.h ?? 54)), 0) + (Math.max(0, ((b).length - 1)) * rowGap);
-  let cy = midY - (lh / 2);
-  for (const n of b) {
-    {
-      const box = (sizes).get(n.id) ?? { "h": 54, "w": 140 };
-      (pos).set(n.id, { "h": box.h, "id": n.id, "rank": r, "w": box.w, "x": (cx + (cw / 2)), "y": (cy + (box.h / 2)) });
-      cy += (box.h + rowGap);
-    }
-  }
-  cx += (cw + colGap);
-}));
-  const regions = computeGroupRegions(nodes, pos, groupParents);
-  const fitted = fitLayoutToViewport(pos, regions, width, height);
-  return { "height": fitted.height, "pos": fitted.positions, "regions": fitted.groupRegions, "width": fitted.width };
 };
 
 const mkEl = (tag: string, cls = "", text: string | undefined = undefined): HTMLElement => {
@@ -294,19 +215,32 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
       if (((p1) === undefined) || ((p2) === undefined)) {
         continue;
       }
-      const isBack = (p2.rank <= p1.rank) || (Math.abs((p2.rank - p1.rank)) > 1);
+      const isForward = p2.x > (p1.x + ((p1.w + p2.w) / 2));
+      const isBackward = p1.x > (p2.x + ((p1.w + p2.w) / 2));
       let d: string;
       let lx: number;
       let ly: number;
       let len: number;
-      if (isBack) {
+      if (isForward) {
+        {
+          const sx = (p1.x + (p1.w / 2)) + 1;
+          const sy = p1.y;
+          const ex = (p2.x - (p2.w / 2)) - 5;
+          const ey = p2.y;
+          const mx = (sx + ex) / 2;
+          d = `M ${sx} ${sy} C ${mx} ${sy} ${mx} ${ey} ${ex} ${ey}`;
+          lx = mx;
+          ly = ((sy + ey) / 2) - 14;
+          len = Math.ceil((Math.max(1, Math.hypot((ex - sx), (ey - sy))) * 1.15));
+        }
+      } else if (isBackward) {
         {
           const sx = p1.x;
           const sy = p1.y - (p1.h / 2);
           const ex = p2.x;
           const ey = (p2.y - (p2.h / 2)) - 4;
           const cx = (sx + ex) / 2;
-          const cy = Math.min(sy, ey) - 62;
+          const cy = Math.min(sy, ey) - 56;
           d = `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
           lx = cx;
           ly = ((sy + (2 * cy)) + ey) / 4;
@@ -314,13 +248,14 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
         }
       } else {
         {
-          const sx = (p1.x + (p1.w / 2)) + 1;
-          const sy = p1.y;
-          const ex = (p2.x - (p2.w / 2)) - 5;
-          const ey = p2.y;
+          const goesDown = p2.y > p1.y;
+          const sx = p1.x;
+          const sy = goesDown ? (p1.y + (p1.h / 2)) : (p1.y - (p1.h / 2));
+          const ex = p2.x;
+          const ey = goesDown ? ((p2.y - (p2.h / 2)) - 5) : ((p2.y + (p2.h / 2)) + 5);
           d = `M ${sx} ${sy} L ${ex} ${ey}`;
-          lx = (sx + ex) / 2;
-          ly = ((sy + ey) / 2) - 14;
+          lx = ((sx + ex) / 2) + 24;
+          ly = (sy + ey) / 2;
           len = Math.ceil(Math.max(1, Math.hypot((ex - sx), (ey - sy))));
         }
       }
@@ -330,7 +265,8 @@ export const renderViewerPage = (root: HTMLElement, page: ViewerPagePayload, met
       const cls = `lion-fv-edge${e.broken ? " is-broken" : (ch === "add" ? " is-add" : (ch === "del" ? " is-del" : ""))}`;
       const path = mkSvg("path", { "class": cls, d, "marker-end": `url(#${marker})`, "stroke-dasharray": (ch === "add" ? len : undefined), "stroke-dashoffset": 0 });
       g.appendChild(path);
-      if (e.label.length > 0) {
+      const showLabel = (e.label.length > 0) && (((edges).length <= 10) || (ch !== "same") || (e.broken === true) || (e.label !== "import"));
+      if (showLabel) {
         {
           const pw = Math.ceil(((e.label.length * 6.5) + 14));
           g.appendChild(mkSvg("rect", { "class": "lion-fv-epill", "height": 18, "rx": 5, "width": pw, "x": (lx - (pw / 2)), "y": (ly - 9) }));

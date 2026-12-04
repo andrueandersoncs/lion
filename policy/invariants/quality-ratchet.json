@@ -1,0 +1,254 @@
+[
+  "begin",
+  [
+    "relation",
+    "quality_spec_conformance",
+    ["total", "conforming"],
+    {
+      "certified": true,
+      "description": "Count of Lion specs and how many carry a canonical kebab-case module name and target path",
+      "key": ["total", "conforming"]
+    }
+  ],
+  [
+    "relation",
+    "quality_message_topic_split",
+    ["canonical", "topics"],
+    {
+      "certified": true,
+      "description": "Singular/plural morphological topic split in packages/metrics/src/message-rules.json",
+      "key": ["canonical"]
+    }
+  ],
+  [
+    "relation",
+    "quality_cross_spec_clone_count",
+    ["actual", "ceiling"],
+    {
+      "certified": true,
+      "description": "Cross-spec AST clone group count compared against its ratcheted ceiling",
+      "key": ["actual", "ceiling"]
+    }
+  ],
+  [
+    "relation",
+    "quality_handwritten_ts_clone_count",
+    ["actual", "ceiling"],
+    {
+      "certified": true,
+      "description": "Handwritten TypeScript AST clone group count compared against its ratcheted ceiling",
+      "key": ["actual", "ceiling"]
+    }
+  ],
+  [
+    "relation",
+    "quality_cyclic_import_count",
+    ["actual", "ceiling"],
+    {
+      "certified": true,
+      "description": "Count of non-test workspace TypeScript files trapped in circular runtime import SCCs compared against its ratcheted ceiling",
+      "key": ["actual", "ceiling"]
+    }
+  ],
+  [
+    "relation",
+    "quality_duplicate_spec_export_count",
+    ["actual", "ceiling"],
+    {
+      "certified": true,
+      "description": "Count of exported function names defined by multiple Lion specs compared against its ratcheted ceiling",
+      "key": ["actual", "ceiling"]
+    }
+  ],
+  [
+    "relation",
+    "quality_message_readings_count",
+    ["actual", "ceiling"],
+    {
+      "certified": true,
+      "description": "Total distinct core error message readings in packages/metrics/src/message-rules.json compared against its ratcheted ceiling",
+      "key": ["actual", "ceiling"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "quality-spec-missing-module",
+      "add a canonical kebab-case \"module\" field to every spec under specs/**/*.lion.json ({detail})"
+    ],
+    [
+      "policy_hint",
+      "quality-message-topic-split",
+      "unify split topic \"{subject}\" ({detail}) in packages/metrics/src/message-rules.json under one canonical topic name"
+    ],
+    [
+      "policy_hint",
+      "quality-cross-spec-clone-ceiling",
+      "cross-spec AST clone groups exceeded ratcheted ceiling ({detail}); deduplicate shared helpers into one canonical spec instead of copying them"
+    ],
+    [
+      "policy_hint",
+      "quality-handwritten-ts-clone-ceiling",
+      "handwritten TypeScript AST clone groups exceeded ratcheted ceiling ({detail}); consolidate duplicate helpers into a shared module or Lion spec"
+    ],
+    [
+      "policy_hint",
+      "quality-cyclic-import-ceiling",
+      "circular runtime import SCC file count exceeded ratcheted ceiling ({detail}); break new import cycles via leaf extraction or dependency inversion"
+    ],
+    [
+      "policy_hint",
+      "quality-duplicate-spec-export-ceiling",
+      "duplicate exported function names across specs exceeded ratcheted ceiling ({detail}); consolidate duplicate spec exports"
+    ],
+    [
+      "policy_hint",
+      "quality-message-readings-ceiling",
+      "core error message readings exceeded ratcheted ceiling ({detail}); reuse canonical error constructors in packages/core/src/errors/evaluation.ts"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "quality-spec-missing-module",
+      "specs/**/*.lion.json",
+      "?detail"
+    ],
+    ["quality_spec_conformance", "?total", "?conforming"],
+    ["number/lessThan", "?conforming", "?total"],
+    ["=", "?missing", ["number/subtract", "?total", "?conforming"]],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?missing"],
+        " of ",
+        ["number/toString", "?total"],
+        " specs missing canonical module/target"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "quality-message-topic-split",
+      "?canonical",
+      "?topics"
+    ],
+    ["quality_message_topic_split", "?canonical", "?topics"]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "quality-cross-spec-clone-ceiling",
+      "specs/**/*.lion.json",
+      "?detail"
+    ],
+    ["quality_cross_spec_clone_count", "?actual", "?ceiling"],
+    ["number/greaterThan", "?actual", "?ceiling"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?actual"],
+        " > ",
+        ["number/toString", "?ceiling"],
+        " cross-spec AST clone groups"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "quality-handwritten-ts-clone-ceiling",
+      "packages/*/src/**/*.ts",
+      "?detail"
+    ],
+    ["quality_handwritten_ts_clone_count", "?actual", "?ceiling"],
+    ["number/greaterThan", "?actual", "?ceiling"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?actual"],
+        " > ",
+        ["number/toString", "?ceiling"],
+        " handwritten TS AST clone groups"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "quality-cyclic-import-ceiling",
+      "packages/*/src/**/*.ts",
+      "?detail"
+    ],
+    ["quality_cyclic_import_count", "?actual", "?ceiling"],
+    ["number/greaterThan", "?actual", "?ceiling"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?actual"],
+        " > ",
+        ["number/toString", "?ceiling"],
+        " files in circular runtime import SCCs"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "quality-duplicate-spec-export-ceiling",
+      "specs/**/*.lion.json",
+      "?detail"
+    ],
+    ["quality_duplicate_spec_export_count", "?actual", "?ceiling"],
+    ["number/greaterThan", "?actual", "?ceiling"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?actual"],
+        " > ",
+        ["number/toString", "?ceiling"],
+        " duplicate spec export names"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "quality-message-readings-ceiling",
+      "packages/metrics/src/message-rules.json",
+      "?detail"
+    ],
+    ["quality_message_readings_count", "?actual", "?ceiling"],
+    ["number/greaterThan", "?actual", "?ceiling"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        ["number/toString", "?actual"],
+        " > ",
+        ["number/toString", "?ceiling"],
+        " core error message readings"
+      ]
+    ]
+  ]
+]

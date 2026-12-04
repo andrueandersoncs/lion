@@ -6,11 +6,10 @@
  */
 
 import { Effect, Schema } from "effect";
-import { logicError, MalformedFormError, notList } from "@/errors/evaluation";
+import { expects, logicError, MalformedFormError, notList } from "@/errors/evaluation";
 import { answer, database, isWriting, known, writing } from "@/evaluation/asking";
-import { andThen, type Compiled, Pending, runAll, toEffect } from "@/evaluation/compiled";
+import { andThen, compile, compileAll, type Compiled, evaluate, Pending, runAll, toEffect } from "@/evaluation/compiled";
 import { boundNames, declares, type Environment, lookup, madeNow, makeEnvironment, type Scope, scopeWith, setGlobalBinding, UNBOUND } from "@/evaluation/environment";
-import { compile, compileAll, evaluate } from "@/evaluation/evaluate";
 import { dataStrings, lambdaOf, suspend } from "@/evaluation/special-forms/lambda";
 import { compileQuery } from "@/logic/compile";
 import { queryDatabaseWithStats } from "@/logic/datomic";
@@ -19,7 +18,6 @@ import { makeSchema } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
 import { certifyMergeAci } from "@/logic/proof";
 import { applyQueryOptions, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, validateRelationParts } from "@/logic/query-options";
-import { saveDatabase } from "@/logic/snapshot";
 import { Atom, callsOf, type CustomMerge, DeferredCall, type Goal, invoke, isForm, isGoal, isLogicVariableName, isPlainObject, isQuestion, isWaitingForm, lambdaInfo, type LionFunction, LogicForm, LogicValue, LogicVariable, type RelationInfo, render, replaceVariables, sameValue, schemaOf, show, termVariables } from "@/logic/terms";
 import { tellWatchers } from "@/logic/watch";
 import { type AndFormSchema, type AssumingFormSchema, type ExistsFormSchema, type FactFormSchema, type FindFormSchema, fitsForm, type InFormSchema, type InvariantFormSchema, type NotEqualFormSchema, type NotFormSchema, type OrFormSchema, type QueryFormSchema, type RelationFormSchema, type RetractFormSchema, type RuleFormSchema, type SchemaFormSchema, type SomeFormSchema, type UnifyFormSchema, USAGE, ValidIdentifierSchema, type WasFormSchema, type WhyFormSchema } from "@/schemas/evaluation";
@@ -27,6 +25,7 @@ import type { LionExpressionType } from "@/schemas/lion-expression";
 import { LionAskerService } from "@/services/asker";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult } from "@/types/evaluation";
+import { saveDatabase } from "@/logic/snapshot-write";
 
 export type Part = (expression: LionExpressionType) => EvaluateResult;
 
@@ -43,7 +42,7 @@ const asked = (call: Atom) =>
 
 /** What `some` describes, or what `exists` says holds, written in plain code, with the questions among its arguments asked. */
 const notDescribed = (form: string, goal: unknown) =>
-  logicError(`${form} expects a relation call, or an "and" of them, but found ${show(goal)}.`);
+  expects(form, "a relation call, or an \"and\" of them", goal);
 
 /** The variable `some` or `exists` owns is one its goal mentions. */
 const notMentioned = (form: string, name: string, goal: unknown) =>
@@ -51,7 +50,7 @@ const notMentioned = (form: string, name: string, goal: unknown) =>
 
 /** What a form that takes relation calls is told of a value that is not one. */
 const notCalls = (form: unknown, value: unknown) =>
-  logicError(`${form} expects relation calls, but found ${show(value)}.`);
+  expects(form, "relation calls", value);
 
 const described = (form: string, goal: unknown) =>
   Effect.gen(function* () {
@@ -308,7 +307,7 @@ const retractWhereParts = (items: readonly LionExpressionType[], options: unknow
   }
   const whereGoal = yield* writing(part((whereExpr as LionExpressionType)));
   if (!(isGoal(whereGoal))) {
-    return yield* logicError(`retract "where" expects goals or booleans, but found ${show(whereGoal)}.`);
+    return yield* expects("retract \"where\"", "goals or booleans", whereGoal);
   }
   return { targetAtoms, whereGoal };
 });
@@ -511,10 +510,10 @@ export const evaluateWhy = ([_, fact]: typeof WhyFormSchema.Type, part: Part = e
 
 /** What `not`, `and`, and `or` give a value that is no goal or boolean. */
 const notGoal = (form: string, value: unknown) =>
-  new Pending(logicError(`${form} expects goals or booleans, but found ${show(value)}.`));
+  new Pending(expects(form, "goals or booleans", value));
 
 const goalOrBoolean = (form: string, expression: LionExpressionType, part: Part) =>
-  Effect.flatMap(part(expression), ((value) => isGoal(value) ? Effect.succeed(value) : logicError(`${form} expects goals or booleans, but found ${show(value)}.`)));
+  Effect.flatMap(part(expression), ((value) => isGoal(value) ? Effect.succeed(value) : expects(form, "goals or booleans", value)));
 
 const unaryGoal = (form: "not" | "was") =>
   ([_, goal]: typeof NotFormSchema.Type | typeof WasFormSchema.Type, scope: Scope | undefined): Compiled => {

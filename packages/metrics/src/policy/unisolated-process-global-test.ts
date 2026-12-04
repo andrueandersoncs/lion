@@ -6,16 +6,20 @@
  * concurrent scopes (`sequence: { concurrent: true }` or `describe.concurrent` /
  * `it.concurrent` / `{ concurrent: true }`) without `{ concurrent: false }`.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
+import {
+  lineNumberOf,
+  propNameText,
+  unwrapExpr,
+  walkTestFiles,
+} from "../policy-ast-helpers.ts";
 import type {
   PolicyExtensionSpec,
   PolicyViolationHintInput,
   WorkspacePackageLike,
 } from "./types.ts";
-
-const TEST_FILE_RE = /\.test\.tsx?$/;
 
 const VITEST_SUITE_OR_TEST_ROOTS = new Set(["describe", "it", "test"]);
 const VITEST_HOOK_ROOTS = new Set([
@@ -43,24 +47,6 @@ export interface UnisolatedProcessGlobalFinding {
   readonly hazard: string;
   readonly line: number;
 }
-
-const lineNumberOf = (sf: ts.SourceFile, node: ts.Node): number =>
-  sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
-
-const unwrapExpr = (expr: ts.Expression): ts.Expression => {
-  let cur = expr;
-  while (
-    ts.isParenthesizedExpression(cur) ||
-    ts.isAsExpression(cur) ||
-    ts.isSatisfiesExpression(cur)
-  ) {
-    cur = cur.expression;
-  }
-  return cur;
-};
-
-const propNameText = (name: ts.PropertyName): string | undefined =>
-  ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : undefined;
 
 const booleanPropertyValue = (
   obj: ts.ObjectLiteralExpression,
@@ -383,29 +369,6 @@ export const findUnisolatedProcessGlobalTests = (
   return findings.sort(
     (a, b) => a.line - b.line || a.hazard.localeCompare(b.hazard)
   );
-};
-
-const walkTestFiles = (dir: string, out: string[]): void => {
-  if (!existsSync(dir)) {
-    return;
-  }
-  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-    a.name.localeCompare(b.name)
-  )) {
-    if (
-      entry.name === "node_modules" ||
-      entry.name === "dist" ||
-      entry.name.startsWith(".")
-    ) {
-      continue;
-    }
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      walkTestFiles(full, out);
-    } else if (TEST_FILE_RE.test(entry.name)) {
-      out.push(full);
-    }
-  }
 };
 
 export const unisolatedProcessGlobalTestExtension: PolicyExtensionSpec = {

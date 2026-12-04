@@ -70,12 +70,19 @@
         "queryClaimableWork",
         "recordWorkFriction",
         "releaseWorkLease",
-        "renewWorkLease"
+        "renewWorkLease",
+        "queryRows as querySimpleRows"
       ],
       "typeNames": [
         "WorkClaimableTask",
         "WorkLeaseReceipt",
         "WorkScopeLockInput"
+      ]
+    },
+    {
+      "from": "./agent-runner.ts",
+      "names": [
+        "clampWorkerConcurrency as clampOccRetries"
       ]
     }
   ],
@@ -139,41 +146,6 @@
         [
           "else",
           "ttlMs"
-        ]
-      ]
-    },
-    {
-      "name": "clampOccRetries",
-      "doc": "Clamps OCC claim retry budget into [1, 16].",
-      "export": true,
-      "params": [
-        [
-          "retries",
-          "number"
-        ]
-      ],
-      "returns": "number",
-      "body": [
-        "cond",
-        [
-          [
-            "number/lessThan",
-            "retries",
-            1
-          ],
-          1
-        ],
-        [
-          [
-            "number/greaterThan",
-            "retries",
-            16
-          ],
-          16
-        ],
-        [
-          "else",
-          "retries"
         ]
       ]
     },
@@ -472,62 +444,6 @@
               "throw",
               "err"
             ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "querySimpleRows",
-      "export": false,
-      "async": true,
-      "params": [
-        [
-          "session",
-          "LionRuntimeSession"
-        ],
-        [
-          "program",
-          "unknown"
-        ]
-      ],
-      "returns": "Promise<readonly Record<string, unknown>[]>",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "res",
-          [
-            "ts/await",
-            [
-              ".call",
-              "Effect",
-              "runPromise",
-              [
-                ".call",
-                "session",
-                "evalReadOnly",
-                "program"
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "as",
-            [
-              "??",
-              [
-                ".",
-                "res",
-                "value"
-              ],
-              [
-                "array/make"
-              ]
-            ],
-            "readonly Record<string, unknown>[]"
           ]
         ]
       ]
@@ -1105,410 +1021,225 @@
             "command"
           ]
         ],
+        [
+          "if",
+          [
+            "=",
+            "cmd",
             [
-              "if",
+              "quote",
+              "enqueue"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "id",
               [
-                "=",
-                "cmd",
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "targetId"
+                ],
                 [
                   "quote",
-                  "enqueue"
+                  "<taskId>"
                 ]
-              ],
+              ]
+            ],
+            [
+              "define",
+              "title",
               [
-                "block",
+                "requireArg",
                 [
-                  "define",
-                  "id",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "targetId"
-                    ],
-                    [
-                      "quote",
-                      "<taskId>"
-                    ]
-                  ]
+                  ".",
+                  "args",
+                  "title"
                 ],
                 [
-                  "define",
-                  "title",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "title"
-                    ],
-                    [
-                      "quote",
-                      "--title"
-                    ]
-                  ]
-                ],
+                  "quote",
+                  "--title"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rev",
+              [
+                "ts/await",
                 [
-                  "define",
-                  "rev",
+                  "enqueueWorkTask",
                   [
-                    "ts/await",
-                    [
-                      "enqueueWorkTask",
-                      [
-                        ".",
-                        "handle",
-                        "session"
-                      ],
-                      {
-                        "blockedBy": [
-                          ".",
-                          "args",
-                          "blockedBy"
-                        ],
-                        "createdAtMs": "nowMs",
-                        "id": "id",
-                        "magnitude": [
-                          ".",
-                          "args",
-                          "magnitude"
-                        ],
-                        "title": "title"
-                      }
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "out",
+                    ".",
+                    "handle",
+                    "session"
+                  ],
                   {
+                    "blockedBy": [
+                      ".",
+                      "args",
+                      "blockedBy"
+                    ],
+                    "createdAtMs": "nowMs",
                     "id": "id",
                     "magnitude": [
                       ".",
                       "args",
                       "magnitude"
                     ],
-                    "revision": "rev",
-                    "storePath": [
-                      ".",
-                      "handle",
-                      "storePath"
-                    ],
                     "title": "title"
                   }
-                ],
-                [
-                  "emitOutput",
-                  [
-                    ".",
-                    "args",
-                    "json"
-                  ],
-                  "out",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "Enqueued task "
-                    ],
-                    "id",
-                    [
-                      "quote",
-                      " ["
-                    ],
-                    [
-                      ".",
-                      "args",
-                      "magnitude"
-                    ],
-                    [
-                      "quote",
-                      "] (rev "
-                    ],
-                    "rev",
-                    [
-                      "quote",
-                      ")"
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  "out"
                 ]
               ]
             ],
             [
-              "if",
+              "define",
+              "out",
+              {
+                "id": "id",
+                "magnitude": [
+                  ".",
+                  "args",
+                  "magnitude"
+                ],
+                "revision": "rev",
+                "storePath": [
+                  ".",
+                  "handle",
+                  "storePath"
+                ],
+                "title": "title"
+              }
+            ],
+            [
+              "emitOutput",
               [
-                "=",
-                "cmd",
+                ".",
+                "args",
+                "json"
+              ],
+              "out",
+              [
+                "template",
                 [
                   "quote",
-                  "claim"
-                ]
-              ],
-              [
-                "block",
+                  "Enqueued task "
+                ],
+                "id",
                 [
-                  "define",
-                  "agentId",
+                  "quote",
+                  " ["
+                ],
+                [
+                  ".",
+                  "args",
+                  "magnitude"
+                ],
+                [
+                  "quote",
+                  "] (rev "
+                ],
+                "rev",
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "out"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cmd",
+            [
+              "quote",
+              "claim"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "agentId",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "agentId"
+                ],
+                [
+                  "quote",
+                  "--agent"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "scopeLocks",
+              [
+                "parseScopeSpecs",
+                [
+                  ".",
+                  "args",
+                  "scopes"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "ttlMs",
+              [
+                "clampLeaseTtlMs",
+                [
+                  "??",
                   [
-                    "requireArg",
+                    ".",
+                    "args",
+                    "ttlMs"
+                  ],
+                  "DEFAULT_LEASE_TTL_MS"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "receipt",
+              [
+                "cond",
+                [
+                  [
+                    "or",
                     [
                       ".",
                       "args",
-                      "agentId"
+                      "next"
                     ],
                     [
-                      "quote",
-                      "--agent"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "scopeLocks",
-                  [
-                    "parseScopeSpecs",
-                    [
-                      ".",
-                      "args",
-                      "scopes"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "ttlMs",
-                  [
-                    "clampLeaseTtlMs",
-                    [
-                      "??",
+                      "=",
                       [
                         ".",
                         "args",
-                        "ttlMs"
-                      ],
-                      "DEFAULT_LEASE_TTL_MS"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "receipt",
-                  [
-                    "cond",
-                    [
-                      [
-                        "or",
-                        [
-                          ".",
-                          "args",
-                          "next"
-                        ],
-                        [
-                          "=",
-                          [
-                            ".",
-                            "args",
-                            "targetId"
-                          ],
-                          [
-                            "undefined"
-                          ]
-                        ]
+                        "targetId"
                       ],
                       [
-                        "ts/await",
-                        [
-                          "claimNextClaimableWork",
-                          [
-                            ".",
-                            "handle",
-                            "session"
-                          ],
-                          {
-                            "agentId": "agentId",
-                            "nowMs": "nowMs",
-                            "scopeLocks": "scopeLocks",
-                            "ttlMs": "ttlMs"
-                          }
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "ts/await",
-                        [
-                          "claimWorkTask",
-                          [
-                            ".",
-                            "handle",
-                            "session"
-                          ],
-                          {
-                            "agentId": "agentId",
-                            "nowMs": "nowMs",
-                            "scopeLocks": "scopeLocks",
-                            "taskId": [
-                              ".",
-                              "args",
-                              "targetId"
-                            ],
-                            "ttlMs": "ttlMs"
-                          }
-                        ]
+                        "undefined"
                       ]
                     ]
-                  ]
-                ],
-                [
-                  "emitOutput",
-                  [
-                    ".",
-                    "args",
-                    "json"
                   ],
-                  {
-                    "claimed": "receipt",
-                    "storePath": [
-                      ".",
-                      "handle",
-                      "storePath"
-                    ]
-                  },
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "receipt",
-                        [
-                          "undefined"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "No claimable tasks available."
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "Claimed "
-                        ],
-                        [
-                          ".",
-                          "receipt",
-                          "taskId"
-                        ],
-                        [
-                          "quote",
-                          " for "
-                        ],
-                        "agentId",
-                        [
-                          "quote",
-                          " (epoch="
-                        ],
-                        [
-                          ".",
-                          "receipt",
-                          "epoch"
-                        ],
-                        [
-                          "quote",
-                          ", expires="
-                        ],
-                        [
-                          ".",
-                          "receipt",
-                          "expiresAtMs"
-                        ],
-                        [
-                          "quote",
-                          ")"
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  "receipt"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "cmd",
-                [
-                  "quote",
-                  "renew"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "taskId",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "targetId"
-                    ],
-                    [
-                      "quote",
-                      "<taskId>"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "agentId",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "agentId"
-                    ],
-                    [
-                      "quote",
-                      "--agent"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "epoch",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "args",
-                      "epoch"
-                    ],
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "receipt",
                   [
                     "ts/await",
                     [
-                      "renewWorkLease",
+                      "claimNextClaimableWork",
                       [
                         ".",
                         "handle",
@@ -1516,40 +1247,83 @@
                       ],
                       {
                         "agentId": "agentId",
-                        "epoch": "epoch",
                         "nowMs": "nowMs",
-                        "taskId": "taskId",
-                        "ttlMs": [
-                          "clampLeaseTtlMs",
-                          [
-                            "??",
-                            [
-                              ".",
-                              "args",
-                              "ttlMs"
-                            ],
-                            "DEFAULT_LEASE_TTL_MS"
-                          ]
-                        ]
+                        "scopeLocks": "scopeLocks",
+                        "ttlMs": "ttlMs"
                       }
                     ]
                   ]
                 ],
                 [
-                  "emitOutput",
+                  "else",
                   [
-                    ".",
-                    "args",
-                    "json"
+                    "ts/await",
+                    [
+                      "claimWorkTask",
+                      [
+                        ".",
+                        "handle",
+                        "session"
+                      ],
+                      {
+                        "agentId": "agentId",
+                        "nowMs": "nowMs",
+                        "scopeLocks": "scopeLocks",
+                        "taskId": [
+                          ".",
+                          "args",
+                          "targetId"
+                        ],
+                        "ttlMs": "ttlMs"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              {
+                "claimed": "receipt",
+                "storePath": [
+                  ".",
+                  "handle",
+                  "storePath"
+                ]
+              },
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "receipt",
+                    [
+                      "undefined"
+                    ]
                   ],
-                  "receipt",
+                  [
+                    "quote",
+                    "No claimable tasks available."
+                  ]
+                ],
+                [
+                  "else",
                   [
                     "template",
                     [
                       "quote",
-                      "Renewed "
+                      "Claimed "
                     ],
-                    "taskId",
+                    [
+                      ".",
+                      "receipt",
+                      "taskId"
+                    ],
                     [
                       "quote",
                       " for "
@@ -1578,338 +1352,241 @@
                       ")"
                     ]
                   ]
-                ],
-                [
-                  "return",
-                  "receipt"
                 ]
               ]
             ],
             [
-              "if",
+              "return",
+              "receipt"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cmd",
+            [
+              "quote",
+              "renew"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "taskId",
               [
-                "or",
+                "requireArg",
                 [
-                  "=",
-                  "cmd",
-                  [
-                    "quote",
-                    "complete"
-                  ]
+                  ".",
+                  "args",
+                  "targetId"
                 ],
                 [
-                  "=",
-                  "cmd",
-                  [
-                    "quote",
-                    "release"
-                  ]
+                  "quote",
+                  "<taskId>"
                 ]
-              ],
+              ]
+            ],
+            [
+              "define",
+              "agentId",
               [
-                "block",
+                "requireArg",
                 [
-                  "define",
-                  "taskId",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "targetId"
-                    ],
-                    [
-                      "quote",
-                      "<taskId>"
-                    ]
-                  ]
+                  ".",
+                  "args",
+                  "agentId"
                 ],
                 [
-                  "define",
-                  "agentId",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "agentId"
-                    ],
-                    [
-                      "quote",
-                      "--agent"
-                    ]
-                  ]
-                ],
+                  "quote",
+                  "--agent"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "epoch",
+              [
+                "??",
                 [
-                  "define",
-                  "epoch",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "args",
-                      "epoch"
-                    ],
-                    0
-                  ]
+                  ".",
+                  "args",
+                  "epoch"
                 ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "receipt",
+              [
+                "ts/await",
                 [
-                  "define",
-                  "rev",
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        "cmd",
-                        [
-                          "quote",
-                          "complete"
-                        ]
-                      ],
-                      [
-                        "ts/await",
-                        [
-                          "completeWorkTask",
-                          [
-                            ".",
-                            "handle",
-                            "session"
-                          ],
-                          {
-                            "agentId": "agentId",
-                            "epoch": "epoch",
-                            "taskId": "taskId"
-                          }
-                        ]
-                      ]
-                    ],
-                    [
-                      "else",
-                      [
-                        "ts/await",
-                        [
-                          "releaseWorkLease",
-                          [
-                            ".",
-                            "handle",
-                            "session"
-                          ],
-                          {
-                            "agentId": "agentId",
-                            "epoch": "epoch",
-                            "taskId": "taskId"
-                          }
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "out",
-                  {
-                    "action": "cmd",
-                    "agentId": "agentId",
-                    "epoch": "epoch",
-                    "revision": "rev",
-                    "taskId": "taskId"
-                  }
-                ],
-                [
-                  "emitOutput",
+                  "renewWorkLease",
                   [
                     ".",
-                    "args",
-                    "json"
+                    "handle",
+                    "session"
                   ],
-                  "out",
+                  {
+                    "agentId": "agentId",
+                    "epoch": "epoch",
+                    "nowMs": "nowMs",
+                    "taskId": "taskId",
+                    "ttlMs": [
+                      "clampLeaseTtlMs",
+                      [
+                        "??",
+                        [
+                          ".",
+                          "args",
+                          "ttlMs"
+                        ],
+                        "DEFAULT_LEASE_TTL_MS"
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "receipt",
+              [
+                "template",
+                [
+                  "quote",
+                  "Renewed "
+                ],
+                "taskId",
+                [
+                  "quote",
+                  " for "
+                ],
+                "agentId",
+                [
+                  "quote",
+                  " (epoch="
+                ],
+                [
+                  ".",
+                  "receipt",
+                  "epoch"
+                ],
+                [
+                  "quote",
+                  ", expires="
+                ],
+                [
+                  ".",
+                  "receipt",
+                  "expiresAtMs"
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "receipt"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "cmd",
+              [
+                "quote",
+                "complete"
+              ]
+            ],
+            [
+              "=",
+              "cmd",
+              [
+                "quote",
+                "release"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "taskId",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "targetId"
+                ],
+                [
+                  "quote",
+                  "<taskId>"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "agentId",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "agentId"
+                ],
+                [
+                  "quote",
+                  "--agent"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "epoch",
+              [
+                "??",
+                [
+                  ".",
+                  "args",
+                  "epoch"
+                ],
+                0
+              ]
+            ],
+            [
+              "define",
+              "rev",
+              [
+                "cond",
+                [
                   [
-                    "template",
+                    "=",
                     "cmd",
                     [
                       "quote",
-                      " "
-                    ],
-                    "taskId",
-                    [
-                      "quote",
-                      " (epoch="
-                    ],
-                    "epoch",
-                    [
-                      "quote",
-                      ", rev="
-                    ],
-                    "rev",
-                    [
-                      "quote",
-                      ")"
+                      "complete"
                     ]
-                  ]
-                ],
-                [
-                  "return",
-                  "out"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "cmd",
-                [
-                  "quote",
-                  "clock"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "rev",
-                  [
-                    "ts/await",
-                    [
-                      "advanceWorkClock",
-                      [
-                        ".",
-                        "handle",
-                        "session"
-                      ],
-                      "nowMs"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "out",
-                  {
-                    "nowMs": "nowMs",
-                    "revision": "rev",
-                    "storePath": [
-                      ".",
-                      "handle",
-                      "storePath"
-                    ]
-                  }
-                ],
-                [
-                  "emitOutput",
-                  [
-                    ".",
-                    "args",
-                    "json"
                   ],
-                  "out",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "Advanced work/clock to "
-                    ],
-                    "nowMs",
-                    [
-                      "quote",
-                      " (rev "
-                    ],
-                    "rev",
-                    [
-                      "quote",
-                      ")"
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  "out"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "cmd",
-                [
-                  "quote",
-                  "friction"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "id",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "targetId"
-                    ],
-                    [
-                      "quote",
-                      "<frictionId>"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "agentId",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "agentId"
-                    ],
-                    [
-                      "quote",
-                      "--agent"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "category",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "category"
-                    ],
-                    [
-                      "quote",
-                      "--category"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "summary",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "summary"
-                    ],
-                    [
-                      "quote",
-                      "--summary"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "rev",
                   [
                     "ts/await",
                     [
-                      "recordWorkFriction",
+                      "completeWorkTask",
                       [
                         ".",
                         "handle",
@@ -1917,379 +1594,618 @@
                       ],
                       {
                         "agentId": "agentId",
-                        "category": "category",
-                        "id": "id",
-                        "source": [
-                          ".",
-                          "args",
-                          "source"
-                        ],
-                        "summary": "summary",
-                        "turn": [
-                          ".",
-                          "args",
-                          "turn"
-                        ]
+                        "epoch": "epoch",
+                        "taskId": "taskId"
                       }
                     ]
                   ]
                 ],
                 [
-                  "define",
-                  "out",
-                  {
-                    "category": "category",
-                    "id": "id",
-                    "revision": "rev"
-                  }
-                ],
-                [
-                  "emitOutput",
-                  [
-                    ".",
-                    "args",
-                    "json"
-                  ],
-                  "out",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "Recorded friction "
-                    ],
-                    "id",
-                    [
-                      "quote",
-                      " ["
-                    ],
-                    "category",
-                    [
-                      "quote",
-                      "] (rev "
-                    ],
-                    "rev",
-                    [
-                      "quote",
-                      ")"
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  "out"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "=",
-                "cmd",
-                [
-                  "quote",
-                  "enqueue-merge"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "id",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "targetId"
-                    ],
-                    [
-                      "quote",
-                      "<mergeItemId>"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "branch",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "branch"
-                    ],
-                    [
-                      "quote",
-                      "--branch"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "baseSha",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "baseSha"
-                    ],
-                    [
-                      "quote",
-                      "--base"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "headSha",
-                  [
-                    "requireArg",
-                    [
-                      ".",
-                      "args",
-                      "headSha"
-                    ],
-                    [
-                      "quote",
-                      "--head"
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "epoch",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "args",
-                      "epoch"
-                    ],
-                    1
-                  ]
-                ],
-                [
-                  "define",
-                  "rev",
+                  "else",
                   [
                     "ts/await",
                     [
-                      "enqueueMergeItem",
+                      "releaseWorkLease",
                       [
                         ".",
                         "handle",
                         "session"
                       ],
                       {
-                        "baseSha": "baseSha",
-                        "branch": "branch",
+                        "agentId": "agentId",
                         "epoch": "epoch",
-                        "headSha": "headSha",
-                        "id": "id",
-                        "status": [
-                          "quote",
-                          "queued"
-                        ]
+                        "taskId": "taskId"
                       }
                     ]
                   ]
-                ],
-                [
-                  "define",
-                  "out",
-                  {
-                    "branch": "branch",
-                    "epoch": "epoch",
-                    "id": "id",
-                    "revision": "rev"
-                  }
-                ],
-                [
-                  "emitOutput",
-                  [
-                    ".",
-                    "args",
-                    "json"
-                  ],
-                  "out",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "Enqueued merge item "
-                    ],
-                    "id",
-                    [
-                      "quote",
-                      " ("
-                    ],
-                    "branch",
-                    [
-                      "quote",
-                      ", epoch="
-                    ],
-                    "epoch",
-                    [
-                      "quote",
-                      ", rev="
-                    ],
-                    "rev",
-                    [
-                      "quote",
-                      ")"
-                    ]
-                  ]
-                ],
-                [
-                  "return",
-                  "out"
                 ]
               ]
             ],
             [
-              "if",
+              "define",
+              "out",
+              {
+                "action": "cmd",
+                "agentId": "agentId",
+                "epoch": "epoch",
+                "revision": "rev",
+                "taskId": "taskId"
+              }
+            ],
+            [
+              "emitOutput",
               [
-                "=",
+                ".",
+                "args",
+                "json"
+              ],
+              "out",
+              [
+                "template",
                 "cmd",
                 [
                   "quote",
-                  "status"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "snap",
-                  [
-                    "ts/await",
-                    [
-                      "queryQueueStatus",
-                      [
-                        ".",
-                        "handle",
-                        "session"
-                      ],
-                      [
-                        ".",
-                        "handle",
-                        "storePath"
-                      ]
-                    ]
-                  ]
+                  " "
                 ],
+                "taskId",
                 [
-                  "emitOutput",
-                  [
-                    ".",
-                    "args",
-                    "json"
-                  ],
-                  "snap",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "Queue ("
-                    ],
-                    [
-                      ".",
-                      "snap",
-                      "storePath"
-                    ],
-                    [
-                      "quote",
-                      "): "
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "snap",
-                        "tasks"
-                      ],
-                      "length"
-                    ],
-                    [
-                      "quote",
-                      " tasks | "
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "snap",
-                        "claimable"
-                      ],
-                      "length"
-                    ],
-                    [
-                      "quote",
-                      " claimable | "
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "snap",
-                        "liveLeases"
-                      ],
-                      "length"
-                    ],
-                    [
-                      "quote",
-                      " active leases | "
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "snap",
-                        "scopeLocks"
-                      ],
-                      "length"
-                    ],
-                    [
-                      "quote",
-                      " scope locks | "
-                    ],
-                    [
-                      ".",
-                      [
-                        ".",
-                        "snap",
-                        "mergeItems"
-                      ],
-                      "length"
-                    ],
-                    [
-                      "quote",
-                      " merge items"
-                    ]
-                  ]
+                  "quote",
+                  " (epoch="
                 ],
+                "epoch",
                 [
-                  "return",
-                  "snap"
+                  "quote",
+                  ", rev="
+                ],
+                "rev",
+                [
+                  "quote",
+                  ")"
                 ]
               ]
             ],
             [
-              "throw",
+              "return",
+              "out"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cmd",
+            [
+              "quote",
+              "clock"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "rev",
               [
-                "new",
-                "Error",
+                "ts/await",
                 [
-                  "template",
+                  "advanceWorkClock",
                   [
-                    "quote",
-                    "Unknown queue command: "
+                    ".",
+                    "handle",
+                    "session"
                   ],
-                  "cmd"
+                  "nowMs"
                 ]
               ]
+            ],
+            [
+              "define",
+              "out",
+              {
+                "nowMs": "nowMs",
+                "revision": "rev",
+                "storePath": [
+                  ".",
+                  "handle",
+                  "storePath"
+                ]
+              }
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "out",
+              [
+                "template",
+                [
+                  "quote",
+                  "Advanced work/clock to "
+                ],
+                "nowMs",
+                [
+                  "quote",
+                  " (rev "
+                ],
+                "rev",
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "out"
             ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cmd",
+            [
+              "quote",
+              "friction"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "id",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "targetId"
+                ],
+                [
+                  "quote",
+                  "<frictionId>"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "agentId",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "agentId"
+                ],
+                [
+                  "quote",
+                  "--agent"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "category",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "category"
+                ],
+                [
+                  "quote",
+                  "--category"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "summary",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "summary"
+                ],
+                [
+                  "quote",
+                  "--summary"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "rev",
+              [
+                "ts/await",
+                [
+                  "recordWorkFriction",
+                  [
+                    ".",
+                    "handle",
+                    "session"
+                  ],
+                  {
+                    "agentId": "agentId",
+                    "category": "category",
+                    "id": "id",
+                    "source": [
+                      ".",
+                      "args",
+                      "source"
+                    ],
+                    "summary": "summary",
+                    "turn": [
+                      ".",
+                      "args",
+                      "turn"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "define",
+              "out",
+              {
+                "category": "category",
+                "id": "id",
+                "revision": "rev"
+              }
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "out",
+              [
+                "template",
+                [
+                  "quote",
+                  "Recorded friction "
+                ],
+                "id",
+                [
+                  "quote",
+                  " ["
+                ],
+                "category",
+                [
+                  "quote",
+                  "] (rev "
+                ],
+                "rev",
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "out"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cmd",
+            [
+              "quote",
+              "enqueue-merge"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "id",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "targetId"
+                ],
+                [
+                  "quote",
+                  "<mergeItemId>"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "branch",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "branch"
+                ],
+                [
+                  "quote",
+                  "--branch"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "baseSha",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "baseSha"
+                ],
+                [
+                  "quote",
+                  "--base"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "headSha",
+              [
+                "requireArg",
+                [
+                  ".",
+                  "args",
+                  "headSha"
+                ],
+                [
+                  "quote",
+                  "--head"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "epoch",
+              [
+                "??",
+                [
+                  ".",
+                  "args",
+                  "epoch"
+                ],
+                1
+              ]
+            ],
+            [
+              "define",
+              "rev",
+              [
+                "ts/await",
+                [
+                  "enqueueMergeItem",
+                  [
+                    ".",
+                    "handle",
+                    "session"
+                  ],
+                  {
+                    "baseSha": "baseSha",
+                    "branch": "branch",
+                    "epoch": "epoch",
+                    "headSha": "headSha",
+                    "id": "id",
+                    "status": [
+                      "quote",
+                      "queued"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "define",
+              "out",
+              {
+                "branch": "branch",
+                "epoch": "epoch",
+                "id": "id",
+                "revision": "rev"
+              }
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "out",
+              [
+                "template",
+                [
+                  "quote",
+                  "Enqueued merge item "
+                ],
+                "id",
+                [
+                  "quote",
+                  " ("
+                ],
+                "branch",
+                [
+                  "quote",
+                  ", epoch="
+                ],
+                "epoch",
+                [
+                  "quote",
+                  ", rev="
+                ],
+                "rev",
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "out"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "cmd",
+            [
+              "quote",
+              "status"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "snap",
+              [
+                "ts/await",
+                [
+                  "queryQueueStatus",
+                  [
+                    ".",
+                    "handle",
+                    "session"
+                  ],
+                  [
+                    ".",
+                    "handle",
+                    "storePath"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "emitOutput",
+              [
+                ".",
+                "args",
+                "json"
+              ],
+              "snap",
+              [
+                "template",
+                [
+                  "quote",
+                  "Queue ("
+                ],
+                [
+                  ".",
+                  "snap",
+                  "storePath"
+                ],
+                [
+                  "quote",
+                  "): "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "tasks"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " tasks | "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "claimable"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " claimable | "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "liveLeases"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " active leases | "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "scopeLocks"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " scope locks | "
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "snap",
+                    "mergeItems"
+                  ],
+                  "length"
+                ],
+                [
+                  "quote",
+                  " merge items"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "snap"
+            ]
+          ]
+        ],
+        [
+          "throw",
+          [
+            "new",
+            "Error",
+            [
+              "template",
+              [
+                "quote",
+                "Unknown queue command: "
+              ],
+              "cmd"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -2549,44 +2465,13 @@
           ]
         ]
       ]
-    },
+    }
+  ],
+  "reExports": [
     {
-      "name": "clampOccRetries always bounds retries inside [1, 16]",
-      "goal": [
-        "not",
-        [
-          "exists",
-          [
-            "?r"
-          ],
-          [
-            "and",
-            [
-              "schema/fits?",
-              "?r",
-              "value/integer?"
-            ],
-            [
-              "or",
-              [
-                "number/lessThan",
-                [
-                  "clampOccRetries",
-                  "?r"
-                ],
-                1
-              ],
-              [
-                "number/greaterThan",
-                [
-                  "clampOccRetries",
-                  "?r"
-                ],
-                16
-              ]
-            ]
-          ]
-        ]
+      "from": "./agent-runner.ts",
+      "names": [
+        "clampWorkerConcurrency as clampOccRetries"
       ]
     }
   ]

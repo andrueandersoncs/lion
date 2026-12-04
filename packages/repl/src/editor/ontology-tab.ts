@@ -5,8 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { UiChild, UiNode, UiProps } from "@lionlang/ui/types";
+import type { UiNode } from "@lionlang/ui/types";
 import type { LiveServerSnapshot, LiveServerStateSnapshot } from "./use-live-server";
+import { ui } from "./ui-helpers";
 
 export interface OntologyTabUiState {
   readonly answerQuestion: string;
@@ -16,9 +17,6 @@ export interface OntologyTabUiState {
   readonly searchQuery: string;
   readonly showOssieImport: boolean;
 }
-
-const ui = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined | false)[]): UiNode =>
-  ({ "$ui": kind, "children": children.filter(((c): c is UiChild => ((c !== null) && (c !== undefined)) && (c !== false))), props });
 
 export const buildOntologyTabUi = (snapshot: LiveServerSnapshot, liveServer: LiveServerStateSnapshot, uiState: OntologyTabUiState): UiNode => {
   const relationCards: UiNode[] = snapshot.relations.length === 0 ? [ui("text", { "id": "ont-no-relations", "tone": "muted" }, "No relations declared yet. Load and commit the Ontology Demo to explore.")] : snapshot.relations.map(((rel) => ui("card", { "id": `ont-rel-${rel.name}`, "subtitle": (rel.description ?? ""), "title": rel.name, "tone": (rel.certified ? "ok" : "muted") }, ui("row", { "gap": "sm", "id": `ont-rel-meta-${rel.name}` }, (rel.certified ? ui("badge", { "id": `ont-cert-${rel.name}`, "tone": "ok" }, "certified") : null), ui("badge", { "id": `ont-facts-${rel.name}`, "tone": "muted" }, `${rel.facts} facts`), ...(rel.columns.map(((col) => ui("badge", { "id": `ont-col-${rel.name}-${col}`, "tone": "muted" }, col)))), ...(((rel.synonyms ?? [])).map(((syn) => ui("badge", { "id": `ont-syn-${rel.name}-${syn}`, "tone": "accent" }, `≈ ${syn}`))))))));

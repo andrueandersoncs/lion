@@ -21,7 +21,7 @@
       [
         "quote",
         {
-          "html": "<p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>\n\n<h2 id=\"release-0-26\" data-release=\"0.26.0\" data-cli-release=\"0.25.0\">@lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 &amp; @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* &amp; Search, Dependent Schemas &amp; Verified UI</h2>\n<p>Extracts 132 of 142 non-test <code>@lionlang/core</code> modules from verified Lion specs; adds Lean 4 &amp; TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, <code>proof/calc</code>, <code>proof/trace</code>, <code>proof/transport</code>, EPR/FNT &amp; UEQ E-graphs), dependent/inductive/symmetry schemas (<code>schema/fn</code>, <code>schema/dependent</code>, <code>schema/inductive</code>, <code>schema/elim</code>, <code>schema/scalarset</code>), the Datomic-style <code>db/*</code> suite (<code>db/pull</code>, <code>db/as-of</code>, <code>db/since</code>, <code>db/filter</code>, <code>db/history</code>, <code>db/tx-log</code>, <code>db/describe</code>, and TF-IDF/BM25/fuzzy/RRF <code>db/search</code>), <code>array/group-by</code>, reactive effect reconciliation, CALM tiers, DAG wire, and Kosha/Strata storage hardening; upgrades <code>@lionlang/cli</code> 0.25.0 with <code>lion ui verify|compile|calibrate</code>, fair DRR tenant admission, scoped hashed API keys, idempotent commits &amp; actor threads, and <code>lion_describe</code>/content <code>lion_search</code> MCP tools; upgrades <code>@lionlang/ui</code> 0.3.0 with formal UI/UX verification, verified VDOM kernel, universal CSS containment, opaque islands, and <code>&lt;lion-circuit-diagram&gt;</code> Neural Circuit Diagrams; and ships <code>@lionlang/typesafe-ai</code> 0.1.1 with its verified <code>./binding-kernel</code> export.</p>"
+          "html": "<p>Every shipped version of <code>@lionlang/core</code> and <code>@lionlang/cli</code> is paired below with a live, runnable example exercising what that release introduced. The docs build and repository policy statically verify that no release version ships without a runnable guide example here.</p>\n\n<h2 id=\"release-rex-0-1\" data-cli-release=\"0.26.0\">@lionlang/rex 0.1.0, @lionlang/cli 0.26.0 &amp; @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace &amp; Verified Dark Theme</h2>\n<p>Ships <code>@lionlang/rex</code> 0.1.0 for Superlogical Rex (verified OSC 7501/7577 reporters, stateless Lua palette actions with <code>rex config check</code> rollback, live Rex 1.0.1 API revision 31 client, debounced event ingestion, Datalog <code>unsafe_rex_write</code> conductor with <code>why</code> provenance, <code>RexShellAdapter</code>, and <code>&lt;lion-rex-canvas&gt;</code>); upgrades <code>@lionlang/cli</code> 0.26.0 with <code>lion rex</code>, <code>lion repl --rex [--open]</code>, <code>POST /rex/callback</code>, three Rex MCP tools, <code>lion anchor</code>, <code>lion fmt</code>, and markdown/zero-server <code>lion diff</code>/<code>lion artifact</code>; and upgrades <code>@lionlang/ui</code> 0.4.0 with symmetric dark/light theme tokens, universal <code>[hidden]</code> guards, and formal <code>verifyUiStylesheet</code> Datalog proofs.</p>"
         }
       ]
     ]
@@ -32,6 +32,141 @@
       "doc_block",
       "releases",
       2,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Release @lionlang/rex 0.1.0 & @lionlang/cli 0.26.0: unsafe_rex_write conductor guard and assuming approval simulation",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "rex_block",
+              [
+                "id",
+                "owner",
+                "status"
+              ]
+            ],
+            [
+              "relation",
+              "rex_approval",
+              [
+                "block_id",
+                "approved"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "rex_block",
+                "block:agent-1",
+                "lion",
+                "blocked"
+              ],
+              [
+                "rex_block",
+                "block:prod-ssh",
+                "user",
+                "idle"
+              ]
+            ],
+            [
+              "relation",
+              "unsafe_rex_write",
+              [
+                "block_id",
+                "reason"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "unsafe_rex_write",
+                "?b",
+                "protected-user-pane"
+              ],
+              [
+                "rex_block",
+                "?b",
+                "user",
+                "?_"
+              ],
+              [
+                "not",
+                [
+                  "rex_approval",
+                  "?b",
+                  true
+                ]
+              ]
+            ],
+            [
+              "define",
+              "blockedNow",
+              [
+                "query",
+                [
+                  "unsafe_rex_write",
+                  "?b",
+                  "?r"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "afterApproval",
+              [
+                "assuming",
+                [
+                  "fact",
+                  [
+                    "rex_approval",
+                    "block:prod-ssh",
+                    true
+                  ]
+                ],
+                [
+                  "query",
+                  [
+                    "unsafe_rex_write",
+                    "?b",
+                    "?r"
+                  ]
+                ]
+              ]
+            ],
+            {
+              "blockedNow": "blockedNow",
+              "afterApproval": "afterApproval"
+            }
+          ],
+          "source": "[\n  \"begin\",\n  [\n    \"relation\",\n    \"rex_block\",\n    [\n      \"id\",\n      \"owner\",\n      \"status\"\n    ]\n  ],\n  [\n    \"relation\",\n    \"rex_approval\",\n    [\n      \"block_id\",\n      \"approved\"\n    ]\n  ],\n  [\n    \"fact\",\n    [\n      \"rex_block\",\n      \"block:agent-1\",\n      \"lion\",\n      \"blocked\"\n    ],\n    [\n      \"rex_block\",\n      \"block:prod-ssh\",\n      \"user\",\n      \"idle\"\n    ]\n  ],\n  [\n    \"relation\",\n    \"unsafe_rex_write\",\n    [\n      \"block_id\",\n      \"reason\"\n    ]\n  ],\n  [\n    \"rule\",\n    [\n      \"unsafe_rex_write\",\n      \"?b\",\n      \"protected-user-pane\"\n    ],\n    [\n      \"rex_block\",\n      \"?b\",\n      \"user\",\n      \"?_\"\n    ],\n    [\n      \"not\",\n      [\n        \"rex_approval\",\n        \"?b\",\n        true\n      ]\n    ]\n  ],\n  [\n    \"define\",\n    \"blockedNow\",\n    [\n      \"query\",\n      [\n        \"unsafe_rex_write\",\n        \"?b\",\n        \"?r\"\n      ]\n    ]\n  ],\n  [\n    \"define\",\n    \"afterApproval\",\n    [\n      \"assuming\",\n      [\n        \"fact\",\n        [\n          \"rex_approval\",\n          \"block:prod-ssh\",\n          true\n        ]\n      ],\n      [\n        \"query\",\n        [\n          \"unsafe_rex_write\",\n          \"?b\",\n          \"?r\"\n        ]\n      ]\n    ]\n  ],\n  {\n    \"blockedNow\": \"blockedNow\",\n    \"afterApproval\": \"afterApproval\"\n  }\n]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"release-0-26\" data-release=\"0.26.0\" data-cli-release=\"0.25.0\">@lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 &amp; @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* &amp; Search, Dependent Schemas &amp; Verified UI</h2>\n<p>Extracts 132 of 142 non-test <code>@lionlang/core</code> modules from verified Lion specs; adds Lean 4 &amp; TLA+ Wave 2 provers (LRAT SAT, BV/ADT/extensionality SMT, IC3/PDR, ranking liveness, LTL, <code>proof/calc</code>, <code>proof/trace</code>, <code>proof/transport</code>, EPR/FNT &amp; UEQ E-graphs), dependent/inductive/symmetry schemas (<code>schema/fn</code>, <code>schema/dependent</code>, <code>schema/inductive</code>, <code>schema/elim</code>, <code>schema/scalarset</code>), the Datomic-style <code>db/*</code> suite (<code>db/pull</code>, <code>db/as-of</code>, <code>db/since</code>, <code>db/filter</code>, <code>db/history</code>, <code>db/tx-log</code>, <code>db/describe</code>, and TF-IDF/BM25/fuzzy/RRF <code>db/search</code>), <code>array/group-by</code>, reactive effect reconciliation, CALM tiers, DAG wire, and Kosha/Strata storage hardening; upgrades <code>@lionlang/cli</code> 0.25.0 with <code>lion ui verify|compile|calibrate</code>, fair DRR tenant admission, scoped hashed API keys, idempotent commits &amp; actor threads, and <code>lion_describe</code>/content <code>lion_search</code> MCP tools; upgrades <code>@lionlang/ui</code> 0.3.0 with formal UI/UX verification, verified VDOM kernel, universal CSS containment, opaque islands, and <code>&lt;lion-circuit-diagram&gt;</code> Neural Circuit Diagrams; and ships <code>@lionlang/typesafe-ai</code> 0.1.1 with its verified <code>./binding-kernel</code> export.</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "releases",
+      4,
       "example",
       [
         "quote",
@@ -274,7 +409,7 @@
     [
       "doc_block",
       "releases",
-      3,
+      5,
       "html",
       [
         "quote",
@@ -289,7 +424,7 @@
     [
       "doc_block",
       "releases",
-      4,
+      6,
       "example",
       [
         "quote",
@@ -560,7 +695,7 @@
     [
       "doc_block",
       "releases",
-      5,
+      7,
       "html",
       [
         "quote",
@@ -575,7 +710,7 @@
     [
       "doc_block",
       "releases",
-      6,
+      8,
       "example",
       [
         "quote",
@@ -783,7 +918,7 @@
     [
       "doc_block",
       "releases",
-      7,
+      9,
       "html",
       [
         "quote",
@@ -798,7 +933,7 @@
     [
       "doc_block",
       "releases",
-      8,
+      10,
       "example",
       [
         "quote",
@@ -969,7 +1104,7 @@
     [
       "doc_block",
       "releases",
-      9,
+      11,
       "html",
       [
         "quote",
@@ -984,7 +1119,7 @@
     [
       "doc_block",
       "releases",
-      10,
+      12,
       "example",
       [
         "quote",
@@ -1112,7 +1247,7 @@
     [
       "doc_block",
       "releases",
-      11,
+      13,
       "html",
       [
         "quote",
@@ -1127,7 +1262,7 @@
     [
       "doc_block",
       "releases",
-      12,
+      14,
       "example",
       [
         "quote",
@@ -1188,7 +1323,7 @@
     [
       "doc_block",
       "releases",
-      13,
+      15,
       "html",
       [
         "quote",
@@ -1203,7 +1338,7 @@
     [
       "doc_block",
       "releases",
-      14,
+      16,
       "example",
       [
         "quote",
@@ -1267,7 +1402,7 @@
     [
       "doc_block",
       "releases",
-      15,
+      17,
       "html",
       [
         "quote",
@@ -1282,7 +1417,7 @@
     [
       "doc_block",
       "releases",
-      16,
+      18,
       "example",
       [
         "quote",
@@ -1351,7 +1486,7 @@
     [
       "doc_block",
       "releases",
-      17,
+      19,
       "html",
       [
         "quote",
@@ -1366,7 +1501,7 @@
     [
       "doc_block",
       "releases",
-      18,
+      20,
       "example",
       [
         "quote",
@@ -1473,7 +1608,7 @@
     [
       "doc_block",
       "releases",
-      19,
+      21,
       "html",
       [
         "quote",
@@ -1488,7 +1623,7 @@
     [
       "doc_block",
       "releases",
-      20,
+      22,
       "example",
       [
         "quote",
