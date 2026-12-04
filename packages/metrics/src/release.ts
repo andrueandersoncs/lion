@@ -9,8 +9,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { cleanGitEnv } from "./git-env.ts";
 import { auditLockfileWorkspaceVersions, collectDeclaredWorkspaceVersions, parseLockfileWorkspaceVersions } from "./policy/lockfile-workspace-version-sync.ts";
-import { findPackedManifestDrift, isRegistryPropagated, shouldSkipPublishedVersion } from "./release-kernel.ts";
+import { classifyReleaseTagAction, findPackedManifestDrift, formatReleaseTagName, isRegistryPropagated, shouldSkipPublishedVersion } from "./release-kernel.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -22,11 +23,22 @@ export interface PublicPackageInfo {
 }
 
 export interface ReleaseCliOptions {
-  readonly command: "status" | "verify" | "publish";
+  readonly command: "status" | "verify" | "publish" | "tag";
   readonly dryRun: boolean;
+  readonly fixDrift: boolean;
   readonly otp: string | undefined;
+  readonly tag: boolean;
   readonly waitRegistry: boolean;
   readonly waitTimeoutSeconds: number;
+}
+
+interface ReleaseFileShip {
+  readonly name?: unknown;
+  readonly version?: unknown;
+}
+
+interface ReleaseFileShape {
+  readonly ships?: readonly ReleaseFileShip[];
 }
 
 interface PkgJsonShape {
@@ -41,7 +53,7 @@ interface RegistryPackumentShape {
   readonly versions?: Readonly<Record<string, unknown>>;
 }
 
-export const KNOWN_RELEASE_FLAGS: readonly string[] = ["dry-run", "wait-registry"];
+export const KNOWN_RELEASE_FLAGS: readonly string[] = ["dry-run", "fix-drift", "tag", "wait-registry"];
 
 export const KNOWN_RELEASE_OPTIONS: readonly string[] = ["otp", "wait-timeout"];
 
@@ -49,8 +61,8 @@ export const parseReleaseArgs = (argv: readonly string[]): ReleaseCliOptions => 
   const args = readArguments(argv, KNOWN_RELEASE_OPTIONS);
   assertKnownFlags("release", args, KNOWN_RELEASE_FLAGS);
   const rawCmd = args.rest[0] ?? "status";
-  if ((rawCmd !== "status") && (rawCmd !== "verify") && (rawCmd !== "publish")) {
-    throw new Error(`Unknown release subcommand "${rawCmd}". Expected one of: status, verify, publish`);
+  if ((rawCmd !== "status") && (rawCmd !== "verify") && (rawCmd !== "publish") && (rawCmd !== "tag")) {
+    throw new Error(`Unknown release subcommand "${rawCmd}". Expected one of: status, verify, publish, tag`);
   }
   const rawTimeout = args.option("wait-timeout");
   let waitTimeoutSeconds = 300;
@@ -63,7 +75,7 @@ export const parseReleaseArgs = (argv: readonly string[]): ReleaseCliOptions => 
       waitTimeoutSeconds = parsed;
     }
   }
-  return { "command": (rawCmd as "status" | "verify" | "publish"), "dryRun": args.flag("dry-run"), "otp": args.option("otp"), "waitRegistry": args.flag("wait-registry"), waitTimeoutSeconds };
+  return { "command": (rawCmd as "status" | "verify" | "publish" | "tag"), "dryRun": args.flag("dry-run"), "fixDrift": args.flag("fix-drift"), "otp": args.option("otp"), "tag": args.flag("tag"), "waitRegistry": args.flag("wait-registry"), waitTimeoutSeconds };
 };
 
 export const computePublishWaves = (packages: readonly PublicPackageInfo[]): readonly (readonly PublicPackageInfo[])[] => {
@@ -261,6 +273,99 @@ export const waitForRegistryPropagation = async (packages: readonly PublicPackag
   return pending.map(((p) => `${p.name}@${p.version}`));
 };
 
+/** Finds the git commit that introduced the history/releases/*.json file shipping (pkgName, version), or empty string if none exists. */
+export const findReleaseCommitForPackage = (repoRoot: string, pkgName: string, version: string): string => {
+  const relDir = join(repoRoot, "history/releases");
+  if (!(existsSync(relDir))) {
+    return "";
+  }
+  const files = (((readdirSync(relDir)).filter(((f) => f.endsWith(".json")))).sort()).reverse();
+  for (const file of files) {
+    {
+      let parsed = undefined as ReleaseFileShape | undefined;
+      try {
+        parsed = JSON.parse(readFileSync(join(relDir, file), "utf8")) as ReleaseFileShape;
+      } catch (err) {
+        continue;
+      }
+      const ships = parsed.ships ?? [];
+      const matches = ships.some(((item) => (item.name === pkgName) && (item.version === version)));
+      if (!(matches)) {
+        continue;
+      }
+      const relPath = `history/releases/${file}`;
+      const res = spawnSync("git", ["log", "-1", "--diff-filter=A", "--format=%H", "--", relPath], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+      const sha = ((res.stdout ?? "")).trim();
+      if ((res.status === 0) && (sha.length > 0)) {
+        return sha;
+      }
+      const fallback = spawnSync("git", ["log", "-1", "--format=%H", "--", relPath], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+      const fbSha = ((fallback.stdout ?? "")).trim();
+      if ((fallback.status === 0) && (fbSha.length > 0)) {
+        return fbSha;
+      }
+    }
+  }
+  return "";
+};
+
+/** Returns the commit SHA pointed to by git tag `tagName`, or empty string when the tag does not exist. */
+export const getExistingTagCommit = (repoRoot: string, tagName: string): string => {
+  const res = spawnSync("git", ["rev-parse", "--verify", `refs/tags/${tagName}^{commit}`], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+  if (res.status !== 0) {
+    return "";
+  }
+  return ((res.stdout ?? "")).trim();
+};
+
+/** Audits and applies npm-gated annotated release tags bound strictly to each package's history/releases/*.json commit. */
+export const runReleaseTagging = async (repoRoot: string, packages: readonly PublicPackageInfo[], dryRun: boolean, fixDrift: boolean): Promise<boolean> => {
+  const rows = [["tag", "npm live", "release commit", "existing tag", "action"]] as string[][];
+  let ok = true;
+  for (const pkg of packages) {
+    {
+      const tagName = formatReleaseTagName(pkg.name, pkg.version);
+      const liveVersions = await fetchLivePublishedVersions(pkg.name);
+      const isLive = shouldSkipPublishedVersion(liveVersions, pkg.version);
+      const relCommit = findReleaseCommitForPackage(repoRoot, pkg.name, pkg.version);
+      const existingCommit = getExistingTagCommit(repoRoot, tagName);
+      const action = classifyReleaseTagAction(pkg.name, pkg.version, liveVersions, existingCommit, relCommit);
+      rows.push([tagName, (isLive ? "yes" : "no"), (relCommit.length > 0 ? relCommit.slice(0, 8) : "(none)"), (existingCommit.length > 0 ? existingCommit.slice(0, 8) : "(none)"), action]);
+      if ((action === "create-tag") && !(dryRun)) {
+        {
+          const tagRes = spawnSync("git", ["tag", "-a", tagName, "-m", `Release ${tagName}`, relCommit], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+          if (tagRes.status !== 0) {
+            {
+              console.error(`Failed to create tag ${tagName}: ${tagRes.stderr}`);
+              ok = false;
+            }
+          }
+        }
+      }
+      if (action === "repoint-drifted-tag") {
+        if (fixDrift && !(dryRun)) {
+          {
+            const fixRes = spawnSync("git", ["tag", "-f", "-a", tagName, "-m", `Release ${tagName}`, relCommit], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
+            if (fixRes.status !== 0) {
+              {
+                console.error(`Failed to repoint drifted tag ${tagName}: ${fixRes.stderr}`);
+                ok = false;
+              }
+            }
+          }
+        } else if (!(dryRun)) {
+          {
+            console.error(`Drifted tag ${tagName} points at ${existingCommit.slice(0, 8)} instead of release commit ${relCommit.slice(0, 8)} (re-run with --fix-drift to repair).`);
+            ok = false;
+          }
+        }
+      }
+    }
+  }
+  console.log(table(rows));
+  return ok;
+};
+
 export const runReleaseCli = async (options: ReleaseCliOptions, repoRoot: string = REPOSITORY): Promise<void> => {
   const packages = discoverPublicPackages(repoRoot);
   const waves = computePublishWaves(packages);
@@ -290,6 +395,15 @@ export const runReleaseCli = async (options: ReleaseCliOptions, repoRoot: string
       }
       const user = checkNpmAuth(repoRoot);
       console.log((user ? `npm auth: logged in as ${user}` : "npm auth: NOT authenticated (run `npm login` before publishing)"));
+      return undefined;
+    }
+  }
+  if (options.command === "tag") {
+    {
+      const tagOk = await runReleaseTagging(repoRoot, packages, options.dryRun, options.fixDrift);
+      if (!(tagOk)) {
+        process.exitCode = 1;
+      }
       return undefined;
     }
   }
@@ -375,6 +489,15 @@ export const runReleaseCli = async (options: ReleaseCliOptions, repoRoot: string
         }
       }
       console.log("All published packages verified live on npm registry.");
+      if (options.tag) {
+        {
+          console.log("\nTagging confirmed npm releases at their history/releases commits...");
+          const tagOk = await runReleaseTagging(repoRoot, packages, false, options.fixDrift);
+          if (!(tagOk)) {
+            process.exitCode = 1;
+          }
+        }
+      }
     }
   }
 };

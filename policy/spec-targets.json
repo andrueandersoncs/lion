@@ -933,6 +933,10 @@
       "target": "packages/metrics/src/policy/dom-boundary-hygiene.ts"
     },
     {
+      "spec": "specs/metrics/policy-external-cli-contracts.lion.json",
+      "target": "packages/metrics/src/policy/external-cli-contracts.ts"
+    },
+    {
       "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
     },
@@ -1275,6 +1279,10 @@
     {
       "spec": "specs/rex/canvas-kernel.lion.json",
       "target": "packages/rex/src/canvas-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/cli-contract-kernel.lion.json",
+      "target": "packages/rex/src/cli-contract-kernel.ts"
     },
     {
       "spec": "specs/rex/barrel.lion.json",
@@ -1691,6 +1699,7 @@
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",
+    "packages/metrics/src/policy/external-cli-contracts.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
@@ -1777,6 +1786,7 @@
     "packages/repl/src/editor/worker-client.ts",
     "packages/rex/src/canvas-controller.ts",
     "packages/rex/src/canvas-kernel.ts",
+    "packages/rex/src/cli-contract-kernel.ts",
     "packages/rex/src/index.ts",
     "packages/rex/src/lua-kernel.ts",
     "packages/rex/src/mcp-kernel.ts",

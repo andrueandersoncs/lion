@@ -5,7 +5,13 @@
  * - Cross-domain work/preflight and cross-agent work/stale_observation detection
  * - Least-privilege writableRelations role ACLs (worker vs evaluator vs admin)
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
@@ -15,6 +21,8 @@ import {
 } from "@lionlang/core/logic/object-store";
 import { Arbitrary, Effect, Exit, Schema } from "effect";
 import {
+  collectDeclaredPolicyRelations,
+  hasMissingSchemaRelations,
   openRepoBrain,
   projectDbPermissionsForRole,
   queryStaleObservations,
@@ -344,5 +352,78 @@ describe("Unified Lion Project Database", () => {
           rmSync(tempRepo, { force: true, recursive: true });
         }
       })
+  );
+
+  it.effect.prop(
+    "reconciles newly added modular policy/invariants relations into an already-seeded WAL store without crashing",
+    {
+      suffix: intBetween(1, 9999),
+    },
+    ({ suffix }) =>
+      Effect.gen(function* () {
+        const relName = `custom_policy_rel_${suffix}`;
+        const schemaForm = [
+          "begin",
+          ["relation", relName, ["k", "v"]],
+          ["relation", "already_present", ["x"]],
+        ];
+        expect(collectDeclaredPolicyRelations(schemaForm)).toContain(relName);
+        expect(
+          hasMissingSchemaRelations(new Set(["already_present"]), [schemaForm])
+        ).toBe(true);
+        expect(
+          hasMissingSchemaRelations(new Set(["already_present", relName]), [
+            schemaForm,
+          ])
+        ).toBe(false);
+
+        const tempRepo = mkdtempSync(join(tmpdir(), "lion-projdb-evolve-"));
+        try {
+          mkdirSync(join(tempRepo, "policy/friction"), { recursive: true });
+          mkdirSync(join(tempRepo, "policy/invariants"), { recursive: true });
+          mkdirSync(join(tempRepo, "history/notes"), { recursive: true });
+          mkdirSync(join(tempRepo, "research/steps"), { recursive: true });
+          writeFileSync(
+            join(tempRepo, "policy/repo-invariants.json"),
+            JSON.stringify([
+              "begin",
+              ["relation", "policy_violation", ["k", "s", "d"]],
+            ])
+          );
+          writeFileSync(
+            join(tempRepo, "policy/project-db.json"),
+            readFileSync(join(REPOSITORY, "policy/project-db.json"), "utf8")
+          );
+          const session = yield* openRepoBrain({
+            fast: true,
+            repoRoot: tempRepo,
+          });
+          expect(session.database.relations.has(relName)).toBe(false);
+
+          // Simulate a new modular policy invariant being added later to the repo
+          writeFileSync(
+            join(tempRepo, `policy/invariants/mod-${suffix}.json`),
+            JSON.stringify([
+              "begin",
+              ["relation", relName, ["k", "v"]],
+              [
+                "rule",
+                ["policy_violation", `bad-${suffix}`, "?k", "?v"],
+                [relName, "?k", "?v"],
+              ],
+            ])
+          );
+          writeFileSync(join(tempRepo, "trigger.txt"), `bump-${suffix}\n`);
+
+          const refreshed = yield* refreshRepoBrain(session, tempRepo, {
+            fast: true,
+          });
+          expect(refreshed.refreshed).toBe(true);
+          expect(session.database.relations.has(relName)).toBe(true);
+        } finally {
+          rmSync(tempRepo, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 5 } }
   );
 });

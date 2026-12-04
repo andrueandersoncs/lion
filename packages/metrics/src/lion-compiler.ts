@@ -13,6 +13,7 @@
  * - [prove] addCallCounts has zero identity { tail: 0, nonTail: 0 } for all integer call counts (proved: true, proof/valid?: true)
  * - [prove] emitBarrel synthesizes deterministic sorted static ESM imports, re-exports, and array/record registries (proved: true, proof/valid?: true)
  * - [prove] escapeJsDoc neutralizes comment-closing globs and isLambdaExpr recognizes closures (proved: true, proof/valid?: true)
+ * - [prove] isFnStmtBody classifies block, statement, and binding forms uniformly and rejects pure expressions (proved: true, proof/valid?: true)
  */
 
 const IDENT_START: string = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$";
@@ -515,18 +516,17 @@ const buildFnEnv = (params: unknown, env: unknown, extraLocals: unknown, include
 const emitFnLikeBody = (kind: unknown, tpStr: unknown, paramList: unknown, retAnn: unknown, body: unknown, bodyEnv: unknown): string => {
   if ((kind === "fn-expr") || (kind === "gen-expr")) {
     const kw = kind === "gen-expr" ? "function*" : "function";
-    const blockTs = Array.isArray(body) && (((body as unknown as readonly unknown[])).at(0) === "begin") && (((body as unknown as readonly unknown[])).length >= 2) ? emitBlockBody(((body as unknown as readonly unknown[])).slice(1), bodyEnv, "  ", null) : emitStatementReturn(body, bodyEnv, "  ", null);
+    const stmtTs = emitStmtOrBlockBody(body, bodyEnv, "  ");
+    const blockTs = stmtTs !== undefined ? stmtTs : emitStatementReturn(body, bodyEnv, "  ", undefined);
     return `${"("}${kw}${" "}${tpStr}${"("}${paramList}${")"}${retAnn}${" {\n"}${blockTs}${"\n})"}`;
   }
   const asyncPre = kind === "async-lambda" ? "async " : "";
-  if (Array.isArray(body) && (((body as unknown as readonly unknown[])).at(0) === "begin") && (((body as unknown as readonly unknown[])).length >= 2)) {
-    return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitBlockBody(((body as unknown as readonly unknown[])).slice(1), bodyEnv, "  ", null)}${"\n})"}`;
-  }
-  if (isStatementForm(body)) {
-    return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitBlockBody([body], bodyEnv, "  ", null)}${"\n})"}`;
+  const stmtTs = emitStmtOrBlockBody(body, bodyEnv, "  ");
+  if (stmtTs !== undefined) {
+    return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${stmtTs}${"\n})"}`;
   }
   if (Array.isArray(body) && (((body as unknown as readonly unknown[])).at(0) === "cond") && ((((body as unknown as readonly unknown[])).length >= 4) || hasNestedControl(((body as unknown as readonly unknown[])).slice(1)))) {
-    return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitCondStatements(((body as unknown as readonly unknown[])).slice(1), bodyEnv, "  ", null)}${"\n})"}`;
+    return `${"("}${asyncPre}${tpStr}${"("}${paramList}${")"}${retAnn}${" => {\n"}${emitCondStatements(((body as unknown as readonly unknown[])).slice(1), bodyEnv, "  ", undefined)}${"\n})"}`;
   }
   const bodyTs = stripOuterParens(compileExpr(body, bodyEnv));
   const safeBody = (bodyTs).startsWith("{") ? `${"("}${bodyTs}${")"}` : bodyTs;
@@ -1563,6 +1563,10 @@ const isExplicitStmtForm = (form: unknown): boolean =>
 const isBindingForm = (form: unknown): boolean =>
   Array.isArray(form) && ((((((form as unknown as readonly unknown[])).at(0) === "define") || (((form as unknown as readonly unknown[])).at(0) === "let")) && (typeof (((form as unknown as readonly unknown[])).at(1)) === "string") && ((((form as unknown as readonly unknown[])).length === 3) || (((form as unknown as readonly unknown[])).length === 4))) || ((((form as unknown as readonly unknown[])).at(0) === "let-decl") && (typeof (((form as unknown as readonly unknown[])).at(1)) === "string") && (((form as unknown as readonly unknown[])).length === 3)) || (((((form as unknown as readonly unknown[])).at(0) === "define-destr") || (((form as unknown as readonly unknown[])).at(0) === "let-destr")) && (typeof (((form as unknown as readonly unknown[])).at(1)) === "string") && Array.isArray(((form as unknown as readonly unknown[])).at(2)) && ((((form as unknown as readonly unknown[])).length === 4) || (((form as unknown as readonly unknown[])).length === 5))));
 
+/** True when a function/lambda/method body is any statement, block, or binding form that must compile inside braces. */
+const isFnStmtBody = (form: unknown): boolean =>
+  isStatementForm(form) || isExplicitStmtForm(form) || isBindingForm(form);
+
 /** Emits a destructuring `const`/`let` binding line and updates block locals. */
 const emitDestrBindingStep = (st: unknown, form: unknown, cEnv: unknown, indent: unknown): Record<string, unknown> => {
   const kw = ((form as unknown as readonly unknown[])).at(0) === "let-destr" ? "let" : "const";
@@ -1870,6 +1874,26 @@ const emitBlockBody = (forms: unknown, initEnv: unknown, indent: unknown, tailTa
   return (([...((__get(folded, "lines", []) as unknown as readonly unknown[])), lastLine] as unknown as readonly unknown[])).join("\n");
 };
 
+/** Emits the inner lines for any begin, block, statement, or binding function body, or returns undefined for plain expressions. */
+const emitStmtOrBlockBody = (body: unknown, env: unknown, indent: unknown): string | undefined => {
+  if (Array.isArray(body) && (((body as unknown as readonly unknown[])).at(0) === "begin")) {
+    if (((body as unknown as readonly unknown[])).length >= 2) {
+      return emitBlockBody(((body as unknown as readonly unknown[])).slice(1), env, indent, undefined);
+    }
+    return "";
+  }
+  if (Array.isArray(body) && (((body as unknown as readonly unknown[])).at(0) === "block")) {
+    if (((body as unknown as readonly unknown[])).length >= 2) {
+      return emitStmtSequence(((body as unknown as readonly unknown[])).slice(1), env, indent, undefined);
+    }
+    return "";
+  }
+  if (isFnStmtBody(body)) {
+    return emitBlockBody([body], env, indent, undefined);
+  }
+  return undefined;
+};
+
 /** Sums two { tail, nonTail } self-call counts. */
 const addCallCounts = (a: unknown, b: unknown): Record<string, unknown> =>
   (({ "nonTail": ((__get(a, "nonTail", 0) as unknown as number) + (__get(b, "nonTail", 0) as unknown as number)), "tail": ((__get(a, "tail", 0) as unknown as number) + (__get(b, "tail", 0) as unknown as number)) }) as unknown as Record<string, unknown>);
@@ -2084,7 +2108,8 @@ const emitFuncDecl = (fn: unknown, fnParams: unknown, fnBody: unknown, env: unkn
   const tpStr = Object.hasOwn((fn as unknown as Record<string, unknown>), "typeParams") ? `${"<"}${__get(fn, "typeParams", "")}${">"}` : "";
   const asyncKw = __get(fn, "async", false) === true ? "async " : "";
   const star = __get(fn, "generator", false) === true ? "*" : "";
-  const bodyTs = Array.isArray(fnBody) && (((fnBody as unknown as readonly unknown[])).at(0) === "begin") && (((fnBody as unknown as readonly unknown[])).length >= 2) ? emitBlockBody(((fnBody as unknown as readonly unknown[])).slice(1), env, "  ", undefined) : emitStatementReturn(fnBody, env, "  ", undefined);
+  const stmtTs = emitStmtOrBlockBody(fnBody, env, "  ");
+  const bodyTs = stmtTs !== undefined ? stmtTs : emitStatementReturn(fnBody, env, "  ", undefined);
   const fnRet = __get(fn, "returns", "unknown");
   const retAnn = fnRet === "" ? "" : `${": "}${fnRet}`;
   return `${docStr}${exp}${asyncKw}${"function"}${star}${" "}${__get(fn, "name", "")}${tpStr}${"("}${paramsTs}${")"}${retAnn}${" {\n"}${bodyTs}${"\n}"}`;
@@ -2111,11 +2136,9 @@ const emitFunction = (fn: unknown, siblings: unknown, imported: unknown, modNumM
   if (Array.isArray(fnBody) && (((fnBody as unknown as readonly unknown[])).at(0) === "cond")) {
     return emitCondFunction(fn, fnBody, header, env);
   }
-  if (Array.isArray(fnBody) && (((fnBody as unknown as readonly unknown[])).at(0) === "begin") && (((fnBody as unknown as readonly unknown[])).length >= 2)) {
-    return `${header}${" {\n"}${emitBlockBody(((fnBody as unknown as readonly unknown[])).slice(1), env, "  ", undefined)}${"\n};"}`;
-  }
-  if (isStatementForm(fnBody)) {
-    return `${header}${" {\n"}${emitBlockBody([fnBody], env, "  ", undefined)}${"\n};"}`;
+  const stmtTs = emitStmtOrBlockBody(fnBody, env, "  ");
+  if (stmtTs !== undefined) {
+    return `${header}${" {\n"}${stmtTs}${"\n};"}`;
   }
   const exprTs = coerceReturnExpr(fnBody, stripOuterParens(compileExpr(fnBody, env)), env);
   const safeExpr = (exprTs).startsWith("{") ? `${"("}${exprTs}${")"}` : exprTs;
@@ -2224,8 +2247,9 @@ const attachMethodReturn = (envBase: unknown, m: unknown, isVoid: boolean): Reco
 
 /** Emits the indented body of a class constructor, getter, setter, or method. */
 const emitMethodBody = (mBody: unknown, env: unknown, isVoid: boolean): string => {
-  if (Array.isArray(mBody) && (((mBody as unknown as readonly unknown[])).at(0) === "begin") && (((mBody as unknown as readonly unknown[])).length >= 2)) {
-    return emitBlockBody(((mBody as unknown as readonly unknown[])).slice(1), env, "    ", undefined);
+  const stmtTs = emitStmtOrBlockBody(mBody, env, "    ");
+  if (stmtTs !== undefined) {
+    return ((stmtTs) as unknown as string);
   }
   if (isVoid) {
     return emitStmt(mBody, env, "    ", undefined);

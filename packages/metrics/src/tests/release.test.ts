@@ -6,13 +6,16 @@ import {
   computePublishWaves,
   discoverPublicPackages,
   findLockfileDrift,
+  findReleaseCommitForPackage,
   type PublicPackageInfo,
   parseReleaseArgs,
 } from "../release.ts";
 import {
   bumpSemver,
   classifyDepSpecDrift,
+  classifyReleaseTagAction,
   findPackedManifestDrift,
+  formatReleaseTagName,
   isRegistryPropagated,
   isUnresolvedProtocolSpec,
   shouldSkipPublishedVersion,
@@ -25,6 +28,10 @@ const semverPart = Schema.Int.check(
 
 const bumpKind = Schema.Literals(["major", "minor", "patch"]);
 const CIRCULAR_RE = /Circular/;
+const HARDCODED_CLI_VERSION_RE = /export const VERSION\s*=\s*["']\d+\.\d+/;
+const HARDCODED_MCP_VERSION_RE =
+  /serverInfo:\s*\{\s*name:\s*["']lion-mcp["'],\s*version:\s*["']\d+\.\d+/;
+const GIT_SHA_RE = /^[0-9a-f]{40}$/;
 
 describe("release-kernel and release CLI", () => {
   it.prop(
@@ -204,15 +211,23 @@ describe("release-kernel and release CLI", () => {
   it.prop(
     "parseReleaseArgs validates subcommands, known flags, and --wait-timeout",
     {
-      cmd: Schema.Literals(["status", "verify", "publish"]),
+      cmd: Schema.Literals(["status", "verify", "publish", "tag"]),
       dryRun: Schema.Boolean,
+      fixDrift: Schema.Boolean,
+      tag: Schema.Boolean,
       timeout: Schema.Int.check(Schema.isBetween({ minimum: 5, maximum: 600 })),
       waitRegistry: Schema.Boolean,
     },
-    ({ cmd, dryRun, timeout, waitRegistry }) => {
+    ({ cmd, dryRun, fixDrift, tag, timeout, waitRegistry }) => {
       const argv: string[] = [cmd, `--wait-timeout=${timeout}`];
       if (dryRun) {
         argv.push("--dry-run");
+      }
+      if (fixDrift) {
+        argv.push("--fix-drift");
+      }
+      if (tag) {
+        argv.push("--tag");
       }
       if (waitRegistry) {
         argv.push("--wait-registry");
@@ -220,6 +235,8 @@ describe("release-kernel and release CLI", () => {
       const parsed = parseReleaseArgs(argv);
       expect(parsed.command).toBe(cmd);
       expect(parsed.dryRun).toBe(dryRun);
+      expect(parsed.fixDrift).toBe(fixDrift);
+      expect(parsed.tag).toBe(tag);
       expect(parsed.waitRegistry).toBe(waitRegistry);
       expect(parsed.waitTimeoutSeconds).toBe(timeout);
 
@@ -228,6 +245,76 @@ describe("release-kernel and release CLI", () => {
       expect(() => parseReleaseArgs([cmd, "--wait-timeout=0"])).toThrow();
     },
     { arbitrary: { runs: 25 } }
+  );
+
+  it.prop(
+    "classifyReleaseTagAction enforces npm-gated tagging, release-note commit binding, idempotency, and drift detection",
+    {
+      hasReleaseCommit: Schema.Boolean,
+      isLiveOnNpm: Schema.Boolean,
+      major: semverPart,
+      minor: semverPart,
+      tagState: Schema.Literals(["missing", "matching", "drifted"]),
+    },
+    ({ hasReleaseCommit, isLiveOnNpm, major, minor, tagState }) => {
+      const version = `${major}.${minor}.0`;
+      const pkg = "@lionlang/rex";
+      expect(formatReleaseTagName(pkg, version)).toBe(`${pkg}@${version}`);
+      const liveVersions = isLiveOnNpm ? [version, "0.0.1"] : ["0.0.1"];
+      const releaseCommit = hasReleaseCommit ? "deadbeef1234" : "";
+      let existingTag = "cafebabe9999";
+      if (tagState === "missing") {
+        existingTag = "";
+      } else if (tagState === "matching") {
+        existingTag = releaseCommit;
+      }
+      const action = classifyReleaseTagAction(
+        pkg,
+        version,
+        liveVersions,
+        existingTag,
+        releaseCommit
+      );
+      if (!isLiveOnNpm) {
+        expect(action).toBe("blocked-unpublished");
+      } else if (!hasReleaseCommit) {
+        expect(action).toBe("blocked-no-release-note");
+      } else if (tagState === "matching") {
+        expect(action).toBe("already-tagged");
+      } else if (tagState === "missing") {
+        expect(action).toBe("create-tag");
+      } else {
+        expect(action).toBe("repoint-drifted-tag");
+      }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+
+  it.prop(
+    "CLI derives VERSION directly from ../package.json with zero hardcoded version literals and findReleaseCommitForPackage resolves committed history/releases commits",
+    { _tick: Schema.Literal(1) },
+    () => {
+      const cliIdx = readFileSync(
+        join(REPOSITORY, "packages/cli/src/index.ts"),
+        "utf8"
+      );
+      const cliMcp = readFileSync(
+        join(REPOSITORY, "packages/cli/src/mcp.ts"),
+        "utf8"
+      );
+      expect(cliIdx).toContain("../package.json");
+      expect(cliIdx).not.toMatch(HARDCODED_CLI_VERSION_RE);
+      expect(cliMcp).toContain("../package.json");
+      expect(cliMcp).not.toMatch(HARDCODED_MCP_VERSION_RE);
+
+      const rexReleaseSha = findReleaseCommitForPackage(
+        REPOSITORY,
+        "@lionlang/rex",
+        "0.1.0"
+      );
+      expect(rexReleaseSha).toMatch(GIT_SHA_RE);
+    },
+    { arbitrary: { runs: 1 } }
   );
 
   it.prop(

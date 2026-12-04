@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, resolve } from "node:path";
@@ -415,13 +415,18 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
     });
 
     try {
-      for (const route of [
+      const blogFiles = (await readdir(join(DOCS_DIR, "blog")))
+        .filter((f) => f.endsWith(".html"))
+        .sort();
+      expect(blogFiles.length).toBeGreaterThan(0);
+      const blogRoutes = [
         { id: "blog-index", path: "/blog.html" },
-        {
-          id: "blog-jaz-post",
-          path: "/blog/harness-as-a-language-without-fighting-python.html",
-        },
-      ]) {
+        ...blogFiles.map((file) => ({
+          id: `blog-${file.slice(0, -5)}`,
+          path: `/blog/${file}`,
+        })),
+      ];
+      for (const route of blogRoutes) {
         for (const vp of [
           { height: 812, name: "mobile-375", width: 375 },
           { height: 900, name: "desktop-1280", width: 1280 },
@@ -438,16 +443,17 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
         }
       }
 
-      // Verify end-to-end navigation from blog index card to the article page
+      // Verify end-to-end navigation from blog index card to its target article page
       await page.setViewportSize({ height: 900, width: 1280 });
       await page.goto(`${baseUrl}/blog.html`, {
         waitUntil: "domcontentloaded",
       });
-      await page.locator(".blog-card").first().click();
+      const firstCard = page.locator(".blog-card").first();
+      const expectedHref = await firstCard.getAttribute("href");
+      expect(expectedHref).toBeTruthy();
+      await firstCard.click();
       await page.waitForSelector("article.blog-article", { timeout: 10_000 });
-      expect(page.url()).toContain(
-        "/blog/harness-as-a-language-without-fighting-python.html"
-      );
+      expect(page.url()).toContain(expectedHref ?? "/blog/");
       // Verify ../script.js attached copy buttons to static code blocks
       await page.waitForSelector(".code-block .copy-btn", { timeout: 5000 });
       expect(

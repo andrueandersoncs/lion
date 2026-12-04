@@ -101,6 +101,7 @@ import {
   REX_MCP_TOOLS,
 } from "@lionlang/rex";
 import { Cause, Effect, Exit } from "effect";
+import cliPackageJson from "../package.json" with { type: "json" };
 import rawToolDefinitions from "./mcp-tools.json" with { type: "json" };
 import {
   exportOssieBundle,
@@ -2224,7 +2225,7 @@ export const handleMcpRequest = (
         result: {
           capabilities: { tools: {} },
           protocolVersion: PROTOCOL_VERSION,
-          serverInfo: { name: "lion-mcp", version: "0.26.0" },
+          serverInfo: { name: "lion-mcp", version: cliPackageJson.version },
         },
       });
     case "ping":

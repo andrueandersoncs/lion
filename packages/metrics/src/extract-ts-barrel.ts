@@ -406,6 +406,52 @@ export const STATEMENT_FORMS: ReadonlySet<string> = new Set([
   "set-index!",
 ]);
 
+export const groupThousands = (digits: string): string => {
+  if (digits.length <= 3) {
+    return digits;
+  }
+  const split = digits.length - 3;
+  return `${groupThousands(digits.slice(0, split))}_${digits.slice(split)}`;
+};
+
+export const compileNumberLiteral = (
+  value: number,
+  env: CompileEnv
+): string => {
+  if (env.numericMode === "bigint" && Number.isInteger(value)) {
+    return `${value}n`;
+  }
+  if (
+    Number.isInteger(value) &&
+    Math.abs(value) >= 10_000 &&
+    Math.abs(value) < 1_000_000_000_000_000
+  ) {
+    const sign = value < 0 ? "-" : "";
+    return `${sign}${groupThousands(String(Math.abs(value)))}`;
+  }
+  return JSON.stringify(value);
+};
+
+export const compileLiteral = (value: unknown, env: CompileEnv): string => {
+  if (value === null) {
+    return env.nullAsUndefined ? "undefined" : "null";
+  }
+  if (typeof value === "number") {
+    return compileNumberLiteral(value, env);
+  }
+  return JSON.stringify(value);
+};
+
+export const emitCompoundAssign = (lhs: string, rhs: string): string => {
+  for (const op of ["+", "-", "*", "/", "%", "??", "||", "&&"]) {
+    const prefix = `${lhs} ${op} `;
+    if (rhs.startsWith(prefix)) {
+      return `${lhs} ${op}= ${rhs.slice(prefix.length)};`;
+    }
+  }
+  return `${lhs} = ${rhs};`;
+};
+
 export const EXTRA_SLASH_OPERATORS: readonly string[] =
   "array/pop! array/push! array/set! array/sort-by bigint/from effect/fail effect/flatMap effect/forEach effect/gen effect/gen-self effect/map effect/succeed effect/suspend effect/sync effect/try effect/void func/raise map/clear! map/delete! map/entries map/from map/get map/has? map/keys map/new map/set! map/size map/values number/fromBigint number/isFinite number/isSafeInteger object/spread set/add! set/delete! set/from set/has? set/new set/size set/values ts/async-lambda ts/await ts/bigint ts/call ts/call-t ts/fn ts/gen ts/inst ts/opt-call ts/opt-index ts/opt-mcall ts/satisfies weakmap/new".split(
     " "

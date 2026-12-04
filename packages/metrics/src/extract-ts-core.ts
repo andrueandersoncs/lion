@@ -16,8 +16,11 @@ import {
   type CompileEnv,
   collectImportedSet,
   compareImportKey,
+  compileLiteral,
+  compileNumberLiteral,
   EXTRA_SLASH_OPERATORS,
   emitBarrel,
+  emitCompoundAssign,
   emitImportLine,
   emitModuleHeader,
   emitReExportLine,
@@ -101,39 +104,6 @@ const isPureLiteralValue = (expr: unknown, env: CompileEnv): boolean => {
     return !isKnownIdent(expr, env);
   }
   return Array.isArray(expr) && expr[0] === "quote";
-};
-
-const groupThousands = (digits: string): string => {
-  if (digits.length <= 3) {
-    return digits;
-  }
-  const split = digits.length - 3;
-  return `${groupThousands(digits.slice(0, split))}_${digits.slice(split)}`;
-};
-
-const compileNumberLiteral = (value: number, env: CompileEnv): string => {
-  if (env.numericMode === "bigint" && Number.isInteger(value)) {
-    return `${value}n`;
-  }
-  if (
-    Number.isInteger(value) &&
-    Math.abs(value) >= 10_000 &&
-    Math.abs(value) < 1_000_000_000_000_000
-  ) {
-    const sign = value < 0 ? "-" : "";
-    return `${sign}${groupThousands(String(Math.abs(value)))}`;
-  }
-  return JSON.stringify(value);
-};
-
-const compileLiteral = (value: unknown, env: CompileEnv): string => {
-  if (value === null) {
-    return env.nullAsUndefined ? "undefined" : "null";
-  }
-  if (typeof value === "number") {
-    return compileNumberLiteral(value, env);
-  }
-  return JSON.stringify(value);
 };
 
 export const stripOuterParens = (ts: string): string => {
@@ -455,17 +425,14 @@ const emitFnLikeBody = (
   if (kind === "fn-expr" || kind === "gen-expr") {
     const kw = kind === "gen-expr" ? "function*" : "function";
     const blockTs =
-      Array.isArray(body) && body[0] === "begin" && body.length >= 2
-        ? emitBlockBody(body.slice(1), bodyEnv, "  ")
-        : emitStatementReturn(body, bodyEnv, "  ");
+      emitStmtOrBlockBody(body, bodyEnv, "  ") ??
+      emitStatementReturn(body, bodyEnv, "  ");
     return `(${kw} ${tpStr}(${paramList})${retAnn} {\n${blockTs}\n})`;
   }
   const asyncPrefix = kind === "async-lambda" ? "async " : "";
-  if (Array.isArray(body) && body[0] === "begin" && body.length >= 2) {
-    return `(${asyncPrefix}${tpStr}(${paramList})${retAnn} => {\n${emitBlockBody(body.slice(1), bodyEnv, "  ")}\n})`;
-  }
-  if (isStatementForm(body)) {
-    return `(${asyncPrefix}${tpStr}(${paramList})${retAnn} => {\n${emitBlockBody([body], bodyEnv, "  ")}\n})`;
+  const blockTs = emitStmtOrBlockBody(body, bodyEnv, "  ");
+  if (blockTs !== undefined) {
+    return `(${asyncPrefix}${tpStr}(${paramList})${retAnn} => {\n${blockTs}\n})`;
   }
   if (
     Array.isArray(body) &&
@@ -1614,16 +1581,6 @@ const emitBindingLine = (
   return line;
 };
 
-const emitCompoundAssign = (lhs: string, rhs: string): string => {
-  for (const op of ["+", "-", "*", "/", "%", "??", "||", "&&"]) {
-    const prefix = `${lhs} ${op} `;
-    if (rhs.startsWith(prefix)) {
-      return `${lhs} ${op}= ${rhs.slice(prefix.length)};`;
-    }
-  }
-  return `${lhs} = ${rhs};`;
-};
-
 const emitStmtBlock = (
   form: unknown,
   env: CompileEnv,
@@ -2032,6 +1989,26 @@ const emitBlockBody = (
   return stmts.join("\n");
 };
 
+const isFnStmtBody = (form: unknown): boolean =>
+  isStatementForm(form) || isExplicitStmtForm(form) || isBindingForm(form);
+
+const emitStmtOrBlockBody = (
+  body: unknown,
+  env: CompileEnv,
+  indent: string
+): string | undefined => {
+  if (Array.isArray(body) && body[0] === "begin") {
+    return body.length >= 2 ? emitBlockBody(body.slice(1), env, indent) : "";
+  }
+  if (Array.isArray(body) && body[0] === "block") {
+    return body.length >= 2 ? emitStmtSequence(body.slice(1), env, indent) : "";
+  }
+  if (isFnStmtBody(body)) {
+    return emitBlockBody([body], env, indent);
+  }
+  return undefined;
+};
+
 interface CallCounts {
   readonly nonTail: number;
   readonly tail: number;
@@ -2276,11 +2253,9 @@ const emitArrowFunctionBody = (
       return `${header} {\n${emitCondStatements(clauses, env, "  ")}\n};`;
     }
   }
-  if (Array.isArray(fn.body) && fn.body[0] === "begin" && fn.body.length >= 2) {
-    return `${header} {\n${emitBlockBody(fn.body.slice(1), env, "  ")}\n};`;
-  }
-  if (isStatementForm(fn.body)) {
-    return `${header} {\n${emitBlockBody([fn.body], env, "  ")}\n};`;
+  const blockTs = emitStmtOrBlockBody(fn.body, env, "  ");
+  if (blockTs !== undefined) {
+    return `${header} {\n${blockTs}\n};`;
   }
   const exprTs = coerceReturnExpr(
     fn.body,
@@ -2332,9 +2307,8 @@ const emitFunction = (
     const star = fn.generator === true ? "*" : "";
     const declHeader = `${doc}${exp}${asyncKw}function${star} ${fn.name}${typeParams}(${paramsTs})${retAnn}`;
     const bodyTs =
-      Array.isArray(fn.body) && fn.body[0] === "begin" && fn.body.length >= 2
-        ? emitBlockBody(fn.body.slice(1), env, "  ")
-        : emitStatementReturn(fn.body, env, "  ");
+      emitStmtOrBlockBody(fn.body, env, "  ") ??
+      emitStatementReturn(fn.body, env, "  ");
     return `${declHeader} {\n${bodyTs}\n}`;
   }
   const asyncPrefix = fn.async === true ? "async " : "";
@@ -2438,9 +2412,10 @@ const emitClassMethod = (
   const doc = m.doc ? `  /** ${escapeJsDoc(m.doc)} */\n` : "";
   const paramsTs = m.params.map((p) => emitParam(p, env)).join(", ");
   const sig = emitMethodSig(m, paramsTs);
+  const blockTs = emitStmtOrBlockBody(m.body, env, "    ");
   let bodyTs: string;
-  if (Array.isArray(m.body) && m.body[0] === "begin" && m.body.length >= 2) {
-    bodyTs = emitBlockBody(m.body.slice(1), env, "    ");
+  if (blockTs !== undefined) {
+    bodyTs = blockTs;
   } else if (isVoid) {
     bodyTs = emitStmt(m.body, env, "    ");
   } else {
