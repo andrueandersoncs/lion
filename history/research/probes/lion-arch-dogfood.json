@@ -1,0 +1,110 @@
+[
+  {
+    "area": "cli",
+    "case": "lion-monorepo-arch-model",
+    "program": [
+      "begin",
+      ["define", "dotLion", ["repo/files", ".lion"]],
+      ["define", "hasModel", ["array/includes?", "dotLion", ".lion/model.json"]],
+      ["define", "hasEv", ["array/includes?", "dotLion", ".lion/evidence.json"]],
+      ["define", "hasConv", ["array/includes?", "dotLion", ".lion/conventions.md"]],
+      [
+        "cond",
+        [
+          ["and", "hasModel", "hasEv", "hasConv"],
+          [
+            "begin",
+            ["define", "m", ["repo/read", ".lion/model.json"]],
+            ["define", "e", ["repo/read", ".lion/evidence.json"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "m", "@lionlang/core"],
+                  ["string/includes", "m", "@lionlang/cli"],
+                  ["string/includes", "m", "@lionlang/ui"],
+                  ["string/includes", "m", "layer_violation"],
+                  ["string/includes", "m", "in_cycle"],
+                  ["string/includes", "e", "anchor"]
+                ],
+                ["quote", "enforced"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-monorepo-reflexion-granularity",
+    "program": [
+      "begin",
+      ["define", "ops", ["repo/read", "specs/cli/arch-ops.lion.json"]],
+      [
+        "cond",
+        [
+          ["string/includes", "ops", "extractStaticWorkspaceEdges"],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-arch-model-static-graph-projection",
+    "program": [
+      "begin",
+      ["define", "ops", ["repo/read", "specs/cli/arch-ops.lion.json"]],
+      ["define", "cmds", ["repo/read", "specs/cli/arch-commands.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ops", "projectArchitectureModelToGraph"],
+            ["string/includes", "cmds", "projectArchitectureModelToGraph"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "ci-living-arch-self-check",
+    "program": [
+      "begin",
+      ["define", "tests", ["repo/files", "packages/cli/src/tests"]],
+      [
+        "cond",
+        [
+          ["array/includes?", "tests", "packages/cli/src/tests/lion-self-arch.test.ts"],
+          [
+            "begin",
+            ["define", "src", ["repo/read", "packages/cli/src/tests/lion-self-arch.test.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "src", "runAnchorCheckCli"],
+                  ["string/includes", "src", "verifyGeometryScene"],
+                  ["string/includes", "src", "runFmtCli"]
+                ],
+                ["quote", "enforced"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

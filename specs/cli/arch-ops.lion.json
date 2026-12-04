@@ -492,6 +492,215 @@
       ]
     },
     {
+      "name": "discoverWorkspacePackageMap",
+      "export": false,
+      "params": [["repoRoot", "string"]],
+      "returns": "ReadonlyMap<string, string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "dirToPkg", ["new", "Map<string, string>"]],
+        ["define", "pkgsDir", ["join", "repoRoot", ["quote", "packages"]]],
+        ["if", ["not", ["existsSync", "pkgsDir"]], ["return", "dirToPkg"]],
+        [
+          "for-of",
+          "ent",
+          ["readdirSync", "pkgsDir", { "withFileTypes": true }],
+          [
+            "if",
+            [".call", "ent", "isDirectory"],
+            [
+              "block",
+              ["define", "pkgJsonPath", ["join", "pkgsDir", [".", "ent", "name"], ["quote", "package.json"]]],
+              [
+                "if",
+                ["existsSync", "pkgJsonPath"],
+                [
+                  "try",
+                  [
+                    "block",
+                    ["define", "raw", ["readFileSync", "pkgJsonPath", ["quote", "utf8"]]],
+                    ["define", "parsed", ["as", ["object/json-parse", "raw"], "Record<string, unknown>"]],
+                    ["define", "pName", ["object/get", "parsed", ["quote", "name"]]],
+                    ["if", ["and", ["value/string?", "pName"], ["number/greaterThan", [".", "pName", "length"], 0]], ["map/set!", "dirToPkg", [".", "ent", "name"], "pName"]]
+                  ],
+                  "_err",
+                  ["block"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "dirToPkg"]
+      ]
+    },
+    {
+      "name": "extractStaticWorkspaceEdges",
+      "export": true,
+      "doc": "Statically extracts cross-package workspace import edges across packages/*/ non-test .ts and .lion.json files for monorepo-level Reflexion checking.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly { readonly src: string; readonly tgt: string }[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "dirToPkg", ["discoverWorkspacePackageMap", "repoRoot"]],
+        ["define", "edges", ["as", ["array/make"], "{ readonly src: string; readonly tgt: string }[]"]],
+        ["if", ["=", [".", "dirToPkg", "size"], 0], ["return", "edges"]],
+        ["define", "pkgNames", ["new", "Set<string>", [".call", ["global", "Array"], "from", [".call", "dirToPkg", "values"]]]],
+        ["define", "pkgsRoot", ["join", "repoRoot", ["quote", "packages"]]],
+        ["define", "seen", ["new", "Set<string>"]],
+        [
+          "define",
+          "resolvePkg",
+          [
+            "lambda",
+            [["spec", "string"], ["fileDir", "string"], ["srcDir", "string"]],
+            [
+              "begin",
+              [
+                "if",
+                [".call", "spec", "startsWith", ["quote", ".."]],
+                [
+                  "block",
+                  ["define", "resolved", ["resolve", "fileDir", "spec"]],
+                  ["define", "relPkg", [".call", ["relative", "pkgsRoot", "resolved"], "replaceAll", ["quote", "\\"], ["quote", "/"]]],
+                  ["define", "firstSeg", ["??", ["index", [".call", "relPkg", "split", ["quote", "/"]], 0], ["quote", ""]]],
+                  ["if", ["and", ["not", ["=", "firstSeg", "srcDir"]], ["map/has?", "dirToPkg", "firstSeg"]], ["return", ["map/get", "dirToPkg", "firstSeg"]]],
+                  ["return", ["undefined"]]
+                ]
+              ],
+              ["if", ["set/has?", "pkgNames", "spec"], ["return", "spec"]],
+              ["define", "parts", [".call", "spec", "split", ["quote", "/"]]],
+              ["define", "p0", ["??", ["index", "parts", 0], ["quote", ""]]],
+              [
+                "if",
+                ["and", [".call", "p0", "startsWith", ["quote", "@"]], ["number/greaterThanOrEqualTo", [".", "parts", "length"], 2]],
+                [
+                  "block",
+                  ["define", "scoped", ["template", "p0", ["quote", "/"], ["??", ["index", "parts", 1], ["quote", ""]]]],
+                  ["if", ["set/has?", "pkgNames", "scoped"], ["return", "scoped"]]
+                ]
+              ],
+              ["return", ["undefined"]]
+            ],
+            "string | undefined"
+          ]
+        ],
+        [
+          "define",
+          "recordPkgEdge",
+          [
+            "lambda",
+            [["srcPkg", "string"], ["tgtPkg", "string | undefined"]],
+            [
+              "if",
+              ["and", ["not", ["value/undefined?", "tgtPkg"]], ["not", ["=", "tgtPkg", "srcPkg"]]],
+              [
+                "block",
+                ["define", "k", ["template", "srcPkg", ["quote", "->"], "tgtPkg"]],
+                ["if", ["not", ["set/has?", "seen", "k"]], ["block", ["set/add!", "seen", "k"], ["array/push!", "edges", { "src": "srcPkg", "tgt": "tgtPkg" }]]]
+              ]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "for-of",
+          "pair",
+          [".call", "dirToPkg", "entries"],
+          [
+            "block",
+            ["define", "srcDir", ["index", "pair", 0]],
+            ["define", "srcPkg", ["index", "pair", 1]],
+            [
+              "define",
+              "walkPkg",
+              [
+                "lambda",
+                [["dir", "string"]],
+                [
+                  "begin",
+                  ["if", ["not", ["existsSync", "dir"]], ["return"]],
+                  [
+                    "for-of",
+                    "ent",
+                    ["readdirSync", "dir", { "withFileTypes": true }],
+                    [
+                      "block",
+                      ["define", "ename", [".", "ent", "name"]],
+                      ["if", ["or", ["=", "ename", ["quote", "node_modules"]], ["=", "ename", ["quote", ".git"]], ["=", "ename", ["quote", "dist"]], ["=", "ename", ["quote", "tests"]], ["=", "ename", ["quote", ".cache"]]], ["continue"]],
+                      ["define", "full", ["join", "dir", "ename"]],
+                      [
+                        "if",
+                        [".call", "ent", "isDirectory"],
+                        ["walkPkg", "full"],
+                        [
+                          "if",
+                          ["and", [".call", "ent", "isFile"], ["not", [".call", "ename", "endsWith", ["quote", ".test.ts"]]], ["or", [".call", "ename", "endsWith", ["quote", ".ts"]], [".call", "ename", "endsWith", ["quote", ".lion.json"]]]],
+                          [
+                            "block",
+                            ["define", "text", ["readFileSync", "full", ["quote", "utf8"]]],
+                            ["define", "fDir", ["dirname", "full"]],
+                            [
+                              "if",
+                              [".call", "ename", "endsWith", ["quote", ".lion.json"]],
+                              [
+                                "try",
+                                [
+                                  "block",
+                                  ["define", "obj", ["as", ["object/json-parse", "text"], "Record<string, unknown>"]],
+                                  ["define", "imps", ["object/get", "obj", ["quote", "imports"]]],
+                                  [
+                                    "if",
+                                    ["value/array?", "imps"],
+                                    [
+                                      "for-of",
+                                      "imp",
+                                      "imps",
+                                      [
+                                        "block",
+                                        ["define", "spec", ["object/get", ["as", "imp", "Record<string, unknown>"], ["quote", "from"]]],
+                                        ["if", ["value/string?", "spec"], ["recordPkgEdge", "srcPkg", ["resolvePkg", "spec", "fDir", "srcDir"]]]
+                                      ]
+                                    ]
+                                  ]
+                                ],
+                                "_err",
+                                ["block"]
+                              ],
+                              [
+                                "block",
+                                ["set-prop!", "TS_IMPORT_RE", "lastIndex", 0],
+                                ["let", "m", [".call", "TS_IMPORT_RE", "exec", "text"]],
+                                [
+                                  "while",
+                                  ["not", ["value/null?", "m"]],
+                                  [
+                                    "block",
+                                    ["define", "spec", ["index", "m", 1]],
+                                    ["if", ["value/string?", "spec"], ["recordPkgEdge", "srcPkg", ["resolvePkg", "spec", "fDir", "srcDir"]]],
+                                    ["set!", "m", [".call", "TS_IMPORT_RE", "exec", "text"]]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                "void"
+              ]
+            ],
+            ["walkPkg", ["join", "pkgsRoot", "srcDir"]]
+          ]
+        ],
+        [".call", "edges", "sort", ["lambda", ["a", "b"], [".call", ["template", [".", "a", "src"], ["quote", "->"], [".", "a", "tgt"]], "localeCompare", ["template", [".", "b", "src"], ["quote", "->"], [".", "b", "tgt"]]]]],
+        ["return", "edges"]
+      ]
+    },
+    {
       "name": "verifyAnchorsInRepo",
       "export": true,
       "doc": "Verifies all code-snippet anchors symlink-safely with exact case and anti-self-reference checks, credential linting, and optional two-sided Reflexion divergence detection.",
@@ -565,7 +774,10 @@
           [
             "block",
             ["define", "modeled", ["??", [".", "options", "modeledEdges"], ["array/make"]]],
-            ["define", "staticEdges", ["extractStaticImportEdges", [".", "options", "repoRoot"]]],
+            ["define", "wsMap", ["discoverWorkspacePackageMap", [".", "options", "repoRoot"]]],
+            ["define", "wsNames", ["new", "Set<string>", [".call", ["global", "Array"], "from", [".call", "wsMap", "values"]]]],
+            ["define", "useWorkspaceGranularity", ["and", ["number/greaterThan", [".", "wsNames", "size"], 0], [".call", "modeled", "some", ["lambda", ["e"], ["or", ["set/has?", "wsNames", [".", "e", "src"]], ["set/has?", "wsNames", [".", "e", "tgt"]]]]]]],
+            ["define", "staticEdges", ["cond", ["useWorkspaceGranularity", ["extractStaticWorkspaceEdges", [".", "options", "repoRoot"]]], ["else", ["extractStaticImportEdges", [".", "options", "repoRoot"]]]]],
             ["define", "modeledSet", ["new", "Set<string>", [".call", "modeled", "map", ["lambda", ["e"], ["template", [".", "e", "src"], ["quote", "->"], [".", "e", "tgt"]]]]]],
             ["define", "staticSet", ["new", "Set<string>", [".call", "staticEdges", "map", ["lambda", ["e"], ["template", [".", "e", "src"], ["quote", "->"], [".", "e", "tgt"]]]]]],
             ["define", "allSet", ["new", "Set<string>", ["array/concat", [".call", ["global", "Array"], "from", "modeledSet"], [".call", ["global", "Array"], "from", "staticSet"]]]],
@@ -1006,6 +1218,126 @@
         ["define", "shareUrl", [".", "options", "shareUrl"]],
         ["if", ["not", ["value/undefined?", "shareUrl"]], ["block", ["array/push!", "lines", ["quote", ""]], ["array/push!", "lines", ["template", ["quote", "[Open in the viewer]("], "shareUrl", ["quote", ")"]]]]],
         ["return", ["template", [".call", "lines", "join", ["quote", "\n"]], ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "projectArchitectureModelToGraph",
+      "export": true,
+      "doc": "Projects a declarative Lion architecture program (node/group/member/edge facts) into an allowlist-valid static-viewer graph payload, or passes through an existing graph payload unchanged.",
+      "params": [
+        ["parsed", "unknown"],
+        ["title", "string", ["quote", "Lion Architecture"]]
+      ],
+      "returns": "Record<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["and", ["value/object?", "parsed"], ["not", ["value/null?", "parsed"]], ["not", ["value/array?", "parsed"]], ["value/array?", ["object/get", ["as", "parsed", "Record<string, unknown>"], ["quote", "nodes"]]]],
+          ["return", ["as", "parsed", "Record<string, unknown>"]]
+        ],
+        ["define", "nodeMap", ["new", "Map<string, Record<string, unknown>>"]],
+        ["define", "groupMap", ["new", "Map<string, Record<string, unknown>>"]],
+        ["define", "memberMap", ["new", "Map<string, string>"]],
+        ["define", "edges", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        ["define", "unwrap", ["lambda", [["v", "unknown"]], ["cond", [["and", ["value/array?", "v"], ["=", ["array/length", "v"], 2], ["=", ["index", "v", 0], ["quote", "quote"]]], ["index", "v", 1]], ["else", "v"]], "unknown"]],
+        ["define", "safeKind", ["lambda", [["raw", "string"], ["fallback", "string"]], ["cond", [["isValidShareWord", ["quote", "kind"], "raw"], "raw"], ["else", "fallback"]], "string"]],
+        ["define", "safePresence", ["lambda", [["raw", "string"]], ["cond", [["isValidShareWord", ["quote", "presence"], "raw"], "raw"], ["else", ["quote", "observed"]]], "string"]],
+        ["define", "presenceToCh", ["lambda", [["pres", "string"]], ["cond", [["=", "pres", ["quote", "planned"]], ["quote", "add"]], [["=", "pres", ["quote", "removed"]], ["quote", "del"]], ["else", ["quote", "same"]]], "string"]],
+        [
+          "if",
+          ["and", ["value/array?", "parsed"], ["=", ["index", "parsed", 0], ["quote", "begin"]]],
+          [
+            "for-of",
+            "form",
+            [".call", "parsed", "slice", 1],
+            [
+              "if",
+              ["and", ["value/array?", "form"], ["=", ["index", "form", 0], ["quote", "fact"]]],
+              [
+                "for-of",
+                "atom",
+                [".call", "form", "slice", 1],
+                [
+                  "if",
+                  ["and", ["value/array?", "atom"], ["value/string?", ["index", "atom", 0]]],
+                  [
+                    "block",
+                    ["define", "rel", ["as", ["index", "atom", 0], "string"]],
+                    [
+                      "if",
+                      ["and", ["=", "rel", ["quote", "node"]], ["number/greaterThanOrEqualTo", ["array/length", "atom"], 2]],
+                      [
+                        "block",
+                        ["define", "id", ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 1]]]],
+                        ["define", "label", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "atom"], 3], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 2]]]], ["else", "id"]]],
+                        ["define", "rawKind", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "atom"], 4], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 3]]]], ["else", ["quote", "package"]]]],
+                        ["define", "rawPres", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "atom"], 5], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 4]]]], ["else", ["quote", "observed"]]]],
+                        ["define", "pres", ["safePresence", "rawPres"]],
+                        ["define", "kind", ["safeKind", "rawKind", ["quote", "package"]]],
+                        ["map/set!", "nodeMap", "id", { "ch": ["presenceToCh", "pres"], "group": ["quote", ""], "id": "id", "kind": "kind", "label": "label", "presence": "pres", "subtitle": "kind" }]
+                      ]
+                    ],
+                    [
+                      "if",
+                      ["and", ["=", "rel", ["quote", "group"]], ["number/greaterThanOrEqualTo", ["array/length", "atom"], 2]],
+                      [
+                        "block",
+                        ["define", "gid", ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 1]]]],
+                        ["define", "glabel", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "atom"], 3], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 2]]]], ["else", "gid"]]],
+                        ["define", "gparent", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "atom"], 4], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 3]]]], ["else", ["quote", ""]]]],
+                        ["map/set!", "groupMap", "gid", { "id": "gid", "label": "glabel", "parent": "gparent" }]
+                      ]
+                    ],
+                    [
+                      "if",
+                      ["and", ["=", "rel", ["quote", "member"]], ["number/greaterThanOrEqualTo", ["array/length", "atom"], 3]],
+                      ["map/set!", "memberMap", ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 1]]], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 2]]]]
+                    ],
+                    [
+                      "if",
+                      ["and", ["=", "rel", ["quote", "edge"]], ["number/greaterThanOrEqualTo", ["array/length", "atom"], 3]],
+                      [
+                        "block",
+                        ["define", "src", ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 1]]]],
+                        ["define", "tgt", ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 2]]]],
+                        ["define", "rawKind", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "atom"], 4], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 3]]]], ["else", ["quote", "import"]]]],
+                        ["define", "rawPres", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "atom"], 5], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 4]]]], ["else", ["quote", "observed"]]]],
+                        ["define", "via", ["cond", [["number/greaterThanOrEqualTo", ["array/length", "atom"], 6], ["ts/call", ["global", "String"], ["unwrap", ["index", "atom", 5]]]], ["else", ["quote", ""]]]],
+                        ["define", "pres", ["safePresence", "rawPres"]],
+                        ["define", "kind", ["safeKind", "rawKind", ["quote", "import"]]],
+                        ["define", "eLabel", ["cond", [["number/greaterThan", [".", "via", "length"], 0], ["template", "kind", ["quote", " via "], "via"]], ["else", "kind"]]],
+                        ["array/push!", "edges", { "ch": ["presenceToCh", "pres"], "from": "src", "kind": "kind", "label": "eLabel", "presence": "pres", "to": "tgt" }]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "nPair",
+          [".call", "nodeMap", "entries"],
+          [
+            "block",
+            ["define", "nid", ["index", "nPair", 0]],
+            ["define", "nObj", ["index", "nPair", 1]],
+            ["define", "grp", ["map/get", "memberMap", "nid"]],
+            ["if", ["not", ["value/undefined?", "grp"]], ["set-prop!", "nObj", "group", "grp"]]
+          ]
+        ],
+        [
+          "return",
+          {
+            "edges": "edges",
+            "groups": [".call", ["global", "Array"], "from", [".call", "groupMap", "values"]],
+            "nodes": [".call", ["global", "Array"], "from", [".call", "nodeMap", "values"]],
+            "title": "title"
+          }
+        ]
       ]
     }
   ]

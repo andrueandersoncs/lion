@@ -18,13 +18,13 @@ bun run extract --changed --check || exit 1
 stage_with_retry() {
   _attempt=1
   while [ "$_attempt" -le 5 ]; do
-    if GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add -- "$@" 2>/dev/null; then
+    if GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add -u -- "$@" 2>/dev/null; then
       return 0
     fi
     _attempt=$((_attempt + 1))
     sleep 1
   done
-  GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add -- "$@"
+  GIT_WORK_TREE="$PWD" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.bare GIT_CONFIG_VALUE_0=false git add -u -- "$@"
 }
 
 FORMAT_FILES=$(printf '%s\n' "$STAGED_FILES" | grep -vE '\.json$' || true)
