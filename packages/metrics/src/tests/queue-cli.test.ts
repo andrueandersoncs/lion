@@ -14,6 +14,9 @@ import { resolveSharedProjectDbPath } from "../project-db-collectors.ts";
 import {
   clampLeaseTtlMs,
   clampOccRetries,
+  clampWatchIntervalMs,
+  extractTaskScopeSpecs,
+  formatQueueWatchFrame,
   parseScopeSpecs,
   type QueueStatusSnapshot,
   runQueueCli,
@@ -56,6 +59,16 @@ describe("bun run queue live CLI over shared SQLite Project DB", () => {
       const clampedRetries = clampOccRetries(retries);
       expect(clampedRetries).toBeGreaterThanOrEqual(1);
       expect(clampedRetries).toBeLessThanOrEqual(16);
+
+      const clampedWatch = clampWatchIntervalMs(ttl);
+      expect(clampedWatch).toBeGreaterThanOrEqual(100);
+      expect(clampedWatch).toBeLessThanOrEqual(60_000);
+
+      expect(
+        extractTaskScopeSpecs(
+          `Fix ${dir} [scope:write:packages/${dir},read:policy/] cleanly`
+        )
+      ).toEqual([`write:packages/${dir},read:policy/`]);
 
       const scopes = parseScopeSpecs([
         `write:packages/${dir},read:docs-model/${dir}`,
@@ -102,13 +115,23 @@ describe("bun run queue live CLI over shared SQLite Project DB", () => {
           git(mainRepo, ["commit", "-m", "init"]);
           git(mainRepo, ["worktree", "add", "-b", "worker-1", linkedWt]);
 
-          // Both main repo and linked worktree resolve to the EXACT same shared SQLite path inside git-common-dir
-          const mainDb = resolveSharedProjectDbPath(mainRepo);
-          const wtDb = resolveSharedProjectDbPath(linkedWt);
-          expect(realpathSync(join(mainDb, ".."))).toBe(
-            realpathSync(join(wtDb, ".."))
-          );
-          expect(mainDb.endsWith("lion-project.sqlite")).toBe(true);
+          // Both main repo and linked worktree resolve to the EXACT same shared SQLite path inside git-common-dir (immune to inherited LION_PROJECT_DB)
+          const savedProjectDb = process.env.LION_PROJECT_DB;
+          Reflect.deleteProperty(process.env, "LION_PROJECT_DB");
+          try {
+            const mainDb = resolveSharedProjectDbPath(mainRepo);
+            const wtDb = resolveSharedProjectDbPath(linkedWt);
+            expect(realpathSync(join(mainDb, ".."))).toBe(
+              realpathSync(join(wtDb, ".."))
+            );
+            expect(mainDb.endsWith("lion-project.sqlite")).toBe(true);
+          } finally {
+            if (savedProjectDb === undefined) {
+              Reflect.deleteProperty(process.env, "LION_PROJECT_DB");
+            } else {
+              process.env.LION_PROJECT_DB = savedProjectDb;
+            }
+          }
 
           const storePath = join(tmp, "shared-project.sqlite");
           const runCmd = (argv: readonly string[]) =>
@@ -258,6 +281,22 @@ describe("bun run queue live CLI over shared SQLite Project DB", () => {
           const snap = (await runCmd(["status"])) as QueueStatusSnapshot;
           expect(snap.claimable.map((c) => c.taskId)).toEqual(["t2"]);
           expect(snap.mergeItems.length).toBe(1);
+
+          const watchOut = (await runCmd([
+            "watch",
+            "--interval",
+            "100",
+            "--iterations",
+            "2",
+          ])) as {
+            readonly frames: readonly QueueStatusSnapshot[];
+            readonly iterations: number;
+          };
+          expect(watchOut.iterations).toBe(2);
+          expect(watchOut.frames.length).toBe(2);
+          const rendered = formatQueueWatchFrame(snap, 1);
+          expect(rendered).toContain("[watch #1]");
+          expect(rendered).toContain("merge: m1");
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }

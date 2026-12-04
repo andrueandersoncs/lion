@@ -5,7 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-export { filterShellEnv, listMemoryEntries, truncateMiddleWithSpill } from "./context-helpers.ts";
+import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
+import type { JournalStore } from "@lionlang/core/logic/journal";
+
+export { AGENT_CONTRACT_REFINEMENT_PROGRAM, filterShellEnv, listMemoryEntries, truncateMiddleWithSpill } from "./context-helpers.ts";
 
 export interface ShellEnvironmentPolicy {
   readonly allowEnvKeys?: readonly string[];
@@ -19,9 +22,230 @@ export interface MiddleTruncateOptions {
   readonly spillId?: string;
 }
 
+export interface AgentContextMessage {
+  readonly blocked?: boolean;
+  readonly content: string;
+  readonly encryptedReasoning?: string;
+  readonly role: string;
+  readonly seq: number;
+  readonly tokens: number;
+  readonly toolCallId?: string;
+  readonly toolCalls?: readonly AgentToolCall[];
+  readonly toolName?: string;
+}
+
+export interface AgentToolCall {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly tool: string;
+}
+
+export interface AgentMemoryDecision {
+  readonly choice: string;
+  readonly id: string;
+  readonly topic: string;
+}
+
+export interface AgentMemoryNote {
+  readonly content: string;
+  readonly id: string;
+  readonly topic: string;
+}
+
+export interface AgentMemorySnapshot {
+  readonly decisions: readonly AgentMemoryDecision[];
+  readonly notes: readonly AgentMemoryNote[];
+}
+
+export interface AgentL0Entry {
+  readonly content: string;
+  readonly expiresAfterSeq: number | null;
+  readonly id: string;
+  readonly lastUsedSeq: number;
+  readonly sourceSeqs: readonly number[];
+  readonly topic: string;
+  readonly usageCount: number;
+}
+
+export interface ConsolidationCheckpoint {
+  readonly expected?: unknown;
+  readonly goal: unknown;
+  readonly id: string;
+}
+
+export interface ConsolidationVariant {
+  readonly id: string;
+  readonly program: unknown;
+}
+
+export interface ConsolidationVariantScore {
+  readonly applied: boolean;
+  readonly error?: string;
+  readonly heldOutErrors: number;
+  readonly heldOutPassed: number;
+  readonly id: string;
+  readonly rejectedRegression: boolean;
+  readonly trainErrors: number;
+  readonly trainPassed: number;
+}
+
+export interface ConsolidationResult {
+  readonly baselineHeldOutErrors: number;
+  readonly baselineTrainErrors: number;
+  readonly promoted: boolean;
+  readonly promotionError?: string;
+  readonly revision: number;
+  readonly scores: readonly ConsolidationVariantScore[];
+  readonly winnerId: string | null;
+}
+
+export interface AgentCodeletFact {
+  readonly codelet: string;
+  readonly content: string;
+  readonly priority: number;
+  readonly topic: string;
+  readonly turnSeq: number;
+}
+
+export interface CodeletReflexRequest {
+  readonly kind: string;
+  readonly priority: number;
+  readonly prompt: string;
+  readonly reflex: string;
+  readonly turnSeq: number;
+}
+
+export interface CodeletReflexResponse {
+  readonly content: string;
+  readonly topic?: string;
+}
+
+export interface AgentModelPricing {
+  readonly cachedInput: number;
+  readonly input: number;
+  readonly output: number;
+}
+
+export interface AgentResourceMeter {
+  readonly activeTokens: number;
+  readonly cacheHitPercent: number;
+  readonly contextWindow?: number;
+  readonly costUsd?: number;
+  readonly elapsedSeconds: number;
+  readonly totalCachedTokens: number;
+  readonly totalCompletionTokens: number;
+  readonly totalPromptTokens: number;
+  readonly totalReasoningTokens: number;
+  readonly turn: number;
+}
+
+export interface ShellExecResult {
+  readonly durationMs: number;
+  readonly exitCode: number;
+  readonly killed: boolean;
+  readonly output: string;
+}
+
+export interface ContextCurationRequest {
+  readonly action: "omit" | "replace" | "restore";
+  readonly reason?: string;
+  readonly seqs: readonly number[];
+  readonly summary?: string;
+}
+
+export interface ContextCurationResult {
+  readonly action: "omit" | "replace" | "restore";
+  readonly activeTokens: number;
+  readonly error?: string;
+  readonly ok: boolean;
+  readonly revision: number;
+  readonly seqs: readonly number[];
+}
+
+export interface AgentModelRequest {
+  readonly codelets?: readonly AgentCodeletFact[];
+  readonly compactionSummary?: string;
+  readonly decisions: readonly AgentMemoryDecision[];
+  readonly evictedL0Count?: number;
+  readonly frozenMemory?: AgentMemorySnapshot;
+  readonly l0Entries?: readonly AgentL0Entry[];
+  readonly memoryDelta?: AgentMemorySnapshot;
+  readonly messages: readonly AgentContextMessage[];
+  readonly notes: readonly AgentMemoryNote[];
+  readonly resourceMeter?: AgentResourceMeter;
+  readonly systemPrompt?: string;
+  readonly tailWarnings?: readonly string[];
+  readonly turnSeq: number;
+}
+
+export interface AgentModelUsage {
+  readonly cachedTokens?: number;
+  readonly completionTokens?: number;
+  readonly promptTokens?: number;
+  readonly reasoningTokens?: number;
+}
+
+export interface AgentModelResponse {
+  readonly encryptedReasoning?: string;
+  readonly finishReason?: string;
+  readonly model?: string;
+  readonly reasoning?: string;
+  readonly text?: string;
+  readonly toolCalls?: readonly AgentToolCall[];
+  readonly usage?: AgentModelUsage;
+}
+
+export interface AgentUsageSummary {
+  readonly cachedTokens: number;
+  readonly calls: number;
+  readonly completionTokens: number;
+  readonly promptTokens: number;
+  readonly reasoningTokens: number;
+}
+
+export interface StoredToolRequestRow {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly tool: string;
+  readonly turn_seq: number;
+}
+
+export interface StoredToolResultRow {
+  readonly call_id: string;
+  readonly content: string;
+  readonly seq: number;
+  readonly status: string;
+  readonly tool: string;
+}
+
+export interface StoredReasoningRow {
+  readonly format: string;
+  readonly trace: string;
+  readonly turn_seq: number;
+}
+
+export interface FrozenMemoryEpoch {
+  readonly cutoff: number;
+  readonly decisionKeys: ReadonlyMap<string, string>;
+  readonly noteKeys: ReadonlyMap<string, string>;
+  readonly snapshot: AgentMemorySnapshot;
+}
+
+export interface ContextIndex {
+  readonly encryptedByTurn: ReadonlyMap<number, string>;
+  readonly repliedCallIds: ReadonlySet<string>;
+  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;
+  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;
+  readonly unsafeById: ReadonlyMap<string, string>;
+}
+
+export type AgentAutoCompactMode = "overflow_only" | "threshold";
+
 const SENSITIVE_ENV_KEY_RE = /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
 
 const CORE_SHELL_ENV_KEYS = new Set(["HOME", "LANG", "LC_ALL", "PATH", "PWD", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
+
+export const DEFAULT_QUERY_LIMITS: ExecutionLimits = {"maxDurationMs":2000,"maxSteps":50000};
 
 export const normalizeMemoryPrefix = (prefix: string): string => {
   if ((prefix === ".") || (prefix === "") || (prefix === "/")) {
@@ -41,3 +265,7 @@ const buildMiddleTextPreview = (serialized: string, maxChars: number, spillRef: 
   }
   return `${serialized.slice(0, headLen)}${marker}${serialized.slice((serialized.length - tailLen))}`;
 };
+
+/** Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions. */
+export const isJournalStore = (value: unknown): value is JournalStore =>
+  ((typeof value) === "object") && (value !== null) && ("append" in value) && ("readRange" in value);

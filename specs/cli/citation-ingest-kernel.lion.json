@@ -1,0 +1,196 @@
+{
+  "module": "cli-citation-ingest-kernel",
+  "target": "packages/cli/src/citation-ingest-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified non-averaging DecisionFloors gate, multi-witness fact liveness, invalidation refresh policy, and chunk-overlap clamping for @lionlang/cli prose citation ingest.",
+  "functions": [
+    {
+      "name": "passesDecisionFloors",
+      "doc": "Conjunctive non-averaging quality gate: returns true iff every single axis meets or exceeds its floor.",
+      "params": [
+        ["grounded", "number"],
+        ["attribution", "number"],
+        ["selfContained", "number"],
+        ["atomic", "number"],
+        ["useful", "number"],
+        ["distinct", "number"],
+        ["minGrounded", "number"],
+        ["minAttribution", "number"],
+        ["minSelfContained", "number"],
+        ["minAtomic", "number"],
+        ["minUseful", "number"],
+        ["minDistinct", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "grounded", "minGrounded"],
+        ["number/greaterThanOrEqualTo", "attribution", "minAttribution"],
+        ["number/greaterThanOrEqualTo", "selfContained", "minSelfContained"],
+        ["number/greaterThanOrEqualTo", "atomic", "minAtomic"],
+        ["number/greaterThanOrEqualTo", "useful", "minUseful"],
+        ["number/greaterThanOrEqualTo", "distinct", "minDistinct"]
+      ]
+    },
+    {
+      "name": "factStands",
+      "doc": "Multi-witness liveness rule: a fact stands iff it has not been explicitly retracted and at least one live document witnesses it.",
+      "params": [
+        ["witnessCount", "number"],
+        ["retracted", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["boolean/not", "retracted"],
+        ["number/greaterThan", "witnessCount", 0]
+      ]
+    },
+    {
+      "name": "needsFactRefresh",
+      "doc": "Invalidation refresh rule: manual articles never auto-refresh; non-manual articles refresh immediately on any invalidated citation (bypassing cooldown) or once cooldown elapses with new evidence.",
+      "params": [
+        ["hasInvalidatedCitation", "boolean"],
+        ["hasNewEvidence", "boolean"],
+        ["cooldownElapsedMs", "number"],
+        ["cooldownMs", "number"],
+        ["isManual", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["boolean/not", "isManual"],
+        [
+          "or",
+          "hasInvalidatedCitation",
+          [
+            "and",
+            "hasNewEvidence",
+            ["number/greaterThanOrEqualTo", "cooldownElapsedMs", "cooldownMs"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampOverlapChars",
+      "doc": "Clamps overlap characters into [0, max(0, chunkSize - 1)] so chunking always makes strict forward progress.",
+      "params": [
+        ["requestedOverlap", "number"],
+        ["chunkSize", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "chunkSize", 1], 0],
+        [["number/lessThanOrEqualTo", "requestedOverlap", 0], 0],
+        [
+          ["number/greaterThanOrEqualTo", "requestedOverlap", "chunkSize"],
+          ["number/subtract", "chunkSize", 1]
+        ],
+        ["else", "requestedOverlap"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "passesDecisionFloors never averages: failing grounded rejects even when all other axes are 100",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?g", "?fg"],
+          [
+            "and",
+            ["schema/fits?", "?g", "value/integer?"],
+            ["schema/fits?", "?fg", "value/integer?"],
+            ["number/lessThan", "?g", "?fg"],
+            [
+              "=",
+              ["passesDecisionFloors", "?g", 100, 100, 100, 100, 100, "?fg", 80, 70, 70, 60, 50],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "passesDecisionFloors rejects any single axis falling below its floor",
+      "goal": [
+        "and",
+        ["=", ["passesDecisionFloors", 80, 80, 70, 70, 60, 50, 80, 80, 70, 70, 60, 50], true],
+        ["=", ["passesDecisionFloors", 100, 79, 100, 100, 100, 100, 80, 80, 70, 70, 60, 50], false],
+        ["=", ["passesDecisionFloors", 100, 100, 69, 100, 100, 100, 80, 80, 70, 70, 60, 50], false],
+        ["=", ["passesDecisionFloors", 100, 100, 100, 69, 100, 100, 80, 80, 70, 70, 60, 50], false],
+        ["=", ["passesDecisionFloors", 100, 100, 100, 100, 59, 100, 80, 80, 70, 70, 60, 50], false],
+        ["=", ["passesDecisionFloors", 100, 100, 100, 100, 100, 49, 80, 80, 70, 70, 60, 50], false]
+      ]
+    },
+    {
+      "name": "factStands is always false when retracted is true regardless of witnessCount",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?w"],
+          [
+            "and",
+            ["schema/fits?", "?w", "value/integer?"],
+            ["=", ["factStands", "?w", true], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "needsFactRefresh bypasses cooldown on invalidated citations and stays false when manual",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?e", "?c"],
+            [
+              "and",
+              ["schema/fits?", "?e", "value/integer?"],
+              ["schema/fits?", "?c", "value/integer?"],
+              ["=", ["needsFactRefresh", true, true, "?e", "?c", true], true]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?c"],
+            [
+              "and",
+              ["schema/fits?", "?c", "value/integer?"],
+              ["=", ["needsFactRefresh", true, false, 0, "?c", false], false]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampOverlapChars is strictly less than chunkSize for any chunkSize >= 1 and non-negative",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?req", "?sz"],
+          [
+            "and",
+            ["schema/fits?", "?req", "value/integer?"],
+            ["schema/fits?", "?sz", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?sz", 1],
+            [
+              "or",
+              ["number/lessThan", ["clampOverlapChars", "?req", "?sz"], 0],
+              ["number/greaterThanOrEqualTo", ["clampOverlapChars", "?req", "?sz"], "?sz"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

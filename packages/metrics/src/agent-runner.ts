@@ -7,7 +7,7 @@
  * - [prove] clampHeartbeatMs stays inside [500, 30000] and strictly below ttlMs for all ttlMs >= 1000 (proved: true, proof/valid?: true)
  */
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
 import { cleanGitEnv } from "./git-env.ts";
@@ -299,8 +299,7 @@ export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0"): Par
   return { cacheReadTokens, commands, costUsd, durationSeconds, events, extractBounces, finalText, inputTokens, lintBounces, outputTokens, policyBounces, queriedBeforeFirstEdit, retries, status, thinkingTokens, toolCalls, "totalTokens": effectiveTotalTokens, "turns": effectiveTurns };
 };
 
-/** Executes one headless agent prompt using agy (default), claude, or custom shell command and returns structured ParsedAgentTranscript telemetry. */
-export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
+const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly string[]; readonly bin: string; readonly env: NodeJS.ProcessEnv; readonly runner: AgentRunnerKind } => {
   const runner = req.runner ?? "agy";
   const env = cleanGitEnv();
   if (req.extraEnv !== undefined) {
@@ -341,10 +340,43 @@ export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
       argv = ["-c", cmd];
     }
   }
-  const res = spawnSync(bin, argv, { "cwd": req.cwd, "encoding": "utf8", env, "maxBuffer": 67_108_864 });
+  return { argv, bin, env, runner };
+};
+
+/** Executes one headless agent prompt synchronously using agy (default), claude, or custom shell command and returns structured ParsedAgentTranscript telemetry. */
+export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
+  const inv = prepareAgentInvocation(req);
+  const res = spawnSync(inv.bin, [...(inv.argv)], { "cwd": req.cwd, "encoding": "utf8", "env": inv.env, "maxBuffer": 67_108_864 });
   const rawStdout = res.stdout ?? "";
   const rawStderr = res.stderr ?? "";
   const exitCode = res.status ?? 1;
   const parsed = parseAgyStreamJson(rawStdout, (req.rolloutId ?? "rollout#0"));
-  return { "commandLine": `${bin} ${argv.join(" ")}`, exitCode, parsed, rawStderr, rawStdout, runner };
+  return { "commandLine": `${inv.bin} ${inv.argv.join(" ")}`, exitCode, parsed, rawStderr, rawStdout, "runner": inv.runner };
+};
+
+/** Executes one headless agent prompt asynchronously via non-blocking child_process.spawn so parallel worker pools and parallel proc-eval worktrees run concurrently without blocking the event loop. */
+export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResult> => {
+  const inv = prepareAgentInvocation(req);
+  return new Promise<AgentRunResult>(((resolvePromise) => {
+  const child = spawn(inv.bin, [...(inv.argv)], { "cwd": req.cwd, "env": inv.env, "stdio": ["ignore", "pipe", "pipe"] });
+  const stdoutChunks: string[] = [];
+  const stderrChunks: string[] = [];
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  child.stdout.on("data", ((chunk) => stdoutChunks.push(String(chunk))));
+  child.stderr.on("data", ((chunk) => stderrChunks.push(String(chunk))));
+  let settled: boolean = false;
+  const finish: (code: number, errNote: string | undefined) => void = (code, errNote) => {
+  if (settled) {
+    return;
+  }
+  settled = true;
+  const rawStdout = stdoutChunks.join("");
+  const rawStderr = errNote === undefined ? stderrChunks.join("") : `${stderrChunks.join("")}\n${errNote}`;
+  const parsed = parseAgyStreamJson(rawStdout, (req.rolloutId ?? "rollout#0"));
+  return resolvePromise({ "commandLine": `${inv.bin} ${inv.argv.join(" ")}`, "exitCode": code, parsed, rawStderr, rawStdout, "runner": inv.runner });
+};
+  child.on("error", ((err) => finish(1, String(err))));
+  return child.on("close", ((code) => finish((code ?? 1), undefined)));
+}));
 };

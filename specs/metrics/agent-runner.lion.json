@@ -7,6 +7,7 @@
     {
       "from": "node:child_process",
       "names": [
+        "spawn",
         "spawnSync"
       ]
     },
@@ -2369,16 +2370,15 @@
       ]
     },
     {
-      "name": "runAgentPrompt",
-      "doc": "Executes one headless agent prompt using agy (default), claude, or custom shell command and returns structured ParsedAgentTranscript telemetry.",
-      "export": true,
+      "name": "prepareAgentInvocation",
+      "export": false,
       "params": [
         [
           "req",
           "AgentRunRequest"
         ]
       ],
-      "returns": "AgentRunResult",
+      "returns": "{ readonly argv: readonly string[]; readonly bin: string; readonly env: NodeJS.ProcessEnv; readonly runner: AgentRunnerKind }",
       "runtimeOnly": true,
       "body": [
         "begin",
@@ -2819,12 +2819,59 @@
           ]
         ],
         [
+          "return",
+          {
+            "argv": "argv",
+            "bin": "bin",
+            "env": "env",
+            "runner": "runner"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runAgentPrompt",
+      "doc": "Executes one headless agent prompt synchronously using agy (default), claude, or custom shell command and returns structured ParsedAgentTranscript telemetry.",
+      "export": true,
+      "params": [
+        [
+          "req",
+          "AgentRunRequest"
+        ]
+      ],
+      "returns": "AgentRunResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "inv",
+          [
+            "prepareAgentInvocation",
+            "req"
+          ]
+        ],
+        [
           "define",
           "res",
           [
             "spawnSync",
-            "bin",
-            "argv",
+            [
+              ".",
+              "inv",
+              "bin"
+            ],
+            [
+              "array/make",
+              [
+                "spread",
+                [
+                  ".",
+                  "inv",
+                  "argv"
+                ]
+              ]
+            ],
             {
               "cwd": [
                 ".",
@@ -2835,7 +2882,11 @@
                 "quote",
                 "utf8"
               ],
-              "env": "env",
+              "env": [
+                ".",
+                "inv",
+                "env"
+              ],
               "maxBuffer": 67108864
             }
           ]
@@ -2910,14 +2961,22 @@
           {
             "commandLine": [
               "template",
-              "bin",
+              [
+                ".",
+                "inv",
+                "bin"
+              ],
               [
                 "quote",
                 " "
               ],
               [
                 ".call",
-                "argv",
+                [
+                  ".",
+                  "inv",
+                  "argv"
+                ],
                 "join",
                 [
                   "quote",
@@ -2929,8 +2988,415 @@
             "parsed": "parsed",
             "rawStderr": "rawStderr",
             "rawStdout": "rawStdout",
-            "runner": "runner"
+            "runner": [
+              ".",
+              "inv",
+              "runner"
+            ]
           }
+        ]
+      ]
+    },
+    {
+      "name": "runAgentPromptAsync",
+      "doc": "Executes one headless agent prompt asynchronously via non-blocking child_process.spawn so parallel worker pools and parallel proc-eval worktrees run concurrently without blocking the event loop.",
+      "export": true,
+      "params": [
+        [
+          "req",
+          "AgentRunRequest"
+        ]
+      ],
+      "returns": "Promise<AgentRunResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "inv",
+          [
+            "prepareAgentInvocation",
+            "req"
+          ]
+        ],
+        [
+          "return",
+          [
+            "new",
+            "Promise<AgentRunResult>",
+            [
+              "lambda",
+              [
+                "resolvePromise"
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "child",
+                  [
+                    "spawn",
+                    [
+                      ".",
+                      "inv",
+                      "bin"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        [
+                          ".",
+                          "inv",
+                          "argv"
+                        ]
+                      ]
+                    ],
+                    {
+                      "cwd": [
+                        ".",
+                        "req",
+                        "cwd"
+                      ],
+                      "env": [
+                        ".",
+                        "inv",
+                        "env"
+                      ],
+                      "stdio": [
+                        "array/make",
+                        [
+                          "quote",
+                          "ignore"
+                        ],
+                        [
+                          "quote",
+                          "pipe"
+                        ],
+                        [
+                          "quote",
+                          "pipe"
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "define",
+                  "stdoutChunks",
+                  [
+                    "array/make"
+                  ],
+                  "string[]"
+                ],
+                [
+                  "define",
+                  "stderrChunks",
+                  [
+                    "array/make"
+                  ],
+                  "string[]"
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stdout"
+                  ],
+                  "setEncoding",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stderr"
+                  ],
+                  "setEncoding",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stdout"
+                  ],
+                  "on",
+                  [
+                    "quote",
+                    "data"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "chunk"
+                    ],
+                    [
+                      ".call",
+                      "stdoutChunks",
+                      "push",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "chunk"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "child",
+                    "stderr"
+                  ],
+                  "on",
+                  [
+                    "quote",
+                    "data"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "chunk"
+                    ],
+                    [
+                      ".call",
+                      "stderrChunks",
+                      "push",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "chunk"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "let",
+                  "settled",
+                  false,
+                  "boolean"
+                ],
+                [
+                  "define",
+                  "finish",
+                  [
+                    "lambda",
+                    [
+                      "code",
+                      "errNote"
+                    ],
+                    [
+                      "begin",
+                      [
+                        "if",
+                        "settled",
+                        [
+                          "return"
+                        ]
+                      ],
+                      [
+                        "assign",
+                        "settled",
+                        "=",
+                        true
+                      ],
+                      [
+                        "define",
+                        "rawStdout",
+                        [
+                          ".call",
+                          "stdoutChunks",
+                          "join",
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "rawStderr",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "errNote",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              ".call",
+                              "stderrChunks",
+                              "join",
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "template",
+                              [
+                                ".call",
+                                "stderrChunks",
+                                "join",
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "\n"
+                              ],
+                              "errNote"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "parsed",
+                        [
+                          "parseAgyStreamJson",
+                          "rawStdout",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "req",
+                              "rolloutId"
+                            ],
+                            [
+                              "quote",
+                              "rollout#0"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "ts/call",
+                        "resolvePromise",
+                        {
+                          "commandLine": [
+                            "template",
+                            [
+                              ".",
+                              "inv",
+                              "bin"
+                            ],
+                            [
+                              "quote",
+                              " "
+                            ],
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "inv",
+                                "argv"
+                              ],
+                              "join",
+                              [
+                                "quote",
+                                " "
+                              ]
+                            ]
+                          ],
+                          "exitCode": "code",
+                          "parsed": "parsed",
+                          "rawStderr": "rawStderr",
+                          "rawStdout": "rawStdout",
+                          "runner": [
+                            ".",
+                            "inv",
+                            "runner"
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  "(code: number, errNote: string | undefined) => void"
+                ],
+                [
+                  ".call",
+                  "child",
+                  "on",
+                  [
+                    "quote",
+                    "error"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "err"
+                    ],
+                    [
+                      "ts/call",
+                      "finish",
+                      1,
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "err"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "child",
+                  "on",
+                  [
+                    "quote",
+                    "close"
+                  ],
+                  [
+                    "lambda",
+                    [
+                      "code"
+                    ],
+                    [
+                      "ts/call",
+                      "finish",
+                      [
+                        "??",
+                        "code",
+                        1
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
         ]
       ]
     }

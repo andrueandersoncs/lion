@@ -7,7 +7,9 @@
 //   bun run extract --spec <path>     verify and extract specific spec file(s) (repeatable)
 //   bun run extract --stage0          emit extractor specs via Stage-0 only (zero generated imports)
 //   bun run extract --bootstrap       prove Stage-1 === Stage-2 self-hosting compiler fixed point
+//   bun run extract --forms [prefix]  print canonical Lion spec operators, statements, and schema keys
 //   bun run extract --scaffold-kernel <pkg>/<name>  scaffold a verified-kernel spec + print DSL cheatsheet
+//   bun run extract --scaffold-module <pkg>/<name>  scaffold a compiled-module spec + print DSL cheatsheet
 //   bun run extract --schema [--out <file.json>]    emit Draft 2020-12 JSON Schema for specs/**/*.lion.json
 //   bun run extract --lift <file.ts> [--out <spec>] lift strict TypeScript source into a LionModuleSpec JSON
 import { spawnSync } from "node:child_process";
@@ -25,6 +27,8 @@ import type { ExtractionResult } from "./src/extract-ts.ts";
 import {
   emitModuleRaw as emitStage0Raw,
   type LionModuleSpec,
+  STATEMENT_ONLY_FORMS,
+  SUPPORTED_SPEC_OPERATORS,
 } from "./src/extract-ts-core.ts";
 import { assertWorktreeGitHealthy } from "./src/git-env.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
@@ -284,6 +288,115 @@ const loadSpecDslHintsSync = (): SpecDslHintsModule => {
     }
     return lazyRequire("./src/spec-dsl-hints.ts") as SpecDslHintsModule;
   }
+};
+
+export const formatSpecFormsReference = (prefix?: string): string => {
+  const filter = prefix?.trim() ?? "";
+  const matches = (name: string): boolean =>
+    filter.length === 0 || name.startsWith(filter);
+  const stmts = [...STATEMENT_ONLY_FORMS].sort().filter(matches);
+  const byNs = new Map<string, string[]>();
+  for (const op of SUPPORTED_SPEC_OPERATORS) {
+    if (!matches(op)) {
+      continue;
+    }
+    const slash = op.indexOf("/");
+    const ns = slash > 0 ? op.slice(0, slash) : "core";
+    const list = byNs.get(ns) ?? [];
+    list.push(op);
+    byNs.set(ns, list);
+  }
+  const lines: string[] = [
+    `Lion Spec Canonical Forms${filter.length > 0 ? ` (prefix: "${filter}")` : ""}:`,
+    "",
+    `Statement-only forms (${stmts.length}):`,
+    `  ${stmts.length > 0 ? stmts.join(", ") : "(none matching prefix)"}`,
+    "",
+    "Special expression / data forms:",
+    "  begin, cond, else, lambda, quote, regex, template, global, new, ., ?., .call, ?.call, index, as, typeof, instanceof, in-op, spread, ..., ??, ?, and, or, not, kv, prop, ts/call, ts/call-t, ts/fn, ts/gen, ts/async-lambda, ts/await, ts/opt-call, ts/opt-index, ts/opt-mcall, ts/satisfies, undefined, null",
+    "",
+    `Operators by namespace (${SUPPORTED_SPEC_OPERATORS.length} total):`,
+  ];
+  for (const [ns, ops] of [...byNs.entries()].sort((a, b) =>
+    a[0].localeCompare(b[0])
+  )) {
+    lines.push(`  ${ns}/* (${ops.length}): ${ops.join(", ")}`);
+  }
+  if (byNs.size === 0) {
+    lines.push("  (no operators matching prefix)");
+  }
+  lines.push(
+    "",
+    "Common authoring rules:",
+    '  - Mutable local: ["let", name, init] (not define-mut); immutable local: ["define", name, init]',
+    "  - Statement begin works uniformly inside if/try/while/for/for-of/for-range/switch/block (no IIFE)",
+    '  - JS globals: ["ts/call", ["global", "String"], x] or [".call", ["global", "Object"], "keys", obj]',
+    '  - Static JSON arrays/objects in constants: wrap in ["quote", ...] or build with ["array/make", ...]',
+    '  - Array spread: ["array/make", ["spread", xs]] (not array/spread)'
+  );
+  return lines.join("\n");
+};
+
+export const scaffoldCompiledModule = (
+  repoRoot: string,
+  rawSlug: string
+): {
+  readonly ok: boolean;
+  readonly message: string;
+  readonly specPath?: string;
+} => {
+  const { isValidKernelSpecSlug, SPEC_DSL_CHEATSHEET } = loadSpecDslHintsSync();
+  const slashIdx = rawSlug.indexOf("/");
+  if (slashIdx <= 0 || slashIdx !== rawSlug.lastIndexOf("/")) {
+    return {
+      message: `Expected <pkg>/<name> for --scaffold-module (got "${rawSlug}").`,
+      ok: false,
+    };
+  }
+  const pkg = rawSlug.slice(0, slashIdx).trim();
+  const name = rawSlug.slice(slashIdx + 1).trim();
+  if (!isValidKernelSpecSlug(pkg, `${name}-kernel`)) {
+    return {
+      message: `Invalid --scaffold-module slug "${rawSlug}".`,
+      ok: false,
+    };
+  }
+  const specPath = `specs/${pkg}/${name}.lion.json`;
+  const targetPath = `packages/${pkg}/src/${name}.ts`;
+  const absSpec = join(repoRoot, specPath);
+  if (existsSync(absSpec)) {
+    return {
+      message: `Spec already exists at ${specPath} (refusing to overwrite).`,
+      ok: false,
+      specPath,
+    };
+  }
+  const starter = {
+    constants: [],
+    description: `Pure functional-core module for @lionlang/${pkg} (${name}).`,
+    functions: [
+      {
+        body: ["begin", ["return", "value"]],
+        doc: "Replace with pure functional-core helpers.",
+        export: true,
+        name: "identityValue",
+        params: [["value", "string"]],
+        returns: "string",
+        runtimeOnly: true,
+      },
+    ],
+    module: `${pkg}-${name}`,
+    target: targetPath,
+    theorems: [],
+    tier: "compiled-module",
+  };
+  mkdirSync(dirname(absSpec), { recursive: true });
+  writeFileSync(absSpec, `${JSON.stringify(starter, null, 2)}\n`, "utf8");
+  return {
+    message: `Created ${specPath} -> ${targetPath}\nNext: bun run extract --spec ${specPath}\n\n${SPEC_DSL_CHEATSHEET}`,
+    ok: true,
+    specPath,
+  };
 };
 
 export const scaffoldVerifiedKernel = (
@@ -721,6 +834,21 @@ export const liftTypeScriptFileToSpecJson = (
   };
 };
 
+const writeOutputOrStdout = (
+  json: string,
+  outPath: string | undefined,
+  label: string
+): void => {
+  if (outPath === undefined) {
+    process.stdout.write(json);
+    return;
+  }
+  const absOut = resolve(REPOSITORY, outPath);
+  mkdirSync(dirname(absOut), { recursive: true });
+  writeFileSync(absOut, json, "utf8");
+  console.log(`${label} ${outPath}`);
+};
+
 const handleLiftFlag = (argv: readonly string[], liftPath: string): void => {
   const { json, verification, warnings } = liftTypeScriptFileToSpecJson(
     REPOSITORY,
@@ -747,33 +875,41 @@ const handleLiftFlag = (argv: readonly string[], liftPath: string): void => {
       `[LIFT WARN] --force specified; writing unverified spec despite ${verification.errors.length} error(s).`
     );
   }
-  const outPath = readOptValue(argv, "--out");
-  if (outPath === undefined) {
-    process.stdout.write(json);
-    return;
-  }
-  const absOut = resolve(REPOSITORY, outPath);
-  mkdirSync(dirname(absOut), { recursive: true });
-  writeFileSync(absOut, json, "utf8");
-  console.log(
-    `[LIFT] ${verification.ok ? "Verified and wrote" : "Wrote (unverified)"} LionModuleSpec to ${outPath}`
+  writeOutputOrStdout(
+    json,
+    readOptValue(argv, "--out"),
+    `[LIFT] ${verification.ok ? "Verified and wrote" : "Wrote (unverified)"} LionModuleSpec to`
   );
+};
+
+const handleScaffoldCliFlag = (argv: readonly string[]): boolean => {
+  const flag = ["--scaffold-kernel", "--scaffold-module"].find((f) =>
+    argv.includes(f)
+  );
+  if (flag === undefined) {
+    return false;
+  }
+  const slug = argv[argv.indexOf(flag) + 1] ?? "";
+  const out =
+    flag === "--scaffold-kernel"
+      ? scaffoldVerifiedKernel(REPOSITORY, slug)
+      : scaffoldCompiledModule(REPOSITORY, slug);
+  if (out.ok) {
+    console.log(out.message);
+  } else {
+    console.error(out.message);
+    process.exitCode = 1;
+  }
+  return true;
 };
 
 const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
   if (argv.includes("--schema")) {
-    const json = emitSpecJsonSchemaText();
-    const outPath = readOptValue(argv, "--out");
-    if (outPath === undefined) {
-      process.stdout.write(json);
-    } else {
-      const absOut = resolve(REPOSITORY, outPath);
-      mkdirSync(dirname(absOut), { recursive: true });
-      writeFileSync(absOut, json, "utf8");
-      console.log(
-        `[SCHEMA] Wrote Draft 2020-12 spec JSON Schema to ${outPath}`
-      );
-    }
+    writeOutputOrStdout(
+      emitSpecJsonSchemaText(),
+      readOptValue(argv, "--out"),
+      "[SCHEMA] Wrote Draft 2020-12 spec JSON Schema to"
+    );
     return true;
   }
   const liftPath = readOptValue(argv, "--lift");
@@ -793,19 +929,15 @@ const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
     );
     return true;
   }
-  const scaffoldIdx = argv.indexOf("--scaffold-kernel");
-  if (scaffoldIdx >= 0) {
-    const slug = argv[scaffoldIdx + 1] ?? "";
-    const out = scaffoldVerifiedKernel(REPOSITORY, slug);
-    if (out.ok) {
-      console.log(out.message);
-    } else {
-      console.error(out.message);
-      process.exitCode = 1;
-    }
+  const formsIdx = argv.indexOf("--forms");
+  if (formsIdx >= 0) {
+    const next = argv[formsIdx + 1];
+    const prefix =
+      next !== undefined && !next.startsWith("--") ? next : undefined;
+    console.log(formatSpecFormsReference(prefix));
     return true;
   }
-  return false;
+  return handleScaffoldCliFlag(argv);
 };
 
 const main = Effect.gen(function* () {

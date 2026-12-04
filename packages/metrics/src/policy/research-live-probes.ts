@@ -162,7 +162,9 @@ export const scanResearchStepsForProbes = (repoRoot: string): {
     try {
       visitProgram(JSON.parse(readFileSync(join(stepsDir, file), "utf8")));
     } catch {
-      undefined;
+      {
+
+      }
     }
   }
   const maxPubByFeature = new Map<string, number>();

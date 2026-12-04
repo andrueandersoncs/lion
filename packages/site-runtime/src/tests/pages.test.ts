@@ -10,6 +10,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { sectionBeingRead, timeLabel } from "../../../../docs/pure.js";
 import { evaluateSource } from "../evaluate.ts";
+import {
+  BLOG_SITE_ORIGIN,
+  type BlogPost,
+  renderBlogFiles,
+  renderBlogIndexHtml,
+  renderBlogPostHtml,
+} from "../render-blog.ts";
 import { renderIndexHtml } from "../render-index.ts";
 import {
   ARTIFACT_SPECS,
@@ -20,6 +27,7 @@ import {
 } from "../site-catalog.ts";
 
 const OPTIONS = { arbitrary: { runs: 300 } };
+const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>/;
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -337,10 +345,11 @@ describe("the unified site navigation and generated landing page", () => {
         expect(html).toContain(`playground.html#preset=${block.id}`);
       }
 
-      for (const page of ["docs", "changelog", "research"] as const) {
+      for (const page of ["blog", "docs", "changelog", "research"] as const) {
         const navLinks = siteNavLinksFor(page);
         expect(navLinks.some((l) => l.href === "playground.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "docs.html")).toBe(true);
+        expect(navLinks.some((l) => l.href === "blog.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "research.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "llms.txt")).toBe(true);
         expect(navLinks.some((l) => l.href === "changelog.html")).toBe(true);
@@ -351,6 +360,15 @@ describe("the unified site navigation and generated landing page", () => {
           }
         }
       }
+
+      const nestedNav = siteNavLinksFor("blog", "../");
+      expect(
+        nestedNav.some((l) => l.href === "../blog.html" && l.current)
+      ).toBe(true);
+      expect(nestedNav.some((l) => l.href === "../docs.html")).toBe(true);
+      expect(
+        nestedNav.some((l) => l.external && l.href.startsWith("https://"))
+      ).toBe(true);
 
       expect(renderSiteNav({ page: "docs", scrolled: true })).toContain(
         'href="playground.html"'
@@ -371,6 +389,93 @@ describe("the unified site navigation and generated landing page", () => {
       for (const app of artifacts) {
         expect(expanded).toContain(`./artifacts/${app.slug}`);
       }
+    },
+    { arbitrary: { runs: 60 } }
+  );
+});
+
+describe("blog renderer", () => {
+  const slugArb = Arbitrary.map(
+    Arbitrary.all([
+      Arbitrary.schema(Schema.Literals(["jaz", "lion", "proof", "ui", "eval"])),
+      int(1, 999),
+    ]),
+    ([prefix, n]) => `${prefix}-post-${n}`
+  );
+  const unsafeArb = Arbitrary.schema(
+    Schema.Literals([
+      "<script>alert(1)</script>",
+      '"><img src=x onerror=alert(1)>',
+      "Exact `proof/smt` & **100%** *verified*",
+      "Zero `@lionlang/core` changes",
+    ])
+  );
+
+  it.prop(
+    "escapes untrusted text, emits canonical OpenGraph and Twitter/X cards, and stamps asset versions without inline JS",
+    {
+      body: unsafeArb,
+      slug: slugArb,
+      summary: unsafeArb,
+      tag: unsafeArb,
+      title: unsafeArb,
+      version: Arbitrary.map(int(100, 9999), (n) => `v${n}`),
+    },
+    ({ body, slug, summary, tag, title, version }) => {
+      const post: BlogPost = {
+        blocks: [
+          { kind: "heading", level: 2, text: title },
+          { kind: "prose", text: body },
+          {
+            items: [{ label: tag, note: summary, value: body }],
+            kind: "metrics",
+          },
+          { columns: [tag], kind: "table", rows: [[body]] },
+          { code: body, kind: "code", label: title, lang: "json" },
+          { kind: "callout", text: body, title, tone: "amber" },
+          { items: [body], kind: "list" },
+        ],
+        date: "2026-12-04",
+        slug,
+        summary,
+        tags: [tag],
+        title,
+      };
+
+      const indexHtml = renderBlogIndexHtml([post], version);
+      const postHtml = renderBlogPostHtml(post, version);
+      const files = renderBlogFiles([post], version);
+      const canonical = `${BLOG_SITE_ORIGIN}/blog/${encodeURIComponent(slug)}.html`;
+
+      expect(files.map(([path]) => path)).toEqual([
+        "docs/blog.html",
+        `docs/blog/${slug}.html`,
+      ]);
+      for (const html of [indexHtml, postHtml]) {
+        expect(html).not.toContain("<script>alert(1)</script>");
+        expect(html).not.toContain('"><img src=x');
+        expect(html).toContain(
+          'name="twitter:card" content="summary_large_image"'
+        );
+        expect(html).not.toMatch(INLINE_SCRIPT_RE);
+      }
+
+      expect(indexHtml).toContain(`href="styles.css?v=${version}"`);
+      expect(indexHtml).toContain(`src="script.js?v=${version}"`);
+      expect(indexHtml).toContain(
+        `href="blog/${encodeURIComponent(slug)}.html"`
+      );
+
+      expect(postHtml).toContain(`href="../styles.css?v=${version}"`);
+      expect(postHtml).toContain(`src="../script.js?v=${version}"`);
+      expect(postHtml).toContain(`<link rel="canonical" href="${canonical}">`);
+      expect(postHtml).toContain('<meta property="og:type" content="article">');
+      expect(postHtml).toContain(
+        `<meta property="og:url" content="${canonical}">`
+      );
+      expect(postHtml).toContain("https://x.com/intent/tweet?text=");
+      expect(postHtml).toContain(`data-copy-text="${canonical}"`);
+      expect(postHtml).toContain('href="../blog.html"');
     },
     { arbitrary: { runs: 60 } }
   );

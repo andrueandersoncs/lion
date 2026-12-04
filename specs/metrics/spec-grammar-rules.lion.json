@@ -19,7 +19,7 @@
     "private:SpecialWalker": "(expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext, inStmtPos: boolean) => void"
   },
   "interfaces": {
-    "private:WalkContext": "{\n  readonly arities: ReadonlyMap<string, ArityRange>;\n  readonly declaredNames: ReadonlySet<string>;\n  readonly errors: string[];\n  readonly returns?: string | undefined;\n  readonly where: string;\n}"
+    "private:WalkContext": "{\n  readonly arities: ReadonlyMap<string, ArityRange>;\n  readonly declaredNames: ReadonlySet<string>;\n  readonly errors: string[];\n  readonly inConst: boolean;\n  readonly returns?: string | undefined;\n  readonly where: string;\n}"
   },
   "constants": [
     {
@@ -57,13 +57,19 @@
         "array/push": ["quote", "use [\"array/push!\", arr, item]"],
         "array/set": ["quote", "use [\"array/set!\", arr, i, value]"],
         "array/spread": ["quote", "use [\"array/make\", [\"spread\", ...]]"],
+        "...": ["quote", "use [\"spread\", expr] inside [\"array/make\", ...] (dot-dot-dot is only valid as an entry inside [\"object/spread\", ...])"],
+        "define-mut": ["quote", "use [\"let\", name, value]"],
         "eq?": ["quote", "use [\"value/equals?\", a, b]"],
+        "for-each": ["quote", "use [\"for-of\", item, iterable, body]"],
+        "is-array": ["quote", "use [\"value/array?\", x] or [\".call\", [\"global\", \"Array\"], \"isArray\", x]"],
         "map/clear": ["quote", "use [\"map/clear!\", m]"],
         "map/delete": ["quote", "use [\"map/delete!\", m, k]"],
         "map/has": ["quote", "use [\"map/has?\", m, k]"],
         "map/set": ["quote", "use [\"map/set!\", m, k, v]"],
+        "mut": ["quote", "use [\"let\", name, value]"],
         "neq": ["quote", "use [\"!=\", a, b]"],
         "nil?": ["quote", "use [\"value/null?\", x]"],
+        "not-equals": ["quote", "use [\"not\", [\"value/equals?\", a, b]]"],
         "not=": ["quote", "use [\"!=\", a, b]"],
         "null?": ["quote", "use [\"value/null?\", x]"],
         "number/div": ["quote", "use [\"number/divide\", a, b]"],
@@ -74,8 +80,10 @@
         "number/lte": ["quote", "use [\"number/lessThanOrEqualTo\", a, b]"],
         "number/minus": ["quote", "use [\"number/subtract\", a, b]"],
         "number/mul": ["quote", "use [\"number/multiply\", a, b]"],
+        "number/neg": ["quote", "use [\"number/negate\", x] or [\"number/subtract\", 0, x]"],
         "number/plus": ["quote", "use [\"number/add\", a, b]"],
         "object/has": ["quote", "use [\"object/has?\", obj, k]"],
+        "set": ["quote", "use [\"set!\", name, value]"],
         "set/add": ["quote", "use [\"set/add!\", s, v]"],
         "set/delete": ["quote", "use [\"set/delete!\", s, v]"],
         "set/has": ["quote", "use [\"set/has?\", s, v]"],
@@ -90,6 +98,13 @@
         "string/trimEnd": ["quote", "use [\".call\", s, \"trimEnd\"]"],
         "string/trimStart": ["quote", "use [\".call\", s, \"trimStart\"]"],
         "tpl": ["quote", "use [\"template\", ...]"],
+        "ts/in": ["quote", "use [\"in-op\", key, obj] or [\"object/has?\", obj, key]"],
+        "ts/instanceof": ["quote", "use [\"instanceof\", value, Ctor]"],
+        "ts/new": ["quote", "use [\"new\", Ctor, ...]"],
+        "ts/return": ["quote", "use [\"return\", value]"],
+        "ts/throw": ["quote", "use [\"throw\", err]"],
+        "ts/typeof": ["quote", "use [\"typeof\", x] or [\"value/string?\", x] / [\"value/number?\", x] / [\"value/boolean?\", x]"],
+        "ts/void": ["quote", "use [\"undefined\"]"],
         "value/eq?": ["quote", "use [\"value/equals?\", a, b]"],
         "value/not-equals?": ["quote", "use [\"not\", [\"value/equals?\", a, b]]"],
         "|": ["quote", "use [\"bit/or\", a, b]"],
@@ -577,6 +592,95 @@
       ]
     },
     {
+      "name": "HYPHENATED_SPEC_HEADS",
+      "export": true,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        ["quote", "define-destr"],
+        ["quote", "for-of"],
+        ["quote", "for-range"],
+        ["quote", "in-op"],
+        ["quote", "let-decl"],
+        ["quote", "let-destr"],
+        ["quote", "set-index!"],
+        ["quote", "set-prop!"]
+      ]
+    },
+    {
+      "name": "HYPHENATED_SPEC_HEAD_SET",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": ["new", "Set", "HYPHENATED_SPEC_HEADS"]
+    },
+    {
+      "name": "CONSTANT_BUILTIN_HEADS",
+      "export": false,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          ["spread", "SUPPORTED_SPEC_OPERATORS"],
+          ["quote", "."],
+          ["quote", "?. "],
+          ["quote", "?."],
+          ["quote", ".call"],
+          ["quote", "?.call"],
+          ["quote", "index"],
+          ["quote", "as"],
+          ["quote", "typeof"],
+          ["quote", "instanceof"],
+          ["quote", "void"],
+          ["quote", "delete"],
+          ["quote", "spread"],
+          ["quote", "..."],
+          ["quote", "??"],
+          ["quote", "?"],
+          ["quote", "and"],
+          ["quote", "or"],
+          ["quote", "not"],
+          ["quote", "+"],
+          ["quote", "-"],
+          ["quote", "*"],
+          ["quote", "/"],
+          ["quote", "%"],
+          ["quote", "="],
+          ["quote", "<"],
+          ["quote", "<="],
+          ["quote", ">"],
+          ["quote", ">="],
+          ["quote", "in-op"],
+          ["quote", "kv"],
+          ["quote", "prop"],
+          ["quote", "obj"],
+          ["quote", "record"],
+          ["quote", "template"],
+          ["quote", "global"],
+          ["quote", "new"],
+          ["quote", "cond"],
+          ["quote", "else"],
+          ["quote", "begin"],
+          ["quote", "quote"],
+          ["quote", "regex"],
+          ["quote", "undefined"],
+          ["quote", "null"],
+          ["quote", "lambda"],
+          ["quote", "ts/fn"],
+          ["quote", "ts/gen"],
+          ["quote", "ts/async-lambda"],
+          ["quote", "yield"],
+          ["quote", "yield*"],
+          ["quote", "await"],
+          ["quote", "return"]
+        ]
+      ]
+    },
+    {
       "name": "CONTROL_FLOW_HEADS",
       "export": false,
       "type": "ReadonlySet<string>",
@@ -599,11 +703,7 @@
         "?.": "walkDotForm",
         "??": "walkNullishCoalesceForm",
         "as": "walkAsForm",
-        "begin": [
-          "lambda",
-          ["expr", "shadowed", "ctx"],
-          ["walkSequential", [".call", "expr", "slice", 1], "shadowed", "ctx"]
-        ],
+        "begin": "walkBeginForm",
         "block": [
           "lambda",
           ["expr", "shadowed", "ctx"],
@@ -623,7 +723,25 @@
         "effect/gen": [
           "lambda",
           ["expr", "shadowed", "ctx"],
-          ["walkSequential", [".call", "expr", "slice", 1], "shadowed", "ctx"]
+          [
+            "walkSequential",
+            [".call", "expr", "slice", 1],
+            "shadowed",
+            [
+              "cond",
+              [
+                [".", "ctx", "inConst"],
+                {
+                  "arities": [".", "ctx", "arities"],
+                  "declaredNames": [".", "ctx", "declaredNames"],
+                  "errors": [".", "ctx", "errors"],
+                  "inConst": false,
+                  "where": [".", "ctx", "where"]
+                }
+              ],
+              ["else", "ctx"]
+            ]
+          ]
         ],
         "effect/gen-self": "walkEffectGenSelfForm",
         "for": "walkForForm",
@@ -1370,7 +1488,7 @@
         "begin",
         ["if", ["value/equals?", [".", "names", "length"], 0], ["return", "shadowed"]],
         ["define", "next", ["new", "Set<string>", "shadowed"]],
-        ["for-of", "name", "names", ["block", [".call", "next", "add", "name"]]],
+        ["for-of", "name", "names", [".call", "next", "add", "name"]],
         ["return", "next"]
       ]
     },
@@ -1387,19 +1505,19 @@
           "for-of",
           "fn",
           ["??", [".", "spec", "functions"], ["array/make"]],
-          ["block", [".call", "names", "add", [".", "fn", "name"]]]
+          [".call", "names", "add", [".", "fn", "name"]]
         ],
         [
           "for-of",
           "c",
           ["??", [".", "spec", "constants"], ["array/make"]],
-          ["block", [".call", "names", "add", [".", "c", "name"]]]
+          [".call", "names", "add", [".", "c", "name"]]
         ],
         [
           "for-of",
           "cls",
           ["??", [".", "spec", "classes"], ["array/make"]],
-          ["block", [".call", "names", "add", [".", "cls", "name"]]]
+          [".call", "names", "add", [".", "cls", "name"]]
         ],
         [
           "for-of",
@@ -1588,49 +1706,43 @@
       ]
     },
     {
-      "name": "checkNestedBeginInStmtPosition",
+      "name": "walkBeginForm",
       "export": false,
       "params": [
-        ["items", "readonly unknown[]"],
-        ["ctx", "WalkContext"]
+        ["expr", "readonly unknown[]"],
+        ["shadowed", "ReadonlySet<string>"],
+        ["ctx", "WalkContext"],
+        ["inStmtPos", "boolean"]
       ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
-        "for-of",
-        "item",
-        "items",
+        "begin",
         [
-          "block",
+          "if",
+          ["not", "inStmtPos"],
           [
-            "if",
+            "block",
+            ["define", "flow", ["findDirectControlFlow", "expr"]],
             [
-              "and",
-              [".call", ["global", "Array"], "isArray", "item"],
-              ["value/equals?", ["index", "item", 0], ["quote", "begin"]]
-            ],
-            [
-              "block",
-              ["define", "flow", ["findDirectControlFlow", "item"]],
+              "if",
+              ["not", ["value/equals?", "flow", ["undefined"]]],
               [
-                "if",
-                ["not", ["value/equals?", "flow", ["undefined"]]],
+                ".call",
+                [".", "ctx", "errors"],
+                "push",
                 [
-                  ".call",
-                  [".", "ctx", "errors"],
-                  "push",
-                  [
-                    "template",
-                    [".", "ctx", "where"],
-                    ["quote", ": nested [\"begin\", ...] in statement position compiles as an IIFE and captures/breaks \""],
-                    "flow",
-                    ["quote", "\" (use [\"block\", ...] or pass statements directly)"]
-                  ]
+                  "template",
+                  [".", "ctx", "where"],
+                  ["quote", ": expression-position [\"begin\", ...] compiles as an IIFE and captures/breaks \""],
+                  "flow",
+                  ["quote", "\" (move into statement position or return a final expression instead)"]
                 ]
               ]
             ]
           ]
-        ]
+        ],
+        ["walkSequential", [".call", "expr", "slice", 1], "shadowed", "ctx"]
       ]
     },
     {
@@ -1645,7 +1757,6 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["checkNestedBeginInStmtPosition", "items", "ctx"],
         ["let", "current", "shadowed"],
         [
           "for-of",
@@ -1830,7 +1941,25 @@
           ]
         ],
         ["define", "paramNames", [".call", "rawParams", "flatMap", "extractBoundNames"]],
-        ["walkSpecExpr", ["index", "expr", 2], ["withBindings", "shadowed", "paramNames"], "ctx", true]
+        [
+          "define",
+          "fnCtx",
+          [
+            "cond",
+            [
+              [".", "ctx", "inConst"],
+              {
+                "arities": [".", "ctx", "arities"],
+                "declaredNames": [".", "ctx", "declaredNames"],
+                "errors": [".", "ctx", "errors"],
+                "inConst": false,
+                "where": [".", "ctx", "where"]
+              }
+            ],
+            ["else", "ctx"]
+          ]
+        ],
+        ["walkSpecExpr", ["index", "expr", 2], ["withBindings", "shadowed", "paramNames"], "fnCtx", true]
       ]
     },
     {
@@ -1911,6 +2040,28 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "or",
+            ["number/lessThan", [".", "expr", "length"], 5],
+            ["value/equals?", ["typeof", ["index", "expr", 1]], ["quote", "string"]]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              [".", "ctx", "errors"],
+              "push",
+              [
+                "template",
+                [".", "ctx", "where"],
+                ["quote", ": bare \"for\" requires C-style init/cond/step clauses (e.g. [\"for\", [\"let\", \"i\", 0], ...]), not a variable name — use [\"for-range\", \"i\", start, end, ...body] for range loops"]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
         ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", true],
         ["define", "loopShadowed", ["withBindings", "shadowed", ["bindingsFromDecl", ["index", "expr", 1]]]],
         ["walkSpecExpr", ["index", "expr", 2], "loopShadowed", "ctx", false],
@@ -2261,28 +2412,27 @@
                       "if",
                       [
                         "and",
-                        [".call", "head", "includes", ["quote", "/"]],
-                        ["not", [".call", "SUPPORTED_SPEC_OPERATOR_SET", "has", "head"]],
+                        [".call", "head", "startsWith", ["quote", "global/"]],
                         "unshadowed"
                       ],
                       [
                         "block",
-                        ["define", "suggestion", ["nearestNameInSorted", "head", "SUPPORTED_SPEC_OPERATORS", 4]],
+                        ["define", "globalName", [".call", "head", "slice", 7]],
                         [
-                          ".call",
-                          [".", "ctx", "errors"],
-                          "push",
-                          ["formatUnknownSpecOperatorError", [".", "ctx", "where"], "head", "suggestion"]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "and",
-                          "unshadowed",
-                          ["not", [".call", "head", "includes", ["quote", "/"]]],
-                          ["not", [".call", "VALID_SYMBOLIC_SPEC_HEADS", "has", "head"]],
-                          ["not", [".call", "IDENT_HEAD_REGEX", "test", "head"]]
+                          "define",
+                          "globalHint",
+                          [
+                            "??",
+                            ["index", "BARE_GLOBAL_HINTS", "globalName"],
+                            [
+                              "template",
+                              ["quote", "use [\"ts/call\", [\"global\", \""],
+                              "globalName",
+                              ["quote", "\"], ...] or [\".call\", [\"global\", \""],
+                              "globalName",
+                              ["quote", "\"], ...]"]
+                            ]
+                          ]
                         ],
                         [
                           ".call",
@@ -2291,9 +2441,116 @@
                           [
                             "template",
                             [".", "ctx", "where"],
-                            ["quote", ": invalid symbolic Lion spec call head \""],
+                            ["quote", ": invalid Lion spec operator \""],
                             "head",
-                            ["quote", "\" (use canonical Lion spec operators such as [\"number/add\", ...], [\"spread\", ...], [\"template\", ...], or [\".call\", ...])"]
+                            ["quote", "\" ("],
+                            "globalHint",
+                            ["quote", ")"]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "and",
+                          [".call", "head", "includes", ["quote", "/"]],
+                          ["not", [".call", "SUPPORTED_SPEC_OPERATOR_SET", "has", "head"]],
+                          "unshadowed"
+                        ],
+                        [
+                          "block",
+                          ["define", "suggestion", ["nearestNameInSorted", "head", "SUPPORTED_SPEC_OPERATORS", 4]],
+                          [
+                            ".call",
+                            [".", "ctx", "errors"],
+                            "push",
+                            ["formatUnknownSpecOperatorError", [".", "ctx", "where"], "head", "suggestion"]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "and",
+                            [".call", "head", "includes", ["quote", "-"]],
+                            ["not", [".call", "head", "includes", ["quote", "/"]]],
+                            [".call", ["regex", "^[A-Za-z_$][A-Za-z0-9_$-]*$", ""], "test", "head"],
+                            ["not", [".call", "HYPHENATED_SPEC_HEAD_SET", "has", "head"]],
+                            "unshadowed"
+                          ],
+                          [
+                            "block",
+                            ["define", "hyphenSuggestion", ["nearestNameInSorted", "head", "HYPHENATED_SPEC_HEADS", 4]],
+                            [
+                              "define",
+                              "hyphenSuffix",
+                              [
+                                "cond",
+                                [
+                                  ["not", ["value/equals?", "hyphenSuggestion", null]],
+                                  ["template", ["quote", " (did you mean \""], "hyphenSuggestion", ["quote", "\"? JS identifiers cannot contain \"-\")"]]
+                                ],
+                                [
+                                  "else",
+                                  ["quote", " (JS identifiers cannot contain \"-\"; run `bun run extract --forms` to list valid Lion spec forms)"]
+                                ]
+                              ]
+                            ],
+                            [
+                              ".call",
+                              [".", "ctx", "errors"],
+                              "push",
+                              [
+                                "template",
+                                [".", "ctx", "where"],
+                                ["quote", ": unknown hyphenated Lion spec form \""],
+                                "head",
+                                ["quote", "\""],
+                                "hyphenSuffix"
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "and",
+                              [".", "ctx", "inConst"],
+                              "unshadowed",
+                              ["not", [".call", "CONSTANT_BUILTIN_HEADS", "has", "head"]]
+                            ],
+                            [
+                              ".call",
+                              [".", "ctx", "errors"],
+                              "push",
+                              [
+                                "template",
+                                [".", "ctx", "where"],
+                                ["quote", ": raw array literal starting with \""],
+                                "head",
+                                ["quote", "\" inside a constant compiles as a function call (wrap static data in [\"quote\", ...] or use [\"array/make\", ...])"]
+                              ]
+                            ],
+                            [
+                              "if",
+                              [
+                                "and",
+                                "unshadowed",
+                                ["not", [".call", "head", "includes", ["quote", "/"]]],
+                                ["not", [".call", "VALID_SYMBOLIC_SPEC_HEADS", "has", "head"]],
+                                ["not", [".call", "IDENT_HEAD_REGEX", "test", "head"]]
+                              ],
+                              [
+                                ".call",
+                                [".", "ctx", "errors"],
+                                "push",
+                                [
+                                  "template",
+                                  [".", "ctx", "where"],
+                                  ["quote", ": invalid symbolic Lion spec call head \""],
+                                  "head",
+                                  ["quote", "\" (use canonical Lion spec operators such as [\"number/add\", ...], [\"spread\", ...], [\"template\", ...], or [\".call\", ...])"]
+                                ]
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -2441,10 +2698,31 @@
                 ["value/equals?", ["typeof", "expr"], ["quote", "object"]]
               ],
               [
-                "for-of",
-                "value",
-                [".call", ["global", "Object"], "values", "expr"],
-                ["block", ["walkSpecExpr", "value", "shadowed", "ctx", false]]
+                "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", ["global", "Object"], "hasOwn", "expr", ["quote", "spread"]],
+                    [".call", ["global", "Array"], "isArray", [".", ["as", "expr", "Record<string, unknown>"], "spread"]]
+                  ],
+                  [
+                    ".call",
+                    [".", "ctx", "errors"],
+                    "push",
+                    [
+                      "template",
+                      [".", "ctx", "where"],
+                      ["quote", ": object literal key \"spread\" with an expression array compiles as a literal property { spread: ... }, not object spread — use [\"object/spread\", [\"...\", expr], ...]"]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "value",
+                  [".call", ["global", "Object"], "values", "expr"],
+                  ["block", ["walkSpecExpr", "value", "shadowed", "ctx", false]]
+                ]
               ]
             ],
             ["return"]
@@ -2893,8 +3171,7 @@
               ["if", ["value/equals?", "h", ["quote", "set-prop!"]], ["block", ["visit", ["index", "node", 1]], ["visit", ["index", "node", 3]], ["return"]]],
               ["if", ["or", ["value/equals?", "h", ["quote", "as"]], ["value/equals?", "h", ["quote", "ts/satisfies"]]], ["block", ["visit", ["index", "node", 1]], ["return"]]],
               ["if", ["value/equals?", "h", ["quote", "new"]], ["block", ["for-range", "i", 2, [".", "node", "length"], ["visit", ["index", "node", "i"]]], ["return"]]],
-              ["if", ["or", ["value/equals?", "h", ["quote", "define"]], ["value/equals?", "h", ["quote", "let"]], ["value/equals?", "h", ["quote", "set!"]]], ["block", ["visit", ["index", "node", 2]], ["return"]]],
-              ["if", ["or", ["value/equals?", "h", ["quote", "lambda"]], ["value/equals?", "h", ["quote", "ts/async-lambda"]], ["value/equals?", "h", ["quote", "ts/fn"]], ["value/equals?", "h", ["quote", "ts/gen"]]], ["block", ["visit", ["index", "node", 2]], ["return"]]],
+              ["if", ["or", ["value/equals?", "h", ["quote", "define"]], ["value/equals?", "h", ["quote", "let"]], ["value/equals?", "h", ["quote", "set!"]], ["value/equals?", "h", ["quote", "lambda"]], ["value/equals?", "h", ["quote", "ts/async-lambda"]], ["value/equals?", "h", ["quote", "ts/fn"]], ["value/equals?", "h", ["quote", "ts/gen"]]], ["block", ["visit", ["index", "node", 2]], ["return"]]],
               ["for-range", "i", 1, [".", "node", "length"], ["visit", ["index", "node", "i"]]]
             ]
           ]
@@ -2917,32 +3194,26 @@
           "for-of",
           "entry",
           [".call", ["global", "Object"], "entries", "SPEC_SCHEMA_ALLOWED_KEYS"],
+          ["define", "section", ["index", "entry", 0]],
+          ["define", "keys", ["index", "entry", 1]],
+          ["define", "props", ["as", {}, "Record<string, unknown>"]],
           [
-            "block",
-            ["define", "section", ["index", "entry", 0]],
-            ["define", "keys", ["index", "entry", 1]],
-            ["define", "props", ["as", {}, "Record<string, unknown>"]],
-            [
-              "for-of",
-              "k",
-              "keys",
-              [
-                "block",
-                ["define", "enumVals", ["index", "SPEC_SCHEMA_ALLOWED_ENUMS", ["template", "section", ["quote", "."], "k"]]],
-                [
-                  "set-index!",
-                  "props",
-                  "k",
-                  ["cond", [["not", ["value/equals?", "enumVals", ["undefined"]]], { "enum": "enumVals", "type": ["quote", "string"] }], ["else", {}]]
-                ]
-              ]
-            ],
+            "for-of",
+            "k",
+            "keys",
+            ["define", "enumVals", ["index", "SPEC_SCHEMA_ALLOWED_ENUMS", ["template", "section", ["quote", "."], "k"]]],
             [
               "set-index!",
-              "defs",
-              "section",
-              { "additionalProperties": false, "properties": "props", "type": ["quote", "object"] }
+              "props",
+              "k",
+              ["cond", [["not", ["value/equals?", "enumVals", ["undefined"]]], { "enum": "enumVals", "type": ["quote", "string"] }], ["else", {}]]
             ]
+          ],
+          [
+            "set-index!",
+            "defs",
+            "section",
+            { "additionalProperties": false, "properties": "props", "type": ["quote", "object"] }
           ]
         ],
         [
@@ -2986,45 +3257,40 @@
           "for-of",
           "fn",
           ["??", [".", "spec", "functions"], ["array/make"]],
+          ["define", "where", ["template", ["quote", "function "], [".", "fn", "name"]]],
+          ["define", "paramNames", [".call", [".", "fn", "params"], "flatMap", "extractBoundNames"]],
+          ["define", "ctx", { "arities": "arities", "declaredNames": "declaredNames", "errors": "errors", "inConst": false, "returns": [".", "fn", "returns"], "where": "where" }],
           [
-            "block",
-            ["define", "where", ["template", ["quote", "function "], [".", "fn", "name"]]],
-            ["define", "paramNames", [".call", [".", "fn", "params"], "flatMap", "extractBoundNames"]],
-            ["define", "ctx", { "arities": "arities", "declaredNames": "declaredNames", "errors": "errors", "returns": [".", "fn", "returns"], "where": "where" }],
+            "for-of",
+            "p",
+            [".", "fn", "params"],
             [
-              "for-of",
-              "p",
-              [".", "fn", "params"],
-              [
-                "if",
-                ["and", [".call", ["global", "Array"], "isArray", "p"], ["number/greaterThanOrEqualTo", [".", "p", "length"], 3], ["not", ["value/equals?", ["index", "p", 1], ["quote", "string"]]]],
-                ["checkBareNullishLiteral", ["index", "p", 2], "ctx"]
-              ]
-            ],
-            ["walkSpecExpr", [".", "fn", "body"], ["new", "Set<string>", "paramNames"], "ctx", true],
-            ["define", "fnConsts", ["new", "Set<string>", "immutableModuleConsts"]],
-            ["for-of", "pn", "paramNames", [".call", "fnConsts", "delete", "pn"]],
-            ["for-of", "ce", ["findConstReassignments", [".", "fn", "body"], "where", "fnConsts"], [".call", "errors", "push", "ce"]]
-          ]
+              "if",
+              ["and", [".call", ["global", "Array"], "isArray", "p"], ["number/greaterThanOrEqualTo", [".", "p", "length"], 3], ["not", ["value/equals?", ["index", "p", 1], ["quote", "string"]]]],
+              ["checkBareNullishLiteral", ["index", "p", 2], "ctx"]
+            ]
+          ],
+          ["walkSpecExpr", [".", "fn", "body"], ["new", "Set<string>", "paramNames"], "ctx", true],
+          ["define", "fnConsts", ["new", "Set<string>", "immutableModuleConsts"]],
+          ["for-of", "pn", "paramNames", [".call", "fnConsts", "delete", "pn"]],
+          ["for-of", "ce", ["findConstReassignments", [".", "fn", "body"], "where", "fnConsts"], [".call", "errors", "push", "ce"]]
         ],
         [
           "for-of",
           "c",
           ["??", [".", "spec", "constants"], ["array/make"]],
           [
-            "block",
-            [
-              "walkSpecExpr",
-              [".", "c", "value"],
-              ["new", "Set<string>"],
-              {
-                "arities": "arities",
-                "declaredNames": "declaredNames",
-                "errors": "errors",
-                "where": ["template", ["quote", "constant "], [".", "c", "name"]]
-              },
-              false
-            ]
+            "walkSpecExpr",
+            [".", "c", "value"],
+            ["new", "Set<string>"],
+            {
+              "arities": "arities",
+              "declaredNames": "declaredNames",
+              "errors": "errors",
+              "inConst": true,
+              "where": ["template", ["quote", "constant "], [".", "c", "name"]]
+            },
+            false
           ]
         ],
         [
@@ -3032,46 +3298,38 @@
           "cls",
           ["??", [".", "spec", "classes"], ["array/make"]],
           [
-            "block",
+            "for-of",
+            "field",
+            ["??", [".", "cls", "fields"], ["array/make"]],
             [
-              "for-of",
-              "field",
-              ["??", [".", "cls", "fields"], ["array/make"]],
+              "if",
+              ["not", ["value/equals?", [".", "field", "init"], ["undefined"]]],
               [
-                "block",
-                [
-                  "if",
-                  ["not", ["value/equals?", [".", "field", "init"], ["undefined"]]],
-                  [
-                    "walkSpecExpr",
-                    [".", "field", "init"],
-                    ["new", "Set<string>"],
-                    {
-                      "arities": "arities",
-                      "declaredNames": "declaredNames",
-                      "errors": "errors",
-                      "where": ["template", ["quote", "field "], [".", "cls", "name"], ["quote", "."], [".", "field", "name"]]
-                    },
-                    false
-                  ]
-                ]
-              ]
-            ],
-            [
-              "for-of",
-              "m",
-              ["??", [".", "cls", "methods"], ["array/make"]],
-              [
-                "block",
-                ["define", "where", ["template", ["quote", "method "], [".", "cls", "name"], ["quote", "."], [".", "m", "name"]]],
-                ["define", "paramNames", [".call", [".", "m", "params"], "flatMap", "extractBoundNames"]],
-                ["define", "mCtx", { "arities": "arities", "declaredNames": "declaredNames", "errors": "errors", "returns": [".", "m", "returns"], "where": "where" }],
-                ["walkSpecExpr", [".", "m", "body"], ["new", "Set<string>", "paramNames"], "mCtx", true],
-                ["define", "mConsts", ["new", "Set<string>", "immutableModuleConsts"]],
-                ["for-of", "pn", "paramNames", [".call", "mConsts", "delete", "pn"]],
-                ["for-of", "ce", ["findConstReassignments", [".", "m", "body"], "where", "mConsts"], [".call", "errors", "push", "ce"]]
+                "walkSpecExpr",
+                [".", "field", "init"],
+                ["new", "Set<string>"],
+                {
+                  "arities": "arities",
+                  "declaredNames": "declaredNames",
+                  "errors": "errors",
+                  "inConst": false,
+                  "where": ["template", ["quote", "field "], [".", "cls", "name"], ["quote", "."], [".", "field", "name"]]
+                },
+                false
               ]
             ]
+          ],
+          [
+            "for-of",
+            "m",
+            ["??", [".", "cls", "methods"], ["array/make"]],
+            ["define", "where", ["template", ["quote", "method "], [".", "cls", "name"], ["quote", "."], [".", "m", "name"]]],
+            ["define", "paramNames", [".call", [".", "m", "params"], "flatMap", "extractBoundNames"]],
+            ["define", "mCtx", { "arities": "arities", "declaredNames": "declaredNames", "errors": "errors", "inConst": false, "returns": [".", "m", "returns"], "where": "where" }],
+            ["walkSpecExpr", [".", "m", "body"], ["new", "Set<string>", "paramNames"], "mCtx", true],
+            ["define", "mConsts", ["new", "Set<string>", "immutableModuleConsts"]],
+            ["for-of", "pn", "paramNames", [".call", "mConsts", "delete", "pn"]],
+            ["for-of", "ce", ["findConstReassignments", [".", "m", "body"], "where", "mConsts"], [".call", "errors", "push", "ce"]]
           ]
         ],
         ["return", "errors"]

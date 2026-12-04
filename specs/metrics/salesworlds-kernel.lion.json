@@ -1,0 +1,146 @@
+{
+  "module": "metrics-salesworlds-kernel",
+  "target": "packages/metrics/src/salesworlds-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified SalesWorlds contradictory-CRM and trap-claim citation benchmark scoring and pass-gate kernel for @lionlang/metrics.",
+  "functions": [
+    {
+      "name": "clampPermille",
+      "doc": "Clamps an integer permille score into [0, 1000].",
+      "params": [["value", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "value", 0], 0],
+        [["number/greaterThan", "value", 1000], 1000],
+        ["else", "value"]
+      ]
+    },
+    {
+      "name": "salesWorldsPenaltyPermille",
+      "doc": "Computes total permille penalty for accepted ungrounded trap claims (250 each) and unsupported citations (100 each), capped at 1000.",
+      "params": [
+        ["trapClaimsAccepted", "number"],
+        ["unsupportedCitations", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "traps", ["cond", [["number/lessThan", "trapClaimsAccepted", 0], 0], ["else", "trapClaimsAccepted"]]],
+        ["define", "unsup", ["cond", [["number/lessThan", "unsupportedCitations", 0], 0], ["else", "unsupportedCitations"]]],
+        [
+          "clampPermille",
+          [
+            "number/add",
+            ["number/multiply", "traps", 250],
+            ["number/multiply", "unsup", 100]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "salesWorldsNetScorePermille",
+      "doc": "Computes net permille score after subtracting trap-claim and unsupported-citation penalties, clamped to [0, 1000].",
+      "params": [
+        ["baseAccuracyPermille", "number"],
+        ["trapClaimsAccepted", "number"],
+        ["unsupportedCitations", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "clampPermille",
+        [
+          "number/subtract",
+          ["clampPermille", "baseAccuracyPermille"],
+          ["salesWorldsPenaltyPermille", "trapClaimsAccepted", "unsupportedCitations"]
+        ]
+      ]
+    },
+    {
+      "name": "salesWorldsCasePasses",
+      "doc": "Returns true iff all contradictions are resolved accurately with zero accepted trap claims and zero unsupported citations.",
+      "params": [
+        ["resolvedCorrect", "number"],
+        ["totalContradictions", "number"],
+        ["trapClaimsAccepted", "number"],
+        ["unsupportedCitations", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "totalContradictions", 1],
+        ["number/greaterThanOrEqualTo", "resolvedCorrect", "totalContradictions"],
+        ["value/equals?", "trapClaimsAccepted", 0],
+        ["value/equals?", "unsupportedCitations", 0]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "salesWorldsNetScorePermille always stays inside [0, 1000]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?base", "?traps", "?unsup"],
+          [
+            "and",
+            ["schema/fits?", "?base", "value/integer?"],
+            ["schema/fits?", "?traps", "value/integer?"],
+            ["schema/fits?", "?unsup", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["salesWorldsNetScorePermille", "?base", "?traps", "?unsup"], 0],
+              ["number/greaterThan", ["salesWorldsNetScorePermille", "?base", "?traps", "?unsup"], 1000]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "salesWorldsNetScorePermille never exceeds clamped baseAccuracyPermille",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?base", "?traps", "?unsup"],
+          [
+            "and",
+            ["schema/fits?", "?base", "value/integer?"],
+            ["schema/fits?", "?traps", "value/integer?"],
+            ["schema/fits?", "?unsup", "value/integer?"],
+            [
+              "number/greaterThan",
+              ["salesWorldsNetScorePermille", "?base", "?traps", "?unsup"],
+              ["clampPermille", "?base"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "salesWorldsCasePasses fails whenever any trap claim is accepted or any citation is unsupported",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?rc", "?tot", "?traps", "?unsup"],
+          [
+            "and",
+            ["schema/fits?", "?rc", "value/integer?"],
+            ["schema/fits?", "?tot", "value/integer?"],
+            ["schema/fits?", "?traps", "value/integer?"],
+            ["schema/fits?", "?unsup", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", "?traps", 0]],
+              ["not", ["=", "?unsup", 0]],
+              ["number/lessThan", "?rc", "?tot"]
+            ],
+            ["=", ["salesWorldsCasePasses", "?rc", "?tot", "?traps", "?unsup"], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

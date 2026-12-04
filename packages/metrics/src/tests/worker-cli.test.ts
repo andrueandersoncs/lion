@@ -12,6 +12,7 @@ import {
   resolveAgentBinary,
   resolveRunnerKind,
   runAgentPrompt,
+  runAgentPromptAsync,
 } from "../agent-runner.ts";
 import { cleanGitEnv } from "../git-env.ts";
 import { openSharedQueueSession, queryQueueStatus } from "../queue-cli.ts";
@@ -72,12 +73,15 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
         "agy",
         "--model",
         "gemini-4-neon-medium",
+        "--scope",
+        `write:packages/${seg}`,
         "--drain-merge-queue",
         "--bogus",
       ]);
       expect(parsedFlags.concurrency).toBe(c);
       expect(parsedFlags.runner).toBe("agy");
       expect(parsedFlags.model).toBe("gemini-4-neon-medium");
+      expect(parsedFlags.scopes).toEqual([`write:packages/${seg}`]);
       expect(parsedFlags.drainMergeQueue).toBe(true);
       expect(parsedFlags.unknownFlags).toContain("bogus");
 
@@ -238,7 +242,7 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
                 createdAtMs: 1000 + i,
                 id: `task-${seed}-${i}`,
                 magnitude: "S",
-                title: `Disjoint feature ${i}`,
+                title: `Disjoint feature ${i} [scope:write:task-${seed}-${i}.txt]`,
               });
             }
             // Simulate crashed worker-0 claiming task-1 at t=1000 with TTL=1000ms (expires at 2000)
@@ -252,7 +256,7 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
             setup.close();
           }
 
-          // Also verify cmd runner preserves $HOME/$PATH and executes cleanly inside repoRoot
+          // Also verify sync & async cmd runners preserve $HOME/$PATH and execute concurrently
           const cmdRes = runAgentPrompt({
             customCmd: 'test -n "$HOME" && echo WORKER_CMD_OK',
             cwd: repoRoot,
@@ -261,22 +265,60 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
           });
           expect(cmdRes.exitCode).toBe(0);
           expect(cmdRes.rawStdout).toContain("WORKER_CMD_OK");
+          const asyncResults = await Promise.all([
+            runAgentPromptAsync({
+              customCmd: 'test -n "$HOME" && echo ASYNC_1',
+              cwd: repoRoot,
+              prompt: "a1",
+              runner: "cmd",
+            }),
+            runAgentPromptAsync({
+              customCmd: 'test -n "$HOME" && echo ASYNC_2',
+              cwd: repoRoot,
+              prompt: "a2",
+              runner: "cmd",
+            }),
+          ]);
+          expect(asyncResults.every((r) => r.exitCode === 0)).toBe(true);
 
           // Run N parallel workers at clockNowMs=5000 (past crashed-worker-0's expiry!) with merge-queue draining
+          const observedLocks = new Set<string>();
           const report = await runWorkerPool({
             clockNowMs: 5000,
             concurrency: workerCount,
             drainMergeQueue: true,
-            executeTask: ({ taskId, worktreeDir }) => {
+            executeTask: async ({ taskId, worktreeDir }) => {
+              const live = await openSharedQueueSession(repoRoot, storePath);
+              try {
+                const liveSnap = await queryQueueStatus(
+                  live.session,
+                  storePath
+                );
+                if (
+                  liveSnap.scopeLocks.some(
+                    (l) =>
+                      l.task_id === taskId &&
+                      l.path_prefix === `${taskId}.txt` &&
+                      l.mode === "write"
+                  )
+                ) {
+                  observedLocks.add(taskId);
+                }
+              } finally {
+                live.close();
+              }
               const fileName = `${taskId}.txt`;
               writeFileSync(
                 join(worktreeDir, fileName),
                 `done:${taskId}\n`,
                 "utf8"
               );
-              git(worktreeDir, ["add", fileName]);
-              git(worktreeDir, ["commit", "-m", `feat: ${taskId}`]);
-              return Promise.resolve({ ok: true, turns: 2 });
+              // Leave task 1 uncommitted to prove the worker orchestrator auto-commits verified worktree changes, while committing sibling tasks directly.
+              if (!taskId.endsWith("-1")) {
+                git(worktreeDir, ["add", fileName]);
+                git(worktreeDir, ["commit", "-m", `feat: ${taskId}`]);
+              }
+              return { ok: true, turns: 2 };
             },
             repoRoot,
             storePath,
@@ -306,12 +348,14 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
             );
           }
 
-          // Shared DB shows zero remaining claimable tasks and all done
+          // Shared DB shows zero remaining claimable tasks, all done, and every per-task scope lock acquired while active & cleanly released on completion
+          expect(observedLocks.size).toBe(workerCount);
           const verify = await openSharedQueueSession(repoRoot, storePath);
           try {
             const snap = await queryQueueStatus(verify.session, storePath);
             expect(snap.claimable.length).toBe(0);
             expect(snap.tasks.every((t) => t.status === "done")).toBe(true);
+            expect(snap.scopeLocks.length).toBe(0);
           } finally {
             verify.close();
           }

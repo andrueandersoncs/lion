@@ -1,28 +1,118 @@
 // Generated from specs/metrics/policy-entry.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * CLI entrypoint for evaluating Lion declarative repository policy invariants.
+ * CLI entrypoint for evaluating Lion declarative repository policy invariants and --budget ceiling headroom.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { load } from "./src/lion.ts";
+import { collectOuterHostBoundaryAtoms } from "./src/policy/outer-host-boundary.ts";
+import { collectToolingFileSizeMeasurements } from "./src/policy/tooling-file-size-ceiling.ts";
 import { collectRepoFacts, evaluateRepoPolicy, formatPolicyHint, loadPolicyProgram } from "./src/policy.ts";
+import { assertKnownFlags, readArguments, table } from "./src/report.ts";
 import { CORE, REPOSITORY } from "./src/sources.ts";
 
+interface CeilingBudgetRow {
+  readonly actual: number;
+  readonly ceiling: number;
+  readonly kind: "host-loc" | "legacy-file" | "tooling-file";
+  readonly pct: number;
+  readonly remaining: number;
+  readonly subject: string;
+}
+
+const readHostLocCeilings = (repoRoot: string): ReadonlyMap<string, number> => {
+  const invRaw = JSON.parse(readFileSync(join(repoRoot, "policy/invariants/outer-host-boundary.json"), "utf8")) as readonly unknown[];
+  const locCeilings = new Map<string, number>();
+  for (const form of invRaw.slice(1)) {
+    {
+      if (!(Array.isArray(form)) || (form[0] !== "fact")) {
+        {
+          continue;
+        }
+      }
+      for (const item of form.slice(1)) {
+        {
+          if (((Array.isArray(item) && (item[0] === "package_host_loc_ceiling")) && ((typeof item[1]) === "string")) && ((typeof item[2]) === "number")) {
+            {
+              locCeilings.set(item[1], item[2]);
+            }
+          }
+        }
+      }
+    }
+  }
+  return locCeilings;
+};
+
+const collectCeilingBudgetRows = (repoRoot: string): readonly CeilingBudgetRow[] => {
+  const rows = [] as CeilingBudgetRow[];
+  const locCeilings = readHostLocCeilings(repoRoot);
+  for (const atom of collectOuterHostBoundaryAtoms(repoRoot)) {
+    {
+      if (!(Array.isArray(atom)) || (atom[0] !== "package_host_loc")) {
+        {
+          continue;
+        }
+      }
+      const pkg = Array.isArray(atom[1]) ? String(atom[1][1]) : String(atom[1]);
+      const actual = Number(atom[2]);
+      const ceiling = locCeilings.get(pkg) ?? 0;
+      if (ceiling > 0) {
+        {
+          rows.push({ actual, ceiling, "kind": "host-loc", "pct": (Math.round(((actual / ceiling) * 1000)) / 10), "remaining": (ceiling - actual), "subject": `packages/${pkg} (host LOC)` });
+        }
+      }
+    }
+  }
+  for (const m of collectToolingFileSizeMeasurements(repoRoot)) {
+    {
+      const pct = Math.round(((m.actual / m.ceiling) * 1000)) / 10;
+      if ((pct >= 75) || m.isLegacy) {
+        {
+          rows.push({ "actual": m.actual, "ceiling": m.ceiling, "kind": (m.isLegacy ? "legacy-file" : "tooling-file"), pct, "remaining": (m.ceiling - m.actual), "subject": m.path });
+        }
+      }
+    }
+  }
+  return rows.sort(((a, b) => (b.pct - a.pct) || a.subject.localeCompare(b.subject)));
+};
+
+const printCeilingBudget = (rows: readonly CeilingBudgetRow[]): void => {
+  console.log("\nCeiling Headroom Budget (packages + tooling files >= 75%):");
+  console.log(table([["Subject", "Kind", "Actual / Ceiling", "Remaining", "% Used"], ...(rows.map(((r) => [r.subject, r.kind, `${r.actual} / ${r.ceiling}`, String(r.remaining), `${r.pct.toFixed(1)}%`])))]));
+};
+
 const main = Effect.gen(function* () {
+  const args = readArguments(process.argv.slice(2), []);
+  assertKnownFlags("policy", args, ["budget", "json"]);
+  const showBudget = args.flag("budget");
+  const showJson = args.flag("json");
   const lion = yield* load(join(REPOSITORY, CORE));
   const policyProgram = loadPolicyProgram(REPOSITORY);
   const facts = collectRepoFacts(REPOSITORY, lion);
   const report = yield* evaluateRepoPolicy(lion, policyProgram, facts);
-  if (process.argv.includes("--json")) {
+  const budgetRows = collectCeilingBudgetRows(REPOSITORY);
+  const tightRows = budgetRows.filter(((r) => r.pct >= 95));
+  if (showJson) {
     {
-      console.log(JSON.stringify(report, null, 2));
+      console.log(JSON.stringify((showBudget ? { ...(report), "budget": budgetRows } : report), null, 2));
     }
   } else if (report.ok) {
     {
       console.log(`Lion repo policy PASSED (${report.factCount} facts checked, 0 violations)`);
+      if (showBudget) {
+        {
+          printCeilingBudget(budgetRows);
+        }
+      } else if (tightRows.length > 0) {
+        {
+          console.log(`  headroom advisory: ${tightRows.length} ceiling(s) >= 95% full (tightest: ${tightRows[0]?.subject} at ${tightRows[0]?.pct.toFixed(1)}%) — run \`bun run policy --budget\``);
+        }
+      }
     }
   } else {
     {
@@ -36,6 +126,11 @@ const main = Effect.gen(function* () {
               console.error(`    hint: ${hint}`);
             }
           }
+        }
+      }
+      if (showBudget) {
+        {
+          printCeilingBudget(budgetRows);
         }
       }
     }

@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
+import { checkBuiltDistFreshness } from "../../../history/src/dist-freshness.ts";
 import {
   buildFilteredTurboArgs,
   buildFilteredTurboDirArgs,
@@ -17,7 +18,13 @@ import {
   findStaleBuiltPackages,
   findStaleDistBuiltPackageNames,
   scanDistTree,
+  stampAllBuiltPackageDistHashes,
 } from "../dist-freshness.ts";
+import {
+  computePackageSrcHash,
+  isPackageDistContentFresh,
+  stampPackageDistHash,
+} from "../dist-hash.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const bool = Arbitrary.schema(Schema.Boolean);
@@ -177,4 +184,73 @@ describe("built dist/ freshness detection and filtered Turbo rebuild planning", 
       true
     );
   });
+
+  it.prop(
+    "content-addressed dist/.lion-src-hash keeps Turbo-restored dist/ fresh across git-rebase mtime jumps and catches real byte edits even when dist/ mtimes are newer",
+    {
+      payload: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 99_999, minimum: 1 }))
+      ),
+      slug: pkgSlug,
+    },
+    ({ payload, slug }) => {
+      const root = mkdtempSync(join(tmpdir(), "lion-dist-hash-"));
+      try {
+        const pkgDir = join(root, "packages", slug);
+        mkdirSync(join(pkgDir, "src"), { recursive: true });
+        mkdirSync(join(pkgDir, "dist"), { recursive: true });
+        const pkgJson = join(pkgDir, "package.json");
+        const srcFile = join(pkgDir, "src", "index.ts");
+        const distFile = join(pkgDir, "dist", "index.mjs");
+        writeFileSync(
+          pkgJson,
+          JSON.stringify({
+            exports: { ".": "./dist/index.mjs" },
+            name: `@lionlang/${slug}`,
+            scripts: { build: "tsdown" },
+          })
+        );
+        writeFileSync(srcFile, `export const v = ${payload};\n`);
+        writeFileSync(distFile, `export const v = ${payload};\n`);
+
+        const stamped = stampAllBuiltPackageDistHashes(root);
+        expect(stamped).toEqual([slug]);
+        expect(stampPackageDistHash(pkgDir)).toBe(
+          computePackageSrcHash(pkgDir)
+        );
+        expect(isPackageDistContentFresh(pkgDir)).toBe(true);
+
+        // Simulate git rebase + Turbo cache restore: src/ mtime is 10 minutes NEWER than dist/, bytes unchanged!
+        const oldTime = new Date(1_700_000_000_000);
+        const newTime = new Date(1_700_000_600_000);
+        utimesSync(distFile, oldTime, oldTime);
+        utimesSync(join(pkgDir, "dist", ".lion-src-hash"), oldTime, oldTime);
+        utimesSync(srcFile, newTime, newTime);
+
+        expect(findStaleBuiltPackages(root)).toEqual([]);
+        expect(findStaleDistBuiltPackageNames(root)).toEqual([]);
+        expect(checkBuiltDistFreshness(root).ok).toBe(true);
+
+        // Mutate 1 byte of src/ while forging dist/ mtime NEWER than src/: must detect staleness!
+        writeFileSync(srcFile, `export const v = ${payload + 1};\n`);
+        utimesSync(srcFile, oldTime, oldTime);
+        utimesSync(distFile, newTime, newTime);
+        utimesSync(join(pkgDir, "dist", ".lion-src-hash"), newTime, newTime);
+
+        expect(isPackageDistContentFresh(pkgDir)).toBe(false);
+        expect(findStaleBuiltPackages(root)).toEqual([
+          {
+            dir: `packages/${slug}`,
+            name: `@lionlang/${slug}`,
+            reason: "src-newer",
+          },
+        ]);
+        expect(findStaleDistBuiltPackageNames(root)).toEqual([slug]);
+        expect(checkBuiltDistFreshness(root).ok).toBe(false);
+      } finally {
+        rmSync(root, { force: true, recursive: true });
+      }
+    },
+    { arbitrary: { runs: 25 } }
+  );
 });

@@ -1,0 +1,95 @@
+{
+  "title": "Eliminate four structural agent-friction classes: unified statement-position begin + whole-class spec grammar diagnostics, strict history probe validation + area hints, outer-host pure-core spec extraction + policy budget telemetry, and verified float-safe portYPosition",
+  "context": "Wave 1 and Wave 2 exposed four recurring structural friction classes that slowed agent and human workflows across the monorepo: (1) Stage-0 (packages/metrics/src/extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) omitted \"begin\" from emitStmt, silently compiling statement-position [\"begin\", ...] inside loops as per-iteration IIFE closures (emitting 13+ wasted closures inside packages/core/src/logic/fts.ts hot loops alone) while spec-grammar-rules lacked whole-class guards for global/* prefixes, unknown hyphenated call heads (impossible as JS identifiers), and unquoted string-array constant literals, and extract.ts lacked a live --forms grammar command; (2) packages/history/src/probes.ts silently discarded non-array probe JSON files instead of throwing an actionable schema error, and packages/history/src/plan.ts gave no workspace-package alias hints (such as agent -> ai) on invalid Area names; (3) packages/cli/src/mcp.ts (99.5% of legacy ceiling), packages/agent/src/runtime.ts (99.6% of package host LOC ceiling), and packages/metrics/src/extract-ts-core.ts (99.6% of legacy ceiling) scraped ceilings because large pure zero-I/O functional cores remained inline and bun run policy offered no --budget headroom view; (4) portYPosition in specs/ui/circuit-layout-kernel.lion.json lacked pad clamping, exact endpoint handling, and a kernel theorem, causing 103 float64 out-of-bounds failures (overshooting y + h by 1-2 ULPs on pad=0, total=8) that caused intermittent pre-commit flakes in packages/ui/src/tests/circuit-diagram.test.ts.",
+  "decision": "Solve all four friction classes structurally rather than with point fixes: (1) unify statement-position [\"begin\", ...] across both Stage-0 (extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) so loops and blocks compile begin directly as statements with zero per-iteration IIFEs (while keeping expression-position begin IIFE control-flow rejection), extend specs/metrics/spec-grammar-rules.lion.json with dynamic global/*, hyphenated non-identifier head, ts/* alias, and unquoted constant-array diagnostics, and add --forms and --scaffold-module to packages/metrics/extract.ts; (2) make packages/history/src/probes.ts validate every probe file's top-level array shape and entry fields loudly and add canonical package-to-Area alias hints in packages/history/src/plan.ts; (3) extract the pure functional cores from packages/cli/src/mcp.ts (into specs/cli/mcp-protocol.lion.json) and packages/agent/src/runtime.ts (into specs/agent/runtime-helpers.lion.json), free headroom in packages/metrics/src/extract-ts-core.ts, and add validated --budget headroom reporting to packages/metrics/policy.ts; (4) fix and formally prove portYPosition bounds inside specs/ui/circuit-layout-kernel.lion.json with exact endpoint and pad clamping plus regression property tests.",
+  "consequences": "Loop bodies in @lionlang/core and outer specs emit zero wasted IIFEs and allow return/break/continue uniformly in statement-position begin; whole classes of spec authoring mistakes fail fast with exact canonical fixes and --forms provides single-source-of-truth grammar lookup; malformed history probe files never silently vanish; @lionlang/agent and @lionlang/cli gain >1,000 lines of verified spec extraction and durable host LOC headroom monitored by bun run policy --budget; and portYPosition is mathematically guaranteed inside [y, y + h] with a kernel proof and zero IEEE-754 flakes.",
+  "claims": [
+    {
+      "quote": "unify statement-position [\"begin\", ...] across both Stage-0 (extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) so loops and blocks compile begin directly as statements with zero per-iteration IIFEs (while keeping expression-position begin IIFE control-flow rejection)",
+      "says": {
+        "decision": "unify-statement-position-begin-and-eliminate-loop-iifes",
+        "chose": "compile-statement-begin-as-statements-in-stage0-and-stage1",
+        "over": [
+          "ban-nested-begin-while-emitting-per-iteration-loop-iifes"
+        ],
+        "because": "One unified rule for statement-position begin across if, try, loops, and blocks eliminates 22+ wasted per-iteration IIFE closures in @lionlang/core hot loops and removes the arbitrary begin-vs-block trap while expression-position begin still rejects illegal IIFE break/continue.",
+        "area": "metrics"
+      }
+    },
+    {
+      "quote": "unify statement-position [\"begin\", ...] across both Stage-0 (extract-ts-core.ts) and Stage-1 (specs/lion-compiler.lion.json) so loops and blocks compile begin directly as statements with zero per-iteration IIFEs (while keeping expression-position begin IIFE control-flow rejection)",
+      "says": {
+        "rule": "spec-begin-stmt-unification",
+        "holds": true,
+        "statement": "Both Stage-0 and Stage-1 compile statement-position begin directly as statements without IIFEs, eliminating loop IIFEs in packages/core/src/logic/fts.ts while still rejecting break/continue in expression-position begin IIFEs",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "spec-begin-stmt-unification-verified",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "extend specs/metrics/spec-grammar-rules.lion.json with dynamic global/*, hyphenated non-identifier head, ts/* alias, and unquoted constant-array diagnostics, and add --forms and --scaffold-module to packages/metrics/extract.ts",
+      "says": {
+        "rule": "spec-whole-class-grammar-and-forms-cli",
+        "holds": true,
+        "statement": "spec-grammar-rules diagnoses global/* prefixes, unknown hyphenated non-JS call heads, and unquoted constant array literals before TypeScript emission, and extract.ts exposes live --forms and --scaffold-module flags",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "spec-whole-class-grammar-and-forms-cli-verified",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "make packages/history/src/probes.ts validate every probe file's top-level array shape and entry fields loudly and add canonical package-to-Area alias hints in packages/history/src/plan.ts",
+      "says": {
+        "rule": "history-strict-probe-validation-and-area-hints",
+        "holds": true,
+        "statement": "readProbes validates probe file top-level arrays and entry shapes loudly instead of silently dropping non-array JSON, and plan.ts suggests canonical Area aliases for workspace package names",
+        "area": "record",
+        "predicts": [
+          {
+            "behavior": "history-strict-probe-validation-and-area-hints-verified",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "extract the pure functional cores from packages/cli/src/mcp.ts (into specs/cli/mcp-protocol.lion.json) and packages/agent/src/runtime.ts (into specs/agent/runtime-helpers.lion.json), free headroom in packages/metrics/src/extract-ts-core.ts, and add validated --budget headroom reporting to packages/metrics/policy.ts",
+      "says": {
+        "rule": "outer-host-pure-extraction-and-policy-budget",
+        "holds": true,
+        "statement": "Pure functional cores from mcp.ts and agent/runtime.ts are extracted into verified Lion specs freeing durable host headroom, and policy.ts exposes validated --budget ceiling telemetry",
+        "area": "cli",
+        "predicts": [
+          {
+            "behavior": "outer-host-pure-extraction-and-policy-budget-verified",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "fix and formally prove portYPosition bounds inside specs/ui/circuit-layout-kernel.lion.json with exact endpoint and pad clamping plus regression property tests",
+      "says": {
+        "rule": "circuit-port-y-verified-float-bounds",
+        "holds": true,
+        "statement": "portYPosition in specs/ui/circuit-layout-kernel.lion.json clamps effective padding and endpoints inside [y, y + h] with a kernel-checked theorem and zero IEEE-754 overshoot",
+        "area": "editor",
+        "predicts": [
+          {
+            "behavior": "circuit-port-y-verified-float-bounds-verified",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -46,13 +46,17 @@ import {
   loadPolicyProgram,
 } from "./policy.ts";
 import {
+  collectMissingAtomRelations,
+  collectReachedTestsForPaths,
   collectUnifiedCodeAtoms,
   collectUnifiedDocsAtoms,
   collectUnifiedHistoryAtoms,
   collectUnifiedImprovementAtoms,
   collectUnifiedPolicyAtoms,
   collectUnifiedResearchAtoms,
+  computeProjectSchemaDigest,
   computeProjectTreeKey,
+  formatProjectPrimeHuman,
   hashRepoFile,
   PROJECT_DB_SCHEMA_VERSION,
   resolveSharedProjectDbPath,
@@ -408,7 +412,7 @@ const buildSchemaForms = (
   repoRoot: string,
   options: RepoBrainOptions
 ): unknown[] => {
-  const policyRoot = existsSync(join(repoRoot, "policy/rules.json"))
+  const policyRoot = existsSync(join(repoRoot, "policy/repo-invariants.json"))
     ? repoRoot
     : REPOSITORY;
   const forms: unknown[] = [
@@ -467,7 +471,12 @@ const checkSeedResponse = (
 const readStoredSnapshot = (
   session: LionRuntimeSession
 ): Effect.Effect<
-  { readonly schemaVersion: number; readonly treeSha: string } | undefined,
+  | {
+      readonly schemaDigest: string;
+      readonly schemaVersion: number;
+      readonly treeSha: string;
+    }
+  | undefined,
   never
 > =>
   Effect.gen(function* () {
@@ -485,7 +494,18 @@ const readStoredSnapshot = (
     if (row === undefined) {
       return undefined;
     }
+    const digestRes = yield* session
+      .evalReadOnly([
+        "query",
+        ["code/snapshot", q("schema_digest"), "?digest", "?_", "?_"],
+      ])
+      .pipe(Effect.orElseSucceed(() => undefined));
+    const digestRows = (digestRes?.value ?? []) as readonly Record<
+      string,
+      unknown
+    >[];
     return {
+      schemaDigest: String(digestRows[0]?.digest ?? ""),
       schemaVersion: Number(row.schema_version ?? 0),
       treeSha: String(row.tree_sha ?? ""),
     };
@@ -532,8 +552,9 @@ export const hasMissingSchemaRelations = (
 
 /**
  * Refreshes derived repository facts (`hist/decision`, `res/candidate`, `pol/*`,
- * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key or schema
- * version changed, while preserving live agent `session_*` and `work/*` commits.
+ * `doc/*`, `code/*`, `imp/*`) whenever the repository git-tree key, schema
+ * version, or modular ontology digest changed, while preserving live agent
+ * `session_*` and `work/*` commits.
  */
 export const refreshRepoBrain = (
   session: LionRuntimeSession,
@@ -545,20 +566,41 @@ export const refreshRepoBrain = (
 > =>
   Effect.gen(function* () {
     const treeKey = computeProjectTreeKey(repoRoot);
+    const schemaDigest = computeProjectSchemaDigest(repoRoot);
     const stored = yield* readStoredSnapshot(session);
     const isFresh =
       stored !== undefined &&
       stored.treeSha === treeKey &&
-      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION;
+      stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION &&
+      stored.schemaDigest === schemaDigest;
     if (isFresh) {
       return { refreshed: false, treeKey };
     }
+    const atoms = [
+      ...(yield* collectDerivedFactAtoms(repoRoot, options, treeKey)),
+      [
+        "code/snapshot",
+        q("schema_digest"),
+        q(schemaDigest),
+        PROJECT_DB_SCHEMA_VERSION,
+        Date.now(),
+      ],
+    ];
+    const declaredRelations = new Set<string>(
+      session.database.relations.keys()
+    );
+    const missingRelations = collectMissingAtomRelations(
+      atoms,
+      declaredRelations
+    );
     const schemaForms = buildSchemaForms(repoRoot, options);
     const needsSchema =
       !session.database.relations.has("hist/decision") ||
-      hasMissingSchemaRelations(session.database.relations, schemaForms);
+      stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION ||
+      stored?.schemaDigest !== schemaDigest ||
+      missingRelations.length > 0 ||
+      hasMissingSchemaRelations(declaredRelations, schemaForms);
     const forms: unknown[] = needsSchema ? schemaForms : [];
-    const atoms = yield* collectDerivedFactAtoms(repoRoot, options, treeKey);
     if (atoms.length > 0) {
       forms.push(["fact", ...atoms]);
     }
@@ -593,10 +635,19 @@ export const openRepoBrain = (
 /** Queries `work/preflight` across spec targets, standing rules, friction traps, active locks, and reached tests. */
 export const queryWorkPreflight = (
   session: LionRuntimeSession,
-  paths: readonly string[]
+  paths: readonly string[],
+  repoRoot: string = REPOSITORY
 ): Effect.Effect<readonly PreflightFinding[], unknown> =>
   Effect.gen(function* () {
     const findings: PreflightFinding[] = [];
+    const seen = new Set<string>();
+    const addFinding = (f: PreflightFinding): void => {
+      const key = `${f.path}\u0000${f.kind}\u0000${f.ref}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        findings.push(f);
+      }
+    };
     for (const path of paths) {
       const res = yield* session.evalReadOnly([
         "query",
@@ -604,13 +655,21 @@ export const queryWorkPreflight = (
       ]);
       const rows = (res.value ?? []) as readonly Record<string, unknown>[];
       for (const row of rows) {
-        findings.push({
+        addFinding({
           detail: String(row.detail ?? ""),
           kind: String(row.kind ?? ""),
           path,
           ref: String(row.ref ?? ""),
         });
       }
+    }
+    for (const edge of collectReachedTestsForPaths(repoRoot, paths)) {
+      addFinding({
+        detail: `Run via bunx vitest run ${edge.test}`,
+        kind: "reached_test",
+        path: edge.path,
+        ref: edge.test,
+      });
     }
     return findings.sort(
       (a, b) =>
@@ -752,60 +811,6 @@ const detectDirtyRepoFiles = (repoRoot: string): string[] => {
     .filter((p) => p.length > 0);
 };
 
-const writeProjectPrimeHuman = (summary: {
-  readonly counts: {
-    readonly docGuidelines: number;
-    readonly docPages: number;
-    readonly histDecisions: number;
-    readonly histNotes: number;
-    readonly histRules: number;
-    readonly impNotes: number;
-    readonly polFriction: number;
-    readonly polInvariants: number;
-    readonly resCandidates: number;
-    readonly resSources: number;
-    readonly specTargets: number;
-  };
-  readonly fast: boolean;
-  readonly preflight: readonly PreflightFinding[];
-  readonly revision: number;
-  readonly staleObservations: readonly StaleObservation[];
-  readonly storePath: string;
-  readonly targetFiles: readonly string[];
-}): void => {
-  const c = summary.counts;
-  process.stdout.write(
-    `${[
-      `Lion Unified Project Database primed (rev ${summary.revision}, fast=${summary.fast}, store=${summary.storePath})`,
-      `  hist: ${c.histNotes} notes, ${c.histDecisions} decisions, ${c.histRules} rules`,
-      `  res:  ${c.resSources} sources, ${c.resCandidates} candidates`,
-      `  pol:  ${c.polFriction} friction lessons, ${c.polInvariants} modular invariants`,
-      `  doc:  ${c.docGuidelines} guidelines, ${c.docPages} Diátaxis pages`,
-      `  code: ${c.specTargets} spec targets | imp: ${c.impNotes} notes (judge isolated)`,
-    ].join("\n")}\n`
-  );
-  if (summary.targetFiles.length > 0) {
-    process.stdout.write(
-      `\nPreflight (${summary.targetFiles.length} path(s), ${summary.preflight.length} finding(s)):\n`
-    );
-    for (const f of summary.preflight.slice(0, 30)) {
-      process.stdout.write(
-        `  [${f.kind}] ${f.path} -> ${f.ref}: ${f.detail}\n`
-      );
-    }
-  }
-  if (summary.staleObservations.length > 0) {
-    process.stdout.write(
-      `\nStale observations (${summary.staleObservations.length}):\n`
-    );
-    for (const s of summary.staleObservations) {
-      process.stdout.write(
-        `  [STALE] agent=${s.agentId} path=${s.path} (${s.observedHash} -> ${s.currentHash})\n`
-      );
-    }
-  }
-};
-
 /** Executes `bun run project:prime` and prints a grounded preflight briefing. */
 export const runProjectPrimeCli = async (
   args: ProjectPrimeCliOptions
@@ -884,7 +889,7 @@ export const runProjectPrimeCli = async (
           process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
           return;
         }
-        writeProjectPrimeHuman(summary);
+        process.stdout.write(formatProjectPrimeHuman(summary));
       } finally {
         sqliteStore?.close();
       }

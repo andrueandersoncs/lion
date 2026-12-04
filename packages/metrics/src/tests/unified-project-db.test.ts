@@ -23,6 +23,10 @@ import {
   recordFileObservation,
   refreshRepoBrain,
 } from "../mcp-repo.ts";
+import {
+  collectMissingAtomRelations,
+  computeProjectSchemaDigest,
+} from "../project-db-collectors.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
@@ -55,11 +59,20 @@ describe("Unified Lion Project Database", () => {
 
         const findings = yield* queryWorkPreflight(session, [
           "packages/core/src/logic/journal.ts",
+          "packages/metrics/src/queue-cli.ts",
         ]);
         const kinds = new Set(findings.map((f) => f.kind));
         expect(kinds.has("spec_generated")).toBe(true);
         expect(kinds.has("standing_rule")).toBe(true);
         expect(kinds.has("friction_trap")).toBe(true);
+        expect(kinds.has("reached_test")).toBe(true);
+        expect(
+          findings.some(
+            (f) =>
+              f.kind === "reached_test" &&
+              f.ref === "packages/metrics/src/tests/queue-cli.test.ts"
+          )
+        ).toBe(true);
       })
   );
 
@@ -366,5 +379,121 @@ describe("Unified Lion Project Database", () => {
         )
       ).toBe(true);
     }
+  );
+
+  it.effect.prop(
+    "evolves persisted Project DB schemas idempotently when new modular policy/invariants/*.json relations arrive, preserving live work/* commits",
+    {
+      seed: intBetween(1, 10_000),
+    },
+    ({ seed }) =>
+      Effect.gen(function* () {
+        const tempRepo = mkdtempSync(join(tmpdir(), "lion-projdb-schema-"));
+        try {
+          mkdirSync(join(tempRepo, "policy/friction"), { recursive: true });
+          mkdirSync(join(tempRepo, "policy/invariants"), { recursive: true });
+          mkdirSync(join(tempRepo, "history/notes"), { recursive: true });
+          mkdirSync(join(tempRepo, "research/steps"), { recursive: true });
+          writeFileSync(
+            join(tempRepo, "policy/repo-invariants.json"),
+            JSON.stringify([
+              "begin",
+              ["relation", "policy_violation", ["k", "s", "d"]],
+            ])
+          );
+          writeFileSync(
+            join(tempRepo, "policy/project-db.json"),
+            require("node:fs").readFileSync(
+              join(REPOSITORY, "policy/project-db.json"),
+              "utf8"
+            )
+          );
+          writeFileSync(
+            join(tempRepo, "policy/work-queue.json"),
+            require("node:fs").readFileSync(
+              join(REPOSITORY, "policy/work-queue.json"),
+              "utf8"
+            )
+          );
+
+          const objStore = new MemoryObjectStore();
+          const relName = `custom_evolved_rel_${seed}`;
+          const store1 = yield* openObjectStoreJournal(objStore, "pdb/");
+          const s1 = yield* openRepoBrain({
+            fast: true,
+            includeMessageRules: false,
+            includePolicyFacts: false,
+            mcpOptions: { objectStoreJournal: store1, store: store1 },
+            repoRoot: tempRepo,
+          });
+          const beforeDigest = computeProjectSchemaDigest(tempRepo);
+          // Commit live agent task state that must survive schema evolution
+          yield* s1.commit([
+            "fact",
+            [
+              "session_task",
+              ["quote", `task-${seed}`],
+              ["quote", "Survive schema evolution"],
+              ["quote", "in_progress"],
+            ],
+          ]);
+          expect(s1.database.relations.has(relName)).toBe(false);
+          expect(
+            collectMissingAtomRelations(
+              [[relName, ["quote", "a"]]],
+              new Set(s1.database.relations.keys())
+            )
+          ).toEqual([relName]);
+
+          // Drop a brand-new modular policy invariant declaring a new relation
+          writeFileSync(
+            join(tempRepo, `policy/invariants/custom-${seed}.json`),
+            JSON.stringify([
+              "begin",
+              ["relation", relName, ["id"]],
+              ["fact", [relName, ["quote", `v-${seed}`]]],
+            ])
+          );
+          const afterDigest = computeProjectSchemaDigest(tempRepo);
+          expect(afterDigest).not.toBe(beforeDigest);
+
+          // Reopen persisted store and refresh: new relation declares cleanly, live task survives
+          const store2 = yield* openObjectStoreJournal(objStore, "pdb/");
+          const s2 = yield* openRepoBrain({
+            fast: true,
+            includeMessageRules: false,
+            includePolicyFacts: false,
+            mcpOptions: { objectStoreJournal: store2, store: store2 },
+            repoRoot: tempRepo,
+          });
+          expect(s2.database.relations.has(relName)).toBe(true);
+          const customRows = (yield* s2.evalReadOnly([
+            "query",
+            [relName, "?id"],
+          ])).value as readonly { readonly id: string }[];
+          expect(customRows.map((r) => r.id)).toEqual([`v-${seed}`]);
+          const taskRows = (yield* s2.evalReadOnly([
+            "query",
+            ["session_task", ["quote", `task-${seed}`], "?title", "?status"],
+          ])).value as readonly {
+            readonly status: string;
+            readonly title: string;
+          }[];
+          expect(taskRows).toEqual([
+            { status: "in_progress", title: "Survive schema evolution" },
+          ]);
+
+          // Refreshing again with unchanged tree & schema is an instant no-op
+          const secondRefresh = yield* refreshRepoBrain(s2, tempRepo, {
+            fast: true,
+            includeMessageRules: false,
+            includePolicyFacts: false,
+          });
+          expect(secondRefresh.refreshed).toBe(false);
+        } finally {
+          rmSync(tempRepo, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 6 } }
   );
 });

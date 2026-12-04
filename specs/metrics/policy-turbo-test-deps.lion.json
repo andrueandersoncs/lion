@@ -1,0 +1,325 @@
+{
+  "module": "metrics-policy-turbo-test-deps",
+  "target": "packages/metrics/src/policy/turbo-test-deps.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension ensuring every custom @lionlang/<pkg>#test override in turbo.json declares <dep>#build (or ^build) for all internal dist-exporting workspace dependencies.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "../turbo-test-deps-kernel.ts",
+      "names": [
+        "extractPkgNameFromTestTask",
+        "isBuildDepCovered",
+        "isCustomPkgTestTask",
+        "isDistExportTarget"
+      ]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "WorkspacePkgDepInfo": "{\n  readonly hasDistExports: boolean;\n  readonly internalDeps: readonly string[];\n  readonly name: string;\n}",
+    "TurboTestDepAudit": "{\n  readonly covered: boolean;\n  readonly dep: string;\n  readonly task: string;\n}",
+    "private:PkgManifestShape": "{\n  readonly bin?: unknown;\n  readonly dependencies?: Readonly<Record<string, unknown>>;\n  readonly devDependencies?: Readonly<Record<string, unknown>>;\n  readonly exports?: unknown;\n  readonly main?: unknown;\n  readonly module?: unknown;\n  readonly name?: unknown;\n}",
+    "private:TurboTaskShape": "{\n  readonly dependsOn?: readonly string[];\n}",
+    "private:TurboConfigShape": "{\n  readonly tasks?: Readonly<Record<string, TurboTaskShape>>;\n}"
+  },
+  "constants": [
+    {
+      "name": "turboTestDepsExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectTurboTestDepsAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatTurboTestDepsHint",
+        "name": ["quote", "turbo-test-deps"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "valueHasDistExportTarget",
+      "export": true,
+      "doc": "Recursively checks whether a package.json exports/main/module/bin field contains any dist/ target.",
+      "params": [["val", "unknown"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["value/equals?", ["typeof", "val"], ["quote", "string"]],
+          ["return", ["isDistExportTarget", ["as", "val", "string"]]]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", "val"],
+          [
+            "return",
+            [
+              ".call",
+              ["as", "val", "readonly unknown[]"],
+              "some",
+              ["lambda", ["item"], ["valueHasDistExportTarget", "item"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["value/equals?", ["typeof", "val"], ["quote", "object"]],
+            ["not", ["value/equals?", "val", null]]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              [".call", ["global", "Object"], "values", ["as", "val", "Record<string, unknown>"]],
+              "some",
+              ["lambda", ["entry"], ["valueHasDistExportTarget", "entry"]]
+            ]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "collectWorkspacePackageDeps",
+      "export": true,
+      "doc": "Scans packages/*/package.json to determine dist-exporting packages and internal @lionlang/* dependency lists.",
+      "params": [["repoRoot", "string"]],
+      "returns": "ReadonlyMap<string, WorkspacePkgDepInfo>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "result", ["new", "Map<string, WorkspacePkgDepInfo>"]],
+        ["define", "packagesDir", ["join", "repoRoot", ["quote", "packages"]]],
+        ["if", ["not", ["existsSync", "packagesDir"]], ["return", "result"]],
+        [
+          "for-of",
+          "entry",
+          [".call", ["readdirSync", "packagesDir", { "withFileTypes": true }], "sort", ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]],
+          [
+            "block",
+            ["if", ["not", [".call", "entry", "isDirectory"]], ["continue"]],
+            ["define", "pkgJsonPath", ["join", "packagesDir", [".", "entry", "name"], ["quote", "package.json"]]],
+            ["if", ["not", ["existsSync", "pkgJsonPath"]], ["continue"]],
+            ["let", "manifest", ["as", ["undefined"], "PkgManifestShape | undefined"]],
+            [
+              "try",
+              [
+                "set!",
+                "manifest",
+                [
+                  "as",
+                  [".call", ["global", "JSON"], "parse", ["readFileSync", "pkgJsonPath", ["quote", "utf8"]]],
+                  "PkgManifestShape"
+                ]
+              ],
+              "err",
+              ["block", ["continue"]]
+            ],
+            [
+              "if",
+              ["or", ["not", "manifest"], ["not", ["value/equals?", ["typeof", [".", "manifest", "name"]], ["quote", "string"]]]],
+              ["continue"]
+            ],
+            ["define", "pkgName", ["as", [".", "manifest", "name"], "string"]],
+            [
+              "define",
+              "hasDistExports",
+              [
+                "or",
+                ["valueHasDistExportTarget", [".", "manifest", "exports"]],
+                ["valueHasDistExportTarget", [".", "manifest", "main"]],
+                ["valueHasDistExportTarget", [".", "manifest", "module"]],
+                ["valueHasDistExportTarget", [".", "manifest", "bin"]]
+              ]
+            ],
+            ["define", "depsSet", ["new", "Set<string>"]],
+            [
+              "if",
+              [".", "manifest", "dependencies"],
+              [
+                "for-of",
+                "d",
+                [".call", ["global", "Object"], "keys", [".", "manifest", "dependencies"]],
+                [
+                  "if",
+                  ["and", [".call", "d", "startsWith", ["quote", "@lionlang/"]], ["not", ["value/equals?", "d", "pkgName"]]],
+                  [".call", "depsSet", "add", "d"]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [".", "manifest", "devDependencies"],
+              [
+                "for-of",
+                "d",
+                [".call", ["global", "Object"], "keys", [".", "manifest", "devDependencies"]],
+                [
+                  "if",
+                  ["and", [".call", "d", "startsWith", ["quote", "@lionlang/"]], ["not", ["value/equals?", "d", "pkgName"]]],
+                  [".call", "depsSet", "add", "d"]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "result",
+              "set",
+              "pkgName",
+              {
+                "hasDistExports": "hasDistExports",
+                "internalDeps": [".call", [".call", ["global", "Array"], "from", "depsSet"], "sort"],
+                "name": "pkgName"
+              }
+            ]
+          ]
+        ],
+        ["return", "result"]
+      ]
+    },
+    {
+      "name": "auditTurboTestDeps",
+      "export": true,
+      "doc": "Audits custom @lionlang/<pkg>#test tasks in turbo.json against dist-exporting internal workspace dependencies.",
+      "params": [
+        ["tasks", "Readonly<Record<string, TurboTaskShape>>"],
+        ["pkgMap", "ReadonlyMap<string, WorkspacePkgDepInfo>"]
+      ],
+      "returns": "readonly TurboTestDepAudit[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "audits", ["as", ["array/make"], "TurboTestDepAudit[]"]],
+        ["define", "taskNames", [".call", [".call", ["global", "Object"], "keys", "tasks"], "sort"]],
+        [
+          "for-of",
+          "taskName",
+          "taskNames",
+          [
+            "block",
+            ["if", ["not", ["isCustomPkgTestTask", "taskName"]], ["continue"]],
+            ["define", "cfg", ["index", "tasks", "taskName"]],
+            ["if", ["or", ["not", "cfg"], ["not", [".call", ["global", "Array"], "isArray", [".", "cfg", "dependsOn"]]]], ["continue"]],
+            ["define", "pkgName", ["extractPkgNameFromTestTask", "taskName"]],
+            ["define", "pkgInfo", [".call", "pkgMap", "get", "pkgName"]],
+            ["if", ["not", "pkgInfo"], ["continue"]],
+            ["define", "declared", [".", "cfg", "dependsOn"]],
+            [
+              "for-of",
+              "dep",
+              [".", "pkgInfo", "internalDeps"],
+              [
+                "block",
+                ["define", "depInfo", [".call", "pkgMap", "get", "dep"]],
+                ["if", ["or", ["not", "depInfo"], ["not", [".", "depInfo", "hasDistExports"]]], ["continue"]],
+                [
+                  ".call",
+                  "audits",
+                  "push",
+                  {
+                    "covered": ["isBuildDepCovered", "declared", "dep"],
+                    "dep": "dep",
+                    "task": "taskName"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "audits"]
+      ]
+    },
+    {
+      "name": "collectTurboTestDepsAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "turboPath", ["join", "repoRoot", ["quote", "turbo.json"]]],
+        ["if", ["not", ["existsSync", "turboPath"]], ["return", ["array/make"]]],
+        ["let", "parsed", ["as", ["undefined"], "TurboConfigShape | undefined"]],
+        [
+          "try",
+          [
+            "set!",
+            "parsed",
+            [
+              "as",
+              [".call", ["global", "JSON"], "parse", ["readFileSync", "turboPath", ["quote", "utf8"]]],
+              "TurboConfigShape"
+            ]
+          ],
+          "err",
+          ["block", ["return", ["array/make"]]]
+        ],
+        ["if", ["or", ["not", "parsed"], ["not", [".", "parsed", "tasks"]]], ["return", ["array/make"]]],
+        ["define", "pkgMap", ["collectWorkspacePackageDeps", "repoRoot"]],
+        ["define", "audits", ["auditTurboTestDeps", [".", "parsed", "tasks"], "pkgMap"]],
+        ["define", "atoms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "a",
+          "audits",
+          [
+            ".call",
+            "atoms",
+            "push",
+            [
+              "array/make",
+              ["quote", "turbo_test_dep"],
+              ["array/make", ["quote", "quote"], [".", "a", "task"]],
+              ["array/make", ["quote", "quote"], [".", "a", "dep"]],
+              [".", "a", "covered"]
+            ]
+          ]
+        ],
+        ["return", "atoms"]
+      ]
+    },
+    {
+      "name": "formatTurboTestDepsHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "turbo-test-missing-dep-build"]],
+          [
+            "template",
+            ["quote", "add missing `<dep>#build` (or `^build`) to `"],
+            [".", "violation", "subject"],
+            ["quote", "` dependsOn in `turbo.json` so parallel `turbo test` never races with `tsdown` clean/rebuild ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

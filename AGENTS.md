@@ -7,7 +7,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 153 of its 163 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (370 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 153 of its 163 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (397 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -15,7 +15,7 @@ It also holds **@lionlang/metrics** (complexity, speed, tests, unified project D
 ## Unified Project Database & Operating Procedure (Required)
 
 Every task starts by grounding in Lion's namespaced **Unified Project Database** (`hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`; `improvement/` judge stays isolated on pinned published Lion CLI). Read [Operating Procedure](guidelines/operating-procedure.md#operating-procedure) in full for Datalog cookbooks, magnitude tiers (`XS`/`S`/`M`/`L`/`P-N`), and parallel multi-agent coordination:
-1. **Prime & Preflight**: Run `bun run project:prime --files <targets>` (or `--fast` for `XS` single-file edits) and query `work/preflight` before editing to surface spec-generated files, standing rules, friction traps, active peer `work/scope_lock`s, and reached tests.
+1. **Prime & Preflight**: Run `bun run project:prime --fast --files <targets>` (or full without `--fast`) and query `work/preflight` before editing to surface spec-generated files, standing rules, friction traps, active peer `work/scope_lock`s, `Quick test cmd`, and `Spec DSL tip`.
 2. **Claim & Observe**: Record `work/task`, `work/lease` (Kleppmann `was`-fenced monotonic epoch), `work/scope_lock` (`read`/`write`), and `work/observation` (file hashes) in the Project DB; re-check `work/stale_observation` before acting on earlier assumptions.
 3. **Plan in Lion**: For `M`/`L`/`P-N` changes, reify the plan via `bun run history new-note <topic> [--friction]` and verify `bun run history plan <topic>` starts `[TODO]` and finishes `plan_complete`.
 4. **Verify & Land**: Edit specs (never generated TS), write property-based tests, log `work/friction_event` + `work/telemetry`, and land via `bun run merge-main` or `bun run merge-queue`. Hill-climb procedure effectiveness with `bun run proc-eval --gepa-step`.
@@ -62,10 +62,10 @@ Run all commands from the repository root using Turbo (`NEVER` use `npx` or `npm
 ```bash
 bun install --frozen-lockfile && bun run prepare       # fresh worktree install + git hooks
 bun run project:prime [--files p1,p2] [--fast|--ephemeral] # prime shared SQLite WAL Project DB + work/preflight
-bun run queue <enqueue|claim|complete|status>          # live CALM work queue over shared SQLite WAL
-bun run worker [--concurrency N --drain-merge-queue]   # parallel agy/claude worktree pool + lease heartbeats
+bun run queue <enqueue|claim|complete|status|watch>    # live CALM work queue & swarm watch over shared SQLite WAL
+bun run worker [--concurrency N --scope p --drain-merge-queue] # parallel async agy/claude worktree pool + locks
 bun run merge-queue [--branches b1,b2] [--dry-run]     # speculative git-worktree batch merge conductor
-bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB
+bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB (.mcp.json)
 bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint
 bun run fix && bun run docs && bun run regen           # format, rebuild docs-model/, full regen
 bun run merge-main && bun run merge-main --continue    # worktree-safe sync + ff-only merge
@@ -76,7 +76,7 @@ bun run policy && bun run variants && bun run oracle   # repo invariants, lints,
 bun run pairs && bun run stale                         # interop pairs & stale research check
 bun run research-scout status && bun run research-runner digest # nonstop research frontier & digest
 bun run capability [--agents --budget 25]              # capability corpus grading
-bun run proc-eval [--agents --runner agy --compare-baseline --gepa-step --shared] # procedure eval & GEPA hill-climbing
+bun run proc-eval [--agents --concurrency 3 --compare-baseline --compare-v1 --gepa-step --shared] # 12-task GEPA eval
 bun run jaz-eval [--provider claude|subq|fireworks|dry-run --budget 10] # multi-seed paired agent harness eval
 bun run quality --proof && bun run measure --against main && bun run bench --against main && bun run scale --against main
 bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check [--changed|--changed-packages]
@@ -99,7 +99,7 @@ turbo test --filter=@lionlang/<pkg>                    # package tests (or typec
 ## Completion Proof
 
 - For visual/UI changes, capture an end-to-end **screen recording** (do not commit proof into git). For language/CLI/tool/doc changes, report exact properties, `bun run compare` output, and measurements.
-- **Marketing materials**: Whenever you finish implementing a new feature for Lion (or upgrading an existing one), always generate concise, ready-to-post marketing materials for blogs (a short technical announcement with runnable examples and measured facts) and Twitter/X (a tight launch thread plus standalone highlight posts).
+- **Blog posts & marketing materials**: Whenever you finish implementing a new feature for Lion (or upgrading an existing one), publish a concise technical announcement as an actual blog post on the live website by adding a Lion post under `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and a Twitter/X link-card summary) and running `bun run docs` (generating `docs/blog.html` and `docs/blog/<slug>.html`). Do not paste blog or Twitter/X marketing materials in your chat reply — just return the live `https://lionlang.dev/blog/<slug>.html` URL so the user can link it directly on Twitter/X.
 - **Friction & improvement reflection**: Always diagnose root causes and entire structural problem classes (never point fixes) for both **Agent friction** (highest friction sources and architectural fixes across Lion) and **Human friction** (issues caught in manual review and class-level gates). Record lessons in `policy/friction/<topic>.json` (legacy `policy/friction.json` is frozen) and enforce failure classes via standalone modular invariants in `policy/invariants/<topic>.json` + `packages/metrics/src/policy/<topic>.ts` (checked by `bun run policy`).
 
 ---

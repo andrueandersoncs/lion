@@ -1,6 +1,6 @@
 // Generated from specs/agent/governance.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Governance, tree-wide BudgetPool, order-independent AgentHook/HookEffect lifecycle spans, secret-redacting renderStructuredInput, and lossless ATIF-v1.6 trajectory export for @lionlang/agent.
+ * Governance, tree-wide BudgetPool, order-independent AgentHook/HookEffect lifecycle spans, secret-redacting renderStructuredInput, and lossless ATIF-v1.6 trajectory export for @lionlang/agent. Also includes per-workload daily USD spend caps and human-gated curation proposal queues.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -10,6 +10,7 @@ import type { JournaledDatabase } from "@lionlang/core/logic/journal";
 import { Effect } from "effect";
 import type { AgentModelPricing, AgentModelRequest, AgentModelResponse, AgentModelUsage, SubagentInvokeResult } from "./runtime.ts";
 import { hookEffectPrecedenceRank, isBudgetPoolExceeded } from "./runtime-kernel.ts";
+import { dailyRemainingMicroUsd, proposalCanAutoApply, proposalCanRequeueAfterRejection, workloadWithinDailyCap } from "./governance-kernel.ts";
 
 export interface BudgetPoolOptions {
   readonly maxCalls?: number;
@@ -145,6 +146,41 @@ export interface AtifTrajectoryExport {
   }[];
 }
 
+export interface WorkloadDailyCapsUsd {
+  readonly compilation?: number;
+  readonly evaluation?: number;
+  readonly extraction?: number;
+}
+
+export interface WorkloadBudgetStatus {
+  readonly allowed: boolean;
+  readonly dailyUsdCap: number;
+  readonly dayKey: string;
+  readonly remainingUsd: number;
+  readonly requestedUsd: number;
+  readonly spentUsd: number;
+  readonly workload: WorkloadKind;
+}
+
+export interface CurationProposal {
+  readonly allowAutoApply: boolean;
+  readonly decidedAtTx?: number;
+  readonly decisionNote?: string;
+  readonly evidenceTx: number;
+  readonly id: string;
+  readonly kind: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly proposalKey: string;
+  readonly status: ProposalStatus;
+}
+
+export interface ProposalEnqueueDecision {
+  readonly allowed: boolean;
+  readonly autoApply: boolean;
+  readonly reason?: string;
+  readonly status: ProposalStatus | "blocked";
+}
+
 export type HookStage = "LLMQueryEnter" | "LLMQuerySend" | "LLMQueryComplete" | "LLMQueryExit" | "ToolExecEnter" | "ToolExecSend" | "ToolExecComplete" | "ToolExecExit" | "SubagentInvokeEnter" | "SubagentInvokeSend" | "SubagentInvokeComplete" | "SubagentInvokeExit";
 
 export type HookEffect = | { readonly content: string; readonly kind: "add-tail-message" }
@@ -158,9 +194,19 @@ export type HookEffect = | { readonly content: string; readonly kind: "add-tail-
   | { readonly fatal?: boolean; readonly kind: "abort"; readonly reason: string }
   | { readonly error: Error; readonly kind: "raise" };
 
+export type WorkloadKind = "compilation" | "evaluation" | "extraction";
+
+export type ProposalStatus = "approved" | "pending" | "rejected";
+
 const SENSITIVE_RENDER_KEY_RE: RegExp = /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
 
 const ALLOWED_EFFECTS_BY_STAGE: Readonly<Record<HookStage, ReadonlySet<HookEffect["kind"]>>> = { "LLMQueryComplete": new Set(["abort", "blackboard-write", "modify-llm-response", "raise"]), "LLMQueryEnter": new Set(["abort", "add-tail-message", "blackboard-write", "raise", "supply-llm-response"]), "LLMQueryExit": new Set(["abort", "blackboard-write", "raise"]), "LLMQuerySend": new Set(["abort", "add-tail-message", "blackboard-write", "raise", "supply-llm-response"]), "SubagentInvokeComplete": new Set(["abort", "blackboard-write", "modify-subagent-result", "raise"]), "SubagentInvokeEnter": new Set(["abort", "blackboard-write", "raise", "supply-subagent-result"]), "SubagentInvokeExit": new Set(["abort", "blackboard-write", "raise"]), "SubagentInvokeSend": new Set(["abort", "blackboard-write", "raise", "supply-subagent-result"]), "ToolExecComplete": new Set(["abort", "blackboard-write", "modify-tool-result", "raise"]), "ToolExecEnter": new Set(["abort", "blackboard-write", "raise", "supply-tool-result"]), "ToolExecExit": new Set(["abort", "blackboard-write", "raise"]), "ToolExecSend": new Set(["abort", "blackboard-write", "raise", "supply-tool-result"]) };
+
+export const DEFAULT_WORKLOAD_DAILY_CAPS_USD: Readonly<Record<WorkloadKind, number>> = {"compilation":2,"evaluation":3,"extraction":5};
+
+export const WORKLOAD_KINDS: readonly WorkloadKind[] = ["extraction","compilation","evaluation"];
+
+export const GOVERNANCE_RELATIONS_PROGRAM: readonly unknown[] = ["begin",["relation","workload_budget_cap",["workload","daily_cap_micro_usd"],{"key":["workload"]}],["relation","workload_spend",["id","workload","day_key","cost_micro_usd","note"],{"key":["id"]}],["relation","curation_proposal",["id","proposal_key","kind","payload","evidence_tx","status","allow_auto_apply"],{"key":["id"]}],["relation","proposal_rejection",["proposal_key","rejected_at_tx","reason"],{"key":["proposal_key"]}]];
 
 /** Raised when a shared BudgetPool exhausts its cost or call limit. Uncatchable via steers. */
 export class BudgetPoolExhaustedError extends Error {
@@ -675,4 +721,139 @@ export const exportAtifTrajectory = (journal: JournaledDatabase): AtifTrajectory
     }
   }
   return { "schemaVersion": "ATIF-v1.6", steps, "subagentRuns": subagentRuns.map(((s) => ({ "depth": s.depth, "id": s.id, "model": s.model, "parentSeq": s.parent_seq, "status": s.status, "summary": s.summary }))), "systemPrompts": systemPrompts.map(((p) => ({ "content": p.content, "epoch": p.epoch }))), "usage": usageRows.map(((u) => ({ "actId": u.act_id, "cachedTokens": u.cached_tokens, "completionTokens": u.completion_tokens, "model": u.model, "promptTokens": u.prompt_tokens, "reasoningTokens": u.reasoning_tokens }))) };
+};
+
+/** Converts a USD amount to exact integer micro-USD (1 USD = 1_000_000 micro-USD). */
+export const usdToMicroUsd = (usd: number): number =>
+  !(Number.isFinite(usd)) ? 0 : Math.round((usd * 1_000_000));
+
+/** Converts integer micro-USD back to USD. */
+export const microUsdToUsd = (microUsd: number): number =>
+  microUsd / 1_000_000;
+
+/** Resolves the configured daily USD spend cap for a workload, defaulting to DEFAULT_WORKLOAD_DAILY_CAPS_USD. */
+export const resolveWorkloadDailyCapUsd = (workload: WorkloadKind, caps?: WorkloadDailyCapsUsd): number => {
+  const configured = caps === undefined ? undefined : caps[workload];
+  if (typeof (configured) === "number" && Number.isFinite(configured)) {
+    return configured;
+  }
+  return DEFAULT_WORKLOAD_DAILY_CAPS_USD[workload];
+};
+
+/** Evaluates whether a requested USD spend fits within a workload's verified daily micro-USD cap. */
+export const evaluateWorkloadBudget = (workload: WorkloadKind, dayKey: string, spentMicroUsd: number, requestedUsd: number, caps?: WorkloadDailyCapsUsd): WorkloadBudgetStatus => {
+  const capUsd = resolveWorkloadDailyCapUsd(workload, caps);
+  const capMicro = usdToMicroUsd(capUsd);
+  const reqMicro = usdToMicroUsd(requestedUsd);
+  const allowed = workloadWithinDailyCap(spentMicroUsd, reqMicro, capMicro);
+  const remMicro = dailyRemainingMicroUsd(spentMicroUsd, capMicro);
+  return { allowed, "dailyUsdCap": capUsd, dayKey, "remainingUsd": microUsdToUsd(remMicro), requestedUsd, "spentUsd": microUsdToUsd(spentMicroUsd), workload };
+};
+
+/** Evaluates whether a candidate curation proposal may be enqueued or auto-applied, enforcing default authority=false and blocking re-proposal after human rejection until newer evidence arrives. */
+export const evaluateProposalEnqueue = (rejectedAtTx: number | undefined, evidenceTx: number, allowAutoApply = false): ProposalEnqueueDecision => {
+  if ((rejectedAtTx !== undefined) && !(proposalCanRequeueAfterRejection(rejectedAtTx, evidenceTx))) {
+    return { "allowed": false, "autoApply": false, "reason": "rejected_awaiting_new_evidence", "status": "blocked" };
+  }
+  const autoApply = proposalCanAutoApply(allowAutoApply, false);
+  return { "allowed": true, autoApply, "status": (autoApply ? "approved" : "pending") };
+};
+
+/** Builds a Lion journal commit program recording a workload spend fact in exact micro-USD. */
+export const buildRecordWorkloadSpendProgram = (id: string, workload: WorkloadKind, dayKey: string, costMicroUsd: number, note: string): readonly unknown[] =>
+  ["fact", ["workload_spend", ["quote", id], ["quote", workload], ["quote", dayKey], costMicroUsd, ["quote", note]]];
+
+/** Builds a Lion journal commit program persisting a curation proposal row. */
+export const buildEnqueueProposalProgram = (proposal: CurationProposal): readonly unknown[] =>
+  ["fact", ["curation_proposal", ["quote", proposal.id], ["quote", proposal.proposalKey], ["quote", proposal.kind], ["quote", proposal.payload], proposal.evidenceTx, ["quote", proposal.status], proposal.allowAutoApply]];
+
+/** Builds a Lion journal commit program recording a human approval or rejection (persisting proposal_rejection when rejected). */
+export const buildDecideProposalProgram = (proposal: CurationProposal, decision: "approved" | "rejected", decidedAtTx: number, reason: string): readonly unknown[] => {
+  const updated = ["fact", ["curation_proposal", ["quote", proposal.id], ["quote", proposal.proposalKey], ["quote", proposal.kind], ["quote", proposal.payload], proposal.evidenceTx, ["quote", decision], proposal.allowAutoApply]];
+  if (decision === "approved") {
+    return updated;
+  }
+  return ["begin", updated, ["fact", ["proposal_rejection", ["quote", proposal.proposalKey], decidedAtTx, ["quote", reason]]]];
+};
+
+/** Creates journal-backed per-workload daily USD spend cap controller and human-gated curation proposal queue. */
+export const createWorkloadGovernanceFacade = (journal: JournaledDatabase, nowMs: () => number, dailyUsdCap: WorkloadDailyCapsUsd | undefined): { readonly proposalQueue: { readonly approve: (id: string, reason?: string) => Promise<{ readonly ok: boolean; readonly proposal?: CurationProposal; readonly revision: number }>; readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }>; readonly list: (status?: ProposalStatus) => readonly CurationProposal[]; readonly reject: (id: string, reason?: string) => Promise<{ readonly ok: boolean; readonly proposal?: CurationProposal; readonly revision: number }> }; readonly workloadBudget: { readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus; readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus>; readonly status: (workload: WorkloadKind, dayKey?: string) => WorkloadBudgetStatus } } => {
+  const ensureGovernanceRelations = () => Effect.gen(function* () {
+  if (!(journal.database.relations.has("workload_spend"))) {
+    yield* journal.commit(GOVERNANCE_RELATIONS_PROGRAM);
+  }
+});
+  const currentDayKey = (): string => ((new Date(nowMs())).toISOString()).slice(0, 10);
+  const spentMicroUsdForDay = (workload: WorkloadKind, dayKey: string): number => {
+  let total = 0;
+  const rel = journal.database.facts.get("workload_spend");
+  if (rel !== undefined) {
+    for (const row of rel.values()) {
+      if ((row[1] === workload) && (row[2] === dayKey) && ((typeof row[3]) === "number")) {
+        total += (row[3] as number);
+      }
+    }
+  }
+  return total;
+};
+  const capsUsd = dailyUsdCap ?? DEFAULT_WORKLOAD_DAILY_CAPS_USD;
+  const workloadBudget = { "check": ((workload: WorkloadKind, requestedUsd: number, dayKey = "currentDayKey()"): WorkloadBudgetStatus => evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), requestedUsd, capsUsd)), "recordSpend": ((workload: WorkloadKind, costUsd: number, note = "", dayKey = "currentDayKey()"): Promise<WorkloadBudgetStatus> => Effect.runPromise(Effect.gen(function* () {
+  yield* ensureGovernanceRelations();
+  const before = evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), costUsd, capsUsd);
+  if (!(before.allowed)) {
+    return before;
+  }
+  const spendId = `${workload}:${dayKey}:${journal.revision + 1}`;
+  yield* journal.commit(buildRecordWorkloadSpendProgram(spendId, workload, dayKey, usdToMicroUsd(costUsd), note));
+  return evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), 0, capsUsd);
+}))), "status": ((workload: WorkloadKind, dayKey = "currentDayKey()"): WorkloadBudgetStatus => evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), 0, capsUsd)) };
+  const listProposals = (status: ProposalStatus | undefined): readonly CurationProposal[] => {
+  const out = [] as CurationProposal[];
+  const rel = journal.database.facts.get("curation_proposal");
+  if (rel !== undefined) {
+    for (const row of rel.values()) {
+      {
+        const pStatus = String(row[5]) as ProposalStatus;
+        if ((status !== undefined) && (pStatus !== status)) {
+          continue;
+        }
+        out.push({ "allowAutoApply": Boolean(row[6]), "evidenceTx": Number((row[4] ?? 0)), "id": String(row[0]), "kind": String(row[2]), "payload": (((typeof row[3]) === "object") && (row[3] !== null) ? (row[3] as Readonly<Record<string, unknown>>) : {  }), "proposalKey": String(row[1]), "status": pStatus });
+      }
+    }
+  }
+  return out;
+};
+  const findRejectedTx = (proposalKey: string): number | undefined => {
+  const rel = journal.database.facts.get("proposal_rejection");
+  if (rel !== undefined) {
+    for (const row of rel.values()) {
+      if ((row[0] === proposalKey) && ((typeof row[1]) === "number")) {
+        return row[1] as number;
+      }
+    }
+  }
+  return undefined;
+};
+  const decideProposal = (id: string, decision: "approved" | "rejected", reason = "") => Effect.runPromise(Effect.gen(function* () {
+  yield* ensureGovernanceRelations();
+  const existing = (listProposals(undefined)).find(((p: CurationProposal) => p.id === id));
+  if (existing === undefined) {
+    return { "ok": false, "revision": journal.revision };
+  }
+  const tx = journal.revision + 1;
+  yield* journal.commit(buildDecideProposalProgram(existing, decision, tx, reason));
+  return { "ok": true, "proposal": { ...(existing), "decidedAtTx": tx, "status": decision }, "revision": journal.revision };
+}));
+  const proposalQueue = { "approve": ((id: string, reason = "") => decideProposal(id, "approved", reason)), "enqueue": ((request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Effect.runPromise(Effect.gen(function* () {
+  yield* ensureGovernanceRelations();
+  const evidenceTx = request.evidenceTx ?? journal.revision;
+  const decision = evaluateProposalEnqueue(findRejectedTx(request.proposalKey), evidenceTx, (request.allowAutoApply === true));
+  if (!(decision.allowed)) {
+    return { decision, "revision": journal.revision };
+  }
+  const proposal = { "allowAutoApply": decision.autoApply, evidenceTx, "id": request.id, "kind": request.kind, "payload": request.payload, "proposalKey": request.proposalKey, "status": (decision.status === "approved" ? "approved" : "pending") } as CurationProposal;
+  yield* journal.commit(buildEnqueueProposalProgram(proposal));
+  return { decision, proposal, "revision": journal.revision };
+}))), "list": ((status: ProposalStatus | undefined) => listProposals(status)), "reject": ((id: string, reason = "") => decideProposal(id, "rejected", reason)) };
+  return { proposalQueue, workloadBudget };
 };

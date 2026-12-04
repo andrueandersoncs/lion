@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "turbo-custom-test-depends-on-missing-dep-build",
+      "agent",
+      "metrics",
+      "promoted",
+      "policy/invariants/turbo-test-deps.json",
+      "policy:turbo-test-missing-dep-build"
+    ],
+    [
+      "friction_lesson",
+      "rex-canvas-vt100-island-isolation",
+      "human",
+      "rex",
+      "promoted",
+      "specs/rex/vt-kernel.lion.json",
+      "probe:rex-wave4-vt-xterm-island"
+    ]
+  ]
+]

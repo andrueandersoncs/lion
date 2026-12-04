@@ -1,0 +1,72 @@
+[
+  {
+    "area": "metrics",
+    "case": "turbo-test-deps-policy-enforced",
+    "program": [
+      "begin",
+      ["define", "kernelSpecs", ["repo/files", "specs/metrics/turbo-test-deps-kernel.lion.json"]],
+      ["define", "policySpecs", ["repo/files", "specs/metrics/policy-turbo-test-deps.lion.json"]],
+      ["define", "invFiles", ["repo/files", "policy/invariants/turbo-test-deps.json"]],
+      ["define", "testFiles", ["repo/files", "packages/metrics/src/tests/policy-turbo-test-deps.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "kernelSpecs"], 0],
+            ["number/greaterThan", ["array/length", "policySpecs"], 0],
+            ["number/greaterThan", ["array/length", "invFiles"], 0],
+            ["number/greaterThan", ["array/length", "testFiles"], 0]
+          ],
+          [
+            "begin",
+            ["define", "inv", ["repo/read", "policy/invariants/turbo-test-deps.json"]],
+            ["define", "col", ["repo/read", "packages/metrics/src/policy/turbo-test-deps.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "inv", ["quote", "turbo-test-missing-dep-build"]],
+                  ["string/includes", "col", ["quote", "turboTestDepsExtension"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "packages",
+    "case": "rex-wave4-vt-xterm-island",
+    "program": [
+      "begin",
+      ["define", "vtSpecs", ["repo/files", "specs/rex/vt-kernel.lion.json"]],
+      ["define", "vtTests", ["repo/files", "packages/rex/src/tests/vt-kernel.test.ts"]],
+      ["define", "canvasSrc", ["repo/read", "packages/rex/src/canvas-element.ts"]],
+      ["define", "bridgeSrc", ["repo/read", "packages/rex/src/bridge.ts"]],
+      ["define", "rexPkg", ["repo/read", "packages/rex/package.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "vtSpecs"], 0],
+            ["number/greaterThan", ["array/length", "vtTests"], 0],
+            ["string/includes", "rexPkg", ["quote", "@xterm/xterm"]],
+            ["string/includes", "rexPkg", ["quote", "@xterm/addon-fit"]],
+            ["string/includes", "canvasSrc", ["quote", "@xterm/xterm"]],
+            ["string/includes", "canvasSrc", ["quote", "shouldForwardVtKeystroke"]],
+            ["string/includes", "bridgeSrc", ["quote", "chooseVtStreamMode"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

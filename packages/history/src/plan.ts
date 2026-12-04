@@ -35,7 +35,15 @@ import {
   PROBE_BUILTIN_CHEATSHEET as PROBE_BUILTIN_CHEATSHEET_IMPL,
   probeFailureHint as probeFailureHintImpl,
 } from "./probe-hints.ts";
-import { observe, type Probe, probeEnvironment, readProbes } from "./probes.ts";
+import {
+  AREA_ALIAS_HINTS as AREA_ALIAS_HINTS_IMPL,
+  observe,
+  type Probe,
+  probeEnvironment,
+  readProbes,
+  suggestPlanArea as suggestPlanAreaImpl,
+  validateProbeFilePayload,
+} from "./probes.ts";
 import {
   claimsOf,
   formsOf,
@@ -378,14 +386,21 @@ const observeNeededProbes = (
     return { facts, linesByKey };
   });
 
+export const AREA_ALIAS_HINTS = AREA_ALIAS_HINTS_IMPL;
+export const suggestPlanArea = suggestPlanAreaImpl;
+
 const formatProbeSchemaError = (
   probe: Probe,
   allowedAreas: readonly string[],
   allowedKinds: readonly string[]
-): string =>
-  "feature" in probe
-    ? `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`
-    : `behavior probe "${probe.case}" has invalid area "${probe.area}" (valid Area: ${allowedAreas.join(", ")})`;
+): string => {
+  if ("feature" in probe) {
+    return `feature probe "${probe.feature}" has invalid kind "${probe.kind}" (valid FeatureKind: ${allowedKinds.join(", ")})`;
+  }
+  const hint = suggestPlanArea(probe.area, allowedAreas);
+  const hintText = hint === undefined ? "" : `did you mean "${hint}"? `;
+  return `behavior probe "${probe.case}" has invalid area "${probe.area}" (${hintText}valid Area: ${allowedAreas.join(", ")})`;
+};
 
 export interface PlanEvaluationOptions {
   readonly knownRecordIds?: ReadonlySet<string> | undefined;
@@ -1422,8 +1437,11 @@ export const buildPlanScaffold = (
   const areas = validPlanAreas();
   const area = (options.area ?? "record").trim();
   if (!areas.includes(area)) {
+    const hint = suggestPlanArea(area, areas);
+    const hintText =
+      hint === undefined ? "" : ` Did you mean ${JSON.stringify(hint)}?`;
     return {
-      error: `Invalid area ${JSON.stringify(area)}. Valid Area values from 01-frame.src.json: ${areas.join(", ")}`,
+      error: `Invalid area ${JSON.stringify(area)}.${hintText} Valid Area values from 01-frame.src.json: ${areas.join(", ")}`,
       ok: false,
     };
   }
@@ -1830,9 +1848,10 @@ const readLocatedProbes = (repository: string): readonly LocatedProbe[] => {
   for (const name of readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
     .sort()) {
-    const entries = JSON.parse(
-      readFileSync(join(dir, name), "utf8")
-    ) as readonly Probe[];
+    const entries = validateProbeFilePayload(
+      `${RESEARCH}/probes/${name}`,
+      JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown
+    );
     for (const probe of entries) {
       out.push({ file: `history/research/probes/${name}`, probe });
     }

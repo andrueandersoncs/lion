@@ -590,6 +590,114 @@
       ]
     },
     {
+      "name": "recordTupleColumnStats",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["tuple", "Tuple"],
+        ["colCount", "number"],
+        ["colTypes", "Set<string>[]"],
+        ["colPayloads", "Map<string, Set<string>>[]"],
+        ["colMins", "(number | undefined)[]"],
+        ["colMaxs", "(number | undefined)[]"]
+      ],
+      "returns": "void",
+      "body": [
+        "begin",
+        ["let", "j", 0],
+        [
+          "while",
+          ["number/lessThan", "j", "colCount"],
+          [
+            "begin",
+            ["define", "v", ["index", "tuple", "j"]],
+            ["define", "ts", ["index", "colTypes", "j"]],
+            ["if", ["not", ["=", "ts", ["undefined"]]], [".call", "ts", "add", ["valueKindOf", "v"]]],
+            ["define", "pm", ["index", "colPayloads", "j"]],
+            ["if", ["and", ["not", ["=", "pm", ["undefined"]]], ["isPlainObject", "v"]], ["recordPayloadShape", "v", "", 0, "pm"]],
+            [
+              "if",
+              ["and", ["=", ["typeof", "v"], "number"], [".call", ["global", "Number"], "isFinite", "v"]],
+              [
+                "begin",
+                ["define", "curMin", ["index", "colMins", "j"]],
+                ["define", "curMax", ["index", "colMaxs", "j"]],
+                ["if", ["or", ["=", "curMin", ["undefined"]], ["number/lessThan", "v", "curMin"]], ["set-index!", "colMins", "j", "v"]],
+                ["if", ["or", ["=", "curMax", ["undefined"]], ["number/greaterThan", "v", "curMax"]], ["set-index!", "colMaxs", "j", "v"]]
+              ]
+            ],
+            ["set!", "j", ["number/add", "j", 1]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "summarizePayloadFieldMap",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [["pm", "Map<string, Set<string>>"]],
+      "returns": "Readonly<Record<string, readonly string[]>>",
+      "body": [
+        "begin",
+        ["define", "rec", {}, "Record<string, readonly string[]>"],
+        [
+          "for-of",
+          "fp",
+          [".call", [".call", ["global", "Array"], "from", [".call", "pm", "keys"]], "sort"],
+          [
+            "begin",
+            ["define", "ft", [".call", "pm", "get", "fp"]],
+            ["if", ["not", ["=", "ft", ["undefined"]]], ["set-index!", "rec", "fp", [".call", [".call", ["global", "Array"], "from", "ft"], "sort"]]]
+          ]
+        ],
+        ["return", "rec"]
+      ]
+    },
+    {
+      "name": "summarizeRelationColumns",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        ["columns", "readonly string[]"],
+        ["colTypes", "readonly Set<string>[]"],
+        ["colPayloads", "readonly Map<string, Set<string>>[]"],
+        ["colMins", "readonly (number | undefined)[]"],
+        ["colMaxs", "readonly (number | undefined)[]"]
+      ],
+      "returns": "{ readonly numericBounds: Record<string, NumericBound>; readonly observedTypes: Record<string, readonly string[]>; readonly payloadFields: Record<string, Readonly<Record<string, readonly string[]>>> }",
+      "body": [
+        "begin",
+        ["define", "observedTypes", {}, "Record<string, readonly string[]>"],
+        ["define", "payloadFields", {}, "Record<string, Readonly<Record<string, readonly string[]>>>"],
+        ["define", "numericBounds", {}, "Record<string, NumericBound>"],
+        ["let", "k", 0],
+        [
+          "while",
+          ["number/lessThan", "k", [".", "columns", "length"]],
+          [
+            "begin",
+            ["define", "colName", ["index", "columns", "k"]],
+            [
+              "if",
+              ["not", ["=", "colName", ["undefined"]]],
+              [
+                "begin",
+                ["define", "ts", ["index", "colTypes", "k"]],
+                ["set-index!", "observedTypes", "colName", ["cond", [["=", "ts", ["undefined"]], ["array/make"]], ["else", [".call", [".call", ["global", "Array"], "from", "ts"], "sort"]]]],
+                ["define", "pm", ["index", "colPayloads", "k"]],
+                ["if", ["and", ["not", ["=", "pm", ["undefined"]]], ["number/greaterThan", [".", "pm", "size"], 0]], ["set-index!", "payloadFields", "colName", ["summarizePayloadFieldMap", "pm"]]],
+                ["define", "mn", ["index", "colMins", "k"]],
+                ["define", "mx", ["index", "colMaxs", "k"]],
+                ["if", ["and", ["not", ["=", "mn", ["undefined"]]], ["not", ["=", "mx", ["undefined"]]]], ["set-index!", "numericBounds", "colName", { "max": "mx", "min": "mn" }]]
+              ]
+            ],
+            ["set!", "k", ["number/add", "k", 1]]
+          ]
+        ],
+        ["return", { "numericBounds": "numericBounds", "observedTypes": "observedTypes", "payloadFields": "payloadFields" }]
+      ]
+    },
+    {
       "name": "describeOneRelation",
       "export": false,
       "runtimeOnly": true,
@@ -641,81 +749,13 @@
               [
                 "begin",
                 ["if", ["=", [".", "options", "includeSamples"], true], [".call", "samples", "push", ["tupleToRow", "relation", "tuple"]]],
-                ["let", "j", 0],
-                [
-                  "while",
-                  ["number/lessThan", "j", [".", [".", "relation", "columns"], "length"]],
-                  [
-                    "begin",
-                    ["define", "v", ["index", "tuple", "j"]],
-                    ["define", "ts", ["index", "colTypes", "j"]],
-                    ["if", ["not", ["=", "ts", ["undefined"]]], [".call", "ts", "add", ["valueKindOf", "v"]]],
-                    ["define", "pm", ["index", "colPayloads", "j"]],
-                    ["if", ["and", ["not", ["=", "pm", ["undefined"]]], ["isPlainObject", "v"]], ["recordPayloadShape", "v", "", 0, "pm"]],
-                    [
-                      "if",
-                      ["and", ["=", ["typeof", "v"], "number"], [".call", ["global", "Number"], "isFinite", "v"]],
-                      [
-                        "begin",
-                        ["define", "curMin", ["index", "colMins", "j"]],
-                        ["define", "curMax", ["index", "colMaxs", "j"]],
-                        ["if", ["or", ["=", "curMin", ["undefined"]], ["number/lessThan", "v", "curMin"]], ["set-index!", "colMins", "j", "v"]],
-                        ["if", ["or", ["=", "curMax", ["undefined"]], ["number/greaterThan", "v", "curMax"]], ["set-index!", "colMaxs", "j", "v"]]
-                      ]
-                    ],
-                    ["set!", "j", ["number/add", "j", 1]]
-                  ]
-                ]
+                ["recordTupleColumnStats", "tuple", [".", [".", "relation", "columns"], "length"], "colTypes", "colPayloads", "colMins", "colMaxs"]
               ]
             ],
             ["set!", "idx", ["number/add", "idx", 1]]
           ]
         ],
-        ["define", "observedTypes", {}, "Record<string, readonly string[]>"],
-        ["define", "payloadFields", {}, "Record<string, Readonly<Record<string, readonly string[]>>>"],
-        ["define", "numericBounds", {}, "Record<string, NumericBound>"],
-        ["let", "k", 0],
-        [
-          "while",
-          ["number/lessThan", "k", [".", [".", "relation", "columns"], "length"]],
-          [
-            "begin",
-            ["define", "colName", ["index", [".", "relation", "columns"], "k"]],
-            [
-              "if",
-              ["not", ["=", "colName", ["undefined"]]],
-              [
-                "begin",
-                ["define", "ts", ["index", "colTypes", "k"]],
-                ["set-index!", "observedTypes", "colName", ["cond", [["=", "ts", ["undefined"]], ["array/make"]], ["else", [".call", [".call", ["global", "Array"], "from", "ts"], "sort"]]]],
-                ["define", "pm", ["index", "colPayloads", "k"]],
-                [
-                  "if",
-                  ["and", ["not", ["=", "pm", ["undefined"]]], ["number/greaterThan", [".", "pm", "size"], 0]],
-                  [
-                    "begin",
-                    ["define", "rec", {}, "Record<string, readonly string[]>"],
-                    [
-                      "for-of",
-                      "fp",
-                      [".call", [".call", ["global", "Array"], "from", [".call", "pm", "keys"]], "sort"],
-                      [
-                        "begin",
-                        ["define", "ft", [".call", "pm", "get", "fp"]],
-                        ["if", ["not", ["=", "ft", ["undefined"]]], ["set-index!", "rec", "fp", [".call", [".call", ["global", "Array"], "from", "ft"], "sort"]]]
-                      ]
-                    ],
-                    ["set-index!", "payloadFields", "colName", "rec"]
-                  ]
-                ],
-                ["define", "mn", ["index", "colMins", "k"]],
-                ["define", "mx", ["index", "colMaxs", "k"]],
-                ["if", ["and", ["not", ["=", "mn", ["undefined"]]], ["not", ["=", "mx", ["undefined"]]]], ["set-index!", "numericBounds", "colName", { "max": "mx", "min": "mn" }]]
-              ]
-            ],
-            ["set!", "k", ["number/add", "k", 1]]
-          ]
-        ],
+        ["define", "colStats", ["summarizeRelationColumns", [".", "relation", "columns"], "colTypes", "colPayloads", "colMins", "colMaxs"]],
         [
           "return",
           [
@@ -731,9 +771,9 @@
               ]
             ],
             ["kv", "nextCursor", "nextCursor"],
-            ["kv", "numericBounds", "numericBounds"],
-            ["kv", "observedTypes", "observedTypes"],
-            ["kv", "payloadFields", "payloadFields"],
+            ["kv", "numericBounds", [".", "colStats", "numericBounds"]],
+            ["kv", "observedTypes", [".", "colStats", "observedTypes"]],
+            ["kv", "payloadFields", [".", "colStats", "payloadFields"]],
             ["kv", "relation", [".", "relation", "name"]],
             ["kv", "sampledRows", "sampledRows"],
             [

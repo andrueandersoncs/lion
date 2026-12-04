@@ -1,0 +1,204 @@
+Lion programs run for research with @lionlang/cli 0.25.0 built at commit dac52884 (core 0.26.0), 2026-12-04.
+
+== program eg-revised-governance.json
+[
+  "begin",
+  ["relation", "doc_record", ["doc_id", "entity", "slot", "val", "rev", "state", "env", "authority", "effective_on", "quote"], {"key": ["doc_id", "entity", "slot", "rev"]}],
+  ["relation", "revoked_doc", ["doc_id"], {"key": ["doc_id"]}],
+  ["relation", "tombstone", ["entity", "slot", "effective_on"], {"key": ["entity", "slot", "effective_on"]}],
+  ["relation", "as_of_date", ["date"], {"key": ["date"]}],
+  ["relation", "authority_rank", ["authority", "rank"], {"key": ["authority"]}],
+
+  ["fact",
+    ["as_of_date", 20260715],
+    ["authority_rank", "owner", 2],
+    ["authority_rank", "regulatory", 2],
+    ["authority_rank", "imported", 1],
+
+    ["doc_record", "d1", "acme", "capital_plan", "10M", 1, "active", "production", "owner", 20260101, "Board approved 10M capital plan rev 1"],
+    ["doc_record", "d2", "acme", "capital_plan", "15M", 2, "active", "production", "owner", 20260601, "Board raised capital plan to 15M rev 2"],
+    ["doc_record", "d3", "acme", "capital_plan", "99M", 3, "draft", "production", "owner", 20260615, "Unapproved draft 99M rev 3"],
+    ["doc_record", "d4", "acme", "capital_plan", "88M", 4, "active", "sandbox", "owner", 20260620, "Sandbox test 88M rev 4"],
+    ["doc_record", "d5", "acme", "capital_plan", "77M", 5, "active", "production", "owner", 20260901, "Future effective 77M rev 5"],
+    ["doc_record", "d6", "acme", "capital_plan", "66M", 6, "active", "production", "owner", 20260701, "Revoked doc 66M rev 6"],
+    ["doc_record", "d7", "acme", "capital_plan", "12M", 7, "active", "production", "imported", 20260710, "Stale imported feed 12M rev 7"],
+    ["revoked_doc", "d6"],
+
+    ["doc_record", "d8", "beta", "launch_region", "EU", 1, "active", "production", "owner", 20260201, "Beta launches in EU"],
+    ["tombstone", "beta", "launch_region", 20260701]
+  ],
+
+  ["relation", "eligible_record", ["doc_id", "entity", "slot", "val", "rev", "rank", "effective_on", "quote"]],
+  ["rule", ["eligible_record", "?d", "?e", "?s", "?v", "?r", "?rk", "?eff", "?q"],
+    ["doc_record", "?d", "?e", "?s", "?v", "?r", "active", "production", "?auth", "?eff", "?q"],
+    ["authority_rank", "?auth", "?rk"],
+    ["as_of_date", "?asof"],
+    ["number/lessThanOrEqualTo", "?eff", "?asof"],
+    ["not", ["revoked_doc", "?d"]]],
+
+  ["relation", "active_tombstone", ["entity", "slot", "effective_on"]],
+  ["rule", ["active_tombstone", "?e", "?s", "?teff"],
+    ["tombstone", "?e", "?s", "?teff"],
+    ["as_of_date", "?asof"],
+    ["number/lessThanOrEqualTo", "?teff", "?asof"]],
+
+  ["relation", "highest_rank", ["entity", "slot", "rank"]],
+  ["rule", ["highest_rank", "?e", "?s", ["aggregate/max", "?rk"]],
+    ["eligible_record", "?_", "?e", "?s", "?_", "?_", "?rk", "?_", "?_"]],
+
+  ["relation", "highest_rev_at_rank", ["entity", "slot", "rank", "rev"]],
+  ["rule", ["highest_rev_at_rank", "?e", "?s", "?rk", ["aggregate/max", "?r"]],
+    ["highest_rank", "?e", "?s", "?rk"],
+    ["eligible_record", "?_", "?e", "?s", "?_", "?r", "?rk", "?_", "?_"]],
+
+  ["relation", "governed_state", ["entity", "slot", "val", "doc_id", "rev", "quote"]],
+  ["rule", ["governed_state", "?e", "?s", "UNKNOWN", ["quote", "tombstone"], 0, "deleted by tombstone"],
+    ["active_tombstone", "?e", "?s", "?teff"],
+    ["not", ["and",
+      ["eligible_record", "?_", "?e", "?s", "?_", "?_", "?_", "?eff", "?_"],
+      ["number/greaterThan", "?eff", "?teff"]]]],
+  ["rule", ["governed_state", "?e", "?s", "?v", "?d", "?r", "?q"],
+    ["highest_rev_at_rank", "?e", "?s", "?rk", "?r"],
+    ["eligible_record", "?d", "?e", "?s", "?v", "?r", "?rk", "?eff", "?q"],
+    ["not", ["and",
+      ["active_tombstone", "?e", "?s", "?teff"],
+      ["number/greaterThanOrEqualTo", "?teff", "?eff"]]]],
+
+  ["relation", "witness", ["fact_id", "doc_id", "quote"], {"key": ["fact_id", "doc_id"]}],
+  ["relation", "withdrawn_doc", ["doc_id"], {"key": ["doc_id"]}],
+  ["fact",
+    ["witness", "f1", "call-1", "Budget is 250k"],
+    ["witness", "f1", "email-2", "Confirmed 250k budget"]],
+  ["relation", "standing_fact", ["fact_id"]],
+  ["rule", ["standing_fact", "?f"],
+    ["witness", "?f", "?d", "?_"],
+    ["not", ["withdrawn_doc", "?d"]]],
+
+  ["define", "acme_row", ["query", ["governed_state", "acme", "capital_plan", "?val", "?doc_id", "?rev", "?quote"]]],
+  ["define", "beta_row", ["query", ["governed_state", "beta", "launch_region", "?val", "?doc_id", "?rev", "?quote"]]],
+  ["define", "acme_why", ["why", ["governed_state", "acme", "capital_plan", "15M", "d2", 2, "Board raised capital plan to 15M rev 2"]]],
+  ["define", "acme_why_valid", ["proof/valid?", "acme_why"]],
+  ["define", "retract_d2_restores_d1",
+    ["assuming",
+      ["retract", ["doc_record", "d2", "acme", "capital_plan", "15M", 2, "active", "production", "owner", 20260601, "Board raised capital plan to 15M rev 2"]],
+      ["query", ["governed_state", "acme", "capital_plan", "?val", "?doc_id", "?rev", "?_"]]]],
+  ["define", "withdraw_one_witness",
+    ["assuming",
+      ["fact", ["withdrawn_doc", "call-1"]],
+      ["find", "?f", ["standing_fact", "?f"]]]],
+  ["define", "withdraw_both_witnesses",
+    ["assuming",
+      ["fact", ["withdrawn_doc", "call-1"], ["withdrawn_doc", "email-2"]],
+      ["find", "?f", ["standing_fact", "?f"]]]],
+
+  {
+    "acme_governed": "acme_row",
+    "beta_tombstoned": "beta_row",
+    "why_valid": "acme_why_valid",
+    "retract_undo_restores_rev1": "retract_d2_restores_d1",
+    "multi_witness_after_one_withdrawn": "withdraw_one_witness",
+    "multi_witness_after_both_withdrawn": "withdraw_both_witnesses"
+  }
+]
+== gives
+{
+  "acme_governed": [
+    {
+      "val": "15M",
+      "doc_id": "d2",
+      "rev": 2,
+      "quote": "Board raised capital plan to 15M rev 2"
+    }
+  ],
+  "beta_tombstoned": [
+    {
+      "val": "UNKNOWN",
+      "doc_id": "tombstone",
+      "rev": 0,
+      "quote": "deleted by tombstone"
+    }
+  ],
+  "why_valid": true,
+  "retract_undo_restores_rev1": [
+    {
+      "val": "10M",
+      "doc_id": "d1",
+      "rev": 1
+    }
+  ],
+  "multi_witness_after_one_withdrawn": [
+    "f1"
+  ],
+  "multi_witness_after_both_withdrawn": []
+}
+
+== program eg-isc-economics-and-understudy.json
+[
+  "begin",
+  ["define", "paper2_static_breakeven",
+    ["proof/bounds", "?R",
+      ["and",
+        ["schema/fits?", "?R", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?R", 0],
+        ["number/lessThanOrEqualTo", "?R", 100000],
+        ["number/greaterThanOrEqualTo", ["number/multiply", 45500, "?R"], 26300000]]]],
+  ["define", "paper2_1x_churn_breakeven",
+    ["proof/bounds", "?R",
+      ["and",
+        ["schema/fits?", "?R", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?R", 0],
+        ["number/lessThanOrEqualTo", "?R", 100000],
+        ["number/greaterThanOrEqualTo", ["number/multiply", 45500, "?R"], ["number/add", 26300000, ["number/multiply", 500, 52700]]]]]],
+  ["define", "factoid_repaired_pipeline_breakeven",
+    ["proof/bounds", "?R",
+      ["and",
+        ["schema/fits?", "?R", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?R", 0],
+        ["number/lessThanOrEqualTo", "?R", 100000],
+        ["number/greaterThanOrEqualTo", ["number/multiply", 45500, "?R"], 200000000]]]],
+  ["define", "understudy_wrong_answers_10pct_audit",
+    ["proof/bounds", "?wrong",
+      ["and",
+        ["schema/fits?", "?wrong", "value/integer?"],
+        ["schema/fits?", "?agreed", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?agreed", 100],
+        ["number/lessThanOrEqualTo", "?agreed", 176],
+        ["=", ["number/add", "?agreed", "?wrong"], 200]]]],
+  ["define", "understudy_wrong_answers_25pct_audit",
+    ["proof/bounds", "?wrong",
+      ["and",
+        ["schema/fits?", "?wrong", "value/integer?"],
+        ["schema/fits?", "?agreed", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?agreed", 40],
+        ["number/lessThanOrEqualTo", "?agreed", 70],
+        ["=", ["number/add", "?agreed", "?wrong"], 80]]]],
+  {
+    "paper2_static_min_reads": ["object/get", "paper2_static_breakeven", ["quote", "min"]],
+    "paper2_static_valid": ["proof/valid?", "paper2_static_breakeven", {"atLeast": 579}],
+    "paper2_1x_churn_min_reads": ["object/get", "paper2_1x_churn_breakeven", ["quote", "min"]],
+    "paper2_1x_churn_valid": ["proof/valid?", "paper2_1x_churn_breakeven", {"atLeast": 1158}],
+    "factoid_repaired_min_reads": ["object/get", "factoid_repaired_pipeline_breakeven", ["quote", "min"]],
+    "factoid_repaired_valid": ["proof/valid?", "factoid_repaired_pipeline_breakeven", {"atLeast": 4396}],
+    "understudy_10pct_wrong_min": ["object/get", "understudy_wrong_answers_10pct_audit", ["quote", "min"]],
+    "understudy_10pct_wrong_max": ["object/get", "understudy_wrong_answers_10pct_audit", ["quote", "max"]],
+    "understudy_10pct_valid": ["proof/valid?", "understudy_wrong_answers_10pct_audit", {"atLeast": 24, "atMost": 100}],
+    "understudy_25pct_wrong_min": ["object/get", "understudy_wrong_answers_25pct_audit", ["quote", "min"]],
+    "understudy_25pct_wrong_max": ["object/get", "understudy_wrong_answers_25pct_audit", ["quote", "max"]],
+    "understudy_25pct_valid": ["proof/valid?", "understudy_wrong_answers_25pct_audit", {"atLeast": 10, "atMost": 40}]
+  }
+]
+== gives
+{
+  "paper2_static_min_reads": 579,
+  "paper2_static_valid": true,
+  "paper2_1x_churn_min_reads": 1158,
+  "paper2_1x_churn_valid": true,
+  "factoid_repaired_min_reads": 4396,
+  "factoid_repaired_valid": true,
+  "understudy_10pct_wrong_min": 24,
+  "understudy_10pct_wrong_max": 100,
+  "understudy_10pct_valid": true,
+  "understudy_25pct_wrong_min": 10,
+  "understudy_25pct_wrong_max": 40,
+  "understudy_25pct_valid": true
+}

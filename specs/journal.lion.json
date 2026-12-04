@@ -1374,6 +1374,11 @@
             "new",
             "Set<(report: TxReport) => void>"
           ]
+        },
+        {
+          "modifiers": "private",
+          "name": "_dirty",
+          "init": false
         }
       ],
       "methods": [
@@ -1740,6 +1745,274 @@
           ]
         },
         {
+          "modifiers": "private",
+          "name": "ensureClean",
+          "params": [],
+          "returns": "Effect.Effect<void, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".",
+                  "this",
+                  "_dirty"
+                ]
+              ],
+              [
+                "return",
+                [
+                  ".",
+                  "Effect",
+                  "void"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "this",
+                    "replayWithPending",
+                    [
+                      "array/make"
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_dirty",
+                  false
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
+          "name": "persistEntries",
+          "params": [
+            [
+              "entries",
+              "readonly JournalEntry[]"
+            ],
+            [
+              "nextRev",
+              "number"
+            ],
+            [
+              "useBatch",
+              "boolean",
+              false
+            ]
+          ],
+          "returns": "Effect.Effect<void, EvaluationError>",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "effect/gen-self",
+                "this",
+                [
+                  "define",
+                  "flush",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        "useBatch",
+                        [
+                          "not",
+                          [
+                            "=",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "this",
+                                "store"
+                              ],
+                              "appendBatch"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "appendBatch",
+                        "entries"
+                      ]
+                    ],
+                    [
+                      [
+                        "=",
+                        [
+                          ".",
+                          "entries",
+                          "length"
+                        ],
+                        1
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "append",
+                        [
+                          "as",
+                          [
+                            "index",
+                            "entries",
+                            0
+                          ],
+                          "JournalEntry"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "effect/gen-self",
+                        "this",
+                        [
+                          "for-of",
+                          "entry",
+                          "entries",
+                          [
+                            "yield*",
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "this",
+                                "store"
+                              ],
+                              "append",
+                              "entry"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "flushExit",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "exit",
+                      "flush"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    ".call",
+                    "Exit",
+                    "isFailure",
+                    "flushExit"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "set-prop!",
+                      "this",
+                      "_dirty",
+                      true
+                    ],
+                    [
+                      "define",
+                      "rb",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "exit",
+                          [
+                            ".call",
+                            "this",
+                            "replayWithPending",
+                            [
+                              "array/make"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        ".call",
+                        "Exit",
+                        "isSuccess",
+                        "rb"
+                      ],
+                      [
+                        "begin",
+                        [
+                          "set-prop!",
+                          "this",
+                          "_dirty",
+                          false
+                        ]
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "failCause",
+                          [
+                            ".",
+                            "flushExit",
+                            "cause"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "_revision",
+                  "nextRev"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
           "doc": "Evaluates `program` as an atomic transaction. - Serializes concurrent commits per journal instance. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` or `store.append` fails, rolls back to the pre-commit state and suppresses uncommitted watcher notifications. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`.",
           "name": "commit",
           "params": [
@@ -1776,6 +2049,14 @@
                     [
                       "effect/gen-self",
                       "this",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "ensureClean"
+                        ]
+                      ],
                       [
                         "define",
                         "pendingIdempotency",
@@ -1855,79 +2136,20 @@
                         [
                           "begin",
                           [
-                            "define",
-                            "appendExit",
-                            [
-                              "yield*",
-                              [
-                                ".call",
-                                "Effect",
-                                "exit",
-                                [
-                                  ".call",
-                                  [
-                                    ".",
-                                    "this",
-                                    "store"
-                                  ],
-                                  "append",
-                                  "entry"
-                                ]
-                              ]
-                            ]
-                          ],
-                          [
-                            "if",
+                            "yield*",
                             [
                               ".call",
-                              "Exit",
-                              "isFailure",
-                              "appendExit"
-                            ],
-                            [
-                              "begin",
+                              "this",
+                              "persistEntries",
                               [
-                                "yield*",
-                                [
-                                  ".call",
-                                  "Effect",
-                                  "ignore",
-                                  [
-                                    ".call",
-                                    "this",
-                                    "replayWithPending",
-                                    [
-                                      "array/make"
-                                    ]
-                                  ]
-                                ]
+                                "array/make",
+                                "entry"
                               ],
                               [
-                                "return",
-                                [
-                                  "yield*",
-                                  [
-                                    ".call",
-                                    "Effect",
-                                    "failCause",
-                                    [
-                                      ".",
-                                      "appendExit",
-                                      "cause"
-                                    ]
-                                  ]
-                                ]
+                                ".",
+                                "entry",
+                                "revision"
                               ]
-                            ]
-                          ],
-                          [
-                            "set-prop!",
-                            "this",
-                            "_revision",
-                            [
-                              ".",
-                              "entry",
-                              "revision"
                             ]
                           ]
                         ]
@@ -2980,6 +3202,14 @@
                       "effect/gen-self",
                       "this",
                       [
+                        "yield*",
+                        [
+                          ".call",
+                          "this",
+                          "ensureClean"
+                        ]
+                      ],
+                      [
                         "define",
                         "outcomes",
                         [
@@ -3130,129 +3360,15 @@
                         [
                           "begin",
                           [
-                            "define",
-                            "flushEffect",
-                            [
-                              "cond",
-                              [
-                                [
-                                  "=",
-                                  [
-                                    ".",
-                                    [
-                                      ".",
-                                      "this",
-                                      "store"
-                                    ],
-                                    "appendBatch"
-                                  ],
-                                  [
-                                    "undefined"
-                                  ]
-                                ],
-                                [
-                                  ".call",
-                                  "Effect",
-                                  "forEach",
-                                  "pendingEntries",
-                                  [
-                                    "lambda",
-                                    [
-                                      "entry"
-                                    ],
-                                    [
-                                      ".call",
-                                      [
-                                        ".",
-                                        "this",
-                                        "store"
-                                      ],
-                                      "append",
-                                      "entry"
-                                    ]
-                                  ],
-                                  {
-                                    "discard": true
-                                  }
-                                ]
-                              ],
-                              [
-                                "else",
-                                [
-                                  ".call",
-                                  [
-                                    ".",
-                                    "this",
-                                    "store"
-                                  ],
-                                  "appendBatch",
-                                  "pendingEntries"
-                                ]
-                              ]
-                            ]
-                          ],
-                          [
-                            "define",
-                            "appendExit",
-                            [
-                              "yield*",
-                              [
-                                ".call",
-                                "Effect",
-                                "exit",
-                                "flushEffect"
-                              ]
-                            ]
-                          ],
-                          [
-                            "if",
+                            "yield*",
                             [
                               ".call",
-                              "Exit",
-                              "isFailure",
-                              "appendExit"
-                            ],
-                            [
-                              "begin",
-                              [
-                                "yield*",
-                                [
-                                  ".call",
-                                  "Effect",
-                                  "ignore",
-                                  [
-                                    ".call",
-                                    "this",
-                                    "replayWithPending",
-                                    [
-                                      "array/make"
-                                    ]
-                                  ]
-                                ]
-                              ],
-                              [
-                                "return",
-                                [
-                                  "yield*",
-                                  [
-                                    ".call",
-                                    "Effect",
-                                    "failCause",
-                                    [
-                                      ".",
-                                      "appendExit",
-                                      "cause"
-                                    ]
-                                  ]
-                                ]
-                              ]
+                              "this",
+                              "persistEntries",
+                              "pendingEntries",
+                              "nextRev",
+                              true
                             ]
-                          ],
-                          [
-                            "set-prop!",
-                            "this",
-                            "_revision",
-                            "nextRev"
                           ]
                         ]
                       ],
@@ -3311,7 +3427,11 @@
           "doc": "Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob. Pass `{ retainHistory: true }` to persist `db/tx-log` metadata and historical retractions across reopen.",
           "name": "compact",
           "params": [
-            ["options", "CompactOptions", {}]
+            [
+              "options",
+              "CompactOptions",
+              {}
+            ]
           ],
           "returns": "Effect.Effect<JournalCheckpoint, LogicError>",
           "body": [
@@ -3340,7 +3460,11 @@
           "modifiers": "private",
           "name": "writeCheckpoint",
           "params": [
-            ["options", "CompactOptions", {}]
+            [
+              "options",
+              "CompactOptions",
+              {}
+            ]
           ],
           "returns": "Effect.Effect<JournalCheckpoint, LogicError>",
           "body": [
@@ -3423,10 +3547,34 @@
                   [
                     "cond",
                     [
-                      ["=", [".", "options", "retainHistory"], true],
-                      ["encodeWire", [".", [".", "this", "_database"], "txLog"]]
+                      [
+                        "=",
+                        [
+                          ".",
+                          "options",
+                          "retainHistory"
+                        ],
+                        true
+                      ],
+                      [
+                        "encodeWire",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "this",
+                            "_database"
+                          ],
+                          "txLog"
+                        ]
+                      ]
                     ],
-                    ["else", ["undefined"]]
+                    [
+                      "else",
+                      [
+                        "undefined"
+                      ]
+                    ]
                   ]
                 ],
                 [
@@ -3510,15 +3658,62 @@
                             ]
                           ]
                         ],
-                        ["kv", "revision", [".", "this", "_revision"]],
-                        ["kv", "snapshot", ["encodeWire", "snapshot"]],
-                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]],
+                        [
+                          "kv",
+                          "revision",
+                          [
+                            ".",
+                            "this",
+                            "_revision"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "snapshot",
+                          [
+                            "encodeWire",
+                            "snapshot"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "timestampMs",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Date"
+                            ],
+                            "now"
+                          ]
+                        ],
                         [
                           "...",
                           [
                             "cond",
-                            [["=", "txHistory", ["undefined"]], ["object/spread"]],
-                            ["else", ["object/spread", ["kv", "txHistory", "txHistory"]]]
+                            [
+                              [
+                                "=",
+                                "txHistory",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "txHistory",
+                                  "txHistory"
+                                ]
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -3592,15 +3787,59 @@
                             ]
                           ]
                         ],
-                        ["kv", "prollyRoot", "prollyRoot"],
-                        ["kv", "revision", [".", "this", "_revision"]],
-                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]],
+                        [
+                          "kv",
+                          "prollyRoot",
+                          "prollyRoot"
+                        ],
+                        [
+                          "kv",
+                          "revision",
+                          [
+                            ".",
+                            "this",
+                            "_revision"
+                          ]
+                        ],
+                        [
+                          "kv",
+                          "timestampMs",
+                          [
+                            ".call",
+                            [
+                              "global",
+                              "Date"
+                            ],
+                            "now"
+                          ]
+                        ],
                         [
                           "...",
                           [
                             "cond",
-                            [["=", "txHistory", ["undefined"]], ["object/spread"]],
-                            ["else", ["object/spread", ["kv", "txHistory", "txHistory"]]]
+                            [
+                              [
+                                "=",
+                                "txHistory",
+                                [
+                                  "undefined"
+                                ]
+                              ],
+                              [
+                                "object/spread"
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "object/spread",
+                                [
+                                  "kv",
+                                  "txHistory",
+                                  "txHistory"
+                                ]
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -4306,200 +4545,146 @@
                 [
                   "effect/gen-self",
                   "this",
-                [
-                  "define",
-                  "record",
                   [
-                    "yield*",
+                    "define",
+                    "record",
                     [
-                      "exciseDatabase",
+                      "yield*",
                       [
-                        ".",
-                        "this",
-                        "_database"
-                      ],
-                      "predicate",
-                      "reason"
-                    ]
-                  ]
-                ],
-                [
-                  "assign",
-                  [
-                    ".",
-                    "this",
-                    "_revision"
-                  ],
-                  "+=",
-                  1
-                ],
-                [
-                  ".call",
-                  [
-                    ".",
-                    "this",
-                    "_merkle"
-                  ],
-                  "invalidate"
-                ],
-                [
-                  "define",
-                  "isBound",
-                  [
-                    "lambda",
-                    [
-                      [
-                        "name",
-                        "string"
+                        "exciseDatabase",
+                        [
+                          ".",
+                          "this",
+                          "_database"
+                        ],
+                        "predicate",
+                        "reason"
                       ]
-                    ],
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Object"
-                      ],
-                      "hasOwn",
-                      [
-                        ".",
-                        "this",
-                        "environment"
-                      ],
-                      "name"
                     ]
-                  ]
-                ],
-                [
-                  "define",
-                  "prevCheckpoint",
-                  ["yield*", [".call", [".", "this", "store"], "latestCheckpoint"]]
-                ],
-                [
-                  "define",
-                  "scrubbedTxHistory",
+                  ],
                   [
-                    "cond",
-                    [
-                      ["and", ["not", ["=", "prevCheckpoint", ["undefined"]]], ["not", ["=", [".", "prevCheckpoint", "txHistory"], ["undefined"]]]],
-                      ["encodeWire", [".", [".", "this", "_database"], "txLog"]]
-                    ],
-                    ["else", ["undefined"]]
-                  ]
-                ],
-                [
-                  "let-decl",
-                  "checkpoint",
-                  "JournalCheckpoint"
-                ],
-                [
-                  "if",
-                  [
-                    "=",
+                    "assign",
                     [
                       ".",
+                      "this",
+                      "_revision"
+                    ],
+                    "+=",
+                    1
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "this",
+                      "_merkle"
+                    ],
+                    "invalidate"
+                  ],
+                  [
+                    "define",
+                    "isBound",
+                    [
+                      "lambda",
                       [
-                        ".",
-                        "this",
-                        "store"
+                        [
+                          "name",
+                          "string"
+                        ]
                       ],
-                      "blockStore"
-                    ],
-                    [
-                      "undefined"
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Object"
+                        ],
+                        "hasOwn",
+                        [
+                          ".",
+                          "this",
+                          "environment"
+                        ],
+                        "name"
+                      ]
                     ]
                   ],
                   [
-                    "block",
+                    "define",
+                    "prevCheckpoint",
                     [
-                      "define",
-                      "snapshot",
+                      "yield*",
                       [
-                        "yield*",
+                        ".call",
                         [
-                          "saveDatabase",
-                          [
-                            ".",
-                            "this",
-                            "_database"
-                          ],
-                          {
-                            "isBound": "isBound"
-                          }
-                        ]
+                          ".",
+                          "this",
+                          "store"
+                        ],
+                        "latestCheckpoint"
                       ]
-                    ],
+                    ]
+                  ],
+                  [
+                    "define",
+                    "scrubbedTxHistory",
                     [
-                      "set!",
-                      "checkpoint",
+                      "cond",
                       [
-                        "object/spread",
-                        ["kv", "revision", [".", "this", "_revision"]],
-                        ["kv", "snapshot", ["encodeWire", "snapshot"]],
-                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]],
                         [
-                          "...",
+                          "and",
                           [
-                            "cond",
-                            [["=", "scrubbedTxHistory", ["undefined"]], ["object/spread"]],
-                            ["else", ["object/spread", ["kv", "txHistory", "scrubbedTxHistory"]]]
+                            "not",
+                            [
+                              "=",
+                              "prevCheckpoint",
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ],
+                          [
+                            "not",
+                            [
+                              "=",
+                              [
+                                ".",
+                                "prevCheckpoint",
+                                "txHistory"
+                              ],
+                              [
+                                "undefined"
+                              ]
+                            ]
                           ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "define",
-                      "prollyRoot",
-                      [
-                        "yield*",
+                        ],
                         [
-                          "snapshotDatabaseToProlly",
-                          [
-                            ".",
-                            "this",
-                            "_database"
-                          ],
+                          "encodeWire",
                           [
                             ".",
                             [
                               ".",
                               "this",
-                              "store"
+                              "_database"
                             ],
-                            "blockStore"
-                          ],
-                          {
-                            "isBound": "isBound"
-                          }
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "checkpoint",
-                      [
-                        "object/spread",
-                        ["kv", "prollyRoot", "prollyRoot"],
-                        ["kv", "revision", [".", "this", "_revision"]],
-                        ["kv", "timestampMs", [".call", ["global", "Date"], "now"]],
-                        [
-                          "...",
-                          [
-                            "cond",
-                            [["=", "scrubbedTxHistory", ["undefined"]], ["object/spread"]],
-                            ["else", ["object/spread", ["kv", "txHistory", "scrubbedTxHistory"]]]
+                            "txLog"
                           ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "undefined"
                         ]
                       ]
                     ]
-                  ]
-                ],
-                [
-                  "if",
+                  ],
                   [
-                    "not",
+                    "let-decl",
+                    "checkpoint",
+                    "JournalCheckpoint"
+                  ],
+                  [
+                    "if",
                     [
                       "=",
                       [
@@ -4509,52 +4694,250 @@
                           "this",
                           "store"
                         ],
-                        "replaceHistory"
+                        "blockStore"
                       ],
                       [
                         "undefined"
                       ]
-                    ]
-                  ],
-                  [
-                    "block",
+                    ],
                     [
-                      "yield*",
+                      "block",
                       [
-                        ".call",
+                        "define",
+                        "snapshot",
                         [
-                          ".",
-                          "this",
-                          "store"
-                        ],
-                        "replaceHistory",
-                        "checkpoint"
+                          "yield*",
+                          [
+                            "saveDatabase",
+                            [
+                              ".",
+                              "this",
+                              "_database"
+                            ],
+                            {
+                              "isBound": "isBound"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "checkpoint",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "revision",
+                            [
+                              ".",
+                              "this",
+                              "_revision"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "snapshot",
+                            [
+                              "encodeWire",
+                              "snapshot"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "timestampMs",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Date"
+                              ],
+                              "now"
+                            ]
+                          ],
+                          [
+                            "...",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "scrubbedTxHistory",
+                                  [
+                                    "undefined"
+                                  ]
+                                ],
+                                [
+                                  "object/spread"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "object/spread",
+                                  [
+                                    "kv",
+                                    "txHistory",
+                                    "scrubbedTxHistory"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "prollyRoot",
+                        [
+                          "yield*",
+                          [
+                            "snapshotDatabaseToProlly",
+                            [
+                              ".",
+                              "this",
+                              "_database"
+                            ],
+                            [
+                              ".",
+                              [
+                                ".",
+                                "this",
+                                "store"
+                              ],
+                              "blockStore"
+                            ],
+                            {
+                              "isBound": "isBound"
+                            }
+                          ]
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "checkpoint",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "prollyRoot",
+                            "prollyRoot"
+                          ],
+                          [
+                            "kv",
+                            "revision",
+                            [
+                              ".",
+                              "this",
+                              "_revision"
+                            ]
+                          ],
+                          [
+                            "kv",
+                            "timestampMs",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Date"
+                              ],
+                              "now"
+                            ]
+                          ],
+                          [
+                            "...",
+                            [
+                              "cond",
+                              [
+                                [
+                                  "=",
+                                  "scrubbedTxHistory",
+                                  [
+                                    "undefined"
+                                  ]
+                                ],
+                                [
+                                  "object/spread"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "object/spread",
+                                  [
+                                    "kv",
+                                    "txHistory",
+                                    "scrubbedTxHistory"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
                       ]
                     ]
                   ],
                   [
-                    "block",
+                    "if",
                     [
-                      "yield*",
+                      "not",
                       [
-                        ".call",
+                        "=",
                         [
                           ".",
-                          "this",
-                          "store"
+                          [
+                            ".",
+                            "this",
+                            "store"
+                          ],
+                          "replaceHistory"
                         ],
-                        "saveCheckpoint",
-                        "checkpoint"
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "this",
+                            "store"
+                          ],
+                          "replaceHistory",
+                          "checkpoint"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "this",
+                            "store"
+                          ],
+                          "saveCheckpoint",
+                          "checkpoint"
+                        ]
                       ]
                     ]
+                  ],
+                  [
+                    "return",
+                    "record"
                   ]
-                ],
-                [
-                  "return",
-                  "record"
                 ]
               ]
-            ]
             ]
           ]
         }
@@ -6297,31 +6680,143 @@
             ],
             [
               "if",
-              ["not", ["=", [".", "checkpoint", "txHistory"], ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "checkpoint",
+                    "txHistory"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
-                ["define", "decodedTx", ["yield*", ["decodeWire", [".", "checkpoint", "txHistory"]]]],
+                [
+                  "define",
+                  "decodedTx",
+                  [
+                    "yield*",
+                    [
+                      "decodeWire",
+                      [
+                        ".",
+                        "checkpoint",
+                        "txHistory"
+                      ]
+                    ]
+                  ]
+                ],
                 [
                   "if",
-                  [".call", ["global", "Array"], "isArray", "decodedTx"],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "decodedTx"
+                  ],
                   [
                     "begin",
-                    ["set-prop!", "database", "txLog", ["array/make", ["spread", ["as", "decodedTx", "readonly TxRecord[]"]]]],
-                    ["let", "maxTx", 0],
+                    [
+                      "set-prop!",
+                      "database",
+                      "txLog",
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          [
+                            "as",
+                            "decodedTx",
+                            "readonly TxRecord[]"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "let",
+                      "maxTx",
+                      0
+                    ],
                     [
                       "for-of",
                       "rec",
-                      [".", "database", "txLog"],
-                      ["if", ["number/greaterThan", [".", "rec", "tx"], "maxTx"], ["set!", "maxTx", [".", "rec", "tx"]]]
+                      [
+                        ".",
+                        "database",
+                        "txLog"
+                      ],
+                      [
+                        "if",
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            "rec",
+                            "tx"
+                          ],
+                          "maxTx"
+                        ],
+                        [
+                          "set!",
+                          "maxTx",
+                          [
+                            ".",
+                            "rec",
+                            "tx"
+                          ]
+                        ]
+                      ]
                     ],
-                    ["if", ["number/greaterThanOrEqualTo", "maxTx", [".", "database", "nextTxId"]], ["set-prop!", "database", "nextTxId", ["number/add", "maxTx", 1]]]
+                    [
+                      "if",
+                      [
+                        "number/greaterThanOrEqualTo",
+                        "maxTx",
+                        [
+                          ".",
+                          "database",
+                          "nextTxId"
+                        ]
+                      ],
+                      [
+                        "set-prop!",
+                        "database",
+                        "nextTxId",
+                        [
+                          "number/add",
+                          "maxTx",
+                          1
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
             ],
             [
               "if",
-              ["not", ["=", [".", "checkpoint", "idempotency"], ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "checkpoint",
+                    "idempotency"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "for-of",
                 [

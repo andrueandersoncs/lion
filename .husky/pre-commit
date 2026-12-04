@@ -77,8 +77,10 @@ fi
 
 # Run docs coverage check when docs-model, docs-owned outputs, guidelines, core, cli, site-runtime, or specs are staged
 # (excludes history-owned docs/changelog.html and artifact-owned docs/artifacts/* + docs/playground.html).
-if printf '%s\n' "$STAGED_FILES" | grep -qE '^(docs-model/|docs/(index|docs)\.html$|docs/llms(-full)?\.txt$|README\.md$|packages/core/README\.md$|AGENTS\.md$|CLAUDE\.md$|guidelines/|packages/(core|cli|site-runtime)/|specs/)'; then
+# BEGIN LION-DOCS-CHECK-TRIGGER (managed by `bun run regen` from policy/generated-artifacts.json)
+if printf '%s\n' "$STAGED_FILES" | grep -qE '^(docs-model/|AGENTS\.md$|CLAUDE\.md$|README\.md$|docs/blog\.html$|docs/docs\.html$|docs/index\.html$|docs/llms-full\.txt$|docs/llms\.txt$|packages/core/README\.md$|docs/blog/|guidelines/|packages/(core|cli|site-runtime)/|specs/)'; then
   DOCS_TREE=$(git write-tree 2>/dev/null || true)
+# END LION-DOCS-CHECK-TRIGGER
   bun run --cwd packages/site-runtime docs --check || exit 1
   if [ -n "$DOCS_TREE" ]; then
     export LION_DOCS_CHECKED_TREE="$DOCS_TREE"

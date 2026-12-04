@@ -13,44 +13,71 @@ import {
 } from "@typesafe-ai/sdk";
 import { Effect } from "effect";
 import { qualifyTypesafeBinding } from "./binding-kernel.ts";
+import {
+  createShadowSystemOneProxy,
+  exportGraduatedLionRules,
+  predictStudent,
+  type ShadowSystemOneOptions,
+  type ShadowSystemOneProxy,
+  wilsonLowerBound,
+} from "./shadow-proxy.ts";
+
+export type {
+  ExactRuleEntry,
+  ShadowDecisionResult,
+  ShadowProxyMode,
+  ShadowProxyStatus,
+  ShadowRouteKind,
+  ShadowSnapshot,
+  ShadowStudentPrediction,
+  ShadowSystemOneOptions,
+  ShadowSystemOneProxy,
+} from "./shadow-proxy.ts";
 
 const attempt = <A>(evaluate: () => A): Effect.Effect<A, unknown> =>
-  Effect.try({
-    try: evaluate,
-    catch: (cause) => cause,
-  });
+  Effect.try({ catch: (cause) => cause, try: evaluate });
 
 const attemptPromise = <A>(
   evaluate: () => PromiseLike<A>
 ): Effect.Effect<A, unknown> =>
-  Effect.tryPromise({
-    try: evaluate,
-    catch: (cause) => cause,
-  });
+  Effect.tryPromise({ catch: (cause) => cause, try: evaluate });
 
-/**
- * Creates the unqualified functions exposed to Lion expressions.
- *
- * Network calls are represented as Effects so Lion waits for the TypeSafe API
- * instead of returning an unresolved promise.
- */
+/** Understudy-style System-One shadow distillation proxy (`wilson`, `graduate`, `abstain`, `driftAudit`, `snapshotFallback`). */
+export const createUnderstudyProxy = (
+  options: ShadowSystemOneOptions
+): ShadowSystemOneProxy => createShadowSystemOneProxy(options);
+
+export const wilson = (successes: number, total: number, z = 1.96): number =>
+  wilsonLowerBound(successes, total, z);
+
+export const exportShadowLionRules = exportGraduatedLionRules;
+export const predictShadowStudent = predictStudent;
+
+/** Creates the unqualified functions exposed to Lion expressions. */
 export const makeTypeSafeModule = (config: TypeSafeClientConfig = {}) => {
   const client = new TypeSafeClient(config);
 
   return {
-    symbol: Symbol("typesafe"),
-    noul: (instructions?: EntryType, criteria?: Parameters<typeof noul>[1]) =>
-      attempt(() => noul(instructions, criteria)),
+    abstain: predictStudent,
     choice: <T extends ChoiceCriteria>(instructions: EntryType, criteria: T) =>
       attempt(() => choice(instructions, criteria)),
+    driftAudit: (proxy: ShadowSystemOneProxy, input: string, label: string) =>
+      proxy.driftAudit(input, label),
+    graduate: (proxy: ShadowSystemOneProxy) => proxy.graduate(),
+    models: (options?: RequestOptions) =>
+      attemptPromise(() => client.models.list(options)),
+    noul: (instructions?: EntryType, criteria?: Parameters<typeof noul>[1]) =>
+      attempt(() => noul(instructions, criteria)),
     score: <T extends ScoreCriteria>(instructions: EntryType, criteria: T) =>
       attempt(() => score(instructions, criteria)),
+    snapshotFallback: (proxy: ShadowSystemOneProxy, input: string) =>
+      proxy.snapshotFallback(input),
+    symbol: Symbol("typesafe"),
     "system-one": <Q extends Questions>(
       request: SystemOneRequest<Q>,
       options?: RequestOptions
     ) => attemptPromise(() => client.systemOne(request, options)),
-    models: (options?: RequestOptions) =>
-      attemptPromise(() => client.models.list(options)),
+    wilson: wilsonLowerBound,
   } as const;
 };
 
@@ -60,7 +87,6 @@ export const makeTypeSafeBindings = (
   namespace = "typesafe"
 ): Record<string, unknown> => {
   const module = makeTypeSafeModule(config);
-
   return Object.fromEntries(
     Object.entries(module).map(([name, value]) => [
       qualifyTypesafeBinding(namespace, name),

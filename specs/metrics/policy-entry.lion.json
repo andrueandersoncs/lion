@@ -1,11 +1,753 @@
 {
-  "description": "CLI entrypoint for evaluating Lion declarative repository policy invariants.",
-  "functions": [],
+  "description": "CLI entrypoint for evaluating Lion declarative repository policy invariants and --budget ceiling headroom.",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "invRaw",
+          [
+            "as",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              [
+                "readFileSync",
+                [
+                  "join",
+                  "repoRoot",
+                  [
+                    "quote",
+                    "policy/invariants/outer-host-boundary.json"
+                  ]
+                ],
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ]
+            ],
+            "readonly unknown[]"
+          ]
+        ],
+        [
+          "define",
+          "locCeilings",
+          [
+            "new",
+            "Map<string, number>"
+          ]
+        ],
+        [
+          "for-of",
+          "form",
+          [
+            ".call",
+            "invRaw",
+            "slice",
+            1
+          ],
+          [
+            "block",
+            [
+              "if",
+              [
+                "or",
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "form"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "index",
+                      "form",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "fact"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "item",
+              [
+                ".call",
+                "form",
+                "slice",
+                1
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "and",
+                      [
+                        "and",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Array"
+                          ],
+                          "isArray",
+                          "item"
+                        ],
+                        [
+                          "=",
+                          [
+                            "index",
+                            "item",
+                            0
+                          ],
+                          [
+                            "quote",
+                            "package_host_loc_ceiling"
+                          ]
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            "item",
+                            1
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "string"
+                        ]
+                      ]
+                    ],
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          "index",
+                          "item",
+                          2
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "number"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      "locCeilings",
+                      "set",
+                      [
+                        "index",
+                        "item",
+                        1
+                      ],
+                      [
+                        "index",
+                        "item",
+                        2
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          "locCeilings"
+        ]
+      ],
+      "export": false,
+      "name": "readHostLocCeilings",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "ReadonlyMap<string, number>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "rows",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "CeilingBudgetRow[]"
+          ]
+        ],
+        [
+          "define",
+          "locCeilings",
+          [
+            "readHostLocCeilings",
+            "repoRoot"
+          ]
+        ],
+        [
+          "for-of",
+          "atom",
+          [
+            "collectOuterHostBoundaryAtoms",
+            "repoRoot"
+          ],
+          [
+            "block",
+            [
+              "if",
+              [
+                "or",
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    "atom"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "index",
+                      "atom",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "package_host_loc"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "pkg",
+              [
+                "cond",
+                [
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Array"
+                    ],
+                    "isArray",
+                    [
+                      "index",
+                      "atom",
+                      1
+                    ]
+                  ],
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "index",
+                      [
+                        "index",
+                        "atom",
+                        1
+                      ],
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "index",
+                      "atom",
+                      1
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "actual",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "index",
+                  "atom",
+                  2
+                ]
+              ]
+            ],
+            [
+              "define",
+              "ceiling",
+              [
+                "??",
+                [
+                  ".call",
+                  "locCeilings",
+                  "get",
+                  "pkg"
+                ],
+                0
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                "ceiling",
+                0
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "rows",
+                  "push",
+                  {
+                    "actual": "actual",
+                    "ceiling": "ceiling",
+                    "kind": [
+                      "quote",
+                      "host-loc"
+                    ],
+                    "pct": [
+                      "number/divide",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "Math"
+                        ],
+                        "round",
+                        [
+                          "number/multiply",
+                          [
+                            "number/divide",
+                            "actual",
+                            "ceiling"
+                          ],
+                          1000
+                        ]
+                      ],
+                      10
+                    ],
+                    "remaining": [
+                      "number/subtract",
+                      "ceiling",
+                      "actual"
+                    ],
+                    "subject": [
+                      "template",
+                      [
+                        "quote",
+                        "packages/"
+                      ],
+                      "pkg",
+                      [
+                        "quote",
+                        " (host LOC)"
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "m",
+          [
+            "collectToolingFileSizeMeasurements",
+            "repoRoot"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "pct",
+              [
+                "number/divide",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "round",
+                  [
+                    "number/multiply",
+                    [
+                      "number/divide",
+                      [
+                        ".",
+                        "m",
+                        "actual"
+                      ],
+                      [
+                        ".",
+                        "m",
+                        "ceiling"
+                      ]
+                    ],
+                    1000
+                  ]
+                ],
+                10
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "number/greaterThanOrEqualTo",
+                  "pct",
+                  75
+                ],
+                [
+                  ".",
+                  "m",
+                  "isLegacy"
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "rows",
+                  "push",
+                  {
+                    "actual": [
+                      ".",
+                      "m",
+                      "actual"
+                    ],
+                    "ceiling": [
+                      ".",
+                      "m",
+                      "ceiling"
+                    ],
+                    "kind": [
+                      "cond",
+                      [
+                        [
+                          ".",
+                          "m",
+                          "isLegacy"
+                        ],
+                        [
+                          "quote",
+                          "legacy-file"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "tooling-file"
+                        ]
+                      ]
+                    ],
+                    "pct": "pct",
+                    "remaining": [
+                      "number/subtract",
+                      [
+                        ".",
+                        "m",
+                        "ceiling"
+                      ],
+                      [
+                        ".",
+                        "m",
+                        "actual"
+                      ]
+                    ],
+                    "subject": [
+                      ".",
+                      "m",
+                      "path"
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "rows",
+            "sort",
+            [
+              "lambda",
+              [
+                "a",
+                "b"
+              ],
+              [
+                "or",
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "b",
+                    "pct"
+                  ],
+                  [
+                    ".",
+                    "a",
+                    "pct"
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".",
+                    "a",
+                    "subject"
+                  ],
+                  "localeCompare",
+                  [
+                    ".",
+                    "b",
+                    "subject"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "collectCeilingBudgetRows",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ]
+      ],
+      "returns": "readonly CeilingBudgetRow[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          ".call",
+          [
+            "global",
+            "console"
+          ],
+          "log",
+          [
+            "quote",
+            "\nCeiling Headroom Budget (packages + tooling files >= 75%):"
+          ]
+        ],
+        [
+          ".call",
+          [
+            "global",
+            "console"
+          ],
+          "log",
+          [
+            "table",
+            [
+              "array/make",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "Subject"
+                ],
+                [
+                  "quote",
+                  "Kind"
+                ],
+                [
+                  "quote",
+                  "Actual / Ceiling"
+                ],
+                [
+                  "quote",
+                  "Remaining"
+                ],
+                [
+                  "quote",
+                  "% Used"
+                ]
+              ],
+              [
+                "spread",
+                [
+                  ".call",
+                  "rows",
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "r"
+                    ],
+                    [
+                      "array/make",
+                      [
+                        ".",
+                        "r",
+                        "subject"
+                      ],
+                      [
+                        ".",
+                        "r",
+                        "kind"
+                      ],
+                      [
+                        "template",
+                        [
+                          ".",
+                          "r",
+                          "actual"
+                        ],
+                        [
+                          "quote",
+                          " / "
+                        ],
+                        [
+                          ".",
+                          "r",
+                          "ceiling"
+                        ]
+                      ],
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        [
+                          ".",
+                          "r",
+                          "remaining"
+                        ]
+                      ],
+                      [
+                        "template",
+                        [
+                          ".call",
+                          [
+                            ".",
+                            "r",
+                            "pct"
+                          ],
+                          "toFixed",
+                          1
+                        ],
+                        [
+                          "quote",
+                          "%"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "printCeilingBudget",
+      "params": [
+        [
+          "rows",
+          "readonly CeilingBudgetRow[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true
+    }
+  ],
   "module": "metrics-policy-entry",
   "target": "packages/metrics/policy.ts",
   "theorems": [],
   "tier": "compiled-module",
   "imports": [
+    {
+      "from": "node:fs",
+      "names": [
+        "readFileSync"
+      ]
+    },
     {
       "from": "node:path",
       "names": [
@@ -25,12 +767,32 @@
       ]
     },
     {
+      "from": "./src/policy/outer-host-boundary.ts",
+      "names": [
+        "collectOuterHostBoundaryAtoms"
+      ]
+    },
+    {
+      "from": "./src/policy/tooling-file-size-ceiling.ts",
+      "names": [
+        "collectToolingFileSizeMeasurements"
+      ]
+    },
+    {
       "from": "./src/policy.ts",
       "names": [
         "collectRepoFacts",
         "evaluateRepoPolicy",
         "formatPolicyHint",
         "loadPolicyProgram"
+      ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "assertKnownFlags",
+        "readArguments",
+        "table"
       ]
     },
     {
@@ -41,6 +803,9 @@
       ]
     }
   ],
+  "interfaces": {
+    "private:CeilingBudgetRow": "{\n  readonly actual: number;\n  readonly ceiling: number;\n  readonly kind: \"host-loc\" | \"legacy-file\" | \"tooling-file\";\n  readonly pct: number;\n  readonly remaining: number;\n  readonly subject: string;\n}"
+  },
   "constants": [
     {
       "export": false,
@@ -48,6 +813,74 @@
       "runtimeOnly": true,
       "value": [
         "effect/gen",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "argv"
+              ],
+              "slice",
+              2
+            ],
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "assertKnownFlags",
+          [
+            "quote",
+            "policy"
+          ],
+          "args",
+          [
+            "array/make",
+            [
+              "quote",
+              "budget"
+            ],
+            [
+              "quote",
+              "json"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "showBudget",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "budget"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "showJson",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "json"
+            ]
+          ]
+        ],
         [
           "define",
           "lion",
@@ -94,23 +927,40 @@
           ]
         ],
         [
-          "if",
+          "define",
+          "budgetRows",
+          [
+            "collectCeilingBudgetRows",
+            "REPOSITORY"
+          ]
+        ],
+        [
+          "define",
+          "tightRows",
           [
             ".call",
+            "budgetRows",
+            "filter",
             [
-              ".",
+              "lambda",
               [
-                "global",
-                "process"
+                "r"
               ],
-              "argv"
-            ],
-            "includes",
-            [
-              "quote",
-              "--json"
+              [
+                "number/greaterThanOrEqualTo",
+                [
+                  ".",
+                  "r",
+                  "pct"
+                ],
+                95
+              ]
             ]
-          ],
+          ]
+        ],
+        [
+          "if",
+          "showJson",
           [
             "block",
             [
@@ -127,7 +977,28 @@
                   "JSON"
                 ],
                 "stringify",
-                "report",
+                [
+                  "cond",
+                  [
+                    "showBudget",
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        "report"
+                      ],
+                      [
+                        "prop",
+                        "budget",
+                        "budgetRows"
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    "report"
+                  ]
+                ],
                 [
                   "null"
                 ],
@@ -165,6 +1036,87 @@
                   [
                     "quote",
                     " facts checked, 0 violations)"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                "showBudget",
+                [
+                  "block",
+                  [
+                    "printCeilingBudget",
+                    "budgetRows"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      "tightRows",
+                      "length"
+                    ],
+                    0
+                  ],
+                  [
+                    "block",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "console"
+                      ],
+                      "log",
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "  headroom advisory: "
+                        ],
+                        [
+                          ".",
+                          "tightRows",
+                          "length"
+                        ],
+                        [
+                          "quote",
+                          " ceiling(s) >= 95% full (tightest: "
+                        ],
+                        [
+                          "?.",
+                          [
+                            "index",
+                            "tightRows",
+                            0
+                          ],
+                          "subject"
+                        ],
+                        [
+                          "quote",
+                          " at "
+                        ],
+                        [
+                          ".call",
+                          [
+                            "?.",
+                            [
+                              "index",
+                              "tightRows",
+                              0
+                            ],
+                            "pct"
+                          ],
+                          "toFixed",
+                          1
+                        ],
+                        [
+                          "quote",
+                          "%) — run `bun run policy --budget`"
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -310,6 +1262,17 @@
                     ]
                   ]
                 ]
+              ],
+              [
+                "if",
+                "showBudget",
+                [
+                  "block",
+                  [
+                    "printCeilingBudget",
+                    "budgetRows"
+                  ]
+                ]
               ]
             ]
           ]
@@ -337,7 +1300,8 @@
             ]
           ]
         ]
-      ]
+      ],
+      "afterFunctions": true
     }
   ],
   "statements": [
