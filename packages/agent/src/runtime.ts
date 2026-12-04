@@ -40,7 +40,6 @@ import {
   type ActHandlers,
   type ActOutcome,
   type ActPreview,
-  listProposedActs,
   type ProposedAct,
   previewActs,
   quoteData,
@@ -61,12 +60,9 @@ import {
 import { Effect, Semaphore } from "effect";
 import {
   computeEpochMemory,
-  DEFAULT_REIFIED_SYSTEM_PROMPT,
-  DEFAULT_TOOL_CATALOG,
   enrichContextMessages,
   type FrozenMemoryEpoch,
   formatShellCloseResult,
-  isBlankReasoningReply,
   makeAgentBindings as makeAgentBindingsImpl,
   makeAgentModule as makeAgentModuleImpl,
   omitUndefined,
@@ -75,12 +71,11 @@ import {
   type StoredToolRequestRow,
   type StoredToolResultRow,
   tryParseJsonValue,
-  validateFinalReply,
 } from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json" with {
   type: "json",
 };
-import { buildDiagnosticBundle, type DiagnosticBundle } from "./diagnostics.ts";
+import type { DiagnosticBundle } from "./diagnostics.ts";
 import {
   type AgentHook,
   type AtifTrajectoryExport,
@@ -122,7 +117,6 @@ import {
   runSubagentsParallel,
 } from "./meta-optimize.ts";
 import {
-  buildCurationForms,
   computeL0Context,
   computeResourceMeter,
   computeUsageSummary,
@@ -155,7 +149,6 @@ import {
   DEFAULT_QUERY_LIMITS,
   filterShellEnv as filterShellEnvImpl,
   isJournalStore,
-  listMemoryEntries,
   type ShellEnvironmentPolicy,
   type ShellExecResult,
   truncateMiddleWithSpill as truncateMiddleWithSpillImpl,
@@ -164,8 +157,27 @@ import {
   canSpawnSubagentDepth,
   estimateTokenCountFromLength,
   isToolStepLimitExceeded,
-  shouldEmitContextWindowWarning,
 } from "./runtime-kernel.ts";
+import {
+  applyAgentReturnGuards,
+  assembleAgentDiagnosticBundle,
+  buildApprovalCommitForms,
+  buildInitialAgentConfigFacts,
+  buildMemoryWorkspace,
+  collectAgentTailWarnings,
+  readAgentContext,
+  readAgentStatus,
+  runBoundedLogRead,
+  runBoundedSessionsRead,
+  runContextCurateArgs,
+  runCurateContext,
+  runLogDescribeTool,
+  runLogSearchTool,
+  runOverflowCompaction,
+  runSessionsListTool,
+  runSessionsSearchTool,
+  runShellExecArgs,
+} from "./tool-and-status-helpers.ts";
 
 /** Convenience factory constructing a typed `AgentHook` returning one or more `HookEffect`s. */
 export const createAgentHook = (
@@ -485,44 +497,8 @@ const runSpawnedShellCommand = (params: {
 /** Virtual in-memory workspace adapter (for sandboxes, edge runtimes, and tests). */
 export const createMemoryWorkspace = (
   initialFiles: Readonly<Record<string, string>> = {}
-): WorkspaceAdapter & { readonly files: Map<string, string> } => {
-  const files = new Map<string, string>(Object.entries(initialFiles));
-  return {
-    editFile: (path, oldString, newString) =>
-      Effect.try({
-        catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-        try: () => {
-          const contents = files.get(path);
-          if (contents === undefined) {
-            throw new Error(`File not found: ${path}`);
-          }
-          const parts = contents.split(oldString);
-          if (parts.length - 1 !== 1) {
-            throw new Error(
-              `Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`
-            );
-          }
-          const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
-          files.set(path, updated);
-          return updated;
-        },
-      }),
-    files,
-    readDirectory: (prefix) =>
-      Effect.sync(() => listMemoryEntries(files, prefix)),
-    readFile: (path) =>
-      Effect.try({
-        catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-        try: () => {
-          const content = files.get(path);
-          if (content === undefined) {
-            throw new Error(`File not found: ${path}`);
-          }
-          return content;
-        },
-      }),
-  };
-};
+): WorkspaceAdapter & { readonly files: Map<string, string> } =>
+  buildMemoryWorkspace(initialFiles);
 
 const defaultModelAdapter: ModelAdapter = {
   generate: () =>
@@ -1250,94 +1226,14 @@ const buildAgentHost = (
     }
   };
 
-  const getContext = (limit = options.contextLimit) => {
-    const latestComp = Effect.runSync(
-      journal.read([
-        "query",
-        ["compaction", "?seq", "?up_to", "?summary", "?tokens"],
-        { limit: 1, order: "-seq" },
-      ])
-    ) as readonly { readonly summary?: string }[];
-    const rows = Effect.runSync(
-      journal.read([
-        "query",
-        ["active_message", "?seq", "?role", "?content", "?tokens"],
-        { limit, order: "-seq" },
-      ])
-    ) as readonly AgentContextMessage[];
-    const messages = [...rows].reverse();
-    const summary = latestComp[0]?.summary;
-    return {
-      ...(summary === undefined ? {} : { compactionSummary: summary }),
-      messages,
-    };
-  };
+  const getContext = (limit = options.contextLimit) =>
+    readAgentContext(journal, limit);
 
   let frozenEpoch: FrozenMemoryEpoch | undefined;
 
   const getUsageSummary = (): AgentUsageSummary => computeUsageSummary(journal);
 
-  const getStatus = (): AgentStatus => {
-    const phases = Effect.runSync(
-      journal.read(["find", "?p", ["agent_phase", "?p"]])
-    ) as readonly string[];
-    const tokens = Effect.runSync(
-      journal.read(["find", "?t", ["active_tokens", "?t"]])
-    ) as readonly number[];
-    const cutoffs = Effect.runSync(
-      journal.read(["find", "?c", ["compaction_cutoff", "?c"]])
-    ) as readonly number[];
-    const unsafeTools = Effect.runSync(
-      journal.read([
-        "query",
-        ["unsafe_tool_request", "?id", "?reason"],
-        { order: "id" },
-      ])
-    ) as readonly { readonly id: string; readonly reason: string }[];
-    const pauseReasons = Effect.runSync(
-      journal.read(["find", "?r", ["control_paused", "?r"]])
-    ) as readonly string[];
-    const rawApprovals = Effect.runSync(
-      journal.read([
-        "query",
-        ["pending_approval", "?id", "?turn_seq", "?tool", "?args"],
-        { order: ["turn_seq", "id"] },
-      ])
-    ) as readonly {
-      readonly args: Readonly<Record<string, unknown>>;
-      readonly id: string;
-      readonly tool: string;
-      readonly turn_seq: number;
-    }[];
-    const rawHeld = Effect.runSync(
-      journal.read([
-        "query",
-        ["held_action", "?call_id", "?reason"],
-        { order: "call_id" },
-      ])
-    ) as readonly { readonly call_id: string; readonly reason: string }[];
-    const pendingActs = Effect.runSync(listProposedActs(journal));
-    return {
-      activeTokens: tokens[0] ?? 0,
-      compactionCutoff: cutoffs[0] ?? 0,
-      heldActions: rawHeld.map((row) => ({
-        callId: row.call_id,
-        reason: row.reason,
-      })),
-      paused: pauseReasons.length > 0,
-      pauseReasons,
-      pendingActs,
-      pendingApprovals: rawApprovals.map((row) => ({
-        args: row.args,
-        id: row.id,
-        tool: row.tool,
-        turnSeq: row.turn_seq,
-      })),
-      phase: phases[0] ?? "idle",
-      revision: journal.revision,
-      unsafeTools,
-    };
-  };
+  const getStatus = (): AgentStatus => readAgentStatus(journal);
 
   const getResourceMeter = (): AgentResourceMeter =>
     computeResourceMeter({
@@ -1353,196 +1249,16 @@ const buildAgentHost = (
 
   const curateContext = (
     request: ContextCurationRequest
-  ): ContextCurationResult => {
-    const seqs = [...new Set(request.seqs)]
-      .filter((s) => Number.isInteger(s) && s > 0)
-      .sort((a, b) => a - b);
-    if (seqs.length === 0) {
-      return {
-        action: request.action,
-        activeTokens: getStatus().activeTokens,
-        error: "context-curate requires at least one positive integer seq.",
-        ok: false,
-        revision: journal.revision,
-        seqs,
-      };
-    }
-    const built = buildCurationForms(request, seqs);
-    if (built.error !== undefined) {
-      return {
-        action: request.action,
-        activeTokens: getStatus().activeTokens,
-        error: built.error,
-        ok: false,
-        revision: journal.revision,
-        seqs,
-      };
-    }
-    const committed = commitMemory(["begin", ...built.forms]);
-    return {
-      action: request.action,
-      activeTokens: getStatus().activeTokens,
-      ...(committed.error === undefined ? {} : { error: committed.error }),
-      ok: committed.ok,
-      revision: committed.revision,
-      seqs,
-    };
-  };
+  ): ContextCurationResult =>
+    runCurateContext(
+      journal,
+      commitMemory,
+      () => getStatus().activeTokens,
+      request
+    );
 
-  const requestOverflowCompaction = (upTo?: number) => {
-    const latestRows = Effect.runSync(
-      journal.read(["find", "?s", ["latest_msg_seq", "?s"]])
-    ) as readonly number[];
-    const targetUpTo = upTo ?? latestRows[0] ?? 0;
-    if (targetUpTo <= 0) {
-      return { ok: false, revision: journal.revision, upTo: 0 };
-    }
-    const res = commitMemory([
-      "fact",
-      ["overflow_compaction_requested", targetUpTo],
-    ]);
-    return { ok: res.ok, revision: res.revision, upTo: targetUpTo };
-  };
-
-  const boundedLimit = (raw: unknown, fallback = 20): number => {
-    const parsed =
-      typeof raw === "number" && Number.isFinite(raw) ? raw : fallback;
-    return Math.max(1, Math.min(Math.floor(parsed), options.maxRetrievalRows));
-  };
-
-  const runLogRead = (args: Readonly<Record<string, unknown>>) => {
-    const limit = boundedLimit(args.limit);
-    const fromSeq = Math.max(
-      1,
-      Math.floor(Number(args.fromSeq ?? args.from_seq ?? 1))
-    );
-    const toSeq = Math.max(
-      fromSeq,
-      Math.floor(Number(args.toSeq ?? args.to_seq ?? fromSeq + limit - 1))
-    );
-    const res = queryMemory([
-      "query",
-      [
-        "and",
-        ["message", "?seq", "?role", "?content", "?tokens"],
-        ["number/greaterThanOrEqualTo", "?seq", fromSeq],
-        ["number/lessThanOrEqualTo", "?seq", toSeq],
-      ],
-      { limit, order: "seq" },
-    ]);
-    return capAndSpillOutput(
-      "log-read",
-      res.ok ? { fromSeq, limit, messages: res.value, toSeq } : res
-    );
-  };
-
-  const runSessionsRead = (args: Readonly<Record<string, unknown>>) => {
-    const sessionId = String(args.sessionId ?? args.session_id ?? "");
-    const limit = boundedLimit(args.limit);
-    const fromSeq = Math.max(
-      1,
-      Math.floor(Number(args.fromSeq ?? args.from_seq ?? 1))
-    );
-    const toSeq = Math.max(
-      fromSeq,
-      Math.floor(Number(args.toSeq ?? args.to_seq ?? fromSeq + limit - 1))
-    );
-    const res = queryMemory([
-      "query",
-      [
-        "and",
-        [
-          "session_message",
-          quoteData(sessionId),
-          "?seq",
-          "?role",
-          "?content",
-          "?tokens",
-        ],
-        ["number/greaterThanOrEqualTo", "?seq", fromSeq],
-        ["number/lessThanOrEqualTo", "?seq", toSeq],
-      ],
-      { limit, order: "seq" },
-    ]);
-    return capAndSpillOutput(
-      "sessions-read",
-      res.ok ? { fromSeq, limit, messages: res.value, sessionId, toSeq } : res
-    );
-  };
-
-  const runShellExec = (
-    args: Readonly<Record<string, unknown>>
-  ): Effect.Effect<unknown, Error> => {
-    const shell = options.shell;
-    if (shell === undefined) {
-      return Effect.fail(
-        new Error(
-          "shell-exec is disabled: configure an explicit opt-in ShellAdapter on createAgentHost."
-        )
-      );
-    }
-    const command = String(args.command ?? "");
-    if (command.trim().length === 0) {
-      return Effect.fail(new Error("shell-exec requires a non-empty command."));
-    }
-    const rawTimeout = args.timeout_s ?? args.timeoutS;
-    let timeoutS = shell.defaultTimeoutS;
-    if (rawTimeout !== undefined && rawTimeout !== null) {
-      const parsed = Number(rawTimeout);
-      if (
-        !Number.isFinite(parsed) ||
-        parsed < 1 ||
-        parsed > shell.maxTimeoutS
-      ) {
-        return Effect.fail(
-          new Error(
-            `shell-exec timeout_s must be between 1 and ${shell.maxTimeoutS} seconds (got ${String(rawTimeout)}).`
-          )
-        );
-      }
-      timeoutS = Math.floor(parsed);
-    }
-    if (shell.preExec !== undefined) {
-      const blockedReason = shell.preExec(command);
-      if (blockedReason !== undefined) {
-        return Effect.fail(
-          new Error(`shell-exec blocked by preExec policy: ${blockedReason}`)
-        );
-      }
-    }
-    return Effect.map(shell.exec(command, timeoutS), (res) =>
-      capAndSpillOutput("shell-exec", res.output)
-    );
-  };
-
-  const runContextCurate = (args: Readonly<Record<string, unknown>>) => {
-    const rawAction = String(args.action ?? "");
-    if (
-      rawAction !== "omit" &&
-      rawAction !== "replace" &&
-      rawAction !== "restore"
-    ) {
-      return {
-        action: "omit" as const,
-        activeTokens: getStatus().activeTokens,
-        error: `Unsupported context-curate action "${rawAction}". Expected "omit", "replace", or "restore".`,
-        ok: false,
-        revision: journal.revision,
-        seqs: [] as readonly number[],
-      };
-    }
-    const seqs = Array.isArray(args.seqs)
-      ? args.seqs.map((n) => Number(n))
-      : [];
-    const summary = typeof args.summary === "string" ? args.summary : undefined;
-    const reason = typeof args.reason === "string" ? args.reason : undefined;
-    return curateContext({
-      action: rawAction,
-      ...(reason === undefined ? {} : { reason }),
-      seqs,
-      ...(summary === undefined ? {} : { summary }),
-    });
-  };
+  const requestOverflowCompaction = (upTo?: number) =>
+    runOverflowCompaction(journal, commitMemory, upTo);
 
   const buildChildHostOptions = (
     forkOpts: SubagentForkOptions
@@ -1916,9 +1632,16 @@ const buildAgentHost = (
           )
         );
       case "context-curate":
-        return Effect.succeed(runContextCurate(args));
+        return Effect.succeed(
+          runContextCurateArgs(
+            args,
+            journal.revision,
+            () => getStatus().activeTokens,
+            curateContext
+          )
+        );
       case "shell-exec":
-        return runShellExec(args);
+        return runShellExecArgs(args, options.shell, capAndSpillOutput);
       case "memory-commit":
         return Effect.succeed(
           capAndSpillOutput("memory-commit", commitMemory(args.programJson))
@@ -1937,81 +1660,60 @@ const buildAgentHost = (
             queryMemory(args.programJson ?? args.program)
           )
         );
-      case "log-search": {
-        const relation = String(args.relation ?? "message");
-        const query = String(args.query ?? "");
-        const limit = boundedLimit(args.limit);
+      case "log-search":
         return Effect.succeed(
-          capAndSpillOutput(
-            "log-search",
-            queryMemory([
-              "db/search",
-              quoteData(relation),
-              quoteData(query),
-              { limit },
-            ])
+          runLogSearchTool(
+            args,
+            options.maxRetrievalRows,
+            queryMemory,
+            capAndSpillOutput
           )
         );
-      }
       case "log-read":
-        return Effect.succeed(runLogRead(args));
-      case "log-describe": {
-        const limit = boundedLimit(args.limit, 100);
-        const cursor = Math.max(0, Math.floor(Number(args.cursor ?? 0)));
-        const opts = {
-          cursor,
-          includeSamples: args.includeSamples === true,
-          limit,
-        };
-        const program =
-          args.all === true
-            ? ["db/describe", opts]
-            : [
-                "db/describe",
-                quoteData(String(args.relation ?? "message")),
-                opts,
-              ];
         return Effect.succeed(
-          capAndSpillOutput("log-describe", queryMemory(program))
-        );
-      }
-      case "sessions-list": {
-        const limit = boundedLimit(args.limit);
-        return Effect.succeed(
-          capAndSpillOutput(
-            "sessions-list",
-            queryMemory([
-              "query",
-              [
-                "session",
-                "?id",
-                "?started_at",
-                "?ended_at",
-                "?turn_count",
-                "?summary",
-              ],
-              { limit, order: "-started_at" },
-            ])
+          runBoundedLogRead(
+            args,
+            options.maxRetrievalRows,
+            queryMemory,
+            capAndSpillOutput
           )
         );
-      }
-      case "sessions-search": {
-        const query = String(args.query ?? "");
-        const limit = boundedLimit(args.limit);
+      case "log-describe":
         return Effect.succeed(
-          capAndSpillOutput(
-            "sessions-search",
-            queryMemory([
-              "db/search",
-              quoteData("session_message"),
-              quoteData(query),
-              { limit },
-            ])
+          runLogDescribeTool(
+            args,
+            options.maxRetrievalRows,
+            queryMemory,
+            capAndSpillOutput
           )
         );
-      }
+      case "sessions-list":
+        return Effect.succeed(
+          runSessionsListTool(
+            args,
+            options.maxRetrievalRows,
+            queryMemory,
+            capAndSpillOutput
+          )
+        );
+      case "sessions-search":
+        return Effect.succeed(
+          runSessionsSearchTool(
+            args,
+            options.maxRetrievalRows,
+            queryMemory,
+            capAndSpillOutput
+          )
+        );
       case "sessions-read":
-        return Effect.succeed(runSessionsRead(args));
+        return Effect.succeed(
+          runBoundedSessionsRead(
+            args,
+            options.maxRetrievalRows,
+            queryMemory,
+            capAndSpillOutput
+          )
+        );
       case "subagent-invoke":
         return runSubagentInvokeTool(args);
       default:
@@ -2035,87 +1737,41 @@ const buildAgentHost = (
   ): Effect.Effect<string[], Error> =>
     Effect.try({
       catch: recordFatalIfUncatchable,
-      try: () => {
-        const warnings: string[] = [];
-        if (options.budgetPool !== undefined) {
-          const check = options.budgetPool.checkBeforeCall({
-            pricingKnown: options.pricingPerMillionTokens !== undefined,
-          });
-          if (check.warning !== undefined) {
-            warnings.push(check.warning);
-          }
-        }
-        if (
-          options.contextWindow !== undefined &&
-          options.contextWindowWarnFraction !== undefined
-        ) {
-          const warnPct = Math.round(options.contextWindowWarnFraction * 100);
-          if (
-            shouldEmitContextWindowWarning(
-              resourceMeter.activeTokens,
-              options.contextWindow,
-              warnPct
-            )
-          ) {
-            warnings.push(
-              options.contextWindowWarningText ??
-                `[context-warning] Active context reached ${warnPct}% of context window (${resourceMeter.activeTokens}/${options.contextWindow} tokens).`
-            );
-          }
-        }
-        return warnings;
-      },
+      try: () =>
+        collectAgentTailWarnings({
+          ...omitUndefined({
+            budgetPool: options.budgetPool,
+            contextWindow: options.contextWindow,
+            contextWindowWarnFraction: options.contextWindowWarnFraction,
+            contextWindowWarningText: options.contextWindowWarningText,
+            pricingPerMillionTokens: options.pricingPerMillionTokens,
+          }),
+          resourceMeter,
+        }),
     });
-
-  const shouldValidateFinalReply = (res: AgentModelResponse): boolean =>
-    (res.toolCalls?.length ?? 0) === 0 &&
-    !isBlankReasoningReply(res) &&
-    (options.returnSchema !== undefined ||
-      options.validateReturn !== undefined);
 
   const applyReturnAndOutputGuards = (
     res: AgentModelResponse
   ): Effect.Effect<InferHandlerResult, Error> =>
     Effect.suspend(() => {
-      if (
-        (res.toolCalls?.length ?? 0) > 0 &&
-        options.rejectFinishOnUnobservedOutput &&
-        typeof res.text === "string" &&
-        res.text.trim().length > 0
-      ) {
-        const { text: _suppressed, ...rest } = res;
-        return Effect.succeed(rest);
-      }
-      if (!shouldValidateFinalReply(res)) {
-        return Effect.succeed(res);
-      }
-      const checked = validateFinalReply({
+      const outcome = applyAgentReturnGuards({
         ...omitUndefined({
           returnSchema: options.returnSchema,
           validateReturn: options.validateReturn,
         }),
+        attempts: returnValidationAttempts,
         database: journal.database,
         limits: options.queryLimits,
-        rawText: res.text ?? "",
+        maxReturnValidationRetries: options.maxReturnValidationRetries,
+        rejectFinishOnUnobservedOutput: options.rejectFinishOnUnobservedOutput,
+        res,
       });
-      if (checked.ok) {
-        return Effect.succeed(res);
+      returnValidationAttempts = outcome.attempts;
+      if (outcome.fatalError !== undefined) {
+        pendingFatalError = outcome.fatalError;
+        return Effect.fail(outcome.fatalError);
       }
-      returnValidationAttempts += 1;
-      const errDetail = checked.error ?? "Invalid return value.";
-      if (returnValidationAttempts > options.maxReturnValidationRetries) {
-        const err = new ReturnValidationError({
-          attempts: returnValidationAttempts,
-          lastError: errDetail,
-          rawReply: res.text ?? "",
-        });
-        pendingFatalError = err;
-        return Effect.fail(err);
-      }
-      return Effect.succeed({
-        ...res,
-        __returnValidationRetryFeedback: `[return-schema-error] Final reply failed validation (attempt ${returnValidationAttempts}/${options.maxReturnValidationRetries}): ${errDetail} Please return a valid reply matching the required schema.`,
-      });
+      return Effect.succeed(outcome.result ?? res);
     });
 
   const dispatchModelWithBudget = (
@@ -2826,43 +2482,6 @@ const buildAgentHost = (
     };
   };
 
-  const buildHeldApprovalForms = (
-    callId: string,
-    tool: string,
-    action: "edit" | "skip",
-    note: string
-  ): readonly unknown[] => {
-    const seq = nextMessageSeq();
-    const content = JSON.stringify({
-      action,
-      callId,
-      held: true,
-      note,
-      tool,
-    });
-    const statusLabel = action === "skip" ? "skipped" : "edited";
-    return [
-      ["fact", ["approval_decision", callId, action, quoteData(note)]],
-      ["fact", ["held_action", callId, quoteData(note || statusLabel)]],
-      [
-        "fact",
-        ["message", seq, "tool", quoteData(content), estimateTokens(content)],
-      ],
-      [
-        "fact",
-        [
-          "tool_result",
-          callId,
-          seq,
-          quoteData(tool),
-          statusLabel,
-          quoteData(content),
-        ],
-      ],
-      ["fact", ["act_done", callId, quoteData({ action, held: true, note })]],
-    ];
-  };
-
   const decideApproval = async (
     callId: string,
     action: AgentApprovalAction,
@@ -2884,30 +2503,13 @@ const buildAgentHost = (
         steps: 0,
       };
     }
-    const note = decideOptions.note ?? "";
-    let forms: readonly unknown[];
-    if (action === "approve") {
-      forms = [
-        ["fact", ["approval_decision", callId, "approve", quoteData(note)]],
-      ];
-    } else if (action === "edit" && decideOptions.editedArgs !== undefined) {
-      forms = [
-        [
-          "fact",
-          [
-            "tool_request",
-            callId,
-            pending.turnSeq,
-            quoteData(pending.tool),
-            quoteData(decideOptions.editedArgs),
-          ],
-        ],
-        ["fact", ["approval_decision", callId, "approve", quoteData(note)]],
-        ["fact", ["held_action", callId, quoteData(note || "edited_args")]],
-      ];
-    } else {
-      forms = buildHeldApprovalForms(callId, pending.tool, action, note);
-    }
+    const forms = buildApprovalCommitForms(
+      pending,
+      action,
+      decideOptions.editedArgs,
+      decideOptions.note ?? "",
+      nextMessageSeq
+    );
     const committed = commitMemory(["begin", ...forms]);
     let steps = 0;
     if (committed.ok && decideOptions.reconcile !== false) {
@@ -2989,89 +2591,16 @@ const buildAgentHost = (
 
   const exportDiagnosticBundle = (
     exportOptions: ExportDiagnosticBundleOptions = {}
-  ): DiagnosticBundle => {
-    const status = getStatus();
-    const messages = Effect.runSync(
-      journal.read([
-        "query",
-        ["message", "?seq", "?role", "?content", "?tokens"],
-        { order: "seq" },
-      ])
-    ) as readonly AgentContextMessage[];
-    const toolRequests = Effect.runSync(
-      journal.read([
-        "query",
-        ["tool_request", "?id", "?turn_seq", "?tool", "?args"],
-        { order: ["turn_seq", "id"] },
-      ])
-    );
-    const toolResults = Effect.runSync(
-      journal.read([
-        "query",
-        ["tool_result", "?call_id", "?seq", "?tool", "?status", "?content"],
-        { order: "seq" },
-      ])
-    );
-    const subagentRuns = Effect.runSync(
-      journal.read([
-        "query",
-        [
-          "subagent_run",
-          "?run_id",
-          "?parent_seq",
-          "?depth",
-          "?model",
-          "?status",
-          "?summary",
-          "?_traj",
-        ],
-        { order: ["parent_seq", "run_id"] },
-      ])
-    );
-    const toolSchemaCount = (
-      Effect.runSync(
-        journal.read(["find", "?n", ["tool_schema", "?n", "?_", "?_"]])
-      ) as readonly unknown[]
-    ).length;
-    return buildDiagnosticBundle({
-      ...(exportOptions.env === undefined ? {} : { env: exportOptions.env }),
-      extraSecrets: [steeringNonce, ...(exportOptions.extraSecrets ?? [])],
-      ...(exportOptions.homeDir === undefined
-        ? {}
-        : { homeDir: exportOptions.homeDir }),
-      metadata: {
-        activeTokens: status.activeTokens,
-        ...(options.budgetPool === undefined
-          ? {}
-          : { budgetSnapshot: options.budgetPool.getSnapshot() }),
-        compactionCutoff: status.compactionCutoff,
-        heldActions: status.heldActions,
-        paused: status.paused,
-        pauseReasons: status.pauseReasons,
-        pendingApprovals: status.pendingApprovals.map((p) => ({
-          id: p.id,
-          tool: p.tool,
-          turnSeq: p.turnSeq,
-        })),
-        persistedHelperCount: listHelpers().length,
-        phase: status.phase,
-        revision: status.revision,
-        subagentRuns,
-        systemPromptEpoch: readLatestSystemPromptEpoch(journal),
-        toolSchemaCount,
-        unsafeTools: status.unsafeTools,
-        usage: getUsageSummary(),
-      },
-      ...(exportOptions.outputPath === undefined
-        ? {}
-        : { outputPath: exportOptions.outputPath }),
-      transcript: {
-        messages,
-        toolRequests,
-        toolResults,
-      },
+  ): DiagnosticBundle =>
+    assembleAgentDiagnosticBundle({
+      ...omitUndefined({ budgetPool: options.budgetPool }),
+      exportOptions,
+      getStatus,
+      getUsageSummary,
+      journal,
+      listHelpers,
+      steeringNonce,
     });
-  };
 
   return {
     auditSentenceGrounding: auditSentenceGroundingMethod,
@@ -3181,33 +2710,8 @@ const resolveHostBuildOptions = (
   workspace: opts.workspace ?? createNodeWorkspace(),
 });
 
-const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] => {
-  const facts: unknown[] = [];
-  if (opts.compactThreshold !== undefined) {
-    facts.push(["config", "compact_threshold", opts.compactThreshold]);
-  }
-  if (opts.autoCompactMode !== undefined) {
-    facts.push(["config", "auto_compact_mode", opts.autoCompactMode]);
-  }
-  if (opts.approvalMode !== undefined && opts.approvalMode !== "none") {
-    facts.push(["approval_mode", opts.approvalMode]);
-  }
-  if (opts.maxToolSteps !== undefined) {
-    facts.push(["config", "max_tool_steps", Math.floor(opts.maxToolSteps)]);
-  }
-  const initialPrompt = opts.systemPrompt ?? DEFAULT_REIFIED_SYSTEM_PROMPT;
-  facts.push(["system_prompt", 0, quoteData(initialPrompt)]);
-  const catalog = opts.toolCatalog ?? DEFAULT_TOOL_CATALOG;
-  for (const entry of catalog) {
-    facts.push([
-      "tool_schema",
-      quoteData(entry.name),
-      quoteData(entry.description),
-      quoteData(entry.parametersJson),
-    ]);
-  }
-  return facts;
-};
+const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] =>
+  buildInitialAgentConfigFacts(opts);
 
 /** Creates a declarative, journaled Lion `AgentHost`. */
 export const createAgentHost = (

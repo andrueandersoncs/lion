@@ -101,7 +101,16 @@
 - declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle (`jaz-stage2-subagent-policy-and-parallel` is `supported`)
 - @lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching (`citation-snowballing-and-github-harvester-fix` is `supported`)
 - @lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles (`persistent-spend-and-triage-ledger` is `supported`)
+- extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet (`jaz-stage3-agent-host-loc-reclaimed` is `supported`)
+- ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation (`jaz-stage3-jaz-eval-cli-and-live-provider` is `supported`)
+- run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json (`jaz-stage3-live-empirical-eval-recorded` is `supported`)
+- enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps (`jaz-stage3-test-determinism-and-hook-guards` is `supported`)
+- expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json (`jaz-stage3-tui-replay-helpers-commands` is `supported`)
 - Live dogfooding against Rex 1.0.1 API revision 31 aligns rex config check/api call positional args, string keywords, session.view layer blocks, and text/html/vt formats alongside Playwright Rex Canvas and axe-core WCAG AA E2E verification (`rex-live-api-rev31-and-e2e` is `fixed`)
+- Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene (`ci-living-arch-self-check` is `enforced`)
+- Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (`cli-arch-model-static-graph-projection` is `supported`)
+- Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (`cli-monorepo-reflexion-granularity` is `supported`)
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-monorepo-arch-model` is `enforced`)
 
 ### Documentation
 
@@ -144,6 +153,8 @@
 - default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json` (`shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`)
 - Implement the optional object-store-native SPANN/IVF+RaBitQ ANN vector and persistent BM25 hybrid RRF search adapter strictly in @lionlang/cli with zero @lionlang/core changes, authored entirely as verified Lion specs (`wave4-object-store-ann-vector-adapter`: `outer-cli-verified-spec-spann-rabitq-and-persistent-bm25` over `embedding-approximate-ann-inside-lionlang-core`)
 - implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes (`nonstop-research-stage3`: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` over `manual-spend-flags-and-unbounded-inline-viewer`, `stage3-ledger-and-harvesters-in-core`)
+- We will execute JAZ Stage-3 strictly across @lionlang/agent, @lionlang/metrics, and policy/ (zero @lionlang/core changes): extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet; expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json; enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps; ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation; and run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json. (`jaz-harness-stage3`: `jaz-stage3-hardening-and-live-eval` over `leave-agent-host-near-ceiling`, `no-tui-or-cli-for-stage2`, `leave-test-determinism-unguarded`)
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture` over `synthetic-fixtures-only`)
 
 ### Rules
 
@@ -229,6 +240,15 @@
 - @lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching (rule `citation-snowballing-and-github-harvester-fix-rule`)
 - @lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles (rule `persistent-spend-and-triage-ledger-rule`)
 - @lionlang/site-runtime provides a verified research-viewer sharding kernel (research-viewer-shards-kernel.ts) and threshold-gated buildResearchRunShards support in research-viewer.ts and build-artifacts.ts so docs/research.html stays single-file below threshold and shards heavy run_doc payloads automatically at nonstop scale (rule `research-viewer-lazy-run-sharding-rule`)
+- extract cohesive memory-workspace, tool-dispatch, status, approval-form, and diagnostic-assembly helpers out of packages/agent/src/runtime.ts into specs/agent/tool-and-status-helpers.lion.json to reclaim >=500 LOC of agent host headroom and tighten the outer-host-boundary ratchet (rule `agent-host-loc-reclaimed-via-spec`)
+- expose /helpers, /subagents, and /replay commands in packages/agent/src/agent.json (rule `agent-tui-exposes-stage2-commands`)
+- ship a spec-generated bun run jaz-eval CLI supporting live Claude/SubQ/Fireworks and dry-run paired evaluation (rule `metrics-jaz-eval-cli-spec-generated`)
+- enforce test determinism via spec-extracted policy/invariants/test-determinism-guards.json banning invalid @effect/vitest numRuns keys and standalone >=25ms test sleeps (rule `policy-test-determinism-guards-enforced`)
+- run + persist a real BudgetPool-capped live multi-seed paired evaluation in research/sources/jaz-live-eval-2026-12-04.json (rule `research-jaz-live-eval-persisted`)
+- Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene (rule `ci-living-arch-self-check-rule`)
+- Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (rule `cli-arch-model-static-graph-projection-rule`)
+- Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (rule `cli-monorepo-reflexion-granularity-rule`)
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (rule `lion-monorepo-arch-model-live`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

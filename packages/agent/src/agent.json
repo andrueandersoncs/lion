@@ -304,6 +304,85 @@
           ]
         ],
         [
+          ["string/startsWith", "trimmed", "/helpers"],
+          [
+            "begin",
+            ["define", "helpers", ["()", "LionHost", "listPersistedHelpers"]],
+            [
+              "add-message-box",
+              "Persisted Helpers",
+              [
+                "cond",
+                [
+                  ["=", ["array/length", "helpers"], 0],
+                  "No persisted Lion helpers defined yet."
+                ],
+                ["else", ["object/json-stringify", "helpers", null, 2]]
+              ]
+            ]
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/subagents"],
+          [
+            "begin",
+            [
+              "define",
+              "res",
+              [
+                "()",
+                "LionHost",
+                "queryMemory",
+                [
+                  "quote",
+                  [
+                    "query",
+                    [
+                      "subagent_run",
+                      "?run_id",
+                      "?parent_seq",
+                      "?depth",
+                      "?status",
+                      "?model",
+                      "?summary",
+                      "?_traj"
+                    ],
+                    { "order": ["parent_seq", "run_id"] }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "add-message-box",
+              "Subagent Runs",
+              ["object/json-stringify", [".", "res", "value"], null, 2]
+            ]
+          ]
+        ],
+        [
+          ["string/startsWith", "trimmed", "/replay"],
+          [
+            "begin",
+            ["define", "turns", ["()", "LionHost", "exportReplayTurns"]],
+            ["define", "atif", ["()", "LionHost", "exportAtif"]],
+            [
+              "add-message-box",
+              "Replay Snapshot (ATIF-v1.6)",
+              [
+                "string/concat",
+                "Schema: ",
+                [".", "atif", "schemaVersion"],
+                " | Steps: ",
+                ["object/json-stringify", ["array/length", [".", "atif", "steps"]]],
+                " | Replay turns: ",
+                ["object/json-stringify", ["array/length", "turns"]],
+                "\n",
+                ["object/json-stringify", "turns", null, 2]
+              ]
+            ]
+          ]
+        ],
+        [
           "else",
           [
             "()",

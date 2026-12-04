@@ -45,6 +45,10 @@
       "target": "packages/agent/src/runtime-kernel.ts"
     },
     {
+      "spec": "specs/agent/tool-and-status-helpers.lion.json",
+      "target": "packages/agent/src/tool-and-status-helpers.ts"
+    },
+    {
       "spec": "specs/cli/admission-kernel.lion.json",
       "target": "packages/cli/src/admission-kernel.ts"
     },
@@ -761,6 +765,10 @@
       "target": "packages/metrics/affected.ts"
     },
     {
+      "spec": "specs/metrics/jaz-eval-entry.lion.json",
+      "target": "packages/metrics/jaz-eval.ts"
+    },
+    {
       "spec": "specs/metrics/merge-queue-entry.lion.json",
       "target": "packages/metrics/merge-queue.ts"
     },
@@ -865,6 +873,10 @@
       "target": "packages/metrics/src/harness-stats.ts"
     },
     {
+      "spec": "specs/metrics/jaz-eval-cli.lion.json",
+      "target": "packages/metrics/src/jaz-eval-cli.ts"
+    },
+    {
       "spec": "specs/metrics/jaz-eval-kernel.lion.json",
       "target": "packages/metrics/src/jaz-eval-kernel.ts"
     },
@@ -955,6 +967,10 @@
     {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-test-determinism-guards.lion.json",
+      "target": "packages/metrics/src/policy/test-determinism-guards.ts"
     },
     {
       "spec": "specs/metrics/policy-tsdown-asset-exports.lion.json",
@@ -1381,6 +1397,7 @@
     "packages/agent/src/replay.ts",
     "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
+    "packages/agent/src/tool-and-status-helpers.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/arch-commands.ts",
     "packages/cli/src/arch-kernel.ts",
@@ -1560,6 +1577,7 @@
     "packages/history/src/probe-hints.ts",
     "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/jaz-eval.ts",
     "packages/metrics/merge-queue.ts",
     "packages/metrics/proc-eval.ts",
     "packages/metrics/project-prime.ts",
@@ -1586,6 +1604,7 @@
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
+    "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
     "packages/metrics/src/lion-compiler.ts",
@@ -1609,6 +1628,7 @@
     "packages/metrics/src/policy/research-live-probes.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
+    "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
     "packages/metrics/src/policy/types.ts",

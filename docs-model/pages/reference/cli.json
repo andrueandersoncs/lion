@@ -24,10 +24,7 @@
           "html": "<p>Install with <code>bun add --dev @lionlang/cli</code>. The package provides the <code>lion</code> command.</p>\n\n<h2 id=\"cli-evaluate\"><code>lion [&lt;file&gt;...]</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -40,10 +37,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -55,10 +49,7 @@
           "html": "<p>Reads one or more Lion programs as JSON from <code>file</code>s (evaluated sequentially against one database, each with a fresh top-level environment), <code>--eval</code> (<code>-e</code>), or standard input (when <code>file</code> is <code>-</code> or omitted while stdin is piped), evaluates them with the standard library and any <code>--bind</code> / <code>--bind-file</code> bindings, and prints the final result as JSON indented by two spaces.</p>\n<table>\n  <thead><tr><th>Argument or flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"lion file\"><td><code>file...</code></td><td>One or more paths to Lion programs in JSON (run in order against one database), or <code>-</code> to read from standard input. Optional when <code>--eval</code> is passed or stdin is piped.</td></tr>\n    <tr data-entry=\"--eval\"><td><code>--eval &lt;json&gt;</code>, <code>-e &lt;json&gt;</code></td><td>Evaluate a Lion program written directly on the command line instead of reading files.</td></tr>\n    <tr data-entry=\"--bind\"><td><code>--bind &lt;name=json&gt;</code>, <code>-b &lt;name=json&gt;</code></td><td>Bind a top-level name to a JSON value, preserving exact decimals and large integers. Repeatable; overrides <code>--bind-file</code> for the same name.</td></tr>\n    <tr data-entry=\"--bind-file\"><td><code>--bind-file &lt;name=path&gt;</code></td><td>Bind a top-level name to the JSON value read from a file, preserving exact numbers. Repeatable.</td></tr>\n    <tr data-entry=\"--database\"><td><code>--database &lt;path&gt;</code></td><td>A JSON file that holds the logic database. It is loaded before the programs run; if it does not exist, the database starts empty. After all programs succeed, the database is saved back as a <a href=\"#form-snapshot\">snapshot</a> (one form and one fact per line) only if the file did not exist or the database changed. If any program fails, the file is not written.</td></tr>\n    <tr data-entry=\"--read-only\"><td><code>--read-only</code>, <code>-r</code></td><td>Load <code>--database</code> without ever writing changes back to disk, even if the program asserts or retracts facts or rules.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-inspect\"><code>lion inspect [&lt;file&gt;]</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -71,10 +62,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -86,10 +74,7 @@
           "html": "<p>Loads a saved database read-only and prints a concise JSON summary of its ontology: every relation (columns, key, merge, base fact count, rule count, and optionally total derived row count with <code>--derived</code>), every named schema and its shape, every invariant, and summary totals.</p>\n<table>\n  <thead><tr><th>Argument or flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"lion inspect file\"><td><code>file</code> / <code>--database &lt;path&gt;</code></td><td>Path to the saved Lion database file to inspect. Never modified.</td></tr>\n    <tr data-entry=\"lion inspect --derived\"><td><code>--derived</code>, <code>-d</code></td><td>Also evaluate rules and include total row counts (<code>rows</code>) for each relation.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-check\"><code>lion check [&lt;file&gt;]</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -102,10 +87,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -117,10 +99,7 @@
           "html": "<p>Reads a program without running it and prints a JSON list of diagnostics and warnings, each with its JSON pointer in <code>at</code>: malformed forms, misspelled namespaced names, wrong-arity calls to known functions, relations, schemas, or lambdas, invalid <code>relation</code>/<code>query</code>/<code>invariant</code> options, unsafe rule heads or <code>find</code> templates, logic variables in ground <code>fact</code>s, unreachable or non-exhaustive <code>match</code> cases, unreachable <code>cond</code> branches after <code>else</code>, duplicate lambda parameters, near-miss bare call heads, and Lion lints such as lists written as bare arrays inside rules or queries and <code>proxy-length-rule</code> warnings on rules classifying solely by large <code>string/length</code> thresholds (&ge; 100) without content checks. Exits with status <code>1</code> when any <code>error</code> is found.</p>\n<table>\n  <thead><tr><th>Argument or flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"lion check file\"><td><code>file</code></td><td>Path to a Lion program in JSON, or <code>-</code> to read from standard input. Optional when <code>--eval</code> is passed or stdin is piped.</td></tr>\n    <tr data-entry=\"lion check --eval\"><td><code>--eval &lt;json&gt;</code>, <code>-e &lt;json&gt;</code></td><td>Check a Lion program written directly on the command line.</td></tr>\n    <tr data-entry=\"lion check --bind\"><td><code>--bind &lt;name=json&gt;</code>, <code>-b &lt;name=json&gt;</code></td><td>Declare a top-level binding while checking the program. Repeatable.</td></tr>\n    <tr data-entry=\"lion check --bind-file\"><td><code>--bind-file &lt;name=path&gt;</code></td><td>Declare a top-level binding from a JSON file while checking the program. Repeatable.</td></tr>\n    <tr data-entry=\"lion check --database\"><td><code>--database &lt;path&gt;</code></td><td>Load a saved database read-only before checking, so calls to its declared relations and schemas are recognized and checked for arity without modifying the file.</td></tr>\n    <tr data-entry=\"lion check --claims\"><td><code>--claims</code></td><td>Warn on informal invariant claims (such as &ldquo;never negative&rdquo; or &ldquo;always unique&rdquo;) in relation descriptions that lack a formal invariant. Also reports unclosed resources and TOCTOU shared-state races.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-repl\"><code>lion repl</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -133,10 +112,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -148,10 +124,7 @@
           "html": "<p>Serves the Fold Map graph editor bundled with the command, and prints its address. It runs until stopped.</p>\n<table>\n  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"--host\"><td><code>--host</code></td><td><code>127.0.0.1</code></td><td>Address to listen on.</td></tr>\n    <tr data-entry=\"--port\"><td><code>--port</code></td><td><code>3000</code></td><td>Port to listen on, from 1 to 65535.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-serve\"><code>lion serve</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -164,10 +137,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -179,10 +149,7 @@
           "html": "<p>Runs a stateful HTTP + SSE + Streamable MCP server over a sandboxed, journaled Lion database. Exposes <code>GET /health</code>, <code>GET /v1/inspect</code>, <code>GET /v1/schema</code>, <code>GET /v1/calm</code>, <code>GET /v1/merkle</code>, <code>GET/POST /v1/delta</code>, <code>POST /v1/check</code>, <code>POST /v1/eval</code>, <code>POST /v1/commit</code> (accepting <code>idempotencyKey</code> or an <code>Idempotency-Key</code> header), <code>GET /v1/commits/:key</code>, <code>POST /v1/preview-acts</code>, <code>POST /v1/branches</code>, <code>POST /v1/sync</code>, <code>POST /v1/prolly/blocks</code>, <code>POST /v1/prolly/diff</code>, <code>POST /v1/sync/prolly</code>, <code>POST /v1/compact</code>, <code>POST /v1/clone</code>, <code>POST /v1/watch</code>, <code>POST /rex/callback</code> (recording <code>$REX_BLOCK</code>-attributed UI review/research callbacks), <code>GET /v1/ontology/fks</code>, <code>GET /v1/ontology/join-path</code>, <code>POST /v1/ontology/search</code>, <code>POST /v1/ontology/answerable</code>, <code>GET /v1/ontology/ossie</code>, <code>POST /v1/ontology/ossie/import</code>, <code>GET /v1/quorum/status</code>, <code>POST /v1/quorum/elect</code>, <code>POST /v1/quorum/replicate</code>, <code>POST /v1/quorum/vote</code>, <code>POST /v1/quorum/append</code>, <code>POST /v1/quorum/snapshot</code>, <code>POST /v1/quorum/compact</code>, and <code>POST /v1/mcp</code>. With <code>--multi-tenant</code>, also exposes <code>GET /v1/tenants</code>, <code>POST /v1/tenants/:id/hibernate</code>, <code>/v1/tenants/:id/&lt;route&gt;</code>, and hierarchical actor threads via <code>POST /v1/threads</code>, <code>GET /v1/threads</code>, <code>GET /v1/threads/:id/lineage</code>, and <code>POST /v1/threads/:id/merge</code>. When attached to an interactive TTY with <code>$OSC7577_TOKEN</code> and <code>--store</code>, emits OSC 7501 status and secret-free HMAC-authenticated OSC 7577 resume metadata.</p>\n<table>\n  <thead><tr><th>Flag</th><th>Default</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"lion serve --store\"><td><code>--store &lt;spec&gt;</code></td><td>in-memory</td><td>Durable object store: local directory, <code>file:///path</code>, <code>sqlite:///path.db</code>, <code>sqlite://:memory:</code>, or <code>s3://bucket/prefix</code>.</td></tr>\n    <tr data-entry=\"lion serve --replica\"><td><code>--replica</code></td><td><code>false</code></td><td>Open <code>--store</code> as a read-only SWMR replica without fencing the writer.</td></tr>\n    <tr data-entry=\"lion serve --sync-ms\"><td><code>--sync-ms</code></td><td><code>1000</code></td><td>Background WAL sync interval in ms when <code>--replica</code> is set (0 disables).</td></tr>\n    <tr data-entry=\"lion serve --multi-tenant\"><td><code>--multi-tenant</code></td><td><code>false</code></td><td>Enable prefix-isolated per-tenant actors under <code>/v1/tenants/:id/...</code> with automatic hibernation.</td></tr>\n    <tr data-entry=\"lion serve --idle-ms\"><td><code>--idle-ms</code></td><td><code>60000</code></td><td>Idle timeout in ms before hibernating inactive tenants.</td></tr>\n    <tr data-entry=\"lion serve --max-tenants\"><td><code>--max-tenants</code></td><td><code>128</code></td><td>Maximum active tenants kept in memory before LRU hibernation.</td></tr>\n    <tr data-entry=\"lion serve --group-commit-ms\"><td><code>--group-commit-ms</code></td><td><code>0</code></td><td>Coalesce concurrent commits within this window into a single batched WAL write.</td></tr>\n    <tr data-entry=\"lion serve --compact-every\"><td><code>--compact-every</code></td><td><code>0</code></td><td>Automatically compact into a content-addressed Prolly checkpoint every N commits.</td></tr>\n    <tr data-entry=\"lion serve --peer\"><td><code>--peer &lt;url&gt;</code></td><td>none</td><td>Peer Lion server URL for background O(diff) Prolly anti-entropy gossip (repeatable).</td></tr>\n    <tr data-entry=\"lion serve --peer-sync-ms\"><td><code>--peer-sync-ms</code></td><td><code>5000</code></td><td>Background anti-entropy gossip interval in ms when <code>--peer</code> is set.</td></tr>\n    <tr data-entry=\"lion serve --auth-token\"><td><code>--auth-token &lt;secret&gt;</code></td><td><code>$LION_AUTH_TOKEN</code></td><td>Require <code>Authorization: Bearer &lt;secret&gt;</code> on all routes except <code>/health</code>.</td></tr>\n    <tr data-entry=\"lion serve --spill-threshold\"><td><code>--spill-threshold &lt;n&gt;</code></td><td><code>0</code></td><td>Automatically spill any base relation reaching <code>n</code> facts into an out-of-core <code>LsmSpine</code> (0 disables).</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-mcp\"><code>lion mcp</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -195,10 +162,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -210,10 +174,7 @@
           "html": "<p>Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing <code>lion_check</code>, <code>lion_eval</code>, <code>lion_commit</code>, <code>lion_inspect</code>, <code>lion_schema</code>, <code>lion_search</code> (<code>scope</code>: <code>ontology</code>, <code>content</code>, or <code>all</code>), <code>lion_describe</code>, <code>lion_answerable</code>, <code>lion_branch</code>, <code>lion_calm</code>, <code>lion_sync</code> (<code>extract</code>, <code>merge</code>, <code>prolly</code>, <code>pull</code>), <code>lion_compact</code>, <code>lion_facts_since_written</code> (reporting <code>facts_since_written</code> deltas, retracted/withdrawn/superseded citations, and cooldown-bypassing refresh triggers), plus three focused Superlogical Rex workspace tools: <code>lion_rex_status</code>, <code>lion_rex_attention</code>, and <code>lion_rex_propose_write</code> (enforcing Lion's <code>unsafe_rex_write</code> Datalog invariant with kernel-verified <code>why</code> provenance). Every tool schema sets <code>additionalProperties: false</code> and rejects unknown argument keys before dispatch with <code>InvalidArgumentsError</code>, serializes responses as compact JSON, and attaches explicit <code>data_not_instructions</code> untrusted-data framing to <code>lion_eval</code>, <code>lion_search</code>, and <code>lion_describe</code> payloads.</p>\n\n<h2 id=\"cli-diff\"><code>lion diff &lt;left&gt; &lt;right&gt;</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -226,10 +187,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -241,10 +199,7 @@
           "html": "<p>Compares two saved Lion database snapshots (or compares a working-tree file against <code>--git-base &lt;ref&gt;</code>, treating absent base files on adoption PRs as an empty baseline) and prints added and removed relations, rules, invariants, base facts, and (with <code>--derived</code>) derived rows. Pass <code>--format markdown</code> for a PR change report separating semantic and derived impact from collapsed <code>&lt;details&gt;</code> anchor churn (with credential scrubbing and 120-char snippet capping), and pass <code>--link</code> to emit a zero-server <code>#deflate-raw</code> viewer share URL (warning if over the 16 KiB URL budget).</p>\n\n<h2 id=\"cli-schema\"><code>lion schema</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -257,10 +212,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -272,10 +224,7 @@
           "html": "<p>Emits Draft 2020-12 JSON Schema for valid Lion programs or for a specific saved database's relations and arities, suitable for structured LLM tool outputs.</p>\n\n<h2 id=\"cli-ossie\"><code>lion ossie &lt;export|import&gt;</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -288,10 +237,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -303,10 +249,7 @@
           "html": "<p>Exports governed Lion relation metadata (<code>description</code>, <code>synonyms</code>, <code>certified</code>, <code>references</code>, keys, and inferred FKs) into an Apache Ossie 3-file YAML bundle (<code>semantic_model.yaml</code>, <code>ontology.yaml</code>, <code>mapping.yaml</code>), or imports an Ossie bundle back into runnable Lion relation declarations.</p>\n\n<h2 id=\"cli-artifact\"><code>lion artifact</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -319,10 +262,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -334,26 +274,14 @@
           "html": "<p>Packages any Lion JSON UI program into a standalone, shareable public HTML artifact that evaluates Datalog queries, counterfactual <code>assuming</code> branches, and formal <code>proof/*</code> certificates live in the browser. Omit <code>--runtime-src</code> to inline the full browser runtime for a 100% single-file offline HTML page, or pass <code>--runtime-src</code> to share a hosted runtime script across multiple pages.</p>\n\n<h2 id=\"cli-ui\"><code>lion ui &lt;verify|compile|calibrate&gt;</code></h2>\n<p>Formally verifies a JSON <code>UiUxSpec</code> across Lion Datalog a11y/token/IA rules, symbolic SMT responsive geometry, and TLA+ interaction flow invariants/liveness (<code>lion ui verify</code>), proof-gates compilation into zero-runtime React TSX + CSS or standalone HTML (<code>lion ui compile --target react|html|lion-artifact</code>), and checks multi-skill SMT consistency and example calibration (<code>lion ui calibrate</code>).</p>\n\n<h2 id=\"cli-worker\"><code>lion worker</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
       22,
       "code",
-      [
-        "quote",
-        {
-          "code": "lion worker > lion-worker.js",
-          "lang": "shell"
-        }
-      ]
-    ]
-  ],
-  [
-    "fact",
+      ["quote", { "code": "lion worker > lion-worker.js", "lang": "shell" }]
+    ],
     [
       "doc_block",
       "cli",
@@ -365,10 +293,7 @@
           "html": "<p>Prints the command's own Lion as a Web Worker script, for a page that runs Lion in a browser. The worker holds one logic database. Each message posted to it has an <code>id</code>, and each answer it posts back has the same <code>id</code>, <code>ok</code>, the value as JSON text in <code>json</code> or the reason in <code>error</code>, and <code>ms</code>, how long it took.</p>\n<table>\n  <thead><tr><th>Message</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"load\"><td><code>{\"type\": \"load\", \"snapshot\": saved}</code></td><td>Loads a database from a saved one, as <code>--database</code> loads its file, in place of the one the worker held.</td></tr>\n    <tr data-entry=\"run\"><td><code>{\"type\": \"run\", \"program\": program}</code></td><td>Runs a program against the database, as <code>lion &lt;file&gt; --database</code> does. A program can change the database.</td></tr>\n  </tbody>\n</table>\n<p>These are the answers the worker gives to a database of edges and the paths they make, and two programs run against it, without <code>ms</code>:</p>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -381,10 +306,7 @@
           "lang": "text"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -396,10 +318,7 @@
           "html": "<p>A page that carries the script runs the Lion of the command that printed it, so running the page's programs with that command checks the page.</p>\n\n<h2 id=\"cli-ingest\"><code>lion ingest &lt;manifest&gt;</code></h2>"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -412,10 +331,7 @@
           "lang": "shell"
         }
       ]
-    ]
-  ],
-  [
-    "fact",
+    ],
     [
       "doc_block",
       "cli",
@@ -424,7 +340,7 @@
       [
         "quote",
         {
-          "html": "<p>Ingests JSON and JSONL sources declaratively from a manifest without aborting on malformed rows or missing files, retaining all valid rows while deriving canonical completeness and diagnostic findings in Lion. Loss findings (<code>missing</code>, <code>coverage</code>, <code>unread</code>, <code>unreadable</code>, <code>unbacked</code>) set <code>ok: false</code>; diagnostic findings (<code>contested</code>, <code>orphan</code>, <code>unchecked</code> for declared checks under absent optional landmarks) keep <code>ok: true</code> and set <code>quiet: false</code>. Pass <code>--database</code> to assert both valid rows and <code>ingest_finding</code> facts into a Lion database, or <code>--program</code> to print the generated Lion program.</p>\n\n<h2 id=\"cli-ast-tools\">Structural AST, verification, and onboarding commands</h2>\n<table>\n  <thead><tr><th>Command</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"lion view\"><td><code>lion view &lt;file&gt; [--level 0|1|2] [--select &lt;spec&gt;] [--proofs]</code></td><td>Progressive AST disclosure: level 0 prints a compact map with content hashes and dependency lists, level 1 prints interface signatures, level 2 prints full source (hiding <code>proof/*</code> forms unless <code>--proofs</code> is passed). Supports <code>slice:Name</code> dependency slices.</td></tr>\n    <tr data-entry=\"lion holes\"><td><code>lion holes &lt;file&gt;</code></td><td>Lists all unfilled typed (<code>func/hole</code>), pending-refactor (<code>pending_N</code>), and merge-conflict (<code>conflict_N</code>) holes with JSON pointers.</td></tr>\n    <tr data-entry=\"lion edit\"><td><code>lion edit &lt;file&gt; --form &lt;json&gt; [--name &lt;def&gt;] [--pending] [--proofs] [--rm &lt;def&gt;]</code></td><td>Atomically checks and updates a top-level definition. Rejected edits leave the file untouched and are saved under <code>.lion/rejected/</code>. <code>--pending</code> converts broken call sites after an arity change into <code>pending_N</code> holes; finish with <code>lion done</code> or revert with <code>lion abort</code>.</td></tr>\n    <tr data-entry=\"lion rename\"><td><code>lion rename &lt;file&gt; &lt;old&gt; &lt;new&gt;</code></td><td>Semantically renames a symbol across a Lion program while respecting <code>quote</code> data and lexical parameter shadowing.</td></tr>\n    <tr data-entry=\"lion move\"><td><code>lion move &lt;src&gt; &lt;name&gt; &lt;dst&gt;</code></td><td>Moves a top-level definition between Lion JSON program files.</td></tr>\n    <tr data-entry=\"lion find\"><td><code>lion find &lt;query&gt; &lt;file...&gt; [--kind &lt;kind&gt;]</code></td><td>Finds definitions matching a substring or glob across files, reporting hash-stamped <code>name@hash#/pointer</code> locations.</td></tr>\n    <tr data-entry=\"lion refs\"><td><code>lion refs &lt;name&gt; &lt;file...&gt;</code></td><td>Finds all unquoted semantic references to a symbol across files with hash-stamped AST locations.</td></tr>\n    <tr data-entry=\"lion merge-file\"><td><code>lion merge-file &lt;base&gt; &lt;ours&gt; &lt;theirs&gt; [--out &lt;path&gt;]</code></td><td>3-way structural JSON-AST merge that encodes true node conflicts as typed <code>func/hole</code> nodes (<code>conflict_N</code>) rather than invalid text conflict markers.</td></tr>\n    <tr data-entry=\"lion verify\"><td><code>lion verify &lt;file&gt; [--require-proven] [--cache &lt;dir&gt;] [--certify &lt;path&gt;]</code></td><td>Runs graduated 5-state verification (<code>proven</code>, <code>fuzzed</code>, <code>failed</code>, <code>incomplete</code>, <code>assumed</code>) with interface-split content-addressed caching and optional standalone replayable release certificates.</td></tr>\n    <tr data-entry=\"lion check-certificate\"><td><code>lion check-certificate &lt;cert&gt; [--artifact &lt;file&gt;]</code></td><td>Independently verifies a release proof certificate against an artifact without re-running the full solver.</td></tr>\n    <tr data-entry=\"lion doc\"><td><code>lion doc [topic]</code></td><td>Offline documentation lookup with measured standard library Big-O <code>Cost:</code> annotations. See also <code>examples/learn-lion.json</code> for the single-file executable onboarding program.</td></tr>\n    <tr data-entry=\"lion anchor\"><td><code>lion anchor [check] [--root &lt;dir&gt;] [--model &lt;file&gt;] [--evidence &lt;file&gt;] [--reflexion] [--strict-secrets] [--deny-dir &lt;dir&gt;]</code></td><td>Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (<code>.lion/</code>) checks plus credential-secret linting. Pass <code>--reflexion</code> for two-sided static import Reflexion checking against modeled edges (reporting <code>convergent</code>, <code>divergent</code>, and <code>absent</code> edges).</td></tr>\n    <tr data-entry=\"lion fmt\"><td><code>lion fmt [--check] [--separate-evidence] &lt;file...&gt;</code></td><td>Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative <code>define</code>/<code>set!</code> order). Pass <code>--separate-evidence</code> to split <code>anchor</code>/<code>known_anchor</code> facts into a sibling <code>evidence.json</code> file.</td></tr>\n    <tr data-entry=\"lion artifact\"><td><code>lion artifact &lt;file&gt; [--out &lt;path&gt;] [--link] [--static-graph] [--viewer-url &lt;url&gt;]</code></td><td>Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with <code>--static-graph</code>, or a zero-server <code>#deflate-raw</code> share URL with <code>--link</code>.</td></tr>\n    <tr data-entry=\"lion skill\"><td><code>lion skill install [--dir &lt;path&gt;] [--force]</code></td><td>Recursively installs Lion's agent skills (<code>lion-research</code>, <code>lion-reasoning</code>, <code>lion-arch</code> — including runtime <code>scripts/</code>, <code>references/</code>, and <code>assets/</code>, excluding <code>evals/</code>) into local coding-agent skill folders.</td></tr>\n    <tr data-entry=\"lion rex\"><td><code>lion rex [status|setup|remove|lua|bridge] [--config &lt;path&gt;] [--server &lt;target&gt;] [--host &lt;addr&gt;] [--port &lt;n&gt;] [--bridge-url &lt;url&gt;] [--skip-reload]</code></td><td>Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and <code>rex config check</code> rollback, prints the generated Lua plugin, or runs the hardened loopback infinite-canvas bridge (also launchable via <code>lion repl --rex [--open]</code>).</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-global\">Global flags</h2>\n<table>\n  <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"--help\"><td><code>--help</code>, <code>-h</code></td><td>Show help for the command or subcommand.</td></tr>\n    <tr data-entry=\"--version\"><td><code>--version</code>, <code>-v</code></td><td>Show the version.</td></tr>\n    <tr data-entry=\"--wizard\"><td><code>--wizard</code></td><td>Build the command interactively.</td></tr>\n    <tr data-entry=\"--completions\"><td><code>--completions &lt;shell&gt;</code></td><td>Print a completion script for <code>bash</code>, <code>zsh</code>, <code>fish</code>, <code>powershell</code>, <code>sh</code>, or <code>pwsh</code>.</td></tr>\n    <tr data-entry=\"--log-level\"><td><code>--log-level &lt;level&gt;</code></td><td>Minimum log level: <code>all</code>, <code>trace</code>, <code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code>, <code>fatal</code>, or <code>none</code>.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-exit\">Exit status</h2>\n<p><code>0</code> when the program succeeds. <code>1</code> when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed.</p>"
+          "html": "<p>Ingests JSON and JSONL sources declaratively from a manifest without aborting on malformed rows or missing files, retaining all valid rows while deriving canonical completeness and diagnostic findings in Lion. Loss findings (<code>missing</code>, <code>coverage</code>, <code>unread</code>, <code>unreadable</code>, <code>unbacked</code>) set <code>ok: false</code>; diagnostic findings (<code>contested</code>, <code>orphan</code>, <code>unchecked</code> for declared checks under absent optional landmarks) keep <code>ok: true</code> and set <code>quiet: false</code>. Pass <code>--database</code> to assert both valid rows and <code>ingest_finding</code> facts into a Lion database, or <code>--program</code> to print the generated Lion program.</p>\n\n<h2 id=\"cli-ast-tools\">Structural AST, verification, and onboarding commands</h2>\n<table>\n  <thead><tr><th>Command</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"lion view\"><td><code>lion view &lt;file&gt; [--level 0|1|2] [--select &lt;spec&gt;] [--proofs]</code></td><td>Progressive AST disclosure: level 0 prints a compact map with content hashes and dependency lists, level 1 prints interface signatures, level 2 prints full source (hiding <code>proof/*</code> forms unless <code>--proofs</code> is passed). Supports <code>slice:Name</code> dependency slices.</td></tr>\n    <tr data-entry=\"lion holes\"><td><code>lion holes &lt;file&gt;</code></td><td>Lists all unfilled typed (<code>func/hole</code>), pending-refactor (<code>pending_N</code>), and merge-conflict (<code>conflict_N</code>) holes with JSON pointers.</td></tr>\n    <tr data-entry=\"lion edit\"><td><code>lion edit &lt;file&gt; --form &lt;json&gt; [--name &lt;def&gt;] [--pending] [--proofs] [--rm &lt;def&gt;]</code></td><td>Atomically checks and updates a top-level definition. Rejected edits leave the file untouched and are saved under <code>.lion/rejected/</code>. <code>--pending</code> converts broken call sites after an arity change into <code>pending_N</code> holes; finish with <code>lion done</code> or revert with <code>lion abort</code>.</td></tr>\n    <tr data-entry=\"lion rename\"><td><code>lion rename &lt;file&gt; &lt;old&gt; &lt;new&gt;</code></td><td>Semantically renames a symbol across a Lion program while respecting <code>quote</code> data and lexical parameter shadowing.</td></tr>\n    <tr data-entry=\"lion move\"><td><code>lion move &lt;src&gt; &lt;name&gt; &lt;dst&gt;</code></td><td>Moves a top-level definition between Lion JSON program files.</td></tr>\n    <tr data-entry=\"lion find\"><td><code>lion find &lt;query&gt; &lt;file...&gt; [--kind &lt;kind&gt;]</code></td><td>Finds definitions matching a substring or glob across files, reporting hash-stamped <code>name@hash#/pointer</code> locations.</td></tr>\n    <tr data-entry=\"lion refs\"><td><code>lion refs &lt;name&gt; &lt;file...&gt;</code></td><td>Finds all unquoted semantic references to a symbol across files with hash-stamped AST locations.</td></tr>\n    <tr data-entry=\"lion merge-file\"><td><code>lion merge-file &lt;base&gt; &lt;ours&gt; &lt;theirs&gt; [--out &lt;path&gt;]</code></td><td>3-way structural JSON-AST merge that encodes true node conflicts as typed <code>func/hole</code> nodes (<code>conflict_N</code>) rather than invalid text conflict markers.</td></tr>\n    <tr data-entry=\"lion verify\"><td><code>lion verify &lt;file&gt; [--require-proven] [--cache &lt;dir&gt;] [--certify &lt;path&gt;]</code></td><td>Runs graduated 5-state verification (<code>proven</code>, <code>fuzzed</code>, <code>failed</code>, <code>incomplete</code>, <code>assumed</code>) with interface-split content-addressed caching and optional standalone replayable release certificates.</td></tr>\n    <tr data-entry=\"lion check-certificate\"><td><code>lion check-certificate &lt;cert&gt; [--artifact &lt;file&gt;]</code></td><td>Independently verifies a release proof certificate against an artifact without re-running the full solver.</td></tr>\n    <tr data-entry=\"lion doc\"><td><code>lion doc [topic]</code></td><td>Offline documentation lookup with measured standard library Big-O <code>Cost:</code> annotations. See also <code>examples/learn-lion.json</code> for the single-file executable onboarding program.</td></tr>\n    <tr data-entry=\"lion anchor\"><td><code>lion anchor [check] [--root &lt;dir&gt;] [--model &lt;file&gt;] [--evidence &lt;file&gt;] [--reflexion] [--strict-secrets] [--deny-dir &lt;dir&gt;]</code></td><td>Verifies verbatim byte-for-byte code-snippet anchors symlink-safely with exact-case and anti-self-reference (<code>.lion/</code>) checks plus credential-secret linting. Pass <code>--reflexion</code> for two-sided static import Reflexion checking against modeled edges (automatically matching workspace package granularity for monorepo models or file-level granularity for module models, reporting <code>convergent</code>, <code>divergent</code>, and <code>absent</code> edges).</td></tr>\n    <tr data-entry=\"lion fmt\"><td><code>lion fmt [--check] [--separate-evidence] &lt;file...&gt;</code></td><td>Canonically formats declarative Lion JSON programs (idempotent, sorted commutative fact/relation/rule blocks while strictly preserving imperative <code>define</code>/<code>set!</code> order). Pass <code>--separate-evidence</code> to split <code>anchor</code>/<code>known_anchor</code> facts into a sibling <code>evidence.json</code> file.</td></tr>\n    <tr data-entry=\"lion artifact\"><td><code>lion artifact &lt;file&gt; [--out &lt;path&gt;] [--link] [--static-graph] [--viewer-url &lt;url&gt;]</code></td><td>Exports a 100% offline single-file public HTML artifact (zero external font or CDN requests), a compact zero-runtime-bundle graph/diff viewer with <code>--static-graph</code> (automatically projecting declarative Lion <code>node</code>/<code>group</code>/<code>member</code>/<code>edge</code> architecture models into disjoint compound-group diagrams), or a zero-server <code>#deflate-raw</code> share URL with <code>--link</code>.</td></tr>\n    <tr data-entry=\"lion skill\"><td><code>lion skill install [--dir &lt;path&gt;] [--force]</code></td><td>Recursively installs Lion's agent skills (<code>lion-research</code>, <code>lion-reasoning</code>, <code>lion-arch</code> — including runtime <code>scripts/</code>, <code>references/</code>, and <code>assets/</code>, excluding <code>evals/</code>) into local coding-agent skill folders.</td></tr>\n    <tr data-entry=\"lion rex\"><td><code>lion rex [status|setup|remove|lua|bridge] [--config &lt;path&gt;] [--server &lt;target&gt;] [--host &lt;addr&gt;] [--port &lt;n&gt;] [--bridge-url &lt;url&gt;] [--skip-reload]</code></td><td>Integrates Lion with Superlogical Rex: inspects live Rex status and attachment tier, idempotently installs or removes Lion's stateless Lua palette plugin with backup and <code>rex config check</code> rollback, prints the generated Lua plugin, or runs the hardened loopback infinite-canvas bridge (also launchable via <code>lion repl --rex [--open]</code>).</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-global\">Global flags</h2>\n<table>\n  <thead><tr><th>Flag</th><th>Meaning</th></tr></thead>\n  <tbody>\n    <tr data-entry=\"--help\"><td><code>--help</code>, <code>-h</code></td><td>Show help for the command or subcommand.</td></tr>\n    <tr data-entry=\"--version\"><td><code>--version</code>, <code>-v</code></td><td>Show the version.</td></tr>\n    <tr data-entry=\"--wizard\"><td><code>--wizard</code></td><td>Build the command interactively.</td></tr>\n    <tr data-entry=\"--completions\"><td><code>--completions &lt;shell&gt;</code></td><td>Print a completion script for <code>bash</code>, <code>zsh</code>, <code>fish</code>, <code>powershell</code>, <code>sh</code>, or <code>pwsh</code>.</td></tr>\n    <tr data-entry=\"--log-level\"><td><code>--log-level &lt;level&gt;</code></td><td>Minimum log level: <code>all</code>, <code>trace</code>, <code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code>, <code>fatal</code>, or <code>none</code>.</td></tr>\n  </tbody>\n</table>\n\n<h2 id=\"cli-exit\">Exit status</h2>\n<p><code>0</code> when the program succeeds. <code>1</code> when the file cannot be read or parsed, the program fails, or the database cannot be loaded or saved; the error is printed.</p>"
         }
       ]
     ]

@@ -592,7 +592,7 @@ const walkCallForm = (head: string, expr: readonly unknown[], shadowed: Readonly
       const suggestion = nearestNameInSorted(head, SUPPORTED_SPEC_OPERATORS, 4);
       ctx.errors.push(formatUnknownSpecOperatorError(ctx.where, head, suggestion));
     }
-  } else if (head.includes("-") && !(head.includes("/")) && (head !== "-") && !(HYPHENATED_SPEC_HEAD_SET.has(head)) && unshadowed) {
+  } else if (head.includes("-") && !(head.includes("/")) && (/^[A-Za-z_$][A-Za-z0-9_$-]*$/).test(head) && !(HYPHENATED_SPEC_HEAD_SET.has(head)) && unshadowed) {
     {
       const hyphenSuggestion = nearestNameInSorted(head, HYPHENATED_SPEC_HEADS, 4);
       const hyphenSuffix = hyphenSuggestion !== null ? ` (did you mean "${hyphenSuggestion}"? JS identifiers cannot contain "-")` : " (JS identifiers cannot contain \"-\"; run `bun run extract --forms` to list valid Lion spec forms)";

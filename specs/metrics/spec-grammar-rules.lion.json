@@ -2439,7 +2439,7 @@
                             "and",
                             [".call", "head", "includes", ["quote", "-"]],
                             ["not", [".call", "head", "includes", ["quote", "/"]]],
-                            ["not", ["value/equals?", "head", ["quote", "-"]]],
+                            [".call", ["regex", "^[A-Za-z_$][A-Za-z0-9_$-]*$", ""], "test", "head"],
                             ["not", [".call", "HYPHENATED_SPEC_HEAD_SET", "has", "head"]],
                             "unshadowed"
                           ],
