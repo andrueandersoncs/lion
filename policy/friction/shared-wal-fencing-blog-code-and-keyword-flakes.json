@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "shared-wal-readonly-claims-writer-epoch",
+      "agent",
+      "storage",
+      "promoted",
+      "specs/metrics/queue-cli.lion.json",
+      "probe:shared-wal-readonly-and-fence-retry-verified"
+    ],
+    [
+      "friction_lesson",
+      "blog-code-snippet-api-drift",
+      "human",
+      "docs",
+      "promoted",
+      "packages/site-runtime/src/tests/docs-model.test.ts",
+      "probe:blog-code-snippets-verified"
+    ],
+    [
+      "friction_lesson",
+      "property-test-reserved-keyword-flake",
+      "agent",
+      "testing",
+      "promoted",
+      "packages/metrics/src/tests/policy-test-helpers.ts",
+      "probe:reserved-keyword-property-arbitraries-filtered"
+    ]
+  ]
+]

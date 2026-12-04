@@ -22,9 +22,10 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { run } from "@lionlang/core/evaluation/evaluate";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
 import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import {
   handleMcpRequest,
   type JsonRpcRequest,
@@ -341,8 +342,17 @@ export interface RepoBrainOptions {
   readonly includeReach?: boolean;
   readonly includeResearch?: boolean;
   readonly mcpOptions?: LionMcpOptions;
+  readonly readOnly?: boolean;
   readonly repoRoot?: string;
+  readonly skipRefreshIfInitialized?: boolean;
 }
+
+const TRANSIENT_WAL_FENCE_RE =
+  /Writer epoch \d+ is fenced|ConflictError|Manifest CAS update failed|SQLITE_BUSY|database is locked/i;
+
+/** Returns true when an error reflects a transient multi-process shared-WAL epoch fence or CAS contention. */
+export const isTransientWalFenceError = (err: unknown): boolean =>
+  TRANSIENT_WAL_FENCE_RE.test(err instanceof Error ? err.message : String(err));
 
 export interface PreflightFinding {
   readonly detail: string;
@@ -644,19 +654,81 @@ export const refreshRepoBrain = (
     return { refreshed: true, treeKey };
   });
 
+const hasInitializedProjectSchema = (session: LionRuntimeSession): boolean =>
+  session.database.relations.has("hist/decision") &&
+  session.database.relations.has("work/task");
+
+const openReadOnlyRepoBrain = (
+  repoRoot: string,
+  options: RepoBrainOptions
+): Effect.Effect<LionRuntimeSession, unknown> =>
+  Effect.gen(function* () {
+    const session = yield* LionRuntimeSession.create({
+      ...(options.mcpOptions ?? {}),
+      replica: true,
+    });
+    if (!hasInitializedProjectSchema(session)) {
+      const schemaProgram = ["begin", ...buildSchemaForms(repoRoot, options)];
+      yield* run(schemaProgram, session.environment, {
+        database: session.database,
+      });
+    }
+    return session;
+  });
+
 /**
  * Opens the Unified Lion Project Database, seeding an empty store or refreshing
  * derived repository facts whenever the git-tree key or schema version changed.
+ *
+ * When `options.readOnly` is true, opens in replica mode without claiming a
+ * writer epoch or writing WAL entries (loading schema strictly in memory if
+ * the store is empty). Writable sessions recover automatically from transient
+ * multi-process `writerEpoch` fencing during refresh.
  */
 export const openRepoBrain = (
   options: RepoBrainOptions = {}
-): Effect.Effect<LionRuntimeSession, unknown> =>
-  Effect.gen(function* () {
-    const repoRoot = options.repoRoot ?? REPOSITORY;
-    const session = yield* LionRuntimeSession.create(options.mcpOptions ?? {});
-    yield* refreshRepoBrain(session, repoRoot, options);
-    return session;
+): Effect.Effect<LionRuntimeSession, unknown> => {
+  const repoRoot = options.repoRoot ?? REPOSITORY;
+  if (options.readOnly === true) {
+    return openReadOnlyRepoBrain(repoRoot, options);
+  }
+  return Effect.gen(function* () {
+    const maxAttempts = 6;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const session = yield* LionRuntimeSession.create(
+        options.mcpOptions ?? {}
+      );
+      if (
+        options.skipRefreshIfInitialized === true &&
+        hasInitializedProjectSchema(session)
+      ) {
+        return session;
+      }
+      const outcome = yield* Effect.result(
+        refreshRepoBrain(session, repoRoot, options)
+      );
+      if (Result.isSuccess(outcome)) {
+        return session;
+      }
+      const journal = options.mcpOptions?.objectStoreJournal;
+      if (
+        attempt + 1 < maxAttempts &&
+        journal !== undefined &&
+        isTransientWalFenceError(outcome.failure)
+      ) {
+        yield* Effect.promise(
+          () => new Promise((r) => setTimeout(r, 25 * (attempt + 1)))
+        );
+        yield* journal.claimWriter();
+        continue;
+      }
+      return yield* Effect.fail(outcome.failure);
+    }
+    return yield* Effect.fail(
+      new Error("Exceeded shared-WAL retry attempts while opening repo brain")
+    );
   });
+};
 
 /** Queries `work/preflight` across spec targets, standing rules, friction traps, active locks, and reached tests. */
 export const queryWorkPreflight = (

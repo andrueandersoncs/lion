@@ -3,7 +3,7 @@
  * (`docs-model/schema.json`, `docs-model/render-repo.json`) and the static
  * `@lionlang/ui` HTML/Markdown renderer (`render-ui-html.ts`).
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -11,10 +11,12 @@ import { copyOf, LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import type { UiNode } from "@lionlang/ui/types";
 import { Arbitrary, Effect, Schema } from "effect";
+import ts from "typescript";
 import {
   checkDocsModelViolations,
   type RepoDocsOutput,
 } from "../docs-model.ts";
+import { loadBlogPosts } from "../render-blog.ts";
 import {
   renderUiNodeToHtml,
   renderUiNodeToMarkdown,
@@ -549,5 +551,165 @@ describe("docs-model render-repo.json", () => {
         ).toEqual([]);
       }),
     OPTIONS
+  );
+});
+
+const LION_PROGRAM_HEADS = new Set([
+  "begin",
+  "fact",
+  "rule",
+  "query",
+  "find",
+  "assuming",
+  "relation",
+  "schema",
+  "define",
+]);
+
+const BLOG_TS_COMPILER_OPTIONS: ts.CompilerOptions = {
+  esModuleInterop: true,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  noEmit: true,
+  skipLibCheck: true,
+  strict: true,
+  target: ts.ScriptTarget.ES2022,
+};
+
+let cachedBlogTsProgram: ts.Program | undefined;
+
+const typecheckBlogTsSnippets = (
+  snippets: readonly { readonly code: string; readonly name: string }[]
+): ReadonlyMap<string, readonly string[]> => {
+  const virtualFiles = new Map<string, string>();
+  const fileNames: string[] = [];
+  for (const snippet of snippets) {
+    const absPath = join(REPOSITORY, `__blog_snippet_${snippet.name}.ts`);
+    virtualFiles.set(absPath, snippet.code);
+    fileNames.push(absPath);
+  }
+  const baseHost = ts.createCompilerHost(BLOG_TS_COMPILER_OPTIONS);
+  const host: ts.CompilerHost = {
+    ...baseHost,
+    fileExists: (fileName) =>
+      virtualFiles.has(fileName) || baseHost.fileExists(fileName),
+    getSourceFile: (fileName, languageVersion, onError, shouldCreate) => {
+      const virtual = virtualFiles.get(fileName);
+      if (virtual !== undefined) {
+        return ts.createSourceFile(fileName, virtual, languageVersion, true);
+      }
+      return baseHost.getSourceFile(
+        fileName,
+        languageVersion,
+        onError,
+        shouldCreate
+      );
+    },
+    readFile: (fileName) =>
+      virtualFiles.get(fileName) ?? baseHost.readFile(fileName),
+  };
+  const program = ts.createProgram(
+    fileNames,
+    BLOG_TS_COMPILER_OPTIONS,
+    host,
+    cachedBlogTsProgram
+  );
+  cachedBlogTsProgram = program;
+  const byName = new Map<string, string[]>();
+  for (const snippet of snippets) {
+    const absPath = join(REPOSITORY, `__blog_snippet_${snippet.name}.ts`);
+    const sf = program.getSourceFile(absPath);
+    const diags =
+      sf === undefined
+        ? [`Missing virtual source file for ${snippet.name}`]
+        : ts
+            .getPreEmitDiagnostics(program, sf)
+            .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
+    byName.set(snippet.name, diags);
+  }
+  return byName;
+};
+
+describe("blog code snippets verification", () => {
+  it.effect(
+    "evaluates every runnable Lion JSON snippet and typechecks every @lionlang/* TypeScript snippet in docs-model/blog/*.json",
+    () =>
+      Effect.gen(function* () {
+        const blogFiles = readdirSync(join(REPOSITORY, "docs-model/blog"))
+          .filter((f) => f.endsWith(".json"))
+          .sort();
+        expect(blogFiles.length).toBeGreaterThan(0);
+
+        const database = yield* newSchemaDb();
+        const posts = yield* Effect.promise(() =>
+          loadBlogPosts(join(REPOSITORY, "docs-model"), database)
+        );
+        expect(posts.length).toBe(blogFiles.length);
+
+        const tsSnippets: { readonly code: string; readonly name: string }[] =
+          [];
+        let jsonProgramsEvaluated = 0;
+
+        for (const post of posts) {
+          for (const [idx, block] of post.blocks.entries()) {
+            if (block.kind !== "code") {
+              continue;
+            }
+            const lang = (block.lang ?? "").toLowerCase();
+            if (lang === "json") {
+              const parsed = JSON.parse(block.code) as unknown;
+              if (
+                Array.isArray(parsed) &&
+                typeof parsed[0] === "string" &&
+                LION_PROGRAM_HEADS.has(parsed[0])
+              ) {
+                yield* run(parsed, stdlib);
+                jsonProgramsEvaluated += 1;
+              }
+            } else if (
+              (lang === "ts" || lang === "typescript") &&
+              block.code.includes("@lionlang/")
+            ) {
+              tsSnippets.push({
+                code: block.code,
+                name: `${post.slug}_${idx}`,
+              });
+            }
+          }
+        }
+
+        expect(jsonProgramsEvaluated).toBeGreaterThan(0);
+        expect(tsSnippets.length).toBeGreaterThan(0);
+
+        const diagMap = typecheckBlogTsSnippets(tsSnippets);
+        for (const snippet of tsSnippets) {
+          expect(diagMap.get(snippet.name)).toEqual([]);
+        }
+      })
+  );
+
+  it.prop(
+    "typecheckBlogTsSnippets catches drifted @lionlang/* imports and nonexistent result properties while passing valid code",
+    {
+      badProp: word,
+      suffix: int(1, 999),
+    },
+    ({ badProp, suffix }) => {
+      const badName = `bad_${badProp}_${suffix}`;
+      const goodName = `good_${badProp}_${suffix}`;
+      const diagMap = typecheckBlogTsSnippets([
+        {
+          code: `import { MemoryObjectStore } from "@lionlang/core/logic/object-store";\nconst s = new MemoryObjectStore();\nvoid s.nonexistent_${badProp}_${suffix};\n`,
+          name: badName,
+        },
+        {
+          code: `import { MemoryObjectStore } from "@lionlang/core/logic/object-store";\nconst s = new MemoryObjectStore();\nvoid s.size;\n`,
+          name: goodName,
+        },
+      ]);
+      expect((diagMap.get(badName) ?? []).length).toBeGreaterThan(0);
+      expect(diagMap.get(goodName)).toEqual([]);
+    },
+    { arbitrary: { runs: 10 } }
   );
 });

@@ -173,7 +173,7 @@
             "text": "Because harness grants and candidate helpers are plain Lion JSON, you can inspect and verify subagent capability attenuation directly in the logic layer with `assuming` and `why`:"
           },
           {
-            "code": "[\n  \"begin\",\n  [\"relation\", \"subagent_grant\", [\"agent\", \"tool\"]],\n  [\"relation\", \"can_invoke\", [\"agent\", \"tool\"]],\n  [\"rule\", [\"can_invoke\", \"?a\", \"?t\"], [\"subagent_grant\", \"?a\", \"?t\"]],\n  [\"fact\", [\"subagent_grant\", \"reader-1\", \"read_file\"]],\n  [\n    \"assuming\",\n    [[\"subagent_grant\", \"reader-1\", \"search_code\"]],\n    [\"query\", [\"can_invoke\", \"reader-1\", \"?tool\"]]\n  ]\n]",
+            "code": "[\n  \"begin\",\n  [\"relation\", \"subagent_grant\", [\"agent\", \"tool\"]],\n  [\"relation\", \"can_invoke\", [\"agent\", \"tool\"]],\n  [\"rule\", [\"can_invoke\", \"?a\", \"?t\"], [\"subagent_grant\", \"?a\", \"?t\"]],\n  [\"fact\", [\"subagent_grant\", \"reader-1\", \"read_file\"]],\n  [\n    \"assuming\",\n    [\"fact\", [\"subagent_grant\", \"reader-1\", \"search_code\"]],\n    [\"query\", [\"can_invoke\", \"reader-1\", \"?tool\"]]\n  ]\n]",
             "kind": "code",
             "label": "Least-privilege subagent grants + CoW assuming branch in Lion JSON",
             "lang": "json"
