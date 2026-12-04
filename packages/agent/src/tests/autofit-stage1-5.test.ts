@@ -55,10 +55,17 @@ const createMockOpenTui = () => {
   };
 };
 
-const flushPromises = () =>
-  new Promise<void>((resolvePromise) => {
-    setTimeout(resolvePromise, 40);
-  });
+const waitUntil = async (
+  predicate: () => boolean,
+  timeoutMs = 2000
+): Promise<void> => {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate() && Date.now() < deadline) {
+    await new Promise<void>((resolvePromise) => {
+      setTimeout(resolvePromise, 10);
+    });
+  }
+};
 
 describe("Stage-1.5 agent TUI HITL slash commands and QA scenario", () => {
   it.effect.prop(
@@ -114,12 +121,18 @@ describe("Stage-1.5 agent TUI HITL slash commands and QA scenario", () => {
         mock.submit("/pause");
         expect(LionHost.getStatus().phase).toBe("paused");
         mock.submit("/resume");
-        await flushPromises();
+        await waitUntil(() => LionHost.getStatus().paused === false);
         expect(LionHost.getStatus().paused).toBe(false);
 
         // Trigger mutating tool -> TUI displays Approval Required box.
         mock.submit("update file");
-        await flushPromises();
+        await waitUntil(
+          () =>
+            LionHost.getStatus().phase === "waiting_approval" &&
+            mock.boxes.some((b) =>
+              b.title.includes("Approval Required · tui_call_1")
+            )
+        );
         expect(LionHost.getStatus().phase).toBe("waiting_approval");
         expect(
           mock.boxes.some((b) =>
@@ -129,13 +142,19 @@ describe("Stage-1.5 agent TUI HITL slash commands and QA scenario", () => {
 
         // Approve via /approve -> workspace updated and phase returns to idle.
         mock.submit("/approve tui_call_1");
-        await flushPromises();
+        await waitUntil(
+          () =>
+            workspace.files.get(filePath) === "v2" &&
+            LionHost.getStatus().phase === "idle"
+        );
         expect(workspace.files.get(filePath)).toBe("v2");
         expect(LionHost.getStatus().phase).toBe("idle");
 
         // Verified steering and local-only diagnostics via TUI commands.
         mock.submit(`/steer ${steerText}`);
-        await flushPromises();
+        await waitUntil(() =>
+          mock.boxes.some((b) => b.content === `steered-ok:${steerText}`)
+        );
         expect(
           mock.boxes.some((b) => b.content === `steered-ok:${steerText}`)
         ).toBe(true);

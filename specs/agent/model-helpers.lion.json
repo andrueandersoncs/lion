@@ -35,8 +35,8 @@
   },
   "interfaces": {
     "private:RetryableErrorShape": "{\n  readonly cause?: unknown;\n  readonly isRetryable?: boolean;\n  readonly message?: string;\n  readonly responseBody?: string;\n  readonly statusCode?: number;\n}",
-    "private:ReasoningPartInput": "{\n  readonly providerMetadata?: Record<string, unknown>;\n  readonly text?: string;\n  readonly type?: string;\n}",
-    "private:UsageInput": "{\n  readonly inputTokenDetails?: { readonly cacheReadTokens?: number };\n  readonly inputTokens?: number;\n  readonly outputTokenDetails?: { readonly reasoningTokens?: number };\n  readonly outputTokens?: number;\n}"
+    "private:ReasoningPartInput": "{\n  readonly providerMetadata?: Record<string, unknown> | undefined;\n  readonly text?: string | undefined;\n  readonly type?: string | undefined;\n}",
+    "private:UsageInput": "{\n  readonly inputTokenDetails?: { readonly cacheReadTokens?: number | undefined } | undefined;\n  readonly inputTokens?: number | undefined;\n  readonly outputTokenDetails?: { readonly reasoningTokens?: number | undefined } | undefined;\n  readonly outputTokens?: number | undefined;\n}"
   },
   "constants": [
     {
@@ -1156,6 +1156,23 @@
           ]
         ],
         [
+          "define",
+          "effectiveSystemPrompt",
+          [
+            "??",
+            [
+              ".",
+              "request",
+              "systemPrompt"
+            ],
+            [
+              ".",
+              "options",
+              "systemPrompt"
+            ]
+          ]
+        ],
+        [
           "if",
           [
             "and",
@@ -1163,11 +1180,7 @@
               "not",
               [
                 "value/equals?",
-                [
-                  ".",
-                  "options",
-                  "systemPrompt"
-                ],
+                "effectiveSystemPrompt",
                 [
                   "undefined"
                 ]
@@ -1177,11 +1190,7 @@
               "number/greaterThan",
               [
                 ".",
-                [
-                  ".",
-                  "options",
-                  "systemPrompt"
-                ],
+                "effectiveSystemPrompt",
                 "length"
               ],
               0
@@ -1190,11 +1199,7 @@
           [
             "array/push!",
             "prefixSections",
-            [
-              ".",
-              "options",
-              "systemPrompt"
-            ]
+            "effectiveSystemPrompt"
           ]
         ],
         [

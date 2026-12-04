@@ -48,6 +48,11 @@
 - a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export (`jaz-prefix-resumable-replay-adapter` is `supported`)
 - model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return (`jaz-recursive-subagent-invoke` is `supported`)
 - reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput (`jaz-reified-prompt-and-self-inspection` is `supported`)
+- lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing (`jaz-stage2-atif-replay-roundtrip` is `supported`)
+- hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance (`jaz-stage2-meta-optimize-hardening` is `supported`)
+- verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts (`jaz-stage2-metrics-paired-eval` is `supported`)
+- fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent (`jaz-stage2-spec-compiler-dx-guards` is `supported`)
+- declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle (`jaz-stage2-subagent-policy-and-parallel` is `supported`)
 
 ### Documentation
 
@@ -69,6 +74,7 @@
 - generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (`agents-md-single-source-replication`: `single-source-auto-replicated-under-200-lines` over `separate-claude-body-prose`, `unbounded-monolithic-agents-md`)
 - implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency (`unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge` over `separate-siloed-models`, `naive-flat-unnamespaced-merge`, `external-dolt-or-postgres-control-plane`)
 - We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export. (`jaz-harness-stage1`: `declarative-jaz-stage1-agent-harness` over `core-llm-invoke-special-form`, `inprocess-python-repl-and-nested-prev-history`)
+- We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent. (`jaz-harness-stage2`: `declarative-jaz-stage2-eval-replay-and-guards` over `single-round-unvalidated-meta-optimize`, `write-only-atif-export`, `silent-spec-compiler-footguns`)
 
 ### Rules
 
@@ -104,6 +110,11 @@
 - a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export (rule `agent-prefix-resumable-replay-adapter`)
 - model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return (rule `agent-recursive-subagent-invoke-over-cow`)
 - reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput (rule `agent-reified-prompt-and-structured-input`)
+- lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing (rule `agent-atif-replay-roundtrip`)
+- hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance (rule `agent-meta-optimize-static-and-multiround-guards`)
+- declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle (rule `agent-subagent-tool-policy-and-parallel`)
+- verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts (rule `metrics-jaz-paired-statistical-eval`)
+- fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent (rule `metrics-spec-grammar-and-extract-diagnostics`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 
