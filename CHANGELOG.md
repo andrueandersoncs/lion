@@ -28,6 +28,10 @@
 - Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result. (`moldable-inspector-repl-wiring` is `supported`; `moldable-views-kernel-inversion` is `supported`)
 - bun run research-runner exposes roadmap and promote subcommands that promote human-selected research candidates into Lion's shared SQLite WAL work queue (enqueueWorkTask) with automatic blockedBy wiring, idempotent deduplication, and fail-closed unexamined-adoption refusal (`research-promote-to-calm-queue` is `supported`)
 - @lionlang/metrics provides spec-extracted research roadmap and promotion modules (research-promote-kernel.ts and research-promote.ts) querying Lion's live research model for to_build candidates, builds_on dependencies, caveats, mitigations, and live capability probes (`research-roadmap-query` is `supported`)
+- Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules (`live-merge-check-scope-and-walker-parity` is `enforced`)
+- Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy (`policy-dom-boundary-hygiene` is `enforced`)
+- Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (`policy-living-arch-and-hook-hygiene` is `enforced`)
+- Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`spec-lift-self-verified-destructuring` is `enforced`)
 
 ### Decided
 
@@ -39,6 +43,7 @@
 - Execute Stage 6 conceptual unification cleanly with zero legacy wrappers (`quality-stage6-conceptual-unification`: `canonical-error-constructors-and-duplicate-export-removal` over `keep-forwarding-wrappers`, `genericize-diagnostics`)
 - Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result. (`moldable-contextual-inspector-views-design`: `declarative-moldable-contextual-inspector-views` over `core-embedded-view-hooks`, `raw-json-only-repl-output`)
 - implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes (`research-to-queue-bridge`: `human-gated-research-roadmap-and-promote-bridge` over `unreviewed-auto-enqueue-into-worker`, `manual-copy-paste-into-work-queue`)
+- Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift` over `manual-post-lift-patching`)
 
 ### Rules
 
@@ -63,6 +68,10 @@
 - Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result. (rule `moldable-contextual-inspector-views-invariant`)
 - bun run research-runner exposes roadmap and promote subcommands that promote human-selected research candidates into Lion's shared SQLite WAL work queue (enqueueWorkTask) with automatic blockedBy wiring, idempotent deduplication, and fail-closed unexamined-adoption refusal (rule `research-promote-to-calm-queue-rule`)
 - @lionlang/metrics provides spec-extracted research roadmap and promotion modules (research-promote-kernel.ts and research-promote.ts) querying Lion's live research model for to_build candidates, builds_on dependencies, caveats, mitigations, and live capability probes (rule `research-roadmap-query-rule`)
+- Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules (rule `live-merge-check-scope-and-walker-parity-rule`)
+- Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy (rule `policy-dom-boundary-hygiene-rule`)
+- Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (rule `policy-living-arch-and-hook-hygiene-rule`)
+- Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (rule `spec-lift-self-verified-destructuring-rule`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

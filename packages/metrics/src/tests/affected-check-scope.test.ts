@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Schema } from "effect";
 import {
+  changedFilesForPackageScope,
   filterMutationsForCheckScope,
   matchesCheckScope,
   medianNumber,
@@ -61,6 +62,62 @@ describe("affected --check --changed / --only scoping", () => {
       expect(sumSeconds([{ seconds: 1.5 }, { seconds: 2.5 }])).toBe(4);
     },
     { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "changedFilesForPackageScope excludes MERGE_HEAD-only incoming files during a live merge while retaining conflict ∪ head",
+    {
+      conflictFile: slugArb,
+      headFile: slugArb,
+      incomingCoreFile: slugArb,
+    },
+    ({ conflictFile, headFile, incomingCoreFile }) => {
+      const conflictPath = `packages/metrics/src/${conflictFile}.ts`;
+      const headPath = `packages/cli/src/${headFile}.ts`;
+      const incomingCorePath = `packages/core/src/${incomingCoreFile}.ts`;
+
+      // During a live merge (no --against), scope strictly to conflict ∪ head
+      const liveMergeFiles = changedFilesForPackageScope(undefined, {
+        changedSince: () => [conflictPath, headPath, incomingCorePath],
+        classifyLiveMerge: () => ({
+          conflict: [conflictPath],
+          head: [headPath],
+        }),
+        detectLiveMerge: () => ({
+          mergeBase: "aaa1111",
+          mergeHead: "bbb2222",
+        }),
+        expandSpecTargets: (files) => files,
+        mergeBaseMain: () => "aaa1111",
+      });
+      expect(liveMergeFiles).toContain(conflictPath);
+      expect(liveMergeFiles).toContain(headPath);
+      expect(liveMergeFiles).not.toContain(incomingCorePath);
+
+      // Explicit --against overrides live-merge classification
+      const explicitFiles = changedFilesForPackageScope("main", {
+        changedSince: (ref) => (ref === "main" ? [incomingCorePath] : []),
+        classifyLiveMerge: () => ({ conflict: [], head: [headPath] }),
+        detectLiveMerge: () => ({
+          mergeBase: "aaa1111",
+          mergeHead: "bbb2222",
+        }),
+        expandSpecTargets: (files) => files,
+        mergeBaseMain: () => "aaa1111",
+      });
+      expect(explicitFiles).toEqual([incomingCorePath]);
+
+      // Outside a live merge, falls back to merge-base(main, HEAD)
+      const normalFiles = changedFilesForPackageScope(undefined, {
+        changedSince: (ref) => (ref === "base123" ? [headPath] : []),
+        classifyLiveMerge: () => ({ conflict: [], head: [] }),
+        detectLiveMerge: () => undefined,
+        expandSpecTargets: (files) => files,
+        mergeBaseMain: () => "base123",
+      });
+      expect(normalFiles).toEqual([headPath]);
+    },
+    { arbitrary: { runs: 40 } }
   );
 
   it.prop(
