@@ -19,7 +19,7 @@ It also holds **@lionlang/metrics** (complexity, speed, tests, unified project D
 ## Unified Project Database & Operating Procedure (Required)
 
 Every task starts by grounding in Lion's namespaced **Unified Project Database** (`hist/*`, `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`; `improvement/` judge stays isolated on pinned published Lion CLI). Read [Operating Procedure](guidelines/operating-procedure.md#operating-procedure) in full for Datalog cookbooks, magnitude tiers (`XS`/`S`/`M`/`L`/`P-N`), and parallel multi-agent coordination:
-1. **Prime & Preflight**: Run `bun run project:prime --files <targets>` (or `--fast` for `XS` single-file edits) and query `work/preflight` before editing to surface spec-generated files, standing rules, friction traps, active peer `work/scope_lock`s, and reached tests.
+1. **Prime & Preflight**: Run `bun run project:prime --fast --files <targets>` (or full without `--fast`) and query `work/preflight` before editing to surface spec-generated files, standing rules, friction traps, active peer `work/scope_lock`s, `Quick test cmd`, and `Spec DSL tip`.
 2. **Claim & Observe**: Record `work/task`, `work/lease` (Kleppmann `was`-fenced monotonic epoch), `work/scope_lock` (`read`/`write`), and `work/observation` (file hashes) in the Project DB; re-check `work/stale_observation` before acting on earlier assumptions.
 3. **Plan in Lion**: For `M`/`L`/`P-N` changes, reify the plan via `bun run history new-note <topic> [--friction]` and verify `bun run history plan <topic>` starts `[TODO]` and finishes `plan_complete`.
 4. **Verify & Land**: Edit specs (never generated TS), write property-based tests, log `work/friction_event` + `work/telemetry`, and land via `bun run merge-main` or `bun run merge-queue`. Hill-climb procedure effectiveness with `bun run proc-eval --gepa-step`.
@@ -65,10 +65,10 @@ Run all commands from the repository root using Turbo (`NEVER` use `npx` or `npm
 ```bash
 bun install --frozen-lockfile && bun run prepare       # fresh worktree install + git hooks
 bun run project:prime [--files p1,p2] [--fast|--ephemeral] # prime shared SQLite WAL Project DB + work/preflight
-bun run queue <enqueue|claim|complete|status>          # live CALM work queue over shared SQLite WAL
-bun run worker [--concurrency N --drain-merge-queue]   # parallel agy/claude worktree pool + lease heartbeats
+bun run queue <enqueue|claim|complete|status|watch>    # live CALM work queue & swarm watch over shared SQLite WAL
+bun run worker [--concurrency N --scope p --drain-merge-queue] # parallel async agy/claude worktree pool + locks
 bun run merge-queue [--branches b1,b2] [--dry-run]     # speculative git-worktree batch merge conductor
-bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB
+bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB (.mcp.json)
 bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint
 bun run fix && bun run docs && bun run regen           # format, rebuild docs-model/, full regen
 bun run merge-main && bun run merge-main --continue    # worktree-safe sync + ff-only merge
@@ -79,7 +79,7 @@ bun run policy && bun run variants && bun run oracle   # repo invariants, lints,
 bun run pairs && bun run stale                         # interop pairs & stale research check
 bun run research-scout status && bun run research-runner digest # nonstop research frontier & digest
 bun run capability [--agents --budget 25]              # capability corpus grading
-bun run proc-eval [--agents --runner agy --compare-baseline --gepa-step --shared] # procedure eval & GEPA hill-climbing
+bun run proc-eval [--agents --concurrency 3 --compare-baseline --compare-v1 --gepa-step --shared] # 12-task GEPA eval
 bun run measure --against main && bun run bench --against main && bun run scale --against main
 bun run affected --map [--changed|--only <files>] && bun run affected --run [--no-cache] && bun run affected --check --changed
 bun run mutate [--affected|--in <files>]               # mutation testing

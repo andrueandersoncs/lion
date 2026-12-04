@@ -46,6 +46,7 @@ import {
   loadPolicyProgram,
 } from "./policy.ts";
 import {
+  collectReachedTestsForPaths,
   collectUnifiedCodeAtoms,
   collectUnifiedDocsAtoms,
   collectUnifiedHistoryAtoms,
@@ -553,10 +554,19 @@ export const openRepoBrain = (
 /** Queries `work/preflight` across spec targets, standing rules, friction traps, active locks, and reached tests. */
 export const queryWorkPreflight = (
   session: LionRuntimeSession,
-  paths: readonly string[]
+  paths: readonly string[],
+  repoRoot: string = REPOSITORY
 ): Effect.Effect<readonly PreflightFinding[], unknown> =>
   Effect.gen(function* () {
     const findings: PreflightFinding[] = [];
+    const seen = new Set<string>();
+    const addFinding = (f: PreflightFinding): void => {
+      const key = `${f.path}\u0000${f.kind}\u0000${f.ref}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        findings.push(f);
+      }
+    };
     for (const path of paths) {
       const res = yield* session.evalReadOnly([
         "query",
@@ -564,13 +574,21 @@ export const queryWorkPreflight = (
       ]);
       const rows = (res.value ?? []) as readonly Record<string, unknown>[];
       for (const row of rows) {
-        findings.push({
+        addFinding({
           detail: String(row.detail ?? ""),
           kind: String(row.kind ?? ""),
           path,
           ref: String(row.ref ?? ""),
         });
       }
+    }
+    for (const edge of collectReachedTestsForPaths(repoRoot, paths)) {
+      addFinding({
+        detail: `Run via bunx vitest run ${edge.test}`,
+        kind: "reached_test",
+        path: edge.path,
+        ref: edge.test,
+      });
     }
     return findings.sort(
       (a, b) =>
@@ -712,6 +730,9 @@ const detectDirtyRepoFiles = (repoRoot: string): string[] => {
     .filter((p) => p.length > 0);
 };
 
+const EXT_RE = /\.[^.]+$/;
+const TEST_EXT_RE = /\.test\.[^.]+$/;
+
 const writeProjectPrimeHuman = (summary: {
   readonly counts: {
     readonly docGuidelines: number;
@@ -745,12 +766,61 @@ const writeProjectPrimeHuman = (summary: {
     ].join("\n")}\n`
   );
   if (summary.targetFiles.length > 0) {
-    process.stdout.write(
-      `\nPreflight (${summary.targetFiles.length} path(s), ${summary.preflight.length} finding(s)):\n`
+    const coreFindings = summary.preflight.filter(
+      (f) => f.kind !== "reached_test"
     );
-    for (const f of summary.preflight.slice(0, 30)) {
+    const priorityRank = (kind: PreflightFinding["kind"]): number => {
+      if (kind === "spec_generated") {
+        return 0;
+      }
+      if (kind === "active_lock") {
+        return 1;
+      }
+      if (kind === "friction_trap") {
+        return 2;
+      }
+      return 3;
+    };
+    const sortedCore = [...coreFindings].sort(
+      (a, b) =>
+        priorityRank(a.kind) - priorityRank(b.kind) ||
+        a.path.localeCompare(b.path) ||
+        a.ref.localeCompare(b.ref)
+    );
+    process.stdout.write(
+      `\nPreflight (${summary.targetFiles.length} path(s), ${sortedCore.length} core finding(s)):\n`
+    );
+    for (const f of sortedCore.slice(0, 40)) {
       process.stdout.write(
         `  [${f.kind}] ${f.path} -> ${f.ref}: ${f.detail}\n`
+      );
+    }
+    const targetStems = new Set(
+      summary.targetFiles.map(
+        (p) => p.split("/").at(-1)?.replace(EXT_RE, "") ?? ""
+      )
+    );
+    const reachedTests = [
+      ...new Set(
+        summary.preflight
+          .filter((f) => f.kind === "reached_test")
+          .map((f) => f.ref)
+      ),
+    ].sort((a, b) => {
+      const aStem = a.split("/").at(-1)?.replace(TEST_EXT_RE, "") ?? "";
+      const bStem = b.split("/").at(-1)?.replace(TEST_EXT_RE, "") ?? "";
+      const aDirect = targetStems.has(aStem) ? 0 : 1;
+      const bDirect = targetStems.has(bStem) ? 0 : 1;
+      return aDirect - bDirect || a.localeCompare(b);
+    });
+    if (reachedTests.length > 0) {
+      process.stdout.write(
+        `\nQuick test cmd: bunx vitest run ${reachedTests.slice(0, 4).join(" ")}\n`
+      );
+    }
+    if (sortedCore.some((f) => f.kind === "spec_generated")) {
+      process.stdout.write(
+        'Spec DSL tip: edit specs/*.lion.json (use "for-range", ["object/spread", ["...", x]], ["cond", ...]); verify with `bun run extract --changed && bun run extract --check && bun run policy && bun run check`.\n'
       );
     }
   }

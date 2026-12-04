@@ -360,4 +360,66 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
     },
     { arbitrary: { runs: 30 } }
   );
+
+  it.prop(
+    "validateSpecExpressions rejects object-literal spread keys and bare for-loop variable headers with actionable hints while accepting object/spread, for-range, and C-style for",
+    {
+      fnName: nameArb,
+      limit: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 }))
+      ),
+      varName: nameArb,
+    },
+    ({ fnName, limit, varName }) => {
+      const makeSpec = (body: unknown): LionModuleSpec => ({
+        description: "spread and for-loop guard test",
+        functions: [
+          {
+            body,
+            export: true,
+            name: "f",
+            params: [[fnName, "() => Record<string, unknown>"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "test-spread-for-guards",
+        target: "packages/metrics/src/tmp-spread-for-guards.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+
+      const spreadErrs = validateSpecExpressions(
+        makeSpec(["return", { spread: [fnName] }])
+      );
+      expect(spreadErrs.some((e) => e.includes("object/spread"))).toBe(true);
+
+      const validSpreadErrs = validateSpecExpressions(
+        makeSpec(["return", ["object/spread", ["...", [fnName]]]])
+      );
+      expect(validSpreadErrs).toEqual([]);
+
+      const bareForErrs = validateSpecExpressions(
+        makeSpec(["for", varName, 0, limit, ["return", varName]])
+      );
+      expect(bareForErrs.some((e) => e.includes("for-range"))).toBe(true);
+
+      const validForRangeErrs = validateSpecExpressions(
+        makeSpec(["for-range", varName, 0, limit, ["return", varName]])
+      );
+      expect(validForRangeErrs).toEqual([]);
+
+      const validCForErrs = validateSpecExpressions(
+        makeSpec([
+          "for",
+          ["let", varName, 0],
+          ["number/lessThan", varName, limit],
+          ["assign", varName, "+=", 1],
+          ["return", varName],
+        ])
+      );
+      expect(validCForErrs).toEqual([]);
+    },
+    { arbitrary: { runs: 25 } }
+  );
 });

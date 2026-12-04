@@ -50,6 +50,10 @@
         ],
         [
           "quote",
+          "compare-v1"
+        ],
+        [
+          "quote",
           "gepa-step"
         ],
         [
@@ -171,6 +175,10 @@
               ],
               [
                 "quote",
+                "concurrency"
+              ],
+              [
+                "quote",
                 "max-turns"
               ],
               [
@@ -188,6 +196,10 @@
               [
                 "quote",
                 "record-db"
+              ],
+              [
+                "quote",
+                "rounds"
               ],
               [
                 "quote",
@@ -260,6 +272,27 @@
               [
                 "quote",
                 "compare-baseline"
+              ]
+            ],
+            "compareV1": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "compare-v1"
+              ]
+            ],
+            "concurrency": [
+              "parseOptNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "concurrency"
+                ]
               ]
             ],
             "customCmd": [
@@ -358,7 +391,7 @@
               ],
               [
                 "quote",
-                "db-first-v1"
+                "db-first-v2"
               ]
             ],
             "recordDbPath": [
@@ -368,6 +401,18 @@
               [
                 "quote",
                 "record-db"
+              ]
+            ],
+            "rounds": [
+              "parseOptNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "rounds"
+                ]
               ]
             ],
             "runGepaProcedureStep": "runGepaProcedureStep",

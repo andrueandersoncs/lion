@@ -20,6 +20,8 @@ import { load } from "../lion.ts";
 import {
   buildAgentTaskPrompt,
   buildOfflineBaselineTraces,
+  clampEvalConcurrency,
+  clampEvalRounds,
   compareProcedureRuns,
   computeAgentFrictionIndex,
   computeHumanFrictionIndex,
@@ -577,22 +579,60 @@ describe("procedure eval harness and GEPA Pareto hill-climbing", () => {
             ? `echo ok > answer-${seed}.txt && echo '// hand edit' >> src/foo.ts`
             : `echo ok > answer-${seed}.txt && echo '{}' >> specs/foo.lion.json && echo '// spec edit' >> src/foo.ts`;
 
+          expect(DEFAULT_PROCEDURE_TASKS.length).toBe(12);
+          const tiersPresent = new Set(
+            DEFAULT_PROCEDURE_TASKS.map((t) => t.magnitude)
+          );
+          expect(tiersPresent.size).toBe(5);
+          expect(clampEvalConcurrency(-3)).toBe(1);
+          expect(clampEvalConcurrency(99)).toBe(6);
+          expect(clampEvalRounds(0)).toBe(1);
+          expect(clampEvalRounds(99)).toBe(5);
+
+          const v2Prompt = buildAgentTaskPrompt(task, "db-first-v2");
+          expect(v2Prompt).toContain("project:prime --fast");
+          expect(v2Prompt).toContain("Quick test cmd");
+          expect(v2Prompt).toContain("Spec DSL tip");
+
+          const parsedPar = parseProcEvalArgs([
+            "--concurrency",
+            "3",
+            "--rounds",
+            "2",
+            "--compare-v1",
+          ]);
+          expect(parsedPar.concurrency).toBe(3);
+          expect(parsedPar.rounds).toBe(2);
+          expect(parsedPar.compareV1).toBe(true);
+          expect(parsedPar.procedureVersion).toBe("db-first-v2");
+
+          const task2 = {
+            ...task,
+            id: `t2-${seed}`,
+          };
+
           const traces = await runLiveAgentProcedureSuite({
             budgetUsd: 5,
+            concurrency: 3,
             customCmd,
             maxTurns: 5,
             model: "gemini-4-neon-medium",
             outDir,
-            procedureMode: "db-first",
+            procedureMode: "db-first-v2",
             repoRoot,
+            rounds: 2,
             runner: "cmd",
             taskBudgetUsd: 1,
-            tasks: [task],
+            tasks: [task, task2],
           });
-          expect(traces.length).toBe(1);
-          const trace = traces[0];
-          expect(trace).toBeDefined();
-          if (trace !== undefined) {
+          expect(traces.length).toBe(4);
+          expect(traces.map((t) => t.taskId)).toEqual([
+            task.id,
+            task2.id,
+            task.id,
+            task2.id,
+          ]);
+          for (const trace of traces) {
             // Hand-editing generated TS without editing its spec fails grading and adds HFI + extractBounce!
             expect(trace.passed).toBe(!handEditGen);
             expect(trace.hfiFailures).toBe(handEditGen ? 1 : 0);

@@ -8,7 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
 import { readMap } from "./reach.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -492,4 +492,64 @@ export const resolveSharedProjectDbPath = (repoRoot: string = REPOSITORY, overri
     return join(resolve(repoRoot, gitRes.stdout.trim()), "lion-project.sqlite");
   }
   return join(repoRoot, "out", "lion-project.sqlite");
+};
+
+/** Fast target-scoped reached-test lookup using the cached reach map plus sibling src/tests/<stem>.test.ts discovery. */
+export const collectReachedTestsForPaths = (repoRoot: string, targetPaths: readonly string[]): readonly { readonly path: string; readonly test: string }[] => {
+  if (targetPaths.length === 0) {
+    return [];
+  }
+  const targetSet = new Set<string>(targetPaths);
+  const seen = new Set<string>();
+  const out: { readonly path: string; readonly test: string }[] = [];
+  try {
+    const reach = readMap();
+    if (reach !== undefined) {
+      for (const t of reach.tests) {
+        for (const src of t.reaches) {
+          if (targetSet.has(src)) {
+            {
+              const key = `${src}\u0000${t.test}`;
+              if (!(seen.has(key))) {
+                {
+                  seen.add(key);
+                  out.push({ "path": src, "test": t.test });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  } catch (reachErr) {
+    {
+
+    }
+  }
+  for (const rel of targetPaths) {
+    if (!((rel.endsWith(".ts") || rel.endsWith(".tsx")))) {
+      continue;
+    }
+    if (rel.endsWith(".test.ts")) {
+      continue;
+    }
+    const dir = dirname(rel);
+    const base = basename(rel);
+    const stem = base.endsWith(".tsx") ? base.slice(0, -4) : base.slice(0, -3);
+    const candidates = [`${dir}/tests/${stem}.test.ts`, `${dir}/src/tests/${stem}.test.ts`];
+    for (const cand of candidates) {
+      if (existsSync(join(repoRoot, cand))) {
+        {
+          const key = `${rel}\u0000${cand}`;
+          if (!(seen.has(key))) {
+            {
+              seen.add(key);
+              out.push({ "path": rel, "test": cand });
+            }
+          }
+        }
+      }
+    }
+  }
+  return out;
 };

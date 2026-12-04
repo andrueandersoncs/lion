@@ -1777,6 +1777,28 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          [
+            "or",
+            ["number/lessThan", [".", "expr", "length"], 5],
+            ["value/equals?", ["typeof", ["index", "expr", 1]], ["quote", "string"]]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              [".", "ctx", "errors"],
+              "push",
+              [
+                "template",
+                [".", "ctx", "where"],
+                ["quote", ": bare \"for\" requires C-style init/cond/step clauses (e.g. [\"for\", [\"let\", \"i\", 0], ...]), not a variable name — use [\"for-range\", \"i\", start, end, ...body] for range loops"]
+              ]
+            ],
+            ["return"]
+          ]
+        ],
         ["walkSpecExpr", ["index", "expr", 1], "shadowed", "ctx", true],
         ["define", "loopShadowed", ["withBindings", "shadowed", ["bindingsFromDecl", ["index", "expr", 1]]]],
         ["walkSpecExpr", ["index", "expr", 2], "loopShadowed", "ctx", false],
@@ -2254,10 +2276,31 @@
                 ["value/equals?", ["typeof", "expr"], ["quote", "object"]]
               ],
               [
-                "for-of",
-                "value",
-                [".call", ["global", "Object"], "values", "expr"],
-                ["block", ["walkSpecExpr", "value", "shadowed", "ctx", false]]
+                "block",
+                [
+                  "if",
+                  [
+                    "and",
+                    [".call", ["global", "Object"], "hasOwn", "expr", ["quote", "spread"]],
+                    [".call", ["global", "Array"], "isArray", [".", ["as", "expr", "Record<string, unknown>"], "spread"]]
+                  ],
+                  [
+                    ".call",
+                    [".", "ctx", "errors"],
+                    "push",
+                    [
+                      "template",
+                      [".", "ctx", "where"],
+                      ["quote", ": object literal key \"spread\" with an expression array compiles as a literal property { spread: ... }, not object spread — use [\"object/spread\", [\"...\", expr], ...]"]
+                    ]
+                  ]
+                ],
+                [
+                  "for-of",
+                  "value",
+                  [".call", ["global", "Object"], "values", "expr"],
+                  ["block", ["walkSpecExpr", "value", "shadowed", "ctx", false]]
+                ]
               ]
             ],
             ["return"]

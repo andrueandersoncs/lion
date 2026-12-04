@@ -54,11 +54,20 @@ describe("Unified Lion Project Database", () => {
 
         const findings = yield* queryWorkPreflight(session, [
           "packages/core/src/logic/journal.ts",
+          "packages/metrics/src/queue-cli.ts",
         ]);
         const kinds = new Set(findings.map((f) => f.kind));
         expect(kinds.has("spec_generated")).toBe(true);
         expect(kinds.has("standing_rule")).toBe(true);
         expect(kinds.has("friction_trap")).toBe(true);
+        expect(kinds.has("reached_test")).toBe(true);
+        expect(
+          findings.some(
+            (f) =>
+              f.kind === "reached_test" &&
+              f.ref === "packages/metrics/src/tests/queue-cli.test.ts"
+          )
+        ).toBe(true);
       })
   );
 

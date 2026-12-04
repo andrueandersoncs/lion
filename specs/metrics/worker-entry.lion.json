@@ -197,6 +197,10 @@
               ],
               [
                 "quote",
+                "scope"
+              ],
+              [
+                "quote",
                 "store"
               ],
               [
@@ -350,6 +354,15 @@
               [
                 "quote",
                 "runner-bin"
+              ]
+            ],
+            "scopes": [
+              ".call",
+              "args",
+              "optionAll",
+              [
+                "quote",
+                "scope"
               ]
             ],
             "storePath": [

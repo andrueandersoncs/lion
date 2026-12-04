@@ -5,6 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampLeaseTtlMs always returns a positive TTL inside [1000, 86400000] (proved: true, proof/valid?: true)
  * - [prove] clampOccRetries always bounds retries inside [1, 16] (proved: true, proof/valid?: true)
+ * - [prove] clampWatchIntervalMs always stays inside [100, 60000] (proved: true, proof/valid?: true)
  */
 
 import { mkdirSync } from "node:fs";
@@ -38,6 +39,8 @@ export interface QueueCliOptions {
   readonly epoch?: number | undefined;
   readonly headSha?: string | undefined;
   readonly help: boolean;
+  readonly intervalMs?: number | undefined;
+  readonly iterations?: number | undefined;
   readonly json: boolean;
   readonly magnitude: "XS" | "S" | "M" | "L" | "P-N";
   readonly next: boolean;
@@ -58,7 +61,7 @@ export const MIN_LEASE_TTL_MS: number = 1000;
 
 export const MAX_LEASE_TTL_MS: number = 86_400_000;
 
-const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
+const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
 
 /** Clamps a requested lease TTL into [1_000, 86_400_000] ms. */
 export const clampLeaseTtlMs = (ttlMs: number): number => {
@@ -80,6 +83,39 @@ export const clampOccRetries = (retries: number): number => {
     return 16;
   }
   return retries;
+};
+
+/** Clamps queue watch polling interval into [100, 60_000] ms. */
+export const clampWatchIntervalMs = (intervalMs: number): number => {
+  if (intervalMs < 100) {
+    return 100;
+  }
+  if (intervalMs > 60_000) {
+    return 60_000;
+  }
+  return intervalMs;
+};
+
+/** Extracts inline [scope:write:path,read:path] directives embedded in a queued work/task title. */
+export const extractTaskScopeSpecs = (title: string): readonly string[] => {
+  const out: string[] = [];
+  let cursor: number = 0;
+  while (cursor < title.length) {
+    const start = title.indexOf("[scope:", cursor);
+    if (start < 0) {
+      break;
+    }
+    const end = title.indexOf("]", (start + 7));
+    if (end < 0) {
+      break;
+    }
+    const body = (title.slice((start + 7), end)).trim();
+    if (body.length > 0) {
+      out.push(body);
+    }
+    cursor = end + 1;
+  }
+  return out;
 };
 
 /** Parses scope lock specs like write:packages/core or read:docs-model into WorkScopeLockInput entries. */
@@ -141,8 +177,9 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
       return undefined;
     }
     for (const candidate of claimable) {
+      const candidateLocks = [...((req.scopeLocks ?? [])), ...(parseScopeSpecs(extractTaskScopeSpecs(candidate.title)))];
       try {
-        return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": (req.scopeLocks ?? []), "taskId": candidate.taskId, ttlMs });
+        return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": candidateLocks, "taskId": candidate.taskId, ttlMs });
       } catch (err) {
         continue;
       }
@@ -150,6 +187,34 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
   }
   return undefined;
 };
+
+/** Looks up the recorded work/task title for a task ID inside the shared SQLite Project DB. */
+export const lookupWorkTaskTitle = async (session: LionRuntimeSession, taskId: string): Promise<string | undefined> => {
+  const rows = await querySimpleRows(session, ["query", ["work/task", ["quote", taskId], "?title", "?_mag", "?_status", "?_ts"]]);
+  const first = rows[0];
+  if (first === undefined) {
+    return undefined;
+  }
+  return String((first["title"] ?? ""));
+};
+
+/** Formats one compact live swarm status frame for bun run queue watch. */
+export const formatQueueWatchFrame = (snap: QueueStatusSnapshot, tick: number): string => {
+  const lines: string[] = [`[watch #${tick}] Queue (${snap.storePath}): ${snap.tasks.length} tasks (${snap.claimable.length} claimable) | ${snap.liveLeases.length} active leases | ${snap.expiredLeases.length} expired | ${snap.scopeLocks.length} scope locks | ${snap.mergeItems.length} merge items`];
+  for (const lease of snap.liveLeases) {
+    lines.push(`  lease: ${String((lease["task_id"] ?? ""))} <- ${String((lease["agent_id"] ?? ""))} (epoch=${String((lease["epoch"] ?? ""))})`);
+  }
+  for (const lock of snap.scopeLocks) {
+    lines.push(`  lock:  ${String((lock["task_id"] ?? ""))} <- ${String((lock["agent_id"] ?? ""))} [${String((lock["mode"] ?? ""))}] ${String((lock["path_prefix"] ?? ""))}`);
+  }
+  for (const item of snap.mergeItems) {
+    lines.push(`  merge: ${String((item["id"] ?? ""))} ${String((item["branch"] ?? ""))} [${String((item["status"] ?? ""))}]`);
+  }
+  return lines.join("\n");
+};
+
+const sleepWatchMs = (ms: number): Promise<void> =>
+  new Promise(((resolve) => setTimeout(resolve, ms)));
 
 /** Returns a full live snapshot of tasks, claimable queue, leases, scope locks, and merge-queue items. */
 export const queryQueueStatus = async (session: LionRuntimeSession, storePath: string): Promise<QueueStatusSnapshot> => {
@@ -280,6 +345,47 @@ export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
     }
   }
   const repoRoot = args.repoRoot ?? REPOSITORY;
+  if (args.command === "watch") {
+    {
+      const intervalMs = clampWatchIntervalMs((args.intervalMs ?? 2000));
+      const maxTicks = (args.iterations !== undefined) && (args.iterations > 0) ? Math.floor(args.iterations) : 0;
+      const frames: QueueStatusSnapshot[] = [];
+      let tick: number = 0;
+      while (true) {
+        tick += 1;
+        const tickHandle = await openSharedQueueSession(repoRoot, args.storePath);
+        let snap: QueueStatusSnapshot | undefined = undefined;
+        try {
+          {
+            snap = await queryQueueStatus(tickHandle.session, tickHandle.storePath);
+            tickHandle.close();
+          }
+        } catch (err) {
+          {
+            tickHandle.close();
+            throw err;
+          }
+        }
+        if (snap !== undefined) {
+          {
+            frames.push(snap);
+            if (!(args.json)) {
+              process.stdout.write(`${formatQueueWatchFrame(snap, tick)}\n`);
+            }
+          }
+        }
+        if ((maxTicks > 0) && (tick >= maxTicks)) {
+          break;
+        }
+        await sleepWatchMs(intervalMs);
+      }
+      const watchOut = { frames, "iterations": frames.length, "storePath": resolveSharedProjectDbPath(repoRoot, args.storePath) };
+      if (args.json) {
+        emitOutput(true, watchOut, "");
+      }
+      return watchOut;
+    }
+  }
   const handle = await openSharedQueueSession(repoRoot, args.storePath);
   const nowMs = args.nowMs ?? Date.now();
   try {

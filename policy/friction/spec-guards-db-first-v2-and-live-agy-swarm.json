@@ -1,0 +1,27 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "spec-object-spread-key-and-bare-for-var-compile-silently",
+      "agent",
+      "metrics",
+      "promoted",
+      "specs/metrics/spec-grammar-rules.lion.json",
+      "probe:spec-grammar-rejects-spread-key-and-bare-for-var"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "project-prime-fast-skipping-reach-causes-test-discovery-turns",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/src/mcp-repo.ts",
+      "probe:project-prime-fast-includes-reach-and-spec-tips"
+    ]
+  ]
+]

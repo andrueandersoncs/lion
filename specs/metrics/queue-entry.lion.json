@@ -161,6 +161,14 @@
               ],
               [
                 "quote",
+                "interval"
+              ],
+              [
+                "quote",
+                "iterations"
+              ],
+              [
+                "quote",
                 "mag"
               ],
               [
@@ -451,6 +459,30 @@
               [
                 "quote",
                 "help"
+              ]
+            ],
+            "intervalMs": [
+              "parseOptionalNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "interval"
+                ]
+              ]
+            ],
+            "iterations": [
+              "parseOptionalNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "iterations"
+                ]
               ]
             ],
             "json": [

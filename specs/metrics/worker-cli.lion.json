@@ -13,6 +13,7 @@
     {
       "from": "node:fs",
       "names": [
+        "existsSync",
         "mkdtempSync",
         "rmSync"
       ]
@@ -36,7 +37,7 @@
         "clampWorkerConcurrency",
         "DEFAULT_AGENT_MODEL",
         "DEFAULT_PRINT_TIMEOUT",
-        "runAgentPrompt"
+        "runAgentPromptAsync"
       ],
       "typeNames": [
         "AgentRunnerKind"
@@ -69,7 +70,9 @@
       "names": [
         "claimNextClaimableWork",
         "clampLeaseTtlMs",
-        "openSharedQueueSession"
+        "lookupWorkTaskTitle",
+        "openSharedQueueSession",
+        "parseScopeSpecs"
       ]
     },
     {
@@ -99,9 +102,9 @@
   },
   "interfaces": {
     "WorkerTaskOutcome": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly ok: boolean;\n  readonly taskId: string;\n  readonly turns: number;\n}",
-    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly once?: boolean | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
+    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly once?: boolean | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
     "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly storePath: string;\n  readonly targetBranch: string;\n}",
-    "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model: string;\n  readonly once: boolean;\n  readonly printTimeout: string;\n  readonly repoRoot?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly workerPrefix?: string | undefined;\n}"
+    "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model: string;\n  readonly once: boolean;\n  readonly printTimeout: string;\n  readonly repoRoot?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly workerPrefix?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -110,7 +113,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 180s)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --max-tasks <n>         Maximum tasks processed per worker slot\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --drain-merge-queue     Run speculative merge-queue cycle after workers finish\n  --once                  Each worker executes at most one claimed task\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
+        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 180s)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --max-tasks <n>         Maximum tasks processed per worker slot\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --drain-merge-queue     Run speculative merge-queue cycle after workers finish\n  --once                  Each worker executes at most one claimed task\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
       ]
     },
     {
@@ -674,6 +677,10 @@
           "string"
         ],
         [
+          "taskTitle",
+          "string | undefined"
+        ],
+        [
           "agentId",
           "string"
         ],
@@ -712,7 +719,16 @@
         "taskId",
         [
           "quote",
-          "`.\nFirst run `bun run project:prime --fast` and follow AGENTS.md + guidelines/operating-procedure.md.\nCommit all verified changes on this branch before finishing.\n"
+          "`.\nTask instruction: "
+        ],
+        [
+          "??",
+          "taskTitle",
+          "taskId"
+        ],
+        [
+          "quote",
+          "\nDB-first v2 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, and Spec DSL tip outputs. Never hand-edit generated TS files; commit all verified changes on this branch before finishing.\n"
         ]
       ]
     },
@@ -790,6 +806,10 @@
         [
           "receipt",
           "WorkLeaseReceipt"
+        ],
+        [
+          "taskTitle",
+          "string | undefined"
         ],
         [
           "ttlMs",
@@ -1165,30 +1185,195 @@
               [
                 "block",
                 [
+                  "if",
+                  [
+                    "existsSync",
+                    [
+                      "join",
+                      "wtDir",
+                      [
+                        "quote",
+                        "bun.lock"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "inst",
+                      [
+                        "spawnSync",
+                        [
+                          "quote",
+                          "bun"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "install"
+                          ],
+                          [
+                            "quote",
+                            "--frozen-lockfile"
+                          ],
+                          [
+                            "quote",
+                            "--offline"
+                          ]
+                        ],
+                        {
+                          "cwd": "wtDir",
+                          "encoding": [
+                            "quote",
+                            "utf8"
+                          ],
+                          "env": [
+                            "cleanGitEnv"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "inst",
+                            "status"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "spawnSync",
+                        [
+                          "quote",
+                          "bun"
+                        ],
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "install"
+                          ],
+                          [
+                            "quote",
+                            "--frozen-lockfile"
+                          ]
+                        ],
+                        {
+                          "cwd": "wtDir",
+                          "encoding": [
+                            "quote",
+                            "utf8"
+                          ],
+                          "env": [
+                            "cleanGitEnv"
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   "define",
                   "runRes",
                   [
-                    "runAgentPrompt",
-                    {
-                      "customCmd": [
-                        ".",
-                        "options",
-                        "customCmd"
-                      ],
-                      "cwd": "wtDir",
-                      "extraEnv": {
-                        "LION_PROJECT_DB": "storePath",
-                        "LION_TASK_ID": [
+                    "ts/await",
+                    [
+                      "runAgentPromptAsync",
+                      {
+                        "customCmd": [
                           ".",
-                          "receipt",
-                          "taskId"
+                          "options",
+                          "customCmd"
                         ],
-                        "LION_WORKER_BRANCH": "branch",
-                        "LION_WORKER_EPOCH": [
-                          "ts/call",
+                        "cwd": "wtDir",
+                        "extraEnv": {
+                          "LION_PROJECT_DB": "storePath",
+                          "LION_TASK_ID": [
+                            ".",
+                            "receipt",
+                            "taskId"
+                          ],
+                          "LION_TASK_TITLE": [
+                            "??",
+                            "taskTitle",
+                            [
+                              ".",
+                              "receipt",
+                              "taskId"
+                            ]
+                          ],
+                          "LION_WORKER_BRANCH": "branch",
+                          "LION_WORKER_EPOCH": [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            [
+                              ".",
+                              "receipt",
+                              "epoch"
+                            ]
+                          ],
+                          "LION_WORKER_ID": "agentId"
+                        },
+                        "maxTurns": [
+                          ".",
+                          "options",
+                          "maxTurns"
+                        ],
+                        "model": [
+                          "??",
                           [
-                            "global",
-                            "String"
+                            ".",
+                            "options",
+                            "model"
+                          ],
+                          "DEFAULT_AGENT_MODEL"
+                        ],
+                        "printTimeout": [
+                          "??",
+                          [
+                            ".",
+                            "options",
+                            "printTimeout"
+                          ],
+                          "DEFAULT_PRINT_TIMEOUT"
+                        ],
+                        "prompt": [
+                          "buildWorkerPrompt",
+                          [
+                            ".",
+                            "receipt",
+                            "taskId"
+                          ],
+                          "taskTitle",
+                          "agentId",
+                          [
+                            ".",
+                            "receipt",
+                            "epoch"
+                          ],
+                          "branch"
+                        ],
+                        "rolloutId": [
+                          "template",
+                          [
+                            ".",
+                            "receipt",
+                            "taskId"
+                          ],
+                          [
+                            "quote",
+                            "#e"
                           ],
                           [
                             ".",
@@ -1196,81 +1381,25 @@
                             "epoch"
                           ]
                         ],
-                        "LION_WORKER_ID": "agentId"
-                      },
-                      "maxTurns": [
-                        ".",
-                        "options",
-                        "maxTurns"
-                      ],
-                      "model": [
-                        "??",
-                        [
+                        "runner": [
+                          "??",
+                          [
+                            ".",
+                            "options",
+                            "runner"
+                          ],
+                          [
+                            "quote",
+                            "agy"
+                          ]
+                        ],
+                        "runnerBin": [
                           ".",
                           "options",
-                          "model"
-                        ],
-                        "DEFAULT_AGENT_MODEL"
-                      ],
-                      "printTimeout": [
-                        "??",
-                        [
-                          ".",
-                          "options",
-                          "printTimeout"
-                        ],
-                        "DEFAULT_PRINT_TIMEOUT"
-                      ],
-                      "prompt": [
-                        "buildWorkerPrompt",
-                        [
-                          ".",
-                          "receipt",
-                          "taskId"
-                        ],
-                        "agentId",
-                        [
-                          ".",
-                          "receipt",
-                          "epoch"
-                        ],
-                        "branch"
-                      ],
-                      "rolloutId": [
-                        "template",
-                        [
-                          ".",
-                          "receipt",
-                          "taskId"
-                        ],
-                        [
-                          "quote",
-                          "#e"
-                        ],
-                        [
-                          ".",
-                          "receipt",
-                          "epoch"
+                          "runnerBin"
                         ]
-                      ],
-                      "runner": [
-                        "??",
-                        [
-                          ".",
-                          "options",
-                          "runner"
-                        ],
-                        [
-                          "quote",
-                          "agy"
-                        ]
-                      ],
-                      "runnerBin": [
-                        ".",
-                        "options",
-                        "runnerBin"
-                      ]
-                    }
+                      }
+                    ]
                   ]
                 ],
                 [
@@ -1950,6 +2079,24 @@
         ],
         [
           "define",
+          "cliScopeLocks",
+          [
+            "parseScopeSpecs",
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "scopes"
+              ],
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "outcomes",
           [
             "array/make"
@@ -2040,7 +2187,7 @@
                     ],
                     [
                       "define",
-                      "receipt",
+                      "claimed",
                       [
                         "ts/await",
                         [
@@ -2053,15 +2200,62 @@
                               "s"
                             ],
                             [
-                              "ts/await",
+                              "begin",
                               [
-                                "claimNextClaimableWork",
-                                "s",
+                                "define",
+                                "rec",
+                                [
+                                  "ts/await",
+                                  [
+                                    "claimNextClaimableWork",
+                                    "s",
+                                    {
+                                      "agentId": "agentId",
+                                      "maxRetries": 8,
+                                      "nowMs": "nowMs",
+                                      "scopeLocks": "cliScopeLocks",
+                                      "ttlMs": "ttlMs"
+                                    }
+                                  ]
+                                ]
+                              ],
+                              [
+                                "if",
+                                [
+                                  "=",
+                                  "rec",
+                                  [
+                                    "undefined"
+                                  ]
+                                ],
+                                [
+                                  "return",
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "title",
+                                [
+                                  "ts/await",
+                                  [
+                                    "lookupWorkTaskTitle",
+                                    "s",
+                                    [
+                                      ".",
+                                      "rec",
+                                      "taskId"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "return",
                                 {
-                                  "agentId": "agentId",
-                                  "maxRetries": 8,
-                                  "nowMs": "nowMs",
-                                  "ttlMs": "ttlMs"
+                                  "receipt": "rec",
+                                  "title": "title"
                                 }
                               ]
                             ]
@@ -2073,7 +2267,7 @@
                       "if",
                       [
                         "=",
-                        "receipt",
+                        "claimed",
                         [
                           "undefined"
                         ]
@@ -2093,7 +2287,16 @@
                           "storePath",
                           "targetBranch",
                           "agentId",
-                          "receipt",
+                          [
+                            ".",
+                            "claimed",
+                            "receipt"
+                          ],
+                          [
+                            ".",
+                            "claimed",
+                            "title"
+                          ],
                           "ttlMs",
                           "options"
                         ]
@@ -2370,6 +2573,11 @@
                   ".",
                   "args",
                   "runnerBin"
+                ],
+                "scopes": [
+                  ".",
+                  "args",
+                  "scopes"
                 ],
                 "storePath": [
                   ".",

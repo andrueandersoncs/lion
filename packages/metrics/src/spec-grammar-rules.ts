@@ -472,6 +472,12 @@ const walkEffectGenSelfForm = (expr: readonly unknown[], shadowed: ReadonlySet<s
 };
 
 const walkForForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+  if ((expr.length < 5) || ((typeof expr[1]) === "string")) {
+    {
+      ctx.errors.push(`${ctx.where}: bare "for" requires C-style init/cond/step clauses (e.g. ["for", ["let", "i", 0], ...]), not a variable name — use ["for-range", "i", start, end, ...body] for range loops`);
+      return;
+    }
+  }
   walkSpecExpr(expr[1], shadowed, ctx, true);
   const loopShadowed = withBindings(shadowed, bindingsFromDecl(expr[1]));
   walkSpecExpr(expr[2], loopShadowed, ctx, false);
@@ -583,9 +589,14 @@ const walkSpecExpr = (expr: unknown, shadowed: ReadonlySet<string>, ctx: WalkCon
   if (!(Array.isArray(expr))) {
     {
       if ((expr !== null) && ((typeof expr) === "object")) {
-        for (const value of Object.values(expr)) {
-          {
-            walkSpecExpr(value, shadowed, ctx, false);
+        {
+          if (Object.hasOwn(expr, "spread") && Array.isArray(((expr as Record<string, unknown>)).spread)) {
+            ctx.errors.push(`${ctx.where}: object literal key "spread" with an expression array compiles as a literal property { spread: ... }, not object spread — use ["object/spread", ["...", expr], ...]`);
+          }
+          for (const value of Object.values(expr)) {
+            {
+              walkSpecExpr(value, shadowed, ctx, false);
+            }
           }
         }
       }
