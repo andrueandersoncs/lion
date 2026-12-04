@@ -49,7 +49,13 @@
       "packages/site-runtime/**/*.ts",
       "packages/ui/**/*.ts",
       // BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
+      "!packages/agent/src/context-helpers.ts",
       "!packages/agent/src/diagnostics.ts",
+      "!packages/agent/src/governance.ts",
+      "!packages/agent/src/meta-optimize.ts",
+      "!packages/agent/src/model-helpers.ts",
+      "!packages/agent/src/protocol-and-consolidation.ts",
+      "!packages/agent/src/replay.ts",
       "!packages/agent/src/runtime-helpers.ts",
       "!packages/agent/src/runtime-kernel.ts",
       "!packages/cli/src/admission-kernel.ts",

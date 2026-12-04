@@ -1,0 +1,248 @@
+Audit of github.com/jaz-lang/jaz at commit 40b91257ab (Release v0.2.0, 2026-12-01).
+GitHub tree API measurement: 90 Python files under src/jaz/ totaling 2,793,329 bytes.
+Selected core module line counts at commit 40b91257ab:
+  - src/jaz/repl/_python_repl.py: 2332 lines
+  - src/jaz/_value_rendering.py: 1994 lines
+  - src/jaz/hooks/effects.py: 1572 lines
+  - src/jaz/hooks/_builtin/replay.py: 1465 lines
+  - src/jaz/repl/_exec_guards.py: 1365 lines
+  - src/jaz/_invoke.py: 1031 lines
+  - src/jaz/hooks/_builtin/return_hooks.py: 858 lines
+  - src/jaz/_subinvoke.py: 506 lines
+  - src/jaz/hooks/_builtin/budget_pool.py: 480 lines
+  - src/jaz/hooks/_builtin/context_window.py: 165 lines
+  - src/jaz/hooks/_builtin/recursion_limit.py: 258 lines
+  - src/jaz/_scope.py: 157 lines
+  - src/jaz/_provenance.py: 183 lines
+
+===== EXCERPT: src/jaz/_scope.py (commit 40b91257ab) =====
+"""Ambient inputs via ``jaz.scope``.
+
+A *scoped* input is a value bound with ``with jaz.scope(name=value): ...`` that
+is automatically available to every ``jaz.invoke`` call lexically enclosed by the
+block — and to every nested invoke below them — without threading it by hand as a
+kwarg at each layer. It lifts ambient propagation to arbitrary values
+(a session id, an API client, a shared dataframe, ...).
+
+Why a context manager rather than threading-by-kwarg: a value that should live
+across many levels of nested invokes otherwise has to be re-passed at every
+intermediate ``jaz.invoke(...)`` call, and a single forgotten layer silently
+drops it from the rest of the subtree. ``jaz.scope`` makes the value ambient and
+makes re-passing it an *error* (passing a scoped name again as an invoke kwarg
+raises), so the binding can't silently disagree with an explicit kwarg.
+
+Storage — **a single dict-valued ``ContextVar``**:
+
+- One mapping (rather than one ContextVar per name) keeps propagation uniform:
+  each ``Task`` / ``copy_context()`` boundary copies exactly one dict, and
+  "what's currently in scope" is a single read.
+- The ContextVar is deliberately only a *same-context bridge*: it carries scope
+  from a ``with jaz.scope(...)`` block to the ``jaz.invoke()`` call lexically
+  enclosed by it (always the same context, so it always works). It is **not**
+  relied on to cross thread/task boundaries. The cross-boundary hop into a nested
+  invoke is done by snapshotting the scope at the invoke boundary and closing the
+  agent-facing ``invoke`` primitive over it as plain data — exactly how ``config``
+  propagates (see ``_invoke._build_invoke_setup`` / ``_subinvoke.get_subinvoke``). A
+  bare ContextVar read inside a ``ThreadPoolExecutor`` worker would see an empty
+  context and silently drop scope; binding-as-data does not.
+
+Concurrency / mutation semantics:
+
+- The snapshot copies the *mapping*; the values themselves are shared **by
+  reference**. Under sequential or asyncio execution that is benign (no two
+  invokes mutate concurrently). Under a ``ThreadPoolExecutor`` the scope is
+  visible *and* truly parallel, so two workers mutating the same scoped
+  ``list``/``dict`` is a data race the caller must guard — bind immutable
+  values, or rebind a fresh instance inside each worker via a nested
+  ``jaz.scope(...)`` block (which is properly isolated per Task/context).
+- **A scope does not propagate across a process boundary, and what a child sees
+  depends on the start method.** Under ``spawn`` the child is a fresh
+  interpreter, so an invoke there runs with no scope at all; bind one inside the
+  worker, which works and is the supported way to give a worker ambient values.
+  Under ``fork`` the child inherits the binding as copied memory and invokes
+  there do run under it — but that is not a guarantee to rely on, because an
+
+===== EXCERPT: src/jaz/_provenance.py (commit 40b91257ab) =====
+"""Per-message provenance: what each conversation message *is* and where it came from.
+
+Provenance answers a question the raw message can't: is this the original system prompt,
+the task, an assistant turn, a REPL observation, or a hook-inserted summary? Consumers read
+it instead of guessing from role/position — ``TrajectoryRecorder`` to log a message's
+true origin, and a context-management hook to pin the load-bearing prefix (system + task) if one
+is configured; core ships none today. The guess
+breaks the moment a persistent edit (compaction) reorders or inserts messages; explicit
+provenance does not.
+
+**Storage: an in-dict reserved key, stripped at the provider egress.** Provenance rides
+*inside* the ``MessageDict`` under :data:`PROVENANCE_KEY`, so it carries through
+:func:`jaz.hooks.effects._apply_message_edits` and every ``messages.append(...)`` for free
+(the dict moves by reference) — there is no parallel list to keep aligned. It must never
+reach a provider: the model-facing message list is projected to wire form via
+:func:`to_wire_messages` at the single egress point (``Agent._to_wire``, applied at the
+provider call, after ``LLMQuerySend`` has observed the stamped committed list),
+which strips every key in :data:`RESERVED_KEYS` the configured backend has not declared it
+lists (``BaseLLM.extra_message_keys`` — provenance is listed by none, so it is always
+stripped; the token sidecar of ``jaz._tokens`` survives only for token-native backends).
+:class:`MessageProvenance` is deliberately a plain dataclass (**not** JSON-serializable by
+default) — a *missed* strip **may** then raise at ``json.dumps`` rather than silently leaking
+an internal key to the model. This is a best-effort backstop, not a guarantee: a serializer
+that coerces unknown types (``json.dumps(..., default=str)`` — used elsewhere in this codebase
+— or a provider/pydantic layer with arbitrary-type fallback) would stringify the stray
+``MessageProvenance`` instead of raising. The actual safety property is structural, not
+incidental: :func:`to_wire_messages` at the single egress point (``Agent._to_wire``)
+is the *only* path from the loop buffer to a provider, so nothing downstream depends on
+``json.dumps`` failing — the non-serializable dataclass is a defense-in-depth nicety on top of
+that, not the load-bearing guarantee.
+
+A type-safe wrapper alternative (``list[Message]`` binding dict + provenance, unwrapped before
+send) was considered and deferred to a tracking issue: it is leak-proof by construction (the
+provider signature forbids sending an un-unwrapped message) but retypes the buffer and the
+``event.messages`` API everywhere, churn not yet justified.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+===== EXCERPT: src/jaz/hooks/_builtin/budget_pool.py (commit 40b91257ab) =====
+"""User-facing hook for LLM cost / call-count budget enforcement.
+
+This hook **is the budget pool**: one shared allowance per hook scope. Apply it as a
+context manager around an invoke::
+
+    from jaz import invoke
+    from jaz.hooks import BudgetPool
+
+    with BudgetPool(cost_budget=1.0):
+        result = invoke(task=task)
+
+A single instance propagates (via contextvars) to all invokes in scope — but ONLY on the
+``with`` path. Passed positionally (``jaz.invoke(BudgetPool(...), ...)``) it is bound to that
+one invoke's dispatcher and never reaches invokes nested under it, so their cost is neither
+counted nor enforced. Measured on the same root+child workload: 3 calls / $0.04 under ``with``,
+2 calls / $0.02 positionally.
+
+The hook owns the one budget and a **running scalar aggregate** — a total cost and a total
+call count over every LLM call in scope. It is a *pure enforcer*: it keeps no per-invoke
+records and writes no report. Per-invoke / per-tree cost accounting (with the full nesting
+tree) lives in the ATIF trace (``TrajectoryRecorder``), which records the same cost off the same
+``LLMQueryExit`` event; anything that needs a cost breakdown reads that trace rather than this
+hook. All invokes in scope draw down the ONE shared aggregate.
+
+Enforcement is global (the one budget vs the aggregate), so *which* invoke triggered a
+turn is irrelevant — any invoke continuing past the aggregate budget is stopped:
+
+- **Hard-stop** (budget reached) → an ``Abort`` at ``LLMQueryEnter`` (before the turn's
+  LLM query) once the aggregate cost/calls reach the budget. Reaching the budget IS the
+  stop — there is no buffer. It fires before the *first* turn's query too, so an invoke
+  born into an already-exhausted pool stops before any LLM call. It lives on the
+  always-present ``LLMQueryEnter`` (fires unconditionally once per turn), not the REPL
+  *execution* events (skipped when the LLM response fails to parse, which would
+  otherwise pay for queries forever on perpetually-unparseable output).
+- **Warning** (approaching the budget) → a transient ``AddMessages`` (at
+  ``on_llm_query_enter``) once the remaining budget falls to an opt-in ``warn_*_remaining``
+  headroom (absolute dollars / calls left, not a fraction). The message is the caller's
+  ``warning_text`` VERBATIM — no hook-authored "$X remaining" line, no framing. Purely additive
+  prompt text — there is **no** result-overriding ``ModifyExecResult``.
+"""
+
+from __future__ import annotations
+
+import threading
+
+
+===== EXCERPT: src/jaz/hooks/_builtin/context_window.py (commit 40b91257ab) =====
+"""Context-window hook: warn the agent as its prompt fills the window.
+
+This is a **level** signal (each invoke's own loop), the counterpart to the **pool**
+budgets owned by :class:`~BudgetPool`. Activate it via a
+propagating channel — ``with ContextWindowWarning(warn_fraction=0.8, warning_text=...):
+jaz.invoke(...)`` — to guard an invoke and its nested invokes. It is advisory-only, and both
+fields are required (there is no "disabled" state — you omit the hook to not warn).
+
+This hook is **advisory only** — it emits a per-turn warning prompt and nothing else:
+
+- ``warn_fraction`` — once ``prompt_tokens / max_input_tokens`` reaches this fraction the hook
+  surfaces the caller's ``warning_text`` VERBATIM (via a transient ``AddMessages`` at
+  ``on_llm_query_enter``) — no hook-authored framing, no token counts.
+
+There is **no** ``Abort`` and **no** ``ModifyExecResult`` here: the hook never
+terminates the invoke. The real hard stop is the *literal* context window — once the
+prompt exceeds ``max_input_tokens`` the LLM API call itself fails. The warning just
+gives the agent a chance to wrap up before hitting that wall.
+
+The context window is sized from the invoke's **effective** config carried on
+``InvokeEnter`` (not ambient ``get_config()``), so the threshold is correct under
+``ConfigOverride(llm={...})``. If
+``max_input_tokens`` can't be determined for the configured model the hook simply
+can't warn (the ratio is undefined); it degrades silently rather than raising, since
+the model's own context limit is still the backstop.
+
+This hook was split out of the former ``GovernanceHook``; the iteration cap
+(which owns termination) now lives in
+:class:`~IterationLimit`. The two are
+independent: on a turn that is both context-near-full and at the iteration warning,
+the agent receives both hooks' ``warning_text`` (union). ``BudgetPool``'s approaching-budget
+warning is a *third* emitter of a caller-supplied ``warning_text``. Each hook emits ONLY the
+text its caller wired in (no hook-authored framing), so if the same string is wired into all
+three, the rare turn that trips all three thresholds (context fraction + iteration threshold +
+budget ``warn_*_remaining``) shows it up to three times. Deliberately accepted, not deduped:
+prompt composition stays purely additive and the hooks share no state, so global dedup would be
+the wrong layer — a caller that minds the repetition wires distinct strings (or one hook).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from jaz.hooks._dispatcher import Hook
+
+===== EXCERPT: src/jaz/templates/system_prompt.jinja2 (commit 40b91257ab) =====
+You are in a multiturn REPL session.
+
+<response_format>
+{{ response_format_description }}
+</response_format>
+
+<repl_spec>
+{{ repl_description }}
+</repl_spec>
+{% if repl_history_description is not none %}
+
+You have access to the `__history__` magic variable containing the history of your interactions with the REPL:
+<__history__ type="list">
+{{ repl_history_description }}
+</__history__>
+{% endif %}
+{% if subinvoke_description is not none %}
+
+To launch a sub-invoke (sub-agent or LLM call), call the `{{ subinvoke_name }}` function described below,
+which is already available in your REPL and the REPLs of recursive sub-invokes.
+<{{ subinvoke_name }} type="function">
+{{ subinvoke_description }}
+</{{ subinvoke_name }}>
+{% endif %}
+{% if gather_description is not none %}
+
+To run several awaitables concurrently, such as calls to async tools{% if subinvoke_description is not none %} or to `{{ subinvoke_name }}`{% endif %}, call the `gather` function described below, which is already available in your REPL.
+<gather type="function">
+{{ gather_description }}
+</gather>
+{% endif %}
+{% if scoped_inputs %}
+
+{# One block per scoped value, same shape as the user prompt's inputs section: the tag name IS the
+   identifier the agent binds, so the sentence below can name each one exactly. #}
+{% for inp in scoped_inputs %}
+<{{ inp.name }} type="{{ inp.type }}">
+{{ inp.value }}
+</{{ inp.name }}>
+{% endfor %}
+{% set names = scoped_inputs | map(attribute="name") | list %}{% set plural = names | length > 1 %}
+The scoped variable{{ "s" if plural else "" }} `{{ names | join("`, `") }}` {{ "are" if plural else "is" }} available in your REPL with descriptions given above.
+{# Gated on the description being present, not a separate flag: the sentence is true exactly when the agent is shown an `invoke`. See get_system_prompt. #}
+{% if subinvoke_description is not none %}{{ "They are" if plural else "It is" }} also automatically available to every `{{ subinvoke_name }}()` you make, so do not pass {{ "them" if plural else "it" }} explicitly to sub-invokes.
+{% endif %}{% endif %}
+
+

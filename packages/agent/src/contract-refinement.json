@@ -187,6 +187,30 @@
         [
           [
             "boolean/and",
+            ["=", "action", "invoke_subagent"],
+            ["=", "s", "tooling"]
+          ],
+          "tooling"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "return_schema_retry"],
+            ["=", "s", "inferring"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "budget_abort"],
+            ["=", "s", "inferring"]
+          ],
+          "idle"
+        ],
+        [
+          [
+            "boolean/and",
             ["=", "action", "finish_reply"],
             ["=", "s", "inferring"]
           ],
@@ -239,6 +263,9 @@
             "finish_tool_compact",
             "finish_curate",
             "overflow_compact",
+            "invoke_subagent",
+            "return_schema_retry",
+            "budget_abort",
             "finish_reply"
           ],
           "init": ["array/make", "idle"],

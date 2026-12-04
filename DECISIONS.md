@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 510 questions have been decided, 276 records explain them, and of what the records assert, 1437 hold when Lion is run, 0 are broken, 682 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 511 questions have been decided, 277 records explain them, and of what the records assert, 1447 hold when Lion is run, 0 are broken, 683 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -514,6 +514,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
 | 2026-12-04 | [`agents-md-single-source-replication`](#agents-md-single-source-replication) | `single-source-auto-replicated-under-200-lines` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
 | 2026-12-04 | [`unified-project-database-architecture`](#unified-project-database-architecture) | `namespaced-unified-project-db-with-pinned-judge` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
+| 2026-12-04 | [`jaz-harness-stage1`](#jaz-harness-stage1) | `declarative-jaz-stage1-agent-harness` | [Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent](#jaz-harness-stage1) |
 | 2026-12-04 | [`live-queue-and-merge-queue-clis`](#live-queue-and-merge-queue-clis) | `spec-extracted-queue-and-merge-queue-clis` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 
@@ -12146,6 +12147,46 @@ Recorded 2026-12-04 in `history/notes/unified-project-database-and-parallel-agen
 Now: `namespaced-unified-project-db-with-pinned-judge`.
 
 - 2026-12-04 `unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge` over `separate-siloed-models`, `naive-flat-unnamespaced-merge`, `external-dolt-or-postgres-control-plane`: "implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency" (`unified-project-database-and-parallel-agents.json`)
+
+<a id="jaz-harness-stage1"></a>
+
+## jaz-harness-stage1
+
+Now: `declarative-jaz-stage1-agent-harness`.
+
+- 2026-12-04 `jaz-harness-stage1`: `declarative-jaz-stage1-agent-harness` over `core-llm-invoke-special-form`, `inprocess-python-repl-and-nested-prev-history`: "We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export." (`jaz-harness-stage1.json`)
+
+<a id="jaz-harness-stage1"></a>
+
+### Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent
+
+Recorded 2026-12-04 in `history/notes/jaz-harness-stage1.json`.
+
+**Context.** Research run jaz-harness (arXiv:2609.26891v3, jaz-lang/jaz v0.2.0 @ 40b91257ab) identified one live @lionlang/agent gap (dead max_tool_steps config) and five high-leverage harness improvements (tree-wide BudgetPool + RecursionLimit + active max_tool_steps + Lion schema return guard + order-independent AgentHook/HookEffect spans; reified system_prompt/tool_schema/turn_history relations + renderStructuredInput; model-callable subagent-invoke and outer-package agent/invoke over CoW forks; held-out regression-gated metaOptimize over persisted Lion helper defines; and prefix-resumable createReplayModelAdapter with ATIF export) while rejecting core LLM invoke special forms, arbitrary in-process PythonREPL, and nested RAM prev_history call stacks.
+
+**Decision.** We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export.
+
+**Consequences.** All five JAZ Stage-1 proposals land cleanly in @lionlang/agent with verified runtime-kernel guards and zero @lionlang/core spec growth, verified by property-based tests, executable history probes, and live research capability probes.
+
+**Alternatives considered.**
+
+- Add a language-native invoke special form or ambient LLM I/O directly inside @lionlang/core. Violates Lion's core guarantees that every Lion program evaluates purely in memory and remains deterministic offline, while adding network/effect complexity to @lionlang/core.
+- Embed an unsandboxed in-process PythonREPL or accumulate nested prev_history call-stack frames in RAM. Arbitrary in-process Python execution breaks Lion's memory-sandboxed ExecutionMeter and permission boundaries, while nested prev_history call stacks grow O(depth * history) in RAM and duplicate Lion's indexed lossless JournaledDatabase.
+- Leave @lionlang/agent with dead max_tool_steps config, no BudgetPool, no recursive subagent-invoke tool, and no prefix-resumable replay adapter. Leaves recursive subagent orchestration unreachable from model tool calls, allows unbounded cost/recursion fan-out across subagent trees, keeps system prompts/tool schemas invisible to lion-eval, lacks order-independent lifecycle hooks and Lion schema return validation, and forces expensive full re-runs when debugging mid-trajectory failures.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `jaz-harness-stage1`: `declarative-jaz-stage1-agent-harness`. "We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export."
+- Holds when Lion is run: `jaz-prefix-resumable-replay-adapter` is `supported`. "a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export"
+- Holds when Lion is run: rule `agent-prefix-resumable-replay-adapter` holds. "a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export"
+- Holds when Lion is run: `jaz-budget-pool-and-lifecycle-hooks` is `supported`. "tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans"
+- Holds when Lion is run: rule `agent-budget-pool-hooks-and-return-guard` holds. "tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans"
+- Holds when Lion is run: `jaz-reified-prompt-and-self-inspection` is `supported`. "reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput"
+- Holds when Lion is run: rule `agent-reified-prompt-and-structured-input` holds. "reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput"
+- Holds when Lion is run: `jaz-recursive-subagent-invoke` is `supported`. "model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return"
+- Holds when Lion is run: rule `agent-recursive-subagent-invoke-over-cow` holds. "model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return"
+- Holds when Lion is run: `jaz-guarded-inloop-self-improvement` is `supported`. "guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping"
+- Holds when Lion is run: rule `agent-guarded-meta-optimize-heldout-gate` holds. "guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping"
 
 <a id="live-queue-and-merge-queue-clis"></a>
 

@@ -26,7 +26,6 @@ import { lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import {
-  type LogicDatabase,
   listenDatabase,
   relationBindings,
 } from "@lionlang/core/logic/database";
@@ -50,19 +49,83 @@ import {
 import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
-import { Effect } from "effect";
+import { Effect, Semaphore } from "effect";
+import {
+  computeEpochMemory,
+  DEFAULT_REIFIED_SYSTEM_PROMPT,
+  DEFAULT_TOOL_CATALOG,
+  enrichContextMessages,
+  type FrozenMemoryEpoch,
+  formatShellCloseResult,
+  isBlankReasoningReply,
+  makeAgentBindings as makeAgentBindingsImpl,
+  makeAgentModule as makeAgentModuleImpl,
+  omitUndefined,
+  parseJsonIfString,
+  type StoredReasoningRow,
+  type StoredToolRequestRow,
+  type StoredToolResultRow,
+  tryParseJsonValue,
+  validateFinalReply,
+} from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json" with {
   type: "json",
 };
 import { buildDiagnosticBundle, type DiagnosticBundle } from "./diagnostics.ts";
+import {
+  type AgentHook,
+  type AtifTrajectoryExport,
+  type BudgetPool,
+  type BudgetPoolSnapshot,
+  computeUsageCostUsd,
+  exportAtifTrajectory,
+  type HookContext,
+  type HookEffect,
+  isFatalHarnessError,
+  RecursionLimitError,
+  ReturnValidationError,
+  renderStructuredInput,
+  runHooksForStage,
+} from "./governance.ts";
 import harnessProgram from "./harness.json" with { type: "json" };
+import {
+  captureChildTrajectory,
+  parseSubagentInvokeArgs,
+  readLatestSystemPromptEpoch,
+  runMetaOptimize,
+} from "./meta-optimize.ts";
+import {
+  buildCurationForms,
+  computeResourceMeter,
+  computeUsageSummary,
+  createAgentProtocol,
+  runConsolidateMemory,
+} from "./protocol-and-consolidation.ts";
 import {
   filterShellEnv,
   listMemoryEntries,
   type ShellEnvironmentPolicy,
   truncateMiddleWithSpill,
 } from "./runtime-helpers.ts";
-import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
+import {
+  canSpawnSubagentDepth,
+  estimateTokenCountFromLength,
+  isToolStepLimitExceeded,
+  shouldEmitContextWindowWarning,
+} from "./runtime-kernel.ts";
+
+/** Convenience factory constructing a typed `AgentHook` returning one or more `HookEffect`s. */
+export const createAgentHook = (
+  name: string,
+  onEvent: (
+    ctx: HookContext
+  ) =>
+    | Effect.Effect<readonly HookEffect[] | HookEffect | undefined, Error>
+    | Promise<readonly HookEffect[] | HookEffect | undefined>
+    | readonly HookEffect[]
+    | HookEffect
+    | undefined
+): AgentHook => ({ name, onEvent });
 
 // biome-ignore lint/performance/noBarrelFile: preserve backward-compatible runtime.ts re-exports for spec-extracted diagnostics
 export {
@@ -86,9 +149,6 @@ const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] =
   contractRefinementProgram;
-
-const parseJsonIfString = (input: unknown): unknown =>
-  typeof input === "string" ? (JSON.parse(input) as unknown) : input;
 
 /** Rough deterministic token estimator (4 chars ≈ 1 token, minimum 1). */
 export const estimateTokens = (text: string): number =>
@@ -275,6 +335,7 @@ export interface AgentModelRequest {
   readonly messages: readonly AgentContextMessage[];
   readonly notes: readonly AgentMemoryNote[];
   readonly resourceMeter?: AgentResourceMeter;
+  readonly tailWarnings?: readonly string[];
   readonly turnSeq: number;
 }
 
@@ -430,31 +491,6 @@ const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
   } catch {
     // Process already exited.
   }
-};
-
-const formatShellCloseResult = (params: {
-  readonly chunks: readonly Buffer[];
-  readonly clampedTimeoutS: number;
-  readonly code: number | null;
-  readonly durationMs: number;
-  readonly killed: boolean;
-  readonly maxCaptureBytes: number;
-  readonly overflowed: boolean;
-}): ShellExecResult => {
-  const rawText = Buffer.concat(params.chunks).toString("utf8");
-  const overflowNote = params.overflowed
-    ? `\n[capture capped at ${params.maxCaptureBytes} bytes]`
-    : "";
-  const footer = params.killed
-    ? `[killed after ${params.clampedTimeoutS}s timeout]`
-    : `[exit ${params.code ?? 1}, ${(params.durationMs / 1000).toFixed(2)}s]`;
-  const body = `${rawText}${overflowNote}`.trimEnd();
-  return {
-    durationMs: params.durationMs,
-    exitCode: params.killed ? 124 : (params.code ?? 1),
-    killed: params.killed,
-    output: body.length > 0 ? `${body}\n${footer}` : footer,
-  };
 };
 
 const runSpawnedShellCommand = (params: {
@@ -645,25 +681,173 @@ export interface AgentContractVerification {
   readonly valid: boolean;
 }
 
+export interface ToolCatalogEntry {
+  readonly description: string;
+  readonly name: string;
+  readonly parametersJson: string;
+}
+
+export interface SubagentForkOptions extends ForkSubagentOptions {
+  readonly budgetPool?: BudgetPool;
+  readonly hooks?: readonly AgentHook[];
+  readonly inheritBudgetPool?: boolean;
+  readonly maxDepth?: number;
+  readonly maxReturnValidationRetries?: number;
+  readonly maxToolSteps?: number;
+  readonly model?: ModelAdapter;
+  readonly name?: string;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
+  readonly rejectFinishOnUnobservedOutput?: boolean;
+  readonly returnSchema?: unknown;
+  readonly scopedDefinitions?: readonly unknown[];
+  readonly systemPrompt?: string;
+  readonly validateReturn?: (
+    parsed: unknown,
+    rawText: string
+  ) => string | undefined;
+}
+
+export interface SubagentInvokeRequest {
+  readonly helperDefinitions?: readonly unknown[];
+  readonly includeTrajectory?: boolean;
+  readonly inheritConversation?: boolean;
+  readonly inputs?: Readonly<Record<string, unknown>>;
+  readonly instructions?: string;
+  readonly maxSteps?: number;
+  readonly model?: ModelAdapter;
+  readonly name?: string;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
+  readonly returnSchema?: unknown;
+  readonly task: string;
+  readonly validateReturn?: (
+    parsed: unknown,
+    rawText: string
+  ) => string | undefined;
+}
+
+export interface SubagentTrajectorySlice {
+  readonly messages: readonly AgentContextMessage[];
+  readonly toolResults: readonly {
+    readonly callId: string;
+    readonly content: string;
+    readonly seq: number;
+    readonly status: string;
+    readonly tool: string;
+  }[];
+}
+
+export interface SubagentInvokeResult {
+  readonly answer: string;
+  readonly depth: number;
+  readonly error?: string;
+  readonly ok: boolean;
+  readonly parsed?: unknown;
+  readonly runId: string;
+  readonly status: "bounded" | "error" | "idle";
+  readonly trajectory?: SubagentTrajectorySlice;
+  readonly usage: AgentUsageSummary;
+}
+
+export interface MetaOptimizeTask {
+  readonly evaluate: (result: SubagentInvokeResult) => {
+    readonly feedback?: string;
+    readonly passed: boolean;
+    readonly score?: number;
+  };
+  readonly id: string;
+  readonly inputs?: Readonly<Record<string, unknown>>;
+  readonly task: string;
+}
+
+export interface MetaOptimizeCandidate {
+  readonly helperDefinitions?: readonly unknown[];
+  readonly id: string;
+  readonly prompt: string;
+}
+
+export interface MetaOptimizeIterationScore {
+  readonly candidateId: string;
+  readonly error?: string;
+  readonly heldOutPassed: number;
+  readonly heldOutTotal: number;
+  readonly prompt: string;
+  readonly rejectedRegression: boolean;
+  readonly trainPassed: number;
+  readonly trainTotal: number;
+}
+
+export interface MetaOptimizeRequest {
+  readonly budgetPool: BudgetPool;
+  readonly heldOutTasks: readonly MetaOptimizeTask[];
+  readonly maxIterations?: number;
+  readonly maxStepsPerTask?: number;
+  readonly metaModel?: ModelAdapter;
+  readonly promote?: boolean;
+  readonly proposeCandidate?: (context: {
+    readonly bestPrompt: string;
+    readonly failedTrainTrajectories: readonly {
+      readonly answer: string;
+      readonly feedback?: string;
+      readonly taskId: string;
+      readonly trajectory?: SubagentTrajectorySlice;
+    }[];
+    readonly iteration: number;
+  }) => Promise<MetaOptimizeCandidate | null> | MetaOptimizeCandidate | null;
+  readonly seedHelperDefinitions?: readonly unknown[];
+  readonly seedPrompt?: string;
+  readonly solverModel?: ModelAdapter;
+  readonly trainTasks: readonly MetaOptimizeTask[];
+}
+
+export interface MetaOptimizeResult {
+  readonly baselineHeldOutPassed: number;
+  readonly baselineTrainPassed: number;
+  readonly budgetSnapshot: BudgetPoolSnapshot;
+  readonly iterations: readonly MetaOptimizeIterationScore[];
+  readonly promoted: boolean;
+  readonly promotionError?: string;
+  readonly revision: number;
+  readonly winningHelperDefinitions: readonly unknown[];
+  readonly winningId: string | null;
+  readonly winningPrompt: string;
+}
+
 export interface AgentHostOptions {
   readonly approvalMode?: AgentApprovalMode;
   readonly autoCompactMode?: AgentAutoCompactMode;
+  readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
   readonly compactThreshold?: number;
   readonly contextLimit?: number;
   readonly contextWindow?: number;
+  readonly contextWindowWarnFraction?: number;
+  readonly contextWindowWarningText?: string;
+  readonly depth?: number;
+  readonly hooks?: readonly AgentHook[];
   readonly l0MaxChars?: number;
   readonly l0MaxEntries?: number;
+  readonly maxConcurrency?: number;
+  readonly maxDepth?: number;
   readonly maxRetrievalRows?: number;
+  readonly maxReturnValidationRetries?: number;
   readonly maxSpillBytes?: number;
   readonly maxSpillEntries?: number;
   readonly maxToolOutputChars?: number;
+  readonly maxToolSteps?: number;
   readonly model?: ModelAdapter;
   readonly nowMs?: () => number;
   readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly queryLimits?: ExecutionLimits;
+  readonly rejectFinishOnUnobservedOutput?: boolean;
+  readonly returnSchema?: unknown;
   readonly shell?: ShellAdapter;
   readonly store?: JournalStore;
+  readonly systemPrompt?: string;
+  readonly toolCatalog?: readonly ToolCatalogEntry[];
+  readonly validateReturn?: (
+    parsed: unknown,
+    rawText: string
+  ) => string | undefined;
   readonly workspace?: WorkspaceAdapter;
 }
 
@@ -689,6 +873,7 @@ export interface AgentHost {
     readonly value?: unknown;
   };
   readonly consolidateMemory: (request: {
+    readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
     readonly promote?: boolean;
     readonly trainCheckpoints: readonly ConsolidationCheckpoint[];
@@ -713,11 +898,12 @@ export interface AgentHost {
     readonly revision: number;
     readonly steps: number;
   }>;
+  readonly exportAtif: () => AtifTrajectoryExport;
   readonly exportDiagnosticBundle: (
     options?: ExportDiagnosticBundleOptions
   ) => DiagnosticBundle;
   readonly forkSubagent: (
-    name?: string,
+    nameOrOptions?: string | SubagentForkOptions,
     forkOptions?: ForkSubagentOptions
   ) => Promise<{
     readonly branch: Branch;
@@ -734,6 +920,9 @@ export interface AgentHost {
   readonly getResourceMeter: () => AgentResourceMeter;
   readonly getStatus: () => AgentStatus;
   readonly getUsageSummary: () => AgentUsageSummary;
+  readonly invokeSubagent: (
+    request: SubagentInvokeRequest
+  ) => Promise<SubagentInvokeResult>;
   readonly journal: JournaledDatabase;
   readonly mergeSubagent: (
     branch: Branch,
@@ -745,6 +934,9 @@ export interface AgentHost {
     readonly changed: boolean;
     readonly revision: number;
   }>;
+  readonly metaOptimize: (
+    request: MetaOptimizeRequest
+  ) => Promise<MetaOptimizeResult>;
   readonly pause: (reason?: string) => {
     readonly ok: boolean;
     readonly phase: string;
@@ -817,358 +1009,58 @@ const isJournalStore = (
   "append" in value &&
   "readRange" in value;
 
-interface StoredToolRequestRow {
-  readonly args: Readonly<Record<string, unknown>>;
-  readonly id: string;
-  readonly tool: string;
-  readonly turn_seq: number;
-}
-
-interface StoredToolResultRow {
-  readonly call_id: string;
-  readonly content: string;
-  readonly seq: number;
-  readonly status: string;
-  readonly tool: string;
-}
-
-interface StoredReasoningRow {
-  readonly format: string;
-  readonly trace: string;
-  readonly turn_seq: number;
-}
-
-interface FrozenMemoryEpoch {
-  readonly cutoff: number;
-  readonly decisionKeys: ReadonlyMap<string, string>;
-  readonly noteKeys: ReadonlyMap<string, string>;
-  readonly snapshot: AgentMemorySnapshot;
-}
-
-const isBlankReasoningReply = (res: AgentModelResponse): boolean => {
-  const hasText = typeof res.text === "string" && res.text.length > 0;
-  const hasTools = (res.toolCalls?.length ?? 0) > 0;
-  if (hasText || hasTools) {
-    return false;
-  }
-  return (
-    res.finishReason === "length" ||
-    typeof res.reasoning === "string" ||
-    typeof res.encryptedReasoning === "string"
-  );
-};
-
-const computeEpochMemory = (
-  cutoff: number,
-  decisions: readonly AgentMemoryDecision[],
-  notes: readonly AgentMemoryNote[],
-  existing: FrozenMemoryEpoch | undefined
-): {
-  readonly epoch: FrozenMemoryEpoch;
-  readonly frozenMemory: AgentMemorySnapshot;
-  readonly memoryDelta: AgentMemorySnapshot;
-} => {
-  if (existing === undefined || existing.cutoff !== cutoff) {
-    const snapshot: AgentMemorySnapshot = { decisions, notes };
-    const epoch: FrozenMemoryEpoch = {
-      cutoff,
-      decisionKeys: new Map(
-        decisions.map((d) => [d.id, `${d.topic}\0${d.choice}`])
-      ),
-      noteKeys: new Map(notes.map((n) => [n.id, `${n.topic}\0${n.content}`])),
-      snapshot,
-    };
-    return {
-      epoch,
-      frozenMemory: snapshot,
-      memoryDelta: { decisions: [], notes: [] },
-    };
-  }
-  const deltaDecisions = decisions.filter(
-    (d) => existing.decisionKeys.get(d.id) !== `${d.topic}\0${d.choice}`
-  );
-  const deltaNotes = notes.filter(
-    (n) => existing.noteKeys.get(n.id) !== `${n.topic}\0${n.content}`
-  );
-  return {
-    epoch: existing,
-    frozenMemory: existing.snapshot,
-    memoryDelta: { decisions: deltaDecisions, notes: deltaNotes },
-  };
-};
-
-interface ContextIndex {
-  readonly encryptedByTurn: ReadonlyMap<number, string>;
-  readonly repliedCallIds: ReadonlySet<string>;
-  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;
-  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;
-  readonly unsafeById: ReadonlyMap<string, string>;
-}
-
-const buildContextIndex = (
-  toolRequests: readonly StoredToolRequestRow[],
-  toolResults: readonly StoredToolResultRow[],
-  unsafeTools: readonly { readonly id: string; readonly reason: string }[],
-  reasoningRows: readonly StoredReasoningRow[]
-): ContextIndex => {
-  const resultBySeq = new Map<number, StoredToolResultRow>();
-  const repliedCallIds = new Set<string>();
-  for (const r of toolResults) {
-    resultBySeq.set(r.seq, r);
-    repliedCallIds.add(r.call_id);
-  }
-  const encryptedByTurn = new Map<number, string>();
-  for (const r of reasoningRows) {
-    if (r.format === "encrypted") {
-      encryptedByTurn.set(r.turn_seq, r.trace);
-    }
-  }
-  const reqsByTurn = new Map<number, StoredToolRequestRow[]>();
-  for (const req of toolRequests) {
-    const list = reqsByTurn.get(req.turn_seq) ?? [];
-    list.push(req);
-    reqsByTurn.set(req.turn_seq, list);
-  }
-  return {
-    encryptedByTurn,
-    repliedCallIds,
-    reqsByTurn,
-    resultBySeq,
-    unsafeById: new Map(unsafeTools.map((u) => [u.id, u.reason])),
-  };
-};
-
-const toAgentToolCalls = (
-  reqs: readonly StoredToolRequestRow[]
-): readonly AgentToolCall[] =>
-  reqs.map((r) => ({ args: r.args, id: r.id, tool: r.tool }));
-
-const queueBlockedForTurn = (
-  turnSeq: number,
-  reqs: readonly StoredToolRequestRow[],
-  index: ContextIndex,
-  pending: Map<number, AgentContextMessage[]>
-): void => {
-  const blocked = collectBlockedReplies(
-    reqs,
-    index.repliedCallIds,
-    index.unsafeById
-  );
-  if (blocked.length > 0) {
-    pending.set(turnSeq, blocked);
-  }
-};
-
-const flushAllBlocked = (
-  pending: Map<number, AgentContextMessage[]>,
-  out: AgentContextMessage[]
-): void => {
-  for (const [turnSeq, blocked] of [...pending.entries()]) {
-    out.push(...blocked);
-    pending.delete(turnSeq);
-  }
-};
-
-const enrichNonToolMessage = (
-  msg: AgentContextMessage,
-  prevMsg: AgentContextMessage | undefined,
-  nextMsg: AgentContextMessage | undefined,
-  index: ContextIndex,
-  emittedToolTurns: Set<number>,
-  pendingBlocked: Map<number, AgentContextMessage[]>,
-  out: AgentContextMessage[]
-): void => {
-  const prevTrace =
-    msg.role === "assistant" && prevMsg !== undefined
-      ? index.encryptedByTurn.get(prevMsg.seq)
-      : undefined;
-  const prevReqs =
-    msg.role === "assistant" &&
-    prevMsg !== undefined &&
-    !emittedToolTurns.has(prevMsg.seq)
-      ? index.reqsByTurn.get(prevMsg.seq)
-      : undefined;
-
-  if (prevReqs !== undefined && prevMsg !== undefined) {
-    emittedToolTurns.add(prevMsg.seq);
-    out.push({
-      ...msg,
-      ...(prevTrace === undefined ? {} : { encryptedReasoning: prevTrace }),
-      toolCalls: toAgentToolCalls(prevReqs),
-    });
-    queueBlockedForTurn(prevMsg.seq, prevReqs, index, pendingBlocked);
-    return;
-  }
-
-  out.push({
-    ...msg,
-    ...(prevTrace === undefined ? {} : { encryptedReasoning: prevTrace }),
-  });
-
-  const turnReqs = index.reqsByTurn.get(msg.seq);
-  if (
-    turnReqs !== undefined &&
-    !emittedToolTurns.has(msg.seq) &&
-    nextMsg?.role !== "assistant"
-  ) {
-    emittedToolTurns.add(msg.seq);
-    const trace = index.encryptedByTurn.get(msg.seq);
-    out.push({
-      content: "",
-      ...(trace === undefined ? {} : { encryptedReasoning: trace }),
-      role: "assistant",
-      seq: msg.seq,
-      tokens: 0,
-      toolCalls: toAgentToolCalls(turnReqs),
-    });
-    queueBlockedForTurn(msg.seq, turnReqs, index, pendingBlocked);
-  }
-};
-
-const enrichContextMessages = (
-  rawMessages: readonly AgentContextMessage[],
-  toolRequests: readonly StoredToolRequestRow[],
-  toolResults: readonly StoredToolResultRow[],
-  unsafeTools: readonly { readonly id: string; readonly reason: string }[],
-  reasoningRows: readonly StoredReasoningRow[]
-): readonly AgentContextMessage[] => {
-  const index = buildContextIndex(
-    toolRequests,
-    toolResults,
-    unsafeTools,
-    reasoningRows
-  );
-  const out: AgentContextMessage[] = [];
-  const emittedToolTurns = new Set<number>();
-  const pendingBlocked = new Map<number, AgentContextMessage[]>();
-
-  for (let i = 0; i < rawMessages.length; i += 1) {
-    const msg = rawMessages[i];
-    if (msg === undefined) {
-      continue;
-    }
-    const nextMsg = rawMessages[i + 1];
-    if (msg.role === "tool") {
-      const tr = index.resultBySeq.get(msg.seq);
-      out.push({
-        ...msg,
-        ...(tr === undefined
-          ? {}
-          : { toolCallId: tr.call_id, toolName: tr.tool }),
-      });
-      if (nextMsg === undefined || nextMsg.role !== "tool") {
-        flushAllBlocked(pendingBlocked, out);
-      }
-      continue;
-    }
-    flushAllBlocked(pendingBlocked, out);
-    enrichNonToolMessage(
-      msg,
-      rawMessages[i - 1],
-      nextMsg,
-      index,
-      emittedToolTurns,
-      pendingBlocked,
-      out
-    );
-  }
-
-  flushAllBlocked(pendingBlocked, out);
-  return out;
-};
-
-const collectBlockedReplies = (
-  turnReqs: readonly StoredToolRequestRow[],
-  repliedCallIds: ReadonlySet<string>,
-  unsafeById: ReadonlyMap<string, string>
-): AgentContextMessage[] => {
-  const blocked: AgentContextMessage[] = [];
-  for (const r of turnReqs) {
-    if (repliedCallIds.has(r.id)) {
-      continue;
-    }
-    const reason = unsafeById.get(r.id);
-    if (reason === undefined) {
-      continue;
-    }
-    blocked.push({
-      blocked: true,
-      content: JSON.stringify({ blocked: true, ok: false, reason }),
-      role: "tool",
-      seq: r.turn_seq,
-      tokens: 0,
-      toolCallId: r.id,
-      toolName: r.tool,
-    });
-  }
-  return blocked;
-};
-
 const DEFAULT_QUERY_LIMITS: ExecutionLimits = {
   maxDurationMs: 2000,
   maxSteps: 50_000,
 };
 
-const evaluateCheckpoint = (
-  database: LogicDatabase,
-  checkpoint: ConsolidationCheckpoint,
-  limits: ExecutionLimits
-): boolean => {
-  try {
-    const value = Effect.runSync(
-      run(parseJsonIfString(checkpoint.goal), safeStdlib, {
-        database,
-        limits,
-        permissions: { readOnly: true },
-      })
-    );
-    if (checkpoint.expected !== undefined) {
-      return JSON.stringify(value) === JSON.stringify(checkpoint.expected);
-    }
-    if (typeof value === "boolean") {
-      return value;
-    }
-    return Array.isArray(value) ? value.length > 0 : value !== null;
-  } catch {
-    return false;
-  }
-};
+interface ResolvedHostBuildOptions {
+  readonly budgetPool?: BudgetPool;
+  readonly codelet?: CodeletAdapter;
+  readonly concurrencySemaphore: Semaphore.Semaphore;
+  readonly contextLimit: number;
+  readonly contextWindow?: number;
+  readonly contextWindowWarnFraction?: number;
+  readonly contextWindowWarningText?: string;
+  readonly depth: number;
+  readonly hooks: readonly AgentHook[];
+  readonly l0MaxChars: number;
+  readonly l0MaxEntries: number;
+  readonly maxDepth: number;
+  readonly maxRetrievalRows: number;
+  readonly maxReturnValidationRetries: number;
+  readonly maxSpillBytes: number;
+  readonly maxSpillEntries: number;
+  readonly maxToolOutputChars: number;
+  readonly maxToolSteps?: number;
+  readonly model: ModelAdapter;
+  readonly nowMs: () => number;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
+  readonly queryLimits: ExecutionLimits;
+  readonly rejectFinishOnUnobservedOutput: boolean;
+  readonly returnSchema?: unknown;
+  readonly shell?: ShellAdapter;
+  readonly systemPrompt?: string;
+  readonly validateReturn?: (
+    parsed: unknown,
+    rawText: string
+  ) => string | undefined;
+  readonly workspace: WorkspaceAdapter;
+}
 
-const scoreCheckpoints = (
-  database: LogicDatabase,
-  checkpoints: readonly ConsolidationCheckpoint[],
-  limits: ExecutionLimits
-): { readonly errors: number; readonly passed: number } => {
-  let passed = 0;
-  for (const cp of checkpoints) {
-    if (evaluateCheckpoint(database, cp, limits)) {
-      passed += 1;
-    }
-  }
-  return { errors: checkpoints.length - passed, passed };
-};
+interface InferHandlerResult extends AgentModelResponse {
+  readonly __returnValidationRetryFeedback?: string;
+}
 
 const buildAgentHost = (
   journal: JournaledDatabase,
-  options: {
-    readonly codelet?: CodeletAdapter;
-    readonly contextLimit: number;
-    readonly contextWindow?: number;
-    readonly l0MaxChars: number;
-    readonly l0MaxEntries: number;
-    readonly maxRetrievalRows: number;
-    readonly maxSpillBytes: number;
-    readonly maxSpillEntries: number;
-    readonly maxToolOutputChars: number;
-    readonly model: ModelAdapter;
-    readonly nowMs: () => number;
-    readonly pricingPerMillionTokens?: AgentModelPricing;
-    readonly queryLimits: ExecutionLimits;
-    readonly shell?: ShellAdapter;
-    readonly workspace: WorkspaceAdapter;
-  }
+  options: ResolvedHostBuildOptions
 ): AgentHost => {
   const startedAtMs = options.nowMs();
+  const hookBlackboard = new Map<string, unknown>();
+  let pendingFatalError: Error | undefined;
+  let returnValidationAttempts = 0;
+  let subagentCounter = 0;
   const steeringNonce = randomBytes(8).toString("hex");
   const steeringPrefix = `[user-steer:${steeringNonce}] `;
   let spillCounter = 0;
@@ -1457,45 +1349,7 @@ const buildAgentHost = (
 
   let frozenEpoch: FrozenMemoryEpoch | undefined;
 
-  const getUsageSummary = (): AgentUsageSummary => {
-    const rows = Effect.runSync(
-      journal.read([
-        "query",
-        [
-          "usage_log",
-          "?act_id",
-          "?model",
-          "?prompt_tokens",
-          "?cached_tokens",
-          "?completion_tokens",
-          "?reasoning_tokens",
-        ],
-        { order: "act_id" },
-      ])
-    ) as readonly {
-      readonly cached_tokens: number;
-      readonly completion_tokens: number;
-      readonly prompt_tokens: number;
-      readonly reasoning_tokens: number;
-    }[];
-    let promptTokens = 0;
-    let cachedTokens = 0;
-    let completionTokens = 0;
-    let reasoningTokens = 0;
-    for (const row of rows) {
-      promptTokens += row.prompt_tokens;
-      cachedTokens += row.cached_tokens;
-      completionTokens += row.completion_tokens;
-      reasoningTokens += row.reasoning_tokens;
-    }
-    return {
-      cachedTokens,
-      calls: rows.length,
-      completionTokens,
-      promptTokens,
-      reasoningTokens,
-    };
-  };
+  const getUsageSummary = (): AgentUsageSummary => computeUsageSummary(journal);
 
   const getStatus = (): AgentStatus => {
     const phases = Effect.runSync(
@@ -1559,97 +1413,17 @@ const buildAgentHost = (
     };
   };
 
-  const getResourceMeter = (): AgentResourceMeter => {
-    const usage = getUsageSummary();
-    const tokens = Effect.runSync(
-      journal.read(["find", "?t", ["active_tokens", "?t"]])
-    ) as readonly number[];
-    const activeTokens = tokens[0] ?? 0;
-    const elapsedSeconds = Math.max(
-      0,
-      Math.round(((options.nowMs() - startedAtMs) / 1000) * 10) / 10
-    );
-    const cacheHitPercent =
-      usage.promptTokens > 0
-        ? Math.round((usage.cachedTokens / usage.promptTokens) * 1000) / 10
-        : 0;
-    let costUsd: number | undefined;
-    if (options.pricingPerMillionTokens !== undefined) {
-      const uncachedPrompt = Math.max(
-        0,
-        usage.promptTokens - usage.cachedTokens
-      );
-      const rawUsd =
-        (uncachedPrompt * options.pricingPerMillionTokens.input +
-          usage.cachedTokens * options.pricingPerMillionTokens.cachedInput +
-          usage.completionTokens * options.pricingPerMillionTokens.output) /
-        1_000_000;
-      costUsd = Math.round(rawUsd * 10_000) / 10_000;
-    }
-    return {
-      activeTokens,
-      cacheHitPercent,
-      ...(options.contextWindow === undefined
-        ? {}
-        : { contextWindow: options.contextWindow }),
-      ...(costUsd === undefined ? {} : { costUsd }),
-      elapsedSeconds,
-      totalCachedTokens: usage.cachedTokens,
-      totalCompletionTokens: usage.completionTokens,
-      totalPromptTokens: usage.promptTokens,
-      totalReasoningTokens: usage.reasoningTokens,
-      turn: usage.calls + 1,
-    };
-  };
-
-  const buildCurationForms = (
-    request: ContextCurationRequest,
-    seqs: readonly number[]
-  ): { readonly error?: string; readonly forms: readonly unknown[] } => {
-    if (request.action === "omit") {
-      const reason = request.reason ?? "curated";
-      return {
-        forms: seqs.map((seq) => [
-          "fact",
-          ["context_omit", seq, quoteData(reason)],
-        ]),
-      };
-    }
-    if (request.action === "replace") {
-      const summary = request.summary ?? "";
-      if (summary.trim().length === 0) {
-        return {
-          error: "context-curate replace requires a non-empty summary.",
-          forms: [],
-        };
-      }
-      const summaryTokens = estimateTokens(summary);
-      return {
-        forms: seqs.flatMap((seq) => [
-          [
-            "retract",
-            ["context_omit", seq, "?r"],
-            { where: ["context_omit", seq, "?r"] },
-          ],
-          ["fact", ["context_replace", seq, quoteData(summary), summaryTokens]],
-        ]),
-      };
-    }
-    return {
-      forms: seqs.flatMap((seq) => [
-        [
-          "retract",
-          ["context_omit", seq, "?r"],
-          { where: ["context_omit", seq, "?r"] },
-        ],
-        [
-          "retract",
-          ["context_replace", seq, "?s", "?t"],
-          { where: ["context_replace", seq, "?s", "?t"] },
-        ],
-      ]),
-    };
-  };
+  const getResourceMeter = (): AgentResourceMeter =>
+    computeResourceMeter({
+      ...omitUndefined({
+        contextWindow: options.contextWindow,
+        pricingPerMillionTokens: options.pricingPerMillionTokens,
+      }),
+      journal,
+      nowMs: options.nowMs,
+      startedAtMs,
+      usage: getUsageSummary(),
+    });
 
   const curateContext = (
     request: ContextCurationRequest
@@ -1844,6 +1618,321 @@ const buildAgentHost = (
     });
   };
 
+  const buildChildHostOptions = (
+    forkOpts: SubagentForkOptions
+  ): ResolvedHostBuildOptions => {
+    const inheritedBudget =
+      forkOpts.budgetPool ??
+      (forkOpts.inheritBudgetPool === false ? undefined : options.budgetPool);
+    const isolatedWorkspace =
+      forkOpts.workspace ??
+      (forkOpts.workspaceRoot === undefined
+        ? options.workspace
+        : createNodeWorkspace(forkOpts.workspaceRoot));
+    const isolatedShell =
+      forkOpts.shell ??
+      (forkOpts.workspaceRoot !== undefined && options.shell !== undefined
+        ? createNodeShellAdapter({ cwd: forkOpts.workspaceRoot })
+        : options.shell);
+    return {
+      ...options,
+      ...omitUndefined({
+        budgetPool: inheritedBudget,
+        maxToolSteps: forkOpts.maxToolSteps ?? options.maxToolSteps,
+        pricingPerMillionTokens:
+          forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens,
+        returnSchema: forkOpts.returnSchema ?? options.returnSchema,
+        shell: isolatedShell,
+        systemPrompt: forkOpts.systemPrompt ?? options.systemPrompt,
+        validateReturn: forkOpts.validateReturn ?? options.validateReturn,
+      }),
+      depth: options.depth + 1,
+      hooks: forkOpts.hooks ?? options.hooks,
+      maxDepth: forkOpts.maxDepth ?? options.maxDepth,
+      maxReturnValidationRetries:
+        forkOpts.maxReturnValidationRetries ??
+        options.maxReturnValidationRetries,
+      model: forkOpts.model ?? options.model,
+      rejectFinishOnUnobservedOutput:
+        forkOpts.rejectFinishOnUnobservedOutput ??
+        options.rejectFinishOnUnobservedOutput,
+      workspace: isolatedWorkspace,
+    };
+  };
+
+  const applyForkBootstrapFacts = async (
+    childJournal: JournaledDatabase,
+    forkOpts: SubagentForkOptions
+  ): Promise<void> => {
+    if (forkOpts.systemPrompt !== undefined) {
+      const nextEpoch = readLatestSystemPromptEpoch(childJournal) + 1;
+      await Effect.runPromise(
+        childJournal.commit([
+          "fact",
+          ["system_prompt", nextEpoch, quoteData(forkOpts.systemPrompt)],
+        ])
+      );
+    }
+    if (forkOpts.maxToolSteps !== undefined) {
+      await Effect.runPromise(
+        childJournal.commit([
+          "fact",
+          ["config", "max_tool_steps", forkOpts.maxToolSteps],
+        ])
+      );
+    }
+    for (const defForm of forkOpts.scopedDefinitions ?? []) {
+      await Effect.runPromise(childJournal.commit(parseJsonIfString(defForm)));
+    }
+  };
+
+  const forkSubagent = async (
+    nameOrOptions: string | SubagentForkOptions = "subagent",
+    extraForkOptions?: ForkSubagentOptions
+  ): Promise<{ readonly branch: Branch; readonly host: AgentHost }> => {
+    const forkOpts: SubagentForkOptions =
+      typeof nameOrOptions === "string"
+        ? { ...extraForkOptions, name: nameOrOptions }
+        : { ...extraForkOptions, ...nameOrOptions };
+    const branch = await Effect.runPromise(
+      journal.fork(forkOpts.name ?? "subagent")
+    );
+    await applyForkBootstrapFacts(branch.journal, forkOpts);
+    return {
+      branch,
+      host: buildAgentHost(branch.journal, buildChildHostOptions(forkOpts)),
+    };
+  };
+
+  const recordSubagentRunFact = (params: {
+    readonly depth: number;
+    readonly modelLabel: string;
+    readonly parentSeq: number;
+    readonly runId: string;
+    readonly status: string;
+    readonly summary: string;
+    readonly trajectoryJson: string;
+  }): void => {
+    try {
+      Effect.runSync(
+        journal.commit([
+          "fact",
+          [
+            "subagent_run",
+            params.runId,
+            params.parentSeq,
+            params.depth,
+            params.status,
+            quoteData(params.modelLabel),
+            quoteData(params.summary),
+            quoteData(params.trajectoryJson),
+          ],
+        ])
+      );
+    } catch {
+      // Best-effort durable audit record.
+    }
+  };
+
+  const executeSubagentFork = async (
+    runId: string,
+    parentSeq: number,
+    request: SubagentInvokeRequest
+  ): Promise<SubagentInvokeResult> => {
+    const childDepth = options.depth + 1;
+    const { host: childHost } = await forkSubagent({
+      ...omitUndefined({
+        model: request.model,
+        pricingPerMillionTokens: request.pricingPerMillionTokens,
+        returnSchema: request.returnSchema,
+        scopedDefinitions: request.helperDefinitions,
+        systemPrompt: request.instructions,
+        validateReturn: request.validateReturn,
+      }),
+      name: request.name ?? runId,
+    });
+
+    const promptText =
+      request.inputs === undefined
+        ? request.task
+        : `${request.task}\n\n<structured_inputs>\n${renderStructuredInput(request.inputs)}\n</structured_inputs>`;
+
+    const sendEffects = await Effect.runPromise(
+      runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: childDepth,
+          stage: "SubagentInvokeSend",
+          subagentInput: { runId, task: request.task },
+        },
+        hookBlackboard
+      )
+    );
+    if (sendEffects.suppliedSubagentResult !== undefined) {
+      return sendEffects.suppliedSubagentResult;
+    }
+
+    if (parentSeq > 0 && request.inheritConversation !== true) {
+      const compRows = Effect.runSync(
+        childHost.journal.read([
+          "query",
+          ["compaction", "?seq", "?_u", "?_s", "?_t"],
+          { limit: 1, order: "-seq" },
+        ])
+      ) as readonly { readonly seq?: number }[];
+      const nextCompSeq = (compRows[0]?.seq ?? 0) + 1;
+      await Effect.runPromise(
+        childHost.journal.commit([
+          "fact",
+          [
+            "compaction",
+            nextCompSeq,
+            parentSeq,
+            quoteData(
+              "Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."
+            ),
+            1,
+          ],
+        ])
+      );
+    }
+
+    const turn = await childHost.submitUserMessage(
+      promptText,
+      omitUndefined({ maxSteps: request.maxSteps })
+    );
+    const finalReply = turn.assistantMessages.at(-1)?.content ?? "";
+    const trajectory = captureChildTrajectory(
+      childHost.journal,
+      request.inheritConversation === true ? 0 : parentSeq
+    );
+    recordSubagentRunFact({
+      depth: childDepth,
+      modelLabel: request.name ?? "subagent",
+      parentSeq,
+      runId,
+      status: turn.status,
+      summary: finalReply.slice(0, 500),
+      trajectoryJson: JSON.stringify(trajectory).slice(0, 16_000),
+    });
+    return {
+      answer: finalReply,
+      depth: childDepth,
+      ok: true,
+      parsed: tryParseJsonValue(finalReply),
+      runId,
+      status: turn.status,
+      ...(request.includeTrajectory === true ? { trajectory } : {}),
+      usage: childHost.getUsageSummary(),
+    };
+  };
+
+  const invokeSubagent = async (
+    request: SubagentInvokeRequest
+  ): Promise<SubagentInvokeResult> => {
+    if (!canSpawnSubagentDepth(options.depth, options.maxDepth)) {
+      throw new RecursionLimitError(options.depth + 1, options.maxDepth);
+    }
+    subagentCounter += 1;
+    const runId = `subagent:${options.depth + 1}:${journal.revision}:${subagentCounter}`;
+    const parentSeq = Math.max(0, nextMessageSeq() - 1);
+    const subagentInput = {
+      includeTrajectory: request.includeTrajectory === true,
+      runId,
+      task: request.task,
+    };
+
+    const enterEffects = await Effect.runPromise(
+      runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth + 1,
+          stage: "SubagentInvokeEnter",
+          subagentInput,
+        },
+        hookBlackboard
+      )
+    );
+
+    let result: SubagentInvokeResult;
+    try {
+      if (enterEffects.suppliedSubagentResult === undefined) {
+        result = await Effect.runPromise(
+          options.concurrencySemaphore.withPermits(1)(
+            Effect.tryPromise({
+              catch: (err) =>
+                err instanceof Error ? err : new Error(String(err)),
+              try: () => executeSubagentFork(runId, parentSeq, request),
+            })
+          )
+        );
+      } else {
+        result = enterEffects.suppliedSubagentResult;
+      }
+
+      const completeEffects = await Effect.runPromise(
+        runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth + 1,
+            stage: "SubagentInvokeComplete",
+            subagentInput,
+            subagentResult: result,
+          },
+          hookBlackboard
+        )
+      );
+      if (completeEffects.subagentResultPatch !== undefined) {
+        result = { ...result, ...completeEffects.subagentResultPatch };
+      }
+
+      await Effect.runPromise(
+        runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth + 1,
+            stage: "SubagentInvokeExit",
+            subagentInput,
+            subagentResult: result,
+          },
+          hookBlackboard
+        )
+      );
+      return result;
+    } catch (err) {
+      const errorObj = err instanceof Error ? err : new Error(String(err));
+      await Effect.runPromise(
+        runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth + 1,
+            error: errorObj,
+            stage: "SubagentInvokeExit",
+            subagentInput,
+          },
+          hookBlackboard
+        )
+      ).catch(() => undefined);
+      throw errorObj;
+    }
+  };
+
+  const runSubagentInvokeTool = (
+    args: Readonly<Record<string, unknown>>
+  ): Effect.Effect<unknown, Error> =>
+    Effect.tryPromise({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: async () => {
+        const res = await invokeSubagent(parseSubagentInvokeArgs(args));
+        return capAndSpillOutput("subagent-invoke", res);
+      },
+    });
+
   const runTool = (
     tool: string,
     args: Readonly<Record<string, unknown>>
@@ -1979,13 +2068,334 @@ const buildAgentHost = (
       }
       case "sessions-read":
         return Effect.succeed(runSessionsRead(args));
+      case "subagent-invoke":
+        return runSubagentInvokeTool(args);
       default:
         return Effect.fail(new Error(`Unknown tool "${tool}".`));
     }
   };
 
+  const recordFatalIfUncatchable = (err: unknown): Error => {
+    const errorObj = err instanceof Error ? err : new Error(String(err));
+    if (
+      isFatalHarnessError(errorObj) ||
+      errorObj instanceof ReturnValidationError
+    ) {
+      pendingFatalError = errorObj;
+    }
+    return errorObj;
+  };
+
+  const collectTailWarnings = (
+    resourceMeter: AgentResourceMeter
+  ): Effect.Effect<string[], Error> =>
+    Effect.try({
+      catch: recordFatalIfUncatchable,
+      try: () => {
+        const warnings: string[] = [];
+        if (options.budgetPool !== undefined) {
+          const check = options.budgetPool.checkBeforeCall({
+            pricingKnown: options.pricingPerMillionTokens !== undefined,
+          });
+          if (check.warning !== undefined) {
+            warnings.push(check.warning);
+          }
+        }
+        if (
+          options.contextWindow !== undefined &&
+          options.contextWindowWarnFraction !== undefined
+        ) {
+          const warnPct = Math.round(options.contextWindowWarnFraction * 100);
+          if (
+            shouldEmitContextWindowWarning(
+              resourceMeter.activeTokens,
+              options.contextWindow,
+              warnPct
+            )
+          ) {
+            warnings.push(
+              options.contextWindowWarningText ??
+                `[context-warning] Active context reached ${warnPct}% of context window (${resourceMeter.activeTokens}/${options.contextWindow} tokens).`
+            );
+          }
+        }
+        return warnings;
+      },
+    });
+
+  const shouldValidateFinalReply = (res: AgentModelResponse): boolean =>
+    (res.toolCalls?.length ?? 0) === 0 &&
+    !isBlankReasoningReply(res) &&
+    (options.returnSchema !== undefined ||
+      options.validateReturn !== undefined);
+
+  const applyReturnAndOutputGuards = (
+    res: AgentModelResponse
+  ): Effect.Effect<InferHandlerResult, Error> =>
+    Effect.suspend(() => {
+      if (
+        (res.toolCalls?.length ?? 0) > 0 &&
+        options.rejectFinishOnUnobservedOutput &&
+        typeof res.text === "string" &&
+        res.text.trim().length > 0
+      ) {
+        const { text: _suppressed, ...rest } = res;
+        return Effect.succeed(rest);
+      }
+      if (!shouldValidateFinalReply(res)) {
+        return Effect.succeed(res);
+      }
+      const checked = validateFinalReply({
+        ...omitUndefined({
+          returnSchema: options.returnSchema,
+          validateReturn: options.validateReturn,
+        }),
+        database: journal.database,
+        limits: options.queryLimits,
+        rawText: res.text ?? "",
+      });
+      if (checked.ok) {
+        return Effect.succeed(res);
+      }
+      returnValidationAttempts += 1;
+      const errDetail = checked.error ?? "Invalid return value.";
+      if (returnValidationAttempts > options.maxReturnValidationRetries) {
+        const err = new ReturnValidationError({
+          attempts: returnValidationAttempts,
+          lastError: errDetail,
+          rawReply: res.text ?? "",
+        });
+        pendingFatalError = err;
+        return Effect.fail(err);
+      }
+      return Effect.succeed({
+        ...res,
+        __returnValidationRetryFeedback: `[return-schema-error] Final reply failed validation (attempt ${returnValidationAttempts}/${options.maxReturnValidationRetries}): ${errDetail} Please return a valid reply matching the required schema.`,
+      });
+    });
+
+  const dispatchModelWithBudget = (
+    llmRequest: AgentModelRequest
+  ): Effect.Effect<AgentModelResponse, Error> =>
+    Effect.gen(function* () {
+      const response = yield* options.model.generate(llmRequest).pipe(
+        Effect.tapError((err) =>
+          runHooksForStage(
+            options.hooks,
+            {
+              blackboard: hookBlackboard,
+              depth: options.depth,
+              error: err,
+              llmRequest,
+              stage: "LLMQueryExit",
+            },
+            hookBlackboard
+          ).pipe(Effect.ignore)
+        ),
+        Effect.mapError(recordFatalIfUncatchable)
+      );
+      if (options.budgetPool !== undefined) {
+        const callCost = computeUsageCostUsd(
+          response.usage,
+          options.pricingPerMillionTokens
+        );
+        options.budgetPool.recordCall(
+          omitUndefined({ costUsd: callCost, usage: response.usage })
+        );
+      }
+      return response;
+    });
+
+  const executeGuardedInfer = (
+    baseRequest: AgentModelRequest
+  ): Effect.Effect<InferHandlerResult, Error> =>
+    Effect.gen(function* () {
+      const tailWarnings = yield* collectTailWarnings(
+        baseRequest.resourceMeter ?? getResourceMeter()
+      );
+      const withTail = (): AgentModelRequest =>
+        tailWarnings.length > 0
+          ? { ...baseRequest, tailWarnings }
+          : baseRequest;
+
+      const enterEffects = yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          llmRequest: withTail(),
+          stage: "LLMQueryEnter",
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+      tailWarnings.push(...enterEffects.tailMessages);
+
+      let response: AgentModelResponse;
+      if (enterEffects.suppliedLlmResponse === undefined) {
+        const sendEffects = yield* runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth,
+            llmRequest: withTail(),
+            stage: "LLMQuerySend",
+          },
+          hookBlackboard
+        ).pipe(Effect.mapError(recordFatalIfUncatchable));
+        tailWarnings.push(...sendEffects.tailMessages);
+        response =
+          sendEffects.suppliedLlmResponse ??
+          (yield* dispatchModelWithBudget(withTail()));
+      } else {
+        response = enterEffects.suppliedLlmResponse;
+      }
+
+      const finalReq = withTail();
+      const completeEffects = yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          llmRequest: finalReq,
+          llmResponse: response,
+          stage: "LLMQueryComplete",
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+      if (completeEffects.llmResponsePatch !== undefined) {
+        response = { ...response, ...completeEffects.llmResponsePatch };
+      }
+
+      yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          llmRequest: finalReq,
+          llmResponse: response,
+          stage: "LLMQueryExit",
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+      return yield* applyReturnAndOutputGuards(response);
+    });
+
+  const executeGuardedTool = (
+    toolName: string,
+    toolArgs: Readonly<Record<string, unknown>>
+  ): Effect.Effect<unknown, Error> =>
+    Effect.gen(function* () {
+      if (pendingFatalError !== undefined) {
+        return yield* Effect.fail(pendingFatalError);
+      }
+      const stepRows = (yield* journal
+        .read(["find", "?c", ["turn_tool_step_count", "?c"]])
+        .pipe(
+          Effect.mapError((e) => new Error(String(e)))
+        )) as readonly number[];
+      const maxRows = (yield* journal
+        .read(["find", "?m", ["config", "max_tool_steps", "?m"]])
+        .pipe(
+          Effect.mapError((e) => new Error(String(e)))
+        )) as readonly number[];
+      const completedSteps = stepRows[0] ?? 0;
+      const maxStepsCfg = maxRows[0] ?? 0;
+      if (isToolStepLimitExceeded(completedSteps, maxStepsCfg)) {
+        return yield* Effect.fail(
+          new Error(`Tool step limit exceeded (max_tool_steps=${maxStepsCfg}).`)
+        );
+      }
+
+      const enterEffects = yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          stage: "ToolExecEnter",
+          toolArgs,
+          toolName,
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+      let result: unknown;
+      if (enterEffects.suppliedToolResult === undefined) {
+        const sendEffects = yield* runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth,
+            stage: "ToolExecSend",
+            toolArgs,
+            toolName,
+          },
+          hookBlackboard
+        ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+        if (sendEffects.suppliedToolResult === undefined) {
+          result = yield* runTool(toolName, toolArgs).pipe(
+            Effect.tapError((err) =>
+              runHooksForStage(
+                options.hooks,
+                {
+                  blackboard: hookBlackboard,
+                  depth: options.depth,
+                  error: err,
+                  stage: "ToolExecExit",
+                  toolArgs,
+                  toolName,
+                },
+                hookBlackboard
+              ).pipe(Effect.ignore)
+            ),
+            Effect.mapError(recordFatalIfUncatchable)
+          );
+        } else {
+          result = sendEffects.suppliedToolResult.value;
+        }
+      } else {
+        result = enterEffects.suppliedToolResult.value;
+      }
+
+      const completeEffects = yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          stage: "ToolExecComplete",
+          toolArgs,
+          toolName,
+          toolResult: result,
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+      if (completeEffects.toolResultOverride !== undefined) {
+        result = completeEffects.toolResultOverride.value;
+      }
+
+      yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          stage: "ToolExecExit",
+          toolArgs,
+          toolName,
+          toolResult: result,
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+      return result;
+    });
+
   const handlers: ActHandlers = {
     codelet: (payload) => {
+      if (pendingFatalError !== undefined) {
+        return Effect.fail(pendingFatalError);
+      }
       const rec = payload as {
         readonly kind?: string;
         readonly priority?: number;
@@ -2010,6 +2420,9 @@ const buildAgentHost = (
     },
     compact: (payload) =>
       Effect.gen(function* () {
+        if (pendingFatalError !== undefined) {
+          return yield* Effect.fail(pendingFatalError);
+        }
         const upTo = Number(
           (payload as { readonly up_to?: number }).up_to ?? 0
         );
@@ -2028,6 +2441,9 @@ const buildAgentHost = (
       }),
     infer: (payload) =>
       Effect.gen(function* () {
+        if (pendingFatalError !== undefined) {
+          return yield* Effect.fail(pendingFatalError);
+        }
         const turnSeq = Number(
           (payload as { readonly turn_seq?: number }).turn_seq ?? 0
         );
@@ -2117,7 +2533,7 @@ const buildAgentHost = (
         );
         frozenEpoch = epoch;
         const resourceMeter = getResourceMeter();
-        return yield* options.model.generate({
+        const baseRequest: AgentModelRequest = {
           ...(codelets.length === 0 ? {} : { codelets }),
           ...(ctx.compactionSummary === undefined
             ? {}
@@ -2131,228 +2547,22 @@ const buildAgentHost = (
           notes,
           resourceMeter,
           turnSeq,
-        });
+        };
+        return yield* executeGuardedInfer(baseRequest);
       }),
     tool: (payload) => {
       const rec = payload as {
         readonly args?: Record<string, unknown>;
         readonly tool?: string;
       };
-      return runTool(rec.tool ?? "", rec.args ?? {});
+      return executeGuardedTool(rec.tool ?? "", rec.args ?? {});
     },
   };
 
-  const buildFailedOutcome = (outcome: ActOutcome): unknown => {
-    const errMsg = outcome.error ?? "Act failed";
-    if (outcome.kind !== "tool") {
-      return ["fact", ["act_failed", outcome.id, quoteData(errMsg)]];
-    }
-    const seq = nextMessageSeq();
-    const toolName = String(
-      (outcome.payload as { readonly tool?: string }).tool ?? "tool"
-    );
-    const content = `Tool error (${outcome.id}): ${errMsg}`;
-    return [
-      "begin",
-      [
-        "fact",
-        ["message", seq, "tool", quoteData(content), estimateTokens(content)],
-      ],
-      [
-        "fact",
-        [
-          "tool_result",
-          outcome.id,
-          seq,
-          quoteData(toolName),
-          "error",
-          quoteData(content),
-        ],
-      ],
-      ["fact", ["act_failed", outcome.id, quoteData(errMsg)]],
-    ];
-  };
-
-  const appendUsageFact = (
-    forms: unknown[],
-    actId: string,
-    res: AgentModelResponse
-  ): void => {
-    if (res.usage === undefined) {
-      return;
-    }
-    forms.push([
-      "fact",
-      [
-        "usage_log",
-        actId,
-        quoteData(res.model ?? "unknown"),
-        res.usage.promptTokens ?? 0,
-        res.usage.cachedTokens ?? 0,
-        res.usage.completionTokens ?? 0,
-        res.usage.reasoningTokens ?? 0,
-      ],
-    ]);
-  };
-
-  const appendReasoningFact = (
-    forms: unknown[],
-    turnSeq: number,
-    res: AgentModelResponse
-  ): void => {
-    if (
-      typeof res.encryptedReasoning === "string" &&
-      res.encryptedReasoning.length > 0
-    ) {
-      forms.push([
-        "fact",
-        [
-          "reasoning_trace",
-          turnSeq,
-          "encrypted",
-          quoteData(res.encryptedReasoning),
-        ],
-      ]);
-      return;
-    }
-    if (typeof res.reasoning === "string" && res.reasoning.length > 0) {
-      forms.push([
-        "fact",
-        ["reasoning_trace", turnSeq, "text", quoteData(res.reasoning)],
-      ]);
-    }
-  };
-
-  const buildInferOutcome = (outcome: ActOutcome): unknown => {
-    const res = (outcome.result ?? {}) as AgentModelResponse;
-    const turnSeq = Number(
-      (outcome.payload as { readonly turn_seq?: number }).turn_seq ?? 0
-    );
-    const forms: unknown[] = [];
-    appendUsageFact(forms, outcome.id, res);
-    if (isBlankReasoningReply(res)) {
-      const reason =
-        res.finishReason === "length"
-          ? "Model exhausted output token budget during reasoning (finish_reason=length, empty content)."
-          : "Model returned reasoning without visible content or tool calls.";
-      forms.push(["fact", ["act_failed", outcome.id, quoteData(reason)]]);
-      return ["begin", ...forms];
-    }
-    if (typeof res.text === "string" && res.text.length > 0) {
-      forms.push([
-        "fact",
-        [
-          "message",
-          nextMessageSeq(),
-          "assistant",
-          quoteData(res.text),
-          estimateTokens(res.text),
-        ],
-      ]);
-    }
-    appendReasoningFact(forms, turnSeq, res);
-    for (const call of res.toolCalls ?? []) {
-      forms.push([
-        "fact",
-        ["tool_request", call.id, turnSeq, call.tool, quoteData(call.args)],
-      ]);
-    }
-    forms.push(["fact", ["act_done", outcome.id, quoteData(res)]]);
-    return ["begin", ...forms];
-  };
-
-  const buildCodeletOutcome = (outcome: ActOutcome): unknown => {
-    const res = (outcome.result ?? {}) as CodeletReflexResponse;
-    const reflex = String(
-      (outcome.payload as { readonly reflex?: string }).reflex ?? "reflex"
-    );
-    const topic = res.topic ?? `codelet:${reflex}`;
-    const content =
-      typeof res.content === "string"
-        ? res.content
-        : JSON.stringify(outcome.result ?? null);
-    return [
-      "begin",
-      [
-        "fact",
-        [
-          "agent_note",
-          `note:${outcome.id}`,
-          quoteData(topic),
-          quoteData(content),
-        ],
-      ],
-      ["fact", ["act_done", outcome.id, quoteData(outcome.result ?? null)]],
-    ];
-  };
-
-  const protocol = {
-    onResult: (outcome: ActOutcome): unknown => {
-      if (!outcome.ok) {
-        return buildFailedOutcome(outcome);
-      }
-      if (outcome.kind === "compact") {
-        const res = outcome.result as {
-          readonly coveredUpTo: number;
-          readonly summary: string;
-          readonly tokens: number;
-        };
-        return [
-          "begin",
-          [
-            "fact",
-            [
-              "compaction",
-              nextCompactionSeq(),
-              res.coveredUpTo,
-              quoteData(res.summary),
-              res.tokens,
-            ],
-          ],
-          ["fact", ["act_done", outcome.id, quoteData(res)]],
-        ];
-      }
-      if (outcome.kind === "tool") {
-        const text =
-          typeof outcome.result === "string"
-            ? outcome.result
-            : JSON.stringify(outcome.result ?? null);
-        const seq = nextMessageSeq();
-        const toolName = String(
-          (outcome.payload as { readonly tool?: string }).tool ?? "tool"
-        );
-        return [
-          "begin",
-          [
-            "fact",
-            ["message", seq, "tool", quoteData(text), estimateTokens(text)],
-          ],
-          [
-            "fact",
-            [
-              "tool_result",
-              outcome.id,
-              seq,
-              quoteData(toolName),
-              "ok",
-              quoteData(text),
-            ],
-          ],
-          ["fact", ["act_done", outcome.id, quoteData(outcome.result ?? null)]],
-        ];
-      }
-      if (outcome.kind === "codelet") {
-        return buildCodeletOutcome(outcome);
-      }
-      if (outcome.kind === "infer") {
-        return buildInferOutcome(outcome);
-      }
-      return [
-        "fact",
-        ["act_done", outcome.id, quoteData(outcome.result ?? null)],
-      ];
-    },
-  };
+  const protocol = createAgentProtocol({
+    nextCompactionSeq,
+    nextMessageSeq,
+  });
 
   const submitUserMessage = async (
     text: string,
@@ -2361,6 +2571,8 @@ const buildAgentHost = (
       readonly maxSteps?: number;
     } = {}
   ): Promise<AgentTurnResult> => {
+    pendingFatalError = undefined;
+    returnValidationAttempts = 0;
     const beforeSeq = nextMessageSeq() - 1;
     const existingReceipt =
       submitOptions.idempotencyKey === undefined
@@ -2390,6 +2602,12 @@ const buildAgentHost = (
         protocol,
       })
     );
+
+    if (pendingFatalError !== undefined) {
+      const fatal = pendingFatalError;
+      pendingFatalError = undefined;
+      throw fatal;
+    }
 
     const allAfter = (await Effect.runPromise(
       journal.read([
@@ -2425,30 +2643,7 @@ const buildAgentHost = (
   const previewNextActs = (candidateProgram: unknown): Promise<ActPreview> =>
     Effect.runPromise(previewActs(journal, candidateProgram));
 
-  const forkSubagent = async (
-    name = "subagent",
-    forkOptions?: ForkSubagentOptions
-  ) => {
-    const branch = await Effect.runPromise(journal.fork(name));
-    const isolatedWorkspace =
-      forkOptions?.workspace ??
-      (forkOptions?.workspaceRoot === undefined
-        ? options.workspace
-        : createNodeWorkspace(forkOptions.workspaceRoot));
-    const isolatedShell =
-      forkOptions?.shell ??
-      (forkOptions?.workspaceRoot !== undefined && options.shell !== undefined
-        ? createNodeShellAdapter({ cwd: forkOptions.workspaceRoot })
-        : options.shell);
-    return {
-      branch,
-      host: buildAgentHost(branch.journal, {
-        ...options,
-        ...(isolatedShell === undefined ? {} : { shell: isolatedShell }),
-        workspace: isolatedWorkspace,
-      }),
-    };
-  };
+  const exportAtif = (): AtifTrajectoryExport => exportAtifTrajectory(journal);
 
   const mergeSubagent = async (
     branch: Branch,
@@ -2499,69 +2694,6 @@ const buildAgentHost = (
     };
   };
 
-  const evaluateConsolidationVariant = async (
-    variant: ConsolidationVariant,
-    trainCheckpoints: readonly ConsolidationCheckpoint[],
-    heldOutCheckpoints: readonly ConsolidationCheckpoint[],
-    baselineHeldOutErrors: number
-  ): Promise<{
-    readonly branch?: Branch;
-    readonly score: ConsolidationVariantScore;
-  }> => {
-    const branch = await Effect.runPromise(
-      journal.fork(`consolidate:${variant.id}`)
-    );
-    try {
-      await Effect.runPromise(
-        branch.journal.commit(parseJsonIfString(variant.program))
-      );
-    } catch (err) {
-      return {
-        score: {
-          applied: false,
-          error: err instanceof Error ? err.message : String(err),
-          heldOutErrors: heldOutCheckpoints.length,
-          heldOutPassed: 0,
-          id: variant.id,
-          rejectedRegression: true,
-          trainErrors: trainCheckpoints.length,
-          trainPassed: 0,
-        },
-      };
-    }
-    const trainScore = scoreCheckpoints(
-      branch.journal.database,
-      trainCheckpoints,
-      options.queryLimits
-    );
-    const heldOutScore = scoreCheckpoints(
-      branch.journal.database,
-      heldOutCheckpoints,
-      options.queryLimits
-    );
-    return {
-      branch,
-      score: {
-        applied: true,
-        heldOutErrors: heldOutScore.errors,
-        heldOutPassed: heldOutScore.passed,
-        id: variant.id,
-        rejectedRegression: heldOutScore.errors > baselineHeldOutErrors,
-        trainErrors: trainScore.errors,
-        trainPassed: trainScore.passed,
-      },
-    };
-  };
-
-  const isBetterScore = (
-    score: ConsolidationVariantScore,
-    bestHeldOut: number,
-    bestTrain: number
-  ): boolean =>
-    !score.rejectedRegression &&
-    (score.heldOutErrors < bestHeldOut ||
-      (score.heldOutErrors === bestHeldOut && score.trainErrors < bestTrain));
-
   const tryPromoteWinner = async (
     winnerBranch: Branch | undefined
   ): Promise<{
@@ -2584,64 +2716,38 @@ const buildAgentHost = (
     }
   };
 
-  const consolidateMemory = async (request: {
+  const consolidateMemory = (request: {
+    readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
     readonly promote?: boolean;
     readonly trainCheckpoints: readonly ConsolidationCheckpoint[];
     readonly variants: readonly ConsolidationVariant[];
-  }): Promise<ConsolidationResult> => {
-    const baselineTrain = scoreCheckpoints(
-      journal.database,
-      request.trainCheckpoints,
-      options.queryLimits
+  }): Promise<ConsolidationResult> =>
+    runConsolidateMemory(
+      {
+        journal,
+        pricingKnown: options.pricingPerMillionTokens !== undefined,
+        queryLimits: options.queryLimits,
+        tryPromoteWinner,
+      },
+      request
     );
-    const baselineHeldOut = scoreCheckpoints(
-      journal.database,
-      request.heldOutCheckpoints,
-      options.queryLimits
+
+  const metaOptimize = (
+    request: MetaOptimizeRequest
+  ): Promise<MetaOptimizeResult> =>
+    runMetaOptimize(
+      {
+        ...omitUndefined({ systemPrompt: options.systemPrompt }),
+        depth: options.depth,
+        forkSubagent,
+        journal,
+        maxDepth: options.maxDepth,
+        pricingKnown: options.pricingPerMillionTokens !== undefined,
+        tryPromoteWinner,
+      },
+      request
     );
-    const scores: ConsolidationVariantScore[] = [];
-    let winnerId: string | null = null;
-    let winnerBranch: Branch | undefined;
-    let bestHeldOutErrors = baselineHeldOut.errors;
-    let bestTrainErrors = baselineTrain.errors;
-
-    for (const variant of request.variants) {
-      const evaluated = await evaluateConsolidationVariant(
-        variant,
-        request.trainCheckpoints,
-        request.heldOutCheckpoints,
-        baselineHeldOut.errors
-      );
-      scores.push(evaluated.score);
-      if (
-        evaluated.branch !== undefined &&
-        isBetterScore(evaluated.score, bestHeldOutErrors, bestTrainErrors)
-      ) {
-        bestHeldOutErrors = evaluated.score.heldOutErrors;
-        bestTrainErrors = evaluated.score.trainErrors;
-        winnerId = variant.id;
-        winnerBranch = evaluated.branch;
-      }
-    }
-
-    const promo =
-      request.promote === true
-        ? await tryPromoteWinner(winnerBranch)
-        : { promoted: false };
-
-    return {
-      baselineHeldOutErrors: baselineHeldOut.errors,
-      baselineTrainErrors: baselineTrain.errors,
-      promoted: promo.promoted,
-      ...(promo.promotionError === undefined
-        ? {}
-        : { promotionError: promo.promotionError }),
-      revision: journal.revision,
-      scores,
-      winnerId,
-    };
-  };
 
   const signUserSteer = (text: string): string => `${steeringPrefix}${text}`;
 
@@ -2944,6 +3050,7 @@ const buildAgentHost = (
     consolidateMemory,
     curateContext,
     decideApproval,
+    exportAtif,
     exportDiagnosticBundle,
     forkSubagent,
     getContext,
@@ -2951,8 +3058,10 @@ const buildAgentHost = (
     getResourceMeter,
     getStatus,
     getUsageSummary,
+    invokeSubagent,
     journal,
     mergeSubagent,
+    metaOptimize,
     pause,
     previewAssuming,
     previewNextActs,
@@ -2970,25 +3079,62 @@ const buildAgentHost = (
   };
 };
 
-const resolveHostBuildOptions = (opts: AgentHostOptions) => ({
-  ...(opts.codelet === undefined ? {} : { codelet: opts.codelet }),
+/**
+ * Outer-package Effect-returning Lion module for host-run Lion programs.
+ * Never bound inside `@lionlang/core` or `safeStdlib` / `queryMemory`.
+ */
+export const makeAgentModule = (host: AgentHost) => makeAgentModuleImpl(host);
+
+/**
+ * Creates ready-to-spread outer-package Lion bindings under `agent/*`
+ * (`agent/invoke`, `agent/query`, `agent/status`), mirroring
+ * `@lionlang/typesafe-ai`'s `makeTypeSafeBindings`.
+ */
+export const makeAgentBindings = (
+  host: AgentHost,
+  namespace = "agent"
+): Record<string, unknown> => makeAgentBindingsImpl(host, namespace);
+
+const resolveHostBuildOptions = (
+  opts: AgentHostOptions
+): ResolvedHostBuildOptions => ({
+  ...omitUndefined({
+    budgetPool: opts.budgetPool,
+    codelet: opts.codelet,
+    contextWindow: opts.contextWindow,
+    contextWindowWarnFraction: opts.contextWindowWarnFraction,
+    contextWindowWarningText: opts.contextWindowWarningText,
+    maxToolSteps:
+      opts.maxToolSteps === undefined
+        ? undefined
+        : Math.floor(opts.maxToolSteps),
+    pricingPerMillionTokens: opts.pricingPerMillionTokens,
+    returnSchema: opts.returnSchema,
+    shell: opts.shell,
+    systemPrompt: opts.systemPrompt,
+    validateReturn: opts.validateReturn,
+  }),
+  concurrencySemaphore: Semaphore.makeUnsafe(
+    Math.max(1, Math.floor(opts.maxConcurrency ?? 4))
+  ),
   contextLimit: opts.contextLimit ?? 40,
-  ...(opts.contextWindow === undefined
-    ? {}
-    : { contextWindow: opts.contextWindow }),
+  depth: Math.max(0, Math.floor(opts.depth ?? 0)),
+  hooks: opts.hooks ?? [],
   l0MaxChars: opts.l0MaxChars ?? 25_000,
   l0MaxEntries: opts.l0MaxEntries ?? 20,
+  maxDepth: Math.max(0, Math.floor(opts.maxDepth ?? 3)),
   maxRetrievalRows: opts.maxRetrievalRows ?? 25,
+  maxReturnValidationRetries: Math.max(
+    0,
+    Math.floor(opts.maxReturnValidationRetries ?? 2)
+  ),
   maxSpillBytes: opts.maxSpillBytes ?? 524_288,
   maxSpillEntries: opts.maxSpillEntries ?? 32,
   maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
   model: opts.model ?? defaultModelAdapter,
   nowMs: opts.nowMs ?? Date.now,
-  ...(opts.pricingPerMillionTokens === undefined
-    ? {}
-    : { pricingPerMillionTokens: opts.pricingPerMillionTokens }),
   queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
-  ...(opts.shell === undefined ? {} : { shell: opts.shell }),
+  rejectFinishOnUnobservedOutput: opts.rejectFinishOnUnobservedOutput === true,
   workspace: opts.workspace ?? createNodeWorkspace(),
 });
 
@@ -3002,6 +3148,20 @@ const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] => {
   }
   if (opts.approvalMode !== undefined && opts.approvalMode !== "none") {
     facts.push(["approval_mode", opts.approvalMode]);
+  }
+  if (opts.maxToolSteps !== undefined) {
+    facts.push(["config", "max_tool_steps", Math.floor(opts.maxToolSteps)]);
+  }
+  const initialPrompt = opts.systemPrompt ?? DEFAULT_REIFIED_SYSTEM_PROMPT;
+  facts.push(["system_prompt", 0, quoteData(initialPrompt)]);
+  const catalog = opts.toolCatalog ?? DEFAULT_TOOL_CATALOG;
+  for (const entry of catalog) {
+    facts.push([
+      "tool_schema",
+      quoteData(entry.name),
+      quoteData(entry.description),
+      quoteData(entry.parametersJson),
+    ]);
   }
   return facts;
 };
@@ -3019,11 +3179,12 @@ export const createAgentHost = (
       stdlib
     );
     if (journal.revision === 0) {
-      yield* journal.commit(AGENT_HARNESS_PROGRAM);
       const configFacts = buildInitialConfigFacts(opts);
-      if (configFacts.length > 0) {
-        yield* journal.commit(["fact", ...configFacts]);
-      }
+      const bootstrapProgram =
+        configFacts.length > 0
+          ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...configFacts]]
+          : AGENT_HARNESS_PROGRAM;
+      yield* journal.commit(bootstrapProgram);
     }
     return buildAgentHost(journal, resolveHostBuildOptions(opts));
   });
