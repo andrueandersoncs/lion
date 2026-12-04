@@ -39,10 +39,11 @@ export const ARTIFACT_SPECS: readonly ArtifactSpec[] = [{ "category": "SMT Prici
 export const countUiPrimitives = (): number =>
   (Object.keys(makeUiBindings())).length;
 
-export const siteNavLinksFor = (page: "changelog" | "docs" | "index" | "research"): readonly SiteNavLink[] => {
-  const prefix = page === "index" ? "" : "index.html";
+export const siteNavLinksFor = (page: "blog" | "changelog" | "docs" | "index" | "research", basePrefix?: string): readonly SiteNavLink[] => {
+  const root = basePrefix ?? "";
+  const prefix = page === "index" ? "" : `${root}index.html`;
   const anchorLinks: SiteNavLink[] = [{ "href": `${prefix}#proof-apps`, "label": "Proof Apps" }, { "href": `${prefix}#agents`, "label": "For agents" }, { "href": `${prefix}#packages`, "label": "Packages" }];
-  return [{ "href": "playground.html", "label": "Studio" }, ...(anchorLinks), { "current": (page === "docs"), "href": "docs.html", "label": "Docs" }, { "current": (page === "research"), "href": "research.html", "label": "Research" }, { ...((page === "index" ? { "className": "nav-llms" } : {  })), "href": "llms.txt", "label": "llms.txt" }, { "current": (page === "changelog"), "href": "changelog.html", "label": "Changelog" }, { "className": "nav-github", "external": true, "href": GITHUB_REPO_URL, "label": "GitHub" }];
+  return [{ "href": `${root}playground.html`, "label": "Studio" }, ...(anchorLinks), { "current": (page === "docs"), "href": `${root}docs.html`, "label": "Docs" }, { "current": (page === "blog"), "href": `${root}blog.html`, "label": "Blog" }, { "current": (page === "research"), "href": `${root}research.html`, "label": "Research" }, { ...((page === "index" ? { "className": "nav-llms" } : {  })), "href": `${root}llms.txt`, "label": "llms.txt" }, { "current": (page === "changelog"), "href": `${root}changelog.html`, "label": "Changelog" }, { "className": "nav-github", "external": true, "href": GITHUB_REPO_URL, "label": "GitHub" }];
 };
 
 const renderNavLinkHtml = (link: SiteNavLink, mobile: boolean): string => {
@@ -61,11 +62,13 @@ const renderNavLinkHtml = (link: SiteNavLink, mobile: boolean): string => {
 };
 
 export const renderSiteNav = (options: {
-  readonly page: "docs" | "index";
+  readonly basePrefix?: string;
+  readonly page: "blog" | "docs" | "index";
   readonly scrolled?: boolean;
 }): string => {
-  const links = siteNavLinksFor(options.page);
-  const logoHref = options.page === "index" ? "#top" : "index.html";
+  const root = options.basePrefix ?? "";
+  const links = siteNavLinksFor(options.page, root);
+  const logoHref = options.page === "index" ? "#top" : `${root}index.html`;
   const navClass = options.scrolled ? "nav is-scrolled" : "nav";
   const desktop = (links.map(((link) => renderNavLinkHtml(link, false)))).join("\n          ");
   const mobile = (links.map(((link) => renderNavLinkHtml(link, true)))).join("\n        ");

@@ -1,0 +1,200 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "harness-as-a-language-without-fighting-python",
+      "2026-12-04",
+      "Harness as a Language, Without Fighting Python",
+      "What we adopted from JAZ (arXiv:2609.26891v3) into Lion's agent harness: 0% → 100% live Claude Haiku far-recall (p = 0.0279), CoW held-out regression gating, and 33.3% → 100% live Sonnet helper synthesis — with zero changes to @lionlang/core.",
+      [
+        "quote",
+        ["agents", "harness", "datalog", "evals", "jaz"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Most coding-agent harnesses are ad-hoc orchestration loops glued together with mutable prompt strings, lossy context compaction, and ad-hoc retry scripts. The JAZ paper (**arXiv:2609.26891v3**, *Harness as a Language*) makes a compelling argument: treat the agent harness itself as a programmable language with reified conversation state, lossless replay logs, explicit subagent delegation, and transactional self-optimization.",
+              "Lion already *is* an executable JSON Lisp with an in-memory Datalog database, exact math, and copy-on-write (`assuming`) branching. So we ran a deep structured research evaluation against JAZ, extracted every high-leverage primitive that fit Lion cleanly, and verified the full stack live against Claude Haiku and Sonnet — without touching a single line of `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Live Haiku Far-Recall",
+                "note": "18/18 vs 0/18 episodes, paired permutation p = 0.0279",
+                "value": "0% → 100%"
+              },
+              {
+                "label": "Live Sonnet Meta-Opt",
+                "note": "Synthesized & persisted `calc_billing_net` on held-out tasks",
+                "value": "33.3% → 100%"
+              },
+              {
+                "label": "Unsafe Promotions Blocked",
+                "note": "$0.00 static rejections + Haiku 33.3% → 0% regression rolled back",
+                "value": "100%"
+              },
+              {
+                "label": "@lionlang/core Delta",
+                "note": "All primitives composed in `@lionlang/agent` and `@lionlang/metrics`",
+                "value": "0 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "What JAZ got right — and how it maps to Lion"
+          },
+          {
+            "kind": "prose",
+            "text": "Rather than bolting a second scripting language or Python runtime onto Lion, every JAZ architectural primitive mapped directly onto Lion's existing Datalog, `assuming`, and spec-extraction foundation:"
+          },
+          {
+            "columns": ["Harness Capability", "Lion Implementation", "Verification Guarantee"],
+            "kind": "table",
+            "rows": [
+              [
+                "Reified History & Compaction",
+                "Conversation turns and compacted summaries live as queryable Datalog facts (`turn`, `episode_summary`) alongside lossless retrieval.",
+                "Agents retrieve buried facts after compaction instead of hallucinating from truncated prompts."
+              ],
+              [
+                "Least-Privilege Subagents",
+                "Explicit `subagent_grant`, `subagent_spawn`, and `subagent_denied` Datalog facts enforce tool-scope attenuation and parallel execution.",
+                "A child subagent can never inherit capabilities outside its granted scope; denials are auditable."
+              ],
+              [
+                "Lossless Replay (ATIF v1.6)",
+                "Spec-extracted ATIF trajectory export/import with deterministic step-by-step replay and divergence reporting.",
+                "Every live run exports a portable ATIF trace and replays deterministically offline."
+              ],
+              [
+                "Transactional CoW Meta-Optimization",
+                "Candidate Lion helpers pass static pre-validation first, then run on isolated copy-on-write branches scored on disjoint train/held-out suites.",
+                "Invalid helpers fail at $0 API cost; regressions never mutate the live harness."
+              ],
+              [
+                "Statistical Promotion Gating",
+                "Multi-seed paired permutation tests, Holm-Bonferroni correction, worst-seed floors, and cost-vs-accuracy Pareto frontiers (`bun run jaz-eval`).",
+                "Harness changes only promote when gains clear statistical and cost-frontier checks."
+              ]
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Live Claude benchmark results"
+          },
+          {
+            "kind": "prose",
+            "text": "Both evaluation suites ran live against Anthropic Claude models using seed `20261204` with strict per-run API budget caps (`research/sources/jaz-live-eval-2026-12-04.json` and `research/sources/jaz-live-eval-sonnet-meta-2026-12-04.json`):"
+          },
+          {
+            "columns": ["Experiment", "Model", "Baseline → Treatment", "Cost & Statistical Result"],
+            "kind": "table",
+            "rows": [
+              [
+                "**Far-Recall Retrieval** (6 tasks × 3 rounds = 18 episodes/arm)",
+                "`claude-haiku-5-5`",
+                "`0%` (0/18) → **`100%`** (18/18)",
+                "$0.0213 → $0.0460 · paired permutation **p = 0.0279** · Holm-Bonferroni **p = 0.0279** · `promotionAllowed = true`"
+              ],
+              [
+                "**ATIF v1.6 Replay Round-Trip**",
+                "`claude-haiku-5-5`",
+                "`liveSteps = 1`, `replayedSteps = 1`",
+                "**`passed = true`** deterministic trajectory round-trip"
+              ],
+              [
+                "**CoW Meta-Opt (Static Invalid Probe)**",
+                "`claude-haiku-5-5` & `claude-sonnet-5-5`",
+                "Rejected pre-execution",
+                "**$0.0000** spent · `static helper pre-validation failed`"
+              ],
+              [
+                "**CoW Meta-Opt (Live Candidate)**",
+                "`claude-haiku-5-5`",
+                "`33.3%` → `0%` (regressed)",
+                "$0.0461 · **Blocked by held-out gate** · `persistedHelpers = []` · baseline preserved"
+              ],
+              [
+                "**CoW Meta-Opt (Live Candidate)**",
+                "`claude-sonnet-5-5`",
+                "`33.3%` → **`100%`** (train & held-out)",
+                "$0.1189 total run · **Promoted** `calc_billing_net` · `metaRunRowsCount = 1`"
+              ]
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "On live Claude Haiku, the model proposed a helper that dropped held-out pass rate from 33.3% down to 0%. Lion's copy-on-write held-out gate caught the regression immediately and kept the live database untouched (`persistedHelpers = []`). On Claude Sonnet, the exact same harness synthesized `calc_billing_net`, proved 100% train and 100% held-out accuracy, and promoted the reusable Lion helper automatically.",
+            "title": "Why the rejected Haiku run matters as much as the Sonnet win",
+            "tone": "amber"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "What else shipped across Stages 1–3"
+          },
+          {
+            "items": [
+              "**Interactive TUI commands** in `@lionlang/agent`: `/history`, `/compact`, `/replay`, `/export-atif`, `/subagents`, and `/meta` give live inspection and control over episodes, compaction, replay, and meta-optimization.",
+              "**Spec-extracted CLI runner (`bun run jaz-eval`)**: Supports `--provider dry-run|claude|subq|fireworks`, `--budget`, `--seed`, and `--out` to reproduce the exact paired far-recall, ATIF replay, and CoW meta-optimization benchmarks.",
+              "**Host boundary reclamation in `@lionlang/agent`**: Pure orchestration logic moved into Lion specs under `specs/agent/*.lion.json`, cutting handwritten host files from **7 → 4** and handwritten host LOC from **1,724 → 944** (`-780 LOC`).",
+              "**Universal test-determinism policy invariant**: Added `policy/invariants/test-determinism-guards.json` so non-deterministic `Math.random()` or unseeded `Date.now()` leaks in tests are rejected structurally by `bun run policy`."
+            ],
+            "kind": "list",
+            "ordered": false
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Try it yourself"
+          },
+          {
+            "kind": "prose",
+            "text": "Run the offline deterministic harness check immediately with zero API keys, or run the live paired benchmark against Claude with a hard dollar cap:"
+          },
+          {
+            "code": "# Offline deterministic dry run (zero API calls)\nbun run jaz-eval --provider dry-run\n\n# Live paired benchmark against Claude with a $2 budget cap\nbun run jaz-eval --provider claude --budget 2 --out /tmp/jaz-eval.json",
+            "kind": "code",
+            "label": "Run the paired JAZ harness benchmark",
+            "lang": "bash"
+          },
+          {
+            "kind": "prose",
+            "text": "Because harness grants and candidate helpers are plain Lion JSON, you can inspect and verify subagent capability attenuation directly in the logic layer with `assuming` and `why`:"
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"relation\", \"subagent_grant\", [\"agent\", \"tool\"]],\n  [\"relation\", \"can_invoke\", [\"agent\", \"tool\"]],\n  [\"rule\", [\"can_invoke\", \"?a\", \"?t\"], [\"subagent_grant\", \"?a\", \"?t\"]],\n  [\"fact\", [\"subagent_grant\", \"reader-1\", \"read_file\"]],\n  [\n    \"assuming\",\n    [[\"subagent_grant\", \"reader-1\", \"search_code\"]],\n    [\"query\", [\"can_invoke\", \"reader-1\", \"?tool\"]]\n  ]\n]",
+            "kind": "code",
+            "label": "Least-privilege subagent grants + CoW assuming branch in Lion JSON",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**Benchmark scope**: Our live results measure controlled 6-task × 3-round far-recall retrieval and a 3-train / 3-held-out billing-math synthesis suite — not full-repository benchmarks like SWE-bench Verified.",
+              "**Token cost overhead**: Reified retrieval lifts Haiku far-recall from `0%` to `100%`, but retrieving episodic turns roughly doubled per-arm API cost (`$0.0460` vs `$0.0213`) compared to lossy compacted-only prompts.",
+              "**Model capability floor for self-optimization**: Meta-optimization is not magic — smaller models (`claude-haiku-5-5`) can generate regressing helpers, which makes CoW isolation and held-out statistical gating mandatory before promotion.",
+              "**Package placement**: `@lionlang/core` stayed at **0 LOC delta**; all harness orchestration and statistical gating live in spec-extracted modules inside `@lionlang/agent` and `@lionlang/metrics` so core language complexity remains flat."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

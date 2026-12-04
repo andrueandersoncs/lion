@@ -46,6 +46,7 @@ import {
   renderLlmsTxt,
 } from "./src/llms-txt.ts";
 import { packageReadme } from "./src/package-readme.ts";
+import { renderBlogFiles } from "./src/render-blog.ts";
 import { renderIndexHtml } from "./src/render-index.ts";
 import {
   renderUiNodeToHtml,
@@ -729,7 +730,8 @@ const build = async () => {
   const llmsTxt = renderLlmsTxt(groups, packageVersions);
   const llmsFullTxt = renderLlmsFullTxt(llmsTxt, llmsDocs);
 
-  return { html, indexHtml, llmsFullTxt, llmsTxt, repo: model.repo };
+  const blogFiles = renderBlogFiles(model.blogPosts, version);
+  return { blogFiles, html, indexHtml, llmsFullTxt, llmsTxt, repo: model.repo };
 };
 
 const built = await build();
@@ -737,6 +739,7 @@ const built = await build();
 const written: readonly (readonly [path: string, text: string])[] = [
   ["docs/index.html", built.indexHtml],
   ["docs/docs.html", built.html],
+  ...built.blogFiles,
   ["docs/llms.txt", built.llmsTxt],
   ["docs/llms-full.txt", built.llmsFullTxt],
   ["README.md", built.repo.readme],

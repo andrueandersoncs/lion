@@ -56,6 +56,10 @@
 - with property-based tests in packages/metrics/src/tests/quality.test.ts (`stage7-cohesion-property-tests` is `enforced`)
 - extract 10 non-bootstrap @lionlang/metrics modules (timeout, vocabulary, doc-programs, generated-paths, checkout, loop-diff, telemetry, variants, message-rules, grid) into canonical specs/metrics/*.lion.json files (`stage7-metrics-extraction-wave` is `enforced`)
 - tighten policy/invariants/outer-host-boundary.json (metrics host ceiling <= 69, generated floor >= 111, host LOC ceiling <= 26800) and add quality_unextracted_surface_bps (ratcheted ceiling <= 3200 bps = 32.00%) to specs/metrics/policy-quality-ratchet.lion.json and policy/invariants/quality-ratchet.json (`stage7-ratchets-tightened` is `enforced`)
+- AGENTS.md, CLAUDE.md, and guidelines/documentation.md instruct agents to publish feature announcements under docs-model/blog/<slug>.json via bun run docs and share the live https://lionlang.dev/blog/<slug>.html URL instead of pasting marketing copy in chat while keeping AGENTS.md and CLAUDE.md under 200 lines (`agents-md-live-blog-workflow` is `supported`)
+- docs-model/schema.json declares the certified blog_post relation with Datalog doc_violation checks and loadDocsModel ingests docs-model/blog/*.json through spec-extracted render-blog.ts (`docs-model-blog-schema-and-loader` is `supported`)
+- the JAZ harness-as-a-language session announcement is published at docs/blog/harness-as-a-language-without-fighting-python.html and indexed on docs/blog.html with verified Claude Haiku and Sonnet numbers and Twitter/X link-card metadata (`jaz-session-blog-post-published` is `supported`)
+- specs/site-runtime/render-blog.lion.json generates docs/blog.html and docs/blog/<slug>.html with OpenGraph/Twitter-card metadata, canonical lionlang.dev URLs, and zero inline scripts while site-catalog.lion.json and render-index.lion.json expose Blog in site navigation and footer (`site-runtime-blog-renderer-and-nav` is `supported`)
 
 ### Decided
 
@@ -78,6 +82,7 @@
 - Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws (`rex-wave4-vt-island-design`: `opaque-island-xterm-vt-tiles` over `journal-backed-vdom-terminal-cells`)
 - Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (`turbo-test-deps-policy-design`: `spec-extracted-turbo-test-deps-policy-invariant` over `manual-turbo-json-review`)
 - Execute Option 2 and Option 1 together in one verified wave (`quality-stage7-cohesion-and-metrics-extraction`: `structural-cohesion-and-metrics-spec-wave` over `synthetic-cohesion-edges-only`, `unratcheted-metrics-host-surface`)
+- publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (`live-site-blog-publishing-design`: `lion-docs-model-live-site-blog-publishing` over `chat-only-marketing-materials`, `handwritten-static-blog-html`)
 
 ### Rules
 
@@ -134,6 +139,7 @@
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (rule `spec-lift-self-verified-destructuring-rule`)
 - Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (rule `turbo-test-deps-invariant`)
 - add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline) (rule `stage7-cohesion-assembly-edges-live`)
+- publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (rule `live-site-blog-publishing-invariant`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

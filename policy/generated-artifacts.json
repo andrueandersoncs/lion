@@ -10,6 +10,7 @@
     "CLAUDE.md",
     "DECISIONS.md",
     "README.md",
+    "docs/blog.html",
     "docs/changelog.html",
     "docs/docs.html",
     "docs/index.html",
@@ -24,6 +25,7 @@
   ],
   "prefixes": [
     "docs/artifacts/",
+    "docs/blog/",
     "guidelines/"
   ],
   "gitattributes": [
@@ -37,6 +39,8 @@
     { "pattern": "guidelines/*.md", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/index.html", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/docs.html", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/blog.html", "driver": "lion-generated", "kind": "docs" },
+    { "pattern": "docs/blog/*.html", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/llms.txt", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/llms-full.txt", "driver": "lion-generated", "kind": "docs" },
     { "pattern": "docs/playground.html", "driver": "lion-generated", "kind": "docs" },

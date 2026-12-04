@@ -458,4 +458,96 @@ describe("docs-model render-repo.json", () => {
       }),
     OPTIONS
   );
+
+  it.effect.prop(
+    "enforces blog_post Datalog invariants (non-empty summary and non-empty blocks)",
+    {
+      slug: Arbitrary.map(
+        Arbitrary.all([word, int(1, 99)]),
+        ([w, n]) => `${w}-${n}`
+      ),
+      title: word,
+      validSummary: word,
+      whitespace: element(["", "   ", "\t\n"]),
+    },
+    ({ slug, title, validSummary, whitespace }) =>
+      Effect.gen(function* () {
+        const dbEmptySummary = yield* newSchemaDb();
+        yield* run(
+          [
+            "fact",
+            [
+              "blog_post",
+              slug,
+              "2026-12-04",
+              title,
+              whitespace,
+              ["quote", ["agents"]],
+              ["quote", [{ kind: "prose", text: "Hello" }]],
+            ],
+          ],
+          stdlib,
+          { database: dbEmptySummary }
+        );
+        const emptySummaryViolations = yield* Effect.promise(() =>
+          checkDocsModelViolations(dbEmptySummary)
+        );
+        expect(
+          emptySummaryViolations.some(
+            (v) => v.kind === "blog-post-empty-summary" && v.subject === slug
+          )
+        ).toBe(true);
+
+        const dbEmptyBlocks = yield* newSchemaDb();
+        yield* run(
+          [
+            "fact",
+            [
+              "blog_post",
+              slug,
+              "2026-12-04",
+              title,
+              validSummary,
+              ["quote", ["agents"]],
+              ["quote", []],
+            ],
+          ],
+          stdlib,
+          { database: dbEmptyBlocks }
+        );
+        const emptyBlocksViolations = yield* Effect.promise(() =>
+          checkDocsModelViolations(dbEmptyBlocks)
+        );
+        expect(
+          emptyBlocksViolations.some(
+            (v) => v.kind === "blog-post-empty-blocks" && v.subject === slug
+          )
+        ).toBe(true);
+
+        const dbValid = yield* newSchemaDb();
+        yield* run(
+          [
+            "fact",
+            [
+              "blog_post",
+              slug,
+              "2026-12-04",
+              title,
+              validSummary,
+              ["quote", ["agents"]],
+              ["quote", [{ kind: "prose", text: "Measured result." }]],
+            ],
+          ],
+          stdlib,
+          { database: dbValid }
+        );
+        const validViolations = yield* Effect.promise(() =>
+          checkDocsModelViolations(dbValid)
+        );
+        expect(
+          validViolations.filter((v) => v.kind.startsWith("blog-post-"))
+        ).toEqual([]);
+      }),
+    OPTIONS
+  );
 });
