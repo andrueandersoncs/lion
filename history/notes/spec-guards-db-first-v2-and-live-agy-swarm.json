@@ -13,6 +13,16 @@
       "rejected": "Splits MCP sessions from the shared `<git-common-dir>/lion-project.sqlite` WAL used by `project:prime`, `queue`, `worker`, and `merge-queue`, hiding live peer locks and telemetry."
     }
   ],
+  "commits": [
+    {
+      "commit": "a94dcfd4",
+      "quote": "feat(metrics): add spec AST guards, db-first-v2 prime, parallel 12-task proc-eval, async worker scope locks, and queue watch"
+    },
+    {
+      "commit": "19d0e432",
+      "quote": "fix(metrics): auto-commit verified worker branch changes, install merge-queue batch worktree deps, and isolate LION_PROJECT_DB in queue-cli test"
+    }
+  ],
   "claims": [
     {
       "quote": "extend `validateSpecAst` in `specs/metrics/spec-grammar-rules.lion.json` to reject `{ \"spread\": [...] }` object literals (hinting `[\"object/spread\", [\"...\", expr], ...]`) and bare `[\"for\", \"<var>\", ...]` range-loop typos (hinting `[\"for-range\", ...]`) with property-test enforcement in `packages/metrics/src/tests/spec-dsl-hints.test.ts`",

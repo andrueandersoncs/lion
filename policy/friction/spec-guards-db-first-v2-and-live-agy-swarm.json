@@ -23,5 +23,29 @@
       "packages/metrics/src/mcp-repo.ts",
       "probe:project-prime-fast-includes-reach-and-spec-tips"
     ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "worker-agent-git-commit-triggers-precommit-timeout-storm",
+      "agent",
+      "process",
+      "promoted",
+      "packages/metrics/src/worker-cli.ts",
+      "probe:mcp-json-shared-wal-and-worker-scope-locks"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "queue-cli-test-inherits-lion-project-db-env",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/tests/queue-cli.test.ts",
+      "probe:mcp-json-shared-wal-and-worker-scope-locks"
+    ]
   ]
 ]

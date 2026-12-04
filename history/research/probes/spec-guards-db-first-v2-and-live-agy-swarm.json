@@ -72,6 +72,7 @@
       ["define", "mcp", ["repo/read", ".mcp.json"]],
       ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
       ["define", "qc", ["repo/read", "packages/metrics/src/queue-cli.ts"]],
+      ["define", "qt", ["repo/read", "packages/metrics/src/tests/queue-cli.test.ts"]],
       [
         "cond",
         [
@@ -80,7 +81,9 @@
             ["string/includes", "mcp", "mcp:repo"],
             ["boolean/not", ["string/includes", "mcp", ".lion/repo.wal"]],
             ["string/includes", "wc", "scopeLocks"],
-            ["string/includes", "qc", "watch"]
+            ["string/includes", "wc", "chore(worker):"],
+            ["string/includes", "qc", "watch"],
+            ["string/includes", "qt", "deleteProperty"]
           ],
           ["quote", "enforced"]
         ],
