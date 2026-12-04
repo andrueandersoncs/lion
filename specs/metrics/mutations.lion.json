@@ -21706,6 +21706,180 @@
               "src/tests/grounding-audit.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "typesafe-shadow-kernel: meetsGraduationGate ignores minSamples floor"
+          ],
+          "file": [
+            "quote",
+            "packages/typesafe-ai/src/shadow-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "typesafe-ai"
+          ],
+          "find": [
+            "quote",
+            "  (samples >= minSamples) && (wilsonPermille >= thresholdPermille);"
+          ],
+          "replace": [
+            "quote",
+            "  (samples >= minSamples) || (wilsonPermille >= thresholdPermille);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/shadow-proxy.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "typesafe-shadow-kernel: shouldDemoteOnDrift ignores audit window size"
+          ],
+          "file": [
+            "quote",
+            "packages/typesafe-ai/src/shadow-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "typesafe-ai"
+          ],
+          "find": [
+            "quote",
+            "  (auditCount >= minAudits) && (disagreements > maxDisagreements);"
+          ],
+          "replace": [
+            "quote",
+            "  disagreements > maxDisagreements;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/shadow-proxy.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-governance-kernel: workloadWithinDailyCap allows exceeding dailyCapMicroUsd"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/governance-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  (dailyCapMicroUsd > 0) && (spentMicroUsd >= 0) && (requestedMicroUsd >= 0) && ((spentMicroUsd + requestedMicroUsd) <= dailyCapMicroUsd);"
+          ],
+          "replace": [
+            "quote",
+            "  (dailyCapMicroUsd > 0) && (spentMicroUsd >= 0) && (requestedMicroUsd >= 0);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/governance.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-governance-kernel: proposalCanRequeueAfterRejection allows equal-tx stale evidence"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/governance-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  newEvidenceTx > rejectedAtTx;"
+          ],
+          "replace": [
+            "quote",
+            "  newEvidenceTx >= rejectedAtTx;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/governance.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-salesworlds-kernel: salesWorldsCasePasses ignores accepted trap claims"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/salesworlds-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "find": [
+            "quote",
+            "  (totalContradictions >= 1) && (resolvedCorrect >= totalContradictions) && (trapClaimsAccepted === 0) && (unsupportedCitations === 0);"
+          ],
+          "replace": [
+            "quote",
+            "  (totalContradictions >= 1) && (resolvedCorrect >= totalContradictions) && (unsupportedCitations === 0);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/salesworlds.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-salesworlds-kernel: salesWorldsPenaltyPermille drops trap-claim penalty weight"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/salesworlds-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "find": [
+            "quote",
+            "  return clampPermille(((traps * 250) + (unsup * 100)));"
+          ],
+          "replace": [
+            "quote",
+            "  return clampPermille((unsup * 100));"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/salesworlds.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

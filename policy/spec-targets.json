@@ -1,6 +1,14 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/governance-kernel.lion.json",
+      "target": "packages/agent/src/governance-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/governance.lion.json",
+      "target": "packages/agent/src/governance.ts"
+    },
+    {
       "spec": "specs/agent/grounding.lion.json",
       "target": "packages/agent/src/grounding.ts"
     },
@@ -845,6 +853,14 @@
       "target": "packages/metrics/src/report.ts"
     },
     {
+      "spec": "specs/metrics/salesworlds-kernel.lion.json",
+      "target": "packages/metrics/src/salesworlds-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/salesworlds.lion.json",
+      "target": "packages/metrics/src/salesworlds.ts"
+    },
+    {
       "spec": "specs/metrics/semantic-merge-engines.lion.json",
       "target": "packages/metrics/src/semantic-merge-engines.ts"
     },
@@ -981,6 +997,14 @@
       "target": "packages/typesafe-ai/src/binding-kernel.ts"
     },
     {
+      "spec": "specs/typesafe-ai/shadow-kernel.lion.json",
+      "target": "packages/typesafe-ai/src/shadow-kernel.ts"
+    },
+    {
+      "spec": "specs/typesafe-ai/shadow-proxy.lion.json",
+      "target": "packages/typesafe-ai/src/shadow-proxy.ts"
+    },
+    {
       "spec": "specs/ui/artifact.lion.json",
       "target": "packages/ui/src/artifact.ts"
     },
@@ -1050,6 +1074,8 @@
     }
   ],
   "targets": [
+    "packages/agent/src/governance-kernel.ts",
+    "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",
     "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
@@ -1261,6 +1287,8 @@
     "packages/metrics/src/release-kernel.ts",
     "packages/metrics/src/release.ts",
     "packages/metrics/src/report.ts",
+    "packages/metrics/src/salesworlds-kernel.ts",
+    "packages/metrics/src/salesworlds.ts",
     "packages/metrics/src/semantic-merge-engines.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
@@ -1295,6 +1323,8 @@
     "packages/site-runtime/src/research-viewer.ts",
     "packages/site-runtime/src/site-catalog.ts",
     "packages/typesafe-ai/src/binding-kernel.ts",
+    "packages/typesafe-ai/src/shadow-kernel.ts",
+    "packages/typesafe-ai/src/shadow-proxy.ts",
     "packages/ui/src/artifact.ts",
     "packages/ui/src/barrel.ts",
     "packages/ui/src/bindings.ts",

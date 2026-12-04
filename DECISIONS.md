@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 503 questions have been decided, 271 records explain them, and of what the records assert, 1389 hold when Lion is run, 0 are broken, 675 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 504 questions have been decided, 272 records explain them, and of what the records assert, 1393 hold when Lion is run, 0 are broken, 676 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -509,6 +509,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`object-store-hardening-design`](#object-store-hardening-design) | `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache` | [ObjectStore WAL write-ID retry disambiguation, S3 CAS startup probe, byte-range reads, and single-flight disk caching](#object-store-hardening) |
 | 2026-12-04 | [`citation-grounding-ingest-design`](#citation-grounding-ingest-design) | `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit` | [Code-attached prose citation ingest, multi-witness withdrawal, retract undo, sentence grounding audit, and MCP facts_since_written delta](#citation-grounding-ingest) |
 | 2026-12-04 | [`unify-statement-position-begin-and-eliminate-loop-iifes`](#unify-statement-position-begin-and-eliminate-loop-iifes) | `compile-statement-begin-as-statements-in-stage0-and-stage1` | [Eliminate four structural agent-friction classes: unified statement-position begin + whole-class spec grammar diagnostics, strict history probe validation + area hints, outer-host pure-core spec extraction + policy budget telemetry, and verified float-safe portYPosition](#structural-agent-friction-elimination) |
+| 2026-12-04 | [`wave3-endgame-outer-package-adoptions`](#wave3-endgame-outer-package-adoptions) | `verified-spec-kernels-in-typesafe-ai-agent-and-metrics` | [Wave 3 Endgame adoptions: Understudy shadow-graduation proxy in @lionlang/typesafe-ai, per-workload daily USD caps and human-gated proposal queue in @lionlang/agent, and SalesWorlds contradiction benchmark in @lionlang/metrics](#endgame-wave3-shadow-governance-eval) |
 
 <a id="program-representation"></a>
 
@@ -11968,3 +11969,31 @@ Recorded 2026-12-04 in `history/notes/structural-agent-friction-elimination.json
 - Holds when Lion is run: rule `history-strict-probe-validation-and-area-hints` holds. "make packages/history/src/probes.ts validate every probe file's top-level array shape and entry fields loudly and add canonical package-to-Area alias hints in packages/history/src/plan.ts"
 - Holds when Lion is run: rule `outer-host-pure-extraction-and-policy-budget` holds. "extract the pure functional cores from packages/cli/src/mcp.ts (into specs/cli/mcp-protocol.lion.json) and packages/agent/src/runtime.ts (into specs/agent/runtime-helpers.lion.json), free headroom in packages/metrics/src/extract-ts-core.ts, and add validated --budget headroom reporting to packages/metrics/policy.ts"
 - Holds when Lion is run: rule `circuit-port-y-verified-float-bounds` holds. "fix and formally prove portYPosition bounds inside specs/ui/circuit-layout-kernel.lion.json with exact endpoint and pad clamping plus regression property tests"
+
+<a id="wave3-endgame-outer-package-adoptions"></a>
+
+## wave3-endgame-outer-package-adoptions
+
+Now: `verified-spec-kernels-in-typesafe-ai-agent-and-metrics`.
+
+- 2026-12-04 `wave3-endgame-outer-package-adoptions`: `verified-spec-kernels-in-typesafe-ai-agent-and-metrics` over `core-language-bloat-or-handwritten-outer-pure-code`: "Implement all three Wave 3 pillars with zero @lionlang/core changes using verified Lion kernels and spec-extracted modules" (`endgame-wave3-shadow-governance-eval.json`)
+
+<a id="endgame-wave3-shadow-governance-eval"></a>
+
+### Wave 3 Endgame adoptions: Understudy shadow-graduation proxy in @lionlang/typesafe-ai, per-workload daily USD caps and human-gated proposal queue in @lionlang/agent, and SalesWorlds contradiction benchmark in @lionlang/metrics
+
+Recorded 2026-12-04 in `history/notes/endgame-wave3-shadow-governance-eval.json`.
+
+**Context.** From the endgame-knowledge-stack research run, three outer-package Stage-1 adoptions remain after Wave 1 (object-store hardening) and Wave 2 (code-attached citation ingest, MCP facts_since_written, and sentence grounding audit): (1) Understudy-style System-One shadow distillation proxy in @lionlang/typesafe-ai (global_rank 1) with Wilson lower-bound graduation, calibrated abstention, 20-audit drift demotion (default 25% audit rate bounding exposure to [10, 40] per eg-ob-understudy-audit-exposure), and crash-safe outage snapshot fallback; (2) per-workload daily USD spend caps across extraction, compilation, and evaluation plus a human-gated curation proposal queue (defaulting authority to false and never re-proposing rejected items until newer evidence arrives) in @lionlang/agent (global_rank 10); and (3) a deterministic SalesWorlds-style contradictory-CRM and trap-claim citation benchmark harness in @lionlang/metrics (global_rank 21). All three belong strictly outside @lionlang/core and should be spec-extracted with verified kernels.
+
+**Decision.** Implement all three Wave 3 pillars with zero @lionlang/core changes using verified Lion kernels and spec-extracted modules: (1) author specs/typesafe-ai/shadow-kernel.lion.json and specs/typesafe-ai/shadow-proxy.lion.json wired into packages/typesafe-ai/src/index.ts with wilson, graduate, abstain, driftAudit, and snapshotFallback; (2) author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue; (3) author specs/metrics/salesworlds-kernel.lion.json and specs/metrics/salesworlds.lion.json generating packages/metrics/src/salesworlds.ts to benchmark revised-corpus contradiction resolution and trap-claim resistance with kernel-verified why proofs.
+
+**Consequences.** All three outer-package Wave 3 capabilities flip to "Lion does this already" in the live endgame-knowledge-stack research model (leaving only the object-store ANN vector adapter as the final Stage-1 candidate), @lionlang/core remains untouched, every pure decision boundary is backed by kernel-checked proof/valid? theorems, and property-based tests plus mutations verify shadow graduation, budget caps, proposal rejection preservation, and contradiction benchmark scoring.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wave3-endgame-outer-package-adoptions`: `verified-spec-kernels-in-typesafe-ai-agent-and-metrics`. "Implement all three Wave 3 pillars with zero @lionlang/core changes using verified Lion kernels and spec-extracted modules"
+- Holds when Lion is run: rule `typesafe-ai-understudy-shadow-proxy` holds. "author specs/typesafe-ai/shadow-kernel.lion.json and specs/typesafe-ai/shadow-proxy.lion.json wired into packages/typesafe-ai/src/index.ts with wilson, graduate, abstain, driftAudit, and snapshotFallback"
+- Holds when Lion is run: rule `agent-per-workload-usd-caps` holds. "author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue"
+- Holds when Lion is run: rule `agent-human-gated-proposal-queue` holds. "author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue"
+- Holds when Lion is run: rule `metrics-salesworlds-contradiction-harness` holds. "author specs/metrics/salesworlds-kernel.lion.json and specs/metrics/salesworlds.lion.json generating packages/metrics/src/salesworlds.ts to benchmark revised-corpus contradiction resolution and trap-claim resistance with kernel-verified why proofs"

@@ -49,6 +49,22 @@ import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Effect } from "effect";
 import {
+  buildDecideProposalProgram,
+  buildEnqueueProposalProgram,
+  buildRecordWorkloadSpendProgram,
+  type CurationProposal,
+  DEFAULT_WORKLOAD_DAILY_CAPS_USD,
+  evaluateProposalEnqueue,
+  evaluateWorkloadBudget,
+  GOVERNANCE_RELATIONS_PROGRAM,
+  type ProposalEnqueueDecision,
+  type ProposalStatus,
+  usdToMicroUsd,
+  type WorkloadBudgetStatus,
+  type WorkloadDailyCapsUsd,
+  type WorkloadKind,
+} from "./governance.ts";
+import {
   classifySentenceTag,
   DEFAULT_MIN_GROUNDING as DEFAULT_MIN_GROUNDING_IMPL,
   type GroundingAuditResult,
@@ -97,6 +113,14 @@ import {
 } from "./runtime-helpers.ts";
 import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
 
+export type {
+  CurationProposal,
+  ProposalEnqueueDecision,
+  ProposalStatus,
+  WorkloadBudgetStatus,
+  WorkloadDailyCapsUsd,
+  WorkloadKind,
+} from "./governance.ts";
 export type {
   GroundingAuditResult,
   GroundingTag,
@@ -484,6 +508,7 @@ export interface AgentHostOptions {
   readonly compactThreshold?: number;
   readonly contextLimit?: number;
   readonly contextWindow?: number;
+  readonly dailyUsdCap?: WorkloadDailyCapsUsd;
   readonly l0MaxChars?: number;
   readonly l0MaxEntries?: number;
   readonly maxRetrievalRows?: number;
@@ -563,6 +588,37 @@ export interface AgentHost {
     readonly value?: unknown;
   };
   readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;
+  readonly proposalQueue: {
+    readonly approve: (
+      id: string,
+      reason?: string
+    ) => Promise<{
+      readonly ok: boolean;
+      readonly proposal?: CurationProposal;
+      readonly revision: number;
+    }>;
+    readonly enqueue: (request: {
+      readonly allowAutoApply?: boolean;
+      readonly evidenceTx?: number;
+      readonly id: string;
+      readonly kind: string;
+      readonly payload: Readonly<Record<string, unknown>>;
+      readonly proposalKey: string;
+    }) => Promise<{
+      readonly decision: ProposalEnqueueDecision;
+      readonly proposal?: CurationProposal;
+      readonly revision: number;
+    }>;
+    readonly list: (status?: ProposalStatus) => readonly CurationProposal[];
+    readonly reject: (
+      id: string,
+      reason?: string
+    ) => Promise<{
+      readonly ok: boolean;
+      readonly proposal?: CurationProposal;
+      readonly revision: number;
+    }>;
+  };
   readonly queryMemory: (programOrJson: unknown) => {
     readonly error?: string;
     readonly ok: boolean;
@@ -582,6 +638,23 @@ export interface AgentHost {
   readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {
     readonly status: AgentStatus;
     readonly stop: () => void;
+  };
+  readonly workloadBudget: {
+    readonly check: (
+      workload: WorkloadKind,
+      requestedUsd: number,
+      dayKey?: string
+    ) => WorkloadBudgetStatus;
+    readonly recordSpend: (
+      workload: WorkloadKind,
+      costUsd: number,
+      note?: string,
+      dayKey?: string
+    ) => Promise<WorkloadBudgetStatus>;
+    readonly status: (
+      workload: WorkloadKind,
+      dayKey?: string
+    ) => WorkloadBudgetStatus;
   };
 }
 
@@ -630,6 +703,7 @@ const buildAgentHost = (
     readonly codelet?: CodeletAdapter;
     readonly contextLimit: number;
     readonly contextWindow?: number;
+    readonly dailyUsdCap?: WorkloadDailyCapsUsd;
     readonly l0MaxChars: number;
     readonly l0MaxEntries: number;
     readonly maxRetrievalRows: number;
@@ -2069,6 +2143,203 @@ const buildAgentHost = (
   ): Promise<GroundingAuditResult> =>
     Effect.runPromise(auditSentenceGrounding(journal, markdown, auditOptions));
 
+  const ensureGovernanceRelations = () =>
+    Effect.gen(function* () {
+      if (!journal.database.relations.has("workload_spend")) {
+        yield* journal.commit(GOVERNANCE_RELATIONS_PROGRAM);
+      }
+    });
+
+  const currentDayKey = (): string =>
+    new Date(options.nowMs()).toISOString().slice(0, 10);
+
+  const spentMicroUsdForDay = (
+    workload: WorkloadKind,
+    dayKey: string
+  ): number => {
+    let total = 0;
+    for (const row of journal.database.facts.get("workload_spend")?.values() ??
+      []) {
+      if (
+        row[1] === workload &&
+        row[2] === dayKey &&
+        typeof row[3] === "number"
+      ) {
+        total += row[3];
+      }
+    }
+    return total;
+  };
+
+  const capsUsd: WorkloadDailyCapsUsd =
+    options.dailyUsdCap ?? DEFAULT_WORKLOAD_DAILY_CAPS_USD;
+
+  const workloadBudget = {
+    check: (
+      workload: WorkloadKind,
+      requestedUsd: number,
+      dayKey: string = currentDayKey()
+    ): WorkloadBudgetStatus =>
+      evaluateWorkloadBudget(
+        workload,
+        dayKey,
+        spentMicroUsdForDay(workload, dayKey),
+        requestedUsd,
+        capsUsd
+      ),
+    recordSpend: (
+      workload: WorkloadKind,
+      costUsd: number,
+      note = "",
+      dayKey: string = currentDayKey()
+    ): Promise<WorkloadBudgetStatus> =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          yield* ensureGovernanceRelations();
+          const before = evaluateWorkloadBudget(
+            workload,
+            dayKey,
+            spentMicroUsdForDay(workload, dayKey),
+            costUsd,
+            capsUsd
+          );
+          if (!before.allowed) {
+            return before;
+          }
+          const spendId = `${workload}:${dayKey}:${journal.revision + 1}`;
+          yield* journal.commit(
+            buildRecordWorkloadSpendProgram(
+              spendId,
+              workload,
+              dayKey,
+              usdToMicroUsd(costUsd),
+              note
+            )
+          );
+          return evaluateWorkloadBudget(
+            workload,
+            dayKey,
+            spentMicroUsdForDay(workload, dayKey),
+            0,
+            capsUsd
+          );
+        })
+      ),
+    status: (
+      workload: WorkloadKind,
+      dayKey: string = currentDayKey()
+    ): WorkloadBudgetStatus =>
+      evaluateWorkloadBudget(
+        workload,
+        dayKey,
+        spentMicroUsdForDay(workload, dayKey),
+        0,
+        capsUsd
+      ),
+  };
+
+  const listProposals = (
+    status?: ProposalStatus
+  ): readonly CurationProposal[] => {
+    const out: CurationProposal[] = [];
+    for (const row of journal.database.facts
+      .get("curation_proposal")
+      ?.values() ?? []) {
+      const pStatus = String(row[5]) as ProposalStatus;
+      if (status !== undefined && pStatus !== status) {
+        continue;
+      }
+      out.push({
+        allowAutoApply: Boolean(row[6]),
+        evidenceTx: Number(row[4] ?? 0),
+        id: String(row[0]),
+        kind: String(row[2]),
+        payload:
+          typeof row[3] === "object" && row[3] !== null
+            ? (row[3] as Readonly<Record<string, unknown>>)
+            : {},
+        proposalKey: String(row[1]),
+        status: pStatus,
+      });
+    }
+    return out;
+  };
+
+  const findRejectedTx = (proposalKey: string): number | undefined => {
+    for (const row of journal.database.facts
+      .get("proposal_rejection")
+      ?.values() ?? []) {
+      if (row[0] === proposalKey && typeof row[1] === "number") {
+        return row[1];
+      }
+    }
+    return undefined;
+  };
+
+  const decideProposal = (
+    id: string,
+    decision: "approved" | "rejected",
+    reason = ""
+  ) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        yield* ensureGovernanceRelations();
+        const existing = listProposals().find((p) => p.id === id);
+        if (existing === undefined) {
+          return { ok: false, revision: journal.revision };
+        }
+        const tx = journal.revision + 1;
+        yield* journal.commit(
+          buildDecideProposalProgram(existing, decision, tx, reason)
+        );
+        return {
+          ok: true,
+          proposal: { ...existing, decidedAtTx: tx, status: decision },
+          revision: journal.revision,
+        };
+      })
+    );
+
+  const proposalQueue = {
+    approve: (id: string, reason = "") =>
+      decideProposal(id, "approved", reason),
+    enqueue: (request: {
+      readonly allowAutoApply?: boolean;
+      readonly evidenceTx?: number;
+      readonly id: string;
+      readonly kind: string;
+      readonly payload: Readonly<Record<string, unknown>>;
+      readonly proposalKey: string;
+    }) =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          yield* ensureGovernanceRelations();
+          const evidenceTx = request.evidenceTx ?? journal.revision;
+          const decision = evaluateProposalEnqueue(
+            findRejectedTx(request.proposalKey),
+            evidenceTx,
+            request.allowAutoApply === true
+          );
+          if (!decision.allowed) {
+            return { decision, revision: journal.revision };
+          }
+          const proposal: CurationProposal = {
+            allowAutoApply: decision.autoApply,
+            evidenceTx,
+            id: request.id,
+            kind: request.kind,
+            payload: request.payload,
+            proposalKey: request.proposalKey,
+            status: decision.status === "approved" ? "approved" : "pending",
+          };
+          yield* journal.commit(buildEnqueueProposalProgram(proposal));
+          return { decision, proposal, revision: journal.revision };
+        })
+      ),
+    list: listProposals,
+    reject: (id: string, reason = "") => decideProposal(id, "rejected", reason),
+  };
+
   return {
     auditSentenceGrounding: auditSentenceGroundingMethod,
     checkLion,
@@ -2085,11 +2356,13 @@ const buildAgentHost = (
     mergeSubagent,
     previewAssuming,
     previewNextActs,
+    proposalQueue,
     queryMemory,
     requestOverflowCompaction,
     submitUserMessage,
     verifyContract,
     watchStatus,
+    workloadBudget,
   };
 };
 
@@ -2099,6 +2372,7 @@ const resolveHostBuildOptions = (opts: AgentHostOptions) => ({
   ...(opts.contextWindow === undefined
     ? {}
     : { contextWindow: opts.contextWindow }),
+  ...(opts.dailyUsdCap === undefined ? {} : { dailyUsdCap: opts.dailyUsdCap }),
   l0MaxChars: opts.l0MaxChars ?? 25_000,
   l0MaxEntries: opts.l0MaxEntries ?? 20,
   maxRetrievalRows: opts.maxRetrievalRows ?? 25,

@@ -1,0 +1,80 @@
+{
+  "title": "Wave 3 Endgame adoptions: Understudy shadow-graduation proxy in @lionlang/typesafe-ai, per-workload daily USD caps and human-gated proposal queue in @lionlang/agent, and SalesWorlds contradiction benchmark in @lionlang/metrics",
+  "context": "From the endgame-knowledge-stack research run, three outer-package Stage-1 adoptions remain after Wave 1 (object-store hardening) and Wave 2 (code-attached citation ingest, MCP facts_since_written, and sentence grounding audit): (1) Understudy-style System-One shadow distillation proxy in @lionlang/typesafe-ai (global_rank 1) with Wilson lower-bound graduation, calibrated abstention, 20-audit drift demotion (default 25% audit rate bounding exposure to [10, 40] per eg-ob-understudy-audit-exposure), and crash-safe outage snapshot fallback; (2) per-workload daily USD spend caps across extraction, compilation, and evaluation plus a human-gated curation proposal queue (defaulting authority to false and never re-proposing rejected items until newer evidence arrives) in @lionlang/agent (global_rank 10); and (3) a deterministic SalesWorlds-style contradictory-CRM and trap-claim citation benchmark harness in @lionlang/metrics (global_rank 21). All three belong strictly outside @lionlang/core and should be spec-extracted with verified kernels.",
+  "decision": "Implement all three Wave 3 pillars with zero @lionlang/core changes using verified Lion kernels and spec-extracted modules: (1) author specs/typesafe-ai/shadow-kernel.lion.json and specs/typesafe-ai/shadow-proxy.lion.json wired into packages/typesafe-ai/src/index.ts with wilson, graduate, abstain, driftAudit, and snapshotFallback; (2) author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue; (3) author specs/metrics/salesworlds-kernel.lion.json and specs/metrics/salesworlds.lion.json generating packages/metrics/src/salesworlds.ts to benchmark revised-corpus contradiction resolution and trap-claim resistance with kernel-verified why proofs.",
+  "consequences": "All three outer-package Wave 3 capabilities flip to \"Lion does this already\" in the live endgame-knowledge-stack research model (leaving only the object-store ANN vector adapter as the final Stage-1 candidate), @lionlang/core remains untouched, every pure decision boundary is backed by kernel-checked proof/valid? theorems, and property-based tests plus mutations verify shadow graduation, budget caps, proposal rejection preservation, and contradiction benchmark scoring.",
+  "claims": [
+    {
+      "quote": "Implement all three Wave 3 pillars with zero @lionlang/core changes using verified Lion kernels and spec-extracted modules",
+      "says": {
+        "decision": "wave3-endgame-outer-package-adoptions",
+        "chose": "verified-spec-kernels-in-typesafe-ai-agent-and-metrics",
+        "over": [
+          "core-language-bloat-or-handwritten-outer-pure-code"
+        ],
+        "because": "Keeping shadow distillation in @lionlang/typesafe-ai, spend caps and proposal queues in @lionlang/agent, and contradiction benchmarks in @lionlang/metrics preserves @lionlang/core simplicity while formally proving every gating boundary via verified-kernel specs.",
+        "area": "ai"
+      }
+    },
+    {
+      "quote": "author specs/typesafe-ai/shadow-kernel.lion.json and specs/typesafe-ai/shadow-proxy.lion.json wired into packages/typesafe-ai/src/index.ts with wilson, graduate, abstain, driftAudit, and snapshotFallback",
+      "says": {
+        "rule": "typesafe-ai-understudy-shadow-proxy",
+        "holds": true,
+        "statement": "@lionlang/typesafe-ai provides a verified-kernel Understudy shadow-graduation proxy with Wilson lower bounds, calibrated abstention, 20-audit drift demotion, and outage snapshot fallback",
+        "area": "ai",
+        "predicts": [
+          {
+            "behavior": "typesafe-ai-shadow-graduation-proxy",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue",
+      "says": {
+        "rule": "agent-per-workload-usd-caps",
+        "holds": true,
+        "statement": "@lionlang/agent enforces independent per-workload daily USD spend caps across extraction, compilation, and evaluation backed by a verified kernel",
+        "area": "ai",
+        "predicts": [
+          {
+            "behavior": "agent-workload-daily-usd-caps",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "author specs/agent/governance-kernel.lion.json and specs/agent/governance.lion.json wired into packages/agent/src/runtime.ts exposing dailyUsdCap/workloadBudget across extraction, compilation, and evaluation and human-gated proposalQueue",
+      "says": {
+        "rule": "agent-human-gated-proposal-queue",
+        "holds": true,
+        "statement": "@lionlang/agent provides a human-gated curation proposalQueue defaulting authority to false and blocking re-proposal of rejected items until newer evidence arrives",
+        "area": "ai",
+        "predicts": [
+          {
+            "behavior": "agent-human-gated-proposal-queue-ready",
+            "is": "works"
+          }
+        ]
+      }
+    },
+    {
+      "quote": "author specs/metrics/salesworlds-kernel.lion.json and specs/metrics/salesworlds.lion.json generating packages/metrics/src/salesworlds.ts to benchmark revised-corpus contradiction resolution and trap-claim resistance with kernel-verified why proofs",
+      "says": {
+        "rule": "metrics-salesworlds-contradiction-harness",
+        "holds": true,
+        "statement": "@lionlang/metrics provides a spec-extracted SalesWorlds contradictory-CRM and trap-claim citation benchmark harness with verified scoring kernel",
+        "area": "metrics",
+        "predicts": [
+          {
+            "behavior": "metrics-salesworlds-eval-harness",
+            "is": "works"
+          }
+        ]
+      }
+    }
+  ]
+}

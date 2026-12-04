@@ -1,0 +1,160 @@
+{
+  "module": "typesafe-ai-shadow-kernel",
+  "target": "packages/typesafe-ai/src/shadow-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified Understudy shadow-graduation gating, calibrated abstention, continuous drift-audit demotion, and audit-rate clamping kernel for @lionlang/typesafe-ai.",
+  "functions": [
+    {
+      "name": "clampAuditRatePermille",
+      "doc": "Clamps continuous drift-audit rate in permille [0..1000] to stay within [max(100, minRatePermille), 1000].",
+      "params": [
+        ["ratePermille", "number"],
+        ["minRatePermille", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "floor",
+          [
+            "cond",
+            [["number/lessThan", "minRatePermille", 100], 100],
+            [["number/greaterThan", "minRatePermille", 1000], 1000],
+            ["else", "minRatePermille"]
+          ]
+        ],
+        [
+          "cond",
+          [["number/lessThan", "ratePermille", "floor"], "floor"],
+          [["number/greaterThan", "ratePermille", 1000], 1000],
+          ["else", "ratePermille"]
+        ]
+      ]
+    },
+    {
+      "name": "meetsGraduationGate",
+      "doc": "Returns true iff shadow observations meet both minimum sample count and Wilson lower-bound permille floor.",
+      "params": [
+        ["samples", "number"],
+        ["minSamples", "number"],
+        ["wilsonPermille", "number"],
+        ["thresholdPermille", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "samples", "minSamples"],
+        ["number/greaterThanOrEqualTo", "wilsonPermille", "thresholdPermille"]
+      ]
+    },
+    {
+      "name": "shouldDemoteOnDrift",
+      "doc": "Returns true iff continuous drift audits have reached the evaluation window and disagreements strictly exceed the allowed cap.",
+      "params": [
+        ["auditCount", "number"],
+        ["minAudits", "number"],
+        ["disagreements", "number"],
+        ["maxDisagreements", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "auditCount", "minAudits"],
+        ["number/greaterThan", "disagreements", "maxDisagreements"]
+      ]
+    },
+    {
+      "name": "shouldAbstainConfidence",
+      "doc": "Returns true iff a local graduated student's calibrated confidence permille falls below minConfidencePermille, forcing teacher fallback.",
+      "params": [
+        ["confidencePermille", "number"],
+        ["minConfidencePermille", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/lessThan", "confidencePermille", "minConfidencePermille"]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampAuditRatePermille always stays within [100, 1000]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?r", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampAuditRatePermille", "?r", "?m"], 100],
+              ["number/greaterThan", ["clampAuditRatePermille", "?r", "?m"], 1000]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "meetsGraduationGate rejects any candidate below minSamples or below thresholdPermille",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n", "?mn", "?w", "?th"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?mn", "value/integer?"],
+            ["schema/fits?", "?w", "value/integer?"],
+            ["schema/fits?", "?th", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?n", "?mn"],
+              ["number/lessThan", "?w", "?th"]
+            ],
+            ["=", ["meetsGraduationGate", "?n", "?mn", "?w", "?th"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldDemoteOnDrift never ignores excess disagreements once audit window is reached",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?ma", "?d", "?md"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?ma", "value/integer?"],
+            ["schema/fits?", "?d", "value/integer?"],
+            ["schema/fits?", "?md", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", "?ma"],
+            ["number/greaterThan", "?d", "?md"],
+            ["=", ["shouldDemoteOnDrift", "?a", "?ma", "?d", "?md"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAbstainConfidence always abstains whenever confidence is strictly below floor",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?f"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?f", "value/integer?"],
+            ["number/lessThan", "?c", "?f"],
+            ["=", ["shouldAbstainConfidence", "?c", "?f"], false]
+          ]
+        ]
+      ]
+    }
+  ]
+}

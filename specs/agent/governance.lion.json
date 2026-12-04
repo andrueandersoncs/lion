@@ -1,0 +1,289 @@
+{
+  "module": "agent-governance",
+  "target": "packages/agent/src/governance.ts",
+  "tier": "compiled-module",
+  "description": "Per-workload daily USD spend cap accounting and human-gated curation proposal queue (defaulting authority to false and preserving human rejections until new evidence arrives) for @lionlang/agent.",
+  "imports": [
+    {
+      "from": "./governance-kernel.ts",
+      "names": [
+        "dailyRemainingMicroUsd",
+        "proposalCanAutoApply",
+        "proposalCanRequeueAfterRejection",
+        "workloadWithinDailyCap"
+      ]
+    }
+  ],
+  "types": {
+    "WorkloadKind": "\"compilation\" | \"evaluation\" | \"extraction\"",
+    "ProposalStatus": "\"approved\" | \"pending\" | \"rejected\""
+  },
+  "interfaces": {
+    "WorkloadDailyCapsUsd": "{\n  readonly compilation?: number;\n  readonly evaluation?: number;\n  readonly extraction?: number;\n}",
+    "WorkloadBudgetStatus": "{\n  readonly allowed: boolean;\n  readonly dailyUsdCap: number;\n  readonly dayKey: string;\n  readonly remainingUsd: number;\n  readonly requestedUsd: number;\n  readonly spentUsd: number;\n  readonly workload: WorkloadKind;\n}",
+    "CurationProposal": "{\n  readonly allowAutoApply: boolean;\n  readonly decidedAtTx?: number;\n  readonly decisionNote?: string;\n  readonly evidenceTx: number;\n  readonly id: string;\n  readonly kind: string;\n  readonly payload: Readonly<Record<string, unknown>>;\n  readonly proposalKey: string;\n  readonly status: ProposalStatus;\n}",
+    "ProposalEnqueueDecision": "{\n  readonly allowed: boolean;\n  readonly autoApply: boolean;\n  readonly reason?: string;\n  readonly status: ProposalStatus | \"blocked\";\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_WORKLOAD_DAILY_CAPS_USD",
+      "export": true,
+      "type": "Readonly<Record<WorkloadKind, number>>",
+      "runtimeOnly": true,
+      "value": ["quote", { "compilation": 2, "evaluation": 3, "extraction": 5 }]
+    },
+    {
+      "name": "WORKLOAD_KINDS",
+      "export": true,
+      "type": "readonly WorkloadKind[]",
+      "runtimeOnly": true,
+      "value": ["quote", ["extraction", "compilation", "evaluation"]]
+    },
+    {
+      "name": "GOVERNANCE_RELATIONS_PROGRAM",
+      "export": true,
+      "type": "readonly unknown[]",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        [
+          "begin",
+          ["relation", "workload_budget_cap", ["workload", "daily_cap_micro_usd"], { "key": ["workload"] }],
+          ["relation", "workload_spend", ["id", "workload", "day_key", "cost_micro_usd", "note"], { "key": ["id"] }],
+          ["relation", "curation_proposal", ["id", "proposal_key", "kind", "payload", "evidence_tx", "status", "allow_auto_apply"], { "key": ["id"] }],
+          ["relation", "proposal_rejection", ["proposal_key", "rejected_at_tx", "reason"], { "key": ["proposal_key"] }]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "usdToMicroUsd",
+      "export": true,
+      "doc": "Converts a USD amount to exact integer micro-USD (1 USD = 1_000_000 micro-USD).",
+      "params": [["usd", "number"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["not", [".call", ["global", "Number"], "isFinite", "usd"]], 0],
+        ["else", [".call", ["global", "Math"], "round", ["number/multiply", "usd", 1000000]]]
+      ]
+    },
+    {
+      "name": "microUsdToUsd",
+      "export": true,
+      "doc": "Converts integer micro-USD back to USD.",
+      "params": [["microUsd", "number"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": ["number/divide", "microUsd", 1000000]
+    },
+    {
+      "name": "resolveWorkloadDailyCapUsd",
+      "export": true,
+      "doc": "Resolves the configured daily USD spend cap for a workload, defaulting to DEFAULT_WORKLOAD_DAILY_CAPS_USD.",
+      "params": [
+        ["workload", "WorkloadKind"],
+        ["caps?", "WorkloadDailyCapsUsd"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "configured",
+          [
+            "cond",
+            [["value/equals?", "caps", ["undefined"]], ["undefined"]],
+            ["else", ["index", "caps", "workload"]]
+          ]
+        ],
+        ["if", ["value/number?", "configured"], ["return", "configured"]],
+        ["return", ["index", "DEFAULT_WORKLOAD_DAILY_CAPS_USD", "workload"]]
+      ]
+    },
+    {
+      "name": "evaluateWorkloadBudget",
+      "export": true,
+      "doc": "Evaluates whether a requested USD spend fits within a workload's verified daily micro-USD cap.",
+      "params": [
+        ["workload", "WorkloadKind"],
+        ["dayKey", "string"],
+        ["spentMicroUsd", "number"],
+        ["requestedUsd", "number"],
+        ["caps?", "WorkloadDailyCapsUsd"]
+      ],
+      "returns": "WorkloadBudgetStatus",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "capUsd", ["resolveWorkloadDailyCapUsd", "workload", "caps"]],
+        ["define", "capMicro", ["usdToMicroUsd", "capUsd"]],
+        ["define", "reqMicro", ["usdToMicroUsd", "requestedUsd"]],
+        ["define", "allowed", ["workloadWithinDailyCap", "spentMicroUsd", "reqMicro", "capMicro"]],
+        ["define", "remMicro", ["dailyRemainingMicroUsd", "spentMicroUsd", "capMicro"]],
+        [
+          "return",
+          {
+            "allowed": "allowed",
+            "dailyUsdCap": "capUsd",
+            "dayKey": "dayKey",
+            "remainingUsd": ["microUsdToUsd", "remMicro"],
+            "requestedUsd": "requestedUsd",
+            "spentUsd": ["microUsdToUsd", "spentMicroUsd"],
+            "workload": "workload"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "evaluateProposalEnqueue",
+      "export": true,
+      "doc": "Evaluates whether a candidate curation proposal may be enqueued or auto-applied, enforcing default authority=false and blocking re-proposal after human rejection until newer evidence arrives.",
+      "params": [
+        ["rejectedAtTx", "number | undefined"],
+        ["evidenceTx", "number"],
+        ["allowAutoApply", "boolean", false]
+      ],
+      "returns": "ProposalEnqueueDecision",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            ["not", ["value/equals?", "rejectedAtTx", ["undefined"]]],
+            ["not", ["proposalCanRequeueAfterRejection", "rejectedAtTx", "evidenceTx"]]
+          ],
+          [
+            "return",
+            {
+              "allowed": false,
+              "autoApply": false,
+              "reason": ["quote", "rejected_awaiting_new_evidence"],
+              "status": ["quote", "blocked"]
+            }
+          ]
+        ],
+        ["define", "autoApply", ["proposalCanAutoApply", "allowAutoApply", false]],
+        [
+          "return",
+          {
+            "allowed": true,
+            "autoApply": "autoApply",
+            "status": ["cond", ["autoApply", ["quote", "approved"]], ["else", ["quote", "pending"]]]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildRecordWorkloadSpendProgram",
+      "export": true,
+      "doc": "Builds a Lion journal commit program recording a workload spend fact in exact micro-USD.",
+      "params": [
+        ["id", "string"],
+        ["workload", "WorkloadKind"],
+        ["dayKey", "string"],
+        ["costMicroUsd", "number"],
+        ["note", "string"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "array/make",
+        ["quote", "fact"],
+        [
+          "array/make",
+          ["quote", "workload_spend"],
+          ["array/make", ["quote", "quote"], "id"],
+          ["array/make", ["quote", "quote"], "workload"],
+          ["array/make", ["quote", "quote"], "dayKey"],
+          "costMicroUsd",
+          ["array/make", ["quote", "quote"], "note"]
+        ]
+      ]
+    },
+    {
+      "name": "buildEnqueueProposalProgram",
+      "export": true,
+      "doc": "Builds a Lion journal commit program persisting a curation proposal row.",
+      "params": [["proposal", "CurationProposal"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "array/make",
+        ["quote", "fact"],
+        [
+          "array/make",
+          ["quote", "curation_proposal"],
+          ["array/make", ["quote", "quote"], [".", "proposal", "id"]],
+          ["array/make", ["quote", "quote"], [".", "proposal", "proposalKey"]],
+          ["array/make", ["quote", "quote"], [".", "proposal", "kind"]],
+          ["array/make", ["quote", "quote"], [".", "proposal", "payload"]],
+          [".", "proposal", "evidenceTx"],
+          ["array/make", ["quote", "quote"], [".", "proposal", "status"]],
+          [".", "proposal", "allowAutoApply"]
+        ]
+      ]
+    },
+    {
+      "name": "buildDecideProposalProgram",
+      "export": true,
+      "doc": "Builds a Lion journal commit program recording a human approval or rejection (persisting proposal_rejection when rejected).",
+      "params": [
+        ["proposal", "CurationProposal"],
+        ["decision", "\"approved\" | \"rejected\""],
+        ["decidedAtTx", "number"],
+        ["reason", "string"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "updated",
+          [
+            "array/make",
+            ["quote", "fact"],
+            [
+              "array/make",
+              ["quote", "curation_proposal"],
+              ["array/make", ["quote", "quote"], [".", "proposal", "id"]],
+              ["array/make", ["quote", "quote"], [".", "proposal", "proposalKey"]],
+              ["array/make", ["quote", "quote"], [".", "proposal", "kind"]],
+              ["array/make", ["quote", "quote"], [".", "proposal", "payload"]],
+              [".", "proposal", "evidenceTx"],
+              ["array/make", ["quote", "quote"], "decision"],
+              [".", "proposal", "allowAutoApply"]
+            ]
+          ]
+        ],
+        ["if", ["value/equals?", "decision", ["quote", "approved"]], ["return", "updated"]],
+        [
+          "return",
+          [
+            "array/make",
+            ["quote", "begin"],
+            "updated",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "proposal_rejection"],
+                ["array/make", ["quote", "quote"], [".", "proposal", "proposalKey"]],
+                "decidedAtTx",
+                ["array/make", ["quote", "quote"], "reason"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}
