@@ -93,6 +93,11 @@ import {
 import { spillRelation } from "@lionlang/core/logic/spine";
 import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
+import {
+  executeRexMcpTool,
+  isRexMcpToolName,
+  REX_MCP_TOOLS,
+} from "@lionlang/rex";
 import { Cause, Effect, Exit } from "effect";
 import {
   computeFactsSinceWritten,
@@ -128,15 +133,17 @@ export type {
   QuorumPeerConfig,
 } from "./mcp-protocol.ts";
 
-const TOOL_DEFINITIONS = [...rawToolDefinitions, FACTS_SINCE_WRITTEN_TOOL].map(
-  (tool) => ({
-    ...tool,
-    inputSchema: {
-      ...tool.inputSchema,
-      additionalProperties: false,
-    },
-  })
-);
+const TOOL_DEFINITIONS = [
+  ...rawToolDefinitions,
+  FACTS_SINCE_WRITTEN_TOOL,
+  ...REX_MCP_TOOLS,
+].map((tool) => ({
+  ...tool,
+  inputSchema: {
+    ...tool.inputSchema,
+    additionalProperties: false,
+  },
+}));
 
 export const extractErrorInfo = (
   cause: Cause.Cause<unknown>
@@ -2026,7 +2033,11 @@ const dispatchTool = (
     case "lion_facts_since_written":
       return session.factsSinceWritten(parseFactsSinceWrittenArgs(args));
     default:
-      return undefined;
+      return typeof name === "string" && isRexMcpToolName(name)
+        ? Effect.tryPromise(() =>
+            executeRexMcpTool(name, args, process.env.REX_BLOCK)
+          )
+        : undefined;
   }
 };
 

@@ -12,6 +12,14 @@ import {
   sep,
 } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  buildRexCallbackProgram,
+  createOsc7501Reporter,
+  createOsc7577Reporter,
+  openInRexBrowser,
+  runRexCliAction,
+  startRexBridge,
+} from "@lionlang/rex";
 import { compileToHtml, compileToReact } from "@lionlang/ui/compile";
 import {
   applySkillsToSpec,
@@ -404,8 +412,9 @@ const proxyTypesafeRequest = async (
       headers.set("Content-Type", req.headers["content-type"]);
     }
     const upstream = await fetch(`https://api.typesafe.ai/${routePath}`, {
-      body:
-        method === "POST" ? Buffer.concat(chunks).toString("utf8") : undefined,
+      ...(method === "POST"
+        ? { body: Buffer.concat(chunks).toString("utf8") }
+        : {}),
       headers,
       method,
     });
@@ -426,8 +435,8 @@ export const serveBuiltRepl = async (
   replDirUrl: URL,
   hostName: string,
   portNum: number
-): Promise<void> => {
-  const rootDir = fileURLToPath(replDirUrl);
+): Promise<http.Server> => {
+  const rootDir = resolveFsPath(fileURLToPath(replDirUrl));
   const server = http.createServer(async (req, res) => {
     const rawUrl = (req.url ?? "/").split("?")[0] ?? "/";
     if (rawUrl.startsWith("/api/typesafe/")) {
@@ -444,14 +453,18 @@ export const serveBuiltRepl = async (
       return;
     }
     try {
+      const data = await readFile(candidate);
       res.writeHead(200, { "Content-Type": replMimeType(extname(candidate)) });
-      res.end(await readFile(candidate));
+      res.end(data);
     } catch {
       try {
+        const fallback = await readFile(resolveFsPath(rootDir, "index.html"));
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        res.end(await readFile(resolveFsPath(rootDir, "index.html")));
+        res.end(fallback);
       } catch {
-        res.writeHead(404);
+        if (!res.headersSent) {
+          res.writeHead(404);
+        }
         res.end("Not found");
       }
     }
@@ -460,4 +473,154 @@ export const serveBuiltRepl = async (
     server.once("error", err);
     server.listen(portNum, hostName, () => ok());
   });
+  return server;
+};
+
+export const rexCommandFlags = {
+  action: Argument.String("action").pipe(Argument.withDefault("status")),
+  bridgeUrl: Flag.String("bridge-url").pipe(
+    Flag.withDefault("http://127.0.0.1:3000/?rex=1")
+  ),
+  config: Flag.String("config").pipe(Flag.optional),
+  host: Flag.String("host").pipe(Flag.withDefault("127.0.0.1")),
+  port: Flag.Int("port").pipe(Flag.withDefault(4177)),
+  server: Flag.String("server").pipe(Flag.optional),
+  skipReload: Flag.Boolean("skip-reload").pipe(Flag.withDefault(false)),
+};
+
+export const runRexSubcommand = Effect.fn(function* (params: {
+  readonly action: string;
+  readonly bridgeUrl: string;
+  readonly config: Option.Option<string>;
+  readonly host: string;
+  readonly port: number;
+  readonly server: Option.Option<string>;
+  readonly skipReload: boolean;
+}) {
+  const configPath = Option.getOrUndefined(params.config);
+  const serverOpt = Option.getOrUndefined(params.server);
+  const res = yield* Effect.tryPromise({
+    catch: (cause) => new CliError.UserError({ cause }),
+    try: () =>
+      runRexCliAction({
+        action: params.action,
+        bridgeUrl: params.bridgeUrl,
+        ...(configPath ? { configPath } : {}),
+        host: params.host,
+        port: params.port,
+        ...(serverOpt ? { server: serverOpt } : {}),
+        skipReload: params.skipReload,
+      }),
+  });
+  yield* Console.log(res.output);
+  if (res.keepAlive) {
+    return yield* Effect.never;
+  }
+});
+
+export const launchBuiltRepl = Effect.fn(function* (params: {
+  readonly host: string;
+  readonly open: boolean;
+  readonly port: number;
+  readonly replDirUrl: URL;
+  readonly rex: boolean;
+}) {
+  const { host, open, port, replDirUrl, rex } = params;
+  if (port < 1 || port > 65_535) {
+    return yield* new CliError.UserError({
+      cause: new Error("Port must be between 1 and 65535."),
+    });
+  }
+  const osc7501 = createOsc7501Reporter({ app: "lion-repl" });
+  osc7501.report({ msg: `Starting REPL on ${host}:${port}`, state: "working" });
+  yield* Effect.tryPromise({
+    catch: (cause) => new CliError.UserError({ cause }),
+    try: () => serveBuiltRepl(replDirUrl, host, port),
+  });
+  let editorUrl = `http://${host}:${port}`;
+  if (rex) {
+    const bridge = yield* Effect.tryPromise({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () =>
+        startRexBridge({ seedDemoIfNoServer: true, streamEvents: true }),
+    });
+    const qs = new URLSearchParams({
+      rex: "1",
+      rexBridge: bridge.url,
+      rexToken: bridge.authToken,
+    });
+    editorUrl = `${editorUrl}/?${qs.toString()}`;
+    yield* Console.log(`Lion Rex bridge: ${bridge.url}`);
+  }
+  osc7501.report({ msg: `Serving ${editorUrl}`, state: "idle" });
+  if (process.env.OSC7577_TOKEN) {
+    createOsc7577Reporter().reportResume(
+      [
+        "lion",
+        "repl",
+        "--host",
+        host,
+        "--port",
+        String(port),
+        ...(rex ? ["--rex"] : []),
+      ],
+      process.cwd()
+    );
+  }
+  yield* Console.log(`Lion graph editor: ${editorUrl}`);
+  if (open) {
+    yield* Effect.try({
+      catch: (cause) => new CliError.UserError({ cause }),
+      try: () => openInRexBrowser(editorUrl),
+    });
+  }
+  return yield* Effect.never;
+});
+
+export const reportServeOsc = (
+  url: string,
+  storeSpec: string | undefined,
+  host: string,
+  port: number
+): void => {
+  createOsc7501Reporter({ app: "lion-serve" }).report({
+    msg: `Serving ${url}`,
+    state: "idle",
+  });
+  if (storeSpec !== undefined && process.env.OSC7577_TOKEN) {
+    createOsc7577Reporter().reportResume(
+      [
+        "lion",
+        "serve",
+        "--store",
+        storeSpec,
+        "--host",
+        host,
+        "--port",
+        String(port),
+      ],
+      process.cwd()
+    );
+  }
+};
+
+/** Builds a commit-ready Lion program for `POST /rex/callback` payloads. */
+export const buildRexCallbackCommit = (
+  requestId: string,
+  body: Readonly<Record<string, unknown>>
+): unknown => {
+  const blockId =
+    typeof body.block_id === "string" && body.block_id.length > 0
+      ? body.block_id
+      : (process.env.REX_BLOCK ?? "");
+  return buildRexCallbackProgram(
+    `cb-${requestId}`,
+    typeof body.session_id === "string" ? body.session_id : "",
+    blockId,
+    typeof body.source === "string" && body.source.length > 0
+      ? body.source
+      : "ui",
+    JSON.stringify(body.payload ?? {}),
+    Date.now()
+  );
 };

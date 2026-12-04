@@ -21,6 +21,7 @@ import { serveMcpStdio } from "./mcp.ts";
 import { exportOssieBundle, importOssieBundle, OSSIE_EXPORT_FILES } from "./ossie.ts";
 import { startLionServer } from "./server.ts";
 import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
+import { reportServeOsc } from "./ui-commands.ts";
 
 const toUserError = (cause: unknown): CliError.UserError => {
   return cause instanceof CliError.UserError ? cause : new CliError.UserError({ cause });
@@ -202,6 +203,7 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
     serverOpts.spillThreshold = args.spillThreshold;
   }
   const running = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => startLionServer(((serverOpts as unknown) as Parameters<typeof startLionServer>[0]))) });
+  reportServeOsc(running.url, storeSpec, args.host, args.port);
   const modeLabel = args.multiTenant ? "multi-tenant" : running.session.mode;
   yield* Console.log(`Lion server (${modeLabel}) listening at ${running.url}`);
   return yield* Effect.never;

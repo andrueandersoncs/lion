@@ -11,7 +11,58 @@ import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import type { AgentContextMessage, AgentHost, AgentMemoryDecision, AgentMemoryNote, AgentMemorySnapshot, AgentModelResponse, AgentToolCall, ConsolidationCheckpoint, MiddleTruncateOptions, ShellEnvironmentPolicy, ShellExecResult, SubagentInvokeRequest, ToolCatalogEntry } from "./runtime.ts";
+import type { AgentHost, AgentModelResponse, MiddleTruncateOptions, ShellEnvironmentPolicy, ShellExecResult, SubagentInvokeRequest, ToolCatalogEntry } from "./runtime.ts";
+
+export interface AgentToolCall {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly tool: string;
+}
+
+export interface AgentContextMessage {
+  readonly blocked?: boolean;
+  readonly content: string;
+  readonly encryptedReasoning?: string;
+  readonly role: string;
+  readonly seq: number;
+  readonly tokens: number;
+  readonly toolCallId?: string;
+  readonly toolCalls?: readonly AgentToolCall[];
+  readonly toolName?: string;
+}
+
+export interface AgentMemoryDecision {
+  readonly choice: string;
+  readonly id: string;
+  readonly topic: string;
+}
+
+export interface AgentMemoryNote {
+  readonly content: string;
+  readonly id: string;
+  readonly topic: string;
+}
+
+export interface AgentMemorySnapshot {
+  readonly decisions: readonly AgentMemoryDecision[];
+  readonly notes: readonly AgentMemoryNote[];
+}
+
+export interface AgentL0Entry {
+  readonly content: string;
+  readonly expiresAfterSeq: number | null;
+  readonly id: string;
+  readonly lastUsedSeq: number;
+  readonly sourceSeqs: readonly number[];
+  readonly topic: string;
+  readonly usageCount: number;
+}
+
+export interface ConsolidationCheckpoint {
+  readonly expected?: unknown;
+  readonly goal: unknown;
+  readonly id: string;
+}
 
 export interface StoredToolRequestRow {
   readonly args: Readonly<Record<string, unknown>>;

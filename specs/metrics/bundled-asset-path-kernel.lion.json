@@ -1,0 +1,102 @@
+{
+  "module": "metrics-bundled-asset-path-kernel",
+  "target": "packages/metrics/src/bundled-asset-path-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified decision kernel identifying relative new URL(..., import.meta.url) asset paths that break when tsdown bundles src/ into dist/ unless explicitly copied or pointing to ../dist/.",
+  "functions": [
+    {
+      "name": "isRelativeAssetUrl",
+      "doc": "Returns true iff a URL string passed to new URL(spec, import.meta.url) is a relative path starting with ./ or ../.",
+      "params": [["urlSpec", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/startsWith", "urlSpec", "./"],
+        ["string/startsWith", "urlSpec", "../"]
+      ]
+    },
+    {
+      "name": "stripLeadingDotSlash",
+      "doc": "Strips a single leading ./ prefix from a relative URL string.",
+      "params": [["urlSpec", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["string/startsWith", "urlSpec", "./"], ["string/slice", "urlSpec", 2]],
+        ["else", "urlSpec"]
+      ]
+    },
+    {
+      "name": "relativeUrlFirstSegment",
+      "doc": "Returns the first path segment after ./ for a relative URL string.",
+      "params": [["urlSpec", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          ["number/greaterThanOrEqualTo", ["string/indexOf", ["stripLeadingDotSlash", "urlSpec"], "/"], 0],
+          [
+            "string/slice",
+            ["stripLeadingDotSlash", "urlSpec"],
+            0,
+            ["string/indexOf", ["stripLeadingDotSlash", "urlSpec"], "/"]
+          ]
+        ],
+        ["else", ["stripLeadingDotSlash", "urlSpec"]]
+      ]
+    },
+    {
+      "name": "isBundledAssetUrlSafe",
+      "doc": "Returns true iff a new URL(urlSpec, import.meta.url) call inside a tsdown-bundled package resolves safely at runtime: either non-relative, targeting ../dist/, or targeting a ./<target> explicitly copied into dist/ by tsdown.config.ts.",
+      "params": [
+        ["urlSpec", "string"],
+        ["copiedTargets", "readonly string[]"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["not", ["isRelativeAssetUrl", "urlSpec"]],
+        ["string/startsWith", "urlSpec", "../dist/"],
+        [
+          "and",
+          ["string/startsWith", "urlSpec", "./"],
+          ["array/includes?", "copiedTargets", ["relativeUrlFirstSegment", "urlSpec"]]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "relative sibling assets without tsdown copy are rejected while ../dist/, copied targets, and absolute URLs are accepted",
+      "goal": [
+        "and",
+        ["=", ["isBundledAssetUrlSafe", "./conductor.json", ["quote", []]], false],
+        ["=", ["isBundledAssetUrlSafe", "./data/rules.json", ["quote", []]], false],
+        ["=", ["isBundledAssetUrlSafe", "../src/schema.json", ["quote", []]], false],
+        ["=", ["isBundledAssetUrlSafe", "./repl/", ["quote", ["repl"]]], true],
+        ["=", ["isBundledAssetUrlSafe", "./repl/index.html", ["quote", ["repl"]]], true],
+        ["=", ["isBundledAssetUrlSafe", "../dist/worker.js", ["quote", []]], true],
+        ["=", ["isBundledAssetUrlSafe", "https://example.com/a.json", ["quote", []]], true]
+      ]
+    },
+    {
+      "name": "unlisted relative sibling URLs are never marked safe across common asset files",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?u"],
+          [
+            "and",
+            [
+              "in",
+              "?u",
+              ["quote", ["./conductor.json", "./schema.json", "./prompt.txt", "./styles.css", "../assets/data.json"]]
+            ],
+            ["=", ["isBundledAssetUrlSafe", "?u", ["quote", ["repl"]]], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

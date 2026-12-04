@@ -38,8 +38,39 @@
       ]
     },
     {
+      "name": "stripTrailingSep",
+      "doc": "Removes redundant trailing path separators from dir while preserving a bare root separator.",
+      "params": [
+        ["dir", "string"],
+        ["sep", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["string/length", "sep"], 0],
+            ["number/greaterThan", ["string/length", "dir"], ["string/length", "sep"]],
+            ["string/endsWith", "dir", "sep"]
+          ],
+          [
+            "stripTrailingSep",
+            [
+              "string/slice",
+              "dir",
+              0,
+              ["number/subtract", ["string/length", "dir"], ["string/length", "sep"]]
+            ],
+            "sep"
+          ]
+        ],
+        ["else", "dir"]
+      ]
+    },
+    {
       "name": "isSafeStaticCandidate",
-      "doc": "Returns true iff resolved candidate path stays within rootDir (exact root or strictly beneath rootDir + sep).",
+      "doc": "Returns true iff resolved candidate path stays within rootDir (exact root or strictly beneath rootDir + sep), independent of trailing separators on rootDir or candidate.",
       "params": [
         ["candidate", "string"],
         ["rootDir", "string"],
@@ -47,9 +78,28 @@
       ],
       "returns": "boolean",
       "body": [
-        "or",
-        ["value/equals?", "candidate", "rootDir"],
-        ["string/startsWith", "candidate", ["string/concat", "rootDir", "sep"]]
+        "cond",
+        [["value/equals?", "sep", ""], ["value/equals?", "candidate", "rootDir"]],
+        [
+          ["value/equals?", ["stripTrailingSep", "rootDir", "sep"], "sep"],
+          ["string/startsWith", "candidate", "sep"]
+        ],
+        [
+          "else",
+          [
+            "or",
+            [
+              "value/equals?",
+              ["stripTrailingSep", "candidate", "sep"],
+              ["stripTrailingSep", "rootDir", "sep"]
+            ],
+            [
+              "string/startsWith",
+              "candidate",
+              ["string/concat", ["stripTrailingSep", "rootDir", "sep"], "sep"]
+            ]
+          ]
+        ]
       ]
     }
   ],
@@ -102,6 +152,21 @@
         ["=", ["isSafeStaticCandidate", "/app/repl/index.html", "/app/repl", "/"], true],
         ["=", ["isSafeStaticCandidate", "/app/repl-secret/a.txt", "/app/repl", "/"], false],
         ["=", ["isSafeStaticCandidate", "/etc/passwd", "/app/repl", "/"], false]
+      ]
+    },
+    {
+      "name": "isSafeStaticCandidate normalizes trailing separators on rootDir and candidate without admitting sibling traversal",
+      "goal": [
+        "and",
+        ["=", ["stripTrailingSep", "/app/repl///", "/"], "/app/repl"],
+        ["=", ["stripTrailingSep", "/", "/"], "/"],
+        ["=", ["isSafeStaticCandidate", "/app/repl/index.html", "/app/repl/", "/"], true],
+        ["=", ["isSafeStaticCandidate", "/app/repl/index.html", "/app/repl///", "/"], true],
+        ["=", ["isSafeStaticCandidate", "/app/repl", "/app/repl/", "/"], true],
+        ["=", ["isSafeStaticCandidate", "/app/repl/", "/app/repl", "/"], true],
+        ["=", ["isSafeStaticCandidate", "/app/repl-secret/a.txt", "/app/repl/", "/"], false],
+        ["=", ["isSafeStaticCandidate", "C:\\app\\repl\\index.html", "C:\\app\\repl\\", "\\"], true],
+        ["=", ["isSafeStaticCandidate", "C:\\app\\repl2\\a.txt", "C:\\app\\repl\\", "\\"], false]
       ]
     }
   ]
