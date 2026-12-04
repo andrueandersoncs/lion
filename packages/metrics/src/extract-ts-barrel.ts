@@ -432,6 +432,44 @@ export const STATEMENT_FORMS: ReadonlySet<string> = new Set([
   "set-index!",
 ]);
 
+export const compileNumberLiteral = (
+  value: number,
+  env: CompileEnv
+): string => {
+  if (env.numericMode === "bigint" && Number.isInteger(value)) {
+    return `${value}n`;
+  }
+  if (
+    Number.isInteger(value) &&
+    Math.abs(value) >= 10_000 &&
+    Math.abs(value) < 1_000_000_000_000_000
+  ) {
+    const sign = value < 0 ? "-" : "";
+    return `${sign}${groupThousands(String(Math.abs(value)))}`;
+  }
+  return JSON.stringify(value);
+};
+
+export const compileLiteral = (value: unknown, env: CompileEnv): string => {
+  if (value === null) {
+    return env.nullAsUndefined ? "undefined" : "null";
+  }
+  if (typeof value === "number") {
+    return compileNumberLiteral(value, env);
+  }
+  return JSON.stringify(value);
+};
+
+export const emitCompoundAssign = (lhs: string, rhs: string): string => {
+  for (const op of ["+", "-", "*", "/", "%", "??", "||", "&&"]) {
+    const prefix = `${lhs} ${op} `;
+    if (rhs.startsWith(prefix)) {
+      return `${lhs} ${op}= ${rhs.slice(prefix.length)};`;
+    }
+  }
+  return `${lhs} = ${rhs};`;
+};
+
 /** Canonical set of all statement-only Lion spec forms (invalid in expression position). */
 export const STATEMENT_ONLY_FORMS: ReadonlySet<string> = new Set([
   ...[...STATEMENT_FORMS].filter((f) => f !== "if"),

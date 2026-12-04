@@ -6,6 +6,28 @@
   "barrel": {
     "entries": [
       {
+        "from": "./cli-contract-kernel.ts",
+        "reExportNames": [
+          "REX_API_METHOD_CONTRACTS",
+          "REX_CLI_GLOBAL_FLAGS",
+          "REX_CLI_SUBCOMMAND_CONTRACTS",
+          "REX_TERMINAL_CAPTURE_FORMATS",
+          "auditLiveHelpAllMethods",
+          "auditLiveSubcommandHelpFlags",
+          "isDeclaredRexApiMethod",
+          "isDeclaredRexCliSubcommand",
+          "isDeclaredRexTerminalFormat",
+          "normalizeCliFlagToken",
+          "validateRexApiParams",
+          "validateRexCliFlags"
+        ],
+        "reExportTypeNames": [
+          "RexApiMethodContract",
+          "RexCliSubcommandContract",
+          "RexLiveMethodSchema"
+        ]
+      },
+      {
         "from": "./osc-kernel.ts",
         "reExportNames": [
           "agentPhaseToOsc7501Kind",
@@ -94,6 +116,7 @@
           "removeRexLuaConfig",
           "resolveRexConfigPath",
           "setupRexLuaConfig",
+          "verifyRexLiveContracts",
           "verifyRexSocketOwnership"
         ],
         "reExportTypeNames": [
@@ -103,6 +126,7 @@
           "RexCommandRunner",
           "RexHelpCatalog",
           "RexHelpMethod",
+          "RexLiveContractReport",
           "RexLuaSetupOptions",
           "RexLuaSetupResult"
         ]

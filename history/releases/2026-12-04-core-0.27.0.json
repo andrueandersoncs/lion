@@ -1,0 +1,17 @@
+{
+  "ships": [
+    {
+      "name": "@lionlang/core",
+      "version": "0.27.0"
+    },
+    {
+      "name": "@lionlang/cli",
+      "version": "0.27.0"
+    },
+    {
+      "name": "@lionlang/typesafe-ai",
+      "version": "0.2.0"
+    }
+  ],
+  "summary": "Ships `@lionlang/core` 0.27.0, `@lionlang/cli` 0.27.0, and `@lionlang/typesafe-ai` 0.2.0: hardens `@lionlang/core` object-store journals with `getRange` / `readObjectRange` (including negative suffix footer reads), `probeObjectStoreConditionalWrites` (`If-None-Match: *` startup probe), and idempotent WAL `writeId` retry deduplication while unifying error constructors and removing circular runtime imports; upgrades `@lionlang/cli` 0.27.0 with object-store-native SPANN/IVF + 1-bit RaBitQ ANN vector search and persistent BM25 hybrid RRF (`@lionlang/cli/vector-ann`, `@lionlang/cli/vector-ann-kernel`, `<= 4`-wave cold byte-range search, `db/filter` + `excise()` tombstone enforcement), code-attached verbatim citation ingest (`citation-ingest-kernel`, 5 universal theorems), MCP `lion_facts_since_written` incremental watermark cursors, single-flight `DiskCachedObjectStore`, `S3ObjectStore` CAS probing, and workspace `lion-arch` Reflexion / model projection; and upgrades `@lionlang/typesafe-ai` 0.2.0 with the verified Understudy shadow proxy (`./shadow-kernel`, `./shadow-proxy`: Wilson lower-bound graduation, 25% drift audit window `[10, 40]`, and automatic drift demotion)."
+}

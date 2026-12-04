@@ -234,7 +234,7 @@ export const formatQueueWatchFrame = (snap: QueueStatusSnapshot, tick: number): 
   return lines.join("\n");
 };
 
-const sleepWatchMs = (ms: number): Promise<void> =>
+export const sleepWatchMs = (ms: number): Promise<void> =>
   new Promise(((resolve) => setTimeout(resolve, ms)));
 
 /** Returns a full live snapshot of tasks, claimable queue, leases, scope locks, and merge-queue items. */

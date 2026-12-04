@@ -18,6 +18,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 
+import cliPackageJson from "../package.json" with { type: "json" };
 import {
   buildAnchorCommand,
   buildArtifactCommand,
@@ -56,7 +57,7 @@ import {
   uiCommand,
 } from "./ui-commands.ts";
 
-export const VERSION = "0.26.0";
+export const VERSION: string = cliPackageJson.version;
 
 const file = Argument.String("file").pipe(
   Argument.withDescription(

@@ -55,6 +55,14 @@
         ],
         [
           "quote",
+          "compare-v2"
+        ],
+        [
+          "quote",
+          "from-db"
+        ],
+        [
+          "quote",
           "gepa-step"
         ],
         [
@@ -217,6 +225,15 @@
                 "compare-v1"
               ]
             ],
+            "compareV2": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "compare-v2"
+              ]
+            ],
             "concurrency": [
               "parseOptNum",
               [
@@ -236,6 +253,15 @@
               [
                 "quote",
                 "cmd"
+              ]
+            ],
+            "fromDb": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "from-db"
               ]
             ],
             "gepaStep": [

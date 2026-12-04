@@ -99,6 +99,7 @@ import {
   REX_MCP_TOOLS,
 } from "@lionlang/rex";
 import { Cause, Effect, Exit } from "effect";
+import cliPackageJson from "../package.json" with { type: "json" };
 import {
   computeFactsSinceWritten,
   FACTS_SINCE_WRITTEN_TOOL,
@@ -2155,7 +2156,7 @@ export const handleMcpRequest = (
         result: {
           capabilities: { tools: {} },
           protocolVersion: PROTOCOL_VERSION,
-          serverInfo: { name: "lion-mcp", version: "0.26.0" },
+          serverInfo: { name: "lion-mcp", version: cliPackageJson.version },
         },
       });
     case "ping":
