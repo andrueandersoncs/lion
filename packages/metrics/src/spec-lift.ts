@@ -5,8 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isNamedExports, isNamedImports, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
+import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
 import type { LionConstantSpec, LionFunctionSpec, LionImportSpec, LionModuleSpec, LionParamSpec, LionReExportSpec } from "./extract-ts-core.ts";
+import { extractLeadingJsDoc, type NamespaceBinding, rewriteSpecNamespaces } from "./spec-lift-helpers.ts";
 
 export interface LiftSpecOptions {
   readonly description?: string | undefined;
@@ -712,6 +713,7 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
   const types = {  } as Record<string, string>;
   const constants = [] as LionConstantSpec[];
   const functions = [] as LionFunctionSpec[];
+  const nsBindings = new Map<string, NamespaceBinding>();
   for (const stmt of sf.statements) {
     {
       if (isImportDeclaration(stmt)) {
@@ -719,6 +721,13 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
           const specMod = stmt.moduleSpecifier;
           const from = isStringLiteral(specMod) ? specMod.text : specMod.getText(sf);
           const clause = stmt.importClause;
+          if (!(((clause) === undefined)) && !(((clause.namedBindings) === undefined)) && isNamespaceImport(clause.namedBindings)) {
+            {
+              const nsName = clause.namedBindings.name.text;
+              nsBindings.set(nsName, { from, "runtimeNames": new Set<string>(), "typeNames": new Set<string>() });
+              continue;
+            }
+          }
           const names = [] as string[];
           const typeNames = [] as string[];
           if (!(((clause) === undefined)) && !(((clause.namedBindings) === undefined)) && isNamedImports(clause.namedBindings)) {
@@ -859,6 +868,17 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
       (warnings).push(`Skipped top-level statement: ${stmt.getText(sf)}`);
     }
   }
+  if (nsBindings.size > 0) {
+    {
+      const nsResult = rewriteSpecNamespaces(interfaces, types, constants, functions, nsBindings);
+      for (const nsImp of nsResult.imports) {
+        (imports).push(((nsImp as unknown) as LionImportSpec));
+      }
+      for (const nsWarn of nsResult.warnings) {
+        (warnings).push(nsWarn);
+      }
+    }
+  }
   const deferredNames = new Set<string>(functions.map(((f) => f.name)));
   let markedAny: boolean = true;
   while (markedAny) {
@@ -878,7 +898,7 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
       }
     }
   }
-  const specObj = { "description": (options.description ?? `Lifted from ${options.targetPath}`), functions, "module": options.moduleName, "target": options.targetPath, "theorems": [], "tier": "compiled-module" } as Record<string, unknown>;
+  const specObj = { "description": ((options.description ?? extractLeadingJsDoc(sourceText)) ?? `Lifted from ${options.targetPath}`), functions, "module": options.moduleName, "target": options.targetPath, "theorems": [], "tier": "compiled-module" } as Record<string, unknown>;
   if ((imports).length > 0) {
     specObj.imports = imports;
   }

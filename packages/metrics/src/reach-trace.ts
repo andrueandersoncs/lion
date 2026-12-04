@@ -19,6 +19,7 @@ import { Session } from "node:inspector/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { afterAll, beforeAll, expect } from "vitest";
 
 const folder = process.env.LION_REACH_DIR;
@@ -134,11 +135,23 @@ const watch = () => {
   }) as typeof fs.readFileSync;
   const processes = childProcess as unknown as Record<string, unknown>;
   for (const name of COMMANDS) {
-    const run = processes[name] as (...args: unknown[]) => unknown;
-    processes[name] = (command: unknown, ...rest: unknown[]) => {
+    const run = processes[name] as ((...args: unknown[]) => unknown) & {
+      [promisify.custom]?: (...args: unknown[]) => unknown;
+    };
+    const wrapped = ((command: unknown, ...rest: unknown[]) => {
       recordInvocation(name, command, rest);
       return run(command, ...rest);
+    }) as ((...args: unknown[]) => unknown) & {
+      [promisify.custom]?: (...args: unknown[]) => unknown;
     };
+    const customPromisify = run[promisify.custom];
+    if (typeof customPromisify === "function") {
+      wrapped[promisify.custom] = (command: unknown, ...rest: unknown[]) => {
+        recordInvocation(name, command, rest);
+        return customPromisify(command, ...rest);
+      };
+    }
+    processes[name] = wrapped;
   }
   syncBuiltinESMExports();
 };

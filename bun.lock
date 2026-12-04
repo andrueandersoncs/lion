@@ -38,7 +38,7 @@
     },
     "packages/cli": {
       "name": "@lionlang/cli",
-      "version": "0.26.0",
+      "version": "0.27.0",
       "bin": {
         "lion": "./dist/bin.mjs",
       },
@@ -60,7 +60,7 @@
     },
     "packages/core": {
       "name": "@lionlang/core",
-      "version": "0.26.0",
+      "version": "0.27.0",
       "dependencies": {
         "effect": "catalog:",
       },
@@ -180,7 +180,7 @@
     },
     "packages/typesafe-ai": {
       "name": "@lionlang/typesafe-ai",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "dependencies": {
         "@typesafe-ai/sdk": "^0.6.0",
         "effect": "catalog:",

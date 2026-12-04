@@ -52,7 +52,7 @@
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 6
+      "value": 0
     },
     {
       "name": "CYCLIC_IMPORT_FILE_CEILING",
@@ -73,14 +73,14 @@
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 506
+      "value": 465
     },
     {
       "name": "UNEXTRACTED_SURFACE_BPS_CEILING",
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 2900
+      "value": 2700
     },
     {
       "name": "qualityRatchetExtension",

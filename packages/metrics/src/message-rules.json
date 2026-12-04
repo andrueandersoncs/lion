@@ -1358,3609 +1358,586 @@
   ],
   [
     "fact",
-    [
-      "reads",
-      [
-        "quote",
-        " As a whole argument of a rule head, aggregate/… combines one value from every match. To combine each match's own list, do it in the body, as in [\"=\", \"?result\", [\"aggregate/…\", \"?list\"]]."
-      ],
-      "aggregate-whole-argument"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… calls …, since an array is always a call. To match a list, write [\"array/make\",…]."
-      ],
-      "array-is-call"
-    ],
-    ["reads", ["quote", "\"in\" expects a list, but …."], "in-takes-list"],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" and \"…\" depend on each other, so \"…\" must aggregate too. Every relation in a recursive cycle through an aggregate must aggregate with …."
-      ],
-      "aggregate-cycle"
-    ],
-    [
-      "reads",
-      ["quote", "\"…\" does not end in a method: \"…\" is …."],
-      "method-at-path"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" has … columns, so it cannot be the schema of one value: a relation is a schema when it has one column. To mean the string, write [\"quote\", \"…\"]."
-      ],
-      "relation-schema-one-column"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" is a relation; bind the value with the relation goal [\"…\", value] instead"
-      ],
-      "stand-relation"
-    ],
-    [
-      "reads",
-      ["quote", "\"…\" is a … here, so it cannot also name a …."],
-      "one-name-one-kind"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" is keyed by …, but it would hold … and …, which differ in a column that does not merge."
-      ],
-      "key-one-row"
-    ],
-    [
-      "reads",
-      ["quote", "\"…\" is keyed by …, but … derived … while … holds."],
-      "key-one-row"
-    ],
-    ["reads", ["quote", "\"…\" is not a method; it is …."], "method-at-path"],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" is read before it is defined. A define binds its name from the start of the body it is in, and a relation or schema form from the start of the program, so the string means that definition, which has no value yet. Define it first, or write [\"quote\", \"…\"] to mean the string."
-      ],
-      "read-before-defined"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" is read before it is defined. The body it is in defines \"…\", which binds it from the start of the body, so there an array that starts with \"…\" calls that definition, which has no value yet, instead of being the … form. As in R7RS Scheme, a body cannot define the name of a form and use the form: give the definition another name."
-      ],
-      "form-name-defined"
-    ],
-    [
-      "reads",
-      ["quote", "\"…\" is still being declared"],
-      "schema-being-declared"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" merges …, so a rule for it gives each of those columns plainly or with that aggregate, and aggregates nothing else, but … differs."
-      ],
-      "one-merge"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" names itself inside its values, so it allows values of any size"
-      ],
-      "self-naming-unbounded"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "\"…\" was asked about while its own rows were being derived. A question, such as a find or a goal used as a value, cannot go through recursion."
-      ],
-      "question-through-recursion"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        ", or when the two name each other, declare them in one form: [\"schema\", \"…\", shape, \"…\", shape]"
-      ],
-      "declare-before-naming"
-    ],
-    ["reads", ["quote", "; and … more"], "fits-more"],
-    [
-      "reads",
-      ["quote", "= takes two terms, as in [\"=\", \"?x\", 1]."],
-      "shape-of-="
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "?… is a value no goal binds, and its schema cannot stand for it: …."
-      ],
-      "solver-no-schema"
-    ],
-    [
-      "reads",
-      ["quote", "A condition must be true or false, but …."],
-      "condition-is-boolean"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "A continuation was resumed a second time: the one func/shift gives goes on once."
-      ],
-      "continuation-once"
-    ],
-    [
-      "reads",
-      ["quote", "A goal-directed query asked about a value that is not data."],
-      "only-data"
-    ],
-    [
-      "reads",
-      ["quote", "A numeric path segment needs a list, but found …."],
-      "path-index-list"
-    ],
-    ["reads", ["quote", "A key must be a string, but found …"], "key-is-string"],
-    [
-      "reads",
-      ["quote", "A path must be a string such as \"a.b.0\", but found …"],
-      "path-is-string"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "A promise was forced while it was being forced, so forcing it would never end."
-      ],
-      "promise-not-reentrant"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "A question may give at most … answers from values no goal binds. Narrow it."
-      ],
-      "solver-size-limit"
-    ],
-    [
-      "reads",
-      ["quote", "A rational's denominator cannot be 0"],
-      "denominator-not-zero"
-    ],
-    [
-      "reads",
-      ["quote", "A rule head cannot use the anonymous variable \"?_\": …."],
-      "head-no-anonymous"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "A rule head must be a relation call or \"=\", an \"and\" of those, or \"exists\" over relation calls, but found …."
-      ],
-      "head-shape"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "A schema binds the value it checks only when it can stand for each value it allows, and here …."
-      ],
-      "schema-stands-for-values"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "A schema that stands for each value it allows may allow at most … values, so that listing them ends soon. Narrow it, or bind the value with a relation goal first."
-      ],
-      "listing-limit"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "A schema's name must be a string that is not the name of a special form, but found …."
-      ],
-      "schema-name"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "An invariant needs the option \"assert\", set to \"some\" or \"none\", such as {\"assert\": \"none\"}."
-      ],
-      "assert-option"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "As a goal, … must be true or false, but its expression gives …. Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]]."
-      ],
-      "condition-is-boolean"
-    ],
-    [
-      "reads",
-      ["quote", "Cannot follow \"…\" at \"…\": … has no such key."],
-      "key-exists"
-    ],
-    [
-      "reads",
-      ["quote", "Cannot order by …: the query's variables are …."],
-      "order-by-variables"
-    ],
-    [
-      "reads",
-      ["quote", "Cannot snapshot the database: …."],
-      "snapshot-writes-data"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Compute the value in a non-recursive rule, or aggregate it with …."
-      ],
-      "new-value-in-recursion"
-    ],
-    ["reads", ["quote", "Did you mean \"…\"?"], "misspelled-near"],
-    [
-      "reads",
-      [
-        "quote",
-        "Every rule that aggregates into \"…\" must aggregate the same columns in the same way, since they say how the candidates of each key combine, but … differs from an earlier rule."
-      ],
-      "one-merge"
-    ],
-    [
-      "reads",
-      ["quote", "Expected a class to construct, but found …."],
-      "argument-is-class"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Expected a goal but found …. Goals are relation calls, not/and/or/=/in forms, or function calls on logic variables."
-      ],
-      "goal-shape"
-    ],
-    [
-      "reads",
-      ["quote", "Expected an object, but found …."],
-      "argument-is-object"
-    ],
-    [
-      "reads",
-      ["quote", "Facts may only contain data, but the \"…\" of … is …"],
-      "only-data"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Goal expands to more than … alternatives; split it into separate rules."
-      ],
-      "goal-alternatives-limit"
-    ],
-    [
-      "reads",
-      ["quote", "Index … is outside a list of length …."],
-      "index-in-range"
-    ],
-    [
-      "reads",
-      ["quote", "Nothing in scope binds \"…\". Did you mean \"…\"?"],
-      "call-head-typo"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Parameter \"…\" is listed more than once; only the last value is bound."
-      ],
-      "unique-parameters"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "This branch can never be reached: an \"else\" branch comes first and always matches."
-      ],
-      "cond-branch-reachable"
-    ],
-    ["reads", ["quote", "array/find found no matching item."], "find-matches"],
-    [
-      "reads",
-      ["quote", "Invent the value in a rule that does not recurse."],
-      "new-value-in-recursion"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "It needs the value of ?…, which a goal the solver cannot decide gives."
-      ],
-      "solver-undecided"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Logic variables must be direct arguments, not nested inside arrays or records: …"
-      ],
-      "vars-direct-arguments"
-    ],
-    [
-      "reads",
-      ["quote", "No case of the match fits …, and it has no fallback: …."],
-      "match-needs-case"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "No logic database is available. Evaluate with run(), or provide LionDatabaseService."
-      ],
-      "database-available"
-    ],
-    ["reads", ["quote", "Nothing is bound to \"…\". …"], "unbound-name"],
-    [
-      "reads",
-      [
-        "quote",
-        "Other names begin with \"…\", so it reads as a misspelled name."
-      ],
-      "misspelled-module"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" cannot merge \"…\": it is part of the key, and the key says which rows merge."
-      ],
-      "merge-not-key"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" has no column \"…\" for its …. Its columns are …."
-      ],
-      "column-exists"
-    ],
-    [
-      "reads",
-      ["quote", "Relation \"…\" is not declared here."],
-      "relation-declared"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" merges \"…\" with …, but a merge combines values with an aggregate, such as \"aggregate/sum\" or \"aggregate/min\"."
-      ],
-      "merge-is-aggregate"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" merges \"…\" with …, but a merge lambda must take 2 parameters."
-      ],
-      "merge-is-aggregate"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" merges the rows a key gets, so it needs a key, as in {\"key\": [\"id\"], \"merge\": {...}}."
-      ],
-      "merge-needs-key"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" names the schema \"…\" for its rows, but no schema is declared under that name. Declare it first, as in [\"schema\", \"…\", {...}]."
-      ],
-      "schema-declared"
-    ],
-    [
-      "reads",
-      ["quote", "Relation \"…\" needs at least one key column."],
-      "key-not-empty"
-    ],
-    [
-      "reads",
-      ["quote", "Relation \"…\" repeats the column \"…\"…."],
-      "columns-distinct"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Rule head … lists \"?…\" in \"exists\", but the body binds it too. Give one of them another name."
-      ],
-      "exists-var-fresh"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Rule … aggregates with aggregate/… over \"…\", which depends on \"…\". Only … can go through recursion."
-      ],
-      "aggregate-through-recursion"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Rule … aggregates with … over \"…\", which depends on \"…\". Only …, or a solver-certified associative, commutative, idempotent merge lambda, can go through recursion."
-      ],
-      "aggregate-through-recursion"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Rule … asks about \"…\", which depends on \"…\". A question, such as a find or a goal used as a value, cannot go through recursion."
-      ],
-      "question-through-recursion"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Rule … … in its head while recursing, which may never finish. …"
-      ],
-      "new-value-in-recursion"
-    ],
-    ["reads", ["quote", "Rule …: … ….…"], "aggregate-value-kind"],
-    [
-      "reads",
-      [
-        "quote",
-        "Schema \"…\" asks whether … fits it while checking …. A schema may ask about itself again only about a smaller value, so that its check ends."
-      ],
-      "schema-self-smaller"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Schema \"…\" is still being declared, so nothing can be checked against it yet. Its shape can name it, but cannot call it."
-      ],
-      "schema-being-declared"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The cases leave out values \"…\" can have: some value of its contract, …, fits no case, and the match has no fallback."
-      ],
-      "match-exhaustive"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The goals about values no goal binds split into more than … cases. Narrow the question."
-      ],
-      "solver-size-limit"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The key of \"…\" must be a column name or a list of them, but found …."
-      ],
-      "key-option-shape"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The merge of \"…\" must be a record from a column to the aggregate that joins its values, as in {\"price\": \"aggregate/min\"}, but found …."
-      ],
-      "merge-option-shape"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The number at … has more than … digits, more than a number read from text may have."
-      ],
-      "number-digits-limit"
-    ],
-    ["reads", ["quote", "The only … option is \"…\"."], "option-known"],
-    [
-      "reads",
-      ["quote", "The path \"…\" does not end in a method name."],
-      "method-at-path"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The query option \"order\" must be a variable name or a list of them, such as [\"-points\", \"name\"], but found …."
-      ],
-      "order-option-shape"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The schema form takes a name and a shape for each schema, but … has no shape."
-      ],
-      "shape-of-schema"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The schema of \"…\" must be the name of a declared schema, but found …."
-      ],
-      "schema-declared"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The shape of schema \"…\" asks … while it is declared, so it would depend on the facts of the moment. Ask inside a lambda, or use the relation itself as a schema."
-      ],
-      "schema-shape-no-question"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The shape of schema \"…\" must be known when it is declared, but … waits for a logic variable."
-      ],
-      "schema-shape-known"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The solver cannot reason about …: it decides sums of numbers times known numbers, comparisons of them, and equality of values."
-      ],
-      "solver-decides-linear"
-    ],
-    ["reads", ["quote", "The text is not JSON: …"], "text-is-json"],
-    [
-      "reads",
-      [
-        "quote",
-        "The values no goal binds can be shaped in more than … ways together. Narrow their schemas."
-      ],
-      "solver-size-limit"
-    ],
-    [
-      "reads",
-      ["quote", "The … expected at least one answer but found none: …."],
-      "assert-some"
-    ],
-    [
-      "reads",
-      ["quote", "The … expected no answers but found …, such as …: …."],
-      "assert-none"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The … option \"assert\" must be \"some\" or \"none\", but found …."
-      ],
-      "assert-option"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The … option \"…\" must be a whole number of at least 0, but found …."
-      ],
-      "option-whole-number"
-    ],
-    ["reads", ["quote", "There is no key \"…\"…."], "key-exists"],
-    [
-      "reads",
-      [
-        "quote",
-        "These constraints are too many to decide soon: more than … arise while eliminating their variables, or more than … cases split from \"not equal\". Narrow the question."
-      ],
-      "solver-size-limit"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "This case can never be reached: every value its schema allows fits the schema of case …, which comes first."
-      ],
-      "match-case-reachable"
-    ],
-    [
-      "reads",
-      ["quote", "This invariant does not hold, so it was not added."],
-      "invariant-holds"
-    ],
-    [
-      "reads",
-      ["quote", "To mean the string itself, write [\"quote\", \"…\"]."],
-      "quote-a-name"
-    ],
-    ["reads", ["quote", "Unknown … option \"…\". …"], "option-known"],
-    [
-      "reads",
-      [
-        "quote",
-        "Unsafe … …: its inputs must be known, but … is not bound by the rule or query around it."
-      ],
-      "bound-before-use"
-    ],
-    [
-      "reads",
-      ["quote", "Unsafe find …: its goal does not bind …."],
-      "bound-before-use"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Unsafe goal …: … must first be bound by a relation, \"=\", \"in\", or \"schema/fits?\", or typed by a schema that says what kind its values are, such as value/integer?.……"
-      ],
-      "bound-before-use"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Unsafe rule head …: … never appears in a relation in the body. To say the head holds for some value nobody has given, list it in \"exists\": [\"exists\", […], head]."
-      ],
-      "head-vars-bound"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Whether … fits \"…\" has no answer: checking it asks the same question again, and the value would fit exactly when it does not."
-      ],
-      "schema-self-paradox"
-    ],
-    ["reads", ["quote", "a call of …"], "solver-call"],
-    ["reads", ["quote", "a function that calls itself"], "solver-recursion"],
-    ["reads", ["quote", "a lambda with a contract"], "solver-contract"],
-    ["reads", ["quote", "a list of …"], "describes-taken"],
-    [
-      "reads",
-      ["quote", "a record or list of schemas, and the schema of its rest"],
-      "describes-taken"
-    ],
-    ["reads", ["quote", "a schema and a schema"], "describes-taken"],
-    [
-      "reads",
-      ["quote", "a schema made from a value no goal binds"],
-      "solver-unbound-schema"
-    ],
-    ["reads", ["quote", "a value and a schema"], "describes-taken"],
-    ["reads", ["quote", "a value that is not empty"], "describes-taken"],
-    [
-      "reads",
-      [
-        "quote",
-        "aggregate/… expects a list, but found …. An aggregate combines a rule's matches only as a whole argument of the rule's head."
-      ],
-      "aggregate-whole-argument"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "and takes goals or booleans, as in [\"and\", [\"edge\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]]."
-      ],
-      "shape-of-and"
-    ],
-    ["reads", ["quote", "another kind of value"], "describes-taken"],
-    [
-      "reads",
-      ["quote", "array/range can make at most … numbers, but was asked for …."],
-      "range-limit"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "assuming takes fact, retract, and rule forms before its expression, but found …."
-      ],
-      "shape-of-assuming"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "assuming takes one or more fact, retract, and rule forms, then an expression, as in [\"assuming\", [\"fact\", [\"edge\", \"c\", \"d\"]], [\"find\", \"?t\", [\"edge\", \"c\", \"?t\"]]]."
-      ],
-      "shape-of-assuming"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "begin takes any number of expressions, as in [\"begin\", [\"define\", \"x\", 1], \"x\"]."
-      ],
-      "shape-of-begin"
-    ],
-    ["reads", ["quote", "computes a new value…"], "new-value-in-recursion"],
-    [
-      "reads",
-      [
-        "quote",
-        "cond takes one or more cases, each a condition and a result, as in [\"cond\", [[\"number/greaterThan\", \"x\", 0], \"positive\"], [\"else\", \"other\"]]."
-      ],
-      "shape-of-cond"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "define takes a name and an expression, as in [\"define\", \"answer\", 42]."
-      ],
-      "shape-of-define"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "delay takes one expression, which value/force runs once, as in [\"delay\", [\"number/add\", 1, 2]]."
-      ],
-      "shape-of-delay"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "eval takes one expression, whose value it evaluates, as in [\"eval\", [\"quote\", [\"number/add\", 1, 2]]]."
-      ],
-      "shape-of-eval"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "exists lists named logic variables, each once, such as [\"?m\"], but found …."
-      ],
-      "owned-var-names"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "exists takes a list of variables and a goal, as in [\"exists\", [\"?m\"], [\"mother\", \"ben\", \"?m\"]]."
-      ],
-      "shape-of-exists"
-    ],
-    [
-      "reads",
-      ["quote", "expects all numbers or all strings, but found … and …"],
-      "aggregate-value-kind"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "fact takes one or more goals, as in [\"fact\", [\"edge\", \"a\", \"b\"]]."
-      ],
-      "shape-of-fact"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "find takes a template and a goal, as in [\"find\", \"?to\", [\"edge\", \"a\", \"?to\"]]."
-      ],
-      "shape-of-find"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "func/shift needs a func/reset around it: the continuation it gives runs up to that reset."
-      ],
-      "shift-needs-reset"
-    ],
-    ["reads", ["quote", "… found a cycle among ……."], "topological-acyclic"],
-    ["reads", ["quote", "has no finite result"], "arithmetic-finite"],
-    [
-      "reads",
-      ["quote", "has no finite result, or would have more than … digits"],
-      "arithmetic-finite"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "in takes an element and a list, as in [\"in\", \"?tag\", [\"array/make\", \"a\", \"b\"]]."
-      ],
-      "shape-of-in"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "invariant takes a goal and its options, as in [\"invariant\", [\"broken\", \"?x\"], {\"assert\": \"none\"}]."
-      ],
-      "shape-of-invariant"
-    ],
-    ["reads", ["quote", "invents a value for …"], "new-value-in-recursion"],
-    ["reads", ["quote", "it leaves no number open"], "number-left-open"],
-    [
-      "reads",
-      [
-        "quote",
-        "lambda takes a list of parameters, each a name or a name and a schema, or one name for the list of all its arguments, and a body, as in [\"lambda\", [\"x\", [\"y\", \"value/number?\"]], [\"number/add\", \"x\", \"y\"]] or [\"lambda\", \"args\", [\"array/length\", \"args\"]]."
-      ],
-      "shape-of-lambda"
-    ],
-    ["reads", ["quote", "line …, column …"], "reading-place"],
-    [
-      "reads",
-      [
-        "quote",
-        "match takes a value, one or more cases of a schema and a function, and maybe a fallback function, as in [\"match\", \"x\", [\"value/number?\", \"value/identity\"], [\"lambda\", [\"v\"], null]]."
-      ],
-      "shape-of-match"
-    ],
-    [
-      "reads",
-      ["quote", "no part of schema/allOf says what kind its values are"],
-      "all-of-no-kind"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "not takes one goal, as in [\"not\", [\"edge\", \"a\", \"b\"]]."
-      ],
-      "shape-of-not"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "or takes goals or booleans, as in [\"or\", [\"edge\", \"?x\", \"b\"], [\"edge\", \"b\", \"?x\"]]."
-      ],
-      "shape-of-or"
-    ],
-    ["reads", ["quote", "quantity/in: … is not in …."], "quantity-unit-known"],
-    [
-      "reads",
-      ["quote", "quantity/…: … and … have different units."],
-      "quantity-same-units"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "query takes a goal and maybe options, as in [\"query\", [\"edge\", \"a\", \"?to\"]]."
-      ],
-      "shape-of-query"
-    ],
-    [
-      "reads",
-      ["quote", "quote takes one value, as in [\"quote\", [\"a\", \"b\"]]."],
-      "shape-of-quote"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "relation takes a name, a list of columns, and maybe options, as in [\"relation\", \"edge\", [\"from\", \"to\"]]."
-      ],
-      "shape-of-relation"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "retract takes one or more goals, as in [\"retract\", [\"edge\", \"a\", \"b\"]]."
-      ],
-      "shape-of-retract"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "rule takes a head and one or more goals, as in [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]]."
-      ],
-      "shape-of-rule"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "schema takes a name and a shape for each schema it declares, as in [\"schema\", \"Order\", {\"id\": \"value/integer?\"}]."
-      ],
-      "shape-of-schema"
-    ],
-    [
-      "reads",
-      ["quote", "schema/allOf of no schemas allows every value"],
-      "all-of-none"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "schema/includes? cannot say whether every value … allows fits …: …"
-      ],
-      "includes-undecided"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "set! cannot change \"…\" while a rule, query, or find runs: the engine chooses when and how often its parts run, so a change to a binding made outside it would not happen once for each answer. Change it outside, or derive the value with a rule or an aggregate."
-      ],
-      "set-not-in-rule"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "set! changes a binding, and no scope around it binds the name. Bind it with define first."
-      ],
-      "set-needs-binding"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "set! takes a name a scope binds and an expression, as in [\"set!\", \"count\", [\"number/add\", \"count\", 1]]."
-      ],
-      "shape-of-set!"
-    ],
-    [
-      "reads",
-      ["quote", "snapshot takes nothing, as in [\"snapshot\"]."],
-      "shape-of-snapshot"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "some stands for a named logic variable, such as \"?m\", but found …."
-      ],
-      "owned-var-names"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "some takes a variable and a goal, as in [\"some\", \"?m\", [\"mother\", \"ben\", \"?m\"]]."
-      ],
-      "shape-of-some"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "takes as its second argument the most items a list may have, a whole number of at least 0, but found …"
-      ],
-      "describes-taken"
-    ],
-    ["reads", ["quote", "that are each …"], "describes-taken"],
-    ["reads", ["quote", "the relation goal …"], "solver-relation-goal"],
-    [
-      "reads",
-      ["quote", "the schema of each item, and the most items"],
-      "describes-taken"
-    ],
-    ["reads", ["quote", "the value to check"], "describes-taken"],
-    ["reads", ["quote", "the … \"…\". …"], "only-data"],
-    ["reads", ["quote", "to the power of"], "arithmetic-finite"],
-    ["reads", ["quote", "waits for a logic variable"], "only-data"],
-    [
-      "reads",
-      ["quote", "why expects a fact without variables: …."],
-      "why-ground"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "why takes one goal, as in [\"why\", [\"path\", \"a\", \"c\"]]."
-      ],
-      "shape-of-why"
-    ],
-    [
-      "reads",
-      ["quote", "{\"order\": \"-points\", \"limit\": 10}"],
-      "options-record"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… \"…\" cannot be declared: schema \"…\" was declared with \"…\" as a plain string, since nothing had that name then. Declare \"…\" before \"…\"…. To keep the string, write [\"quote\", \"…\"] in the shape."
-      ],
-      "declare-before-naming"
-    ],
-    ["reads", ["quote", "… \"…\" is already declared with …."], "declared-once"],
-    [
-      "reads",
-      [
-        "quote",
-        "… allows any other keys or items; give it the schema of the rest"
-      ],
-      "open-rest-unbounded"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… allows lists of any length; give it the most items a list may have, as in [\"schema/arrayOf\", …, 3]"
-      ],
-      "array-length-unbounded"
-    ],
-    [
-      "reads",
-      ["quote", "… allows records with any keys"],
-      "record-keys-unbounded"
-    ],
-    [
-      "reads",
-      ["quote", "… breaks an invariant, so nothing changed."],
-      "invariant-holds"
-    ],
-    ["reads", ["quote", "… by an unknown"], "solver-decides-linear"],
-    ["reads", ["quote", "… by zero has no finite result."], "arithmetic-finite"],
-    [
-      "reads",
-      [
-        "quote",
-        "… computes with a variable that \"…\" owns. An unknown can stand as an argument, or inside a record or list, but nothing can compute with it."
-      ],
-      "no-compute-with-unknown"
-    ],
-    ["reads", ["quote", "… does not fit …"], "fits-schema"],
-    [
-      "reads",
-      ["quote", "… does not say what kind its values are"],
-      "schema-says-kind"
-    ],
-    ["reads", ["quote", "… has no JSON text."], "json-text"],
-    ["reads", ["quote", "… has no value here."], "inclusion-no-value"],
-    [
-      "reads",
-      [
-        "quote",
-        "… has no value yet: it waits for a logic variable, or for the rule it is part of to run."
-      ],
-      "value-waits"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… invents a value for \"…\", whose rules aggregate. A rule that invents values cannot give a row of a relation that aggregates."
-      ],
-      "no-invent-into-aggregate"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… is a fraction no decimal writes, so JSON cannot hold it: round it with [\"number/round\", value, places], or write it as text with number/toString."
-      ],
-      "json-text"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… is a function a snapshot cannot write. It can write the functions the environment names, and lambdas"
-      ],
-      "snapshot-writes-data"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… is a predicate, which says neither which values it accepts nor what kind they are"
-      ],
-      "predicate-says-nothing"
-    ],
-    [
-      "reads",
-      ["quote", "… is computed from its inputs, so … cannot add to it."],
-      "computed-no-rows-of-its-own"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… is not a call: its first element must be a special form or evaluate to a function."
-      ],
-      "call-head-function"
-    ],
-    ["reads", ["quote", "… is not a finite number"], "solver-finite-number"],
-    [
-      "reads",
-      ["quote", "… is not a function, so it cannot be called."],
-      "call-head-function"
-    ],
-    [
-      "reads",
-      ["quote", "… is not a function, so it cannot be called…."],
-      "call-head-function"
-    ],
-    ["reads", ["quote", "… is not a well-formed … form: …"], "form-well-formed"],
-    ["reads", ["quote", "… is not data"], "snapshot-writes-data"],
-    ["reads", ["quote", "… is not known yet"], "value-waits"],
-    ["reads", ["quote", "… is …, where nothing is expected"], "fits-extra"],
-    [
-      "reads",
-      [
-        "quote",
-        "… kept improving after … rounds, so evaluation stopped. A cycle can improve a value forever, such as a negative-weight cycle under aggregate/min."
-      ],
-      "aggregate-converges"
-    ],
-    ["reads", ["quote", "… must fit … but is missing"], "fits-missing"],
-    ["reads", ["quote", "… must fit … but is …"], "fits-schema"],
-    ["reads", ["quote", "… needs a database to ask."], "database-available"],
-    [
-      "reads",
-      ["quote", "… needs a relation with at least two columns, from and to."],
-      "graph-relation-columns"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… needs its function to give true or false, but for … it gives …."
-      ],
-      "filter-function-boolean"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… needs weights of at least 0 in the third column, but found …."
-      ],
-      "graph-weights"
-    ],
-    [
-      "reads",
-      ["quote", "… of a function no goal binds"],
-      "solver-unbound-function"
-    ],
-    ["reads", ["quote", "… of two unknowns"], "solver-decides-linear"],
-    ["reads", ["quote", "… options are …."], "option-known"],
-    [
-      "reads",
-      ["quote", "… options must be a record such as …, but found …."],
-      "options-record"
-    ],
-    ["reads", ["quote", "… or more arguments"], "arity"],
-    [
-      "reads",
-      ["quote", "… over a list whose length the solver does not know"],
-      "solver-list-length"
-    ],
-    [
-      "reads",
-      ["quote", "… owns \"…\", but its goal does not mention it: …."],
-      "owned-var-in-goal"
-    ],
-    [
-      "reads",
-      ["quote", "… produced a row that is not … JSON values: …."],
-      "computed-row-shape"
-    ],
-    ["reads", ["quote", "… produced a value that is not data: …."], "only-data"],
-    [
-      "reads",
-      [
-        "quote",
-        "… reads relations that depend on its own results, through …. A computed relation cannot be part of a recursive cycle."
-      ],
-      "computed-not-recursive"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… stands for infinitely many values that meet …, and … waits for its value. … Bound … on both sides, or bind it with a relation goal."
-      ],
-      "solver-finite-answers"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… stands for infinitely many values that meet …, so they cannot each be an answer. Bound it on both sides, or ask only whether one exists, with exists or not."
-      ],
-      "solver-finite-answers"
-    ],
-    ["reads", ["quote", "… takes … as argument … but got …"], "argument-fits"],
-    ["reads", ["quote", "… takes …… but got …."], "arity"],
-    ["reads", ["quote", "… with … arguments"], "arity"],
-    [
-      "reads",
-      ["quote", "a relation and a schema, or a record of relations to schemas"],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      ["quote", "recursive schemas cycled without descending into a sub-value"],
-      "includes-undecided"
-    ],
-    [
-      "reads",
-      ["quote", "recursive schemas did not settle within … steps"],
-      "includes-undecided"
-    ],
-    [
-      "reads",
-      ["quote", "proof/rules found no declared relation named \"…\"."],
-      "proof-rules-target"
-    ],
-    [
-      "reads",
-      ["quote", "declared schema of \"…\" is not included in target schema"],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      ["quote", "existing fact in \"…\" does not fit schema"],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/rules cannot prove \"…\": it has no rules and no declared row schema."
-      ],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/rules cannot prove a rule with this aggregate or existential head: …."
-      ],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      ["quote", "proof/rules could not construct a certificate for rule …."],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      ["quote", "proof/rules could not prove rule …: …"],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      ["quote", "rule for \"…\" can produce a row outside the target schema"],
-      "proof-rules-induction"
-    ],
-    ["reads", ["quote", "cannot unfold …: …"], "solver-induction"],
-    [
-      "reads",
-      [
-        "quote",
-        "induction step \"…\" could not be proved (the property may need a stronger invariant)"
-      ],
-      "solver-induction"
-    ],
-    [
-      "reads",
-      ["quote", "inductive proof does not support `in` over symbolic lists"],
-      "solver-induction"
-    ],
-    [
-      "reads",
-      ["quote", "no guarded recursive function found for numeric induction"],
-      "solver-induction"
-    ],
-    [
-      "reads",
-      ["quote", "no inductive schema or lower-bounded integer variable found"],
-      "solver-induction"
-    ],
-    [
-      "reads",
-      ["quote", "… can pass a value below … to a recursive call"],
-      "solver-induction-guard"
-    ],
-    [
-      "reads",
-      ["quote", "… does not return a uniform number or truth sort"],
-      "solver-induction-guard"
-    ],
-    [
-      "reads",
-      ["quote", "… does not strictly decrease … on every recursive call"],
-      "solver-induction-guard"
-    ],
-    [
-      "reads",
-      ["quote", "… is not pure and cannot be admitted to induction"],
-      "solver-induction-guard"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… recurses on an argument that is not a linear integer expression in …"
-      ],
-      "solver-induction-guard"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… recurses on an argument that is not a strictly smaller sub-part of …"
-      ],
-      "solver-induction-guard"
-    ],
-    [
-      "reads",
-      ["quote", "\"min\" or \"max\" as direction"],
-      "proof-bounds-input"
-    ],
-    ["reads", ["quote", "\"…\" to be …"], "argument-fits"],
-    [
-      "reads",
-      ["quote", "The … option \"…\" must be true or false, but found …."],
-      "option-boolean"
-    ],
-    [
-      "reads",
-      ["quote", "The … option of \"…\" must be true or false, but found …."],
-      "relation-metadata"
-    ],
-    ["reads", ["quote", "a bounded model checking"], "describes-taken"],
-    [
-      "reads",
-      [
-        "quote",
-        "a function computing the dependent rest schema as its third argument"
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      ["quote", "a function or a 2/3-column relation"],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      ["quote", "a function or list of ranking functions"],
-      "proof-symbolic-spec"
-    ],
-    ["reads", ["quote", "a goal or boolean"], "proof-prove-goal"],
-    [
-      "reads",
-      ["quote", "a list of parameter schemas as its first argument"],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      ["quote", "a non-empty domain name string"],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      ["quote", "a non-empty field name string as its first argument"],
-      "schema-builder-spec"
-    ],
-    ["reads", ["quote", "a non-empty list of states"], "proof-symbolic-spec"],
-    [
-      "reads",
-      ["quote", "a non-empty list of step objects"],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "a non-empty record of constructors as its second argument"],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      ["quote", "a non-empty record of transition predicates"],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "a non-empty type name string as its first argument"],
-      "schema-builder-spec"
-    ],
-    ["reads", ["quote", "a pull pattern list"], "db-api-args"],
-    [
-      "reads",
-      ["quote", "a record of constructor handlers"],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      ["quote", "a record or a list of schemas, or a schema that names one"],
-      "open-takes-shape"
-    ],
-    ["reads", ["quote", "a refinement mapping function"], "proof-temporal-spec"],
-    [
-      "reads",
-      [
-        "quote",
-        "a relation and a schema, or a non-empty record of relation names to schemas"
-      ],
-      "proof-rules-target"
-    ],
-    [
-      "reads",
-      ["quote", "a relation call, or an \"and\" of them"],
-      "described-by-calls"
-    ],
-    ["reads", ["quote", "a relation name or options record"], "db-api-args"],
-    ["reads", ["quote", "a relation or relation name"], "db-api-args"],
-    [
-      "reads",
-      ["quote", "a schema/inductive schema as its first argument"],
-      "schema-builder-spec"
-    ],
-    ["reads", ["quote", "a string field name"], "db-api-args"],
-    [
-      "reads",
-      [
-        "quote",
-        "a unit of \"ms\", \"seconds\", \"minutes\", \"hours\", or \"days\""
-      ],
-      "time-unit"
-    ],
-    ["reads", ["quote", "a whole number of UTC milliseconds"], "time-whole-ms"],
-    [
-      "reads",
-      ["quote", "a whole number size between 0 and 100000"],
-      "schema-builder-spec"
-    ],
-    ["reads", ["quote", "a … for \"…\""], "algorithm-argument-kind"],
-    [
-      "reads",
-      ["quote", "abstract.step to be a predicate/step function or relation"],
-      "proof-temporal-spec"
-    ],
-    ["reads", ["quote", "an array of [lhs, rhs] pairs"], "proof-symbolic-spec"],
-    [
-      "reads",
-      ["quote", "an array of initial states or a 1-column relation"],
-      "proof-temporal-spec"
-    ],
-    ["reads", ["quote", "an array of strings"], "proof-temporal-spec"],
-    ["reads", ["quote", "an array of transitions"], "proof-temporal-spec"],
-    ["reads", ["quote", "an integer between … and …"], "proof-symbolic-spec"],
-    ["reads", ["quote", "an integer end transaction id"], "db-api-args"],
-    ["reads", ["quote", "an integer start transaction id"], "db-api-args"],
-    ["reads", ["quote", "an integer transaction id"], "db-api-args"],
-    ["reads", ["quote", "an optional relation or relation name"], "db-api-args"],
-    ["reads", ["quote", "expects …, but found …"], "argument-fits"],
-    [
-      "reads",
-      ["quote", "precision \"date\", \"minute\", \"second\", or \"ms\""],
-      "time-precision"
-    ],
-    ["reads", ["quote", "… must return …, but returned …."], "argument-fits"],
-    [
-      "reads",
-      ["quote", "… step function without \"actions\""],
-      "proof-temporal-spec"
-    ],
-    ["reads", ["quote", "…: unknown relation \"…\"."], "db-api-args"],
-    [
-      "reads",
-      ["quote", "!= takes two terms, as in [\"!=\", \"?x\", 1]."],
-      "shape-of-!="
-    ],
-    [
-      "reads",
-      ["quote", "proof/rules expects … for aggregate/…."],
-      "proof-rules-induction"
-    ]
+    ["reads",["quote"," As a whole argument of a rule head, aggregate/… combines one value from every match. To combine each match's own list, do it in the body, as in [\"=\", \"?result\", [\"aggregate/…\", \"?list\"]]."],"aggregate-whole-argument"],
+    ["reads",["quote","… calls …, since an array is always a call. To match a list, write [\"array/make\",…]."],"array-is-call"],
+    ["reads",["quote","\"in\" expects a list, but …."],"in-takes-list"],
+    ["reads",["quote","\"…\" and \"…\" depend on each other, so \"…\" must aggregate too. Every relation in a recursive cycle through an aggregate must aggregate with …."],"aggregate-cycle"],
+    ["reads",["quote","\"…\" does not end in a method: \"…\" is …."],"method-at-path"],
+    ["reads",["quote","\"…\" has … columns, so it cannot be the schema of one value: a relation is a schema when it has one column. To mean the string, write [\"quote\", \"…\"]."],"relation-schema-one-column"],
+    ["reads",["quote","\"…\" is a relation; bind the value with the relation goal [\"…\", value] instead"],"stand-relation"],
+    ["reads",["quote","\"…\" is a … here, so it cannot also name a …."],"one-name-one-kind"],
+    ["reads",["quote","\"…\" is keyed by …, but it would hold … and …, which differ in a column that does not merge."],"key-one-row"],
+    ["reads",["quote","\"…\" is keyed by …, but … derived … while … holds."],"key-one-row"],
+    ["reads",["quote","\"…\" is not a method; it is …."],"method-at-path"],
+    ["reads",["quote","\"…\" is read before it is defined. A define binds its name from the start of the body it is in, and a relation or schema form from the start of the program, so the string means that definition, which has no value yet. Define it first, or write [\"quote\", \"…\"] to mean the string."],"read-before-defined"],
+    ["reads",["quote","\"…\" is read before it is defined. The body it is in defines \"…\", which binds it from the start of the body, so there an array that starts with \"…\" calls that definition, which has no value yet, instead of being the … form. As in R7RS Scheme, a body cannot define the name of a form and use the form: give the definition another name."],"form-name-defined"],
+    ["reads",["quote","\"…\" is still being declared"],"schema-being-declared"],
+    ["reads",["quote","\"…\" merges …, so a rule for it gives each of those columns plainly or with that aggregate, and aggregates nothing else, but … differs."],"one-merge"],
+    ["reads",["quote","\"…\" names itself inside its values, so it allows values of any size"],"self-naming-unbounded"],
+    ["reads",["quote","\"…\" was asked about while its own rows were being derived. A question, such as a find or a goal used as a value, cannot go through recursion."],"question-through-recursion"],
+    ["reads",["quote",", or when the two name each other, declare them in one form: [\"schema\", \"…\", shape, \"…\", shape]"],"declare-before-naming"],
+    ["reads",["quote","; and … more"],"fits-more"],
+    ["reads",["quote","= takes two terms, as in [\"=\", \"?x\", 1]."],"shape-of-="],
+    ["reads",["quote","?… is a value no goal binds, and its schema cannot stand for it: …."],"solver-no-schema"],
+    ["reads",["quote","A condition must be true or false, but …."],"condition-is-boolean"],
+    ["reads",["quote","A continuation was resumed a second time: the one func/shift gives goes on once."],"continuation-once"],
+    ["reads",["quote","A goal-directed query asked about a value that is not data."],"only-data"],
+    ["reads",["quote","A numeric path segment needs a list, but found …."],"path-index-list"],
+    ["reads",["quote","A key must be a string, but found …"],"key-is-string"],
+    ["reads",["quote","A path must be a string such as \"a.b.0\", but found …"],"path-is-string"],
+    ["reads",["quote","A promise was forced while it was being forced, so forcing it would never end."],"promise-not-reentrant"],
+    ["reads",["quote","A question may give at most … answers from values no goal binds. Narrow it."],"solver-size-limit"],
+    ["reads",["quote","A rational's denominator cannot be 0"],"denominator-not-zero"],
+    ["reads",["quote","A rule head cannot use the anonymous variable \"?_\": …."],"head-no-anonymous"],
+    ["reads",["quote","A rule head must be a relation call or \"=\", an \"and\" of those, or \"exists\" over relation calls, but found …."],"head-shape"],
+    ["reads",["quote","A schema binds the value it checks only when it can stand for each value it allows, and here …."],"schema-stands-for-values"],
+    ["reads",["quote","A schema that stands for each value it allows may allow at most … values, so that listing them ends soon. Narrow it, or bind the value with a relation goal first."],"listing-limit"],
+    ["reads",["quote","A schema's name must be a string that is not the name of a special form, but found …."],"schema-name"],
+    ["reads",["quote","An invariant needs the option \"assert\", set to \"some\" or \"none\", such as {\"assert\": \"none\"}."],"assert-option"],
+    ["reads",["quote","As a goal, … must be true or false, but its expression gives …. Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]]."],"condition-is-boolean"],
+    ["reads",["quote","Cannot follow \"…\" at \"…\": … has no such key."],"key-exists"],
+    ["reads",["quote","Cannot order by …: the query's variables are …."],"order-by-variables"],
+    ["reads",["quote","Cannot snapshot the database: …."],"snapshot-writes-data"],
+    ["reads",["quote","Compute the value in a non-recursive rule, or aggregate it with …."],"new-value-in-recursion"],
+    ["reads",["quote","Did you mean \"…\"?"],"misspelled-near"],
+    ["reads",["quote","Every rule that aggregates into \"…\" must aggregate the same columns in the same way, since they say how the candidates of each key combine, but … differs from an earlier rule."],"one-merge"],
+    ["reads",["quote","Expected a class to construct, but found …."],"argument-is-class"],
+    ["reads",["quote","Expected a goal but found …. Goals are relation calls, not/and/or/=/in forms, or function calls on logic variables."],"goal-shape"],
+    ["reads",["quote","Expected an object, but found …."],"argument-is-object"],
+    ["reads",["quote","Facts may only contain data, but the \"…\" of … is …"],"only-data"],
+    ["reads",["quote","Goal expands to more than … alternatives; split it into separate rules."],"goal-alternatives-limit"],
+    ["reads",["quote","Index … is outside a list of length …."],"index-in-range"],
+    ["reads",["quote","Nothing in scope binds \"…\". Did you mean \"…\"?"],"call-head-typo"],
+    ["reads",["quote","Parameter \"…\" is listed more than once; only the last value is bound."],"unique-parameters"],
+    ["reads",["quote","This branch can never be reached: an \"else\" branch comes first and always matches."],"cond-branch-reachable"],
+    ["reads",["quote","array/find found no matching item."],"find-matches"],
+    ["reads",["quote","Invent the value in a rule that does not recurse."],"new-value-in-recursion"],
+    ["reads",["quote","It needs the value of ?…, which a goal the solver cannot decide gives."],"solver-undecided"],
+    ["reads",["quote","Logic variables must be direct arguments, not nested inside arrays or records: …"],"vars-direct-arguments"],
+    ["reads",["quote","No case of the match fits …, and it has no fallback: …."],"match-needs-case"],
+    ["reads",["quote","No logic database is available. Evaluate with run(), or provide LionDatabaseService."],"database-available"],
+    ["reads",["quote","Nothing is bound to \"…\". …"],"unbound-name"],
+    ["reads",["quote","Other names begin with \"…\", so it reads as a misspelled name."],"misspelled-module"],
+    ["reads",["quote","Relation \"…\" cannot merge \"…\": it is part of the key, and the key says which rows merge."],"merge-not-key"],
+    ["reads",["quote","Relation \"…\" has no column \"…\" for its …. Its columns are …."],"column-exists"],
+    ["reads",["quote","Relation \"…\" is not declared here."],"relation-declared"],
+    ["reads",["quote","Relation \"…\" merges \"…\" with …, but a merge combines values with an aggregate, such as \"aggregate/sum\" or \"aggregate/min\"."],"merge-is-aggregate"],
+    ["reads",["quote","Relation \"…\" merges \"…\" with …, but a merge lambda must take 2 parameters."],"merge-is-aggregate"],
+    ["reads",["quote","Relation \"…\" merges the rows a key gets, so it needs a key, as in {\"key\": [\"id\"], \"merge\": {...}}."],"merge-needs-key"],
+    ["reads",["quote","Relation \"…\" names the schema \"…\" for its rows, but no schema is declared under that name. Declare it first, as in [\"schema\", \"…\", {...}]."],"schema-declared"],
+    ["reads",["quote","Relation \"…\" needs at least one key column."],"key-not-empty"],
+    ["reads",["quote","Relation \"…\" repeats the column \"…\"…."],"columns-distinct"],
+    ["reads",["quote","Rule head … lists \"?…\" in \"exists\", but the body binds it too. Give one of them another name."],"exists-var-fresh"],
+    ["reads",["quote","Rule … aggregates with aggregate/… over \"…\", which depends on \"…\". Only … can go through recursion."],"aggregate-through-recursion"],
+    ["reads",["quote","Rule … aggregates with … over \"…\", which depends on \"…\". Only …, or a solver-certified associative, commutative, idempotent merge lambda, can go through recursion."],"aggregate-through-recursion"],
+    ["reads",["quote","Rule … asks about \"…\", which depends on \"…\". A question, such as a find or a goal used as a value, cannot go through recursion."],"question-through-recursion"],
+    ["reads",["quote","Rule … … in its head while recursing, which may never finish. …"],"new-value-in-recursion"],
+    ["reads",["quote","Rule …: … ….…"],"aggregate-value-kind"],
+    ["reads",["quote","Schema \"…\" asks whether … fits it while checking …. A schema may ask about itself again only about a smaller value, so that its check ends."],"schema-self-smaller"],
+    ["reads",["quote","Schema \"…\" is still being declared, so nothing can be checked against it yet. Its shape can name it, but cannot call it."],"schema-being-declared"],
+    ["reads",["quote","The cases leave out values \"…\" can have: some value of its contract, …, fits no case, and the match has no fallback."],"match-exhaustive"],
+    ["reads",["quote","The goals about values no goal binds split into more than … cases. Narrow the question."],"solver-size-limit"],
+    ["reads",["quote","The key of \"…\" must be a column name or a list of them, but found …."],"key-option-shape"],
+    ["reads",["quote","The merge of \"…\" must be a record from a column to the aggregate that joins its values, as in {\"price\": \"aggregate/min\"}, but found …."],"merge-option-shape"],
+    ["reads",["quote","The number at … has more than … digits, more than a number read from text may have."],"number-digits-limit"],
+    ["reads",["quote","The only … option is \"…\"."],"option-known"],
+    ["reads",["quote","The path \"…\" does not end in a method name."],"method-at-path"],
+    ["reads",["quote","The query option \"order\" must be a variable name or a list of them, such as [\"-points\", \"name\"], but found …."],"order-option-shape"],
+    ["reads",["quote","The schema form takes a name and a shape for each schema, but … has no shape."],"shape-of-schema"],
+    ["reads",["quote","The schema of \"…\" must be the name of a declared schema, but found …."],"schema-declared"],
+    ["reads",["quote","The shape of schema \"…\" asks … while it is declared, so it would depend on the facts of the moment. Ask inside a lambda, or use the relation itself as a schema."],"schema-shape-no-question"],
+    ["reads",["quote","The shape of schema \"…\" must be known when it is declared, but … waits for a logic variable."],"schema-shape-known"],
+    ["reads",["quote","The solver cannot reason about …: it decides sums of numbers times known numbers, comparisons of them, and equality of values."],"solver-decides-linear"],
+    ["reads",["quote","The text is not JSON: …"],"text-is-json"],
+    ["reads",["quote","The values no goal binds can be shaped in more than … ways together. Narrow their schemas."],"solver-size-limit"],
+    ["reads",["quote","The … expected at least one answer but found none: …."],"assert-some"],
+    ["reads",["quote","The … expected no answers but found …, such as …: …."],"assert-none"],
+    ["reads",["quote","The … option \"assert\" must be \"some\" or \"none\", but found …."],"assert-option"],
+    ["reads",["quote","The … option \"…\" must be a whole number of at least 0, but found …."],"option-whole-number"],
+    ["reads",["quote","There is no key \"…\"…."],"key-exists"],
+    ["reads",["quote","These constraints are too many to decide soon: more than … arise while eliminating their variables, or more than … cases split from \"not equal\". Narrow the question."],"solver-size-limit"],
+    ["reads",["quote","This case can never be reached: every value its schema allows fits the schema of case …, which comes first."],"match-case-reachable"],
+    ["reads",["quote","This invariant does not hold, so it was not added."],"invariant-holds"],
+    ["reads",["quote","To mean the string itself, write [\"quote\", \"…\"]."],"quote-a-name"],
+    ["reads",["quote","Unknown … option \"…\". …"],"option-known"],
+    ["reads",["quote","Unsafe … …: its inputs must be known, but … is not bound by the rule or query around it."],"bound-before-use"],
+    ["reads",["quote","Unsafe find …: its goal does not bind …."],"bound-before-use"],
+    ["reads",["quote","Unsafe goal …: … must first be bound by a relation, \"=\", \"in\", or \"schema/fits?\", or typed by a schema that says what kind its values are, such as value/integer?.……"],"bound-before-use"],
+    ["reads",["quote","Unsafe rule head …: … never appears in a relation in the body. To say the head holds for some value nobody has given, list it in \"exists\": [\"exists\", […], head]."],"head-vars-bound"],
+    ["reads",["quote","Whether … fits \"…\" has no answer: checking it asks the same question again, and the value would fit exactly when it does not."],"schema-self-paradox"],
+    ["reads",["quote","a call of …"],"solver-call"],
+    ["reads",["quote","a function that calls itself"],"solver-recursion"],
+    ["reads",["quote","a lambda with a contract"],"solver-contract"],
+    ["reads",["quote","a list of …"],"describes-taken"],
+    ["reads",["quote","a record or list of schemas, and the schema of its rest"],"describes-taken"],
+    ["reads",["quote","a schema and a schema"],"describes-taken"],
+    ["reads",["quote","a schema made from a value no goal binds"],"solver-unbound-schema"],
+    ["reads",["quote","a value and a schema"],"describes-taken"],
+    ["reads",["quote","a value that is not empty"],"describes-taken"],
+    ["reads",["quote","aggregate/… expects a list, but found …. An aggregate combines a rule's matches only as a whole argument of the rule's head."],"aggregate-whole-argument"],
+    ["reads",["quote","and takes goals or booleans, as in [\"and\", [\"edge\", \"?x\", \"?y\"], [\"edge\", \"?y\", \"?z\"]]."],"shape-of-and"],
+    ["reads",["quote","another kind of value"],"describes-taken"],
+    ["reads",["quote","array/range can make at most … numbers, but was asked for …."],"range-limit"],
+    ["reads",["quote","assuming takes fact, retract, and rule forms before its expression, but found …."],"shape-of-assuming"],
+    ["reads",["quote","assuming takes one or more fact, retract, and rule forms, then an expression, as in [\"assuming\", [\"fact\", [\"edge\", \"c\", \"d\"]], [\"find\", \"?t\", [\"edge\", \"c\", \"?t\"]]]."],"shape-of-assuming"],
+    ["reads",["quote","begin takes any number of expressions, as in [\"begin\", [\"define\", \"x\", 1], \"x\"]."],"shape-of-begin"],
+    ["reads",["quote","computes a new value…"],"new-value-in-recursion"],
+    ["reads",["quote","cond takes one or more cases, each a condition and a result, as in [\"cond\", [[\"number/greaterThan\", \"x\", 0], \"positive\"], [\"else\", \"other\"]]."],"shape-of-cond"],
+    ["reads",["quote","define takes a name and an expression, as in [\"define\", \"answer\", 42]."],"shape-of-define"],
+    ["reads",["quote","delay takes one expression, which value/force runs once, as in [\"delay\", [\"number/add\", 1, 2]]."],"shape-of-delay"],
+    ["reads",["quote","eval takes one expression, whose value it evaluates, as in [\"eval\", [\"quote\", [\"number/add\", 1, 2]]]."],"shape-of-eval"],
+    ["reads",["quote","exists lists named logic variables, each once, such as [\"?m\"], but found …."],"owned-var-names"],
+    ["reads",["quote","exists takes a list of variables and a goal, as in [\"exists\", [\"?m\"], [\"mother\", \"ben\", \"?m\"]]."],"shape-of-exists"],
+    ["reads",["quote","expects all numbers or all strings, but found … and …"],"aggregate-value-kind"],
+    ["reads",["quote","fact takes one or more goals, as in [\"fact\", [\"edge\", \"a\", \"b\"]]."],"shape-of-fact"],
+    ["reads",["quote","find takes a template and a goal, as in [\"find\", \"?to\", [\"edge\", \"a\", \"?to\"]]."],"shape-of-find"],
+    ["reads",["quote","func/shift needs a func/reset around it: the continuation it gives runs up to that reset."],"shift-needs-reset"],
+    ["reads",["quote","… found a cycle among ……."],"topological-acyclic"],
+    ["reads",["quote","has no finite result"],"arithmetic-finite"],
+    ["reads",["quote","has no finite result, or would have more than … digits"],"arithmetic-finite"],
+    ["reads",["quote","in takes an element and a list, as in [\"in\", \"?tag\", [\"array/make\", \"a\", \"b\"]]."],"shape-of-in"],
+    ["reads",["quote","invariant takes a goal and its options, as in [\"invariant\", [\"broken\", \"?x\"], {\"assert\": \"none\"}]."],"shape-of-invariant"],
+    ["reads",["quote","invents a value for …"],"new-value-in-recursion"],
+    ["reads",["quote","it leaves no number open"],"number-left-open"],
+    ["reads",["quote","lambda takes a list of parameters, each a name or a name and a schema, or one name for the list of all its arguments, and a body, as in [\"lambda\", [\"x\", [\"y\", \"value/number?\"]], [\"number/add\", \"x\", \"y\"]] or [\"lambda\", \"args\", [\"array/length\", \"args\"]]."],"shape-of-lambda"],
+    ["reads",["quote","line …, column …"],"reading-place"],
+    ["reads",["quote","match takes a value, one or more cases of a schema and a function, and maybe a fallback function, as in [\"match\", \"x\", [\"value/number?\", \"value/identity\"], [\"lambda\", [\"v\"], null]]."],"shape-of-match"],
+    ["reads",["quote","no part of schema/allOf says what kind its values are"],"all-of-no-kind"],
+    ["reads",["quote","not takes one goal, as in [\"not\", [\"edge\", \"a\", \"b\"]]."],"shape-of-not"],
+    ["reads",["quote","or takes goals or booleans, as in [\"or\", [\"edge\", \"?x\", \"b\"], [\"edge\", \"b\", \"?x\"]]."],"shape-of-or"],
+    ["reads",["quote","quantity/in: … is not in …."],"quantity-unit-known"],
+    ["reads",["quote","quantity/…: … and … have different units."],"quantity-same-units"],
+    ["reads",["quote","query takes a goal and maybe options, as in [\"query\", [\"edge\", \"a\", \"?to\"]]."],"shape-of-query"],
+    ["reads",["quote","quote takes one value, as in [\"quote\", [\"a\", \"b\"]]."],"shape-of-quote"],
+    ["reads",["quote","relation takes a name, a list of columns, and maybe options, as in [\"relation\", \"edge\", [\"from\", \"to\"]]."],"shape-of-relation"],
+    ["reads",["quote","retract takes one or more goals, as in [\"retract\", [\"edge\", \"a\", \"b\"]]."],"shape-of-retract"],
+    ["reads",["quote","rule takes a head and one or more goals, as in [\"rule\", [\"path\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]]."],"shape-of-rule"],
+    ["reads",["quote","schema takes a name and a shape for each schema it declares, as in [\"schema\", \"Order\", {\"id\": \"value/integer?\"}]."],"shape-of-schema"],
+    ["reads",["quote","schema/allOf of no schemas allows every value"],"all-of-none"],
+    ["reads",["quote","schema/includes? cannot say whether every value … allows fits …: …"],"includes-undecided"],
+    ["reads",["quote","set! cannot change \"…\" while a rule, query, or find runs: the engine chooses when and how often its parts run, so a change to a binding made outside it would not happen once for each answer. Change it outside, or derive the value with a rule or an aggregate."],"set-not-in-rule"],
+    ["reads",["quote","set! changes a binding, and no scope around it binds the name. Bind it with define first."],"set-needs-binding"],
+    ["reads",["quote","set! takes a name a scope binds and an expression, as in [\"set!\", \"count\", [\"number/add\", \"count\", 1]]."],"shape-of-set!"],
+    ["reads",["quote","snapshot takes nothing, as in [\"snapshot\"]."],"shape-of-snapshot"],
+    ["reads",["quote","some stands for a named logic variable, such as \"?m\", but found …."],"owned-var-names"],
+    ["reads",["quote","some takes a variable and a goal, as in [\"some\", \"?m\", [\"mother\", \"ben\", \"?m\"]]."],"shape-of-some"],
+    ["reads",["quote","takes as its second argument the most items a list may have, a whole number of at least 0, but found …"],"describes-taken"],
+    ["reads",["quote","that are each …"],"describes-taken"],
+    ["reads",["quote","the relation goal …"],"solver-relation-goal"],
+    ["reads",["quote","the schema of each item, and the most items"],"describes-taken"],
+    ["reads",["quote","the value to check"],"describes-taken"],
+    ["reads",["quote","the … \"…\". …"],"only-data"],
+    ["reads",["quote","to the power of"],"arithmetic-finite"],
+    ["reads",["quote","waits for a logic variable"],"only-data"],
+    ["reads",["quote","why expects a fact without variables: …."],"why-ground"],
+    ["reads",["quote","why takes one goal, as in [\"why\", [\"path\", \"a\", \"c\"]]."],"shape-of-why"],
+    ["reads",["quote","{\"order\": \"-points\", \"limit\": 10}"],"options-record"],
+    ["reads",["quote","… \"…\" cannot be declared: schema \"…\" was declared with \"…\" as a plain string, since nothing had that name then. Declare \"…\" before \"…\"…. To keep the string, write [\"quote\", \"…\"] in the shape."],"declare-before-naming"],
+    ["reads",["quote","… \"…\" is already declared with …."],"declared-once"],
+    ["reads",["quote","… allows any other keys or items; give it the schema of the rest"],"open-rest-unbounded"],
+    ["reads",["quote","… allows lists of any length; give it the most items a list may have, as in [\"schema/arrayOf\", …, 3]"],"array-length-unbounded"],
+    ["reads",["quote","… allows records with any keys"],"record-keys-unbounded"],
+    ["reads",["quote","… breaks an invariant, so nothing changed."],"invariant-holds"],
+    ["reads",["quote","… by an unknown"],"solver-decides-linear"],
+    ["reads",["quote","… by zero has no finite result."],"arithmetic-finite"],
+    ["reads",["quote","… computes with a variable that \"…\" owns. An unknown can stand as an argument, or inside a record or list, but nothing can compute with it."],"no-compute-with-unknown"],
+    ["reads",["quote","… does not fit …"],"fits-schema"],
+    ["reads",["quote","… does not say what kind its values are"],"schema-says-kind"],
+    ["reads",["quote","… has no JSON text."],"json-text"],
+    ["reads",["quote","… has no value here."],"inclusion-no-value"],
+    ["reads",["quote","… has no value yet: it waits for a logic variable, or for the rule it is part of to run."],"value-waits"],
+    ["reads",["quote","… invents a value for \"…\", whose rules aggregate. A rule that invents values cannot give a row of a relation that aggregates."],"no-invent-into-aggregate"],
+    ["reads",["quote","… is a fraction no decimal writes, so JSON cannot hold it: round it with [\"number/round\", value, places], or write it as text with number/toString."],"json-text"],
+    ["reads",["quote","… is a function a snapshot cannot write. It can write the functions the environment names, and lambdas"],"snapshot-writes-data"],
+    ["reads",["quote","… is a predicate, which says neither which values it accepts nor what kind they are"],"predicate-says-nothing"],
+    ["reads",["quote","… is computed from its inputs, so … cannot add to it."],"computed-no-rows-of-its-own"],
+    ["reads",["quote","… is not a call: its first element must be a special form or evaluate to a function."],"call-head-function"],
+    ["reads",["quote","… is not a finite number"],"solver-finite-number"],
+    ["reads",["quote","… is not a function, so it cannot be called."],"call-head-function"],
+    ["reads",["quote","… is not a function, so it cannot be called…."],"call-head-function"],
+    ["reads",["quote","… is not a well-formed … form: …"],"form-well-formed"],
+    ["reads",["quote","… is not data"],"snapshot-writes-data"],
+    ["reads",["quote","… is not known yet"],"value-waits"],
+    ["reads",["quote","… is …, where nothing is expected"],"fits-extra"],
+    ["reads",["quote","… kept improving after … rounds, so evaluation stopped. A cycle can improve a value forever, such as a negative-weight cycle under aggregate/min."],"aggregate-converges"],
+    ["reads",["quote","… must fit … but is missing"],"fits-missing"],
+    ["reads",["quote","… must fit … but is …"],"fits-schema"],
+    ["reads",["quote","… needs a database to ask."],"database-available"],
+    ["reads",["quote","… needs a relation with at least two columns, from and to."],"graph-relation-columns"],
+    ["reads",["quote","… needs its function to give true or false, but for … it gives …."],"filter-function-boolean"],
+    ["reads",["quote","… needs weights of at least 0 in the third column, but found …."],"graph-weights"],
+    ["reads",["quote","… of a function no goal binds"],"solver-unbound-function"],
+    ["reads",["quote","… of two unknowns"],"solver-decides-linear"],
+    ["reads",["quote","… options are …."],"option-known"],
+    ["reads",["quote","… options must be a record such as …, but found …."],"options-record"],
+    ["reads",["quote","… or more arguments"],"arity"],
+    ["reads",["quote","… over a list whose length the solver does not know"],"solver-list-length"],
+    ["reads",["quote","… owns \"…\", but its goal does not mention it: …."],"owned-var-in-goal"],
+    ["reads",["quote","… produced a row that is not … JSON values: …."],"computed-row-shape"],
+    ["reads",["quote","… produced a value that is not data: …."],"only-data"],
+    ["reads",["quote","… reads relations that depend on its own results, through …. A computed relation cannot be part of a recursive cycle."],"computed-not-recursive"],
+    ["reads",["quote","… stands for infinitely many values that meet …, and … waits for its value. … Bound … on both sides, or bind it with a relation goal."],"solver-finite-answers"],
+    ["reads",["quote","… stands for infinitely many values that meet …, so they cannot each be an answer. Bound it on both sides, or ask only whether one exists, with exists or not."],"solver-finite-answers"],
+    ["reads",["quote","… takes … as argument … but got …"],"argument-fits"],
+    ["reads",["quote","… takes …… but got …."],"arity"],
+    ["reads",["quote","… with … arguments"],"arity"],
+    ["reads",["quote","a relation and a schema, or a record of relations to schemas"],"describes-taken"],
+    ["reads",["quote","recursive schemas cycled without descending into a sub-value"],"includes-undecided"],
+    ["reads",["quote","recursive schemas did not settle within … steps"],"includes-undecided"],
+    ["reads",["quote","proof/rules found no declared relation named \"…\"."],"proof-rules-target"],
+    ["reads",["quote","declared schema of \"…\" is not included in target schema"],"proof-rules-induction"],
+    ["reads",["quote","existing fact in \"…\" does not fit schema"],"proof-rules-induction"],
+    ["reads",["quote","proof/rules cannot prove \"…\": it has no rules and no declared row schema."],"proof-rules-induction"],
+    ["reads",["quote","proof/rules cannot prove a rule with this aggregate or existential head: …."],"proof-rules-induction"],
+    ["reads",["quote","proof/rules could not construct a certificate for rule …."],"proof-rules-induction"],
+    ["reads",["quote","proof/rules could not prove rule …: …"],"proof-rules-induction"],
+    ["reads",["quote","rule for \"…\" can produce a row outside the target schema"],"proof-rules-induction"],
+    ["reads",["quote","cannot unfold …: …"],"solver-induction"],
+    ["reads",["quote","induction step \"…\" could not be proved (the property may need a stronger invariant)"],"solver-induction"],
+    ["reads",["quote","inductive proof does not support `in` over symbolic lists"],"solver-induction"],
+    ["reads",["quote","no guarded recursive function found for numeric induction"],"solver-induction"],
+    ["reads",["quote","no inductive schema or lower-bounded integer variable found"],"solver-induction"],
+    ["reads",["quote","… can pass a value below … to a recursive call"],"solver-induction-guard"],
+    ["reads",["quote","… does not return a uniform number or truth sort"],"solver-induction-guard"],
+    ["reads",["quote","… does not strictly decrease … on every recursive call"],"solver-induction-guard"],
+    ["reads",["quote","… is not pure and cannot be admitted to induction"],"solver-induction-guard"],
+    ["reads",["quote","… recurses on an argument that is not a linear integer expression in …"],"solver-induction-guard"],
+    ["reads",["quote","… recurses on an argument that is not a strictly smaller sub-part of …"],"solver-induction-guard"],
+    ["reads",["quote","\"min\" or \"max\" as direction"],"proof-bounds-input"],
+    ["reads",["quote","\"…\" to be …"],"argument-fits"],
+    ["reads",["quote","The … option \"…\" must be true or false, but found …."],"option-boolean"],
+    ["reads",["quote","The … option of \"…\" must be true or false, but found …."],"relation-metadata"],
+    ["reads",["quote","a bounded model checking"],"describes-taken"],
+    ["reads",["quote","a function computing the dependent rest schema as its third argument"],"schema-builder-spec"],
+    ["reads",["quote","a function or a 2/3-column relation"],"proof-temporal-spec"],
+    ["reads",["quote","a function or list of ranking functions"],"proof-symbolic-spec"],
+    ["reads",["quote","a goal or boolean"],"proof-prove-goal"],
+    ["reads",["quote","a list of parameter schemas as its first argument"],"schema-builder-spec"],
+    ["reads",["quote","a non-empty domain name string"],"schema-builder-spec"],
+    ["reads",["quote","a non-empty field name string as its first argument"],"schema-builder-spec"],
+    ["reads",["quote","a non-empty list of states"],"proof-symbolic-spec"],
+    ["reads",["quote","a non-empty list of step objects"],"proof-symbolic-spec"],
+    ["reads",["quote","a non-empty record of constructors as its second argument"],"schema-builder-spec"],
+    ["reads",["quote","a non-empty record of transition predicates"],"proof-symbolic-spec"],
+    ["reads",["quote","a non-empty type name string as its first argument"],"schema-builder-spec"],
+    ["reads",["quote","a pull pattern list"],"db-api-args"],
+    ["reads",["quote","a record of constructor handlers"],"schema-builder-spec"],
+    ["reads",["quote","a record or a list of schemas, or a schema that names one"],"open-takes-shape"],
+    ["reads",["quote","a refinement mapping function"],"proof-temporal-spec"],
+    ["reads",["quote","a relation and a schema, or a non-empty record of relation names to schemas"],"proof-rules-target"],
+    ["reads",["quote","a relation call, or an \"and\" of them"],"described-by-calls"],
+    ["reads",["quote","a relation name or options record"],"db-api-args"],
+    ["reads",["quote","a relation or relation name"],"db-api-args"],
+    ["reads",["quote","a schema/inductive schema as its first argument"],"schema-builder-spec"],
+    ["reads",["quote","a string field name"],"db-api-args"],
+    ["reads",["quote","a unit of \"ms\", \"seconds\", \"minutes\", \"hours\", or \"days\""],"time-unit"],
+    ["reads",["quote","a whole number of UTC milliseconds"],"time-whole-ms"],
+    ["reads",["quote","a whole number size between 0 and 100000"],"schema-builder-spec"],
+    ["reads",["quote","a … for \"…\""],"algorithm-argument-kind"],
+    ["reads",["quote","abstract.step to be a predicate/step function or relation"],"proof-temporal-spec"],
+    ["reads",["quote","an array of [lhs, rhs] pairs"],"proof-symbolic-spec"],
+    ["reads",["quote","an array of initial states or a 1-column relation"],"proof-temporal-spec"],
+    ["reads",["quote","an array of strings"],"proof-temporal-spec"],
+    ["reads",["quote","an array of transitions"],"proof-temporal-spec"],
+    ["reads",["quote","an integer between … and …"],"proof-symbolic-spec"],
+    ["reads",["quote","an integer end transaction id"],"db-api-args"],
+    ["reads",["quote","an integer start transaction id"],"db-api-args"],
+    ["reads",["quote","an integer transaction id"],"db-api-args"],
+    ["reads",["quote","an optional relation or relation name"],"db-api-args"],
+    ["reads",["quote","expects …, but found …"],"argument-fits"],
+    ["reads",["quote","precision \"date\", \"minute\", \"second\", or \"ms\""],"time-precision"],
+    ["reads",["quote","… must return …, but returned …."],"argument-fits"],
+    ["reads",["quote","… step function without \"actions\""],"proof-temporal-spec"],
+    ["reads",["quote","…: unknown relation \"…\"."],"db-api-args"],
+    ["reads",["quote","!= takes two terms, as in [\"!=\", \"?x\", 1]."],"shape-of-!="],
+    ["reads",["quote","proof/rules expects … for aggregate/…."],"proof-rules-induction"],
+    ["reads",["quote","Cannot … Prolly data: …."],"prolly-storage"],
+    ["reads",["quote","Envelope … failed: …"],"proof-envelope"],
+    ["reads",["quote","Mock method \"…\" … contract failed."],"mock-and-virtual-clock"],
+    ["reads",["quote","Rule for \"…\" …."],"calm-sync"],
+    ["reads",["quote","VirtualClock … expects …."],"mock-and-virtual-clock"],
+    ["reads",["quote","Wire format error (…): …."],"wire-format"],
+    ["reads",["quote","func/mock invalid spec: requires …."],"mock-and-virtual-clock"],
+    ["reads",["quote","proof/transport error (…): …."],"proof-transport-spec"]
   ],
   [
     "fact",
-    [
-      "kept",
-      "aggregate-value-kind",
-      [
-        "quote",
-        "each names the kind one aggregate takes, and the wrapper names the rule"
-      ]
-    ],
-    [
-      "kept",
-      "aggregate-whole-argument",
-      [
-        "quote",
-        "one is an aggregate called in plain code, the other one nested in a head argument's expression, with the body that would combine each match's list"
-      ]
-    ],
-    [
-      "kept",
-      "arithmetic-finite",
-      ["quote", "one names the digits a power may have"]
-    ],
-    [
-      "kept",
-      "arity",
-      ["quote", "one is the message, the others the counts and calls it names"]
-    ],
-    [
-      "kept",
-      "assert-option",
-      ["quote", "one is the option left out, the other a value it cannot have"]
-    ],
-    [
-      "kept",
-      "bound-before-use",
-      [
-        "quote",
-        "each names what is unbound where: the changes of an assuming, the template of a find, a goal"
-      ]
-    ],
-    [
-      "kept",
-      "call-head-function",
-      [
-        "quote",
-        "one is an array whose first element is no function as written, the other a first element whose value is not one"
-      ]
-    ],
-    [
-      "kept",
-      "condition-is-boolean",
-      ["quote", "the advice for a question used as a goal"]
-    ],
-    [
-      "kept",
-      "database-available",
-      [
-        "quote",
-        "one is a host that gave no database, the other an assuming with nothing to ask"
-      ]
-    ],
-    [
-      "kept",
-      "declare-before-naming",
-      [
-        "quote",
-        "the message and its ending for two schemas that name each other"
-      ]
-    ],
-    [
-      "kept",
-      "describes-taken",
-      [
-        "quote",
-        "each describes a different schema, in the words a message says what a function takes"
-      ]
-    ],
-    [
-      "kept",
-      "fits-schema",
-      [
-        "quote",
-        "one is the summary of a failed fit, the other a value that is something else"
-      ]
-    ],
-    [
-      "kept",
-      "invariant-holds",
-      [
-        "quote",
-        "one is an invariant that does not hold as it is added, the other a change that would break one"
-      ]
-    ],
-    [
-      "kept",
-      "json-text",
-      [
-        "quote",
-        "one is a value with no JSON, the other a fraction, with how to write it"
-      ]
-    ],
-    [
-      "kept",
-      "key-exists",
-      [
-        "quote",
-        "one follows a path and names where it stopped, the other reads one key"
-      ]
-    ],
-    [
-      "kept",
-      "key-one-row",
-      [
-        "quote",
-        "one tells two combinations that differ, the other a derived row against a held one, naming the rule"
-      ]
-    ],
-    [
-      "kept",
-      "method-at-path",
-      [
-        "quote",
-        "each names a different place the method is missing: a key, an empty path, the end of a path"
-      ]
-    ],
-    [
-      "kept",
-      "new-value-in-recursion",
-      [
-        "quote",
-        "the message, the advice for an invented value or a computed one, and what the head makes"
-      ]
-    ],
-    [
-      "kept",
-      "one-merge",
-      [
-        "quote",
-        "one compares a rule with the declared merge, the other with an earlier rule"
-      ]
-    ],
-    [
-      "kept",
-      "only-data",
-      [
-        "quote",
-        "the fact form names the column and how to write a string that is a name; the parts fill it"
-      ]
-    ],
-    [
-      "kept",
-      "option-known",
-      [
-        "quote",
-        "the message, and its two endings: the one option there is, or the options there are"
-      ]
-    ],
-    [
-      "kept",
-      "options-record",
-      ["quote", "the message and the example it gives"]
-    ],
-    [
-      "kept",
-      "owned-var-names",
-      ["quote", "exists owns a list of variables, some one"]
-    ],
-    [
-      "kept",
-      "question-through-recursion",
-      [
-        "quote",
-        "one is found while the rules are read, the other while a question runs; both end in the rule's one sentence"
-      ]
-    ],
-    [
-      "kept",
-      "schema-being-declared",
-      [
-        "quote",
-        "one is the reason a schema cannot stand for values, the other the check against it"
-      ]
-    ],
-    [
-      "kept",
-      "schema-declared",
-      [
-        "quote",
-        "one is a schema option that is no name, the other a name no schema is declared under"
-      ]
-    ],
-    [
-      "kept",
-      "shape-of-assuming",
-      ["quote", "one names the part that is not a change"]
-    ],
-    [
-      "kept",
-      "shape-of-schema",
-      ["quote", "one names the name that has no shape"]
-    ],
-    [
-      "kept",
-      "snapshot-writes-data",
-      ["quote", "the message and the two things a snapshot cannot write"]
-    ],
-    [
-      "kept",
-      "solver-decides-linear",
-      ["quote", "the message and the cases it cannot decide"]
-    ],
-    [
-      "kept",
-      "solver-finite-answers",
-      [
-        "quote",
-        "one is a value a call waits for, the other an answer of its own"
-      ]
-    ],
-    [
-      "kept",
-      "solver-size-limit",
-      [
-        "quote",
-        "each limit is a different count: answers, cases of goals, shapes of values, constraints"
-      ]
-    ],
-    [
-      "kept",
-      "value-waits",
-      [
-        "quote",
-        "one is a value that waits, the other a schema the listing cannot read yet"
-      ]
-    ],
-    [
-      "kept",
-      "includes-undecided",
-      [
-        "quote",
-        "the wrapper message and the two recursive inclusion causes that explain why it cannot decide"
-      ]
-    ],
-    [
-      "kept",
-      "proof-rules-target",
-      [
-        "quote",
-        "one is a wrong argument shape, the other an undeclared relation name in the record"
-      ]
-    ],
-    [
-      "kept",
-      "proof-rules-induction",
-      [
-        "quote",
-        "each names a different reason rule induction failed or found a counterexample: missing schema, unsupported head, existing fact, base schema, counterexample rule, or unprovable step"
-      ]
-    ],
-    [
-      "kept",
-      "solver-induction",
-      [
-        "quote",
-        "each names a different reason induction could not run or prove a step"
-      ]
-    ],
-    [
-      "kept",
-      "solver-induction-guard",
-      [
-        "quote",
-        "each names the specific CIC guard condition a recursive function violated"
-      ]
-    ],
-    [
-      "stated",
-      "graph-simple-paths-limit",
-      "limits",
-      ["quote", "graph/simplePaths bounds the number of enumerated paths"]
-    ],
-    [
-      "stated",
-      "graph-max-hops",
-      "library",
-      ["quote", "graph/simplePaths takes a non-negative integer hop bound"]
-    ],
-    [
-      "stated",
-      "time-precision",
-      "library",
-      ["quote", "time/format takes a known precision"]
-    ],
-    [
-      "stated",
-      "time-calendar-valid",
-      "library",
-      ["quote", "time/fromParts takes a valid Gregorian calendar date and time"]
-    ],
-    [
-      "stated",
-      "time-unit",
-      "library",
-      ["quote", "time/add and time/diff take a known time unit"]
-    ],
-    [
-      "stated",
-      "time-whole-ms",
-      "library",
-      [
-        "quote",
-        "time/format and time/parts take a whole number of UTC milliseconds"
-      ]
-    ],
-    [
-      "stated",
-      "regex-flags",
-      "library",
-      [
-        "quote",
-        "string regex functions take only the stateless flags i, m, and s"
-      ]
-    ],
-    [
-      "stated",
-      "regex-pattern",
-      "library",
-      [
-        "quote",
-        "string regex functions take a valid Unicode regular expression"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "graph/simplePaths found more than … paths; lower maxHops to bound the search."
-      ],
-      "graph-simple-paths-limit"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "graph/simplePaths needs a whole number of at least 0 for maxHops, but found …."
-      ],
-      "graph-max-hops"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "time/fromParts: …-…-… …:…:… (offset …) is not a valid calendar date or time."
-      ],
-      "time-calendar-valid"
-    ],
-    [
-      "reads",
-      ["quote", "… accepts only flags from \"i\", \"m\", \"s\", but found …."],
-      "regex-flags"
-    ],
-    ["reads", ["quote", "…: invalid pattern …: …."], "regex-pattern"],
-    ["reads", ["quote", "…: unsafe pattern …: …."], "regex-pattern"],
-    [
-      "reads",
-      [
-        "quote",
-        "nested quantifier in repeated group may cause catastrophic backtracking"
-      ],
-      "regex-pattern"
-    ],
-    [
-      "reads",
-      ["quote", "…: input length … exceeds maxLength …."],
-      "regex-pattern"
-    ],
-    [
-      "reads",
-      ["quote", "…: maxLength must be a non-negative integer, but found …."],
-      "regex-pattern"
-    ],
-    [
-      "reads",
-      ["quote", "…: unknown option …. Options are \"maxLength\"."],
-      "regex-pattern"
-    ],
-    [
-      "kept",
-      "regex-pattern",
-      [
-        "quote",
-        "each names a distinct regex syntax, ReDoS safety, or maxLength budget violation"
-      ]
-    ],
-    [
-      "stated",
-      "proof-bounds-input",
-      "proof",
-      ["quote", "proof/bounds takes a numeric expression and a goal"]
-    ],
-    [
-      "stated",
-      "proof-bounds-solvable",
-      "proof",
-      [
-        "quote",
-        "proof/bounds computes exact linear and continuous linear-fractional bounds when solvable"
-      ]
-    ],
-    ["reads", ["quote", "a numeric expression and a goal"], "describes-taken"],
-    [
-      "reads",
-      ["quote", "a direction, a numeric objective, and a goal"],
-      "describes-taken"
-    ],
-    ["reads", ["quote", "a proof and optional claim"], "describes-taken"],
-    [
-      "reads",
-      ["quote", "Unsafe proof/bounds …: its goal does not bind …."],
-      "bound-before-use"
-    ],
-    [
-      "reads",
-      ["quote", "proof/bounds expects a numeric target, but found a …."],
-      "proof-bounds-input"
-    ],
-    [
-      "reads",
-      ["quote", "proof/bounds cannot solve waiting goal …: …"],
-      "proof-bounds-solvable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds cannot optimize a bilinear product coupled with an additional linear variable in the same target."
-      ],
-      "proof-bounds-solvable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds does not support nonlinear fractions with both a nonlinear numerator and symbolic denominator."
-      ],
-      "proof-bounds-solvable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds exceeded branch-and-bound limit on mixed-integer constraints."
-      ],
-      "proof-bounds-solvable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds exceeded iteration limit on integer ratio constraints."
-      ],
-      "proof-bounds-solvable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds requires bounded integer ranges (span <= 500) for integer bilinear products."
-      ],
-      "proof-bounds-solvable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds requires bounded variables for continuous bilinear products."
-      ],
-      "proof-bounds-solvable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/bounds supports linear, linear-fractional, univariate quadratic, and single bilinear products."
-      ],
-      "proof-bounds-solvable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "A persisted definition's name must be a string that is not the name of a special form, but found …."
-      ],
-      "schema-name"
-    ],
-    [
-      "kept",
-      "schema-name",
-      ["quote", "one names a schema and one names a persisted definition"]
-    ],
-    [
-      "stated",
-      "retract-where-option",
-      "options",
-      ["quote", "Retract options must name where"]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Retract options need \"where\", such as {\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}."
-      ],
-      "retract-where-option"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}"
-      ],
-      "options-record"
-    ],
-    [
-      "reads",
-      ["quote", "graph/influence exceeded … simple paths in a cyclic graph."],
-      "graph-limit"
-    ],
-    [
-      "stated",
-      "graph-limit",
-      "limits",
-      ["quote", "Graph algorithms cap path enumeration on cyclic graphs"]
-    ],
-    [
-      "stated",
-      "lint-warning",
-      "forms",
-      [
-        "quote",
-        "Static lints warn of common malformed forms and unquoted variables"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Fact argument … is an unquoted logic variable; to mean the string itself, write [\"quote\", …]."
-      ],
-      "lint-warning"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… takes one goal, not multiple goals directly; wrap multiple goals in [\"and\", ...]."
-      ],
-      "lint-warning"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proxy-length-rule: rule classifies solely via … on string/length (>= 100) without checking string content; pair with a behavioral content predicate such as string/includes or string/matches?."
-      ],
-      "lint-warning"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "strict-boolean-guard: … evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting \"and\"/\"or\" instead."
-      ],
-      "lint-warning"
-    ],
-    [
-      "kept",
-      "lint-warning",
-      ["quote", "each lint rule warns of a distinct static mistake"]
-    ],
-    [
-      "reads",
-      ["quote", "proof/rules cannot enumerate non-fixed list in …."],
-      "proof-rules-induction"
-    ],
-    [
-      "reads",
-      ["quote", "proof/rules cannot prove aggregate/…."],
-      "proof-rules-induction"
-    ],
-    ["reads", ["quote", "… of a ratio"], "solver-decides-linear"],
-    [
-      "kept",
-      "proof-bounds-input",
-      [
-        "quote",
-        "one is for the goal argument and one is for the numeric target"
-      ]
-    ],
-    [
-      "kept",
-      "proof-bounds-solvable",
-      [
-        "quote",
-        "each names a distinct reason exact bounds could not be computed"
-      ]
-    ],
-    [
-      "stated",
-      "sandbox-limit",
-      "limits",
-      [
-        "quote",
-        "Sandboxed runs enforce configured step, duration, and fact limits"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "Execution exceeded the limit of … steps."],
-      "sandbox-limit"
-    ],
-    [
-      "reads",
-      ["quote", "Execution exceeded the limit of … ms."],
-      "sandbox-limit"
-    ],
-    [
-      "reads",
-      ["quote", "Database exceeded the limit of … facts (has …)."],
-      "sandbox-limit"
-    ],
-    [
-      "kept",
-      "sandbox-limit",
-      [
-        "quote",
-        "each names the specific resource limit exceeded: steps, duration, or facts"
-      ]
-    ],
-    [
-      "stated",
-      "sandbox-permission",
-      "limits",
-      [
-        "quote",
-        "Sandboxed runs block persistent database mutations forbidden by permissions"
-      ]
-    ],
-    ["reads", ["quote", "Permission denied for …."], "sandbox-permission"],
-    [
-      "stated",
-      "wire-format",
-      "data",
-      [
-        "quote",
-        "Wire-encoded rationals and escaped records must be well-formed"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Wire rational expects a two-string numerator and denominator pair."
-      ],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire rational exceeds the limit of … digits."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire rational denominator cannot be zero."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire escaped value must be a JSON record."],
-      "wire-format"
-    ],
-    [
-      "kept",
-      "wire-format",
-      ["quote", "each names a distinct wire decoding violation"]
-    ],
-    [
-      "stated",
-      "journal-revision",
-      "data",
-      [
-        "quote",
-        "Journaled transactions enforce optimistic concurrency and valid checkout revisions"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "Expected revision …, but database is at revision …."],
-      "journal-revision"
-    ],
-    [
-      "reads",
-      ["quote", "Revision … is out of range (current revision is …)."],
-      "journal-revision"
-    ],
-    [
-      "kept",
-      "journal-revision",
-      [
-        "quote",
-        "one reports a commit conflict and the other an out-of-range checkout"
-      ]
-    ],
-    [
-      "stated",
-      "proof-envelope",
-      "proof",
-      [
-        "quote",
-        "Signed proof envelopes require valid hashes, signatures, Web Crypto keys, and kernel-valid proofs"
-      ]
-    ],
-    ["reads", ["quote", "SHA-256 hashing failed: …"], "proof-envelope"],
-    ["reads", ["quote", "Ed25519 key generation failed: …"], "proof-envelope"],
-    ["reads", ["quote", "Envelope signing failed: …"], "proof-envelope"],
-    [
-      "reads",
-      ["quote", "Payload hash mismatch (envelope was modified)."],
-      "proof-envelope"
-    ],
-    [
-      "reads",
-      ["quote", "Invalid or untrusted Ed25519 signature."],
-      "proof-envelope"
-    ],
-    [
-      "reads",
-      ["quote", "Attached proof failed trusted kernel verification."],
-      "proof-envelope"
-    ],
-    [
-      "kept",
-      "proof-envelope",
-      ["quote", "each names a distinct cryptographic or proof-kernel failure"]
-    ],
-    [
-      "stated",
-      "string-base64",
-      "library",
-      ["quote", "string/base64-decode expects valid Base64 UTF-8 text"]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "string/base64-decode expects valid Base64 UTF-8 text, but found …."
-      ],
-      "string-base64"
-    ],
-    [
-      "stated",
-      "json-schema-export",
-      "schemas",
-      ["quote", "JSON Schema export describes relation fact tuples"]
-    ],
-    [
-      "reads",
-      ["quote", "Fact tuple for relation \"…\" (…)"],
-      "json-schema-export"
-    ],
-    [
-      "reads",
-      ["quote", "wrap multiple goals in [\"and\", ...]"],
-      "lint-warning"
-    ],
-    [
-      "stated",
-      "prolly-storage",
-      "data",
-      [
-        "quote",
-        "Prolly tree snapshots require writable data and present content-addressed blocks"
-      ]
-    ],
-    ["reads", ["quote", "Missing Prolly block \"…\"."], "prolly-storage"],
-    [
-      "reads",
-      ["quote", "Corrupt Prolly block \"…\": hash mismatch."],
-      "prolly-storage"
-    ],
-    ["reads", ["quote", "Cannot build Prolly snapshot: …."], "prolly-storage"],
-    [
-      "reads",
-      ["quote", "Cannot extract Prolly delta facts: …."],
-      "prolly-storage"
-    ],
-    ["reads", ["quote", "Corrupt spine row: …."], "prolly-storage"],
-    [
-      "reads",
-      ["quote", "Opaque value cannot be snapshotted into a Prolly tree"],
-      "prolly-storage"
-    ],
-    [
-      "kept",
-      "prolly-storage",
-      [
-        "quote",
-        "each names a distinct Prolly block, spine, or snapshot failure"
-      ]
-    ],
-    [
-      "stated",
-      "object-store-journal",
-      "data",
-      [
-        "quote",
-        "Object-store journals enforce CAS manifest updates, single-writer fencing, and intact objects"
-      ]
-    ],
-    ["reads", ["quote", "Object store error: …."], "object-store-journal"],
-    [
-      "reads",
-      ["quote", "Object \"…\" already exists (CAS failed)."],
-      "object-store-journal"
-    ],
-    [
-      "reads",
-      ["quote", "Manifest CAS update failed after maximum retries."],
-      "object-store-journal"
-    ],
-    ["reads", ["quote", "Writer epoch … is fenced."], "object-store-journal"],
-    [
-      "reads",
-      ["quote", "Missing checkpoint object \"…\"."],
-      "object-store-journal"
-    ],
-    [
-      "reads",
-      ["quote", "Clone prefix \"…\" already initialized."],
-      "object-store-journal"
-    ],
-    [
-      "kept",
-      "object-store-journal",
-      [
-        "quote",
-        "each names a distinct CAS, fencing, clone, byte-range, probe, or missing-object failure"
-      ]
-    ],
-    [
-      "stated",
-      "calm-sync",
-      "logic",
-      [
-        "quote",
-        "CALM analysis identifies non-monotonic coordination points and restricts coordination-free sync to confluent relations"
-      ]
-    ],
-    ["reads", ["quote", "Rule for \"…\" uses negation (\"not\")."], "calm-sync"],
-    [
-      "reads",
-      ["quote", "Rule for \"…\" evaluates counterfactual \"assuming\"."],
-      "calm-sync"
-    ],
-    [
-      "reads",
-      ["quote", "Rule for \"…\" calls an opaque host function."],
-      "calm-sync"
-    ],
-    [
-      "reads",
-      ["quote", "Rule for \"…\" uses non-lattice aggregate …."],
-      "calm-sync"
-    ],
-    ["reads", ["quote", "an uncertified custom merge"], "calm-sync"],
-    [
-      "reads",
-      [
-        "quote",
-        "Keyed relation \"…\" uses an uncertified custom merge on … (not proved associative, commutative, and idempotent)."
-      ],
-      "calm-sync"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Keyed relation \"…\" overwrites non-key columns without a lattice merge."
-      ],
-      "calm-sync"
-    ],
-    [
-      "reads",
-      ["quote", "Relation \"…\" depends on coordinated relation \"…\"."],
-      "calm-sync"
-    ],
-    [
-      "reads",
-      ["quote", "Invariant #… enforces a global assertion across commits."],
-      "calm-sync"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" is not CALM-confluent and cannot be synced coordination-free."
-      ],
-      "calm-sync"
-    ],
-    [
-      "reads",
-      ["quote", "Cannot merge delta fact for non-confluent relation \"…\"."],
-      "calm-sync"
-    ],
-    [
-      "stated",
-      "shape-of-was",
-      "forms",
-      ["quote", "was takes one goal and reads it in the state before a change"]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "was takes one goal and reads it in the state before a change, as in [\"was\", [\"epoch\", \"?k\", \"?old\"]]."
-      ],
-      "shape-of-was"
-    ],
-    [
-      "kept",
-      "merge-is-aggregate",
-      [
-        "quote",
-        "one is a non-aggregate merge value, the other a merge lambda with wrong arity"
-      ]
-    ],
-    [
-      "kept",
-      "aggregate-through-recursion",
-      [
-        "quote",
-        "one names a built-in non-lattice aggregate, the other an uncertified custom merge lambda"
-      ]
-    ],
-    [
-      "kept",
-      "calm-sync",
-      [
-        "quote",
-        "each identifies a distinct non-monotonic point of order or rejected sync"
-      ]
-    ],
-    [
-      "stated",
-      "quorum-consensus",
-      "logic",
-      [
-        "quote",
-        "Quorum consensus requires leadership, majority reachability, valid compaction bounds, and intact persisted state"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "Cannot compact quorum log to index … past lastApplied (…)."],
-      "quorum-consensus"
-    ],
-    [
-      "reads",
-      ["quote", "Invalid persisted quorum state at \"…\": …."],
-      "quorum-consensus"
-    ],
-    [
-      "reads",
-      ["quote", "Node \"…\" is not the quorum leader."],
-      "quorum-consensus"
-    ],
-    [
-      "reads",
-      ["quote", "Quorum commit failed at index … on node \"…\"."],
-      "quorum-consensus"
-    ],
-    [
-      "reads",
-      ["quote", "Quorum unreachable on node \"…\" (requires … of …)."],
-      "quorum-consensus"
-    ],
-    [
-      "kept",
-      "quorum-consensus",
-      [
-        "quote",
-        "each names a distinct Raft leadership, reachability, compaction, or persistence failure"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "Draft 2020-12 JSON Schema for Lion programs (mode: …)"],
-      "json-schema-export"
-    ],
-    [
-      "kept",
-      "json-schema-export",
-      [
-        "quote",
-        "one describes a relation fact tuple schema, the other the full Lion program grammar schema"
-      ]
-    ],
-    [
-      "kept",
-      "solver-call",
-      [
-        "quote",
-        "one names a call the solver cannot reason about, the other a non-callable fold step"
-      ]
-    ],
-    [
-      "stated",
-      "proof-prove-using",
-      "proof",
-      [
-        "quote",
-        "The proof/prove option using takes a list of verified proof/prove results"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The proof/prove option \"using\" expects verified proofs returned by proof/prove, but found …."
-      ],
-      "proof-prove-using"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The proof/prove option \"using\" must be a list of proved values, but found …."
-      ],
-      "proof-prove-using"
-    ],
-    [
-      "kept",
-      "proof-prove-using",
-      [
-        "quote",
-        "one checks the list shape, the other rejects unverified or forged lemma entries"
-      ]
-    ],
-    [
-      "stated",
-      "proof-temporal-spec",
-      "proof",
-      [
-        "quote",
-        "Temporal liveness and refinement specifications must supply valid initial states, transition steps, predicates, mappings, and stay within maxStates"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/refines expects \"concrete\" and \"abstract\" spec objects."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      ["quote", "… exceeded maxStates (…) during state-space exploration."],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      ["quote", "… relation \"…\" must have 1 column, but has …."],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… step relation \"…\" must have 2 (from, to) or 3 (from, action, to) columns."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "kept",
-      "proof-temporal-spec",
-      [
-        "quote",
-        "each names a distinct temporal specification field, relation arity, or state-space limit"
-      ]
-    ],
-    ["reads", ["quote", "a goal and optional options"], "describes-taken"],
-    ["reads", ["quote", "fold step is not a callable function"], "solver-call"],
-    [
-      "reads",
-      ["quote", "number/remainder by an unknown"],
-      "solver-decides-linear"
-    ],
-    [
-      "reads",
-      ["quote", "… does not return a uniform number, truth, or list sort"],
-      "solver-induction-guard"
-    ],
-    [
-      "stated",
-      "relation-metadata",
-      "options",
-      [
-        "quote",
-        "A relation's ontology metadata options (description, synonyms, certified, references) must be well-typed and reference declared columns"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "The description of \"…\" must be a string, but found …."],
-      "relation-metadata"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The references of \"…\" must map a column name to [relation, column], as in {\"supplier_id\": [\"supplier\", \"id\"]}, but found …."
-      ],
-      "relation-metadata"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The references of \"…\" name \"…\", which is not one of its columns (…)."
-      ],
-      "relation-metadata"
-    ],
-    [
-      "kept",
-      "relation-metadata",
-      [
-        "quote",
-        "each names a distinct ontology metadata option or unknown referenced column"
-      ]
-    ],
-    [
-      "stated",
-      "join-fanout",
-      "aggregates",
-      [
-        "quote",
-        "Row-duplication-sensitive aggregates over a join warn when the joined relation can repeat on the join column"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… over \"…\" may be inflated by joining \"…\" on non-unique column …: each \"…\" row is counted once per matching \"…\" row. Pre-aggregate \"…\" in a separate rule grouped by … before joining, or use aggregate/countUnique."
-      ],
-      "join-fanout"
-    ],
-    [
-      "stated",
-      "empty-filter-probe",
-      "goals",
-      [
-        "quote",
-        "Empty-result probing diagnoses single filters that match no rows on their own versus conjunction-only emptiness"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "Column \"…\" of \"…\" has no row matching … …"],
-      "empty-filter-probe"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Filter \"….… … …\" matched … row(s) alone, so the combination of filters or joins eliminated all rows."
-      ],
-      "empty-filter-probe"
-    ],
-    [
-      "reads",
-      ["quote", "… (actual numeric range: …..…)."],
-      "empty-filter-probe"
-    ],
-    ["reads", ["quote", "… (relation has no rows)."], "empty-filter-probe"],
-    [
-      "reads",
-      ["quote", "…, but has type-mismatched value(s): …."],
-      "empty-filter-probe"
-    ],
-    [
-      "reads",
-      ["quote", "…, but matches case-insensitively: …."],
-      "empty-filter-probe"
-    ],
-    ["reads", ["quote", "…. Sample values: …."], "empty-filter-probe"],
-    [
-      "kept",
-      "empty-filter-probe",
-      [
-        "quote",
-        "each states a distinct empty-filter diagnostic cause (case mismatch, type mismatch, numeric range, sample values, or conjunction-only emptiness)"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "a CNF clause list or propositional formula"],
-      "describes-taken"
-    ],
-    ["reads", ["quote", "an SMT formula or options object"], "describes-taken"],
-    [
-      "stated",
-      "proof-symbolic-spec",
-      "proof",
-      [
-        "quote",
-        "Symbolic verification forms (proof/invariant, proof/bmc, proof/simp, proof/sat) require well-typed state specs, rewrite rules, depth/step bounds, and propositional formulas"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "proof/sat could not read formula …."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/sat unsupported propositional form …."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/simp expects a \"term\" field to simplify."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "… expects \"vars\" to declare at least one state variable."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "… expects a \"vars\" schema or record of field schemas."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/calc cannot compose operators \"…\" and \"…\"."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/calc expects a \"start\" expression."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/calc unsupported step operator …."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/liveness cannot combine symmetry reduction with temporal liveness checking (symmetry is sound for safety invariants only)."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/liveness unsupported temporal formula …."],
-      "proof-symbolic-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/trace expects either \"next\" or \"actions\" transition predicates."
-      ],
-      "proof-symbolic-spec"
-    ],
-    [
-      "kept",
-      "proof-symbolic-spec",
-      [
-        "quote",
-        "each names a distinct symbolic invariant, BMC depth, rewrite rule, or propositional SAT input requirement"
-      ]
-    ],
-    [
-      "stated",
-      "db-api-args",
-      "library",
-      [
-        "quote",
-        "Database view and pull functions check their relation, pattern, transaction id, and predicate arguments"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "a datom predicate and a zero-argument lambda"],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      ["quote", "a relation name, a key value, and a pull pattern"],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      ["quote", "a transaction id and a zero-argument lambda"],
-      "db-api-args"
-    ],
-    ["reads", ["quote", "an optional relation name"], "db-api-args"],
-    [
-      "reads",
-      ["quote", "optional start and end transaction ids"],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/filter needs its predicate to return true or false, but found …."
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      ["quote", "db/pull: relation \"…\" is not declared."],
-      "db-api-args"
-    ],
-    [
-      "kept",
-      "db-api-args",
-      [
-        "quote",
-        "each names the specific db/* function argument or missing relation requirement"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "Cannot decode Prolly fact tuple: expected array."],
-      "prolly-storage"
-    ],
-    [
-      "reads",
-      ["quote", "Cannot decode Prolly fact value: …."],
-      "prolly-storage"
-    ],
-    [
-      "stated",
-      "query-stats-warning",
-      "logic",
-      [
-        "quote",
-        "Opt-in query stats flags clauses that share no bound variables with earlier clauses"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Clause … shares no bound variables with prior clauses, causing a Cartesian product."
-      ],
-      "query-stats-warning"
-    ],
-    [
-      "stated",
-      "journal-idempotency",
-      "logic",
-      [
-        "quote",
-        "An idempotency key cannot be reused for a different program than the one already committed under it"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Idempotency key \"…\" was already committed with a different program at revision …."
-      ],
-      "journal-idempotency"
-    ],
-    [
-      "stated",
-      "reconcile-act-handler",
-      "logic",
-      [
-        "quote",
-        "Every proposed action kind must have a registered host handler, and trajectory rules must hold at every committed step"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "No act handler registered for kind \"…\" (act \"…\")."],
-      "reconcile-act-handler"
-    ],
-    [
-      "reads",
-      ["quote", "Trajectory rule \"…\" returned false."],
-      "reconcile-act-handler"
-    ],
-    [
-      "kept",
-      "reconcile-act-handler",
-      [
-        "quote",
-        "one names an unregistered act kind during reconciliation, the other a failed trajectory safety rule"
-      ]
-    ],
-    [
-      "stated",
-      "relation-evolution",
-      "declarations",
-      [
-        "quote",
-        "A relation evolves monotonically by appending columns with valid data backfills and non-null widened keys"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The backfill of \"…\" must be a record from new column name to default value, as in {\"reward\": 0}, but found …."
-      ],
-      "relation-evolution"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" can only evolve by appending new columns after …."
-      ],
-      "relation-evolution"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Backfill for \"…\" names column \"…\", which is not among the newly added columns …."
-      ],
-      "relation-evolution"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" cannot shrink or reorder its existing key when evolving."
-      ],
-      "relation-evolution"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" cannot widen its key with \"…\" without a non-null backfill value."
-      ],
-      "relation-evolution"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" already has rules referencing its … columns and cannot evolve its arity."
-      ],
-      "relation-evolution"
-    ],
-    [
-      "reads",
-      ["quote", "Backfill values for \"…\" may only contain data, but found …"],
-      "relation-evolution"
-    ],
-    [
-      "kept",
-      "relation-evolution",
-      [
-        "quote",
-        "each names a distinct monotonic column, key-widening, rule-reference, or backfill data invariant"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… expects a …-argument … step function, but found a lambda taking … argument(s)."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "stated",
-      "aggregate-mixed-relation",
-      "aggregates",
-      [
-        "quote",
-        "A relation should not mix a non-lattice aggregating rule with a non-aggregating rule"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Relation \"…\" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation."
-      ],
-      "aggregate-mixed-relation"
-    ],
-    [
-      "reads",
-      ["quote", "Column \"…\" does not exist on relation \"…\"."],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      ["quote", "Corrupt Prolly block \"…\": content hash mismatch (got …)."],
-      "prolly-storage"
-    ],
-    [
-      "reads",
-      ["quote", "Cannot commit missing object \"……\"."],
-      "object-store-journal"
-    ],
-    [
-      "reads",
-      ["quote", "Replica revision … is behind requested minRevision …."],
-      "journal-revision"
-    ],
-    [
-      "stated",
-      "group-by-function-key",
-      "lists",
-      [
-        "quote",
-        "array/group-by needs its key function to return a valid record key string"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "array/group-by needs its function to give a record key, but for … it gives …."
-      ],
-      "group-by-function-key"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "The … of \"…\" must be a list of non-empty strings, but found …."
-      ],
-      "relation-metadata"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "a relation name, a search query string, and optional search options"
-      ],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      ["quote", "optional relation name and describe options"],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      ["quote", "db/search: relation \"…\" has no column \"…\"."],
-      "db-api-args"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "db/search: relation \"…\" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search."
-      ],
-      "db-api-args"
-    ],
-    [
-      "stated",
-      "mock-and-virtual-clock",
-      "library",
-      [
-        "quote",
-        "Contract mocks run only in test mode and virtual clocks take finite non-negative timestamps"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "func/mock expects a specification record with testMode, model, and methods."
-      ],
-      "mock-and-virtual-clock"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "func/mock may only be instantiated in test mode (set testMode: true)."
-      ],
-      "mock-and-virtual-clock"
-    ],
-    [
-      "reads",
-      ["quote", "Mock method \"…\" requires contract failed."],
-      "mock-and-virtual-clock"
-    ],
-    [
-      "reads",
-      ["quote", "Mock method \"…\" ensures contract failed."],
-      "mock-and-virtual-clock"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "time/virtual-clock expects a finite starting millisecond timestamp."
-      ],
-      "mock-and-virtual-clock"
-    ],
-    [
-      "reads",
-      ["quote", "VirtualClock advanceTo expects a finite timestamp."],
-      "mock-and-virtual-clock"
-    ],
-    [
-      "reads",
-      ["quote", "VirtualClock schedule expects a non-negative delay in ms."],
-      "mock-and-virtual-clock"
-    ],
-    [
-      "kept",
-      "mock-and-virtual-clock",
-      [
-        "quote",
-        "each message names a distinct mock test-mode gate, contract failure, or virtual-clock bound"
-      ]
-    ],
-    [
-      "stated",
-      "verify-and-laws-spec",
-      "proof",
-      [
-        "quote",
-        "proof/laws, proof/verify, and release certificate checks validate their spec records and replay kernel proofs"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/laws expects a specification record with op, domain, and optional laws."
-      ],
-      "verify-and-laws-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/laws requires both \"op\" and \"domain\"."],
-      "verify-and-laws-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/verify expects a specification record."],
-      "verify-and-laws-spec"
-    ],
-    [
-      "reads",
-      ["quote", "Kernel proof replay failed for …."],
-      "verify-and-laws-spec"
-    ],
-    [
-      "kept",
-      "verify-and-laws-spec",
-      [
-        "quote",
-        "each names a distinct proof/laws, proof/verify, or release-certificate replay failure"
-      ]
-    ],
-    [
-      "stated",
-      "strata-static-lints",
-      "lints",
-      [
-        "quote",
-        "Static lints flag informal prose invariants, branch-unclosed resources, and TOCTOU shared races"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "prose-claim: informal invariant in prose (…); express it as a checked schema, invariant, or proof/prove."
-      ],
-      "strata-static-lints"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "unclosed-resource: resource binding \"…\" is closed on another branch but left unclosed on this path."
-      ],
-      "strata-static-lints"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "shared-toctou-race: shared interface block performs a read-then-write or multiple writes (…); keep shared mutations to a single atomic step."
-      ],
-      "strata-static-lints"
-    ],
-    [
-      "kept",
-      "strata-static-lints",
-      [
-        "quote",
-        "each lint names a distinct static analysis rule (prose-claim, unclosed-resource, shared-toctou-race)"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "a domain size, or a domain name and size"],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      ["quote", "a field name, its schema, and a function for the rest"],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      ["quote", "a list of parameter schemas and a return schema"],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      ["quote", "a type name and a record of constructors"],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      ["quote", "a value fitting the inductive schema"],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      ["quote", "an inductive schema and a record of constructor handlers"],
-      "describes-taken"
-    ],
-    [
-      "reads",
-      ["quote", "Wire scalarset expects a [domain, index, size] triple."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire scalarset index is out of bounds for its domain size."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… symmetry canonicalizer does not preserve the checked property for state … and canonical …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      ["quote", "… symmetry canonicalizer is not idempotent on …."],
-      "proof-temporal-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… symmetry canonicalizer is not step-equivariant for state … and canonical …."
-      ],
-      "proof-temporal-spec"
-    ],
-    [
-      "stated",
-      "scalarset-equality-only",
-      "data",
-      [
-        "quote",
-        "Scalarset atoms are opaque symmetry values that support equality (=) only, not ordering"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "Scalarset values support equality (=) only, not ordering."],
-      "scalarset-equality-only"
-    ],
-    [
-      "stated",
-      "proof-transport-spec",
-      "proof",
-      [
-        "quote",
-        "proof/transport requires valid source certificates and a valid refinement or bijection equivalence"
-      ]
-    ],
-    [
-      "kept",
-      "proof-transport-spec",
-      [
-        "quote",
-        "each names a distinct certificate, refinement-mapping, or bijection-equivalence validation error"
-      ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/transport equivalence expects domain, codomain, to, and from functions."
-      ],
-      "proof-transport-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/transport equivalence option must be a specification object."
-      ],
-      "proof-transport-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/transport expects either a \"refinement\" or an \"equivalence\" option."
-      ],
-      "proof-transport-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/transport pre-proved equivalence requires valid leftInverse and rightInverse certificates."
-      ],
-      "proof-transport-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/transport refinement mapped abstract states do not match the source invariant variables."
-      ],
-      "proof-transport-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/transport refinement mode requires an inductive-invariant or k-induction source certificate."
-      ],
-      "proof-transport-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/transport requires a valid replayable or symbolic proof/refines certificate."
-      ],
-      "proof-transport-spec"
-    ],
-    [
-      "reads",
-      ["quote", "proof/transport requires a valid source proof certificate."],
-      "proof-transport-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "proof/transport source invariant certificate must declare non-empty claim.vars."
-      ],
-      "proof-transport-spec"
-    ],
-    [
-      "stated",
-      "schema-builder-spec",
-      "schemas",
-      [
-        "quote",
-        "Type-theoretic schema builders and eliminators validate argument shapes, strict positivity, and handler exhaustiveness"
-      ]
-    ],
-    [
-      "kept",
-      "schema-builder-spec",
-      [
-        "quote",
-        "each names a distinct scalarset, function, dependent, inductive, or eliminator validation violation"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "\"…\" must define at least one non-recursive base constructor"],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      ["quote", "constructor \"…\" must map field names to schemas"],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      ["quote", "constructor \"…\" violates strict positivity for \"…\""],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "schema/elim encountered unknown constructor tag \"…\" for \"…\"."
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      ["quote", "schema/elim handler for \"…\" must be a function."],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "schema/elim is missing handler for constructor \"…\" of \"…\"."
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "schema/elim received unknown constructor handler \"…\" for \"…\"."
-      ],
-      "schema-builder-spec"
-    ],
-    [
-      "stated",
-      "schema-not-enumerable",
-      "standing",
-      [
-        "quote",
-        "Function, dependent, and recursive inductive schemas cannot be enumerated as a finite value list"
-      ]
-    ],
-    [
-      "kept",
-      "schema-not-enumerable",
-      [
-        "quote",
-        "each states why a distinct schema family (function, dependent, or recursive inductive) cannot be enumerated or shaped"
-      ]
-    ],
-    [
-      "reads",
-      ["quote", "\"…\" is a recursive inductive schema"],
-      "schema-not-enumerable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "schema/dependent requires a concrete field value to determine the rest schema"
-      ],
-      "schema-not-enumerable"
-    ],
-    [
-      "reads",
-      ["quote", "schema/fn does not say which function values it accepts"],
-      "schema-not-enumerable"
-    ],
-    [
-      "reads",
-      ["quote", "… allows functions, which cannot be listed"],
-      "schema-not-enumerable"
-    ],
-    [
-      "reads",
-      ["quote", "… has a dependent schema that cannot be listed directly"],
-      "schema-not-enumerable"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "linear-drop-in-rule: side-channel drop or mutation \"…\" inside a Datalog rule body breaks discardability and order independence; move side effects outside the rule."
-      ],
-      "lint-warning"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "markov-copy-risk: non-deterministic/Markov call \"…\" inside a Datalog rule body breaks copy-naturality under backtracking and re-evaluation; sample it outside the rule and pass the value as a fact."
-      ],
-      "lint-warning"
-    ],
-    ["reads", ["quote", "Unknown wire DAG record kind: …."], "wire-format"],
-    [
-      "reads",
-      ["quote", "Wire DAG array record expects a list of references."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG document must be a JSON object."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG document requires \"$lion/dag\": 1."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG document requires a \"nodes\" array."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG expansion exceeded budget of … nodes."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG nesting exceeded maximum depth of …."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG object contains duplicate key \"…\"."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG object key reference must point to a string."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "Wire DAG object record expects an even list of key/value references."
-      ],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG object references must name earlier records."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG record must be a [kind, payload] pair."],
-      "wire-format"
-    ],
-    [
-      "reads",
-      ["quote", "Wire DAG reference … must name an earlier record."],
-      "wire-format"
-    ],
-    ["reads", ["quote", "Wire DAG root index is out of bounds."], "wire-format"],
-    [
-      "reads",
-      ["quote", "Wire DAG scalar record cannot hold a container."],
-      "wire-format"
-    ],
-    [
-      "kept",
-      "argument-fits",
-      [
-        "quote",
-        "canonical errors/evaluation.ts constructors: positional takes-argument, expects-suffix, field-shape, and callback return-kind"
-      ]
-    ]
+    ["kept","aggregate-value-kind",["quote","each names the kind one aggregate takes, and the wrapper names the rule"]],
+    ["kept","aggregate-whole-argument",["quote","one is an aggregate called in plain code, the other one nested in a head argument's expression, with the body that would combine each match's list"]],
+    ["kept","arithmetic-finite",["quote","one names the digits a power may have"]],
+    ["kept","arity",["quote","one is the message, the others the counts and calls it names"]],
+    ["kept","assert-option",["quote","one is the option left out, the other a value it cannot have"]],
+    ["kept","bound-before-use",["quote","each names what is unbound where: the changes of an assuming, the template of a find, a goal"]],
+    ["kept","call-head-function",["quote","one is an array whose first element is no function as written, the other a first element whose value is not one"]],
+    ["kept","condition-is-boolean",["quote","the advice for a question used as a goal"]],
+    ["kept","database-available",["quote","one is a host that gave no database, the other an assuming with nothing to ask"]],
+    ["kept","declare-before-naming",["quote","the message and its ending for two schemas that name each other"]],
+    ["kept","describes-taken",["quote","each describes a different schema, in the words a message says what a function takes"]],
+    ["kept","fits-schema",["quote","one is the summary of a failed fit, the other a value that is something else"]],
+    ["kept","invariant-holds",["quote","one is an invariant that does not hold as it is added, the other a change that would break one"]],
+    ["kept","json-text",["quote","one is a value with no JSON, the other a fraction, with how to write it"]],
+    ["kept","key-exists",["quote","one follows a path and names where it stopped, the other reads one key"]],
+    ["kept","key-one-row",["quote","one tells two combinations that differ, the other a derived row against a held one, naming the rule"]],
+    ["kept","method-at-path",["quote","each names a different place the method is missing: a key, an empty path, the end of a path"]],
+    ["kept","new-value-in-recursion",["quote","the message, the advice for an invented value or a computed one, and what the head makes"]],
+    ["kept","one-merge",["quote","one compares a rule with the declared merge, the other with an earlier rule"]],
+    ["kept","only-data",["quote","the fact form names the column and how to write a string that is a name; the parts fill it"]],
+    ["kept","option-known",["quote","the message, and its two endings: the one option there is, or the options there are"]],
+    ["kept","options-record",["quote","the message and the example it gives"]],
+    ["kept","owned-var-names",["quote","exists owns a list of variables, some one"]],
+    ["kept","question-through-recursion",["quote","one is found while the rules are read, the other while a question runs; both end in the rule's one sentence"]],
+    ["kept","schema-being-declared",["quote","one is the reason a schema cannot stand for values, the other the check against it"]],
+    ["kept","schema-declared",["quote","one is a schema option that is no name, the other a name no schema is declared under"]],
+    ["kept","shape-of-assuming",["quote","one names the part that is not a change"]],
+    ["kept","shape-of-schema",["quote","one names the name that has no shape"]],
+    ["kept","snapshot-writes-data",["quote","the message and the two things a snapshot cannot write"]],
+    ["kept","solver-decides-linear",["quote","the message and the cases it cannot decide"]],
+    ["kept","solver-finite-answers",["quote","one is a value a call waits for, the other an answer of its own"]],
+    ["kept","solver-size-limit",["quote","each limit is a different count: answers, cases of goals, shapes of values, constraints"]],
+    ["kept","value-waits",["quote","one is a value that waits, the other a schema the listing cannot read yet"]],
+    ["kept","includes-undecided",["quote","the wrapper message and the two recursive inclusion causes that explain why it cannot decide"]],
+    ["kept","proof-rules-target",["quote","one is a wrong argument shape, the other an undeclared relation name in the record"]],
+    ["kept","proof-rules-induction",["quote","each names a different reason rule induction failed or found a counterexample: missing schema, unsupported head, existing fact, base schema, counterexample rule, or unprovable step"]],
+    ["kept","solver-induction",["quote","each names a different reason induction could not run or prove a step"]],
+    ["kept","solver-induction-guard",["quote","each names the specific CIC guard condition a recursive function violated"]],
+    ["stated","graph-simple-paths-limit","limits",["quote","graph/simplePaths bounds the number of enumerated paths"]],
+    ["stated","graph-max-hops","library",["quote","graph/simplePaths takes a non-negative integer hop bound"]],
+    ["stated","time-precision","library",["quote","time/format takes a known precision"]],
+    ["stated","time-calendar-valid","library",["quote","time/fromParts takes a valid Gregorian calendar date and time"]],
+    ["stated","time-unit","library",["quote","time/add and time/diff take a known time unit"]],
+    ["stated","time-whole-ms","library",["quote","time/format and time/parts take a whole number of UTC milliseconds"]],
+    ["stated","regex-flags","library",["quote","string regex functions take only the stateless flags i, m, and s"]],
+    ["stated","regex-pattern","library",["quote","string regex functions take a valid Unicode regular expression"]],
+    ["reads",["quote","graph/simplePaths found more than … paths; lower maxHops to bound the search."],"graph-simple-paths-limit"],
+    ["reads",["quote","graph/simplePaths needs a whole number of at least 0 for maxHops, but found …."],"graph-max-hops"],
+    ["reads",["quote","time/fromParts: …-…-… …:…:… (offset …) is not a valid calendar date or time."],"time-calendar-valid"],
+    ["reads",["quote","… accepts only flags from \"i\", \"m\", \"s\", but found …."],"regex-flags"],
+    ["reads",["quote","…: invalid pattern …: …."],"regex-pattern"],
+    ["reads",["quote","…: unsafe pattern …: …."],"regex-pattern"],
+    ["reads",["quote","nested quantifier in repeated group may cause catastrophic backtracking"],"regex-pattern"],
+    ["reads",["quote","…: input length … exceeds maxLength …."],"regex-pattern"],
+    ["reads",["quote","…: maxLength must be a non-negative integer, but found …."],"regex-pattern"],
+    ["reads",["quote","…: unknown option …. Options are \"maxLength\"."],"regex-pattern"],
+    ["kept","regex-pattern",["quote","each names a distinct regex syntax, ReDoS safety, or maxLength budget violation"]],
+    ["stated","proof-bounds-input","proof",["quote","proof/bounds takes a numeric expression and a goal"]],
+    ["stated","proof-bounds-solvable","proof",["quote","proof/bounds computes exact linear and continuous linear-fractional bounds when solvable"]],
+    ["reads",["quote","a numeric expression and a goal"],"describes-taken"],
+    ["reads",["quote","a direction, a numeric objective, and a goal"],"describes-taken"],
+    ["reads",["quote","a proof and optional claim"],"describes-taken"],
+    ["reads",["quote","Unsafe proof/bounds …: its goal does not bind …."],"bound-before-use"],
+    ["reads",["quote","proof/bounds expects a numeric target, but found a …."],"proof-bounds-input"],
+    ["reads",["quote","proof/bounds cannot solve waiting goal …: …"],"proof-bounds-solvable"],
+    ["reads",["quote","proof/bounds cannot optimize a bilinear product coupled with an additional linear variable in the same target."],"proof-bounds-solvable"],
+    ["reads",["quote","proof/bounds does not support nonlinear fractions with both a nonlinear numerator and symbolic denominator."],"proof-bounds-solvable"],
+    ["reads",["quote","proof/bounds exceeded branch-and-bound limit on mixed-integer constraints."],"proof-bounds-solvable"],
+    ["reads",["quote","proof/bounds exceeded iteration limit on integer ratio constraints."],"proof-bounds-solvable"],
+    ["reads",["quote","proof/bounds requires bounded integer ranges (span <= 500) for integer bilinear products."],"proof-bounds-solvable"],
+    ["reads",["quote","proof/bounds requires bounded variables for continuous bilinear products."],"proof-bounds-solvable"],
+    ["reads",["quote","proof/bounds supports linear, linear-fractional, univariate quadratic, and single bilinear products."],"proof-bounds-solvable"],
+    ["reads",["quote","A persisted definition's name must be a string that is not the name of a special form, but found …."],"schema-name"],
+    ["kept","schema-name",["quote","one names a schema and one names a persisted definition"]],
+    ["stated","retract-where-option","options",["quote","Retract options must name where"]],
+    ["reads",["quote","Retract options need \"where\", such as {\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}."],"retract-where-option"],
+    ["reads",["quote","{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}"],"options-record"],
+    ["reads",["quote","graph/influence exceeded … simple paths in a cyclic graph."],"graph-limit"],
+    ["stated","graph-limit","limits",["quote","Graph algorithms cap path enumeration on cyclic graphs"]],
+    ["stated","lint-warning","forms",["quote","Static lints warn of common malformed forms and unquoted variables"]],
+    ["reads",["quote","Fact argument … is an unquoted logic variable; to mean the string itself, write [\"quote\", …]."],"lint-warning"],
+    ["reads",["quote","… takes one goal, not multiple goals directly; wrap multiple goals in [\"and\", ...]."],"lint-warning"],
+    ["reads",["quote","proxy-length-rule: rule classifies solely via … on string/length (>= 100) without checking string content; pair with a behavioral content predicate such as string/includes or string/matches?."],"lint-warning"],
+    ["reads",["quote","strict-boolean-guard: … evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting \"and\"/\"or\" instead."],"lint-warning"],
+    ["kept","lint-warning",["quote","each lint rule warns of a distinct static mistake"]],
+    ["reads",["quote","proof/rules cannot enumerate non-fixed list in …."],"proof-rules-induction"],
+    ["reads",["quote","proof/rules cannot prove aggregate/…."],"proof-rules-induction"],
+    ["reads",["quote","… of a ratio"],"solver-decides-linear"],
+    ["kept","proof-bounds-input",["quote","one is for the goal argument and one is for the numeric target"]],
+    ["kept","proof-bounds-solvable",["quote","each names a distinct reason exact bounds could not be computed"]],
+    ["stated","sandbox-limit","limits",["quote","Sandboxed runs enforce configured step, duration, and fact limits"]],
+    ["reads",["quote","Execution exceeded the limit of … steps."],"sandbox-limit"],
+    ["reads",["quote","Execution exceeded the limit of … ms."],"sandbox-limit"],
+    ["reads",["quote","Database exceeded the limit of … facts (has …)."],"sandbox-limit"],
+    ["kept","sandbox-limit",["quote","each names the specific resource limit exceeded: steps, duration, or facts"]],
+    ["stated","sandbox-permission","limits",["quote","Sandboxed runs block persistent database mutations forbidden by permissions"]],
+    ["reads",["quote","Permission denied for …."],"sandbox-permission"],
+    ["stated","wire-format","data",["quote","Wire-encoded rationals and escaped records must be well-formed"]],
+    ["stated","journal-revision","data",["quote","Journaled transactions enforce optimistic concurrency and valid checkout revisions"]],
+    ["reads",["quote","Expected revision …, but database is at revision …."],"journal-revision"],
+    ["reads",["quote","Revision … is out of range (current revision is …)."],"journal-revision"],
+    ["kept","journal-revision",["quote","one reports a commit conflict and the other an out-of-range checkout"]],
+    ["stated","proof-envelope","proof",["quote","Signed proof envelopes require valid hashes, signatures, Web Crypto keys, and kernel-valid proofs"]],
+    ["reads",["quote","Payload hash mismatch (envelope was modified)."],"proof-envelope"],
+    ["reads",["quote","Invalid or untrusted Ed25519 signature."],"proof-envelope"],
+    ["reads",["quote","Attached proof failed trusted kernel verification."],"proof-envelope"],
+    ["kept","proof-envelope",["quote","each names a distinct cryptographic or proof-kernel failure"]],
+    ["stated","string-base64","library",["quote","string/base64-decode expects valid Base64 UTF-8 text"]],
+    ["reads",["quote","string/base64-decode expects valid Base64 UTF-8 text, but found …."],"string-base64"],
+    ["stated","json-schema-export","schemas",["quote","JSON Schema export describes relation fact tuples"]],
+    ["reads",["quote","Fact tuple for relation \"…\" (…)"],"json-schema-export"],
+    ["reads",["quote","wrap multiple goals in [\"and\", ...]"],"lint-warning"],
+    ["stated","prolly-storage","data",["quote","Prolly tree snapshots require writable data and present content-addressed blocks"]],
+    ["reads",["quote","Missing Prolly block \"…\"."],"prolly-storage"],
+    ["reads",["quote","Corrupt Prolly block \"…\": hash mismatch."],"prolly-storage"],
+    ["reads",["quote","Corrupt spine row: …."],"prolly-storage"],
+    ["reads",["quote","Opaque value cannot be snapshotted into a Prolly tree"],"prolly-storage"],
+    ["kept","prolly-storage",["quote","each names a distinct Prolly block, spine, or snapshot failure"]],
+    ["stated","object-store-journal","data",["quote","Object-store journals enforce CAS manifest updates, single-writer fencing, and intact objects"]],
+    ["reads",["quote","Object store error: …."],"object-store-journal"],
+    ["reads",["quote","Object \"…\" already exists (CAS failed)."],"object-store-journal"],
+    ["reads",["quote","Manifest CAS update failed after maximum retries."],"object-store-journal"],
+    ["reads",["quote","Writer epoch … is fenced."],"object-store-journal"],
+    ["reads",["quote","Missing checkpoint object \"…\"."],"object-store-journal"],
+    ["reads",["quote","Clone prefix \"…\" already initialized."],"object-store-journal"],
+    ["kept","object-store-journal",["quote","each names a distinct CAS, fencing, clone, byte-range, probe, or missing-object failure"]],
+    ["stated","calm-sync","logic",["quote","CALM analysis identifies non-monotonic coordination points and restricts coordination-free sync to confluent relations"]],
+    ["reads",["quote","Keyed relation \"…\" uses an uncertified custom merge on … (not proved associative, commutative, and idempotent)."],"calm-sync"],
+    ["reads",["quote","Keyed relation \"…\" overwrites non-key columns without a lattice merge."],"calm-sync"],
+    ["reads",["quote","Relation \"…\" depends on coordinated relation \"…\"."],"calm-sync"],
+    ["reads",["quote","Invariant #… enforces a global assertion across commits."],"calm-sync"],
+    ["reads",["quote","Relation \"…\" is not CALM-confluent and cannot be synced coordination-free."],"calm-sync"],
+    ["reads",["quote","Cannot merge delta fact for non-confluent relation \"…\"."],"calm-sync"],
+    ["stated","shape-of-was","forms",["quote","was takes one goal and reads it in the state before a change"]],
+    ["reads",["quote","was takes one goal and reads it in the state before a change, as in [\"was\", [\"epoch\", \"?k\", \"?old\"]]."],"shape-of-was"],
+    ["kept","merge-is-aggregate",["quote","one is a non-aggregate merge value, the other a merge lambda with wrong arity"]],
+    ["kept","aggregate-through-recursion",["quote","one names a built-in non-lattice aggregate, the other an uncertified custom merge lambda"]],
+    ["kept","calm-sync",["quote","each identifies a distinct non-monotonic point of order or rejected sync"]],
+    ["stated","quorum-consensus","logic",["quote","Quorum consensus requires leadership, majority reachability, valid compaction bounds, and intact persisted state"]],
+    ["reads",["quote","Cannot compact quorum log to index … past lastApplied (…)."],"quorum-consensus"],
+    ["reads",["quote","Invalid persisted quorum state at \"…\": …."],"quorum-consensus"],
+    ["reads",["quote","Node \"…\" is not the quorum leader."],"quorum-consensus"],
+    ["reads",["quote","Quorum commit failed at index … on node \"…\"."],"quorum-consensus"],
+    ["reads",["quote","Quorum unreachable on node \"…\" (requires … of …)."],"quorum-consensus"],
+    ["kept","quorum-consensus",["quote","each names a distinct Raft leadership, reachability, compaction, or persistence failure"]],
+    ["reads",["quote","Draft 2020-12 JSON Schema for Lion programs (mode: …)"],"json-schema-export"],
+    ["kept","json-schema-export",["quote","one describes a relation fact tuple schema, the other the full Lion program grammar schema"]],
+    ["kept","solver-call",["quote","one names a call the solver cannot reason about, the other a non-callable fold step"]],
+    ["stated","proof-prove-using","proof",["quote","The proof/prove option using takes a list of verified proof/prove results"]],
+    ["reads",["quote","The proof/prove option \"using\" expects verified proofs returned by proof/prove, but found …."],"proof-prove-using"],
+    ["reads",["quote","The proof/prove option \"using\" must be a list of proved values, but found …."],"proof-prove-using"],
+    ["kept","proof-prove-using",["quote","one checks the list shape, the other rejects unverified or forged lemma entries"]],
+    ["stated","proof-temporal-spec","proof",["quote","Temporal liveness and refinement specifications must supply valid initial states, transition steps, predicates, mappings, and stay within maxStates"]],
+    ["reads",["quote","proof/refines expects \"concrete\" and \"abstract\" spec objects."],"proof-temporal-spec"],
+    ["reads",["quote","… exceeded maxStates (…) during state-space exploration."],"proof-temporal-spec"],
+    ["reads",["quote","… relation \"…\" must have 1 column, but has …."],"proof-temporal-spec"],
+    ["reads",["quote","… step relation \"…\" must have 2 (from, to) or 3 (from, action, to) columns."],"proof-temporal-spec"],
+    ["kept","proof-temporal-spec",["quote","each names a distinct temporal specification field, relation arity, or state-space limit"]],
+    ["reads",["quote","a goal and optional options"],"describes-taken"],
+    ["reads",["quote","fold step is not a callable function"],"solver-call"],
+    ["reads",["quote","number/remainder by an unknown"],"solver-decides-linear"],
+    ["reads",["quote","… does not return a uniform number, truth, or list sort"],"solver-induction-guard"],
+    ["stated","relation-metadata","options",["quote","A relation's ontology metadata options (description, synonyms, certified, references) must be well-typed and reference declared columns"]],
+    ["reads",["quote","The description of \"…\" must be a string, but found …."],"relation-metadata"],
+    ["reads",["quote","The references of \"…\" must map a column name to [relation, column], as in {\"supplier_id\": [\"supplier\", \"id\"]}, but found …."],"relation-metadata"],
+    ["reads",["quote","The references of \"…\" name \"…\", which is not one of its columns (…)."],"relation-metadata"],
+    ["kept","relation-metadata",["quote","each names a distinct ontology metadata option or unknown referenced column"]],
+    ["stated","join-fanout","aggregates",["quote","Row-duplication-sensitive aggregates over a join warn when the joined relation can repeat on the join column"]],
+    ["reads",["quote","… over \"…\" may be inflated by joining \"…\" on non-unique column …: each \"…\" row is counted once per matching \"…\" row. Pre-aggregate \"…\" in a separate rule grouped by … before joining, or use aggregate/countUnique."],"join-fanout"],
+    ["stated","empty-filter-probe","goals",["quote","Empty-result probing diagnoses single filters that match no rows on their own versus conjunction-only emptiness"]],
+    ["reads",["quote","Column \"…\" of \"…\" has no row matching … …"],"empty-filter-probe"],
+    ["reads",["quote","Filter \"….… … …\" matched … row(s) alone, so the combination of filters or joins eliminated all rows."],"empty-filter-probe"],
+    ["reads",["quote","… (actual numeric range: …..…)."],"empty-filter-probe"],
+    ["reads",["quote","… (relation has no rows)."],"empty-filter-probe"],
+    ["reads",["quote","…, but has type-mismatched value(s): …."],"empty-filter-probe"],
+    ["reads",["quote","…, but matches case-insensitively: …."],"empty-filter-probe"],
+    ["reads",["quote","…. Sample values: …."],"empty-filter-probe"],
+    ["kept","empty-filter-probe",["quote","each states a distinct empty-filter diagnostic cause (case mismatch, type mismatch, numeric range, sample values, or conjunction-only emptiness)"]],
+    ["reads",["quote","a CNF clause list or propositional formula"],"describes-taken"],
+    ["reads",["quote","an SMT formula or options object"],"describes-taken"],
+    ["stated","proof-symbolic-spec","proof",["quote","Symbolic verification forms (proof/invariant, proof/bmc, proof/simp, proof/sat) require well-typed state specs, rewrite rules, depth/step bounds, and propositional formulas"]],
+    ["reads",["quote","proof/sat could not read formula …."],"proof-symbolic-spec"],
+    ["reads",["quote","proof/sat unsupported propositional form …."],"proof-symbolic-spec"],
+    ["reads",["quote","proof/simp expects a \"term\" field to simplify."],"proof-symbolic-spec"],
+    ["reads",["quote","… expects \"vars\" to declare at least one state variable."],"proof-symbolic-spec"],
+    ["reads",["quote","… expects a \"vars\" schema or record of field schemas."],"proof-symbolic-spec"],
+    ["reads",["quote","proof/calc cannot compose operators \"…\" and \"…\"."],"proof-symbolic-spec"],
+    ["reads",["quote","proof/calc expects a \"start\" expression."],"proof-symbolic-spec"],
+    ["reads",["quote","proof/calc unsupported step operator …."],"proof-symbolic-spec"],
+    ["reads",["quote","proof/liveness cannot combine symmetry reduction with temporal liveness checking (symmetry is sound for safety invariants only)."],"proof-symbolic-spec"],
+    ["reads",["quote","proof/liveness unsupported temporal formula …."],"proof-symbolic-spec"],
+    ["reads",["quote","proof/trace expects either \"next\" or \"actions\" transition predicates."],"proof-symbolic-spec"],
+    ["kept","proof-symbolic-spec",["quote","each names a distinct symbolic invariant, BMC depth, rewrite rule, or propositional SAT input requirement"]],
+    ["stated","db-api-args","library",["quote","Database view and pull functions check their relation, pattern, transaction id, and predicate arguments"]],
+    ["reads",["quote","a datom predicate and a zero-argument lambda"],"db-api-args"],
+    ["reads",["quote","a relation name, a key value, and a pull pattern"],"db-api-args"],
+    ["reads",["quote","a transaction id and a zero-argument lambda"],"db-api-args"],
+    ["reads",["quote","an optional relation name"],"db-api-args"],
+    ["reads",["quote","optional start and end transaction ids"],"db-api-args"],
+    ["reads",["quote","db/filter needs its predicate to return true or false, but found …."],"db-api-args"],
+    ["reads",["quote","db/pull: relation \"…\" is not declared."],"db-api-args"],
+    ["kept","db-api-args",["quote","each names the specific db/* function argument or missing relation requirement"]],
+    ["stated","query-stats-warning","logic",["quote","Opt-in query stats flags clauses that share no bound variables with earlier clauses"]],
+    ["reads",["quote","Clause … shares no bound variables with prior clauses, causing a Cartesian product."],"query-stats-warning"],
+    ["stated","journal-idempotency","logic",["quote","An idempotency key cannot be reused for a different program than the one already committed under it"]],
+    ["reads",["quote","Idempotency key \"…\" was already committed with a different program at revision …."],"journal-idempotency"],
+    ["stated","reconcile-act-handler","logic",["quote","Every proposed action kind must have a registered host handler, and trajectory rules must hold at every committed step"]],
+    ["reads",["quote","No act handler registered for kind \"…\" (act \"…\")."],"reconcile-act-handler"],
+    ["reads",["quote","Trajectory rule \"…\" returned false."],"reconcile-act-handler"],
+    ["kept","reconcile-act-handler",["quote","one names an unregistered act kind during reconciliation, the other a failed trajectory safety rule"]],
+    ["stated","relation-evolution","declarations",["quote","A relation evolves monotonically by appending columns with valid data backfills and non-null widened keys"]],
+    ["reads",["quote","The backfill of \"…\" must be a record from new column name to default value, as in {\"reward\": 0}, but found …."],"relation-evolution"],
+    ["reads",["quote","Relation \"…\" can only evolve by appending new columns after …."],"relation-evolution"],
+    ["reads",["quote","Backfill for \"…\" names column \"…\", which is not among the newly added columns …."],"relation-evolution"],
+    ["reads",["quote","Relation \"…\" cannot shrink or reorder its existing key when evolving."],"relation-evolution"],
+    ["reads",["quote","Relation \"…\" cannot widen its key with \"…\" without a non-null backfill value."],"relation-evolution"],
+    ["reads",["quote","Relation \"…\" already has rules referencing its … columns and cannot evolve its arity."],"relation-evolution"],
+    ["reads",["quote","Backfill values for \"…\" may only contain data, but found …"],"relation-evolution"],
+    ["kept","relation-evolution",["quote","each names a distinct monotonic column, key-widening, rule-reference, or backfill data invariant"]],
+    ["reads",["quote","… expects a …-argument … step function, but found a lambda taking … argument(s)."],"proof-temporal-spec"],
+    ["stated","aggregate-mixed-relation","aggregates",["quote","A relation should not mix a non-lattice aggregating rule with a non-aggregating rule"]],
+    ["reads",["quote","Relation \"…\" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation."],"aggregate-mixed-relation"],
+    ["reads",["quote","Column \"…\" does not exist on relation \"…\"."],"db-api-args"],
+    ["reads",["quote","Corrupt Prolly block \"…\": content hash mismatch (got …)."],"prolly-storage"],
+    ["reads",["quote","Cannot commit missing object \"……\"."],"object-store-journal"],
+    ["reads",["quote","Replica revision … is behind requested minRevision …."],"journal-revision"],
+    ["stated","group-by-function-key","lists",["quote","array/group-by needs its key function to return a valid record key string"]],
+    ["reads",["quote","array/group-by needs its function to give a record key, but for … it gives …."],"group-by-function-key"],
+    ["reads",["quote","The … of \"…\" must be a list of non-empty strings, but found …."],"relation-metadata"],
+    ["reads",["quote","a relation name, a search query string, and optional search options"],"db-api-args"],
+    ["reads",["quote","optional relation name and describe options"],"db-api-args"],
+    ["reads",["quote","db/search: relation \"…\" has no column \"…\"."],"db-api-args"],
+    ["reads",["quote","db/search: relation \"…\" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search."],"db-api-args"],
+    ["stated","mock-and-virtual-clock","library",["quote","Contract mocks run only in test mode and virtual clocks take finite non-negative timestamps"]],
+    ["kept","mock-and-virtual-clock",["quote","each message names a distinct mock test-mode gate, contract failure, or virtual-clock bound"]],
+    ["stated","verify-and-laws-spec","proof",["quote","proof/laws, proof/verify, and release certificate checks validate their spec records and replay kernel proofs"]],
+    ["reads",["quote","proof/laws expects a specification record with op, domain, and optional laws."],"verify-and-laws-spec"],
+    ["reads",["quote","proof/laws requires both \"op\" and \"domain\"."],"verify-and-laws-spec"],
+    ["reads",["quote","proof/verify expects a specification record."],"verify-and-laws-spec"],
+    ["reads",["quote","Kernel proof replay failed for …."],"verify-and-laws-spec"],
+    ["kept","verify-and-laws-spec",["quote","each names a distinct proof/laws, proof/verify, or release-certificate replay failure"]],
+    ["stated","strata-static-lints","lints",["quote","Static lints flag informal prose invariants, branch-unclosed resources, and TOCTOU shared races"]],
+    ["reads",["quote","prose-claim: informal invariant in prose (…); express it as a checked schema, invariant, or proof/prove."],"strata-static-lints"],
+    ["reads",["quote","unclosed-resource: resource binding \"…\" is closed on another branch but left unclosed on this path."],"strata-static-lints"],
+    ["reads",["quote","shared-toctou-race: shared interface block performs a read-then-write or multiple writes (…); keep shared mutations to a single atomic step."],"strata-static-lints"],
+    ["kept","strata-static-lints",["quote","each lint names a distinct static analysis rule (prose-claim, unclosed-resource, shared-toctou-race)"]],
+    ["reads",["quote","a domain size, or a domain name and size"],"describes-taken"],
+    ["reads",["quote","a field name, its schema, and a function for the rest"],"describes-taken"],
+    ["reads",["quote","a list of parameter schemas and a return schema"],"describes-taken"],
+    ["reads",["quote","a type name and a record of constructors"],"describes-taken"],
+    ["reads",["quote","a value fitting the inductive schema"],"describes-taken"],
+    ["reads",["quote","an inductive schema and a record of constructor handlers"],"describes-taken"],
+    ["reads",["quote","… symmetry canonicalizer does not preserve the checked property for state … and canonical …."],"proof-temporal-spec"],
+    ["reads",["quote","… symmetry canonicalizer is not idempotent on …."],"proof-temporal-spec"],
+    ["reads",["quote","… symmetry canonicalizer is not step-equivariant for state … and canonical …."],"proof-temporal-spec"],
+    ["stated","scalarset-equality-only","data",["quote","Scalarset atoms are opaque symmetry values that support equality (=) only, not ordering"]],
+    ["reads",["quote","Scalarset values support equality (=) only, not ordering."],"scalarset-equality-only"],
+    ["stated","proof-transport-spec","proof",["quote","proof/transport requires valid source certificates and a valid refinement or bijection equivalence"]],
+    ["stated","schema-builder-spec","schemas",["quote","Type-theoretic schema builders and eliminators validate argument shapes, strict positivity, and handler exhaustiveness"]],
+    ["kept","schema-builder-spec",["quote","each names a distinct scalarset, function, dependent, inductive, or eliminator validation violation"]],
+    ["reads",["quote","\"…\" must define at least one non-recursive base constructor"],"schema-builder-spec"],
+    ["reads",["quote","constructor \"…\" must map field names to schemas"],"schema-builder-spec"],
+    ["reads",["quote","constructor \"…\" violates strict positivity for \"…\""],"schema-builder-spec"],
+    ["reads",["quote","schema/elim encountered unknown constructor tag \"…\" for \"…\"."],"schema-builder-spec"],
+    ["reads",["quote","schema/elim handler for \"…\" must be a function."],"schema-builder-spec"],
+    ["reads",["quote","schema/elim is missing handler for constructor \"…\" of \"…\"."],"schema-builder-spec"],
+    ["reads",["quote","schema/elim received unknown constructor handler \"…\" for \"…\"."],"schema-builder-spec"],
+    ["stated","schema-not-enumerable","standing",["quote","Function, dependent, and recursive inductive schemas cannot be enumerated as a finite value list"]],
+    ["kept","schema-not-enumerable",["quote","each states why a distinct schema family (function, dependent, or recursive inductive) cannot be enumerated or shaped"]],
+    ["reads",["quote","\"…\" is a recursive inductive schema"],"schema-not-enumerable"],
+    ["reads",["quote","schema/dependent requires a concrete field value to determine the rest schema"],"schema-not-enumerable"],
+    ["reads",["quote","schema/fn does not say which function values it accepts"],"schema-not-enumerable"],
+    ["reads",["quote","… allows functions, which cannot be listed"],"schema-not-enumerable"],
+    ["reads",["quote","… has a dependent schema that cannot be listed directly"],"schema-not-enumerable"],
+    ["reads",["quote","linear-drop-in-rule: side-channel drop or mutation \"…\" inside a Datalog rule body breaks discardability and order independence; move side effects outside the rule."],"lint-warning"],
+    ["reads",["quote","markov-copy-risk: non-deterministic/Markov call \"…\" inside a Datalog rule body breaks copy-naturality under backtracking and re-evaluation; sample it outside the rule and pass the value as a fact."],"lint-warning"],
+    ["kept","argument-fits",["quote","canonical errors/evaluation.ts constructors: positional takes-argument, expects-suffix, field-shape, and callback return-kind"]]
   ]
 ]

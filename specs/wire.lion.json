@@ -80,6 +80,39 @@
       ]
     },
     {
+      "name": "wireError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": [
+        "effect/fail",
+        [
+          "new",
+          "LogicError",
+          {
+            "message": [
+              "template",
+              "Wire format error (",
+              "subject",
+              "): ",
+              "detail",
+              "."
+            ]
+          }
+        ]
+      ]
+    },
+    {
       "name": "isPlainRecord",
       "export": false,
       "runtimeOnly": true,
@@ -338,8 +371,8 @@
             "begin",
             [
               "let",
-              "message",
-              "Wire rational denominator cannot be zero.",
+              "detail",
+              "zero denominator",
               "string"
             ],
             [
@@ -351,8 +384,8 @@
               ],
               [
                 "set!",
-                "message",
-                "Wire rational expects a two-string numerator and denominator pair."
+                "detail",
+                "expects [num,den]"
               ],
               [
                 "if",
@@ -363,12 +396,12 @@
                 ],
                 [
                   "set!",
-                  "message",
+                  "detail",
                   [
                     "template",
-                    "Wire rational exceeds the limit of ",
+                    "exceeds ",
                     "DIGITS",
-                    " digits."
+                    " digits"
                   ]
                 ]
               ]
@@ -376,14 +409,9 @@
             [
               "return",
               [
-                "effect/fail",
-                [
-                  "new",
-                  "LogicError",
-                  {
-                    "message": "message"
-                  }
-                ]
+                "wireError",
+                "rational",
+                "detail"
               ]
             ]
           ]
@@ -514,14 +542,9 @@
           [
             "return",
             [
-              "effect/fail",
-              [
-                "new",
-                "LogicError",
-                {
-                  "message": "Wire scalarset expects a [domain, index, size] triple."
-                }
-              ]
+              "wireError",
+              "scalarset",
+              "expects [domain,idx,size]"
             ]
           ]
         ],
@@ -587,14 +610,9 @@
           [
             "return",
             [
-              "effect/fail",
-              [
-                "new",
-                "LogicError",
-                {
-                  "message": "Wire scalarset index is out of bounds for its domain size."
-                }
-              ]
+              "wireError",
+              "scalarset",
+              "index out-of-bounds"
             ]
           ]
         ],
@@ -742,14 +760,9 @@
                   [
                     "return",
                     [
-                      "effect/fail",
-                      [
-                        "new",
-                        "LogicError",
-                        {
-                          "message": "Wire escaped value must be a JSON record."
-                        }
-                      ]
+                      "wireError",
+                      "escaped value",
+                      "expects JSON record"
                     ]
                   ]
                 ],
@@ -912,14 +925,6 @@
       ]
     },
     {
-      "name": "dagError",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [["message", "string"]],
-      "returns": "Effect.Effect<never, LogicError>",
-      "body": ["effect/fail", ["new", "LogicError", { "message": "message" }]]
-    },
-    {
       "name": "internDagRecord",
       "export": false,
       "runtimeOnly": true,
@@ -1013,12 +1018,12 @@
         [
           "if",
           ["=", "status", "nodes-exceeded"],
-          ["return", ["dagError", ["template", "Wire DAG expansion exceeded budget of ", "maxNodes", " nodes."]]]
+          ["return", ["wireError", "DAG expansion", ["template", "exceeded ", "maxNodes", " nodes"]]]
         ],
         [
           "if",
           ["=", "status", "depth-exceeded"],
-          ["return", ["dagError", ["template", "Wire DAG nesting exceeded maximum depth of ", "maxDepth", "."]]]
+          ["return", ["wireError", "DAG nesting", ["template", "exceeded depth ", "maxDepth"]]]
         ],
         ["return", ["effect/succeed", ["undefined"]]]
       ]
@@ -1056,7 +1061,7 @@
       "returns": "Effect.Effect<{ readonly count: number; readonly depth: number; readonly value: unknown[] }, LogicError>",
       "body": [
         "effect/gen",
-        ["if", ["not", ["value/array?", "payload"]], ["return", ["yield*", ["dagError", "Wire DAG array record expects a list of references."]]]],
+        ["if", ["not", ["value/array?", "payload"]], ["return", ["yield*", ["wireError", "DAG array record", "expects reference list"]]]],
         ["let", "total", 1, "number"],
         ["let", "maxChildDepth", 0, "number"],
         ["define", "out", ["array/make"], "unknown[]"],
@@ -1068,7 +1073,7 @@
           [
             "if",
             ["or", ["=", "ref", ["undefined"]], ["not", ["validateDagReference", "ref", "idx"]]],
-            ["return", ["yield*", ["dagError", ["template", "Wire DAG reference ", "rawRef", " must name an earlier record."]]]]
+            ["return", ["yield*", ["wireError", "DAG reference", ["template", "rawRef", " not earlier"]]]]
           ],
           ["set!", "total", ["number/add", "total", ["??", ["index", "counts", "ref"], 1]]],
           ["define", "childDepth", ["number/add", ["??", ["index", "depths", "ref"], 0], 1]],
@@ -1098,7 +1103,7 @@
         [
           "if",
           ["or", ["not", ["value/array?", "payload"]], ["not", ["=", ["number/remainder", ["array/length", "payload"], 2], 0]]],
-          ["return", ["yield*", ["dagError", "Wire DAG object record expects an even list of key/value references."]]]
+          ["return", ["yield*", ["wireError", "DAG object record", "expects even references"]]]
         ],
         ["let", "total", 1, "number"],
         ["let", "maxChildDepth", 0, "number"],
@@ -1120,11 +1125,11 @@
               ["=", "vRef", ["undefined"]],
               ["not", ["validateDagReference", "vRef", "idx"]]
             ],
-            ["return", ["yield*", ["dagError", "Wire DAG object references must name earlier records."]]]
+            ["return", ["yield*", ["wireError", "DAG object reference", "must precede record"]]]
           ],
           ["define", "key", ["index", "values", "kRef"]],
-          ["if", ["not", ["=", ["typeof", "key"], "string"]], ["return", ["yield*", ["dagError", "Wire DAG object key reference must point to a string."]]]],
-          ["if", ["set/has?", "seen", "key"], ["return", ["yield*", ["dagError", ["template", "Wire DAG object contains duplicate key \"", "key", "\"."]]]]],
+          ["if", ["not", ["=", ["typeof", "key"], "string"]], ["return", ["yield*", ["wireError", "DAG object key", "must be string"]]]],
+          ["if", ["set/has?", "seen", "key"], ["return", ["yield*", ["wireError", "DAG object key", ["template", "duplicate \"", "key", "\""]]]]],
           ["set/add!", "seen", "key"],
           ["set!", "total", ["number/add", "total", ["number/add", 1, ["??", ["index", "counts", "vRef"], 1]]]],
           ["define", "childDepth", ["number/add", ["??", ["index", "depths", "vRef"], 0], 1]],
@@ -1154,7 +1159,7 @@
         [
           "if",
           ["or", ["not", ["value/array?", "record"]], ["not", ["=", ["array/length", "record"], 2]]],
-          ["return", ["yield*", ["dagError", "Wire DAG record must be a [kind, payload] pair."]]]
+          ["return", ["yield*", ["wireError", "DAG record", "expects [kind,payload]"]]]
         ],
         ["define", "kind", ["asDagInt", ["index", "record", 0]]],
         ["define", "payload", ["index", "record", 1]],
@@ -1166,7 +1171,7 @@
             [
               "if",
               ["or", ["value/array?", "payload"], ["isPlainRecord", "payload"]],
-              ["return", ["yield*", ["dagError", "Wire DAG scalar record cannot hold a container."]]]
+              ["return", ["yield*", ["wireError", "DAG scalar record", "disallows containers"]]]
             ],
             ["array/push!", "values", "payload"],
             ["array/push!", "counts", 1],
@@ -1198,7 +1203,7 @@
             ["return"]
           ]
         ],
-        ["return", ["yield*", ["dagError", ["template", "Unknown wire DAG record kind: ", "kind", "."]]]]
+        ["return", ["yield*", ["wireError", "DAG record kind", ["template", "unknown ", "kind"]]]]
       ]
     },
     {
@@ -1215,24 +1220,24 @@
         [
           "if",
           ["not", ["isPlainRecord", "document"]],
-          ["return", ["yield*", ["dagError", "Wire DAG document must be a JSON object."]]]
+          ["return", ["yield*", ["wireError", "DAG document", "expects JSON object"]]]
         ],
         [
           "if",
           ["not", ["=", ["asDagInt", ["index", "document", "DAG_TAG"]], 1]],
-          ["return", ["yield*", ["dagError", "Wire DAG document requires \"$lion/dag\": 1."]]]
+          ["return", ["yield*", ["wireError", "DAG document", "requires $lion/dag: 1"]]]
         ],
         ["define", "nodes", ["index", "document", "nodes"]],
         ["define", "root", ["asDagInt", ["index", "document", "root"]]],
         [
           "if",
           ["not", ["value/array?", "nodes"]],
-          ["return", ["yield*", ["dagError", "Wire DAG document requires a \"nodes\" array."]]]
+          ["return", ["yield*", ["wireError", "DAG document", "requires nodes array"]]]
         ],
         [
           "if",
           ["or", ["=", "root", ["undefined"]], ["not", ["validateDagReference", "root", ["array/length", "nodes"]]]],
-          ["return", ["yield*", ["dagError", "Wire DAG root index is out of bounds."]]]
+          ["return", ["yield*", ["wireError", "DAG root index", "out of bounds"]]]
         ],
         ["define", "maxNodes", ["??", ["?.", "options", "maxExpandedNodes"], "DEFAULT_DAG_MAX_EXPANDED_NODES"]],
         ["define", "maxDepth", ["??", ["?.", "options", "maxDepth"], "DEFAULT_DAG_MAX_DEPTH"]],

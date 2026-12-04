@@ -422,9 +422,11 @@ const buildSchemaForms = (
   repoRoot: string,
   options: RepoBrainOptions
 ): unknown[] => {
-  const policyRoot = existsSync(join(repoRoot, "policy/repo-invariants.json"))
-    ? repoRoot
-    : REPOSITORY;
+  const policyRoot =
+    existsSync(join(repoRoot, "policy/repo-invariants.json")) ||
+    existsSync(join(repoRoot, "policy/rules.json"))
+      ? repoRoot
+      : REPOSITORY;
   const forms: unknown[] = [
     loadPolicyProgram(policyRoot),
     SESSION_MEMORY_PROGRAM,
@@ -455,6 +457,25 @@ const buildSchemaForms = (
     }
   }
   return forms;
+};
+
+export const collectDeclaredPolicyRelations = (
+  node: unknown,
+  out: Set<string> = new Set()
+): readonly string[] => {
+  if (!Array.isArray(node) || node.length === 0) {
+    return [...out];
+  }
+  if (node[0] === "relation" && typeof node[1] === "string") {
+    out.add(node[1]);
+    return [...out];
+  }
+  if (node[0] === "begin") {
+    for (let i = 1; i < node.length; i += 1) {
+      collectDeclaredPolicyRelations(node[i], out);
+    }
+  }
+  return [...out];
 };
 
 const checkSeedResponse = (
@@ -578,7 +599,13 @@ export const refreshRepoBrain = (
     const treeKey = computeProjectTreeKey(repoRoot);
     const schemaDigest = computeProjectSchemaDigest(repoRoot);
     const stored = yield* readStoredSnapshot(session);
+    const schemaForms = buildSchemaForms(repoRoot, options);
+    const missingSchema = hasMissingSchemaRelations(
+      session.database.relations,
+      schemaForms
+    );
     const isFresh =
+      !missingSchema &&
       stored !== undefined &&
       stored.treeSha === treeKey &&
       stored.schemaVersion === PROJECT_DB_SCHEMA_VERSION &&
@@ -603,13 +630,12 @@ export const refreshRepoBrain = (
       atoms,
       declaredRelations
     );
-    const schemaForms = buildSchemaForms(repoRoot, options);
     const needsSchema =
+      missingSchema ||
       !session.database.relations.has("hist/decision") ||
       stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION ||
       stored?.schemaDigest !== schemaDigest ||
-      missingRelations.length > 0 ||
-      hasMissingSchemaRelations(declaredRelations, schemaForms);
+      missingRelations.length > 0;
     const forms: unknown[] = needsSchema ? schemaForms : [];
     if (atoms.length > 0) {
       forms.push(["fact", ...atoms]);

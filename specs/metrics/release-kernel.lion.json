@@ -198,6 +198,52 @@
         ],
         ["array/concat", "verErrors", "depErrors"]
       ]
+    },
+    {
+      "name": "formatReleaseTagName",
+      "doc": "Formats the canonical git release tag name `<pkgName>@<version>`.",
+      "params": [
+        ["pkgName", "string"],
+        ["version", "string"]
+      ],
+      "returns": "string",
+      "body": ["string/concat", "pkgName", "@", "version"]
+    },
+    {
+      "name": "classifyReleaseTagAction",
+      "doc": "Pure npm-gated release tagging state machine: refuses to tag unpublished versions or releases without a recorded history/releases commit, skips already-correct tags idempotently, and flags drifted tags pointing at the wrong commit.",
+      "params": [
+        ["pkgName", "string"],
+        ["version", "string"],
+        ["livePublishedVersions", "readonly string[]"],
+        ["existingTagCommit", "string"],
+        ["releaseCommit", "string"]
+      ],
+      "returns": "\"blocked-unpublished\" | \"blocked-no-release-note\" | \"already-tagged\" | \"create-tag\" | \"repoint-drifted-tag\"",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["=", ["string/length", "pkgName"], 0],
+            ["not", ["shouldSkipPublishedVersion", "livePublishedVersions", "version"]]
+          ],
+          ["quote", "blocked-unpublished"]
+        ],
+        [
+          ["=", ["string/length", "releaseCommit"], 0],
+          ["quote", "blocked-no-release-note"]
+        ],
+        [
+          ["value/equals?", "existingTagCommit", "releaseCommit"],
+          ["quote", "already-tagged"]
+        ],
+        [
+          ["=", ["string/length", "existingTagCommit"], 0],
+          ["quote", "create-tag"]
+        ],
+        ["else", ["quote", "repoint-drifted-tag"]]
+      ]
     }
   ],
   "theorems": [
@@ -248,6 +294,18 @@
         ["=", ["shouldSkipPublishedVersion", ["array/make", "0.25.0"], "0.26.0"], false],
         ["=", ["shouldSkipPublishedVersion", ["array/make"], "0.1.0"], false],
         ["=", ["shouldSkipPublishedVersion", ["array/make", "0.1.0"], ""], false]
+      ]
+    },
+    {
+      "name": "classifyReleaseTagAction enforces npm-gated tagging, release-commit binding, idempotency, and drift detection",
+      "goal": [
+        "and",
+        ["=", ["formatReleaseTagName", "@lionlang/rex", "0.1.0"], "@lionlang/rex@0.1.0"],
+        ["=", ["classifyReleaseTagAction", "@lionlang/rex", "0.1.0", ["array/make"], "", "abc123"], ["quote", "blocked-unpublished"]],
+        ["=", ["classifyReleaseTagAction", "@lionlang/rex", "0.1.0", ["array/make", "0.1.0"], "", ""], ["quote", "blocked-no-release-note"]],
+        ["=", ["classifyReleaseTagAction", "@lionlang/rex", "0.1.0", ["array/make", "0.1.0"], "abc123", "abc123"], ["quote", "already-tagged"]],
+        ["=", ["classifyReleaseTagAction", "@lionlang/rex", "0.1.0", ["array/make", "0.1.0"], "", "abc123"], ["quote", "create-tag"]],
+        ["=", ["classifyReleaseTagAction", "@lionlang/rex", "0.1.0", ["array/make", "0.1.0"], "old999", "abc123"], ["quote", "repoint-drifted-tag"]]
       ]
     }
   ]

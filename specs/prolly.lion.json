@@ -3266,6 +3266,45 @@
   ],
   "functions": [
     {
+      "name": "prollyOpError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "LogicError",
+      "body": [
+        "new",
+        "LogicError",
+        {
+          "message": [
+            "template",
+            [
+              "quote",
+              "Cannot "
+            ],
+            "op",
+            [
+              "quote",
+              " Prolly data: "
+            ],
+            "detail",
+            [
+              "quote",
+              "."
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "hashKeyAtLevel",
       "doc": "Deterministic multiplicative hash of a key + level for boundary decisions.",
       "export": false,
@@ -7619,29 +7658,14 @@
                     "error"
                   ],
                   [
-                    "new",
-                    "LogicError",
+                    "prollyOpError",
                     [
-                      "object/spread",
-                      [
-                        "kv",
-                        "message",
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "Cannot build Prolly snapshot: "
-                          ],
-                          [
-                            "errorMessage",
-                            "error"
-                          ],
-                          [
-                            "quote",
-                            "."
-                          ]
-                        ]
-                      ]
+                      "quote",
+                      "build"
+                    ],
+                    [
+                      "errorMessage",
+                      "error"
                     ]
                   ]
                 ]
@@ -7798,29 +7822,14 @@
                       "error"
                     ],
                     [
-                      "new",
-                      "LogicError",
+                      "prollyOpError",
                       [
-                        "object/spread",
-                        [
-                          "kv",
-                          "message",
-                          [
-                            "template",
-                            [
-                              "quote",
-                              "Cannot build Prolly snapshot: "
-                            ],
-                            [
-                              "errorMessage",
-                              "error"
-                            ],
-                            [
-                              "quote",
-                              "."
-                            ]
-                          ]
-                        ]
+                        "quote",
+                        "build"
+                      ],
+                      [
+                        "errorMessage",
+                        "error"
                       ]
                     ]
                   ]
@@ -7923,11 +7932,15 @@
                   "Effect",
                   "fail",
                   [
-                    "new",
-                    "LogicError",
-                    {
-                      "message": "Cannot decode Prolly fact tuple: expected array."
-                    }
+                    "prollyOpError",
+                    [
+                      "quote",
+                      "decode"
+                    ],
+                    [
+                      "quote",
+                      "expected tuple array"
+                    ]
                   ]
                 ]
               ]
@@ -8085,19 +8098,15 @@
                             "err"
                           ],
                           [
-                            "new",
-                            "LogicError",
-                            {
-                              "message": [
-                                "template",
-                                "Cannot decode Prolly fact value: ",
-                                [
-                                  "errorMessage",
-                                  "err"
-                                ],
-                                "."
-                              ]
-                            }
+                            "prollyOpError",
+                            [
+                              "quote",
+                              "decode"
+                            ],
+                            [
+                              "errorMessage",
+                              "err"
+                            ]
                           ]
                         ]
                       ]
@@ -9081,29 +9090,14 @@
                 "error"
               ],
               [
-                "new",
-                "LogicError",
+                "prollyOpError",
                 [
-                  "object/spread",
-                  [
-                    "kv",
-                    "message",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Cannot extract Prolly delta facts: "
-                      ],
-                      [
-                        "errorMessage",
-                        "error"
-                      ],
-                      [
-                        "quote",
-                        "."
-                      ]
-                    ]
-                  ]
+                  "quote",
+                  "extract"
+                ],
+                [
+                  "errorMessage",
+                  "error"
                 ]
               ]
             ]

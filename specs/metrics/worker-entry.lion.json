@@ -66,6 +66,10 @@
         [
           "quote",
           "strict-procedure"
+        ],
+        [
+          "quote",
+          "watch"
         ]
       ]
     }
@@ -173,6 +177,10 @@
               ],
               [
                 "quote",
+                "max-idle"
+              ],
+              [
+                "quote",
                 "max-tasks"
               ],
               [
@@ -182,6 +190,10 @@
               [
                 "quote",
                 "model"
+              ],
+              [
+                "quote",
+                "poll"
               ],
               [
                 "quote",
@@ -280,6 +292,18 @@
                 "json"
               ]
             ],
+            "maxIdlePolls": [
+              "parseWorkerOptInt",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-idle"
+                ]
+              ]
+            ],
             "maxTasks": [
               "parseWorkerOptInt",
               [
@@ -324,6 +348,18 @@
               [
                 "quote",
                 "once"
+              ]
+            ],
+            "pollMs": [
+              "parseWorkerOptInt",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "poll"
+                ]
               ]
             ],
             "printTimeout": [
@@ -435,6 +471,15 @@
               [
                 "quote",
                 "validate-cmd"
+              ]
+            ],
+            "watch": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "watch"
               ]
             ],
             "workerPrefix": [

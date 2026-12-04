@@ -83,6 +83,44 @@
   ],
   "functions": [
     {
+      "name": "envelopeError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ],
+        [
+          "error",
+          "unknown"
+        ]
+      ],
+      "returns": "LogicError",
+      "body": [
+        "new",
+        "LogicError",
+        {
+          "message": [
+            "template",
+            [
+              "quote",
+              "Envelope "
+            ],
+            "op",
+            [
+              "quote",
+              " failed: "
+            ],
+            [
+              "errorMessage",
+              "error"
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "name": "canonicalJson",
       "doc": "Canonical JSON serialization with recursively sorted object keys.",
       "runtimeOnly": true,
@@ -285,26 +323,12 @@
                 "error"
               ],
               [
-                "new",
-                "LogicError",
+                "envelopeError",
                 [
-                  "object/spread",
-                  [
-                    "kv",
-                    "message",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "SHA-256 hashing failed: "
-                      ],
-                      [
-                        "errorMessage",
-                        "error"
-                      ]
-                    ]
-                  ]
-                ]
+                  "quote",
+                  "SHA-256 hash"
+                ],
+                "error"
               ]
             ]
           ],
@@ -387,26 +411,12 @@
                 "error"
               ],
               [
-                "new",
-                "LogicError",
+                "envelopeError",
                 [
-                  "object/spread",
-                  [
-                    "kv",
-                    "message",
-                    [
-                      "template",
-                      [
-                        "quote",
-                        "Ed25519 key generation failed: "
-                      ],
-                      [
-                        "errorMessage",
-                        "error"
-                      ]
-                    ]
-                  ]
-                ]
+                  "quote",
+                  "Ed25519 keygen"
+                ],
+                "error"
               ]
             ]
           ],
@@ -881,26 +891,12 @@
                       "error"
                     ],
                     [
-                      "new",
-                      "LogicError",
+                      "envelopeError",
                       [
-                        "object/spread",
-                        [
-                          "kv",
-                          "message",
-                          [
-                            "template",
-                            [
-                              "quote",
-                              "Envelope signing failed: "
-                            ],
-                            [
-                              "errorMessage",
-                              "error"
-                            ]
-                          ]
-                        ]
-                      ]
+                        "quote",
+                        "signing"
+                      ],
+                      "error"
                     ]
                   ]
                 ],

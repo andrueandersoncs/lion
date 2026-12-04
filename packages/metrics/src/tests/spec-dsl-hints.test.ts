@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import ts from "typescript";
 import { scaffoldVerifiedKernel } from "../../extract.ts";
 import { COMPILER_FILES } from "../extract-batch.ts";
 import {
@@ -10,11 +11,13 @@ import {
   verifyAndExtractSpec,
 } from "../extract-ts.ts";
 import {
+  emitModuleRaw as emitStage0,
   type LionModuleSpec,
   STATEMENT_ONLY_FORMS,
   SUPPORTED_SPEC_OPERATORS,
 } from "../extract-ts-core.ts";
 import { load } from "../lion.ts";
+import { emitModuleRaw as emitStage1 } from "../lion-compiler.ts";
 import { isSpecExtractTriggerPath } from "../merge-main.ts";
 import { collectWorkspaceRuntimeImports } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
@@ -534,5 +537,281 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
       ).toBe(true);
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.prop(
+    "compiles every function-like form (lambda, ts/async-lambda, ts/fn, ts/gen, top-level, class method) with any statement/block/binding body cleanly across Stage-0 and Stage-1",
+    {
+      bodyKind: Arbitrary.schema(
+        Schema.Literals([
+          "block",
+          "block-empty",
+          "begin",
+          "begin-empty",
+          "for-of",
+          "for-range",
+          "while",
+          "try",
+          "try-finally",
+          "if-void",
+          "switch",
+          "throw",
+          "return",
+          "set!",
+          "set-prop!",
+          "stmt",
+          "define",
+          "let",
+        ])
+      ),
+      fnKind: Arbitrary.schema(
+        Schema.Literals([
+          "lambda",
+          "ts/async-lambda",
+          "ts/fn",
+          "ts/gen",
+          "top-arrow",
+          "top-decl",
+          "top-gen",
+          "class-method",
+        ])
+      ),
+    },
+    ({ bodyKind, fnKind }) => {
+      const makeBody = (): unknown => {
+        switch (bodyKind) {
+          case "block":
+            return ["block", ["define", "k", 1], ["return", "k"]];
+          case "block-empty":
+            return ["block"];
+          case "begin":
+            return ["begin", ["define", "k", 1], ["return", "k"]];
+          case "begin-empty":
+            return ["begin"];
+          case "for-of":
+            return ["for-of", "item", "xs", ["return", "item"]];
+          case "for-range":
+            return ["for-range", "i", 0, 3, ["return", "i"]];
+          case "while":
+            return ["while", false, ["return", 0]];
+          case "try":
+            return ["try", ["return", 1], "err", ["return", "err"]];
+          case "try-finally":
+            return ["try-finally", ["return", 1], ["stmt", ["f"]]];
+          case "if-void":
+            return ["if", true, ["return", 1]];
+          case "switch":
+            return [
+              "switch",
+              "x",
+              ["case", [1], ["return", 1]],
+              ["default", ["return", 0]],
+            ];
+          case "throw":
+            return ["throw", ["new", "Error", ["quote", "boom"]]];
+          case "return":
+            return ["return", "x"];
+          case "set!":
+            return ["set!", "mut", 2];
+          case "set-prop!":
+            return ["set-prop!", "obj", "v", 2];
+          case "stmt":
+            return ["stmt", ["f"]];
+          case "define":
+            return ["define", "tmp", 1];
+          default:
+            return ["let", "tmp", 1];
+        }
+      };
+
+      const body = makeBody();
+      let targetFunctions: LionModuleSpec["functions"] = [];
+      if (
+        fnKind === "top-arrow" ||
+        fnKind === "top-decl" ||
+        fnKind === "top-gen"
+      ) {
+        targetFunctions = [
+          {
+            body,
+            export: true,
+            functionDecl: fnKind === "top-decl",
+            generator: fnKind === "top-gen",
+            name: "target",
+            params: [
+              ["x", "number"] as readonly [string, string],
+              ["xs", "readonly number[]"] as readonly [string, string],
+              ["obj", "Record<string, unknown>"] as readonly [string, string],
+            ],
+            returns: fnKind === "top-gen" ? "Generator<unknown>" : "unknown",
+            runtimeOnly: true,
+          },
+        ];
+      } else if (fnKind !== "class-method") {
+        targetFunctions = [
+          {
+            body: [
+              "return",
+              [
+                fnKind,
+                [
+                  ["x", "number"],
+                  ["xs", "readonly number[]"],
+                  ["obj", "Record<string, unknown>"],
+                ],
+                body,
+              ],
+            ],
+            export: true,
+            name: "target",
+            params: [],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ];
+      }
+      const baseSpec: LionModuleSpec = {
+        classes:
+          fnKind === "class-method"
+            ? [
+                {
+                  fields: [],
+                  methods: [
+                    {
+                      body,
+                      name: "run",
+                      params: [
+                        ["x", "number"],
+                        ["xs", "readonly number[]"],
+                        ["obj", "Record<string, unknown>"],
+                      ],
+                      returns: "unknown",
+                    },
+                  ],
+                  name: "DemoClass",
+                },
+              ]
+            : [],
+        constants: [
+          {
+            export: false,
+            mutable: true,
+            name: "mut",
+            runtimeOnly: true,
+            type: "number",
+            value: 0,
+          },
+        ],
+        description: "unified fn block body parity test",
+        functions: [
+          {
+            body: ["return", 0],
+            export: false,
+            name: "f",
+            params: [],
+            returns: "number",
+            runtimeOnly: true,
+          },
+          ...targetFunctions,
+        ],
+        module: "test-unified-fn-bodies",
+        target: "packages/metrics/src/tmp-unified-fn-bodies.ts",
+        theorems: [],
+        tier: "compiled-module",
+      };
+
+      // 1. Pre-emit validator accepts every function-like form with any statement/block body
+      const errs = validateSpecExpressions(baseSpec);
+      expect(errs).toEqual([]);
+
+      // 2. Stage-0 and Stage-1 emit identical TypeScript
+      const ts0 = emitStage0(baseSpec, "specs/tmp.lion.json", []);
+      const ts1 = emitStage1(
+        baseSpec as unknown as Record<string, unknown>,
+        "specs/tmp.lion.json",
+        []
+      );
+      expect(ts1).toBe(ts0);
+
+      // 3. Emitted TypeScript parses with zero syntax diagnostics
+      const sf = ts.createSourceFile(
+        "tmp.ts",
+        ts1,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS
+      ) as ts.SourceFile & {
+        readonly parseDiagnostics?: readonly ts.Diagnostic[];
+      };
+      expect(sf.parseDiagnostics ?? []).toEqual([]);
+      expect(ts1).not.toContain("block(");
+      expect(ts1).not.toContain("begin(");
+    },
+    { arbitrary: { runs: 80 } }
+  );
+
+  it.prop(
+    "validateSpecExpressions rejects every STATEMENT_ONLY_FORMS head when placed in strict expression position",
+    {
+      exprCtx: Arbitrary.schema(
+        Schema.Literals(["call-arg", "object-prop", "define-rhs", "return-val"])
+      ),
+      stmtHead: Arbitrary.schema(
+        Schema.Literals([...STATEMENT_ONLY_FORMS] as [string, ...string[]])
+      ),
+    },
+    ({ exprCtx, stmtHead }) => {
+      let badForm: unknown[] = [stmtHead, "x"];
+      if (stmtHead === "block") {
+        badForm = ["block", ["return", 1]];
+      } else if (
+        stmtHead === "define" ||
+        stmtHead === "let" ||
+        stmtHead === "set!"
+      ) {
+        badForm = [stmtHead, "v", 1];
+      }
+      let body: unknown = ["return", badForm];
+      if (exprCtx === "call-arg") {
+        body = ["return", ["f", badForm]];
+      } else if (exprCtx === "object-prop") {
+        body = ["return", { a: badForm }];
+      } else if (exprCtx === "define-rhs") {
+        body = ["begin", ["define", "y", badForm], ["return", "y"]];
+      }
+      const errs = validateSpecExpressions({
+        description: "stmt-in-expr rejection test",
+        functions: [
+          {
+            body: ["return", 0],
+            export: false,
+            name: "f",
+            params: [["a", "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+          {
+            body,
+            export: true,
+            name: "bad",
+            params: [["x", "unknown"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "test-stmt-in-expr",
+        target: "packages/metrics/src/tmp-stmt-in-expr.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+      expect(
+        errs.some(
+          (e) =>
+            e.includes(`"${stmtHead}"`) &&
+            e.includes("cannot be used in expression position")
+        )
+      ).toBe(true);
+    },
+    { arbitrary: { runs: 60 } }
   );
 });

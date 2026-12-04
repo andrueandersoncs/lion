@@ -1,0 +1,70 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave the remaining 6 handwritten TS AST clones and 506 core error readings unaddressed",
+      "rejected": "Leaves literal TS duplication above zero, keeps message-wording-excess-rate at 56.92%, and keeps spec-lift dropping file JSDoc and namespace imports."
+    },
+    {
+      "option": "Share code across packages by introducing reverse edges (metrics -> history or rex -> cli)",
+      "rejected": "Would break CYCLIC_IMPORT_FILE_CEILING = 0 and violate package layering; instead we respect acyclic history -> metrics and cli -> rex edges."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc",
+      "says": {
+        "area": "metrics",
+        "because": "Attacking literal duplication to zero, collapsing multi-wording error templates in @lionlang/core specs, and upgrading spec-lift simultaneously improves literal redundancy, conceptual redundancy, conceptual cohesion, and extraction ergonomics.",
+        "chose": "stage9-three-pillar-quality-upgrade",
+        "decision": "quality-stage9-conceptual-clones-and-spec-lift",
+        "over": [
+          "leave-remaining-ts-clones-and-message-excess",
+          "cross-package-cyclic-sharing"
+        ]
+      }
+    },
+    {
+      "quote": "upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "stage9-spec-lift-namespace-and-jsdoc",
+            "is": "enforced"
+          }
+        ],
+        "rule": "stage9-spec-lift-namespace-and-jsdoc-live",
+        "statement": "spec-lift automatically rewrites namespace imports into named spec imports and preserves leading file JSDoc comments into spec.description."
+      }
+    },
+    {
+      "quote": "upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage9-spec-lift-namespace-and-jsdoc",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage9-zero-handwritten-ts-clones",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage9-conceptual-ratchets-tightened",
+        "is": "enforced"
+      }
+    }
+  ],
+  "consequences": "Handwritten TS AST clones drop from 6 to 0 (matching 0 cross-spec AST clones across the entire monorepo), UNEXTRACTED_SURFACE_BPS_CEILING tightens from 2900 to 2700, MESSAGE_READINGS_CEILING tightens below 470 from 506, and spec-lift handles namespace imports and leading file JSDoc with zero raw fallbacks while staying acyclic and under all file-size ceilings.",
+  "context": "After Stage 8 landed at 87.28% Unified Pareto Health with 26.75% unextracted-surface-rate and 0 cross-spec AST clones, three targeted quality opportunities remained: (1) 506 @lionlang/core message readings stating 218 rules (56.92% message-wording-excess-rate), dominated by repeated sentence templates in wire, transport, prolly, mock, calm, and envelope; (2) 6 remaining handwritten TypeScript AST clone pairs across history/metrics/site-runtime/cli/rex; and (3) spec-lift.lion.json still dropped import * as ns namespace imports and leading file JSDoc descriptions.",
+  "decision": "Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc: (1) upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests; (2) eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli; and (3) unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING.",
+  "title": "Stage 9: Zero handwritten TS AST clones, core message template unification, and spec-lift namespace/JSDoc lifting"
+}

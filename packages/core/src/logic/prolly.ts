@@ -420,6 +420,9 @@ export class CachedBlockStore implements BlockStore {
   }
 }
 
+const prollyOpError = (op: string, detail: string): LogicError =>
+  new LogicError({ "message": `Cannot ${op} Prolly data: ${detail}.` });
+
 /** Deterministic multiplicative hash of a key + level for boundary decisions. */
 const hashKeyAtLevel = (key: string, level: number): number => {
   let hash = ((level * 131) + 17) % HASH_MOD;
@@ -841,7 +844,7 @@ export const snapshotDatabaseToProlly = (database: LogicDatabase, store: BlockSt
 }));
   const goal = (item: unknown) => write(item, written);
   const out: ProllyEntry[] = [];
-  yield* Effect.try({ "catch": (error) => new LogicError({ "message": `Cannot build Prolly snapshot: ${errorMessage(error)}.` }), "try": () => encodeDatabaseStructure(database, goal, out) });
+  yield* Effect.try({ "catch": (error) => prollyOpError("build", errorMessage(error)), "try": () => encodeDatabaseStructure(database, goal, out) });
   yield* encodeDatabaseFacts(database, goal, out);
   return yield* buildProllyTree(out, store, options);
 });
@@ -860,7 +863,7 @@ const tupleMatchesPositions = (tuple: Tuple, positions: readonly number[], expec
 
 const decodeProllyEntry = (entry: ProllyEntry): Effect.Effect<unknown, LogicError> =>
   Effect.gen(function* () {
-  const parsed = yield* Effect.try({ "catch": (error) => new LogicError({ "message": `Cannot build Prolly snapshot: ${errorMessage(error)}.` }), "try": () => JSON.parse(entry.value) as unknown });
+  const parsed = yield* Effect.try({ "catch": (error) => prollyOpError("build", errorMessage(error)), "try": () => JSON.parse(entry.value) as unknown });
   return yield* decodeWire(parsed);
 });
 
@@ -869,7 +872,7 @@ const decodeProllyFactTuple = (entry: ProllyEntry, database: LogicDatabase, envi
   const decoded = yield* decodeProllyEntry(entry);
   if (!(Array.isArray(decoded))) {
     {
-      return yield* Effect.fail(new LogicError({ "message": "Cannot decode Prolly fact tuple: expected array." }));
+      return yield* Effect.fail(prollyOpError("decode", "expected tuple array"));
     }
   }
   const tuple: unknown[] = [];
@@ -885,7 +888,7 @@ const decodeProllyFactTuple = (entry: ProllyEntry, database: LogicDatabase, envi
       }
     } else {
       {
-        const val = yield* (run(raw, environment, { database })).pipe(Effect.mapError(((err) => new LogicError({ "message": `Cannot decode Prolly fact value: ${errorMessage(err)}.` }))));
+        const val = yield* (run(raw, environment, { database })).pipe(Effect.mapError(((err) => prollyOpError("decode", errorMessage(err)))));
         tuple.push(val);
       }
     }
@@ -1009,7 +1012,7 @@ export const syncProllyTrees = (localRoot: ProllyRoot, remoteRoot: ProllyRoot, l
 
 /** Extracts wire-encoded `[relation, ...args]` fact entries from a `ProllyDiff` (added and updated entries under `4:fact:`), optionally restricted to `allowedRelations` (such as CALM-confluent relations). */
 export const extractProllyDeltaFacts = (diff: ProllyDiff, allowedRelations?: ReadonlySet<string>): Effect.Effect<ExtractedProllyFacts, LogicError> =>
-  Effect.try({ "catch": (error) => new LogicError({ "message": `Cannot extract Prolly delta facts: ${errorMessage(error)}.` }), "try": () => {
+  Effect.try({ "catch": (error) => prollyOpError("extract", errorMessage(error)), "try": () => {
   const facts: (readonly unknown[])[] = [];
   const skipped = new Set<string>();
   const candidates = [...(diff.added.map(((entry) => ({ "key": entry.key, "raw": entry.value })))), ...(diff.updated.map(((entry) => ({ "key": entry.key, "raw": entry.after }))))];

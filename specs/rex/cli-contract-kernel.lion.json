@@ -1,0 +1,692 @@
+{
+  "module": "rex-cli-contract-kernel",
+  "target": "packages/rex/src/cli-contract-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Single-source verified external binary contract registry for Superlogical Rex CLI subcommands, flags, terminal capture formats, and Server API RPC methods, shared by @lionlang/rex runtime verification and @lionlang/metrics static AST policy checks.",
+  "interfaces": {
+    "RexApiMethodContract": "{\n  readonly allowed: readonly string[];\n  readonly required: readonly string[];\n}",
+    "RexCliSubcommandContract": "{\n  readonly flags: readonly string[];\n}",
+    "RexLiveMethodSchema": "{\n  readonly properties: readonly string[];\n  readonly required: readonly string[];\n}"
+  },
+  "constants": [
+    {
+      "name": "REX_CLI_GLOBAL_FLAGS",
+      "doc": "Global CLI flags accepted by every Superlogical Rex subcommand (verified against live `rex --help`).",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "-S"],
+        ["quote", "--server"],
+        ["quote", "-C"],
+        ["quote", "--client"],
+        ["quote", "--autostart"],
+        ["quote", "--timeout"],
+        ["quote", "--color"],
+        ["quote", "-v"],
+        ["quote", "--verbose"],
+        ["quote", "-h"],
+        ["quote", "--help"]
+      ]
+    },
+    {
+      "name": "REX_TERMINAL_CAPTURE_FORMATS",
+      "doc": "Canonical terminal capture formats accepted by `block.method` (`method: \"format\"`) in Rex API revision 31.",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "text"],
+        ["quote", "html"],
+        ["quote", "vt"]
+      ]
+    },
+    {
+      "name": "REX_API_METHOD_CONTRACTS",
+      "doc": "Declarative contract registry of every Rex Server API RPC method invoked by @lionlang/rex and its exact required/allowed parameter keys.",
+      "type": "Readonly<Record<string, RexApiMethodContract>>",
+      "value": {
+        "block.close": {
+          "allowed": [
+            "array/make",
+            ["quote", "session_id"],
+            ["quote", "block_id"],
+            ["quote", "window_id"],
+            ["quote", "keep_last"]
+          ],
+          "required": ["array/make", ["quote", "session_id"]]
+        },
+        "block.method": {
+          "allowed": [
+            "array/make",
+            ["quote", "session_id"],
+            ["quote", "block_id"],
+            ["quote", "method"],
+            ["quote", "args"]
+          ],
+          "required": [
+            "array/make",
+            ["quote", "session_id"],
+            ["quote", "block_id"],
+            ["quote", "method"]
+          ]
+        },
+        "block_creator.list": {
+          "allowed": ["array/make"],
+          "required": ["array/make"]
+        },
+        "client.perform": {
+          "allowed": [
+            "array/make",
+            ["quote", "client_id"],
+            ["quote", "action"],
+            ["quote", "args"],
+            ["quote", "origin"],
+            ["quote", "session_id"],
+            ["quote", "block_id"],
+            ["quote", "timeout_ms"]
+          ],
+          "required": [
+            "array/make",
+            ["quote", "client_id"],
+            ["quote", "action"]
+          ]
+        },
+        "data.connect": {
+          "allowed": [
+            "array/make",
+            ["quote", "session_id"],
+            ["quote", "block_id"],
+            ["quote", "data_ref_id"],
+            ["quote", "subprotocol"]
+          ],
+          "required": [
+            "array/make",
+            ["quote", "session_id"],
+            ["quote", "block_id"],
+            ["quote", "data_ref_id"]
+          ]
+        },
+        "help.all": {
+          "allowed": ["array/make"],
+          "required": ["array/make"]
+        },
+        "session.focus_block": {
+          "allowed": [
+            "array/make",
+            ["quote", "session_id"],
+            ["quote", "block_id"]
+          ],
+          "required": [
+            "array/make",
+            ["quote", "session_id"],
+            ["quote", "block_id"]
+          ]
+        },
+        "session.list": {
+          "allowed": ["array/make"],
+          "required": ["array/make"]
+        },
+        "session.view": {
+          "allowed": ["array/make", ["quote", "session_id"]],
+          "required": ["array/make", ["quote", "session_id"]]
+        }
+      }
+    },
+    {
+      "name": "REX_CLI_SUBCOMMAND_CONTRACTS",
+      "doc": "Declarative contract registry of every Rex CLI subcommand path invoked by @lionlang/rex and its allowed local flags.",
+      "type": "Readonly<Record<string, RexCliSubcommandContract>>",
+      "value": {
+        "api call": {
+          "flags": ["array/make", ["quote", "-s"], ["quote", "--session"]]
+        },
+        "config check": {
+          "flags": ["array/make", ["quote", "--json"]]
+        },
+        "config reload": {
+          "flags": ["array/make", ["quote", "--json"]]
+        },
+        "events": {
+          "flags": [
+            "array/make",
+            ["quote", "-s"],
+            ["quote", "--session"],
+            ["quote", "--all"],
+            ["quote", "--json"]
+          ]
+        },
+        "ls": {
+          "flags": [
+            "array/make",
+            ["quote", "--json"],
+            ["quote", "-q"],
+            ["quote", "--quiet"],
+            ["quote", "--short"]
+          ]
+        },
+        "new": {
+          "flags": [
+            "array/make",
+            ["quote", "-c"],
+            ["quote", "--cwd"],
+            ["quote", "--keep-open"],
+            ["quote", "--shell"],
+            ["quote", "--interactive"],
+            ["quote", "--env"],
+            ["quote", "--window"],
+            ["quote", "--json"]
+          ]
+        },
+        "open": {
+          "flags": ["array/make"]
+        },
+        "run": {
+          "flags": [
+            "array/make",
+            ["quote", "--split"],
+            ["quote", "--ratio"],
+            ["quote", "-b"],
+            ["quote", "--block"],
+            ["quote", "-s"],
+            ["quote", "--session"],
+            ["quote", "-w"],
+            ["quote", "--window"],
+            ["quote", "-c"],
+            ["quote", "--cwd"],
+            ["quote", "--keep-open"],
+            ["quote", "--shell"],
+            ["quote", "--interactive"],
+            ["quote", "--env"],
+            ["quote", "--label"],
+            ["quote", "--focus"],
+            ["quote", "--json"],
+            ["quote", "--wait"]
+          ]
+        },
+        "version": {
+          "flags": ["array/make"]
+        },
+        "wait": {
+          "flags": [
+            "array/make",
+            ["quote", "-s"],
+            ["quote", "--session"],
+            ["quote", "-w"],
+            ["quote", "--window"],
+            ["quote", "--for"],
+            ["quote", "--json"]
+          ]
+        }
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "normalizeCliFlagToken",
+      "doc": "Normalizes a CLI flag token by stripping any inline `=value` suffix (e.g. `--focus=false` -> `--focus`).",
+      "params": [["token", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "eqIdx", ["string/indexOf", "token", "="]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", "eqIdx", 0],
+            ["string/slice", "token", 0, "eqIdx"]
+          ],
+          ["else", "token"]
+        ]
+      ]
+    },
+    {
+      "name": "isDeclaredRexApiMethod",
+      "doc": "Returns true iff `method` is registered in `REX_API_METHOD_CONTRACTS`.",
+      "params": [["method", "string"]],
+      "returns": "boolean",
+      "body": ["object/has?", "REX_API_METHOD_CONTRACTS", "method"]
+    },
+    {
+      "name": "isDeclaredRexCliSubcommand",
+      "doc": "Returns true iff `subcommand` is registered in `REX_CLI_SUBCOMMAND_CONTRACTS`.",
+      "params": [["subcommand", "string"]],
+      "returns": "boolean",
+      "body": ["object/has?", "REX_CLI_SUBCOMMAND_CONTRACTS", "subcommand"]
+    },
+    {
+      "name": "isDeclaredRexTerminalFormat",
+      "doc": "Returns true iff `format` is one of Rex's supported `block.method(format)` enum values (`text`, `html`, `vt`).",
+      "params": [["format", "string"]],
+      "returns": "boolean",
+      "body": ["array/includes?", "REX_TERMINAL_CAPTURE_FORMATS", "format"]
+    },
+    {
+      "name": "validateRexApiParams",
+      "doc": "Validates a Rex Server API RPC call's method name and parameter keys against `REX_API_METHOD_CONTRACTS`, returning any contract violations.",
+      "params": [
+        ["method", "string"],
+        ["paramKeys", "readonly string[]"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "cond",
+        [
+          ["not", ["isDeclaredRexApiMethod", "method"]],
+          [
+            "array/make",
+            [
+              "string/concat",
+              "undeclared Rex API method: ",
+              "method"
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "rawContract", ["object/get", "REX_API_METHOD_CONTRACTS", "method"]],
+            [
+              "define",
+              "contract",
+              [
+                "cond",
+                [["value/object?", "rawContract"], "rawContract"],
+                ["else", { "allowed": ["array/make"], "required": ["array/make"] }]
+              ]
+            ],
+            ["define", "req", ["object/get", "contract", ["quote", "required"]]],
+            ["define", "allowed", ["object/get", "contract", ["quote", "allowed"]]],
+            [
+              "define",
+              "missingErrors",
+              [
+                "array/flat-map",
+                "req",
+                [
+                  "lambda",
+                  ["k"],
+                  [
+                    "cond",
+                    [["array/includes?", "paramKeys", "k"], ["array/make"]],
+                    [
+                      "else",
+                      [
+                        "array/make",
+                        [
+                          "string/concat",
+                          "method ",
+                          "method",
+                          " missing required param: ",
+                          "k"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "unknownErrors",
+              [
+                "array/flat-map",
+                "paramKeys",
+                [
+                  "lambda",
+                  ["k"],
+                  [
+                    "cond",
+                    [["array/includes?", "allowed", "k"], ["array/make"]],
+                    [
+                      "else",
+                      [
+                        "array/make",
+                        [
+                          "string/concat",
+                          "method ",
+                          "method",
+                          " received undeclared param: ",
+                          "k"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["array/concat", "missingErrors", "unknownErrors"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "validateRexCliFlags",
+      "doc": "Validates a Rex CLI subcommand and its flag tokens against `REX_CLI_SUBCOMMAND_CONTRACTS` and `REX_CLI_GLOBAL_FLAGS`.",
+      "params": [
+        ["subcommand", "string"],
+        ["flags", "readonly string[]"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "cond",
+        [
+          ["not", ["isDeclaredRexCliSubcommand", "subcommand"]],
+          [
+            "array/make",
+            [
+              "string/concat",
+              "undeclared Rex CLI subcommand: ",
+              "subcommand"
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "rawContract", ["object/get", "REX_CLI_SUBCOMMAND_CONTRACTS", "subcommand"]],
+            [
+              "define",
+              "contract",
+              [
+                "cond",
+                [["value/object?", "rawContract"], "rawContract"],
+                ["else", { "flags": ["array/make"] }]
+              ]
+            ],
+            ["define", "localFlags", ["object/get", "contract", ["quote", "flags"]]],
+            [
+              "array/flat-map",
+              "flags",
+              [
+                "lambda",
+                ["rawFlag"],
+                [
+                  "begin",
+                  ["define", "norm", ["normalizeCliFlagToken", "rawFlag"]],
+                  [
+                    "cond",
+                    [
+                      [
+                        "or",
+                        ["array/includes?", "localFlags", "norm"],
+                        ["array/includes?", "REX_CLI_GLOBAL_FLAGS", "norm"]
+                      ],
+                      ["array/make"]
+                    ],
+                    [
+                      "else",
+                      [
+                        "array/make",
+                        [
+                          "string/concat",
+                          "subcommand ",
+                          "subcommand",
+                          " does not accept flag: ",
+                          "norm"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditLiveHelpAllMethods",
+      "doc": "Audits every contract in `REX_API_METHOD_CONTRACTS` against live `rex api call help.all` method schemas, detecting renamed methods or drifted required/allowed parameters.",
+      "params": [
+        ["liveMethods", "Readonly<Record<string, RexLiveMethodSchema>>"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "begin",
+        ["define", "declaredMethods", ["array/sort", ["object/keys", "REX_API_METHOD_CONTRACTS"]]],
+        [
+          "array/flat-map",
+          "declaredMethods",
+          [
+            "lambda",
+            ["method"],
+            [
+              "cond",
+              [
+                ["not", ["object/has?", "liveMethods", "method"]],
+                [
+                  "array/make",
+                  [
+                    "string/concat",
+                    "live Rex help.all is missing declared API method: ",
+                    "method"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "begin",
+                  ["define", "rawContract", ["object/get", "REX_API_METHOD_CONTRACTS", "method"]],
+                  [
+                    "define",
+                    "contract",
+                    [
+                      "cond",
+                      [["value/object?", "rawContract"], "rawContract"],
+                      ["else", { "allowed": ["array/make"], "required": ["array/make"] }]
+                    ]
+                  ],
+                  ["define", "rawLive", ["object/get", "liveMethods", "method"]],
+                  [
+                    "define",
+                    "live",
+                    [
+                      "cond",
+                      [["value/object?", "rawLive"], "rawLive"],
+                      ["else", { "properties": ["array/make"], "required": ["array/make"] }]
+                    ]
+                  ],
+                  ["define", "cReq", ["object/get", "contract", ["quote", "required"]]],
+                  ["define", "cAllowed", ["object/get", "contract", ["quote", "allowed"]]],
+                  ["define", "lReq", ["object/get", "live", ["quote", "required"]]],
+                  ["define", "lProps", ["object/get", "live", ["quote", "properties"]]],
+                  [
+                    "define",
+                    "missingLiveReq",
+                    [
+                      "array/flat-map",
+                      "lReq",
+                      [
+                        "lambda",
+                        ["rk"],
+                        [
+                          "cond",
+                          [["array/includes?", "cReq", "rk"], ["array/make"]],
+                          [
+                            "else",
+                            [
+                              "array/make",
+                              [
+                                "string/concat",
+                                "contract for ",
+                                "method",
+                                " omits live required param: ",
+                                "rk"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "unknownContractProps",
+                    [
+                      "array/flat-map",
+                      "cAllowed",
+                      [
+                        "lambda",
+                        ["ak"],
+                        [
+                          "cond",
+                          [["array/includes?", "lProps", "ak"], ["array/make"]],
+                          [
+                            "else",
+                            [
+                              "array/make",
+                              [
+                                "string/concat",
+                                "contract for ",
+                                "method",
+                                " declares param absent from live schema: ",
+                                "ak"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["array/concat", "missingLiveReq", "unknownContractProps"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditLiveSubcommandHelpFlags",
+      "doc": "Audits a subcommand's declared flags against its live `rex <subcommand> --help` output text.",
+      "params": [
+        ["subcommand", "string"],
+        ["helpText", "string"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "cond",
+        [
+          ["not", ["isDeclaredRexCliSubcommand", "subcommand"]],
+          [
+            "array/make",
+            [
+              "string/concat",
+              "undeclared Rex CLI subcommand: ",
+              "subcommand"
+            ]
+          ]
+        ],
+        [
+          ["=", ["string/length", "helpText"], 0],
+          [
+            "array/make",
+            [
+              "string/concat",
+              "empty help output for Rex CLI subcommand: ",
+              "subcommand"
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "rawContract", ["object/get", "REX_CLI_SUBCOMMAND_CONTRACTS", "subcommand"]],
+            [
+              "define",
+              "contract",
+              [
+                "cond",
+                [["value/object?", "rawContract"], "rawContract"],
+                ["else", { "flags": ["array/make"] }]
+              ]
+            ],
+            ["define", "subFlags", ["object/get", "contract", ["quote", "flags"]]],
+            [
+              "array/flat-map",
+              "subFlags",
+              [
+                "lambda",
+                ["fl"],
+                [
+                  "cond",
+                  [["string/includes", "helpText", "fl"], ["array/make"]],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      [
+                        "string/concat",
+                        "live help for rex ",
+                        "subcommand",
+                        " does not document flag: ",
+                        "fl"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "normalizeCliFlagToken strips inline =value suffixes while preserving bare flags",
+      "goal": [
+        "and",
+        ["=", ["normalizeCliFlagToken", "--focus=false"], "--focus"],
+        ["=", ["normalizeCliFlagToken", "--split=below"], "--split"],
+        ["=", ["normalizeCliFlagToken", "-c"], "-c"],
+        ["=", ["normalizeCliFlagToken", "--json"], "--json"]
+      ]
+    },
+    {
+      "name": "validateRexApiParams rejects legacy session.inspect and accepts valid session.view",
+      "goal": [
+        "and",
+        ["=", ["isDeclaredRexApiMethod", "session.inspect"], false],
+        ["=", ["isDeclaredRexApiMethod", "session.view"], true],
+        ["=", ["array/length", ["validateRexApiParams", "session.view", ["array/make", "session_id"]]], 0],
+        ["number/greaterThan", ["array/length", ["validateRexApiParams", "session.view", ["array/make"]]], 0],
+        ["number/greaterThan", ["array/length", ["validateRexApiParams", "session.view", ["array/make", "session_id", "bogus"]]], 0],
+        ["number/greaterThan", ["array/length", ["validateRexApiParams", "session.inspect", ["array/make", "session_id"]]], 0]
+      ]
+    },
+    {
+      "name": "validateRexCliFlags rejects --config on config check and --params on api call while accepting valid flags",
+      "goal": [
+        "and",
+        ["number/greaterThan", ["array/length", ["validateRexCliFlags", "config check", ["array/make", "--config"]]], 0],
+        ["=", ["array/length", ["validateRexCliFlags", "config check", ["array/make", "--json"]]], 0],
+        ["number/greaterThan", ["array/length", ["validateRexCliFlags", "api call", ["array/make", "--params"]]], 0],
+        ["=", ["array/length", ["validateRexCliFlags", "api call", ["array/make", "-s", "--server"]]], 0],
+        ["=", ["array/length", ["validateRexCliFlags", "run", ["array/make", "--focus=false", "--keep-open", "--json", "--wait"]]], 0]
+      ]
+    },
+    {
+      "name": "isDeclaredRexTerminalFormat accepts text, html, and vt and rejects legacy plain",
+      "goal": [
+        "and",
+        ["=", ["isDeclaredRexTerminalFormat", "text"], true],
+        ["=", ["isDeclaredRexTerminalFormat", "html"], true],
+        ["=", ["isDeclaredRexTerminalFormat", "vt"], true],
+        ["=", ["isDeclaredRexTerminalFormat", "plain"], false]
+      ]
+    },
+    {
+      "name": "auditLiveSubcommandHelpFlags detects undocumented flags and accepts documented flags",
+      "goal": [
+        "and",
+        ["=", ["array/length", ["auditLiveSubcommandHelpFlags", "config check", "Options:\n  --json  output as JSON"]], 0],
+        ["number/greaterThan", ["array/length", ["auditLiveSubcommandHelpFlags", "config check", "Options:\n  --help"]], 0],
+        ["number/greaterThan", ["array/length", ["auditLiveSubcommandHelpFlags", "config check", ""]], 0]
+      ]
+    }
+  ]
+}

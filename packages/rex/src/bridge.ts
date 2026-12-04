@@ -12,6 +12,7 @@ import {
   type RexClient,
   removeRexLuaConfig,
   setupRexLuaConfig,
+  verifyRexLiveContracts,
   verifyRexSocketOwnership,
 } from "./client.ts";
 import {
@@ -38,6 +39,17 @@ import {
   REX_VT_BUFFER_MAX_BYTES,
   stripUnsafeOsc52,
 } from "./vt-kernel.ts";
+
+/** Binds an HTTP server to `(host, port)` and resolves once listening (or rejects on startup error). */
+export const listenHttpServer = (
+  server: Server,
+  port: number,
+  host: string
+): Promise<void> =>
+  new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => resolve());
+  });
 
 export interface RexBridgeOptions {
   readonly authToken?: string;
@@ -861,10 +873,7 @@ export const startRexBridge = async (
     }
   });
 
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(port, host, () => resolve());
-  });
+  await listenHttpServer(server, port, host);
   const address = server.address() as AddressInfo;
   const boundPort = address.port;
 
@@ -1088,7 +1097,15 @@ export const runRexCliAction = async (
       ),
     };
   }
+  if (opts.action === "verify-contracts") {
+    const report = await verifyRexLiveContracts(
+      createRexClient({
+        ...(opts.server ? { server: opts.server } : {}),
+      })
+    );
+    return { output: JSON.stringify(report, null, 2) };
+  }
   throw new Error(
-    `Unknown lion rex action "${opts.action}". Expected: status, setup, remove, lua, or bridge.`
+    `Unknown lion rex action "${opts.action}". Expected: status, setup, remove, lua, bridge, or verify-contracts.`
   );
 };

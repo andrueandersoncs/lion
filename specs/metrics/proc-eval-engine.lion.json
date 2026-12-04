@@ -144,7 +144,7 @@
   ],
   "types": {
     "TaskMagnitude": "\"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\"",
-    "ProcedureMode": "\"baseline\" | \"db-first\" | \"db-first-v2\"",
+    "ProcedureMode": "\"baseline\" | \"db-first\" | \"db-first-v2\" | \"db-first-v3\"",
     "ProcEvalGepaRunner": "(baseline: { readonly description: string; readonly id: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly traces: readonly ProcedureTrace[] }, candidates: readonly { readonly description: string; readonly id: string; readonly parentId?: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly summary?: ProcedureEvalSummary; readonly traces: readonly ProcedureTrace[] }[]) => Promise<ProcEvalGepaResult>"
   },
   "interfaces": {
@@ -158,7 +158,7 @@
     "MetricStatisticalComparison": "{\n  readonly bootstrap: ClusterBootstrapResult;\n  readonly holmPValue: number;\n  readonly metric: string;\n  readonly permutation: PermutationResult;\n  readonly wilcoxon: WilcoxonResult;\n}",
     "ProcedureComparisonReport": "{\n  readonly metrics: readonly MetricStatisticalComparison[];\n  readonly passRateTost: TostEquivalenceResult;\n  readonly stratifiedTurns: StratifiedComparisonResult;\n}",
     "ProcEvalGepaResult": "{\n  readonly accepted: readonly { readonly id: string }[];\n  readonly frontier: readonly { readonly id: string }[];\n  readonly proposals: readonly unknown[];\n  readonly rejected: readonly unknown[];\n  readonly verdicts: readonly unknown[];\n}",
-    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly compareV1?: boolean | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly rounds?: number | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}",
+    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly compareV1?: boolean | undefined;\n  readonly compareV2?: boolean | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly fromDb?: boolean | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly rounds?: number | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}",
     "LiveAgentSuiteOptions": "{\n  readonly budgetUsd: number;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly maxTurns: number;\n  readonly model: string;\n  readonly outDir: string;\n  readonly printTimeout?: string | undefined;\n  readonly procedureMode: ProcedureMode;\n  readonly repoRoot: string;\n  readonly rounds?: number | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly taskBudgetUsd: number;\n  readonly tasks: readonly ProcedureTaskSpec[];\n}"
   },
   "constants": [
@@ -480,7 +480,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --tasks <id1,id2>     Comma-separated subset of task IDs to execute\n  --version <label>     Procedure version label (default: db-first-v2)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --concurrency <n>     Parallel detached worktrees for --agents (1..6, default: 2)\n  --rounds <k>          Replicate rounds per task for --agents (1..5, default: 1)\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --compare-v1          Also run db-first-v1 alongside db-first-v2 for 3-way GEPA comparison\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --runner <kind>       Agent runner: agy (default), claude, or cmd\n  --runner-bin <path>   Explicit path to agy or claude executable\n  --cmd <shell-cmd>     Shell command when --runner cmd is used\n  --model <name>        Model ID for --agents runs (default: gemini-4-neon-medium)\n  --print-timeout <dur> Timeout for headless agy runs (default: 180s)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n  LION_AGENT_BIN        Optional explicit path to agy executable\n"
+        "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --from-db             Load live production work/telemetry + work/friction_event from shared SQLite WAL\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --tasks <id1,id2>     Comma-separated subset of task IDs to execute\n  --version <label>     Procedure version label (default: db-first-v2; supports db-first-v3)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --concurrency <n>     Parallel detached worktrees for --agents (1..6, default: 2)\n  --rounds <k>          Replicate rounds per task for --agents (1..5, default: 1)\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --compare-v1          Also run db-first-v1 alongside candidate for 3-way GEPA comparison\n  --compare-v2          Also run db-first-v2 alongside db-first-v3 for 3-way GEPA comparison\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --runner <kind>       Agent runner: agy (default), claude, or cmd\n  --runner-bin <path>   Explicit path to agy or claude executable\n  --cmd <shell-cmd>     Shell command when --runner cmd is used\n  --model <name>        Model ID for --agents runs (default: gemini-4-neon-medium)\n  --print-timeout <dur> Timeout for headless agy runs (default: 180s)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to read (--from-db) or persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n  LION_AGENT_BIN        Optional explicit path to agy executable\n"
       ]
     }
   ],
@@ -3694,6 +3694,59 @@
             "mode",
             [
               "quote",
+              "db-first-v3"
+            ]
+          ],
+          [
+            "return",
+            [
+              "template",
+              [
+                "quote",
+                "Task "
+              ],
+              [
+                ".",
+                "task",
+                "id"
+              ],
+              [
+                "quote",
+                " ["
+              ],
+              [
+                ".",
+                "task",
+                "magnitude"
+              ],
+              [
+                "quote",
+                "]: "
+              ],
+              [
+                ".",
+                "task",
+                "description"
+              ],
+              [
+                "quote",
+                "\nDB-first v3 procedure: First run `bun run project:prime --fast --files "
+              ],
+              "targets",
+              [
+                "quote",
+                "` and jump straight to the exact line anchors printed in `Spec outline:` (constants@L.., insertFnBefore=L.., theorems@L..) without grepping or paging whole `.lion.json` specs, and act directly on [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, and Spec DSL tip. For XS/S tasks skip `history new-note` ceremony; for spec edits, edit `specs/*.lion.json` (never generated TS) and verify in one shell call with `bun run extract --changed && bun run extract --check && bun run policy && bun run check`.\n"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "mode",
+            [
+              "quote",
               "db-first-v2"
             ]
           ],
@@ -5583,6 +5636,668 @@
       ]
     },
     {
+      "name": "loadTelemetryTracesFromDb",
+      "doc": "Loads live production work/telemetry and work/friction_event rows from the shared SQLite Project DB into ProcedureTrace objects for closed-loop GEPA scoring (`bun run proc-eval --from-db`).",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "repoRoot",
+          "string",
+          "REPOSITORY"
+        ],
+        [
+          "overrideStorePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "hfiChecklistSize",
+          "number",
+          1
+        ]
+      ],
+      "returns": "Promise<{ readonly frictionEvents: readonly Record<string, unknown>[]; readonly storePath: string; readonly traces: readonly ProcedureTrace[] }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "storePath",
+          [
+            "resolveSharedProjectDbPath",
+            "repoRoot",
+            "overrideStorePath"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "existsSync",
+              "storePath"
+            ]
+          ],
+          [
+            "return",
+            {
+              "frictionEvents": [
+                "array/make"
+              ],
+              "storePath": "storePath",
+              "traces": [
+                "array/make"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "store",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "SqliteObjectStore",
+                "open",
+                "storePath"
+              ]
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              "define",
+              "journal",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "openObjectStoreJournal",
+                    "store",
+                    [
+                      "quote",
+                      "project-db/"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "session",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    "openRepoBrain",
+                    {
+                      "fast": true,
+                      "includeDocs": false,
+                      "includeHistory": false,
+                      "includeImprovement": false,
+                      "includeMessageRules": false,
+                      "includePolicyFacts": false,
+                      "includeReach": false,
+                      "includeResearch": false,
+                      "mcpOptions": {
+                        "objectStoreJournal": "journal",
+                        "store": "journal"
+                      },
+                      "repoRoot": "repoRoot"
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "telRows",
+              [
+                "as",
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "Effect",
+                        "runPromise",
+                        [
+                          ".call",
+                          "session",
+                          "evalReadOnly",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "query"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "work/telemetry"
+                              ],
+                              [
+                                "quote",
+                                "?run_id"
+                              ],
+                              [
+                                "quote",
+                                "?agent_id"
+                              ],
+                              [
+                                "quote",
+                                "?magnitude"
+                              ],
+                              [
+                                "quote",
+                                "?turns"
+                              ],
+                              [
+                                "quote",
+                                "?tokens"
+                              ],
+                              [
+                                "quote",
+                                "?cost_usd"
+                              ],
+                              [
+                                "quote",
+                                "?afi"
+                              ],
+                              [
+                                "quote",
+                                "?hfi"
+                              ],
+                              [
+                                "quote",
+                                "?passed"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    "value"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "readonly Record<string, unknown>[]"
+              ]
+            ],
+            [
+              "define",
+              "frictionEvents",
+              [
+                "as",
+                [
+                  "??",
+                  [
+                    ".",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "Effect",
+                        "runPromise",
+                        [
+                          ".call",
+                          "session",
+                          "evalReadOnly",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "query"
+                            ],
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "work/friction_event"
+                              ],
+                              [
+                                "quote",
+                                "?id"
+                              ],
+                              [
+                                "quote",
+                                "?agent_id"
+                              ],
+                              [
+                                "quote",
+                                "?source"
+                              ],
+                              [
+                                "quote",
+                                "?category"
+                              ],
+                              [
+                                "quote",
+                                "?summary"
+                              ],
+                              [
+                                "quote",
+                                "?turn"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    "value"
+                  ],
+                  [
+                    "array/make"
+                  ]
+                ],
+                "readonly Record<string, unknown>[]"
+              ]
+            ],
+            [
+              ".call",
+              "store",
+              "close"
+            ],
+            [
+              "define",
+              "traces",
+              [
+                "array/make"
+              ],
+              "ProcedureTrace[]"
+            ],
+            [
+              "define",
+              "checks",
+              [
+                "cond",
+                [
+                  [
+                    "number/greaterThan",
+                    "hfiChecklistSize",
+                    1
+                  ],
+                  "hfiChecklistSize"
+                ],
+                [
+                  "else",
+                  1
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "row",
+              "telRows",
+              [
+                "define",
+                "rawMag",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "row",
+                      [
+                        "quote",
+                        "magnitude"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "S"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "mag",
+                [
+                  "cond",
+                  [
+                    [
+                      "or",
+                      [
+                        "=",
+                        "rawMag",
+                        [
+                          "quote",
+                          "XS"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "rawMag",
+                        [
+                          "quote",
+                          "S"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "rawMag",
+                        [
+                          "quote",
+                          "M"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "rawMag",
+                        [
+                          "quote",
+                          "L"
+                        ]
+                      ],
+                      [
+                        "=",
+                        "rawMag",
+                        [
+                          "quote",
+                          "P-N"
+                        ]
+                      ]
+                    ],
+                    [
+                      "as",
+                      "rawMag",
+                      "TaskMagnitude"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "as",
+                      [
+                        "quote",
+                        "S"
+                      ],
+                      "TaskMagnitude"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "turns",
+                [
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "Number"
+                        ],
+                        [
+                          "??",
+                          [
+                            "index",
+                            "row",
+                            [
+                              "quote",
+                              "turns"
+                            ]
+                          ],
+                          1
+                        ]
+                      ],
+                      0
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "Number"
+                      ],
+                      [
+                        "??",
+                        [
+                          "index",
+                          "row",
+                          [
+                            "quote",
+                            "turns"
+                          ]
+                        ],
+                        1
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "afiVal",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "row",
+                      [
+                        "quote",
+                        "afi"
+                      ]
+                    ],
+                    0
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "hfiVal",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    "??",
+                    [
+                      "index",
+                      "row",
+                      [
+                        "quote",
+                        "hfi"
+                      ]
+                    ],
+                    0
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "passedRaw",
+                [
+                  "index",
+                  "row",
+                  [
+                    "quote",
+                    "passed"
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "traces",
+                "push",
+                {
+                  "costUsd": [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "row",
+                        [
+                          "quote",
+                          "cost_usd"
+                        ]
+                      ],
+                      0
+                    ]
+                  ],
+                  "earlyAssumptionCatches": 1,
+                  "extractBounces": 0,
+                  "frictionEvents": 0,
+                  "hfiChecks": "checks",
+                  "hfiFailures": [
+                    "number/round",
+                    [
+                      "number/multiply",
+                      "hfiVal",
+                      "checks"
+                    ]
+                  ],
+                  "lintBounces": 0,
+                  "magnitude": "mag",
+                  "manualInterventions": 0,
+                  "parallelConflicts": 0,
+                  "passed": [
+                    "or",
+                    [
+                      "=",
+                      "passedRaw",
+                      true
+                    ],
+                    [
+                      "=",
+                      "passedRaw",
+                      [
+                        "quote",
+                        "true"
+                      ]
+                    ]
+                  ],
+                  "policyBounces": 0,
+                  "queriedBeforeFirstEdit": true,
+                  "retries": [
+                    "number/round",
+                    [
+                      "number/multiply",
+                      "afiVal",
+                      "turns"
+                    ]
+                  ],
+                  "taskId": [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "row",
+                        [
+                          "quote",
+                          "run_id"
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "db-run"
+                      ]
+                    ]
+                  ],
+                  "tokens": [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        "index",
+                        "row",
+                        [
+                          "quote",
+                          "tokens"
+                        ]
+                      ],
+                      0
+                    ]
+                  ],
+                  "totalAssumptions": 1,
+                  "totalParallelOps": 0,
+                  "turns": "turns"
+                }
+              ]
+            ],
+            [
+              "return",
+              {
+                "frictionEvents": "frictionEvents",
+                "storePath": "storePath",
+                "traces": "traces"
+              }
+            ]
+          ],
+          "err",
+          [
+            "block",
+            [
+              ".call",
+              "store",
+              "close"
+            ],
+            [
+              "throw",
+              "err"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "runProcedureEvalCli",
       "doc": "Executes bun run proc-eval over recorded traces or a deterministic live repository self-audit, with optional baseline comparison and eval/run DB recording.",
       "export": true,
@@ -5916,9 +6631,63 @@
         ],
         [
           "define",
+          "dbLoaded",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "args",
+                  "fromDb"
+                ],
+                true
+              ],
+              [
+                "ts/await",
+                [
+                  "loadTelemetryTracesFromDb",
+                  "REPOSITORY",
+                  [
+                    ".",
+                    "args",
+                    "recordDbPath"
+                  ],
+                  "hfiChecklistSize"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "traces",
           [
             "cond",
+            [
+              [
+                "not",
+                [
+                  "=",
+                  "dbLoaded",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".",
+                "dbLoaded",
+                "traces"
+              ]
+            ],
             [
               [
                 "not",
@@ -6031,6 +6800,24 @@
                     ],
                     "procedureMode": [
                       "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "args",
+                            "procedureVersion"
+                          ],
+                          [
+                            "quote",
+                            "db-first-v3"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "db-first-v3"
+                        ]
+                      ],
                       [
                         [
                           "=",
@@ -6298,6 +7085,96 @@
             ],
             [
               [
+                "and",
+                [
+                  "=",
+                  [
+                    ".",
+                    "args",
+                    "fromDb"
+                  ],
+                  true
+                ],
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "args",
+                      "compareBaseline"
+                    ],
+                    true
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "args",
+                      "gepaStep"
+                    ],
+                    true
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "traces",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "t"
+                  ],
+                  {
+                    "costUsd": [
+                      ".",
+                      "t",
+                      "costUsd"
+                    ],
+                    "earlyAssumptionCatches": 0,
+                    "extractBounces": 0,
+                    "frictionEvents": 1,
+                    "hfiChecks": "hfiChecklistSize",
+                    "hfiFailures": 0,
+                    "lintBounces": 0,
+                    "magnitude": [
+                      ".",
+                      "t",
+                      "magnitude"
+                    ],
+                    "manualInterventions": 0,
+                    "parallelConflicts": 0,
+                    "passed": true,
+                    "policyBounces": 0,
+                    "queriedBeforeFirstEdit": false,
+                    "retries": 1,
+                    "taskId": [
+                      ".",
+                      "t",
+                      "taskId"
+                    ],
+                    "tokens": [
+                      ".",
+                      "t",
+                      "tokens"
+                    ],
+                    "totalAssumptions": 1,
+                    "totalParallelOps": 0,
+                    "turns": [
+                      "magnitudeBaselineTurns",
+                      [
+                        ".",
+                        "t",
+                        "magnitude"
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              [
                 "or",
                 [
                   "=",
@@ -6461,9 +7338,161 @@
               ]
             ],
             [
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    ".",
+                    "args",
+                    "agents"
+                  ],
+                  true
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "args",
+                    "compareV2"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  "runLiveAgentProcedureSuite",
+                  {
+                    "budgetUsd": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "budgetUsd"
+                      ],
+                      10
+                    ],
+                    "concurrency": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "concurrency"
+                      ],
+                      2
+                    ],
+                    "customCmd": [
+                      ".",
+                      "args",
+                      "customCmd"
+                    ],
+                    "maxTurns": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "maxTurns"
+                      ],
+                      30
+                    ],
+                    "model": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "model"
+                      ],
+                      "DEFAULT_AGENT_MODEL"
+                    ],
+                    "outDir": "outDir",
+                    "printTimeout": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "printTimeout"
+                      ],
+                      "DEFAULT_PRINT_TIMEOUT"
+                    ],
+                    "procedureMode": [
+                      "quote",
+                      "db-first-v2"
+                    ],
+                    "repoRoot": "REPOSITORY",
+                    "rounds": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "rounds"
+                      ],
+                      1
+                    ],
+                    "runner": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "runner"
+                      ],
+                      [
+                        "quote",
+                        "agy"
+                      ]
+                    ],
+                    "runnerBin": [
+                      ".",
+                      "args",
+                      "runnerBin"
+                    ],
+                    "taskBudgetUsd": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "taskBudgetUsd"
+                      ],
+                      0.5
+                    ],
+                    "tasks": "suite"
+                  }
+                ]
+              ]
+            ],
+            [
               "else",
               [
                 "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "compareLabel",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "args",
+                  "compareV2"
+                ],
+                true
+              ],
+              [
+                "quote",
+                "db-first-v2"
+              ]
+            ],
+            [
+              "else",
+              [
+                "quote",
+                "db-first-v1"
               ]
             ]
           ]
@@ -6595,12 +7624,9 @@
                       {
                         "description": [
                           "quote",
-                          "DB-first v1 operating procedure"
+                          "Prior DB-first operating procedure"
                         ],
-                        "id": [
-                          "quote",
-                          "db-first-v1"
-                        ],
+                        "id": "compareLabel",
                         "parentId": [
                           "quote",
                           "baseline"
@@ -6614,10 +7640,7 @@
                         "summary": [
                           "summarizeProcedureSuite",
                           "v1Traces",
-                          [
-                            "quote",
-                            "db-first-v1"
-                          ]
+                          "compareLabel"
                         ],
                         "traces": "v1Traces"
                       },
@@ -6631,10 +7654,7 @@
                           "args",
                           "procedureVersion"
                         ],
-                        "parentId": [
-                          "quote",
-                          "db-first-v1"
-                        ],
+                        "parentId": "compareLabel",
                         "pinnedJudge": {
                           "baselineScore": 1,
                           "candidateScore": 1,
@@ -6732,12 +7752,27 @@
         [
           "if",
           [
-            "not",
+            "and",
             [
-              "=",
-              "dbTarget",
+              "not",
               [
-                "undefined"
+                "=",
+                "dbTarget",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "args",
+                  "fromDb"
+                ],
+                true
               ]
             ]
           ],
@@ -7086,10 +8121,7 @@
               [
                 "summarizeProcedureSuite",
                 "v1Traces",
-                [
-                  "quote",
-                  "db-first-v1"
-                ]
+                "compareLabel"
               ]
             ],
             [
@@ -7136,6 +8168,32 @@
           {
             "baselineSummary": "baselineSummary",
             "comparison": "comparison",
+            "fromDbStore": [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    "dbLoaded",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".",
+                  "dbLoaded",
+                  "storePath"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             "gepa": "gepa",
             "heldOutCount": [
               ".",
@@ -7147,6 +8205,34 @@
               "length"
             ],
             "hfiChecklistSize": "hfiChecklistSize",
+            "liveFrictionCount": [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    "dbLoaded",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".",
+                  [
+                    ".",
+                    "dbLoaded",
+                    "frictionEvents"
+                  ],
+                  "length"
+                ]
+              ],
+              [
+                "else",
+                0
+              ]
+            ],
             "summary": "summary",
             "v1Comparison": "v1Comparison",
             "v1Summary": "v1Summary"

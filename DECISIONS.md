@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 550 questions have been decided, 312 records explain them, and of what the records assert, 1657 hold when Lion is run, 0 are broken, 722 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 557 questions have been decided, 315 records explain them, and of what the records assert, 1669 hold when Lion is run, 0 are broken, 729 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -554,7 +554,14 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`agent-friction-root-classes-v2-design`](#agent-friction-root-classes-v2-design) | `four-pillar-root-friction-elimination` | [Eliminate four root agent-friction classes: WAL schema evolution, generated-artifact single source, amend-aware hooks, and content-addressed dist freshness](#agent-friction-root-classes-v2) |
 | 2026-12-04 | [`quality-stage8-friction-and-sub30-extraction`](#quality-stage8-friction-and-sub30-extraction) | `root-friction-fixes-and-sub30-wave2` | [Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface](#quality-stage8-friction-and-sub30-extraction) |
 | 2026-12-04 | [`shared-wal-fencing-blog-code-and-keyword-flakes`](#shared-wal-fencing-blog-code-and-keyword-flakes) | `structural-wal-blog-and-arbitrary-guards` | [Eliminate shared-WAL read-only epoch fencing, blog code-snippet drift, and reserved-keyword property-test flakes](#shared-wal-fencing-blog-code-and-keyword-flakes) |
+| 2026-12-04 | [`closed-loop-external-cli-rpc-contracts`](#closed-loop-external-cli-rpc-contracts) | `verified-contract-registry-plus-ast-policy-plus-live-verifier` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
+| 2026-12-04 | [`eliminate-cli-version-duplication-and-release-tag-split-brain`](#eliminate-cli-version-duplication-and-release-tag-split-brain) | `single-source-cli-version-and-npm-gated-release-tag-machine` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
+| 2026-12-04 | [`unify-spec-dsl-fn-block-body-compiler`](#unify-spec-dsl-fn-block-body-compiler) | `unified-fn-block-body-emission-across-stage0-and-stage1` | [Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution](#agent-friction-class-elimination) |
 | 2026-12-04 | [`worker-full-lion-procedure-design`](#worker-full-lion-procedure-design) | `full-lion-procedure-worker-harness` | [Full Lion Procedure, live blog publishing, and telemetry in bun run worker](#worker-full-lion-procedure) |
+| 2026-12-04 | [`db-first-v3-spec-outline-in-project-prime`](#db-first-v3-spec-outline-in-project-prime) | `spec-outline-in-project-prime-fast-and-db-first-v3` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
+| 2026-12-04 | [`proc-eval-from-db-live-telemetry-and-gepa`](#proc-eval-from-db-live-telemetry-and-gepa) | `proc-eval-from-db-shared-wal-ingestion` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
+| 2026-12-04 | [`worker-live-telemetry-observations-and-watch-daemon`](#worker-live-telemetry-observations-and-watch-daemon) | `closed-loop-worker-telemetry-staleness-and-watch-daemon` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
+| 2026-12-04 | [`quality-stage9-conceptual-clones-and-spec-lift`](#quality-stage9-conceptual-clones-and-spec-lift) | `stage9-three-pillar-quality-upgrade` | [Stage 9: Zero handwritten TS AST clones, core message template unification, and spec-lift namespace/JSDoc lifting](#quality-stage9-conceptual-clones-and-spec-lift) |
 | 2026-12-04 | [`ops-mission-control-dashboard-design`](#ops-mission-control-dashboard-design) | `server-driven-lion-ui-ops-control-plane` | [Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items](#ops-mission-control-dashboard) |
 
 <a id="program-representation"></a>
@@ -13453,6 +13460,57 @@ Recorded 2026-12-04 in `history/notes/shared-wal-fencing-blog-code-and-keyword-f
 - Stated, not checked by running Lion: decided `shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards`. "Eliminate all three failure classes structurally"
 - Holds when Lion is run: rule `shared-wal-readonly-and-fence-retry` holds. "add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing"
 
+<a id="closed-loop-external-cli-rpc-contracts"></a>
+
+## closed-loop-external-cli-rpc-contracts
+
+Now: `verified-contract-registry-plus-ast-policy-plus-live-verifier`.
+
+- 2026-12-04 `closed-loop-external-cli-rpc-contracts`: `verified-contract-registry-plus-ast-policy-plus-live-verifier` over `mocked-unit-tests-only`, `manual-smoke-checks`: "establish a three-layer closed-loop external CLI/RPC contract system with a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity" (`agent-friction-class-elimination.json`)
+
+<a id="agent-friction-class-elimination"></a>
+
+### Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution
+
+Recorded 2026-12-04 in `history/notes/agent-friction-class-elimination.json`.
+
+**Context.** Live Wave 1-4 development and multi-package release execution surfaced four recurring structural problem classes rather than isolated bugs: (1) Spec DSL statement-vs-expression asymmetry where `walkLambdaForm` allowed statement/block bodies in `lambda`/`ts/async-lambda`/`ts/fn`/`ts/gen` while `emitFnLikeBody` in `specs/lion-compiler.lion.json` and `extract-ts-core.ts` failed to compile `block`, empty `begin`/`block`, binding forms, and statement bodies in `ts/fn`/`ts/gen`; (2) external binary/CLI/RPC contract drift where mocked unit tests passed while 5 real Rex 1.0.1 CLI/RPC/Lua contract mismatches failed against the live binary; (3) release split-brain where `@lionlang/cli` duplicated hardcoded version literals across `package.json`, `index.ts`, and `mcp.ts` and manual git tagging was disconnected from live npm confirmation and `history/releases/*.json` commit identity; and (4) shared SQLite Project DB schema drift where `refreshRepoBrain` only checked `hist/decision` existence, causing `bun run project:prime` to crash with `InvalidFunctionCallError` whenever a new modular invariant in `policy/invariants/*.json` introduced a new relation.
+
+**Decision.** Eliminate all four problem classes permanently at the architectural root without touching `@lionlang/core`: (1) unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`; (2) establish a three-layer closed-loop external CLI/RPC contract system with a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity; (3) eliminate duplicated CLI version literals by deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit; and (4) upgrade `refreshRepoBrain` in `packages/metrics/src/mcp-repo.ts` to reconcile any missing declared policy/project-db relations (`collectDeclaredPolicyRelations`) into existing shared SQLite WAL stores without disturbing live `work/*` or `session_*` rows.
+
+**Consequences.** Every Spec DSL function form compiles any statement or block body cleanly and matches `validateSpecExpressions` 1:1; unverified external CLI flags or RPC method calls are mechanically blocked at `bun run policy` and verified live against the host binary; CLI version drift is structurally impossible and release tags can never drift ahead of npm publication or `history/releases/*.json` commits; and adding new modular policy invariants never breaks `bun run project:prime` on existing shared SQLite WAL databases.
+
+**Alternatives considered.**
+
+- Fix only the individual Wave 4 lambda-block bug, update hardcoded CLI version strings manually, and rely on manual Rex testing. Leaves all four structural problem classes open for future agents and contributors to hit repeatedly.
+- Implement the external CLI contract policy collector as a new handwritten TypeScript host file in packages/metrics. Violates packages/metrics `package_host_ceiling`; authoring the collector as `specs/metrics/policy-external-cli-contracts.lion.json` keeps handwritten host count unchanged.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-spec-dsl-fn-block-body-compiler`: `unified-fn-block-body-emission-across-stage0-and-stage1`. "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`"
+- Holds when Lion is run: rule `spec-dsl-all-fn-forms-compile-block-and-statement-bodies` holds. "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies"
+- Stated, not checked by running Lion: decided `closed-loop-external-cli-rpc-contracts`: `verified-contract-registry-plus-ast-policy-plus-live-verifier`. "establish a three-layer closed-loop external CLI/RPC contract system with a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity"
+- Holds when Lion is run: rule `external-cli-and-rpc-calls-require-verified-contracts` holds. "a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity"
+- Stated, not checked by running Lion: decided `eliminate-cli-version-duplication-and-release-tag-split-brain`: `single-source-cli-version-and-npm-gated-release-tag-machine`. "eliminate duplicated CLI version literals by deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit"
+- Holds when Lion is run: rule `cli-version-single-source-and-npm-gated-release-tags` holds. "deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit"
+- Holds when Lion is run: rule `project-db-reconciles-new-policy-relations-on-refresh` holds. "upgrade `refreshRepoBrain` in `packages/metrics/src/mcp-repo.ts` to reconcile any missing declared policy/project-db relations (`collectDeclaredPolicyRelations`) into existing shared SQLite WAL stores without disturbing live `work/*` or `session_*` rows"
+
+<a id="eliminate-cli-version-duplication-and-release-tag-split-brain"></a>
+
+## eliminate-cli-version-duplication-and-release-tag-split-brain
+
+Now: `single-source-cli-version-and-npm-gated-release-tag-machine`.
+
+- 2026-12-04 `eliminate-cli-version-duplication-and-release-tag-split-brain`: `single-source-cli-version-and-npm-gated-release-tag-machine` over `manual-three-file-version-bumps`, `manual-git-tag-before-npm-propagation`: "eliminate duplicated CLI version literals by deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit" (`agent-friction-class-elimination.json`)
+
+<a id="unify-spec-dsl-fn-block-body-compiler"></a>
+
+## unify-spec-dsl-fn-block-body-compiler
+
+Now: `unified-fn-block-body-emission-across-stage0-and-stage1`.
+
+- 2026-12-04 `unify-spec-dsl-fn-block-body-compiler`: `unified-fn-block-body-emission-across-stage0-and-stage1` over `reject-block-inside-lambda`, `patch-only-async-lambda-block`: "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`" (`agent-friction-class-elimination.json`)
+
 <a id="worker-full-lion-procedure-design"></a>
 
 ## worker-full-lion-procedure-design
@@ -13484,6 +13542,90 @@ Recorded 2026-12-04 in `history/notes/worker-full-lion-procedure.json`.
 - Holds when Lion is run: `worker-procedure-kernel-verified` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
 - Holds when Lion is run: `worker-cli-full-procedure-telemetry` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
 - Holds when Lion is run: `nonstop-research-moldable-blog-published` is `supported`. "Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post."
+
+<a id="db-first-v3-spec-outline-in-project-prime"></a>
+
+## db-first-v3-spec-outline-in-project-prime
+
+Now: `spec-outline-in-project-prime-fast-and-db-first-v3`.
+
+- 2026-12-04 `db-first-v3-spec-outline-in-project-prime`: `spec-outline-in-project-prime-fast-and-db-first-v3` over `grep-paging-spec-json-every-task`: "add a pure line-numbered `collectSpecOutlinesForPaths` helper in `specs/metrics/project-db-collectors.lion.json` rendered by `formatProjectPrimeHuman` as a compact `Spec outline:` in `project:prime --fast` and wire `db-first-v3` mode in `proc-eval`" (`continuous-swarm-telemetry-db-first-v3-and-blog.json`)
+
+<a id="continuous-swarm-telemetry-db-first-v3-and-blog"></a>
+
+### Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post
+
+Recorded 2026-12-04 in `history/notes/continuous-swarm-telemetry-db-first-v3-and-blog.json`.
+
+**Context.** With the shared SQLite WAL, 12-task parallel GEPA harness, and live 3-worker agy swarm proven on main (d471d2ae), three concrete gaps remain to complete the autonomous self-improving multi-agent engineering loop: (1) `bun run worker` only logs `work/friction_event` on failure, never records live `work/telemetry` or `work/observation` / `work/stale_observation` guards before enqueuing `work/merge_item`, exits as soon as the queue empties instead of supporting continuous `--watch` polling, and `bun run proc-eval` cannot yet ingest live production `work/telemetry` + `work/friction_event` directly from the shared WAL (`--from-db`); (2) `L`-tier spec-edit tasks in our 12-task `gemini-4-neon-medium` run still spent 4–5 turns locating `constants`/`functions`/`theorems` inside multi-thousand-line `.lion.json` specs because `project:prime --fast` surfaced spec paths without a line-numbered Spec Outline; and (3) per `AGENTS.md`, the Unified Project Database, CALM fenced work queue, speculative AIMD merge queue, and live GEPA + swarm measurements need a runnable technical announcement under `docs-model/blog/`.
+
+**Decision.** Implement all three milestones in spec-extracted `@lionlang/metrics` modules (zero handwritten host LOC growth) and `docs-model/`: (1) upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode with periodic speculative merge-queue draining, plus add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals; (2) add a pure line-numbered `collectSpecOutlinesForPaths` helper in `specs/metrics/project-db-collectors.lion.json` rendered by `formatProjectPrimeHuman` as a compact `Spec outline:` in `project:prime --fast` and wire `db-first-v3` mode in `proc-eval`, validated with a multi-wave DAG + overlapping-scope + AIMD-bisection live `agy` swarm proof and a multi-round `gemini-4-neon-medium` GEPA climb; and (3) publish `docs-model/blog/unified-project-database-and-parallel-agents.json` via `bun run docs` generating `docs/blog/unified-project-database-and-parallel-agents.html` and update `docs-model/repo/`.
+
+**Consequences.** Every live production swarm worker feeds turns, tokens, AFI, and staleness signals back into the shared SQLite Project DB for continuous GEPA hill-climbing (proven live on a multi-wave DAG + overlapping write-scope + epoch-2 crash reclaim + TCP-AIMD bisection agy swarm); workers run continuously via `--watch` with retry-hardened `openSharedQueueSession`; `project:prime --fast` hands agents exact `.lion.json` line anchors (`Spec outline:`) in <1s (verified over 72 live gemini-4-neon-medium runs: -54.2% normalized turns vs baseline at Holm p = 0.0100, -35.5% tokens, and -17.6% turns / -17.3% tokens vs v2 on spec-editing S/L tasks at 100% pass rate); and the live Lion blog publishes runnable Datalog examples alongside our empirical GEPA and swarm measurements.
+
+**Alternatives considered.**
+
+- Keep telemetry restricted to offline proc-eval benchmarks and require agents to grep multi-thousand-line spec JSON files. Leaves production swarm friction invisible to GEPA proposals and forces every spec-edit task to burn discovery turns locating section line boundaries.
+- Hand-write the Spec Outline scanner and watch loop inside handwritten packages/metrics/src/mcp-repo.ts. Violates the metrics outer-host LOC ceiling (26,500 LOC); placing both inside existing spec-extracted modules (`project-db-collectors.lion.json`, `worker-cli.lion.json`, `proc-eval-engine.lion.json`) keeps handwritten host LOC flat and formally checks clamping theorems.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-live-telemetry-observations-and-watch-daemon`: `closed-loop-worker-telemetry-staleness-and-watch-daemon`. "upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode"
+- Stated, not checked by running Lion: decided `proc-eval-from-db-live-telemetry-and-gepa`: `proc-eval-from-db-shared-wal-ingestion`. "add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals"
+- Stated, not checked by running Lion: decided `db-first-v3-spec-outline-in-project-prime`: `spec-outline-in-project-prime-fast-and-db-first-v3`. "add a pure line-numbered `collectSpecOutlinesForPaths` helper in `specs/metrics/project-db-collectors.lion.json` rendered by `formatProjectPrimeHuman` as a compact `Spec outline:` in `project:prime --fast` and wire `db-first-v3` mode in `proc-eval`"
+- Holds when Lion is run: rule `worker-records-telemetry-staleness-and-supports-watch-daemon` holds. "upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode"
+- Holds when Lion is run: rule `proc-eval-ingests-live-db-telemetry-for-gepa` holds. "add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals"
+- Holds when Lion is run: rule `project-prime-fast-surfaces-spec-outline-for-db-first-v3` holds. "add a pure line-numbered `collectSpecOutlinesForPaths` helper in `specs/metrics/project-db-collectors.lion.json` rendered by `formatProjectPrimeHuman` as a compact `Spec outline:` in `project:prime --fast` and wire `db-first-v3` mode in `proc-eval`"
+- Holds when Lion is run: rule `unified-project-db-blog-post-in-docs-model` holds. "publish `docs-model/blog/unified-project-database-and-parallel-agents.json` via `bun run docs` generating `docs/blog/unified-project-database-and-parallel-agents.html`"
+
+<a id="proc-eval-from-db-live-telemetry-and-gepa"></a>
+
+## proc-eval-from-db-live-telemetry-and-gepa
+
+Now: `proc-eval-from-db-shared-wal-ingestion`.
+
+- 2026-12-04 `proc-eval-from-db-live-telemetry-and-gepa`: `proc-eval-from-db-shared-wal-ingestion` over `synthetic-eval-only-gepa`: "add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals" (`continuous-swarm-telemetry-db-first-v3-and-blog.json`)
+
+<a id="worker-live-telemetry-observations-and-watch-daemon"></a>
+
+## worker-live-telemetry-observations-and-watch-daemon
+
+Now: `closed-loop-worker-telemetry-staleness-and-watch-daemon`.
+
+- 2026-12-04 `worker-live-telemetry-observations-and-watch-daemon`: `closed-loop-worker-telemetry-staleness-and-watch-daemon` over `one-shot-worker-without-telemetry`, `manual-polling-wrapper-scripts`: "upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode" (`continuous-swarm-telemetry-db-first-v3-and-blog.json`)
+
+<a id="quality-stage9-conceptual-clones-and-spec-lift"></a>
+
+## quality-stage9-conceptual-clones-and-spec-lift
+
+Now: `stage9-three-pillar-quality-upgrade`.
+
+- 2026-12-04 `quality-stage9-conceptual-clones-and-spec-lift`: `stage9-three-pillar-quality-upgrade` over `leave-remaining-ts-clones-and-message-excess`, `cross-package-cyclic-sharing`: "Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc" (`quality-stage9-conceptual-clones-and-spec-lift.json`)
+
+<a id="quality-stage9-conceptual-clones-and-spec-lift"></a>
+
+### Stage 9: Zero handwritten TS AST clones, core message template unification, and spec-lift namespace/JSDoc lifting
+
+Recorded 2026-12-04 in `history/notes/quality-stage9-conceptual-clones-and-spec-lift.json`.
+
+**Context.** After Stage 8 landed at 87.28% Unified Pareto Health with 26.75% unextracted-surface-rate and 0 cross-spec AST clones, three targeted quality opportunities remained: (1) 506 @lionlang/core message readings stating 218 rules (56.92% message-wording-excess-rate), dominated by repeated sentence templates in wire, transport, prolly, mock, calm, and envelope; (2) 6 remaining handwritten TypeScript AST clone pairs across history/metrics/site-runtime/cli/rex; and (3) spec-lift.lion.json still dropped import * as ns namespace imports and leading file JSDoc descriptions.
+
+**Decision.** Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc: (1) upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests; (2) eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli; and (3) unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING.
+
+**Consequences.** Handwritten TS AST clones drop from 6 to 0 (matching 0 cross-spec AST clones across the entire monorepo), UNEXTRACTED_SURFACE_BPS_CEILING tightens from 2900 to 2700, MESSAGE_READINGS_CEILING tightens below 470 from 506, and spec-lift handles namespace imports and leading file JSDoc with zero raw fallbacks while staying acyclic and under all file-size ceilings.
+
+**Alternatives considered.**
+
+- Leave the remaining 6 handwritten TS AST clones and 506 core error readings unaddressed. Leaves literal TS duplication above zero, keeps message-wording-excess-rate at 56.92%, and keeps spec-lift dropping file JSDoc and namespace imports.
+- Share code across packages by introducing reverse edges (metrics -> history or rex -> cli). Would break CYCLIC_IMPORT_FILE_CEILING = 0 and violate package layering; instead we respect acyclic history -> metrics and cli -> rex edges.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage9-conceptual-clones-and-spec-lift`: `stage9-three-pillar-quality-upgrade`. "Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc"
+- Holds when Lion is run: rule `stage9-spec-lift-namespace-and-jsdoc-live` holds. "upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests"
+- Holds when Lion is run: `stage9-spec-lift-namespace-and-jsdoc` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests"
+- Holds when Lion is run: `stage9-zero-handwritten-ts-clones` is `enforced`. "eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli"
+- Holds when Lion is run: `stage9-conceptual-ratchets-tightened` is `enforced`. "unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING"
 
 <a id="ops-mission-control-dashboard-design"></a>
 

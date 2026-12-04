@@ -1057,6 +1057,10 @@
       "target": "packages/metrics/src/policy/dom-boundary-hygiene.ts"
     },
     {
+      "spec": "specs/metrics/policy-external-cli-contracts.lion.json",
+      "target": "packages/metrics/src/policy/external-cli-contracts.ts"
+    },
+    {
       "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
     },
@@ -1197,6 +1201,10 @@
       "target": "packages/metrics/src/release.ts"
     },
     {
+      "spec": "specs/metrics/repo-helpers.lion.json",
+      "target": "packages/metrics/src/repo-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/report.lion.json",
       "target": "packages/metrics/src/report.ts"
     },
@@ -1287,6 +1295,10 @@
     {
       "spec": "specs/metrics/spec-grammar-rules.lion.json",
       "target": "packages/metrics/src/spec-grammar-rules.ts"
+    },
+    {
+      "spec": "specs/metrics/spec-lift-helpers.lion.json",
+      "target": "packages/metrics/src/spec-lift-helpers.ts"
     },
     {
       "spec": "specs/metrics/spec-lift.lion.json",
@@ -1423,6 +1435,10 @@
     {
       "spec": "specs/rex/canvas-kernel.lion.json",
       "target": "packages/rex/src/canvas-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/cli-contract-kernel.lion.json",
+      "target": "packages/rex/src/cli-contract-kernel.ts"
     },
     {
       "spec": "specs/rex/barrel.lion.json",
@@ -1882,6 +1898,7 @@
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",
+    "packages/metrics/src/policy/external-cli-contracts.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
@@ -1917,6 +1934,7 @@
     "packages/metrics/src/regen.ts",
     "packages/metrics/src/release-kernel.ts",
     "packages/metrics/src/release.ts",
+    "packages/metrics/src/repo-helpers.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
     "packages/metrics/src/research-frontier-kernel.ts",
@@ -1940,6 +1958,7 @@
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-grammar-rules.ts",
+    "packages/metrics/src/spec-lift-helpers.ts",
     "packages/metrics/src/spec-lift.ts",
     "packages/metrics/src/telemetry.ts",
     "packages/metrics/src/timeout.ts",
@@ -1974,6 +1993,7 @@
     "packages/repl/src/editor/worker-client.ts",
     "packages/rex/src/canvas-controller.ts",
     "packages/rex/src/canvas-kernel.ts",
+    "packages/rex/src/cli-contract-kernel.ts",
     "packages/rex/src/index.ts",
     "packages/rex/src/lua-kernel.ts",
     "packages/rex/src/mcp-kernel.ts",

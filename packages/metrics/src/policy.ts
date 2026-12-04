@@ -35,6 +35,10 @@ import {
   type ReachIsolationViolation,
   type ReachMapLike,
 } from "./reach-health.ts";
+import {
+  isCliSubcommandName,
+  isFrictionGateVerified as isGateVerified,
+} from "./repo-helpers.ts";
 import { REPOSITORY, type Source } from "./sources.ts";
 import { listSpecFilesRecursive } from "./spec-manifest.ts";
 import { messagesIn } from "./vocabulary.ts";
@@ -809,9 +813,7 @@ const collectDocsCoverageData = (repoRoot: string) => {
     ...new Set(
       [...cliIndex.matchAll(CLI_CMD_RE)]
         .map((m) => m[1] ?? "")
-        .filter(
-          (n) => n !== "" && n !== "lion" && n !== "export" && n !== "import"
-        )
+        .filter(isCliSubcommandName)
     ),
   ];
   const mcpTools = [
@@ -1243,9 +1245,6 @@ const collectHistoryProbeIds = (repoRoot: string): Set<string> => {
   return ids;
 };
 
-const isSafeRelativePath = (ref: string): boolean =>
-  ref.length > 0 && !ref.startsWith("/") && !ref.split("/").includes("..");
-
 const parseFrictionLessonAtom = (
   atom: unknown
 ): FrictionLessonFact | undefined => {
@@ -1287,21 +1286,6 @@ const readFrictionLessons = (program: unknown): FrictionLessonFact[] => {
     }
   }
   return lessons;
-};
-
-const isGateVerified = (
-  ref: string,
-  repoRoot: string,
-  policyKinds: ReadonlySet<string>,
-  probeIds: ReadonlySet<string>
-): boolean => {
-  if (ref.startsWith("policy:")) {
-    return policyKinds.has(ref.slice("policy:".length));
-  }
-  if (ref.startsWith("probe:")) {
-    return probeIds.has(ref.slice("probe:".length));
-  }
-  return isSafeRelativePath(ref) && existsSync(join(repoRoot, ref));
 };
 
 /**

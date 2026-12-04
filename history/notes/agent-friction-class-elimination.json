@@ -1,0 +1,117 @@
+{
+  "title": "Eliminate four structural classes of agent friction permanently: Spec DSL function-body asymmetry, external CLI/RPC contract drift, CLI version duplication & release tag split-brain, and Project DB policy-schema evolution",
+  "context": "Live Wave 1-4 development and multi-package release execution surfaced four recurring structural problem classes rather than isolated bugs: (1) Spec DSL statement-vs-expression asymmetry where `walkLambdaForm` allowed statement/block bodies in `lambda`/`ts/async-lambda`/`ts/fn`/`ts/gen` while `emitFnLikeBody` in `specs/lion-compiler.lion.json` and `extract-ts-core.ts` failed to compile `block`, empty `begin`/`block`, binding forms, and statement bodies in `ts/fn`/`ts/gen`; (2) external binary/CLI/RPC contract drift where mocked unit tests passed while 5 real Rex 1.0.1 CLI/RPC/Lua contract mismatches failed against the live binary; (3) release split-brain where `@lionlang/cli` duplicated hardcoded version literals across `package.json`, `index.ts`, and `mcp.ts` and manual git tagging was disconnected from live npm confirmation and `history/releases/*.json` commit identity; and (4) shared SQLite Project DB schema drift where `refreshRepoBrain` only checked `hist/decision` existence, causing `bun run project:prime` to crash with `InvalidFunctionCallError` whenever a new modular invariant in `policy/invariants/*.json` introduced a new relation.",
+  "decision": "Eliminate all four problem classes permanently at the architectural root without touching `@lionlang/core`: (1) unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`; (2) establish a three-layer closed-loop external CLI/RPC contract system with a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity; (3) eliminate duplicated CLI version literals by deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit; and (4) upgrade `refreshRepoBrain` in `packages/metrics/src/mcp-repo.ts` to reconcile any missing declared policy/project-db relations (`collectDeclaredPolicyRelations`) into existing shared SQLite WAL stores without disturbing live `work/*` or `session_*` rows.",
+  "consequences": "Every Spec DSL function form compiles any statement or block body cleanly and matches `validateSpecExpressions` 1:1; unverified external CLI flags or RPC method calls are mechanically blocked at `bun run policy` and verified live against the host binary; CLI version drift is structurally impossible and release tags can never drift ahead of npm publication or `history/releases/*.json` commits; and adding new modular policy invariants never breaks `bun run project:prime` on existing shared SQLite WAL databases.",
+  "alternatives": [
+    {
+      "option": "Fix only the individual Wave 4 lambda-block bug, update hardcoded CLI version strings manually, and rely on manual Rex testing",
+      "rejected": "Leaves all four structural problem classes open for future agents and contributors to hit repeatedly."
+    },
+    {
+      "option": "Implement the external CLI contract policy collector as a new handwritten TypeScript host file in packages/metrics",
+      "rejected": "Violates packages/metrics `package_host_ceiling`; authoring the collector as `specs/metrics/policy-external-cli-contracts.lion.json` keeps handwritten host count unchanged."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies, verified by 3-stage bootstrap and exhaustive property tests in `packages/metrics/src/tests/spec-dsl-hints.test.ts`",
+      "says": {
+        "area": "metrics",
+        "because": "diverging definitions of statement bodies between walkLambdaForm and emitFnLikeBody caused valid spec ASTs to emit broken TypeScript syntax",
+        "chose": "unified-fn-block-body-emission-across-stage0-and-stage1",
+        "decision": "unify-spec-dsl-fn-block-body-compiler",
+        "over": [
+          "reject-block-inside-lambda",
+          "patch-only-async-lambda-block"
+        ]
+      }
+    },
+    {
+      "quote": "unify `emitFnLikeBody` in both `specs/lion-compiler.lion.json` and Stage-0 `packages/metrics/src/extract-ts-core.ts` via `isFnStmtBody` so `lambda`, `ts/async-lambda`, `ts/fn`, and `ts/gen` uniformly compile `begin`, `block`, empty blocks, and all statement/binding forms into valid function block bodies",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "spec-dsl-unified-fn-block-bodies",
+            "is": "enforced"
+          }
+        ],
+        "rule": "spec-dsl-all-fn-forms-compile-block-and-statement-bodies",
+        "statement": "emitFnLikeBody in both specs/lion-compiler.lion.json and packages/metrics/src/extract-ts-core.ts compiles begin, block, empty blocks, and all statement/binding forms uniformly across lambda, ts/async-lambda, ts/fn, and ts/gen."
+      }
+    },
+    {
+      "quote": "establish a three-layer closed-loop external CLI/RPC contract system with a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity",
+      "says": {
+        "area": "packages",
+        "because": "mocked external-CLI unit tests allowed five real Rex 1.0.1 contract mismatches to pass; binding static AST policy checks to a verified contract registry that is itself audited live against the real binary closes the entire drift loop",
+        "chose": "verified-contract-registry-plus-ast-policy-plus-live-verifier",
+        "decision": "closed-loop-external-cli-rpc-contracts",
+        "over": [
+          "mocked-unit-tests-only",
+          "manual-smoke-checks"
+        ]
+      }
+    },
+    {
+      "quote": "a formally verified `specs/rex/cli-contract-kernel.lion.json` registry (`REX_API_METHOD_CONTRACTS`, `REX_CLI_SUBCOMMAND_CONTRACTS`, `REX_TERMINAL_CAPTURE_FORMATS`, `validateRexApiParams`, `validateRexCliFlags`, `auditLiveHelpAllMethods`, `auditLiveSubcommandHelpFlags`), a spec-extracted modular policy invariant (`policy/invariants/external-cli-contracts.json` + `specs/metrics/policy-external-cli-contracts.lion.json`) that AST-audits every `callApi` and `runCommand` invocation against declared contracts, and `verifyRexLiveContracts` (`lion rex verify-contracts` + `packages/rex/src/tests/live-contract.test.ts`) verifying live binary schema/help/Lua parity",
+      "says": {
+        "area": "packages",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "external-cli-contracts-closed-loop",
+            "is": "enforced"
+          }
+        ],
+        "rule": "external-cli-and-rpc-calls-require-verified-contracts",
+        "statement": "Every external Rex CLI subcommand/flag and Server API RPC call in packages/rex/src is statically AST-audited by policy/invariants/external-cli-contracts.json against specs/rex/cli-contract-kernel.lion.json and live-verifiable via verifyRexLiveContracts."
+      }
+    },
+    {
+      "quote": "eliminate duplicated CLI version literals by deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit",
+      "says": {
+        "area": "process",
+        "because": "single-source package.json imports make CLI version drift impossible by construction, and an npm-gated tag state machine bound to history/releases/*.json commits eliminates premature and misaligned release tags",
+        "chose": "single-source-cli-version-and-npm-gated-release-tag-machine",
+        "decision": "eliminate-cli-version-duplication-and-release-tag-split-brain",
+        "over": [
+          "manual-three-file-version-bumps",
+          "manual-git-tag-before-npm-propagation"
+        ]
+      }
+    },
+    {
+      "quote": "deriving `VERSION` in `packages/cli/src/index.ts` and `packages/cli/src/mcp.ts` directly from `../package.json` via static JSON import, and add a formally verified npm-gated release tag state machine (`classifyReleaseTagAction` in `specs/metrics/release-kernel.lion.json`, `bun run release tag` and `bun run release publish --wait-registry --tag` in `specs/metrics/release-cli.lion.json`) that refuses to tag unpublished versions and binds every tag to the exact `history/releases/*.json` introducing commit",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "single-source-cli-version-and-npm-gated-tags",
+            "is": "enforced"
+          }
+        ],
+        "rule": "cli-version-single-source-and-npm-gated-release-tags",
+        "statement": "packages/cli/src/index.ts and packages/cli/src/mcp.ts derive their version directly from ../package.json without hardcoded literals, and bun run release tag / publish --tag only tags versions confirmed live on npm at their exact history/releases/*.json commit."
+      }
+    },
+    {
+      "quote": "upgrade `refreshRepoBrain` in `packages/metrics/src/mcp-repo.ts` to reconcile any missing declared policy/project-db relations (`collectDeclaredPolicyRelations`) into existing shared SQLite WAL stores without disturbing live `work/*` or `session_*` rows",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "project-db-schema-evolution-sync",
+            "is": "enforced"
+          }
+        ],
+        "rule": "project-db-reconciles-new-policy-relations-on-refresh",
+        "statement": "refreshRepoBrain in packages/metrics/src/mcp-repo.ts detects newly declared policy/invariants relations missing from an existing shared SQLite WAL database and loads them safely during refresh."
+      }
+    }
+  ]
+}

@@ -11,7 +11,7 @@ import { readArguments } from "./src/report.ts";
 import { DEFAULT_LEASE_TTL_MS } from "./src/work-queue.ts";
 import { DEFAULT_WORKER_PRINT_TIMEOUT, runWorkerCli, type WorkerCliOptions } from "./src/worker-cli.ts";
 
-export const KNOWN_WORKER_FLAGS: readonly string[] = ["drain-merge-queue", "help", "json", "once", "strict-procedure"];
+export const KNOWN_WORKER_FLAGS: readonly string[] = ["drain-merge-queue", "help", "json", "once", "strict-procedure", "watch"];
 
 const parseWorkerOptInt = (raw: string | undefined): number | undefined => {
   if (raw === undefined) {
@@ -23,8 +23,8 @@ const parseWorkerOptInt = (raw: string | undefined): number | undefined => {
 
 /** Parses CLI flags and options for bun run worker with strict unknown-flag validation. */
 export const parseWorkerArgs = (argv: readonly string[]): WorkerCliOptions => {
-  const args = readArguments(argv, ["cmd", "concurrency", "max-tasks", "max-turns", "model", "prefix", "print-timeout", "runner", "runner-bin", "scope", "store", "target", "ttl", "validate-cmd"]);
-  return { "concurrency": clampWorkerConcurrency((parseWorkerOptInt(args.option("concurrency")) ?? 2)), "customCmd": args.option("cmd"), "drainMergeQueue": args.flag("drain-merge-queue"), "help": args.flag("help"), "json": args.flag("json"), "maxTasks": parseWorkerOptInt(args.option("max-tasks")), "maxTurns": parseWorkerOptInt(args.option("max-turns")), "model": (args.option("model") ?? DEFAULT_AGENT_MODEL), "once": args.flag("once"), "printTimeout": (args.option("print-timeout") ?? DEFAULT_WORKER_PRINT_TIMEOUT), "runner": resolveRunnerKind(args.option("runner")), "runnerBin": args.option("runner-bin"), "scopes": args.optionAll("scope"), "storePath": args.option("store"), "strictProcedure": args.flag("strict-procedure"), "targetBranch": (args.option("target") ?? "main"), "ttlMs": clampLeaseTtlMs((parseWorkerOptInt(args.option("ttl")) ?? DEFAULT_LEASE_TTL_MS)), "unknownFlags": args.unknownFlags(KNOWN_WORKER_FLAGS), "validateCmd": args.option("validate-cmd"), "workerPrefix": args.option("prefix") };
+  const args = readArguments(argv, ["cmd", "concurrency", "max-idle", "max-tasks", "max-turns", "model", "poll", "prefix", "print-timeout", "runner", "runner-bin", "scope", "store", "target", "ttl", "validate-cmd"]);
+  return { "concurrency": clampWorkerConcurrency((parseWorkerOptInt(args.option("concurrency")) ?? 2)), "customCmd": args.option("cmd"), "drainMergeQueue": args.flag("drain-merge-queue"), "help": args.flag("help"), "json": args.flag("json"), "maxIdlePolls": parseWorkerOptInt(args.option("max-idle")), "maxTasks": parseWorkerOptInt(args.option("max-tasks")), "maxTurns": parseWorkerOptInt(args.option("max-turns")), "model": (args.option("model") ?? DEFAULT_AGENT_MODEL), "once": args.flag("once"), "pollMs": parseWorkerOptInt(args.option("poll")), "printTimeout": (args.option("print-timeout") ?? DEFAULT_WORKER_PRINT_TIMEOUT), "runner": resolveRunnerKind(args.option("runner")), "runnerBin": args.option("runner-bin"), "scopes": args.optionAll("scope"), "storePath": args.option("store"), "strictProcedure": args.flag("strict-procedure"), "targetBranch": (args.option("target") ?? "main"), "ttlMs": clampLeaseTtlMs((parseWorkerOptInt(args.option("ttl")) ?? DEFAULT_LEASE_TTL_MS)), "unknownFlags": args.unknownFlags(KNOWN_WORKER_FLAGS), "validateCmd": args.option("validate-cmd"), "watch": args.flag("watch"), "workerPrefix": args.option("prefix") };
 };
 
 if (import.meta.main) {

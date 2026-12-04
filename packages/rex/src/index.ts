@@ -5,11 +5,12 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-export { executeRexMcpTool, type RexBridgeHandle, type RexBridgeOptions, type RexCliActionOptions, runRexCliAction, startRexBridge } from "./bridge.ts";
+export { executeRexMcpTool, listenHttpServer, type RexBridgeHandle, type RexBridgeOptions, type RexCliActionOptions, runRexCliAction, startRexBridge } from "./bridge.ts";
 export { createRexCanvasController, formatVtModeBadge, normalizeBridgeBaseUrl, REX_XTERM_DARK_THEME, type RexCanvasAttentionEntry, type RexCanvasController, type RexCanvasControllerSnapshot } from "./canvas-controller.ts";
 export { LION_REX_CANVAS_TAG, LionRexCanvasElement, registerLionRexCanvasElement, type RexCanvasElementState } from "./canvas-element.ts";
 export { REX_CANVAS_STYLES, REX_OFFLINE_DEMO_EDGES, REX_OFFLINE_DEMO_TILES, type RexCanvasEdgeView, type RexCanvasTileView, rexStatusDotClass } from "./canvas-kernel.ts";
-export { createRexClient, defaultRexSocketPath, findRexBinary, openInRexBrowser, removeRexLuaConfig, resolveRexConfigPath, type RexClient, type RexClientOptions, type RexCommandResult, type RexCommandRunner, type RexHelpCatalog, type RexHelpMethod, type RexLuaSetupOptions, type RexLuaSetupResult, setupRexLuaConfig, verifyRexSocketOwnership } from "./client.ts";
+export { auditLiveHelpAllMethods, auditLiveSubcommandHelpFlags, isDeclaredRexApiMethod, isDeclaredRexCliSubcommand, isDeclaredRexTerminalFormat, normalizeCliFlagToken, REX_API_METHOD_CONTRACTS, REX_CLI_GLOBAL_FLAGS, REX_CLI_SUBCOMMAND_CONTRACTS, REX_TERMINAL_CAPTURE_FORMATS, type RexApiMethodContract, type RexCliSubcommandContract, type RexLiveMethodSchema, validateRexApiParams, validateRexCliFlags } from "./cli-contract-kernel.ts";
+export { createRexClient, defaultRexSocketPath, findRexBinary, openInRexBrowser, removeRexLuaConfig, resolveRexConfigPath, type RexClient, type RexClientOptions, type RexCommandResult, type RexCommandRunner, type RexHelpCatalog, type RexHelpMethod, type RexLiveContractReport, type RexLuaSetupOptions, type RexLuaSetupResult, setupRexLuaConfig, verifyRexLiveContracts, verifyRexSocketOwnership } from "./client.ts";
 export { REX_CONDUCTOR_PROGRAM, type RexAttentionItem, type RexBlockFact, type RexCanvasEdgeFact, type RexCanvasTileFact, type RexSessionFact, type RexWindowFact, RexWorkspaceConductor, type RexWorkspaceSnapshot, type RexWriteDecision } from "./conductor.ts";
 export { type RexEventRecord, RexEventRing, type RexEventRingOptions, type RexEventSubscription, streamRexEvents, type StreamRexEventsOptions } from "./events.ts";
 export { hasLionRexBlock, LION_REX_BEGIN_MARKER, LION_REX_END_MARKER, patchRexInitLua, removeLionFromRexInitLua, renderLionRexInitSnippet, renderLionRexLuaPlugin } from "./lua-kernel.ts";
