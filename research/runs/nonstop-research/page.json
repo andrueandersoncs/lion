@@ -1,0 +1,300 @@
+{
+  "title": "Nonstop Autonomous Research System for Lion",
+  "summary": [
+    "string/concat",
+    "Weighing ",
+    ["words/count", ["array/length", ["ours"]], "architectural mechanism", "architectural mechanisms"],
+    " for building a systematic, multi-level nonstop research pipeline on top of Lion's existing Datalog research ontology: live host audits expose ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr three-digit steps sorted before step 11"}, "?n"]]]],
+    " three-digit steps already executing out of order before step 11 (plain UTF-16 .sort() in replay.mjs and research-viewer.ts), ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr step numeric prefix collisions"}, "?n"]]]],
+    " colliding numeric step prefixes across runs, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr existing ux pattern research runs"}, "?n"]]]],
+    " UX-pattern research runs across ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr flat research topic buckets"}, "?n"]]]],
+    " flat topic buckets, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr discovery harvester files"}, "?n"]]]],
+    " automated discovery harvesters, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr source bloat min kb 200 runs"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr source bloat max kb 1000 runs"}, "?n"]]]],
+    " KB of projected git source bloat across 200–1,000 runs. Exact integer proof/bounds prove a $50–$150/week 3-tier funnel triages ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly triaged min"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly triaged max"}, "?n"]]]],
+    " leads and runs ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly deep dives min"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly deep dives max"}, "?n"]]]],
+    " deep dives per week while guaranteeing ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly explore quota min"}, "?n"]]]],
+    "–",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly explore quota max"}, "?n"]]]],
+    " uncovered-niche dives, and all ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr valid safety and refinement proofs count"}, "?n"]]]],
+    " kernel-checked privilege-separation, branch-only merge, anti-slop gate, and ready<->busy refinement proofs pass (proof/valid? = true). The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "nonstop-research"]], ["to_build", "?c"]]]], "outer-package component", "outer-package components"],
+    " (5 Stage 1 + 2 Stage 2; 0 @lionlang/core changes; unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "nonstop-research"]], ["unexamined_adoption", "?c"]]]]],
+    ") while deferring unattended auto-merge and unsandboxed web/repo execution and rejecting crawlers inside @lionlang/core."
+  ],
+  "names": {
+    "live-datalog-research-ontology-and-proof-kernel": "Shared Datalog research ontology, live capability probes, verifiers & semantic README merge (already in Lion)",
+    "conflict-free-step-ordering-and-incremental-research-store": "Natural step ordering, excerpt+SHA-256 bloat guard & cached incremental replay (Stage 1)",
+    "multi-level-map-elites-research-frontier": "Declarative MAP-Elites frontier archive across domains × 6 abstraction levels + OMNI/Co-STORM (Stage 1)",
+    "multi-source-discovery-harvesters": "Rate-limited open harvesters: OpenAlex, arXiv, Semantic Scholar, GitHub, HN, Lobsters, lab RSS & inbox (Stage 1)",
+    "sandboxed-ingestion-and-prompt-injection-defense": "Hardened SSRF-safe page-text.mjs + zero-tool quarantined reader & static-only repo audit (Stage 1)",
+    "two-stage-triage-and-anti-slop-gate": "3-tier funnel (Tier 0 live_lion_has dedup -> Tier 1 scout triage -> Tier 2 deep dive) + hard budget & discard gates (Stage 1)",
+    "branch-isolated-scheduled-runner-and-digest": "Scheduled Antigravity branch-worktree runner, research/charter.json & ranked morning/weekly digests (Stage 2)",
+    "closed-loop-feedback-from-lion-health-and-implementation": "Demand-pull queries from Lion capability/scale/friction/stale models + per-level yield calibration (Stage 2)",
+    "unattended-auto-merge-to-main": "Unattended auto-merge of research and generated code into main (deferred: breaks composability)",
+    "unsandboxed-web-and-code-exec-researcher": "Unsandboxed host shell & automatic execution of fetched external repos (deferred: breaks composability)",
+    "network-crawler-and-llm-scheduler-in-core": "HTTP crawlers and LLM scheduler inside @lionlang/core (rejected: conflicts with in-memory guarantee)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "nonstop-research"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "3-digit steps executing out of order today",
+              "value": ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr three-digit steps sorted before step 11"}, "?n"]]]],
+              "note": [
+                "string/concat",
+                "Plus ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr step numeric prefix collisions"}, "?n"]]]],
+                " collided numeric prefixes across distinct runs"
+              ]
+            },
+            {
+              "label": "Projected git source bloat (200–1,000 runs)",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr source bloat min kb 200 runs"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr source bloat max kb 1000 runs"}, "?n"]]]],
+                " KB"
+              ],
+              "note": [
+                "string/concat",
+                "At ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr average source kb per run"}, "?n"]]]],
+                " KB/run mean; docs/research.html adds ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr viewer bloat min kb 200 runs"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr viewer bloat max kb 1000 runs"}, "?n"]]]],
+                " KB"
+              ]
+            },
+            {
+              "label": "Weekly 3-tier funnel throughput ($50–$150/wk)",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly deep dives min"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly deep dives max"}, "?n"]]]],
+                " deep dives"
+              ],
+              "note": [
+                "string/concat",
+                "Screens ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly triaged min"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly triaged max"}, "?n"]]]],
+                " leads/wk with ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly explore quota min"}, "?n"]]]],
+                "–",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr weekly explore quota max"}, "?n"]]]],
+                " uncovered-niche dives guaranteed"
+              ]
+            },
+            {
+              "label": "Recommended outer-package components",
+              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "nonstop-research"]], ["to_build", "?c"]]]]],
+              "note": [
+                "string/concat",
+                "0 @lionlang/core LOC; ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "nr valid safety and refinement proofs count"}, "?n"]]]],
+                " kernel safety/refinement proofs valid; unexamined adoptions: ",
+                ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "nonstop-research"]], ["unexamined_adoption", "?c"]]]]]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All nonstop-research architectural options weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "nonstop-research"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Staged build order (Stage 1 foundations -> Stage 2 autonomous loop)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "nonstop-research"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["stage", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Stage-2 dependencies (what waits for Stage-1 foundations)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "nonstop-research"]],
+              ["builds_on", "?candidate", "?foundation", "?condition"]
+            ],
+            { "order": ["candidate", "foundation"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "nr-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Typed caveats and tradeoff classes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "nonstop-research"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?_"]
+            ],
+            { "order": ["candidate", "kind", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required mitigations and gates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "nonstop-research"]],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect one option's verdict, caveats, and Lion alternative",
+          "choose": {
+            "candidate": {
+              "label": "Candidate",
+              "options": ["ours"]
+            }
+          },
+          "example": { "candidate": "multi-level-map-elites-research-frontier" },
+          "answer": [
+            "lambda",
+            ["candidate"],
+            [
+              "string/concat",
+              "Verdict: ",
+              ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
+              ". Caveats recorded: ",
+              ["words/count", ["array/length", ["find", "?f", ["typed_caveat", "candidate", "?f", "?_", "?_", "?_"]]], ["quote", "caveat"], "caveats"],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["candidate"],
+            [
+              "query",
+              [
+                "or",
+                ["and", ["typed_caveat", "candidate", "?item", "?kind", "?scope", "?_"], ["=", "?role", ["quote", "caveat"]]],
+                ["and", ["needs_gate", "candidate", "?item", "?kind"], ["=", "?scope", ["quote", "gate"]], ["=", "?role", ["quote", "mitigation"]]],
+                ["and", ["alternative_in_lion", "candidate", "?item"], ["=", "?kind", ["quote", "lion_alternative"]], ["=", "?scope", ["quote", "builtin"]], ["=", "?role", ["quote", "alternative"]]]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assumptions & corroboration",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by evidence",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "nr-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independently corroborated findings (2+ publishers)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["corroborated", "?question", "?value"],
+              ["backing", "?question", "?value", "?publishers"],
+              ["answer", "?question", "?value", "?statement"],
+              ["string/startsWith", "?statement", ["quote", "nr-"]]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [{ "type": "trust" }]
+    },
+    {
+      "name": "Sources",
+      "blocks": [{ "type": "sources" }]
+    }
+  ]
+}
