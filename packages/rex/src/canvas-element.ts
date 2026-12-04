@@ -1,24 +1,87 @@
 import {
+  formatVtModeBadge,
+  normalizeBridgeBaseUrl,
+  REX_XTERM_DARK_THEME,
+} from "./canvas-controller.ts";
+import {
   REX_CANVAS_STYLES,
-  REX_OFFLINE_DEMO_EDGES,
-  REX_OFFLINE_DEMO_TILES,
   type RexCanvasEdgeView,
   type RexCanvasTileView,
 } from "./canvas-kernel.ts";
 import {
   clampCanvasZoom,
-  isSafeRexWriteTarget,
   rectsIntersect,
   screenToWorldCoord,
   worldToScreenCoord,
 } from "./protocol-kernel.ts";
+import {
+  capVtChunk,
+  REX_VT_BUFFER_MAX_BYTES,
+  shouldForwardVtKeystroke,
+  stripUnsafeOsc52,
+} from "./vt-kernel.ts";
 
-const TRAILING_SLASHES_RE = /\/+$/;
-const normalizeBaseUrl = (url: string): string =>
-  url.replace(TRAILING_SLASHES_RE, "");
+interface XtermTerminalLike {
+  readonly dispose: () => void;
+  readonly loadAddon: (addon: unknown) => void;
+  readonly onData: (handler: (data: string) => void) => {
+    readonly dispose: () => void;
+  };
+  readonly open: (parent: HTMLElement) => void;
+  readonly reset: () => void;
+  readonly write: (data: string) => void;
+}
+
+interface XtermFitAddonLike {
+  readonly fit: () => void;
+}
+
+let xtermModulesPromise: Promise<{
+  readonly FitAddon: new () => XtermFitAddonLike;
+  readonly Terminal: new (
+    options?: Record<string, unknown>
+  ) => XtermTerminalLike;
+}> | null = null;
+
+const loadXtermModules = () => {
+  if (!xtermModulesPromise) {
+    xtermModulesPromise = Promise.all([
+      import("@xterm/xterm"),
+      import("@xterm/addon-fit"),
+    ]).then(([xtermMod, fitMod]) => ({
+      FitAddon: fitMod.FitAddon as unknown as new () => XtermFitAddonLike,
+      Terminal: xtermMod.Terminal as unknown as new (
+        options?: Record<string, unknown>
+      ) => XtermTerminalLike,
+    }));
+  }
+  return xtermModulesPromise;
+};
+
+interface VtMountHandle {
+  readonly dispose: () => void;
+  readonly setScreen: (nextScreen: string) => void;
+  readonly updateStream: (
+    bridgeUrl: string | undefined,
+    bridgeToken: string | undefined
+  ) => void;
+}
+
+interface TileDomRecord {
+  readonly badge: HTMLSpanElement;
+  readonly denialEl: HTMLDivElement;
+  readonly el: HTMLDivElement;
+  readonly fallbackEl: HTMLPreElement;
+  tile: RexCanvasTileView;
+  readonly titleEl: HTMLSpanElement;
+  readonly vtBadge: HTMLSpanElement | null;
+  readonly vtHostEl: HTMLDivElement | null;
+  vtMount: VtMountHandle | null;
+}
 
 export interface RexCanvasElementState {
   readonly apiRevision: number | null;
+  readonly bridgeToken?: string;
   readonly bridgeUrl?: string;
   readonly connected: boolean;
   readonly edges: readonly RexCanvasEdgeView[];
@@ -60,10 +123,13 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     tiles: [],
   };
   readonly #tileStartPositions = new Map<string, { x: number; y: number }>();
+  readonly #tileRecords = new Map<string, TileDomRecord>();
   #tiles: RexCanvasTileView[] = [];
   #viewportEl: HTMLDivElement | null = null;
   #zoom = 1;
   readonly #denialMessages = new Map<string, string>();
+  #windowMoveListener: ((pe: PointerEvent) => void) | null = null;
+  #windowUpListener: (() => void) | null = null;
 
   connectedCallback(): void {
     if (!this.#root && typeof this.attachShadow === "function") {
@@ -71,6 +137,24 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       this.#renderShell();
       this.#attachListeners();
       this.#renderWorld();
+    } else if (this.#root && !this.#windowMoveListener) {
+      this.#attachWindowDragListeners();
+      this.#renderWorld();
+    }
+  }
+
+  disconnectedCallback(): void {
+    for (const rec of this.#tileRecords.values()) {
+      rec.vtMount?.dispose();
+    }
+    this.#tileRecords.clear();
+    if (this.#windowMoveListener && typeof window !== "undefined") {
+      window.removeEventListener("pointermove", this.#windowMoveListener);
+      this.#windowMoveListener = null;
+    }
+    if (this.#windowUpListener && typeof window !== "undefined") {
+      window.removeEventListener("pointerup", this.#windowUpListener);
+      this.#windowUpListener = null;
     }
   }
 
@@ -180,6 +264,14 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     this.addEventListener(
       "wheel",
       (ev: WheelEvent) => {
+        const path = ev.composedPath();
+        const overTerminal = path.some(
+          (n) =>
+            n instanceof HTMLElement && n.classList.contains("tile-vt-host")
+        );
+        if (overTerminal && !(ev.ctrlKey || ev.metaKey)) {
+          return;
+        }
         ev.preventDefault();
         const rect = this.getBoundingClientRect();
         const sx = ev.clientX - rect.left;
@@ -200,7 +292,14 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       this.#onPointerDown(ev as PointerEvent);
     });
 
-    window.addEventListener("pointermove", (pe: PointerEvent) => {
+    this.#attachWindowDragListeners();
+  }
+
+  #attachWindowDragListeners(): void {
+    if (typeof window === "undefined" || this.#windowMoveListener) {
+      return;
+    }
+    this.#windowMoveListener = (pe: PointerEvent) => {
       if (!this.#dragMode) {
         return;
       }
@@ -252,9 +351,10 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
         this.#renderHud();
         this.#renderWorld();
       }
-    });
+    };
+    window.addEventListener("pointermove", this.#windowMoveListener);
 
-    window.addEventListener("pointerup", () => {
+    this.#windowUpListener = () => {
       if (!this.#dragMode) {
         return;
       }
@@ -266,12 +366,13 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
       if (prev === "tiles") {
         this.#state.onLayoutChange?.(this.#tiles);
       }
-    });
+    };
+    window.addEventListener("pointerup", this.#windowUpListener);
   }
 
   #onPointerDown(pe: PointerEvent): void {
     const target = pe.target as HTMLElement | null;
-    if (target?.closest("input, button")) {
+    if (target?.closest("input, button, .tile-vt-host")) {
       return;
     }
     const rect = this.getBoundingClientRect();
@@ -392,63 +493,360 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     return footer;
   }
 
-  #buildTileElement(tile: RexCanvasTileView): HTMLDivElement {
+  #mountVtTile(record: TileDomRecord): VtMountHandle {
+    let disposed = false;
+    let term: XtermTerminalLike | null = null;
+    let dataDisp: { readonly dispose: () => void } | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+    let streamSource: EventSource | null = null;
+    let currentStreamUrl = "";
+    let lastRendered = "";
+    let offlineLineBuf = "";
+
+    const renderScreen = (raw: string) => {
+      const sanitized = capVtChunk(
+        stripUnsafeOsc52(raw),
+        REX_VT_BUFFER_MAX_BYTES
+      );
+      if (sanitized === lastRendered) {
+        return;
+      }
+      lastRendered = sanitized;
+      record.fallbackEl.textContent = sanitized;
+      if (term) {
+        term.reset();
+        term.write(sanitized);
+      }
+    };
+
+    const handleVtData = (data: string) => {
+      if (disposed || !data) {
+        return;
+      }
+      const current = record.tile;
+      const owner = current.owner ?? "user";
+      const proc = current.process ?? "zsh";
+      if (!shouldForwardVtKeystroke(owner, proc, false, true)) {
+        const pending = this.#state.onSendWrite?.(
+          current.session_id,
+          current.block_id,
+          data,
+          false
+        );
+        if (pending) {
+          pending
+            .then((res) => {
+              if (!res.allowed) {
+                this.#denialMessages.set(
+                  current.id,
+                  `Blocked by unsafe_rex_write: ${(res.reasons ?? []).join(", ")}`
+                );
+                this.#syncDenialBanner(record);
+              }
+            })
+            .catch(() => undefined);
+        } else {
+          this.#denialMessages.set(
+            current.id,
+            "Blocked by unsafe_rex_write: non_lion_owned_pane"
+          );
+          this.#syncDenialBanner(record);
+        }
+        return;
+      }
+      if (this.#state.bridgeUrl) {
+        this.#state
+          .onSendWrite?.(current.session_id, current.block_id, data, false)
+          .then((res) => {
+            if (res.allowed) {
+              this.#denialMessages.delete(current.id);
+            } else {
+              this.#denialMessages.set(
+                current.id,
+                `Blocked by unsafe_rex_write: ${(res.reasons ?? []).join(", ")}`
+              );
+            }
+            this.#syncDenialBanner(record);
+          })
+          .catch(() => undefined);
+        return;
+      }
+      // Offline demo interactive echo + command submission on Enter.
+      if (data === "\r") {
+        term?.write("\r\n");
+        const cmd = offlineLineBuf.trim();
+        offlineLineBuf = "";
+        if (cmd.length > 0) {
+          term?.write(`\u001b[38;2;52;211;153m✓\u001b[0m queued: ${cmd}\r\n`);
+          this.#state
+            .onSendWrite?.(
+              current.session_id,
+              current.block_id,
+              `${cmd}\r`,
+              false
+            )
+            .catch(() => undefined);
+        }
+      } else if (data === "\u007f") {
+        if (offlineLineBuf.length > 0) {
+          offlineLineBuf = offlineLineBuf.slice(0, -1);
+          term?.write("\b \b");
+        }
+      } else if (data >= " ") {
+        offlineLineBuf += data;
+        term?.write(data);
+      }
+    };
+
+    const updateStream = (
+      bridgeUrl: string | undefined,
+      bridgeToken: string | undefined
+    ) => {
+      const current = record.tile;
+      if (
+        disposed ||
+        !bridgeUrl ||
+        !current.block_id ||
+        typeof EventSource === "undefined"
+      ) {
+        streamSource?.close();
+        streamSource = null;
+        currentStreamUrl = "";
+        return;
+      }
+      const base = normalizeBridgeBaseUrl(bridgeUrl);
+      const tokenPart = bridgeToken
+        ? `&token=${encodeURIComponent(bridgeToken)}`
+        : "";
+      const nextUrl = `${base}/rex/block/${encodeURIComponent(current.session_id)}/${encodeURIComponent(current.block_id)}/stream?format=vt${tokenPart}`;
+      if (nextUrl === currentStreamUrl) {
+        return;
+      }
+      streamSource?.close();
+      currentStreamUrl = nextUrl;
+      streamSource = new EventSource(nextUrl);
+      streamSource.addEventListener("frame", (ev) => {
+        if (disposed) {
+          return;
+        }
+        try {
+          const payload = JSON.parse((ev as MessageEvent).data) as {
+            readonly mode?: "demo-vt" | "tier1-vt-snapshot" | "tier2-vt-live";
+            readonly screen?: string;
+          };
+          if (typeof payload.screen === "string") {
+            renderScreen(payload.screen);
+          }
+          if (record.vtBadge && payload.mode) {
+            record.vtBadge.textContent = formatVtModeBadge(
+              payload.mode,
+              this.#state.connected,
+              this.#state.tier
+            );
+          }
+        } catch {
+          // Ignore malformed VT SSE frame.
+        }
+      });
+    };
+
+    const hostEl = record.vtHostEl;
+    if (hostEl && typeof window !== "undefined") {
+      loadXtermModules()
+        .then(({ FitAddon, Terminal }) => {
+          if (disposed || !hostEl.isConnected) {
+            return;
+          }
+          const created = new Terminal({
+            convertEol: true,
+            cursorBlink: true,
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+            fontSize: 11,
+            lineHeight: 1.35,
+            scrollback: 1000,
+            theme: REX_XTERM_DARK_THEME,
+          });
+          const fitAddon = new FitAddon();
+          created.loadAddon(fitAddon);
+          created.open(hostEl);
+          try {
+            fitAddon.fit();
+          } catch {
+            // Fit safely after layout completes.
+          }
+          term = created;
+          record.fallbackEl.hidden = true;
+          hostEl.setAttribute("data-vt-ready", "true");
+          if (lastRendered.length > 0) {
+            created.write(lastRendered);
+          }
+          dataDisp = created.onData(handleVtData);
+          if (typeof ResizeObserver !== "undefined") {
+            resizeObserver = new ResizeObserver(() => {
+              if (!disposed) {
+                try {
+                  fitAddon.fit();
+                } catch {
+                  // Ignore zero-size transient layout frames.
+                }
+              }
+            });
+            resizeObserver.observe(hostEl);
+          }
+        })
+        .catch(() => {
+          // Keep plain <pre> fallback visible if xterm cannot mount.
+        });
+    }
+
+    return {
+      dispose: () => {
+        disposed = true;
+        streamSource?.close();
+        streamSource = null;
+        resizeObserver?.disconnect();
+        resizeObserver = null;
+        dataDisp?.dispose();
+        dataDisp = null;
+        term?.dispose();
+        term = null;
+      },
+      setScreen: renderScreen,
+      updateStream,
+    };
+  }
+
+  #syncDenialBanner(record: TileDomRecord): void {
+    const denial = this.#denialMessages.get(record.tile.id);
+    if (denial) {
+      record.denialEl.hidden = false;
+      record.denialEl.textContent = denial;
+    } else {
+      record.denialEl.hidden = true;
+      record.denialEl.textContent = "";
+    }
+  }
+
+  #createTileRecord(tile: RexCanvasTileView): TileDomRecord {
     const el = document.createElement("div");
-    el.className = [
-      "tile",
-      tile.tile_kind === "lion-node" ? "tile-lion" : "",
-      this.#selectedIds.has(tile.id) ? "selected" : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
     el.setAttribute("data-tile-id", tile.id);
-    el.style.left = `${tile.x}px`;
-    el.style.top = `${tile.y}px`;
-    el.style.width = `${tile.w}px`;
-    el.style.height = `${tile.h}px`;
 
     const header = document.createElement("div");
     header.className = "tile-header";
     header.setAttribute("data-tile-header", "true");
     header.setAttribute("data-tile-id", tile.id);
 
-    const title = document.createElement("span");
-    title.className = "tile-title";
-    title.textContent = tile.title;
-    header.appendChild(title);
+    const titleEl = document.createElement("span");
+    titleEl.className = "tile-title";
+    header.appendChild(titleEl);
 
-    const status =
-      tile.status ?? (tile.tile_kind === "lion-node" ? "done" : "idle");
+    const badgesWrap = document.createElement("span");
+    badgesWrap.className = "tile-badges";
+
+    let vtBadge: HTMLSpanElement | null = null;
+    if (tile.tile_kind === "rex-terminal") {
+      vtBadge = document.createElement("span");
+      vtBadge.className = "vt-badge";
+      vtBadge.setAttribute("data-vt-badge", "true");
+      badgesWrap.appendChild(vtBadge);
+    }
+
     const badge = document.createElement("span");
-    badge.className = `status-dot status-${status}`;
-    badge.textContent =
-      status === "blocked" && tile.statusKind && tile.statusKind !== "none"
-        ? `blocked:${tile.statusKind}`
-        : status;
-    header.appendChild(badge);
+    badgesWrap.appendChild(badge);
+    header.appendChild(badgesWrap);
     el.appendChild(header);
 
-    const pre = document.createElement("pre");
-    pre.className = "tile-screen";
-    const defaultText =
-      tile.tile_kind === "lion-node"
-        ? "Lion JournaledDatabase & formal proof node.\nSyncs spatial layout via SSE without server-side Lua."
-        : tile.statusMsg || "(no terminal output captured yet)";
-    pre.textContent = tile.screen ?? defaultText;
-    el.appendChild(pre);
+    const fallbackEl = document.createElement("pre");
+    let vtHostEl: HTMLDivElement | null = null;
 
-    const denial = this.#denialMessages.get(tile.id);
-    if (denial) {
-      const denyEl = document.createElement("div");
-      denyEl.className = "tile-denied";
-      denyEl.textContent = denial;
-      el.appendChild(denyEl);
+    if (tile.tile_kind === "rex-terminal") {
+      const body = document.createElement("div");
+      body.className = "tile-body";
+      vtHostEl = document.createElement("div");
+      vtHostEl.className = "tile-vt-host";
+      vtHostEl.setAttribute("data-vt-host", tile.id);
+      fallbackEl.className = "tile-screen tile-screen-fallback";
+      body.append(vtHostEl, fallbackEl);
+      el.appendChild(body);
+    } else {
+      fallbackEl.className = "tile-screen";
+      el.appendChild(fallbackEl);
     }
+
+    const denialEl = document.createElement("div");
+    denialEl.className = "tile-denied";
+    denialEl.hidden = true;
+    el.appendChild(denialEl);
 
     if (tile.tile_kind === "rex-terminal" && tile.block_id) {
       el.appendChild(this.#buildTileFooter(tile));
     }
-    return el;
+
+    const record: TileDomRecord = {
+      badge,
+      denialEl,
+      el,
+      fallbackEl,
+      tile,
+      titleEl,
+      vtBadge,
+      vtHostEl,
+      vtMount: null,
+    };
+    return record;
+  }
+
+  #updateTileRecord(record: TileDomRecord, tile: RexCanvasTileView): void {
+    record.tile = tile;
+    record.el.className = [
+      "tile",
+      tile.tile_kind === "lion-node" ? "tile-lion" : "",
+      this.#selectedIds.has(tile.id) ? "selected" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    record.el.style.left = `${tile.x}px`;
+    record.el.style.top = `${tile.y}px`;
+    record.el.style.width = `${tile.w}px`;
+    record.el.style.height = `${tile.h}px`;
+
+    record.titleEl.textContent = tile.title;
+    const status =
+      tile.status ?? (tile.tile_kind === "lion-node" ? "done" : "idle");
+    record.badge.className = `status-dot status-${status}`;
+    record.badge.textContent =
+      status === "blocked" && tile.statusKind && tile.statusKind !== "none"
+        ? `blocked:${tile.statusKind}`
+        : status;
+
+    if (record.vtBadge) {
+      record.vtBadge.textContent = formatVtModeBadge(
+        tile.vtMode,
+        this.#state.connected,
+        this.#state.tier
+      );
+    }
+
+    const defaultText =
+      tile.tile_kind === "lion-node"
+        ? "Lion JournaledDatabase & formal proof node.\nSyncs spatial layout via SSE without server-side Lua."
+        : tile.statusMsg || "(no terminal output captured yet)";
+    const nextScreen = tile.screen ?? defaultText;
+
+    if (tile.tile_kind === "rex-terminal") {
+      if (!record.vtMount) {
+        record.vtMount = this.#mountVtTile(record);
+      }
+      record.vtMount.setScreen(nextScreen);
+      record.vtMount.updateStream(
+        this.#state.bridgeUrl,
+        this.#state.bridgeToken
+      );
+    } else {
+      record.fallbackEl.textContent = nextScreen;
+    }
+
+    this.#syncDenialBanner(record);
   }
 
   #renderWorld(): void {
@@ -481,9 +879,24 @@ export class LionRexCanvasElement extends (typeof HTMLElement === "undefined"
     }
     edgesSvg.innerHTML = edgePaths.join("");
 
-    tilesHost.innerHTML = "";
+    // Dispose removed tiles cleanly (zero leaked xterm instances or SSE streams).
+    for (const [id, rec] of this.#tileRecords.entries()) {
+      if (!tileById.has(id)) {
+        rec.vtMount?.dispose();
+        rec.el.remove();
+        this.#tileRecords.delete(id);
+      }
+    }
+
+    // Reconcile tiles in place so xterm.js terminals preserve cursor/scrollback across drag & state updates.
     for (const tile of this.#tiles) {
-      tilesHost.appendChild(this.#buildTileElement(tile));
+      let rec = this.#tileRecords.get(tile.id);
+      if (!rec) {
+        rec = this.#createTileRecord(tile);
+        this.#tileRecords.set(tile.id, rec);
+        tilesHost.appendChild(rec.el);
+      }
+      this.#updateTileRecord(rec, tile);
     }
   }
 }
@@ -495,309 +908,4 @@ export const registerLionRexCanvasElement = (): void => {
   ) {
     customElements.define(LION_REX_CANVAS_TAG, LionRexCanvasElement);
   }
-};
-
-export interface RexCanvasAttentionEntry {
-  readonly block_id: string;
-  readonly msg: string;
-  readonly priority: number;
-  readonly reason: string;
-  readonly session_id: string;
-}
-
-export interface RexCanvasControllerSnapshot {
-  readonly apiRevision: number | null;
-  readonly attentionQueue: readonly RexCanvasAttentionEntry[];
-  readonly bridgeUrl: string | null;
-  readonly connected: boolean;
-  readonly edges: readonly RexCanvasEdgeView[];
-  readonly revision: number;
-  readonly simulationNote: string | null;
-  readonly tier: "tier1-documented" | "tier2-live";
-  readonly tiles: readonly RexCanvasTileView[];
-}
-
-export interface RexCanvasController {
-  readonly dispose: () => void;
-  readonly focusBlock: (sessionId: string, blockId: string) => Promise<void>;
-  readonly getState: () => RexCanvasControllerSnapshot;
-  readonly persistLayout: (
-    tiles: readonly RexCanvasTileView[]
-  ) => Promise<void>;
-  readonly sendWrite: (
-    sessionId: string,
-    blockId: string,
-    text: string,
-    approved: boolean
-  ) => Promise<{
-    readonly allowed: boolean;
-    readonly reasons?: readonly string[];
-  }>;
-  readonly simulateApproval: () => Promise<string>;
-  readonly subscribe: (listener: () => void) => () => void;
-  readonly sync: () => Promise<void>;
-}
-
-export const createRexCanvasController = (options: {
-  readonly bridgeUrl: string | null;
-  readonly token: string | null;
-}): RexCanvasController => {
-  const listeners = new Set<() => void>();
-  let eventSource: EventSource | null = null;
-  let state: RexCanvasControllerSnapshot = {
-    apiRevision: null,
-    attentionQueue: [
-      {
-        block_id: "block:lion-subagent-2",
-        msg: "Approve deploying verified migration spec?",
-        priority: 1,
-        reason: "blocked_permission",
-        session_id: "session:lion-demo",
-      },
-    ],
-    bridgeUrl: options.bridgeUrl,
-    connected: false,
-    edges: REX_OFFLINE_DEMO_EDGES,
-    revision: 1,
-    simulationNote: null,
-    tier: "tier1-documented",
-    tiles: REX_OFFLINE_DEMO_TILES,
-  };
-
-  const notify = () => {
-    for (const fn of listeners) {
-      fn();
-    }
-  };
-
-  const authHeaders = (): Record<string, string> => ({
-    "content-type": "application/json",
-    ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
-  });
-
-  const applyBridgePayload = (raw: {
-    readonly apiRevision?: number | null;
-    readonly attentionQueue?: readonly RexCanvasAttentionEntry[];
-    readonly blocks?: readonly {
-      readonly id: string;
-      readonly kind: string;
-      readonly msg: string;
-      readonly owner: "lion" | "user";
-      readonly process: string;
-      readonly session_id: string;
-      readonly status: string;
-    }[];
-    readonly connected?: boolean;
-    readonly edges?: readonly RexCanvasEdgeView[];
-    readonly mirrors?: Readonly<Record<string, string>>;
-    readonly revision?: number;
-    readonly tier?: "tier1-documented" | "tier2-live";
-    readonly tiles?: readonly RexCanvasTileView[];
-  }) => {
-    const blocksById = new Map((raw.blocks ?? []).map((b) => [b.id, b]));
-    const mirrors = raw.mirrors ?? {};
-    const tiles: RexCanvasTileView[] = (raw.tiles ?? []).map((t) => {
-      const blk = blocksById.get(t.block_id);
-      const mirrorKey = `${t.session_id}/${t.block_id}`;
-      return {
-        ...t,
-        ...(blk
-          ? {
-              owner: blk.owner,
-              process: blk.process,
-              status: blk.status,
-              statusKind: blk.kind,
-              statusMsg: blk.msg,
-            }
-          : {}),
-        ...(mirrors[mirrorKey] === undefined
-          ? {}
-          : { screen: mirrors[mirrorKey] }),
-      };
-    });
-    state = {
-      ...state,
-      apiRevision: raw.apiRevision ?? null,
-      attentionQueue: raw.attentionQueue ?? [],
-      connected: raw.connected ?? true,
-      edges: raw.edges ?? [],
-      revision: raw.revision ?? state.revision,
-      tier: raw.tier ?? "tier1-documented",
-      tiles,
-    };
-    notify();
-  };
-
-  const connectBridge = () => {
-    if (!options.bridgeUrl) {
-      return;
-    }
-    const base = normalizeBaseUrl(options.bridgeUrl);
-    fetch(`${base}/rex/state`, { headers: authHeaders() })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) {
-          applyBridgePayload(data);
-        }
-      })
-      .catch(() => undefined);
-
-    if (typeof EventSource !== "undefined") {
-      const sseUrl = `${base}/rex/events${options.token ? `?token=${encodeURIComponent(options.token)}` : ""}`;
-      eventSource = new EventSource(sseUrl);
-      eventSource.addEventListener("state", (ev) => {
-        try {
-          applyBridgePayload(JSON.parse((ev as MessageEvent).data));
-        } catch {
-          // Ignore malformed SSE event frames.
-        }
-      });
-    }
-  };
-
-  connectBridge();
-
-  return {
-    dispose: () => {
-      eventSource?.close();
-      eventSource = null;
-      listeners.clear();
-    },
-    focusBlock: async (sessionId, blockId) => {
-      if (!options.bridgeUrl) {
-        return;
-      }
-      const base = normalizeBaseUrl(options.bridgeUrl);
-      await fetch(
-        `${base}/rex/block/${encodeURIComponent(sessionId)}/${encodeURIComponent(blockId)}/focus`,
-        { headers: authHeaders(), method: "POST" }
-      ).catch(() => undefined);
-    },
-    getState: () => state,
-    persistLayout: async (tiles) => {
-      state = { ...state, revision: state.revision + 1, tiles };
-      notify();
-      if (!options.bridgeUrl) {
-        return;
-      }
-      const base = normalizeBaseUrl(options.bridgeUrl);
-      const res = await fetch(`${base}/rex/layout`, {
-        body: JSON.stringify({
-          tiles: tiles.map((t) => ({
-            block_id: t.block_id,
-            group_id: t.group_id,
-            h: t.h,
-            id: t.id,
-            session_id: t.session_id,
-            tile_kind: t.tile_kind,
-            title: t.title,
-            w: t.w,
-            x: t.x,
-            y: t.y,
-          })),
-        }),
-        headers: authHeaders(),
-        method: "POST",
-      }).catch(() => null);
-      if (res?.ok) {
-        const body = (await res.json()) as { readonly revision?: number };
-        if (typeof body.revision === "number") {
-          state = { ...state, revision: body.revision };
-          notify();
-        }
-      }
-    },
-    sendWrite: async (sessionId, blockId, text, approved) => {
-      if (!options.bridgeUrl) {
-        const target = state.tiles.find((t) => t.block_id === blockId);
-        const owner = target?.owner ?? "user";
-        const proc = target?.process ?? "zsh";
-        const allowed = isSafeRexWriteTarget(owner, proc, approved);
-        if (!allowed) {
-          const reasons: string[] = [];
-          if (owner !== "lion" && !approved) {
-            reasons.push("non_lion_owned_pane");
-          }
-          if (proc === "ssh" || proc === "sudo" || proc === "su") {
-            reasons.push("sensitive_process");
-          }
-          return { allowed: false, reasons };
-        }
-        state = {
-          ...state,
-          revision: state.revision + 1,
-          tiles: state.tiles.map((t) =>
-            t.block_id === blockId
-              ? { ...t, screen: `${t.screen ?? ""}\n> ${text.trim()}` }
-              : t
-          ),
-        };
-        notify();
-        return { allowed: true };
-      }
-      const base = normalizeBaseUrl(options.bridgeUrl);
-      const res = await fetch(
-        `${base}/rex/block/${encodeURIComponent(sessionId)}/${encodeURIComponent(blockId)}/write`,
-        {
-          body: JSON.stringify({ approved, data: text }),
-          headers: authHeaders(),
-          method: "POST",
-        }
-      );
-      const body = (await res.json()) as {
-        readonly decision?: { readonly reasons?: readonly string[] };
-        readonly ok?: boolean;
-      };
-      return {
-        allowed: res.ok && body.ok === true,
-        ...(body.decision?.reasons ? { reasons: body.decision.reasons } : {}),
-      };
-    },
-    simulateApproval: async () => {
-      const target = state.attentionQueue[0];
-      if (!options.bridgeUrl) {
-        const note = target
-          ? `assuming approved(${target.block_id}): queue ${state.attentionQueue.length} → ${Math.max(0, state.attentionQueue.length - 1)} (base DB r${state.revision} unchanged)`
-          : "assuming: attention queue already clear";
-        state = { ...state, simulationNote: note };
-        notify();
-        return note;
-      }
-      const base = normalizeBaseUrl(options.bridgeUrl);
-      const res = await fetch(`${base}/rex/simulate-approval`, {
-        body: JSON.stringify({
-          ...(target ? { block_id: target.block_id } : {}),
-        }),
-        headers: authHeaders(),
-        method: "POST",
-      });
-      const body = (await res.json()) as {
-        readonly afterCount: number;
-        readonly beforeCount: number;
-        readonly block_id: string;
-        readonly revision: number;
-      };
-      const note = `assuming approved(${body.block_id || "none"}): queue ${body.beforeCount} → ${body.afterCount} (base DB r${body.revision} unchanged)`;
-      state = { ...state, simulationNote: note };
-      notify();
-      return note;
-    },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    sync: async () => {
-      if (!options.bridgeUrl) {
-        notify();
-        return;
-      }
-      const base = normalizeBaseUrl(options.bridgeUrl);
-      await fetch(`${base}/rex/sync`, {
-        headers: authHeaders(),
-        method: "POST",
-      }).catch(() => undefined);
-    },
-  };
 };

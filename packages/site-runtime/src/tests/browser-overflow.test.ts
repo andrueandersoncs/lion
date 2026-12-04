@@ -394,4 +394,75 @@ describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} l
       await page.close();
     }
   });
+
+  it("renders docs/blog.html and the published JAZ blog post cleanly across mobile (375px) and desktop (1280px) with zero console errors, zero failed local assets, and zero horizontal overflow", async () => {
+    const page = await browser.newPage({
+      viewport: { height: 900, width: 1280 },
+    });
+    const consoleErrors: string[] = [];
+    const failedLocalAssets: string[] = [];
+    const snapshots: BrowserSnapshot[] = [];
+    page.on("pageerror", (err) => consoleErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(baseUrl) && res.status() >= 400) {
+        failedLocalAssets.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    try {
+      for (const route of [
+        { id: "blog-index", path: "/blog.html" },
+        {
+          id: "blog-jaz-post",
+          path: "/blog/harness-as-a-language-without-fighting-python.html",
+        },
+      ]) {
+        for (const vp of [
+          { height: 812, name: "mobile-375", width: 375 },
+          { height: 900, name: "desktop-1280", width: 1280 },
+        ]) {
+          await page.setViewportSize({ height: vp.height, width: vp.width });
+          await page.goto(`${baseUrl}${route.path}`, {
+            waitUntil: "domcontentloaded",
+          });
+          await page.waitForSelector("main.blog-main", { timeout: 10_000 });
+          await page.waitForTimeout(150);
+          snapshots.push(
+            await collectSnapshot(page, `${route.id}-${vp.name}`, "main")
+          );
+        }
+      }
+
+      // Verify end-to-end navigation from blog index card to the article page
+      await page.setViewportSize({ height: 900, width: 1280 });
+      await page.goto(`${baseUrl}/blog.html`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.locator(".blog-card").first().click();
+      await page.waitForSelector("article.blog-article", { timeout: 10_000 });
+      expect(page.url()).toContain(
+        "/blog/harness-as-a-language-without-fighting-python.html"
+      );
+      // Verify ../script.js attached copy buttons to static code blocks
+      await page.waitForSelector(".code-block .copy-btn", { timeout: 5000 });
+      expect(
+        await page.locator(".code-block .copy-btn").count()
+      ).toBeGreaterThan(0);
+    } finally {
+      await page.close();
+    }
+
+    expect(consoleErrors).toEqual([]);
+    expect(failedLocalAssets).toEqual([]);
+    const report = await Effect.runPromise(
+      verifyBrowserSnapshots(ORACLE_SPEC, snapshots)
+    );
+    const failures = formatOverflowFailures(report.violations);
+    expect(failures, failures).toBe("");
+  });
 });

@@ -1,0 +1,73 @@
+{
+  "alternatives": [
+    {
+      "option": "Hand-maintain turbo.json #<pkg>#test dependsOn lists without a policy invariant",
+      "rejected": "Allows any future workspace dependency with ./dist/* exports to introduce non-deterministic tsdown race conditions during parallel `turbo test` runs."
+    },
+    {
+      "option": "Write terminal VT100 frames through JournaledDatabase and @lionlang/ui VDOM reconciliation",
+      "rejected": "Violates the 1,800x–3,600x journal write isolation boundary and causes unacceptable VDOM thrash on 60fps ANSI terminal redraws."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies",
+      "says": {
+        "area": "metrics",
+        "because": "custom #<pkg>#test overrides in turbo.json silently bypass ^build and cause parallel tsdown clean/rebuild races unless mechanically verified",
+        "chose": "spec-extracted-turbo-test-deps-policy-invariant",
+        "decision": "turbo-test-deps-policy-design",
+        "over": [
+          "manual-turbo-json-review"
+        ]
+      }
+    },
+    {
+      "quote": "Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws",
+      "says": {
+        "area": "packages",
+        "because": "keeping xterm.js rendering strictly inside the opaque Shadow DOM ui/island preserves 0 core changes and full JournaledDatabase isolation while unlocking 24-bit ANSI colors and live interactive keystrokes",
+        "chose": "opaque-island-xterm-vt-tiles",
+        "decision": "rex-wave4-vt-island-design",
+        "over": [
+          "journal-backed-vdom-terminal-cells"
+        ]
+      }
+    },
+    {
+      "quote": "Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "turbo-test-deps-policy-enforced",
+            "is": "supported"
+          }
+        ],
+        "rule": "turbo-test-deps-invariant",
+        "statement": "Every custom @lionlang/<pkg>#test dependsOn list in turbo.json must include <dep>#build for all internal dist-exporting workspace dependencies."
+      }
+    },
+    {
+      "quote": "Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies",
+      "says": {
+        "area": "metrics",
+        "behavior": "turbo-test-deps-policy-enforced",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws",
+      "says": {
+        "area": "packages",
+        "behavior": "rex-wave4-vt-xterm-island",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates the entire class of custom turbo.json #<pkg>#test race conditions via a verified spec-extracted policy invariant (0 handwritten host files in metrics) and upgrades <lion-rex-canvas> with interactive 24-bit ANSI VT100 xterm.js tiles inside its opaque ui/island (0 changes to @lionlang/core).",
+  "context": "After shipping Waves 1–3 of Lion x Superlogical Rex and fixing the @lionlang/cli#test turbo.json race condition by hand, two structural upgrades remain: mechanically preventing missing <dep>#build entries on custom turbo.json #<pkg>#test overrides, and upgrading <lion-rex-canvas> terminal tiles from plain <pre> snapshots to live interactive VT100/ANSI xterm.js emulators inside the opaque ui/island boundary.",
+  "decision": "Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies. Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws.",
+  "title": "Wave 4: spec-extracted turbo-test-deps policy invariant and interactive VT100/ANSI xterm.js tiles in <lion-rex-canvas>"
+}

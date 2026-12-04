@@ -993,6 +993,10 @@
       "target": "packages/metrics/src/policy/turbo-docs-cache.ts"
     },
     {
+      "spec": "specs/metrics/policy-turbo-test-deps.lion.json",
+      "target": "packages/metrics/src/policy/turbo-test-deps.ts"
+    },
+    {
       "spec": "specs/metrics/policy-types.lion.json",
       "target": "packages/metrics/src/policy/types.ts"
     },
@@ -1161,6 +1165,10 @@
       "target": "packages/metrics/src/tsdown-asset-exports-kernel.ts"
     },
     {
+      "spec": "specs/metrics/turbo-test-deps-kernel.lion.json",
+      "target": "packages/metrics/src/turbo-test-deps-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/variants.lion.json",
       "target": "packages/metrics/src/variants.ts"
     },
@@ -1261,6 +1269,10 @@
       "target": "packages/repl/src/editor/worker-client.ts"
     },
     {
+      "spec": "specs/rex/canvas-controller.lion.json",
+      "target": "packages/rex/src/canvas-controller.ts"
+    },
+    {
       "spec": "specs/rex/canvas-kernel.lion.json",
       "target": "packages/rex/src/canvas-kernel.ts"
     },
@@ -1283,6 +1295,14 @@
     {
       "spec": "specs/rex/protocol-kernel.lion.json",
       "target": "packages/rex/src/protocol-kernel.ts"
+    },
+    {
+      "spec": "specs/rex/shell-adapter.lion.json",
+      "target": "packages/rex/src/shell-adapter.ts"
+    },
+    {
+      "spec": "specs/rex/vt-kernel.lion.json",
+      "target": "packages/rex/src/vt-kernel.ts"
     },
     {
       "spec": "specs/site-runtime/barrel.lion.json",
@@ -1311,6 +1331,10 @@
     {
       "spec": "specs/site-runtime/package-readme.lion.json",
       "target": "packages/site-runtime/src/package-readme.ts"
+    },
+    {
+      "spec": "specs/site-runtime/render-blog.lion.json",
+      "target": "packages/site-runtime/src/render-blog.ts"
     },
     {
       "spec": "specs/site-runtime/render-index.lion.json",
@@ -1682,6 +1706,7 @@
     "packages/metrics/src/policy/test-determinism-guards.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
+    "packages/metrics/src/policy/turbo-test-deps.ts",
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/probe-ast.ts",
@@ -1724,6 +1749,7 @@
     "packages/metrics/src/telemetry.ts",
     "packages/metrics/src/timeout.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
+    "packages/metrics/src/turbo-test-deps-kernel.ts",
     "packages/metrics/src/variants.ts",
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/vocabulary.ts",
@@ -1749,12 +1775,15 @@
     "packages/repl/src/editor/types.ts",
     "packages/repl/src/editor/ui-helpers.ts",
     "packages/repl/src/editor/worker-client.ts",
+    "packages/rex/src/canvas-controller.ts",
     "packages/rex/src/canvas-kernel.ts",
     "packages/rex/src/index.ts",
     "packages/rex/src/lua-kernel.ts",
     "packages/rex/src/mcp-kernel.ts",
     "packages/rex/src/osc-kernel.ts",
     "packages/rex/src/protocol-kernel.ts",
+    "packages/rex/src/shell-adapter.ts",
+    "packages/rex/src/vt-kernel.ts",
     "packages/site-runtime/src/barrel.ts",
     "packages/site-runtime/src/doc-probes.ts",
     "packages/site-runtime/src/evaluate-kernel.ts",
@@ -1762,6 +1791,7 @@
     "packages/site-runtime/src/example-speed.ts",
     "packages/site-runtime/src/llms-txt.ts",
     "packages/site-runtime/src/package-readme.ts",
+    "packages/site-runtime/src/render-blog.ts",
     "packages/site-runtime/src/render-index.ts",
     "packages/site-runtime/src/render-ui-html.ts",
     "packages/site-runtime/src/research-live-probes.ts",

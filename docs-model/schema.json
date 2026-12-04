@@ -53,6 +53,18 @@
     }
   ],
   [
+    "schema",
+    "BlogPostRow",
+    {
+      "blocks": ["schema/arrayOf", "value/any?"],
+      "date": "value/string?",
+      "slug": "value/string?",
+      "summary": "value/string?",
+      "tags": ["schema/arrayOf", "value/string?"],
+      "title": "value/string?"
+    }
+  ],
+  [
     "relation",
     "diataxis_quadrant",
     ["id", "title", "label", "purpose", "serves", "sort_order"],
@@ -251,6 +263,17 @@
       "description": "Releases documented in reference/releases"
     }
   ],
+  [
+    "relation",
+    "blog_post",
+    ["slug", "date", "title", "summary", "tags", "blocks"],
+    {
+      "certified": true,
+      "description": "Technical blog posts and feature announcements published to docs/blog.html and docs/blog/<slug>.html on lionlang.dev",
+      "key": ["slug"],
+      "schema": "BlogPostRow"
+    }
+  ],
   ["relation", "symbol_has_example", ["symbol"]],
   ["relation", "symbol_has_reference", ["symbol"]],
   ["relation", "page_has_blocks", ["page_id"]],
@@ -315,5 +338,27 @@
     ["doc_violation", "missing-release-doc", "?pkg", "?ver"],
     ["doc_release", "?pkg", "?ver"],
     ["not", ["doc_release_covered", "?pkg", "?ver"]]
+  ],
+  [
+    "rule",
+    [
+      "doc_violation",
+      "blog-post-empty-summary",
+      "?slug",
+      "Blog post must have a non-empty summary for Twitter/X cards"
+    ],
+    ["blog_post", "?slug", "?_", "?_", "?summary", "?_", "?_"],
+    ["value/equals?", ["string/length", ["string/trim", "?summary"]], 0]
+  ],
+  [
+    "rule",
+    [
+      "doc_violation",
+      "blog-post-empty-blocks",
+      "?slug",
+      "Blog post has no content blocks"
+    ],
+    ["blog_post", "?slug", "?_", "?_", "?_", "?_", "?blocks"],
+    ["value/equals?", ["array/length", "?blocks"], 0]
   ]
 ]
