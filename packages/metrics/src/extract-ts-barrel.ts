@@ -361,3 +361,61 @@ export const emitBarrel = (
   });
   return { imports, reExports, registries };
 };
+
+export const BINARY_OPS: Readonly<Record<string, string>> = {
+  "=": "===",
+  "!=": "!==",
+  "bit/and": "&",
+  "bit/or": "|",
+  "bit/shl": "<<",
+  "bit/shr": ">>",
+  "bit/ushr": ">>>",
+  "bit/xor": "^",
+  "boolean/equals?": "===",
+  "number/add": "+",
+  "number/divide": "/",
+  "number/equals?": "===",
+  "number/greaterThan": ">",
+  "number/greaterThanOrEqualTo": ">=",
+  "number/lessThan": "<",
+  "number/lessThanOrEqualTo": "<=",
+  "number/multiply": "*",
+  "number/remainder": "%",
+  "number/subtract": "-",
+  "string/equals?": "===",
+  "string/greaterThan": ">",
+  "string/greaterThanOrEqualTo": ">=",
+  "string/lessThan": "<",
+  "string/lessThanOrEqualTo": "<=",
+  "value/equals?": "===",
+};
+
+export const STATEMENT_FORMS: ReadonlySet<string> = new Set([
+  "if",
+  "while",
+  "for",
+  "for-of",
+  "for-range",
+  "switch",
+  "try",
+  "try-finally",
+  "throw",
+  "return",
+  "set!",
+  "set-prop!",
+  "set-index!",
+]);
+
+export const EXTRA_SLASH_OPERATORS: readonly string[] =
+  "array/pop! array/push! array/set! array/sort-by bigint/from effect/fail effect/flatMap effect/forEach effect/gen effect/gen-self effect/map effect/succeed effect/suspend effect/sync effect/try effect/void func/raise map/clear! map/delete! map/entries map/from map/get map/has? map/keys map/new map/set! map/size map/values number/fromBigint number/isFinite number/isSafeInteger object/spread set/add! set/delete! set/from set/has? set/new set/size set/values ts/async-lambda ts/await ts/bigint ts/call ts/call-t ts/fn ts/gen ts/inst ts/opt-call ts/opt-index ts/opt-mcall ts/satisfies weakmap/new".split(
+    " "
+  );
+
+export const escapeTemplateChunk = (s: string): string =>
+  s
+    .replaceAll("\\", "\\\\")
+    .replaceAll("`", "\\`")
+    .replaceAll("${", "\\${")
+    .replaceAll("\u0000", "\\u0000")
+    .replaceAll("\r", "\\r")
+    .replaceAll("\n", "\\n");

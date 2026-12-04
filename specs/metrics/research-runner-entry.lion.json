@@ -1,0 +1,45 @@
+{
+  "module": "metrics-research-runner-entry",
+  "target": "packages/metrics/research-runner.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for bun run research-runner (plan | digest | pull | yield | stage).",
+  "imports": [
+    { "from": "./src/research-runner.ts", "names": ["parseRunnerArgs", "runResearchRunnerCli"] }
+  ],
+  "functions": [
+    {
+      "name": "main",
+      "async": true,
+      "doc": "Parses CLI flags and runs the branch-isolated nonstop research runner.",
+      "params": [],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "options", ["parseRunnerArgs", [".call", [".", ["global", "process"], "argv"], "slice", 2]]],
+        ["ts/await", ["runResearchRunnerCli", "options"]]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "stmt",
+      [
+        ".call",
+        ["main"],
+        "catch",
+        [
+          "lambda",
+          [["err", "unknown"]],
+          [
+            "begin",
+            ["define", "msg", ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]]],
+            ["stmt", [".call", ["global", "console"], "error", "msg"]],
+            ["stmt", [".call", ["global", "process"], "exit", 1]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

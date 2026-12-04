@@ -66,6 +66,7 @@
           "bun run extract --check && bun run extract --bootstrap # full drift check & 3-stage bootstrap",
           "bun run policy && bun run variants && bun run oracle   # repo invariants, lints, numeric oracle",
           "bun run pairs && bun run stale                         # interop pairs & stale research check",
+          "bun run research-scout status && bun run research-runner digest # nonstop research frontier & digest",
           "bun run capability [--agents --budget 25]              # capability corpus grading",
           "bun run proc-eval [--agents --runner agy --compare-baseline --gepa-step --shared] # procedure eval & GEPA hill-climbing",
           "bun run measure --against main && bun run bench --against main && bun run scale --against main",

@@ -4,14 +4,47 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
-      ["define", "src", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "rules",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.json"
+        ]
+      ],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "and",
-        ["string/includes", "rules", "merge_change"],
-        ["string/includes", "src", "classifyMergeFiles"],
-        ["string/includes", "cli", "MERGE_HEAD"]
+        [
+          "string/includes",
+          "rules",
+          "merge_change"
+        ],
+        [
+          "string/includes",
+          "src",
+          "classifyMergeFiles"
+        ],
+        [
+          "string/includes",
+          "cli",
+          "MERGE_HEAD"
+        ]
       ]
     ]
   },
@@ -20,21 +53,57 @@
     "area": "process",
     "program": [
       "begin",
-      ["define", "rules", ["repo/read", "packages/metrics/src/affected.json"]],
-      ["define", "src", ["repo/read", "packages/metrics/src/affected.ts"]],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "rules",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.json"
+        ]
+      ],
+      [
+        "define",
+        "src",
+        [
+          "repo/read",
+          "packages/metrics/src/affected.ts"
+        ]
+      ],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "rules", "merge_change"],
-            ["string/includes", "src", "classifyMergeFiles"],
-            ["string/includes", "cli", "MERGE_HEAD"]
+            [
+              "string/includes",
+              "rules",
+              "merge_change"
+            ],
+            [
+              "string/includes",
+              "src",
+              "classifyMergeFiles"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "MERGE_HEAD"
+            ]
           ],
           "supported"
         ],
-        ["else", "missing"]
+        [
+          "else",
+          "missing"
+        ]
       ]
     ]
   },
@@ -43,11 +112,26 @@
     "kind": "capability",
     "program": [
       "begin",
-      ["define", "shared", ["repo/read", "vitest.shared.ts"]],
+      [
+        "define",
+        "shared",
+        [
+          "repo/read",
+          "vitest.shared.ts"
+        ]
+      ],
       [
         "and",
-        ["string/includes", "shared", "computeSharedVitestConfig"],
-        ["string/includes", "shared", "timeoutScale"]
+        [
+          "string/includes",
+          "shared",
+          "computeSharedVitestConfig"
+        ],
+        [
+          "string/includes",
+          "shared",
+          "timeoutScale"
+        ]
       ]
     ]
   },
@@ -56,24 +140,49 @@
     "area": "process",
     "program": [
       "begin",
-      ["define", "shared", ["repo/read", "vitest.shared.ts"]],
+      [
+        "define",
+        "shared",
+        [
+          "repo/read",
+          "vitest.shared.ts"
+        ]
+      ],
       [
         "define",
         "researchTest",
-        ["repo/read", "packages/history/src/tests/research.test.ts"]
+        [
+          "repo/read",
+          "packages/history/src/tests/research.test.ts"
+        ]
       ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "shared", "computeSharedVitestConfig"],
-            ["string/includes", "shared", "timeoutScale"],
-            ["string/includes", "researchTest", "copyOf(baseDb"]
+            [
+              "string/includes",
+              "shared",
+              "computeSharedVitestConfig"
+            ],
+            [
+              "string/includes",
+              "shared",
+              "timeoutScale"
+            ],
+            [
+              "string/includes",
+              "researchTest",
+              "copyOf(baseDb"
+            ]
           ],
           "supported"
         ],
-        ["else", "missing"]
+        [
+          "else",
+          "missing"
+        ]
       ]
     ]
   },
@@ -87,18 +196,57 @@
         [],
         [
           "begin",
-          ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
-          ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
-          ["define", "rootPkg", ["repo/read", "package.json"]],
+          [
+            "define",
+            "lib",
+            [
+              "repo/read",
+              "packages/metrics/src/merge-main.ts"
+            ]
+          ],
+          [
+            "define",
+            "cli",
+            [
+              "repo/read",
+              "packages/metrics/merge-main.ts"
+            ]
+          ],
+          [
+            "define",
+            "rootPkg",
+            [
+              "repo/read",
+              "package.json"
+            ]
+          ],
           [
             "and",
-            ["string/includes", "lib", "evaluateMergeReadiness"],
-            ["string/includes", "cli", "installMergeDriver"],
-            ["string/includes", "rootPkg", "\"merge-main\""]
+            [
+              "string/includes",
+              "lib",
+              "evaluateMergeReadiness"
+            ],
+            [
+              "string/includes",
+              "cli",
+              "installMergeDriver"
+            ],
+            [
+              "string/includes",
+              "rootPkg",
+              "\"merge-main\""
+            ]
           ]
         ]
       ],
-      ["lambda", ["_e"], false]
+      [
+        "lambda",
+        [
+          "_e"
+        ],
+        false
+      ]
     ]
   },
   {
@@ -111,26 +259,72 @@
         [],
         [
           "begin",
-          ["define", "lib", ["repo/read", "packages/metrics/src/merge-main.ts"]],
-          ["define", "cli", ["repo/read", "packages/metrics/merge-main.ts"]],
-          ["define", "rootPkg", ["repo/read", "package.json"]],
+          [
+            "define",
+            "lib",
+            [
+              "repo/read",
+              "packages/metrics/src/merge-main.ts"
+            ]
+          ],
+          [
+            "define",
+            "cli",
+            [
+              "repo/read",
+              "packages/metrics/merge-main.ts"
+            ]
+          ],
+          [
+            "define",
+            "rootPkg",
+            [
+              "repo/read",
+              "package.json"
+            ]
+          ],
           [
             "cond",
             [
               [
                 "and",
-                ["string/includes", "lib", "parseWorktreeList"],
-                ["string/includes", "lib", "evaluateMergeReadiness"],
-                ["string/includes", "cli", "installMergeDriver"],
-                ["string/includes", "rootPkg", "\"merge-main\""]
+                [
+                  "string/includes",
+                  "lib",
+                  "parseWorktreeList"
+                ],
+                [
+                  "string/includes",
+                  "lib",
+                  "evaluateMergeReadiness"
+                ],
+                [
+                  "string/includes",
+                  "cli",
+                  "installMergeDriver"
+                ],
+                [
+                  "string/includes",
+                  "rootPkg",
+                  "\"merge-main\""
+                ]
               ],
               "supported"
             ],
-            ["else", "missing"]
+            [
+              "else",
+              "missing"
+            ]
           ]
         ]
       ],
-      ["lambda", ["_e"], "missing"]
+      [
+        "lambda",
+        [
+          "_e"
+        ],
+        "missing"
+      ]
     ]
   }
 ]
