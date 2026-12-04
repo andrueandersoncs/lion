@@ -7,7 +7,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
@@ -135,6 +135,14 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
       {
         gitExec(wtDir, ["merge", "--abort"]);
         return { "error": `git-merge-conflict:${item.branch}`, "ok": false };
+      }
+    }
+  }
+  if (((options.validateCmd !== undefined) || (options.regenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
+    {
+      const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+      if (inst.status !== 0) {
+        spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
       }
     }
   }

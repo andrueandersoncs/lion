@@ -313,8 +313,11 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
                 `done:${taskId}\n`,
                 "utf8"
               );
-              git(worktreeDir, ["add", fileName]);
-              git(worktreeDir, ["commit", "-m", `feat: ${taskId}`]);
+              // Leave task 1 uncommitted to prove the worker orchestrator auto-commits verified worktree changes, while committing sibling tasks directly.
+              if (!taskId.endsWith("-1")) {
+                git(worktreeDir, ["add", fileName]);
+                git(worktreeDir, ["commit", "-m", `feat: ${taskId}`]);
+              }
               return { ok: true, turns: 2 };
             },
             repoRoot,

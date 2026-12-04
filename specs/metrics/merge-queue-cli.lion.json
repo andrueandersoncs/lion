@@ -13,6 +13,7 @@
     {
       "from": "node:fs",
       "names": [
+        "existsSync",
         "mkdtempSync",
         "rmSync"
       ]
@@ -947,6 +948,136 @@
                     ]
                   ],
                   "ok": false
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "validateCmd"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "regenCmd"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "existsSync",
+              [
+                "join",
+                "wtDir",
+                [
+                  "quote",
+                  "bun.lock"
+                ]
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "inst",
+              [
+                "spawnSync",
+                [
+                  "quote",
+                  "bun"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "install"
+                  ],
+                  [
+                    "quote",
+                    "--frozen-lockfile"
+                  ],
+                  [
+                    "quote",
+                    "--offline"
+                  ]
+                ],
+                {
+                  "cwd": "wtDir",
+                  "encoding": [
+                    "quote",
+                    "utf8"
+                  ],
+                  "env": [
+                    "cleanGitEnv"
+                  ]
+                }
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "inst",
+                    "status"
+                  ],
+                  0
+                ]
+              ],
+              [
+                "spawnSync",
+                [
+                  "quote",
+                  "bun"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "install"
+                  ],
+                  [
+                    "quote",
+                    "--frozen-lockfile"
+                  ]
+                ],
+                {
+                  "cwd": "wtDir",
+                  "encoding": [
+                    "quote",
+                    "utf8"
+                  ],
+                  "env": [
+                    "cleanGitEnv"
+                  ]
                 }
               ]
             ]

@@ -148,7 +148,7 @@ const withSharedQueueRetry = async <T>(repoRoot: string, storePath: string, fn: 
 };
 
 const buildWorkerPrompt = (taskId: string, taskTitle: string | undefined, agentId: string, epoch: number, branch: string): string =>
-  `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}) executing queued work/task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}\nDB-first v2 procedure: First run \`bun run project:prime --fast\` (passing your target files with \`--files\`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, and Spec DSL tip outputs. Never hand-edit generated TS files; commit all verified changes on this branch before finishing.\n`;
+  `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}) executing queued work/task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}\nDB-first v2 procedure: First run \`bun run project:prime --fast\` (passing your target files with \`--files\`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, and Spec DSL tip outputs. Never hand-edit generated TS files; verify your changes (\`bun run extract --changed && bun run extract --check && bun run policy && bun run check\`) and leave your verified changes in the working tree without running \`git commit\` (the worker orchestrator validates and commits your branch to the speculative merge queue).\n`;
 
 const cleanupWorkerWorktree = (repoRoot: string, wtDir: string): void => {
   gitInDir(repoRoot, ["worktree", "remove", "--force", wtDir]);
@@ -209,6 +209,23 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           {
             ok = false;
             errMsg = `validate-failed:${((vRes.stderr ?? "")).slice(0, 180)}`;
+          }
+        }
+      }
+    }
+    if (ok) {
+      {
+        const stRes = gitInDir(wtDir, ["status", "--porcelain"]);
+        if (stRes.ok && (stRes.stdout.length > 0)) {
+          {
+            gitInDir(wtDir, ["add", "-A"]);
+            const cRes = gitInDir(wtDir, ["commit", "--no-verify", "-m", `chore(worker): ${receipt.taskId} (epoch ${receipt.epoch})`]);
+            if (!(cRes.ok)) {
+              {
+                ok = false;
+                errMsg = `worker-commit-failed:${cRes.stderr.slice(0, 180)}`;
+              }
+            }
           }
         }
       }

@@ -728,7 +728,7 @@
         ],
         [
           "quote",
-          "\nDB-first v2 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, and Spec DSL tip outputs. Never hand-edit generated TS files; commit all verified changes on this branch before finishing.\n"
+          "\nDB-first v2 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, and Spec DSL tip outputs. Never hand-edit generated TS files; verify your changes (`bun run extract --changed && bun run extract --check && bun run policy && bun run check`) and leave your verified changes in the working tree without running `git commit` (the worker orchestrator validates and commits your branch to the speculative merge queue).\n"
         ]
       ]
     },
@@ -1570,6 +1570,163 @@
                           "slice",
                           0,
                           180
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              "ok",
+              [
+                "block",
+                [
+                  "define",
+                  "stRes",
+                  [
+                    "gitInDir",
+                    "wtDir",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "status"
+                      ],
+                      [
+                        "quote",
+                        "--porcelain"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      ".",
+                      "stRes",
+                      "ok"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        [
+                          ".",
+                          "stRes",
+                          "stdout"
+                        ],
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "gitInDir",
+                      "wtDir",
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "add"
+                        ],
+                        [
+                          "quote",
+                          "-A"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "cRes",
+                      [
+                        "gitInDir",
+                        "wtDir",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "commit"
+                          ],
+                          [
+                            "quote",
+                            "--no-verify"
+                          ],
+                          [
+                            "quote",
+                            "-m"
+                          ],
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "chore(worker): "
+                            ],
+                            [
+                              ".",
+                              "receipt",
+                              "taskId"
+                            ],
+                            [
+                              "quote",
+                              " (epoch "
+                            ],
+                            [
+                              ".",
+                              "receipt",
+                              "epoch"
+                            ],
+                            [
+                              "quote",
+                              ")"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "not",
+                        [
+                          ".",
+                          "cRes",
+                          "ok"
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "set!",
+                          "ok",
+                          false
+                        ],
+                        [
+                          "set!",
+                          "errMsg",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "worker-commit-failed:"
+                            ],
+                            [
+                              ".call",
+                              [
+                                ".",
+                                "cRes",
+                                "stderr"
+                              ],
+                              "slice",
+                              0,
+                              180
+                            ]
+                          ]
                         ]
                       ]
                     ]

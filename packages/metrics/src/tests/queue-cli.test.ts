@@ -115,13 +115,23 @@ describe("bun run queue live CLI over shared SQLite Project DB", () => {
           git(mainRepo, ["commit", "-m", "init"]);
           git(mainRepo, ["worktree", "add", "-b", "worker-1", linkedWt]);
 
-          // Both main repo and linked worktree resolve to the EXACT same shared SQLite path inside git-common-dir
-          const mainDb = resolveSharedProjectDbPath(mainRepo);
-          const wtDb = resolveSharedProjectDbPath(linkedWt);
-          expect(realpathSync(join(mainDb, ".."))).toBe(
-            realpathSync(join(wtDb, ".."))
-          );
-          expect(mainDb.endsWith("lion-project.sqlite")).toBe(true);
+          // Both main repo and linked worktree resolve to the EXACT same shared SQLite path inside git-common-dir (immune to inherited LION_PROJECT_DB)
+          const savedProjectDb = process.env.LION_PROJECT_DB;
+          Reflect.deleteProperty(process.env, "LION_PROJECT_DB");
+          try {
+            const mainDb = resolveSharedProjectDbPath(mainRepo);
+            const wtDb = resolveSharedProjectDbPath(linkedWt);
+            expect(realpathSync(join(mainDb, ".."))).toBe(
+              realpathSync(join(wtDb, ".."))
+            );
+            expect(mainDb.endsWith("lion-project.sqlite")).toBe(true);
+          } finally {
+            if (savedProjectDb === undefined) {
+              Reflect.deleteProperty(process.env, "LION_PROJECT_DB");
+            } else {
+              process.env.LION_PROJECT_DB = savedProjectDb;
+            }
+          }
 
           const storePath = join(tmp, "shared-project.sqlite");
           const runCmd = (argv: readonly string[]) =>
