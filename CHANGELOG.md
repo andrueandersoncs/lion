@@ -85,6 +85,7 @@
 - Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (`turbo-test-deps-policy-design`: `spec-extracted-turbo-test-deps-policy-invariant` over `manual-turbo-json-review`)
 - Execute Option 2 and Option 1 together in one verified wave (`quality-stage7-cohesion-and-metrics-extraction`: `structural-cohesion-and-metrics-spec-wave` over `synthetic-cohesion-edges-only`, `unratcheted-metrics-host-surface`)
 - publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (`live-site-blog-publishing-design`: `lion-docs-model-live-site-blog-publishing` over `chat-only-marketing-materials`, `handwritten-static-blog-html`)
+- Eliminate all three failure classes structurally (`shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards` over `disable-core-writer-fencing`, `manual-blog-snippet-review`)
 
 ### Rules
 
@@ -146,6 +147,9 @@
 - Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (rule `turbo-test-deps-invariant`)
 - add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline) (rule `stage7-cohesion-assembly-edges-live`)
 - publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (rule `live-site-blog-publishing-invariant`)
+- add a live blog code-block verification suite in `packages/site-runtime/src/tests/docs-model.test.ts` that evaluates every runnable Lion JSON code block in `@lionlang/core` and runs TypeScript `getPreEmitDiagnostics` over every `@lionlang/*` TypeScript snippet in `docs-model/blog/*.json` (rule `blog-code-snippets-verified`)
+- filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts` (rule `reserved-keyword-property-arbitraries-filtered`)
+- add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing (rule `shared-wal-readonly-and-fence-retry`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

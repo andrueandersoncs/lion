@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 545 questions have been decided, 307 records explain them, and of what the records assert, 1635 hold when Lion is run, 0 are broken, 717 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 546 questions have been decided, 308 records explain them, and of what the records assert, 1638 hold when Lion is run, 0 are broken, 718 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -551,6 +551,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`turbo-test-deps-policy-design`](#turbo-test-deps-policy-design) | `spec-extracted-turbo-test-deps-policy-invariant` | [Wave 4: spec-extracted turbo-test-deps policy invariant and interactive VT100/ANSI xterm.js tiles in <lion-rex-canvas>](#rex-wave4-vt-island-and-turbo-policy) |
 | 2026-12-04 | [`quality-stage7-cohesion-and-metrics-extraction`](#quality-stage7-cohesion-and-metrics-extraction) | `structural-cohesion-and-metrics-spec-wave` | [Stage 7: Structural constant/class assembly edges in functional-module-cohesion, pure @lionlang/metrics spec-extraction wave, and unextracted-surface policy ratchet](#quality-stage7-cohesion-and-metrics-extraction) |
 | 2026-12-04 | [`live-site-blog-publishing-design`](#live-site-blog-publishing-design) | `lion-docs-model-live-site-blog-publishing` | [Publish feature announcements as live website blog posts on lionlang.dev](#live-site-blog-publishing) |
+| 2026-12-04 | [`shared-wal-fencing-blog-code-and-keyword-flakes`](#shared-wal-fencing-blog-code-and-keyword-flakes) | `structural-wal-blog-and-arbitrary-guards` | [Eliminate shared-WAL read-only epoch fencing, blog code-snippet drift, and reserved-keyword property-test flakes](#shared-wal-fencing-blog-code-and-keyword-flakes) |
 
 <a id="program-representation"></a>
 
@@ -13348,3 +13349,35 @@ Recorded 2026-12-04 in `history/notes/live-site-blog-publishing.json`.
 - Holds when Lion is run: `agents-md-live-blog-workflow` is `supported`. "AGENTS.md, CLAUDE.md, and guidelines/documentation.md instruct agents to publish feature announcements under docs-model/blog/<slug>.json via bun run docs and share the live https://lionlang.dev/blog/<slug>.html URL instead of pasting marketing copy in chat while keeping AGENTS.md and CLAUDE.md under 200 lines"
 - Holds when Lion is run: `jaz-session-blog-post-published` is `supported`. "the JAZ harness-as-a-language session announcement is published at docs/blog/harness-as-a-language-without-fighting-python.html and indexed on docs/blog.html with verified Claude Haiku and Sonnet numbers and Twitter/X link-card metadata"
 - Holds when Lion is run: rule `live-site-blog-publishing-invariant` holds. "publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat"
+
+<a id="shared-wal-fencing-blog-code-and-keyword-flakes"></a>
+
+## shared-wal-fencing-blog-code-and-keyword-flakes
+
+Now: `structural-wal-blog-and-arbitrary-guards`.
+
+- 2026-12-04 `shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards` over `disable-core-writer-fencing`, `manual-blog-snippet-review`: "Eliminate all three failure classes structurally" (`shared-wal-fencing-blog-code-and-keyword-flakes.json`)
+
+<a id="shared-wal-fencing-blog-code-and-keyword-flakes"></a>
+
+### Eliminate shared-WAL read-only epoch fencing, blog code-snippet drift, and reserved-keyword property-test flakes
+
+Recorded 2026-12-04 in `history/notes/shared-wal-fencing-blog-code-and-keyword-flakes.json`.
+
+**Context.** Three recurring failure classes surfaced during live multi-worktree work and publication: (1) read-only shared SQLite WAL commands (`bun run queue status`, `queue watch`, `merge-queue --status`) unconditionally called `openObjectStoreJournal` (claiming a new `writerEpoch` and fencing active peer worktrees) and triggered `refreshRepoBrain` `code/snapshot` commits on every git-tree change, while concurrent writable callers lacked bounded retry-on-fence recovery around open+commit; (2) blog posts under `docs-model/blog/*.json` were rendered and checked for HTML/ARIA validity without evaluating Lion JSON examples or typechecking `@lionlang/*` TypeScript snippets against live workspace exports; and (3) unguarded lowercase identifier arbitraries in property-based tests (`object-errors.test.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, `policy-test-helpers.ts`) occasionally generated JavaScript or Lion reserved words (`or`, `do`, `for`), causing intermittent random-seed flakes on `main`.
+
+**Decision.** Eliminate all three failure classes structurally: (1) add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing; (2) add a live blog code-block verification suite in `packages/site-runtime/src/tests/docs-model.test.ts` that evaluates every runnable Lion JSON code block in `@lionlang/core` and runs TypeScript `getPreEmitDiagnostics` over every `@lionlang/*` TypeScript snippet in `docs-model/blog/*.json`; and (3) filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts`.
+
+**Consequences.** Read-only queue and status commands become strictly zero-write and never fence concurrent worktrees; concurrent shared-SQLite writes survive epoch handoffs without spurious crashes; every blog post snippet is mechanically verified against live Lion evaluation and TypeScript types before commit; and random-seed reserved-keyword property flakes disappear across core and metrics test suites.
+
+**Alternatives considered.**
+
+- Disable single-writer `writerEpoch` fencing inside `@lionlang/core` `ObjectStoreJournalStore`. Weakens SlateDB-style split-brain protection in core storage instead of fixing read-only replica usage and multi-process retry at the shared-SQLite coordination layer.
+- Keep checking blog snippets manually before publishing. Leaves stale API signatures and broken runnable examples to human catch instead of enforcing them automatically across every `docs-model/blog/*.json` post.
+
+**What it asserts, checked.**
+
+- Holds when Lion is run: rule `blog-code-snippets-verified` holds. "add a live blog code-block verification suite in `packages/site-runtime/src/tests/docs-model.test.ts` that evaluates every runnable Lion JSON code block in `@lionlang/core` and runs TypeScript `getPreEmitDiagnostics` over every `@lionlang/*` TypeScript snippet in `docs-model/blog/*.json`"
+- Holds when Lion is run: rule `reserved-keyword-property-arbitraries-filtered` holds. "filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts`"
+- Stated, not checked by running Lion: decided `shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards`. "Eliminate all three failure classes structurally"
+- Holds when Lion is run: rule `shared-wal-readonly-and-fence-retry` holds. "add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing"

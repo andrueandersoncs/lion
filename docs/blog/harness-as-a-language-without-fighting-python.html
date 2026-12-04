@@ -190,7 +190,7 @@ bun run jaz-eval --provider claude --budget 2 --out /tmp/jaz-eval.json</code></p
   ["fact", ["subagent_grant", "reader-1", "read_file"]],
   [
     "assuming",
-    [["subagent_grant", "reader-1", "search_code"]],
+    ["fact", ["subagent_grant", "reader-1", "search_code"]],
     ["query", ["can_invoke", "reader-1", "?tool"]]
   ]
 ]</code></pre></div></div>

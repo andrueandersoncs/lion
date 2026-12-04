@@ -72,8 +72,11 @@
         "claimNextClaimableWork",
         "clampLeaseTtlMs",
         "lookupWorkTaskTitle",
-        "openSharedQueueSession",
-        "parseScopeSpecs"
+        "parseScopeSpecs",
+        "withSharedQueueRetry as runWithSharedQueueRetry"
+      ],
+      "typeNames": [
+        "SharedQueueSessionHandle"
       ]
     },
     {
@@ -128,37 +131,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "sleepMs",
-      "export": false,
-      "params": [
-        [
-          "ms",
-          "number"
-        ]
-      ],
-      "returns": "Promise<void>",
-      "runtimeOnly": true,
-      "body": [
-        "new",
-        "Promise",
-        [
-          "lambda",
-          [
-            "resolve"
-          ],
-          [
-            "ts/call",
-            [
-              "global",
-              "setTimeout"
-            ],
-            "resolve",
-            "ms"
-          ]
-        ]
-      ]
-    },
     {
       "name": "sanitizeBranchSegment",
       "doc": "Normalizes a task ID into a safe git branch name segment.",
@@ -339,7 +311,7 @@
         ],
         [
           "fn",
-          "(session: Awaited<ReturnType<typeof openSharedQueueSession>>[\"session\"]) => Promise<T>"
+          "(session: SharedQueueSessionHandle[\"session\"]) => Promise<T>"
         ],
         [
           "maxAttempts",
@@ -438,37 +410,19 @@
           [
             "begin",
             [
-              "let",
-              "lastErr",
+              "define",
+              "out",
               [
-                "undefined"
-              ],
-              "unknown"
-            ],
-            [
-              "for-range",
-              "attempt",
-              0,
-              "maxAttempts",
-              [
-                "define",
-                "handle",
+                "ts/await",
                 [
-                  "ts/await",
+                  "runWithSharedQueueRetry",
+                  "repoRoot",
+                  "storePath",
                   [
-                    "openSharedQueueSession",
-                    "repoRoot",
-                    "storePath"
-                  ]
-                ]
-              ],
-              [
-                "try",
-                [
-                  "begin",
-                  [
-                    "define",
-                    "out",
+                    "ts/async-lambda",
+                    [
+                      "handle"
+                    ],
                     [
                       "ts/await",
                       [
@@ -482,73 +436,7 @@
                       ]
                     ]
                   ],
-                  [
-                    ".call",
-                    "handle",
-                    "close"
-                  ],
-                  [
-                    "ts/call",
-                    "release"
-                  ],
-                  [
-                    "return",
-                    "out"
-                  ]
-                ],
-                "err",
-                [
-                  "block",
-                  [
-                    ".call",
-                    "handle",
-                    "close"
-                  ],
-                  [
-                    "set!",
-                    "lastErr",
-                    "err"
-                  ],
-                  [
-                    "define",
-                    "jitter",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Math"
-                      ],
-                      "floor",
-                      [
-                        "number/multiply",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Math"
-                          ],
-                          "random"
-                        ],
-                        45
-                      ]
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      "sleepMs",
-                      [
-                        "number/add",
-                        20,
-                        "jitter",
-                        [
-                          "number/multiply",
-                          "attempt",
-                          35
-                        ]
-                      ]
-                    ]
-                  ]
+                  "maxAttempts"
                 ]
               ]
             ],
@@ -557,8 +445,8 @@
               "release"
             ],
             [
-              "throw",
-              "lastErr"
+              "return",
+              "out"
             ]
           ],
           "outerErr",

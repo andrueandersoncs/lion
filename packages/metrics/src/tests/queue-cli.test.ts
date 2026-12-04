@@ -3,13 +3,20 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
+import {
+  ObjectStoreJournalStore,
+  openObjectStoreJournal,
+} from "@lionlang/core/logic/object-store";
 import { Arbitrary, Effect, Schema } from "effect";
 import { SqliteObjectStore } from "../../../cli/src/storage.ts";
 import { parseProjectPrimeArgs } from "../../project-prime.ts";
 import { parseQueueArgs } from "../../queue.ts";
 import { cleanGitEnv } from "../git-env.ts";
-import { openRepoBrain, queryWorkPreflight } from "../mcp-repo.ts";
+import {
+  isTransientWalFenceError,
+  openRepoBrain,
+  queryWorkPreflight,
+} from "../mcp-repo.ts";
 import { resolveSharedProjectDbPath } from "../project-db-collectors.ts";
 import {
   clampLeaseTtlMs,
@@ -17,12 +24,14 @@ import {
   clampWatchIntervalMs,
   extractTaskScopeSpecs,
   formatQueueWatchFrame,
+  openSharedQueueSession,
   parseScopeSpecs,
   type QueueStatusSnapshot,
   runQueueCli,
+  withSharedQueueRetry,
 } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
-import type { WorkLeaseReceipt } from "../work-queue.ts";
+import { enqueueWorkTask, type WorkLeaseReceipt } from "../work-queue.ts";
 
 const intBetween = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
@@ -297,6 +306,157 @@ describe("bun run queue live CLI over shared SQLite Project DB", () => {
           const rendered = formatQueueWatchFrame(snap, 1);
           expect(rendered).toContain("[watch #1]");
           expect(rendered).toContain("merge: m1");
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 4 } }
+  );
+
+  it.effect.prop(
+    "read-only queue status/watch never bumps writerEpoch or fences active writers, while withSharedQueueRetry recovers from transient peer epoch fencing",
+    {
+      taskSuffix: segArb,
+      writerEpochNum: intBetween(1, 500),
+    },
+    ({ taskSuffix, writerEpochNum }) =>
+      Effect.promise(async () => {
+        expect(
+          isTransientWalFenceError(
+            new Error(`LogicError: Writer epoch ${writerEpochNum} is fenced.`)
+          )
+        ).toBe(true);
+        expect(
+          isTransientWalFenceError(new Error("Unknown queue command"))
+        ).toBe(false);
+
+        const tmp = mkdtempSync(join(tmpdir(), "lion-queue-ro-fence-"));
+        const storePath = join(tmp, "shared-project.sqlite");
+        try {
+          // Initialize DB via an active writer and capture manifest state
+          const writerSqlite = await Effect.runPromise(
+            SqliteObjectStore.open(storePath)
+          );
+          try {
+            const writerJournal = await Effect.runPromise(
+              openObjectStoreJournal(writerSqlite, "project-db/")
+            );
+            const writerSession = await Effect.runPromise(
+              openRepoBrain({
+                fast: true,
+                includeDocs: false,
+                includeHistory: false,
+                includeImprovement: false,
+                includeMessageRules: false,
+                includePolicyFacts: false,
+                includeReach: false,
+                includeResearch: false,
+                mcpOptions: {
+                  objectStoreJournal: writerJournal,
+                  store: writerJournal,
+                },
+                repoRoot: REPOSITORY,
+                skipRefreshIfInitialized: true,
+              })
+            );
+            await enqueueWorkTask(writerSession, {
+              createdAtMs: 1000,
+              id: `init-${taskSuffix}`,
+              magnitude: "S",
+              title: "Initial task",
+            });
+            const before = await Effect.runPromise(
+              writerJournal.readLatestManifest()
+            );
+
+            // Read-only status & watch MUST NOT bump writerEpoch or manifestId
+            const statusSnap = (await runQueueCli(
+              parseQueueArgs(["status", "--store", storePath, "--json"])
+            )) as QueueStatusSnapshot;
+            expect(statusSnap.tasks.length).toBe(1);
+            const roHandle = await openSharedQueueSession(
+              REPOSITORY,
+              storePath,
+              { readOnly: true }
+            );
+            roHandle.close();
+
+            const afterRo = await Effect.runPromise(
+              writerJournal.readLatestManifest()
+            );
+            expect(afterRo.writerEpoch).toBe(before.writerEpoch);
+            expect(afterRo.manifestId).toBe(before.manifestId);
+            expect(afterRo.latestRevision).toBe(before.latestRevision);
+
+            // Active writer is NOT fenced by the read-only observers and commits cleanly
+            await enqueueWorkTask(writerSession, {
+              createdAtMs: 1001,
+              id: `still-active-${taskSuffix}`,
+              magnitude: "S",
+              title: "Post-status task",
+            });
+          } finally {
+            writerSqlite.close();
+          }
+
+          // Simulate a peer bumping writerEpoch mid-operation: withSharedQueueRetry must recover
+          let attempts = 0;
+          const retryRev = await withSharedQueueRetry(
+            REPOSITORY,
+            storePath,
+            async (handle) => {
+              attempts += 1;
+              if (attempts === 1) {
+                const peerSqlite = await Effect.runPromise(
+                  SqliteObjectStore.open(storePath)
+                );
+                try {
+                  await Effect.runPromise(
+                    openObjectStoreJournal(peerSqlite, "project-db/")
+                  );
+                } finally {
+                  peerSqlite.close();
+                }
+              }
+              return await enqueueWorkTask(handle.session, {
+                createdAtMs: 1002,
+                id: `retried-${taskSuffix}`,
+                magnitude: "S",
+                title: "Recovered after fence",
+              });
+            }
+          );
+          expect(attempts).toBe(2);
+          expect(retryRev).toBeGreaterThan(0);
+
+          // Non-transient errors fail immediately on attempt 1 without retrying
+          let badAttempts = 0;
+          await expect(
+            withSharedQueueRetry(REPOSITORY, storePath, () => {
+              badAttempts += 1;
+              return Promise.reject(
+                new Error("deterministic semantic validation failure")
+              );
+            })
+          ).rejects.toThrow("deterministic semantic validation failure");
+          expect(badAttempts).toBe(1);
+
+          // Verify replica journal reads all 3 committed tasks
+          const roSqlite = await Effect.runPromise(
+            SqliteObjectStore.open(storePath)
+          );
+          try {
+            const roJournal = new ObjectStoreJournalStore(
+              roSqlite,
+              "project-db/"
+            );
+            const finalManifest = await Effect.runPromise(
+              roJournal.readLatestManifest()
+            );
+            expect(finalManifest.latestRevision).toBe(retryRev);
+          } finally {
+            roSqlite.close();
+          }
         } finally {
           rmSync(tmp, { force: true, recursive: true });
         }

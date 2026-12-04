@@ -16,13 +16,12 @@ import {
   validateSpecSchema,
 } from "../spec-grammar-rules.ts";
 import { liftTypeScriptToSpec } from "../spec-lift.ts";
+import { safeIdentArb } from "./policy-test-helpers.ts";
 
 const int = (minimum: number, maximum: number) =>
   Arbitrary.schema(Schema.Int.check(Schema.isBetween({ minimum, maximum })));
 
-const identArb = Arbitrary.schema(
-  Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9]{2,8}$/))
-);
+const identArb = safeIdentArb;
 
 const OPTIONS = { arbitrary: { runs: 40 } };
 

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { Arbitrary, Schema } from "effect";
 import { measureSource } from "../code.ts";
 import {
   bootstrapPassed,
@@ -30,10 +30,19 @@ import {
   generatedPathsOf,
   shouldRetryHistoryWrite,
 } from "../regen.ts";
+import { JS_AND_LION_RESERVED_WORDS } from "./policy-test-helpers.ts";
 
 const REPO_ROOT = join(import.meta.dirname, "../../../..");
 const REC_FN_NAME_RE = /^[a-z][a-zA-Z]{2,8}$/;
 const REC_PKG_NAME_RE = /^[a-z]{2,8}$/;
+const recFnNameArb = Arbitrary.filter(
+  Arbitrary.schema(Schema.String.check(Schema.isPattern(REC_FN_NAME_RE))),
+  (name) => !JS_AND_LION_RESERVED_WORDS.has(name)
+);
+const recPkgNameArb = Arbitrary.filter(
+  Arbitrary.schema(Schema.String.check(Schema.isPattern(REC_PKG_NAME_RE))),
+  (name) => !JS_AND_LION_RESERVED_WORDS.has(name)
+);
 const INVALID_METHOD_KIND_RE = /Invalid classMethod\.kind/;
 
 const invalidOpArb = Schema.Literals(["!==", "==", "===", "&&", "||", "!"]);
@@ -630,8 +639,8 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
   it.prop(
     "Stage-0 and Stage-1 escape */ globs in JSDoc comments and pre-bind self-recursive define lambdas identically",
     {
-      fnName: Schema.String.check(Schema.isPattern(REC_FN_NAME_RE)),
-      pkg: Schema.String.check(Schema.isPattern(REC_PKG_NAME_RE)),
+      fnName: recFnNameArb,
+      pkg: recPkgNameArb,
     },
     ({ fnName, pkg }) => {
       const glob = `packages/${pkg}/**/*.ts`;
