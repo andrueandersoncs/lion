@@ -33,6 +33,31 @@
         "allSpecsMatchStage0",
         ["number/greaterThan", "specCount", 0]
       ]
+    },
+    {
+      "name": "isBootstrapTargetPath",
+      "doc": "Returns true iff a spec target lives under @lionlang/core or @lionlang/metrics and is therefore imported during Stage-1 extraction.",
+      "params": [["targetPath", "string"]],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["string/startsWith", "targetPath", ["quote", "packages/core/"]],
+        ["string/startsWith", "targetPath", ["quote", "packages/metrics/"]]
+      ]
+    },
+    {
+      "name": "canAttemptStage0Recovery",
+      "doc": "Returns true iff extract.ts may write Stage-0 bootstrap recovery outputs on an ESM import error (never under read-only --check and at most once per invocation).",
+      "params": [
+        ["checkOnly", "boolean"],
+        ["alreadyRecovered", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", "checkOnly"],
+        ["not", "alreadyRecovered"]
+      ]
     }
   ],
   "theorems": [
@@ -67,6 +92,33 @@
         ["=", ["bootstrapPassed", true, true, 0], false],
         ["=", ["bootstrapPassed", false, true, 10], false],
         ["=", ["bootstrapPassed", true, false, 10], false]
+      ]
+    },
+    {
+      "name": "isBootstrapTargetPath includes @lionlang/core and @lionlang/metrics targets and excludes outer packages",
+      "goal": [
+        "and",
+        ["=", ["isBootstrapTargetPath", ["quote", "packages/core/src/logic/terms.ts"]], true],
+        ["=", ["isBootstrapTargetPath", ["quote", "packages/metrics/src/lion-compiler.ts"]], true],
+        ["=", ["isBootstrapTargetPath", ["quote", "packages/ui/src/circuit-scene.ts"]], false],
+        ["=", ["isBootstrapTargetPath", ["quote", "packages/cli/src/ossie.ts"]], false]
+      ]
+    },
+    {
+      "name": "canAttemptStage0Recovery is false whenever checkOnly or alreadyRecovered holds",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?check", "?recovered"],
+          [
+            "and",
+            ["in", "?check", ["quote", [true, false]]],
+            ["in", "?recovered", ["quote", [true, false]]],
+            ["or", ["=", "?check", true], ["=", "?recovered", true]],
+            ["=", ["canAttemptStage0Recovery", "?check", "?recovered"], true]
+          ]
+        ]
       ]
     }
   ]

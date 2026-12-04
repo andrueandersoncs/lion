@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep listExtractorBootstrapSpecs restricted to specs/lion-compiler.lion.json and specs/metrics/** and document manually extracting @lionlang/core specs before referencing new exports from host files",
+      "rejected": "Leaves the entire class of @lionlang/core spec-to-host bootstrap ESM import crashes open to recur on every edit that adds an export to a core spec and imports it from a core host file or spec in the same change."
+    },
+    {
+      "option": "Skip policy enforcement for @lionlang/core workspace specifier imports in extract.ts",
+      "rejected": "Allows a future refactor to accidentally introduce a static @lionlang/core import into extract.ts or its static transitive closure, silently breaking Stage-0 pre-sync recovery."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "classify all specs targeting packages/core/ or packages/metrics/ as bootstrap targets, wrap both Stage-1 module loading and core Lion loading inside the read-only-safe Stage-0 recovery boundary, formalize the decision rules in extract-bootstrap-kernel, and forbid static @lionlang/core imports in policy-extract-bootstrap-safety",
+      "says": {
+        "area": "metrics",
+        "because": "Stage-1 extraction dynamically imports @lionlang/core via both spec-grammar-rules and lionMod.load(CORE), so excluding @lionlang/core specs from Stage-0 pre-sync or leaving load(CORE) outside recovery caused SyntaxError missing-export crashes whenever a core spec export and a host consumer were edited together",
+        "chose": "stage0-core-bootstrap-presync-and-zero-core-policy-guard",
+        "decision": "extract-core-bootstrap-presync-design",
+        "over": [
+          "metrics-only-bootstrap-presync",
+          "relative-only-bootstrap-closure-audit"
+        ]
+      }
+    },
+    {
+      "quote": "editing a @lionlang/core spec to add an export and importing it from a host file in the same change heals automatically via Stage-0 pre-sync without mutating files under --check, and policy-extract-bootstrap-safety rejects any static @lionlang/core import in extract.ts",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "stage0-core-bootstrap-presync-and-recovery",
+            "is": "supported"
+          }
+        ],
+        "rule": "extract-core-bootstrap-presync-invariant",
+        "statement": "Extractor bootstrap pre-sync and recovery cover both @lionlang/core and @lionlang/metrics specs, never mutate under --check, and policy forbids static @lionlang/core imports in extract.ts"
+      }
+    },
+    {
+      "quote": "Stage-0 pre-sync and unified Stage-1/core recovery cover both @lionlang/core and @lionlang/metrics specs while policy-extract-bootstrap-safety enforces zero static @lionlang/core imports in extract.ts",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage0-core-bootstrap-presync-and-recovery",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates the self-hosted @lionlang/core bootstrap chicken-and-egg failure class: editing a @lionlang/core spec to add an export and importing it from a host file in the same change heals automatically via Stage-0 pre-sync without mutating files under --check, and policy-extract-bootstrap-safety rejects any static @lionlang/core import in extract.ts.",
+  "context": "Adding a new export (namedBinding) to specs/terms.lion.json and importing it from packages/core/src/errors/evaluation.ts in the same edit crashed bun run extract with SyntaxError: Export named 'namedBinding' not found. Root cause: listExtractorBootstrapSpecs only covered specs/lion-compiler.lion.json and specs/metrics/** (missing packages/core/** specs), preSyncDriftedBootstrapSpecs had a no-op extraSpecs loop, lionMod.load(CORE) ran outside loadStage1WithRecovery, and policy-extract-bootstrap-safety ignored non-relative @lionlang/core workspace specifiers.",
+  "decision": "We will classify all specs targeting packages/core/ or packages/metrics/ as bootstrap targets, wrap both Stage-1 module loading and core Lion loading inside the read-only-safe Stage-0 recovery boundary, formalize the decision rules in extract-bootstrap-kernel, and forbid static @lionlang/core imports in policy-extract-bootstrap-safety. Stage-0 pre-sync and unified Stage-1/core recovery cover both @lionlang/core and @lionlang/metrics specs while policy-extract-bootstrap-safety enforces zero static @lionlang/core imports in extract.ts.",
+  "title": "Stage-0 core bootstrap pre-sync, unified load recovery, and zero-core policy guard"
+}

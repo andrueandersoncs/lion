@@ -33,7 +33,7 @@
     }
   ],
   "interfaces": {
-    "ExtractBootstrapHazard": "{\n  readonly fromFile: string;\n  readonly importedTarget: string;\n  readonly kind: \"spec-target\" | \"stage1-extractor\";\n}"
+    "ExtractBootstrapHazard": "{\n  readonly fromFile: string;\n  readonly importedTarget: string;\n  readonly kind: \"core-package\" | \"spec-target\" | \"stage1-extractor\";\n}"
   },
   "constants": [
     {
@@ -280,6 +280,37 @@
               "specs",
               [
                 "block",
+                [
+                  "if",
+                  [
+                    "or",
+                    ["value/equals?", "specifier", ["quote", "@lionlang/core"]],
+                    [".call", "specifier", "startsWith", ["quote", "@lionlang/core/"]]
+                  ],
+                  [
+                    "block",
+                    ["define", "key", ["template", "cur", ["quote", "->"], "specifier", ["quote", ":core"]]],
+                    [
+                      "if",
+                      ["not", [".call", "seenHazards", "has", "key"]],
+                      [
+                        "block",
+                        [".call", "seenHazards", "add", "key"],
+                        [
+                          ".call",
+                          "hazards",
+                          "push",
+                          {
+                            "fromFile": "cur",
+                            "importedTarget": "specifier",
+                            "kind": ["quote", "core-package"]
+                          }
+                        ]
+                      ]
+                    ],
+                    ["continue"]
+                  ]
+                ],
                 ["define", "target", ["resolveRelativeTsPath", "repoRoot", "cur", "specifier"]],
                 ["if", ["value/equals?", "target", ["undefined"]], ["continue"]],
                 [

@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "stage0-core-bootstrap-presync-and-recovery",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/extract-core-bootstrap-presync.json",
+      "policy:extract-cli-bootstrap-hazard"
+    ]
+  ]
+]

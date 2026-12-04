@@ -86,19 +86,51 @@ export const isRecoverableBootstrapImportError = (err: unknown): boolean => {
 };
 
 /**
- * Lists the spec files whose generated TypeScript targets may be imported by
- * the extractor toolchain (`specs/lion-compiler.lion.json` and
- * `specs/metrics/**\/*.lion.json`).
+ * Returns true iff a spec target lives under `@lionlang/core` or
+ * `@lionlang/metrics` and can therefore be imported while Stage-1 extraction
+ * boots (mirrors `specs/metrics/extract-bootstrap-kernel.lion.json`).
+ */
+export const isBootstrapTargetPath = (targetPath: string): boolean =>
+  targetPath.startsWith("packages/core/") ||
+  targetPath.startsWith("packages/metrics/");
+
+/**
+ * Returns true iff Stage-0 recovery may emit files on an ESM import error
+ * (never under read-only `--check` and at most once per process chain; mirrors
+ * `specs/metrics/extract-bootstrap-kernel.lion.json`).
+ */
+export const canAttemptStage0Recovery = (
+  checkOnly: boolean,
+  alreadyRecovered: boolean
+): boolean => !(checkOnly || alreadyRecovered);
+
+/**
+ * Lists every spec file whose generated TypeScript target may be imported by
+ * Stage-1 extraction (`@lionlang/core` and `@lionlang/metrics` targets,
+ * including `specs/lion-compiler.lion.json`).
  */
 export const listExtractorBootstrapSpecs = (
   repoRoot: string
 ): readonly string[] =>
   listSpecFilesRecursive(repoRoot).filter((absPath) => {
     const rel = relative(repoRoot, absPath).replaceAll("\\", "/");
-    return (
+    if (
       rel === "specs/lion-compiler.lion.json" ||
       rel.startsWith("specs/metrics/")
-    );
+    ) {
+      return true;
+    }
+    try {
+      const parsed = JSON.parse(readFileSync(absPath, "utf8")) as {
+        readonly target?: unknown;
+      };
+      return (
+        typeof parsed.target === "string" &&
+        isBootstrapTargetPath(parsed.target)
+      );
+    } catch {
+      return false;
+    }
   });
 
 /**
@@ -176,7 +208,7 @@ export const preSyncDriftedBootstrapSpecs = (
   }
   const bootstrapSet = new Set(listExtractorBootstrapSpecs(repoRoot));
   for (const extra of extraSpecs ?? []) {
-    if (bootstrapSet.has(extra)) {
+    if (existsSync(extra)) {
       bootstrapSet.add(extra);
     }
   }
@@ -505,8 +537,16 @@ const runBootstrap = (
     }
   });
 
-const attemptStage0Recovery = (argv: readonly string[]): boolean => {
-  if (process.env[STAGE0_RECOVERED_ENV] === "1") {
+const attemptStage0Recovery = (
+  argv: readonly string[],
+  checkOnly: boolean
+): boolean => {
+  if (
+    !canAttemptStage0Recovery(
+      checkOnly,
+      process.env[STAGE0_RECOVERED_ENV] === "1"
+    )
+  ) {
     return false;
   }
   const specs = [
@@ -517,7 +557,7 @@ const attemptStage0Recovery = (argv: readonly string[]): boolean => {
   ];
   const { emitted, specCount } = runStage0Emit(REPOSITORY, specs);
   console.warn(
-    `[STAGE-0 RECOVERY] Regenerated ${emitted.length} extractor spec target(s) across ${specCount} spec(s) via Stage-0 after ESM import error; re-running full verified extraction...`
+    `[STAGE-0 RECOVERY] Regenerated ${emitted.length} extractor/core bootstrap spec target(s) across ${specCount} spec(s) via Stage-0 after ESM import error; re-running full verified extraction...`
   );
   const retry = spawnSync(
     process.execPath,
@@ -532,17 +572,29 @@ const attemptStage0Recovery = (argv: readonly string[]): boolean => {
   return true;
 };
 
-const loadStage1WithRecovery = (
-  argv: readonly string[]
-): Effect.Effect<Stage1Modules | undefined, unknown> =>
-  Effect.tryPromise({
-    catch: (err) => err,
-    try: () => loadStage1Modules(),
+interface LoadedStage1AndCore {
+  readonly lion: Parameters<
+    Stage1Modules["batch"]["verifyBootstrapFixedPoint"]
+  >[0];
+  readonly stage1: Stage1Modules;
+}
+
+const loadStage1AndCoreWithRecovery = (
+  argv: readonly string[],
+  checkOnly: boolean
+): Effect.Effect<LoadedStage1AndCore | undefined, unknown> =>
+  Effect.gen(function* () {
+    const stage1 = yield* Effect.tryPromise({
+      catch: (err) => err,
+      try: () => loadStage1Modules(),
+    });
+    const lion = yield* stage1.lionMod.load(join(REPOSITORY, CORE));
+    return { lion, stage1 };
   }).pipe(
     Effect.catch((err) => {
       if (
         isRecoverableBootstrapImportError(err) &&
-        attemptStage0Recovery(argv)
+        attemptStage0Recovery(argv, checkOnly)
       ) {
         return Effect.succeed(undefined);
       }
@@ -598,12 +650,11 @@ const main = Effect.gen(function* () {
     );
   }
 
-  const stage1 = yield* loadStage1WithRecovery(argv);
-  if (stage1 === undefined) {
+  const loaded = yield* loadStage1AndCoreWithRecovery(argv, checkOnly);
+  if (loaded === undefined) {
     return;
   }
-
-  const lion = yield* stage1.lionMod.load(join(REPOSITORY, CORE));
+  const { lion, stage1 } = loaded;
 
   if (bootstrap) {
     yield* runBootstrap(stage1, lion, checkOnly);
