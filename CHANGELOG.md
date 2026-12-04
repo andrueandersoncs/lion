@@ -60,6 +60,11 @@
 - docs-model/schema.json declares the certified blog_post relation with Datalog doc_violation checks and loadDocsModel ingests docs-model/blog/*.json through spec-extracted render-blog.ts (`docs-model-blog-schema-and-loader` is `supported`)
 - the JAZ harness-as-a-language session announcement is published at docs/blog/harness-as-a-language-without-fighting-python.html and indexed on docs/blog.html with verified Claude Haiku and Sonnet numbers and Twitter/X link-card metadata (`jaz-session-blog-post-published` is `supported`)
 - specs/site-runtime/render-blog.lion.json generates docs/blog.html and docs/blog/<slug>.html with OpenGraph/Twitter-card metadata, canonical lionlang.dev URLs, and zero inline scripts while site-catalog.lion.json and render-index.lion.json expose Blog in site navigation and footer (`site-runtime-blog-renderer-and-nav` is `supported`)
+- Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`worker-cli-full-procedure-telemetry` is `supported`; `worker-procedure-kernel-verified` is `supported`)
+
+### Documentation
+
+- Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`nonstop-research-moldable-blog-published` is `supported`)
 
 ### Decided
 
@@ -85,6 +90,7 @@
 - Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (`turbo-test-deps-policy-design`: `spec-extracted-turbo-test-deps-policy-invariant` over `manual-turbo-json-review`)
 - Execute Option 2 and Option 1 together in one verified wave (`quality-stage7-cohesion-and-metrics-extraction`: `structural-cohesion-and-metrics-spec-wave` over `synthetic-cohesion-edges-only`, `unratcheted-metrics-host-surface`)
 - publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (`live-site-blog-publishing-design`: `lion-docs-model-live-site-blog-publishing` over `chat-only-marketing-materials`, `handwritten-static-blog-html`)
+- Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`worker-full-lion-procedure-design`: `full-lion-procedure-worker-harness` over `minimal-prompt-without-telemetry`)
 
 ### Rules
 
@@ -146,6 +152,7 @@
 - Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies (rule `turbo-test-deps-invariant`)
 - add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline) (rule `stage7-cohesion-assembly-edges-live`)
 - publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (rule `live-site-blog-publishing-invariant`)
+- Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (rule `worker-full-lion-procedure-invariant`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

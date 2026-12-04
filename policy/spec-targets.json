@@ -1237,6 +1237,10 @@
       "target": "packages/metrics/src/worker-cli.ts"
     },
     {
+      "spec": "specs/metrics/worker-procedure-kernel.lion.json",
+      "target": "packages/metrics/src/worker-procedure-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/workloads.lion.json",
       "target": "packages/metrics/src/workloads.ts"
     },
@@ -1823,6 +1827,7 @@
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli.ts",
+    "packages/metrics/src/worker-procedure-kernel.ts",
     "packages/metrics/src/workloads.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
