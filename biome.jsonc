@@ -215,6 +215,7 @@
       "!packages/history/src/changelog.ts",
       "!packages/history/src/plan-kernel.ts",
       "!packages/history/src/probe-hints.ts",
+      "!packages/history/src/ts-closure.ts",
       "!packages/metrics/affected.ts",
       "!packages/metrics/release.ts",
       "!packages/metrics/src/affected-check-scope.ts",

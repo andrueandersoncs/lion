@@ -24,6 +24,7 @@ export const DOC_PROBE_FILE_OPS = [
   "repo/files",
   "repo/json",
   "repo/read",
+  "repo/read-closure",
 ] as const;
 
 const REPO_FILE_CALLS = new Set<string>(DOC_PROBE_FILE_OPS);

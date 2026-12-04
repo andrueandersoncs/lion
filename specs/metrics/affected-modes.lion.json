@@ -106,16 +106,10 @@
                   "define",
                   "env",
                   [
-                    "cond",
-                    [["=", "extraEnv", ["undefined"]], [".", ["global", "process"], "env"]],
-                    [
-                      "else",
-                      [
-                        "object/spread",
-                        ["...", [".", ["global", "process"], "env"]],
-                        ["...", "extraEnv"]
-                      ]
-                    ]
+                    "if",
+                    ["=", "extraEnv", ["undefined"]],
+                    [".", ["global", "process"], "env"],
+                    ["object/spread", [".", ["global", "process"], "env"], "extraEnv"]
                   ]
                 ],
                 [
@@ -351,12 +345,7 @@
             ],
             [
               "stmt",
-              [
-                ".call",
-                "rerun",
-                "push",
-                ["object/spread", ["...", "mutation"], ["kv", "tests", "kept"]]
-              ]
+              [".call", "rerun", "push", ["object/spread", "mutation", { "tests": "kept" }]]
             ]
           ]
         ],
@@ -390,7 +379,7 @@
               ]
             ],
             [
-              "try",
+              "try-finally",
               [
                 "begin",
                 [
@@ -411,11 +400,7 @@
                           "log",
                           [
                             "template",
-                            [
-                              "cond",
-                              [["=", "verdict", ["quote", "caught"]], ["quote", "CAUGHT"]],
-                              ["else", ["quote", "UNSOUND"]]
-                            ],
+                            ["if", ["=", "verdict", ["quote", "caught"]], ["quote", "CAUGHT"], ["quote", "UNSOUND"]],
                             ["quote", "  "],
                             [".", "mutation", "name"],
                             ["quote", ", by the tests picking keeps"]
@@ -444,14 +429,8 @@
                   ]
                 ]
               ],
-              "err",
-              [
-                "begin",
-                ["for-of", "copy", "copies", ["stmt", ["removeCheckout", "copy"]]],
-                ["throw", "err"]
-              ]
-            ],
-            ["for-of", "copy", "copies", ["stmt", ["removeCheckout", "copy"]]]
+              ["for-of", "copy", "copies", ["stmt", ["removeCheckout", "copy"]]]
+            ]
           ]
         ],
         [
@@ -474,10 +453,9 @@
           ]
         ],
         [
-          "set-prop!",
-          ["global", "process"],
-          "exitCode",
-          ["cond", [["=", "unsound", 0], 0], ["else", 1]]
+          "set!",
+          [".", ["global", "process"], "exitCode"],
+          ["if", ["=", "unsound", 0], 0, 1]
         ]
       ]
     },

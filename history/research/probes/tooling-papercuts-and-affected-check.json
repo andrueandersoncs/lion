@@ -7,7 +7,10 @@
       [
         "define",
         "src",
-        ["repo/read", "packages/metrics/src/tests/extraction-guards.test.ts"]
+        [
+          "repo/read",
+          "packages/metrics/src/tests/extraction-guards.test.ts"
+        ]
       ],
       [
         "cond",
@@ -17,17 +20,32 @@
             [
               "string/includes",
               "src",
-              ["quote", "validateEmittedTypeScript(out0, spec.target)"]
+              [
+                "quote",
+                "validateEmittedTypeScript(out0, spec.target)"
+              ]
             ],
             [
               "string/includes",
               "src",
-              ["quote", "validateEmittedTypeScript(cb0, cbSpec.target)"]
+              [
+                "quote",
+                "validateEmittedTypeScript(cb0, cbSpec.target)"
+              ]
             ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -36,23 +54,56 @@
     "area": "record",
     "program": [
       "begin",
-      ["define", "plan", ["repo/read", "packages/history/src/plan.ts"]],
+      [
+        "define",
+        "plan",
+        [
+          "repo/read",
+          "packages/history/src/plan.ts"
+        ]
+      ],
       [
         "define",
         "constraints",
-        ["repo/read", "packages/history/src/plan-constraints.ts"]
+        [
+          "repo/read",
+          "packages/history/src/plan-constraints.ts"
+        ]
       ],
       [
         "cond",
         [
           [
             "and",
-            ["string/includes", "plan", ["quote", "typeof claim.quote !== \"string\""]],
-            ["string/includes", "constraints", ["quote", "String(quote ??"]]
+            [
+              "string/includes",
+              "plan",
+              [
+                "quote",
+                "typeof claim.quote !== \"string\""
+              ]
+            ],
+            [
+              "string/includes",
+              "constraints",
+              [
+                "quote",
+                "String(quote ??"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -64,20 +115,53 @@
       [
         "define",
         "specFiles",
-        ["repo/files", "specs/metrics/affected-check-scope.lion.json"]
+        [
+          "repo/files",
+          "specs/metrics/affected-check-scope.lion.json"
+        ]
       ],
-      ["define", "cli", ["repo/read", "packages/metrics/src/affected-cli.ts"]],
+      [
+        "define",
+        "cli",
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
+      ],
       [
         "cond",
         [
           [
             "and",
-            ["number/greaterThan", ["array/length", "specFiles"], 0],
-            ["string/includes", "cli", ["quote", "filterMutationsForCheckScope"]]
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                "specFiles"
+              ],
+              0
+            ],
+            [
+              "string/includes",
+              "cli",
+              [
+                "quote",
+                "filterMutationsForCheckScope"
+              ]
+            ]
           ],
-          ["quote", "supported"]
+          [
+            "quote",
+            "supported"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

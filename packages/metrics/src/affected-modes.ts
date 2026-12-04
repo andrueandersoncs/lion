@@ -112,14 +112,10 @@ export const runCheckMode = async (context: AffectedContext, mutations: readonly
       try {
         const verdicts = await checkAll(rerun, copies, ((mutation, verdict) => console.log(`${verdict === "caught" ? "CAUGHT" : "UNSOUND"}  ${mutation.name}, by the tests picking keeps`)));
         unsound += (verdicts.filter(((verdict) => verdict !== "caught"))).length;
-      } catch (err) {
+      } finally {
         for (const copy of copies) {
           removeCheckout(copy);
         }
-        throw err;
-      }
-      for (const copy of copies) {
-        removeCheckout(copy);
       }
     }
   }

@@ -213,6 +213,7 @@ packages/examples/cloudflare-do-kernel.ts merge=lion-generated
 packages/history/src/changelog.ts merge=lion-generated
 packages/history/src/plan-kernel.ts merge=lion-generated
 packages/history/src/probe-hints.ts merge=lion-generated
+packages/history/src/ts-closure.ts merge=lion-generated
 packages/metrics/affected.ts merge=lion-generated
 packages/metrics/release.ts merge=lion-generated
 packages/metrics/src/affected-check-scope.ts merge=lion-generated

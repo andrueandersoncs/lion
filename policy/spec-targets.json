@@ -665,6 +665,10 @@
       "target": "packages/history/src/probe-hints.ts"
     },
     {
+      "spec": "specs/history/ts-closure.lion.json",
+      "target": "packages/history/src/ts-closure.ts"
+    },
+    {
       "spec": "specs/metrics/affected-entry.lion.json",
       "target": "packages/metrics/affected.ts"
     },
@@ -1220,6 +1224,7 @@
     "packages/history/src/changelog.ts",
     "packages/history/src/plan-kernel.ts",
     "packages/history/src/probe-hints.ts",
+    "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
     "packages/metrics/release.ts",
     "packages/metrics/src/affected-check-scope.ts",

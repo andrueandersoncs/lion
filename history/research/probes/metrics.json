@@ -1069,7 +1069,7 @@
             [
               "string/includes",
               [
-                "repo/read",
+                "repo/read-closure",
                 "packages/metrics/src/affected-cli.ts"
               ],
               [
@@ -1402,7 +1402,7 @@
         "define",
         "cli",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/affected-cli.ts"
         ]
       ],
@@ -1484,7 +1484,7 @@
         "define",
         "cliSrc",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/affected-cli.ts"
         ]
       ],

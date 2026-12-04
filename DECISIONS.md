@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 507 questions have been decided, 275 records explain them, and of what the records assert, 1414 hold when Lion is run, 0 are broken, 679 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 508 questions have been decided, 276 records explain them, and of what the records assert, 1418 hold when Lion is run, 0 are broken, 680 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -513,6 +513,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`anti-workaround-language-fix-guideline-design`](#anti-workaround-language-fix-guideline-design) | `codify-root-language-fix-guideline-and-policy-load-error-guard` | [Codify fix-language-gaps-in-Lion rule and policy-load-error assertion](#anti-workaround-language-fix-guideline) |
 | 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
 | 2026-12-04 | [`retire-affected-cli-ceiling-and-schema-literals-doc`](#retire-affected-cli-ceiling-and-schema-literals-doc) | `spec-extract-affected-cli-and-document-schema-literals` | [Retire affected-cli legacy line ceiling via Lion specs and document Effect v4 Schema.Literals testing guidance](#retire-affected-cli-ceiling-and-schema-literals-doc) |
+| 2026-12-04 | [`unify-spec-compiler-and-probe-closures`](#unify-spec-compiler-and-probe-closures) | `unify-spec-compiler-and-probe-closures` | [Unify Lion spec compiler forms (set!, expression if, object/spread, try/finally) and add module-closure history probes](#unify-spec-compiler-and-probe-closures) |
 
 <a id="program-representation"></a>
 
@@ -12116,3 +12117,36 @@ Recorded 2026-12-04 in `history/notes/retire-affected-cli-ceiling-and-schema-lit
 - Holds when Lion is run: `affected-cli-legacy-ceiling-retired` is `supported`. "specs/metrics/affected-planning.lion.json and specs/metrics/affected-modes.lion.json extract helpers out of packages/metrics/src/affected-cli.ts so affected-cli.ts stays at or under 1,000 lines and packages/metrics/src/policy/tooling-file-size-ceiling.ts retires its LEGACY_TOOLING_FILE_CEILINGS entry"
 - Holds when Lion is run: rule `testing-guideline-schema-literals-and-switch-default-rule` holds. "docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause"
 - Holds when Lion is run: `testing-guideline-schema-literals-and-switch-default` is `supported`. "docs-model/repo/guidelines.json and generated guidelines/testing.md document that Effect v4 Schema.Literals rejects undefined and null and recommend Schema.NullOr, Schema.UndefinedOr, or string-tag literals mapped via a switch with a default clause for Biome useDefaultSwitchClause"
+
+<a id="unify-spec-compiler-and-probe-closures"></a>
+
+## unify-spec-compiler-and-probe-closures
+
+Now: `unify-spec-compiler-and-probe-closures`.
+
+- 2026-12-04 `unify-spec-compiler-and-probe-closures`: `unify-spec-compiler-and-probe-closures` over `spec-grammar-lint-hints-only`, `constraints-dump-cli-workaround`: "unify set!, 3-argument expression-position if, natural object/spread entries, and try/finally across Stage-0 and Stage-1 of the Lion spec compiler, and add module-closure repo/read-closure plus re-export-aware repo/exports to history probes with full cache and at-risk tracking" (`unify-spec-compiler-and-probe-closures.json`)
+
+<a id="unify-spec-compiler-and-probe-closures"></a>
+
+### Unify Lion spec compiler forms (set!, expression if, object/spread, try/finally) and add module-closure history probes
+
+Recorded 2026-12-04 in `history/notes/unify-spec-compiler-and-probe-closures.json`.
+
+**Context.** Splitting packages/metrics/src/affected-cli.ts into Lion specs exposed two root architectural bottlenecks: artificial syntax fragmentation in the Lion spec compiler (separate set!/set-prop!/set-index!, statement-only 3-arg if, rigid object/spread tuples, no try/finally) and single-file source coupling in history probes where 25 probes grepped affected-cli.ts directly.
+
+**Decision.** We will unify set!, 3-argument expression-position if, natural object/spread entries, and try/finally across Stage-0 and Stage-1 of the Lion spec compiler, and add module-closure repo/read-closure plus re-export-aware repo/exports to history probes with full cache and at-risk tracking: packages/metrics/src/extract-ts-core.ts and specs/lion-compiler.lion.json unify set! for variable/property/index targets, support 3-argument if in expression position, accept plain objects and bare spread expressions in object/spread, and support try with finally while preserving Stage 1 === Stage 2 === Stage 0 bootstrap parity; and packages/history/src/repo.ts provides repo/read-closure via resolveLocalTsClosure and re-export-aware repo/exports, wired into cache.ts, plan.ts, at-risk.ts, doc-probes.ts, and policy invariants so probes over extracted modules stay refactoring-invariant and cache-sound.
+
+**Consequences.** Lion spec authors can write idiomatic unified set!, 3-argument expression if, natural object/spread, and try/finally with full 3-stage compiler parity, and history probes using repo/read-closure survive monolith splitting and Lion spec extraction without losing cache invalidation or constraint protection.
+
+**Alternatives considered.**
+
+- Add more pre-emit spec-grammar-rules lint hints telling authors to use set-prop!, cond instead of 3-arg if, and wrapped object/spread tuples. Lint hints codify accidental compiler special cases instead of unifying the language; one rule for set!, expression-position 3-arg if, natural object/spread, and try/finally removes the entire friction class.
+- Add a history plan --constraints-for CLI flag so authors can tiptoe around brittle single-file substring probes during refactoring. Listing hardcoded single-file substrings preserves the coupling between history probes and monolith file layout; adding module-closure repo/read-closure and re-export-aware repo/exports fixes the root cause so spec extraction is refactoring-invariant.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `unify-spec-compiler-and-probe-closures`: `unify-spec-compiler-and-probe-closures`. "unify set!, 3-argument expression-position if, natural object/spread entries, and try/finally across Stage-0 and Stage-1 of the Lion spec compiler, and add module-closure repo/read-closure plus re-export-aware repo/exports to history probes with full cache and at-risk tracking"
+- Holds when Lion is run: rule `spec-compiler-unified-forms-rule` holds. "packages/metrics/src/extract-ts-core.ts and specs/lion-compiler.lion.json unify set! for variable/property/index targets, support 3-argument if in expression position, accept plain objects and bare spread expressions in object/spread, and support try with finally while preserving Stage 1 === Stage 2 === Stage 0 bootstrap parity"
+- Holds when Lion is run: `spec-compiler-unified-forms` is `supported`. "packages/metrics/src/extract-ts-core.ts and specs/lion-compiler.lion.json unify set! for variable/property/index targets, support 3-argument if in expression position, accept plain objects and bare spread expressions in object/spread, and support try with finally while preserving Stage 1 === Stage 2 === Stage 0 bootstrap parity"
+- Holds when Lion is run: rule `history-probe-module-closure-rule` holds. "packages/history/src/repo.ts provides repo/read-closure via resolveLocalTsClosure and re-export-aware repo/exports, wired into cache.ts, plan.ts, at-risk.ts, doc-probes.ts, and policy invariants so probes over extracted modules stay refactoring-invariant and cache-sound"
+- Holds when Lion is run: `history-probe-module-closure` is `supported`. "packages/history/src/repo.ts provides repo/read-closure via resolveLocalTsClosure and re-export-aware repo/exports, wired into cache.ts, plan.ts, at-risk.ts, doc-probes.ts, and policy invariants so probes over extracted modules stay refactoring-invariant and cache-sound"

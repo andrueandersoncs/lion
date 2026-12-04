@@ -7,13 +7,43 @@
       [
         [
           "and",
-          ["array/includes?", ["repo/files", "packages/metrics/src"], "packages/metrics/src/git-env.ts"],
-          ["string/includes", ["repo/read", "packages/metrics/src/policy.ts"], "runtime_import"],
-          ["string/includes", ["repo/read", "policy/repo-invariants.json"], "module-import-cycle"]
+          [
+            "array/includes?",
+            [
+              "repo/files",
+              "packages/metrics/src"
+            ],
+            "packages/metrics/src/git-env.ts"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/metrics/src/policy.ts"
+            ],
+            "runtime_import"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "policy/repo-invariants.json"
+            ],
+            "module-import-cycle"
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   },
   {
@@ -24,15 +54,59 @@
       [
         [
           "and",
-          ["array/includes?", ["repo/files", "packages/metrics/src"], "packages/metrics/src/git-env.ts"],
-          ["string/includes", ["repo/read", "packages/metrics/src/git-env.ts"], "checkWorktreeGitHealth"],
-          ["string/includes", ["repo/read", ".husky/pre-commit"], "core.bare"],
-          ["string/includes", ["repo/read", "packages/metrics/src/affected-cli.ts"], "assertWorktreeGitHealthy"],
-          ["string/includes", ["repo/read", "packages/metrics/extract.ts"], "assertWorktreeGitHealthy"]
+          [
+            "array/includes?",
+            [
+              "repo/files",
+              "packages/metrics/src"
+            ],
+            "packages/metrics/src/git-env.ts"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/metrics/src/git-env.ts"
+            ],
+            "checkWorktreeGitHealth"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              ".husky/pre-commit"
+            ],
+            "core.bare"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read-closure",
+              "packages/metrics/src/affected-cli.ts"
+            ],
+            "assertWorktreeGitHealthy"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/metrics/extract.ts"
+            ],
+            "assertWorktreeGitHealthy"
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   },
   {
@@ -43,14 +117,51 @@
       [
         [
           "and",
-          ["string/includes", ["repo/read", "packages/history/src/repo.ts"], "REPO_READ_OPS"],
-          ["string/includes", ["repo/read", "packages/metrics/src/at-risk.ts"], "globBaseDir"],
-          ["string/includes", ["repo/read", "packages/history/src/plan.ts"], "checkAtRiskProbes"],
-          ["string/includes", ["repo/read", "packages/history/history.ts"], "\"at-risk\""]
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/history/src/repo.ts"
+            ],
+            "REPO_READ_OPS"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/metrics/src/at-risk.ts"
+            ],
+            "globBaseDir"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/history/src/plan.ts"
+            ],
+            "checkAtRiskProbes"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/history/history.ts"
+            ],
+            "\"at-risk\""
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   },
   {
@@ -61,13 +172,43 @@
       [
         [
           "and",
-          ["string/includes", ["repo/read", "packages/metrics/src/tests/grid-shared.ts"], "verdict === \"skipped\""],
-          ["string/includes", ["repo/read", "packages/metrics/src/tests/grid.test.ts"], "assertGridShard(0, facts)"],
-          ["string/includes", ["repo/read", "packages/metrics/src/tests/grid-meta.test.ts"], "checks skipped positions and known exceptions in one pass"]
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/metrics/src/tests/grid-shared.ts"
+            ],
+            "verdict === \"skipped\""
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/metrics/src/tests/grid.test.ts"
+            ],
+            "assertGridShard(0, facts)"
+          ],
+          [
+            "string/includes",
+            [
+              "repo/read",
+              "packages/metrics/src/tests/grid-meta.test.ts"
+            ],
+            "checks skipped positions and known exceptions in one pass"
+          ]
         ],
-        ["quote", "supported"]
+        [
+          "quote",
+          "supported"
+        ]
       ],
-      ["else", ["quote", "missing"]]
+      [
+        "else",
+        [
+          "quote",
+          "missing"
+        ]
+      ]
     ]
   }
 ]
