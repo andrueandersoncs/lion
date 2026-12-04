@@ -92,6 +92,7 @@
 - declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle (`jaz-stage2-subagent-policy-and-parallel` is `supported`)
 - @lionlang/metrics research-scout supports Semantic Scholar recommendations (s2), OpenAlex forward/backward citation snowballing (snowball) with targeted CS subfields, and a valid HTTP-200 GitHub search query while preserving per-host rate limits and SHA-256 caching (`citation-snowballing-and-github-harvester-fix` is `supported`)
 - @lionlang/metrics provides a spec-extracted atomic persistent spend and triage ledger (research-ledger-kernel.ts and research-ledger.ts) integrated into research-runner.ts so daily spend, weekly spend, and recent promotion history self-enforce budget caps and circuit breakers across scheduled cycles (`persistent-spend-and-triage-ledger` is `supported`)
+- Live dogfooding against Rex 1.0.1 API revision 31 aligns rex config check/api call positional args, string keywords, session.view layer blocks, and text/html/vt formats alongside Playwright Rex Canvas and axe-core WCAG AA E2E verification (`rex-live-api-rev31-and-e2e` is `fixed`)
 
 ### Documentation
 

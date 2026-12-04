@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 523 questions have been decided, 288 records explain them, and of what the records assert, 1520 hold when Lion is run, 0 are broken, 695 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 523 questions have been decided, 288 records explain them, and of what the records assert, 1521 hold when Lion is run, 0 are broken, 695 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -12249,7 +12249,7 @@ Recorded 2026-12-04 in `history/notes/rex-integration.json`.
 
 **Decision.** We will isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex alongside thin host wiring in @lionlang/cli, @lionlang/agent, @lionlang/repl, and skills. Wave 1 adds TTY-gated OSC 7501 hierarchical status and HMAC-authenticated OSC 7577 resume reporters in @lionlang/cli and @lionlang/agent, stateless Rex init.lua palette actions and lion rex setup with config-check rollback, automatic rex-open/forward plus $REX_BLOCK HTTP callbacks, and $REX_BLOCK-aware skills plus focused invariant-checked lion mcp Rex tools. Wave 2 introduces outer package @lionlang/rex with spec-extracted OSC/Lua/protocol/canvas kernels, help.all-validated Server API bindings, debounced rex events ingestion into JournaledDatabase, a declarative Datalog conductor enforcing unsafe_rex_write invariants with why provenance, and an opt-in watchable RexShellAdapter for @lionlang/agent. Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback.
 
-**Consequences.** Zero changes to @lionlang/core; pure OSC, Lua, protocol, and REPL Rex UI logic are spec-extracted from specs/rex/*.lion.json and specs/repl/rex-canvas-ui.lion.json; every gate from the rex-integration research run is enforced structurally and verified by property-based tests and live REPL e2e proof.
+**Consequences.** Zero changes to @lionlang/core; pure OSC, Lua, protocol, and REPL Rex UI logic are spec-extracted from specs/rex/*.lion.json and specs/repl/rex-canvas-ui.lion.json; every gate from the rex-integration research run is enforced structurally and verified by property-based tests and live REPL e2e proof. Live dogfooding against Rex 1.0.1 API revision 31 aligns rex config check/api call positional args, string keywords, session.view layer blocks, and text/html/vt formats alongside Playwright Rex Canvas and axe-core WCAG AA E2E verification.
 
 **Alternatives considered.**
 
@@ -12265,6 +12265,7 @@ Recorded 2026-12-04 in `history/notes/rex-integration.json`.
 - Holds when Lion is run: `rex-wave3-infinite-canvas-workspace` exists. "Wave 3 embeds a unified infinite-canvas Rex workspace inside @lionlang/repl on @lionlang/ui (<lion-rex-canvas> opaque ui/island alongside <lion-semantic-graph>) backed by JournaledDatabase + lion serve SSE over a local peer-UID-verified bridge with Tier-1 documented help.all/format tiles and Tier-2 live /api/data terminal streaming with automatic Tier-1 fallback"
 - Holds when Lion is run: rule `rex-never-in-core` holds. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
 - Holds when Lion is run: `rex-core-isolation` is `pure-in-memory`. "isolate all Rex integration strictly outside @lionlang/core in a new outer package @lionlang/rex"
+- Holds when Lion is run: `rex-live-api-rev31-and-e2e` is `fixed`. "Live dogfooding against Rex 1.0.1 API revision 31 aligns rex config check/api call positional args, string keywords, session.view layer blocks, and text/html/vt formats alongside Playwright Rex Canvas and axe-core WCAG AA E2E verification"
 
 <a id="jaz-harness-stage1"></a>
 
